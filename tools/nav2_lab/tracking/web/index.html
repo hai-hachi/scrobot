@@ -116,19 +116,21 @@
 
 <section class="tracker-view" data-view="tuning" hidden>
 <div class="panel controller-picker"><div class="between"><h2>Controller selection</h2><span>Four independent Nav2 controller implementations</span></div>
-<div class="controller-choice-grid" role="group" aria-label="Controller under test">
-  <button class="btn outline controller-choice is-selected" type="button" data-controller="RPP" aria-pressed="true">RPP</button>
-  <button class="btn outline controller-choice" type="button" data-controller="SMC_1S" aria-pressed="false">1s Legacy</button>
-  <button class="btn outline controller-choice" type="button" data-controller="SMC_EX_1ST" aria-pressed="false">eₓ 1st</button>
-  <button class="btn outline controller-choice" type="button" data-controller="SMC_EX_2ND" aria-pressed="false">eₓ 2nd</button>
+<div class="tracker-run-selector">
+  <strong>Controller to run</strong>
+  <div class="tracker-controller-toggles" role="radiogroup" aria-label="Select controller to run">
+    <label><input type="radio" name="controller-run-radio" value="RPP" checked> RPP</label>
+    <label><input type="radio" name="controller-run-radio" value="SMC_1S"> 1s Legacy</label>
+    <label><input type="radio" name="controller-run-radio" value="SMC_EX_1ST"> eₓ 1st</label>
+    <label><input type="radio" name="controller-run-radio" value="SMC_EX_2ND"> eₓ 2nd</label>
+  </div>
+  <select id="controller-select" class="controller-native-select" aria-label="Selected controller" hidden>
+    <option value="RPP">RPP</option><option value="SMC_1S">SMC-1s Legacy</option>
+    <option value="SMC_EX_1ST">SMC e_x first order</option>
+    <option value="SMC_EX_2ND">SMC e_x second order</option>
+  </select>
 </div>
-<select id="controller-select" class="controller-native-select" aria-label="Selected controller" hidden>
-  <option value="RPP">RPP</option>
-  <option value="SMC_1S">SMC-1s Legacy</option>
-  <option value="SMC_EX_1ST">SMC e_x first order</option>
-  <option value="SMC_EX_2ND">SMC e_x second order</option>
-</select>
-</div>
+
 <div class="tracker-tuning-grid">
   <section class="panel tuning-card tuning-shared" id="card-shared" aria-labelledby="shared-title">
     <div class="between tuning-head"><h2 id="shared-title">Shared parameters &amp; physical limits</h2>
@@ -231,7 +233,7 @@
     </div>
   </section>
 
-  <section class="panel tuning-card controller-card" id="card-smc_1s" aria-labelledby="smc-1s-title" hidden>
+  <section class="panel tuning-card controller-card" id="card-smc_1s" aria-labelledby="smc-1s-title">
     <div class="between tuning-head"><h2 id="smc-1s-title">SMC-1s Legacy · Full</h2><button class="btn outline small" type="button" id="reset-smc_1s">Reset SMC-1s Legacy</button></div>
     <div class="math-equations" aria-label="Full SMC-1s Legacy LaTeX equations">
       <div class="math-eq" data-formula="smc1-s"></div>
@@ -261,7 +263,7 @@
     <p class="fineprint tuning-hint">Full-law requests before goal alignment and actuator limits.</p>
   </section>
 
-  <section class="panel tuning-card controller-card" id="card-smc_ex_1st" aria-labelledby="smc_ex_1st-title" hidden>
+  <section class="panel tuning-card controller-card" id="card-smc_ex_1st" aria-labelledby="smc_ex_1st-title">
     <div class="between tuning-head"><h2 id="smc_ex_1st-title">SMC eₓ First Order · II.2</h2><button class="btn outline small" type="button" id="reset-smc_ex_1st">Reset controller</button></div>
     <div class="math-equations">
       <div class="math-eq" data-formula="ex1-s"></div>
@@ -285,7 +287,7 @@
     </div>
     <p class="fineprint tuning-hint">Python II.2: computes v and ω directly. Same carrot, reference curvature, and physical wheel envelope as Legacy.</p>
   </section>
-  <section class="panel tuning-card controller-card" id="card-smc_ex_2nd" aria-labelledby="smc_ex_2nd-title" hidden>
+  <section class="panel tuning-card controller-card" id="card-smc_ex_2nd" aria-labelledby="smc_ex_2nd-title">
     <div class="between tuning-head"><h2 id="smc_ex_2nd-title">SMC eₓ Second Order · I.3</h2><button class="btn outline small" type="button" id="reset-smc_ex_2nd">Reset controller</button></div>
     <div class="math-equations">
       <div class="math-eq" data-formula="ex2-s"></div>
@@ -312,7 +314,7 @@
   </section>
 </div>
 <details class="panel equation-guide">
-  <summary>Common reference, reaching and physical limits</summary>
+  <summary>Mathematical basis</summary>
   <p class="math-group-title">Robot-frame errors relative to the carrot</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="body-x"></div>
@@ -382,13 +384,7 @@
 </div></div>
 <p class="fineprint">The installed ROS-clock Nav2 Jazzy controller overlay is required; startup refuses an unpatched wall-time controller. Ground truth, wheel odometry and safe command rates are shown in both time domains.</p>
 </div></details>
-<section class="panel lab-logs">
-<div class="between"><h2>Runtime logs</h2><span>Separate tracking process and simulator logs</span></div>
-<details><summary>Tracking simulation stack</summary><pre id="stack-log">Not started.</pre></details>
-<details><summary>FollowPath action</summary><pre id="run-log">No run.</pre></details>
-<details><summary>Gazebo UI</summary><pre id="gazebo-log">Closed.</pre></details>
-<details><summary>RViz</summary><pre id="rviz-log">Closed.</pre></details>
-</section>
+
 </section>
 
 <section class="tracker-view" data-view="inspect" hidden>
@@ -471,6 +467,13 @@
 
 </div>
 
+<section class="panel lab-logs">
+<div class="between"><h2>Runtime logs</h2><span>Separate tracking process and simulator logs</span></div>
+<details><summary>Tracking simulation stack</summary><pre id="stack-log">Not started.</pre></details>
+<details><summary>FollowPath action</summary><pre id="run-log">No run.</pre></details>
+<details><summary>Gazebo UI</summary><pre id="gazebo-log">Closed.</pre></details>
+<details><summary>RViz</summary><pre id="rviz-log">Closed.</pre></details>
+</section>
 <footer class="actionbar"><div id="action-state">Tracker stopped</div>
 <div class="actions">
 <button class="btn outline" id="save-settings">Save Lab YAML</button>
