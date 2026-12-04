@@ -1,3 +1,9 @@
+# Current Planner Lab: virtual scene
+
+The Planner Lab now launches the calibrated court and Gazebo clock without a physical robot or camera. All three real Nav2 planners use explicit virtual start and goal poses and a full virtual occupancy grid. Pose edits update RViz automatically; add/remove obstacles updates the actual costmap. Moving cylinders follow simulation time. Live mode is selected by default and starts with the simulation; single comparisons remain fixed-snapshot experiments. No restart is needed for scene edits. Court calibration and RTF changes still require restart. Scene YAML saves start and obstacles; Lab YAML saves goal and planner settings. RViz is the virtual-scene viewer; Gazebo displays only the calibrated court. Tracker is unchanged.
+
+The older notes below describe the historical physical/depth-based workflow and are retained for reference.
+
 # SCROBOT Nav2 Lab — Phase 1 (path planning)
 
 **Branch:** `real-comparison`. Only the Nav2 **global planning** phase is

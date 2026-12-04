@@ -2,12 +2,12 @@
 """One low-overhead monitor: actual topic Hz, TF readiness and RViz scene overlays.
 
 Court lines are extracted from the calibrated Gazebo SDF (not invented).
-Robot and goal are ARROW markers; only a small camera-frame cube is drawn,
-not the heavy robot mesh. Pose display updates from a tiny JSON file.
+Virtual poses and obstacles are published as RViz markers and occupancy.
 """
 import argparse
 import ast
 from collections import deque
+from copy import deepcopy
 import json
 import math
 import os
@@ -20,22 +20,21 @@ from geometry_msgs.msg import Point
 from nav_msgs.msg import OccupancyGrid
 from map_msgs.msg import OccupancyGridUpdate
 from rclpy.node import Node
+from rclpy.clock import Clock as TimerClock, ClockType
 from rclpy.parameter import Parameter
 from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
 from rosgraph_msgs.msg import Clock
-from sensor_msgs.msg import LaserScan, PointCloud2
 from tf2_ros import Buffer, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 from court_visual import court_lines
+from scene_grid import obstacle_positions, rasterize
 
 
 TOPICS = (
     ("/clock", Clock, "best_effort"),
-    ("/camera/camera/depth/points", PointCloud2, "best_effort"),
-    ("/camera/camera/depth/scan_raw", LaserScan, "best_effort"),
-    ("/camera/camera/depth/scan", LaserScan, "best_effort"),
     ("/map", OccupancyGrid, "latched"),
+    ("/nav2_lab/scene_map", OccupancyGrid, "latched"),
     ("/global_costmap/costmap", OccupancyGrid, "latched"),
     ("/global_costmap/costmap_updates", OccupancyGridUpdate, "latched"),
 )
@@ -141,17 +140,6 @@ def read_footprint(config_path):
     return result
 
 
-def camera_link_marker():
-    # Camera frame only: no RobotModel mesh or chassis links.
-    body=marker("camera_link",0,Marker.CUBE,frame="camera_depth_frame",
-                color=(.29,.77,1.,.95))
-    body.scale.x=.12
-    body.scale.y=.08
-    body.scale.z=.055
-    body.pose.orientation.w=1.
-    return body
-
-
 class Monitor(Node):
     def __init__(self,output,world,pose_file,nav2_params):
         super().__init__("nav2_lab_map_status",
@@ -165,6 +153,11 @@ class Monitor(Node):
         self.sim_time_s=None
         self.clock_marks=deque(maxlen=1024)
         self.records={}
+        self.base_map=None
+        self.scene_revision=-1
+        self.obstacle_revision=-1
+        self.last_grid=None
+        self.last_obstacle_count=0
         self.topic_times={name:deque(maxlen=256) for name,_,_ in TOPICS}
         self.topic_sim_times={name:deque(maxlen=256) for name,_,_ in TOPICS}
         self.buffer=Buffer()
@@ -176,19 +169,15 @@ class Monitor(Node):
         for topic, msgtype, qos_name in TOPICS:
             qos={"best_effort":qos_profile_sensor_data,
                  "reliable":qos_live,"latched":qos_map}[qos_name]
-            # Avoid fully deserializing ~10 MB depth clouds just for Hz:
-            # raw=True gives serialized bytes and reduces monitor CPU load.
             self.create_subscription(
                 msgtype,topic,
-                lambda msg, topic=topic:self.received(topic,msg),qos,
-                raw=(topic=="/camera/camera/depth/points"))
+                lambda msg, topic=topic:self.received(topic,msg),qos)
         self.court_pub=self.create_publisher(MarkerArray,
             "/nav2_lab/court_lines",qos_map)
         self.poses_pub=self.create_publisher(MarkerArray,
             "/nav2_lab/pose_arrows",qos_map)
-        self.camera_pub=self.create_publisher(Marker,
-            "/nav2_lab/camera_link",qos_map)
-        self.create_timer(.5,self.tick)
+        self.scene_map_pub=self.create_publisher(OccupancyGrid,"/nav2_lab/scene_map",qos_map)
+        self.create_timer(.10,self.tick,clock=TimerClock(clock_type=ClockType.STEADY_TIME))
         self.last_write=0.
         self.last_publish=0.
         self.court_published=False
@@ -208,7 +197,10 @@ class Monitor(Node):
                 "width":int(msg.width),"height":int(msg.height),
                 "_wall_time":now,
             }
-        if topic in ("/map","/global_costmap/costmap"):
+        if topic=="/map":
+            self.base_map=msg
+            self.last_grid=None
+        if topic in ("/map","/nav2_lab/scene_map","/global_costmap/costmap"):
             # Count occupied cells only on full-map events, not updates.
             self.records[topic]={
                 "received":True,"frame":msg.header.frame_id,
@@ -218,28 +210,46 @@ class Monitor(Node):
                 "_wall_time":now,
             }
 
-    def _read_poses(self):
-        try:
-            data=json.loads(self.pose_file.read_text())
-            return data["robot"],data["goal"]
-        except (OSError,TypeError,ValueError,KeyError):
-            return ({"x":0.,"y":0.,"yaw_deg":0.},
-                    {"x":0.,"y":0.,"yaw_deg":0.})
-
     def publish_visuals(self):
-        robot,goal=self._read_poses()
-        poses=scene_markers(self.geometry,robot,goal,self.footprint)
-        # Static geometry is published ONCE with reliable/transient-local QoS
-        # and zero timestamp: RViz never reprojects it using changing time/TF.
+        try: scene=json.loads(self.pose_file.read_text())
+        except (OSError,ValueError):return
+        objects=obstacle_positions(scene["obstacles"],self.sim_time_s or 0.,scene["epochs"])
+        poses=scene_markers(self.geometry,scene["robot"],scene["goal"],self.footprint)
         if not self.court_published:
             self.court_pub.publish(self.fixed_court)
             self.court_published=True
         stamp=self.get_clock().now().to_msg()
-        for obj in poses.markers:obj.header.stamp=stamp
+        for i,obj in enumerate(objects):
+            box=obj["kind"]=="box"
+            item=marker("virtual_obstacles",i,Marker.CUBE if box else Marker.CYLINDER,
+                        color=(.8,.55,.3,.95) if box else (.35,.62,.95,.95))
+            item.pose.position.x=obj["x"]
+            item.pose.position.y=obj["y"]
+            item.scale.x=item.scale.y=obj["size"] if box else .48
+            item.scale.z=obj["size"] if box else 1.74
+            item.pose.position.z=item.scale.z/2.
+            poses.markers.append(item)
+        for i in range(len(objects),self.last_obstacle_count):
+            item=marker("virtual_obstacles",i,Marker.CUBE)
+            item.action=Marker.DELETE
+            poses.markers.append(item)
+        self.last_obstacle_count=len(objects)
+        for item in poses.markers:item.header.stamp=stamp
         self.poses_pub.publish(poses)
-        camera=camera_link_marker()
-        camera.header.stamp=stamp
-        self.camera_pub.publish(camera)
+        if self.base_map is None:return
+        info=self.base_map.info
+        grid=rasterize(self.base_map.data,info.width,info.height,info.resolution,
+                       info.origin.position.x,info.origin.position.y,objects)
+        if grid!=self.last_grid or scene["obstacle_revision"]!=self.obstacle_revision:
+            msg=OccupancyGrid()
+            msg.header.frame_id="map"
+            msg.header.stamp=stamp
+            msg.info=deepcopy(info)
+            msg.data=grid
+            self.scene_map_pub.publish(msg)
+            self.last_grid=grid
+        self.scene_revision=scene["revision"]
+        self.obstacle_revision=scene["obstacle_revision"]
 
     def real_time_factor(self,now):
         """Measure sim seconds / wall seconds from /clock over a recent window."""
@@ -256,13 +266,13 @@ class Monitor(Node):
 
     def tick(self):
         now=time.monotonic()
-        if now-self.last_publish>=1.0:
+        if now-self.last_publish>=.08:
             self.publish_visuals()
             self.last_publish=now
-        if now-self.last_write<.75:return
+        if now-self.last_write<.12:return
         self.last_write=now
-        status={}
-        for label,topic in (("static_map","/map"),
+        status={"scene_revision":self.scene_revision,"obstacle_revision":self.obstacle_revision}
+        for label,topic in (("static_map","/nav2_lab/scene_map"),
                             ("global_costmap","/global_costmap/costmap"),
                             ("global_costmap_updates","/global_costmap/costmap_updates")):
             data=self.records.get(topic)
@@ -274,8 +284,7 @@ class Monitor(Node):
                 status[label]["last_wall_age_s"]=round(
                     now-data["_wall_time"],2)
         transforms={}
-        for target,source in (("map","odom"),("map","base_footprint"),
-                              ("map","camera_depth_frame")):
+        for target,source in (("map","odom"),("map","base_footprint")):
             transforms[target+"_to_"+source]=self.buffer.can_transform(
                 target,source,Time())
         status["tf"]=transforms
@@ -293,7 +302,7 @@ class Monitor(Node):
             sim_span=recent[-1][1]-recent[0][1] if len(recent)>=2 else 0.
             # Full OccupancyGrid publications are change/latch events, not
             # periodic targets; do not report a misleading low Hz.
-            event_topic=(topic in ("/map","/global_costmap/costmap",
+            event_topic=(topic in ("/map","/nav2_lab/scene_map","/global_costmap/costmap",
                                   "/global_costmap/costmap_updates"))
             wall_hz=None if event_topic else frequency(samples,now)
             sim_hz=(round((len(recent)-1)/sim_span,1)
@@ -311,17 +320,15 @@ class Monitor(Node):
         status["sim_time_s"]=self.sim_time_s
         status["real_time_factor"]=self.real_time_factor(now)
         if not status["static_map"]["received"]:
-            status["hint"]="No /map: map_server must be active with the generated court YAML."
+            status["hint"]="Waiting for virtual occupancy map."
         elif not status["global_costmap"]["received"]:
             status["hint"]="No full global costmap received: check planner lifecycle and transient-local QoS."
         elif status["global_costmap_updates"]["received"]:
             status["hint"]="Full map and incremental costmap updates observed. An old full-map timestamp does not mean the costmap is stale."
         elif not transforms["map_to_base_footprint"]:
             status["hint"]="Missing TF map -> odom -> base_footprint."
-        elif not transforms["map_to_camera_depth_frame"]:
-            status["hint"]="Camera frame TF unavailable; check robot_state_publisher."
         else:
-            status["hint"]="Map, costmap and camera TF received; check RViz display status if blank."
+            status["hint"]="Virtual scene and global costmap ready."
         self.output.parent.mkdir(parents=True,exist_ok=True)
         temp=self.output.with_suffix(".tmp")
         temp.write_text(json.dumps(status,indent=2))

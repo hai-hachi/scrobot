@@ -22,7 +22,6 @@ from urllib.parse import parse_qs, urlparse
 import yaml
 from planning.core import PLANNERS, lattice_filepath, migrate_saved_config, nav2_params, validate
 from planning.map_builder import write_court_map
-from planning.obstacles import Obstacles
 from planning.history_store import (list_runs as saved_runs,
                                     delete_run as remove_run,
                                     delete_all as remove_all_runs)
@@ -31,7 +30,7 @@ from tracking.service import TrackingService
 from planning.publish import (production_status as read_production_planners,
                               publish as write_production_planners)
 from planning.scene import load_scene, save_scene, validate_scene, SCENE_PATH
-from planning.calibration import (load_inputs, build_world, generate_rate_profiles,
+from planning.calibration import (load_inputs, build_world,
                          inputs_fingerprint, saved_summary)
 
 try: import psutil
@@ -102,7 +101,7 @@ def preflight(env):
     required={"nav2_map_server","nav2_planner","nav2_navfn_planner",
               "nav2_smac_planner","nav2_theta_star_planner",
               "nav2_lifecycle_manager","ros_gz_sim","scrobot_simulation",
-              "scrobot_perception","pointcloud_to_laserscan","tf2_ros",
+              "tf2_ros",
               "ros_gz_bridge"}
     missing=sorted(required-installed)
     if missing:
@@ -130,7 +129,6 @@ class Service:
         self.trial_mode=None
         self.active_dir=None
         self.env=None
-        self.obstacles=None
         self.run_dir=None
         self.stack_log=None
         self.run_log=None
@@ -138,53 +136,71 @@ class Service:
         self.loaded_inputs=None
         previous=self.config()["planning"]["start"]
         self.scene=load_scene(default={"robot":previous,"obstacles":[]})
-        self.active_robot=None
+        self.goal=deepcopy(self.config()["planning"]["goal"])
+        self.scene_revision=0
+        self.obstacle_revision=0
+        self.epochs=[0.0]*len(self.scene["obstacles"])
         self._pose_file=None
         self.process_sampler=ProcessSampler(psutil,interval_s=1.5)
 
-    def _write_pose_file(self,robot,goal):
+    def _sim_time(self):
+        state=status_file(self.active_dir/"map_status.json") if self.active_dir else None
+        return float((state or {}).get("sim_time_s") or 0.)
+
+    def _write_pose_file(self):
         if self._pose_file is None:return
-        data={"robot":robot,"goal":goal}
+        data={"robot":self.scene["robot"],"goal":self.goal,
+              "obstacles":self.scene["obstacles"],"epochs":self.epochs,
+              "revision":self.scene_revision,"obstacle_revision":self.obstacle_revision}
         temp=self._pose_file.with_suffix(".tmp")
         temp.write_text(json.dumps(data))
         temp.replace(self._pose_file)
 
+    def _scene_changed(self, obstacles=False):
+        self.scene_revision+=1
+        if obstacles:self.obstacle_revision+=1
+        self._write_pose_file()
+        if self.active_dir and running(self.stack):
+            for file in (self.active_dir/"paths").glob("*.json"):file.unlink(missing_ok=True)
+
+    def _require_editable(self):
+        if running(self.trial) and self.trial_mode!="live":
+            raise RuntimeError("Finish or cancel the single benchmark before editing")
+
     def scene_status(self):
-        return {"scene":deepcopy(self.scene),
-                "path":str(SCENE_PATH),
-                "saved":SCENE_PATH.exists(),
-                "restart_required":(
-                    running(self.stack) and
-                    self.active_robot is not None and
-                    self.scene["robot"]!=self.active_robot)}
+        return {"scene":deepcopy(self.scene),"goal":deepcopy(self.goal),
+                "revision":self.scene_revision,"path":str(SCENE_PATH),
+                "saved":SCENE_PATH.exists(),"restart_required":False}
+
+    def set_poses(self,body):
+        with self.lock:
+            proposed=deepcopy(self.scene)
+            proposed["robot"]=body.get("robot")
+            proposed=validate_scene(proposed,check_overlap=False)
+            cfg=self.config()
+            cfg["planning"]["start"]=proposed["robot"]
+            cfg["planning"]["goal"]=body.get("goal")
+            validate(cfg)
+            goal=deepcopy(cfg["planning"]["goal"])
+            if proposed!=self.scene or goal!=self.goal:
+                self._require_editable()
+                self.scene=proposed
+                self.goal=goal
+                self._scene_changed()
+            return self.scene_status()
 
     def save_scene(self,body):
         with self.lock:
-            proposal=deepcopy(self.scene)
-            if "robot" in body:
-                proposal["robot"]=body["robot"]
-            self.scene=save_scene(validate_scene(proposal))
+            self.scene=save_scene(self.scene)
             return self.scene_status()
 
     def load_scene(self):
         with self.lock:
-            if running(self.stack):
-                raise RuntimeError("Stop simulation before loading saved scene; live Gazebo entities would differ.")
-            if not SCENE_PATH.exists():
-                raise FileNotFoundError("No saved Nav2 scene YAML yet. Click Save Scene YAML first.")
+            self._require_editable()
+            if not SCENE_PATH.exists():raise FileNotFoundError("No saved scene YAML")
             self.scene=load_scene(default=self.scene)
-            return self.scene_status()
-
-    def place_robot(self,body):
-        with self.lock:
-            proposed=deepcopy(self.scene)
-            proposed["robot"]=body.get("robot")
-            proposed=validate_scene(proposed)
-            self.scene=proposed
-            if running(self.stack):
-                # Reinitialize odometry, TF and costmaps consistently.
-                self.stop()
-                return self.stack_start()
+            self.epochs=[self._sim_time()]*len(self.scene["obstacles"])
+            self._scene_changed(obstacles=True)
             return self.scene_status()
 
     def config(self):
@@ -236,14 +252,12 @@ class Service:
                         if coord in values[section]:
                             cfg["planning"][section][coord]=values[section][coord]
             cfg["planning"]["start"]=deepcopy(self.scene["robot"])
-            cfg["simulation"]["start_x"]=self.scene["robot"]["x"]
-            cfg["simulation"]["start_y"]=self.scene["robot"]["y"]
-            cfg["simulation"]["start_yaw"]=__import__("math").radians(
-                self.scene["robot"]["yaw_deg"])
+            cfg["planning"]["depth_obstacles"]=False
             validate(cfg)
-            if self._pose_file is not None and running(self.stack):
-                self._write_pose_file(self.active_robot or self.scene["robot"],
-                                      cfg["planning"]["goal"])
+            if cfg["planning"]["goal"]!=self.goal:
+                self._require_editable()
+                self.goal=deepcopy(cfg["planning"]["goal"])
+                self._scene_changed()
             if self.config_path == CONFIG:
                 save_lab_yaml("nav2",cfg,validator=validate)
             else:
@@ -273,12 +287,10 @@ class Service:
             if running(self.stack):raise RuntimeError("Lab simulation is already running")
             if running(self.trial):raise RuntimeError("Stop planner trial before restarting")
             cfg=self.config()
-            loaded_scene=validate_scene(self.scene)
+            loaded_scene=validate_scene(self.scene,check_overlap=False)
             cfg["planning"]["start"]=deepcopy(loaded_scene["robot"])
-            cfg["simulation"]["start_x"]=loaded_scene["robot"]["x"]
-            cfg["simulation"]["start_y"]=loaded_scene["robot"]["y"]
-            cfg["simulation"]["start_yaw"]=__import__("math").radians(
-                loaded_scene["robot"]["yaw_deg"])
+            cfg["planning"]["goal"]=deepcopy(self.goal)
+            cfg["planning"]["depth_obstacles"]=False
             calibration=load_inputs()
             self.env=self.env_for(cfg)
             preflight(self.env)
@@ -289,16 +301,15 @@ class Service:
             (self.active_dir/"map_status.json").unlink(missing_ok=True)
             pose_file=self.active_dir/"pose_display.json"
             self._pose_file=pose_file
-            self._write_pose_file(cfg["planning"]["start"],cfg["planning"]["goal"])
+            self.epochs=[0.0]*len(loaded_scene["obstacles"])
+            self._write_pose_file()
             # Build world + ROS overrides from validated saved owner YAMLs.
             # These are frozen for the entire Gazebo session.
-            scene=build_world(calibration,self.active_dir,loaded_scene)
+            scene=build_world(calibration,self.active_dir)
             actual_cap=read_speed("nav2")
             cap_world(scene["world_path"],scene["world_path"],actual_cap)
             cfg["simulation"]["max_rtf"]=actual_cap
-            self.active_robot=deepcopy(loaded_scene["robot"])
             self.process_sampler.reset()
-            profiles=generate_rate_profiles(calibration,self.active_dir)
             self.loaded_config=deepcopy(cfg)
             self.loaded_inputs=calibration
             (self.active_dir/"calibration_snapshot.yaml").write_text(
@@ -322,35 +333,9 @@ class Service:
             for f in cache.glob("*.json"):f.unlink()
             self.stack_log=self.active_dir/"stack.log"
             self.gui = GazeboGUI(self.active_dir/"gazebo_gui.log", env=self.env, cwd=REPO)
-            camera=calibration["camera"]
-            # Keep LaserScan metadata synchronized with saved D435i depth FPS.
-            scan_config=yaml.safe_load(PRODUCTION_PERCEPTION.read_text())
-            scan_config["depth_pointcloud_to_scan"]["ros__parameters"]["scan_time"]=(
-                1.0/float(camera["depth_fps"]))
-            scan_params=self.active_dir/"depth_scan.yaml"
-            scan_params.write_text(yaml.safe_dump(scan_config,sort_keys=False))
-            mobility=calibration["mobility"]["physics"]
-            rates=calibration["odometry"]
-            cw,ch=map(int,camera["color"].split("x"))
-            dw,dh=map(int,camera["depth"].split("x"))
-            robot=loaded_scene["robot"]
-            launch_values={
-                "pose_file":str(self._pose_file),
-                "scan_params":str(scan_params),
-                "robot_x":robot["x"], "robot_y":robot["y"],
-                "robot_yaw_rad":__import__("math").radians(robot["yaw_deg"]),
-                "map_status_file":str(self.active_dir/"map_status.json"),
-                "world":scene["world_path"],
-                "controller_params":profiles["controller_params"],
-                "ekf_params":profiles["ekf_params"],
-                "color_width":cw,"color_height":ch,"color_fps":camera["color_fps"],
-                "depth_width":dw,"depth_height":dh,"depth_fps":camera["depth_fps"],
-                **mobility,
-                "imu_rate_hz":rates["imu_hz"],
-                "magnetometer_rate_hz":rates["magnetometer_hz"],
-                "ground_truth_rate_hz":rates["ground_truth_hz"],
-                "use_magnetometer":str(calibration["use_magnetometer"]).lower(),
-            }
+            launch_values={"pose_file":str(self._pose_file),
+                           "map_status_file":str(self.active_dir/"map_status.json"),
+                           "world":scene["world_path"]}
             args=["ros2","launch",str(LAUNCH),
                   "nav2_params_file:="+str(params),
                   "path_cache:="+str(cache)]
@@ -358,9 +343,6 @@ class Service:
             with self.stack_log.open("w") as log:
                 self.stack=subprocess.Popen(args,env=self.env,cwd=REPO,
                   stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
-            self.obstacles=Obstacles(self.active_dir/"fixtures",self.env,
-                                     initial_specs=loaded_scene["obstacles"],
-                                     clock_path=self.active_dir/"map_status.json")
             self.run_dir=None
             return self.status()
 
@@ -379,13 +361,9 @@ class Service:
             # The run's RTF is the APPLIED cap from this Gazebo session,
             # not a newly saved slider value awaiting a simulation restart.
             cfg["simulation"]["max_rtf"]=self.loaded_config["simulation"]["max_rtf"]
-            if self.scene["robot"] != self.active_robot:
-                raise RuntimeError("Robot pose changed: restart simulation before planning.")
-            cfg["planning"]["start"]=deepcopy(self.active_robot)
-            cfg["simulation"]["start_x"]=self.active_robot["x"]
-            cfg["simulation"]["start_y"]=self.active_robot["y"]
-            cfg["simulation"]["start_yaw"]=__import__("math").radians(
-                self.active_robot["yaw_deg"])
+            cfg["planning"]["start"]=deepcopy(self.scene["robot"])
+            cfg["planning"]["goal"]=deepcopy(self.goal)
+            cfg["planning"]["depth_obstacles"]=False
             if inputs_fingerprint(load_inputs()) != inputs_fingerprint(self.loaded_inputs):
                 raise RuntimeError(
                     "Another lab's saved calibration changed since Nav2 launch. "
@@ -403,13 +381,15 @@ class Service:
             shutil.copyfile(self.active_dir/"calibration_snapshot.yaml",
                             self.run_dir/"calibration_snapshot.yaml")
             (self.run_dir/"scene_snapshot.yaml").write_text(
-                yaml.safe_dump(validate_scene(self.scene),sort_keys=False))
+                yaml.safe_dump(validate_scene(self.scene,check_overlap=False),sort_keys=False))
+            for file in (self.active_dir/"paths").glob("*.json"):file.unlink(missing_ok=True)
             self.run_log=self.run_dir/"trial.log"
             pid=self.planner_pid()
             cmd=[sys.executable,str(HERE/"runner.py"),
                  "--config",str(self.run_dir/"config_snapshot.yaml"),
                  "--output",str(self.run_dir),
-                 "--cache",str(self.active_dir/"paths")]
+                 "--cache",str(self.active_dir/"paths"),"--scene-file",str(self._pose_file),
+                 "--map-status",str(self.active_dir/"map_status.json")]
             if pid:cmd+=["--planner-pid",str(pid)]
             if mode=="live":cmd+=["--live-interval-s",str(interval)]
             self.trial_mode=mode
@@ -438,40 +418,31 @@ class Service:
 
     def add_obstacle(self,body):
         with self.lock:
-            if running(self.trial) and self.trial_mode!="live":
-                raise RuntimeError("Do not change obstacles during a single benchmark")
-            spec=body.get("obstacle")
+            self._require_editable()
             candidate=deepcopy(self.scene)
-            candidate["obstacles"].append(spec)
-            candidate=validate_scene(candidate)
-            selected=candidate["obstacles"][-1]
-            if running(self.stack):
-                if not self.obstacles:
-                    raise RuntimeError("Obstacle manager unavailable")
-                self.obstacles.spawn(selected)
-            self.scene=candidate
+            candidate["obstacles"].append(body.get("obstacle"))
+            self.scene=validate_scene(candidate,check_overlap=False)
+            self.epochs.append(self._sim_time())
+            self._scene_changed(obstacles=True)
             return self.scene_status()
 
     def remove_obstacle(self,body):
         with self.lock:
-            if running(self.trial) and self.trial_mode!="live":
-                raise RuntimeError("Finish single benchmark before changing obstacles")
+            self._require_editable()
             index=body.get("index")
             if type(index) is not int or not 0<=index<len(self.scene["obstacles"]):
                 raise ValueError("Select a valid obstacle index")
-            if running(self.stack):
-                name=self.obstacles.list()[index]["name"]
-                self.obstacles.delete(name)
             self.scene["obstacles"].pop(index)
+            self.epochs.pop(index)
+            self._scene_changed(obstacles=True)
             return self.scene_status()
 
     def clear_obstacles(self):
         with self.lock:
-            if running(self.trial) and self.trial_mode!="live":
-                raise RuntimeError("Finish single benchmark before changing obstacles")
-            if running(self.stack) and self.obstacles:
-                self.obstacles.clear()
+            self._require_editable()
             self.scene["obstacles"]=[]
+            self.epochs=[]
+            self._scene_changed(obstacles=True)
             return self.scene_status()
 
     def open_gui(self):
@@ -514,12 +485,6 @@ class Service:
             interrupt(self.rviz)
             if self.gui:
                 self.gui.close()
-            if self.obstacles:
-                self.obstacles.shutdown()
-                if running(self.stack):
-                    try:self.obstacles.clear()
-                    except Exception:pass
-                self.obstacles=None
             interrupt(self.stack)
             if running(self.stack):
                 try:
@@ -532,7 +497,6 @@ class Service:
                         self.stack.wait(timeout=3)
             self.loaded_config=None
             self.loaded_inputs=None
-            self.active_robot=None
             self._pose_file=None
             self.process_sampler.reset()
             return self.status()
@@ -556,20 +520,18 @@ class Service:
                 "trial_exit_code":self.trial.poll() if self.trial else None,
                 "run_name":self.run_dir.name if self.run_dir else None,
                 "summary":summary,"results":outputs,
-                "obstacles":self.obstacles.list() if self.obstacles else [],
+                "obstacles":deepcopy(self.scene["obstacles"]),
                 "scene":deepcopy(self.scene),
                 "scene_yaml":str(SCENE_PATH),
                 "scene_saved":SCENE_PATH.exists(),
-                "active_robot":deepcopy(self.active_robot),
-                "scene_restart_required":(
-                    running(self.stack) and self.active_robot is not None and
-                    self.active_robot!=self.scene["robot"]),
+                "scene_restart_required":False,
                 "map_status":status_file(self.active_dir/"map_status.json")
                     if running(self.stack) and self.active_dir else None,
                 "process_resources":self.process_sampler.sample(
                     self.stack.pid if running(self.stack) else None,
                     self.rviz.pid if running(self.rviz) else None),
-                "moving_obstacle_error":self.obstacles.last_move_error if self.obstacles else "",
+                "moving_obstacle_error":"",
+                "scene_revision":self.scene_revision,
                 "stack_log":log_tail(self.stack_log),
                 "trial_log":log_tail(self.run_log),
                 "domain":self.config()["simulation"]["ros_domain_id"],
@@ -774,7 +736,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/planners/publish":lambda x:self.service.publish_planners(x),
             "/api/scene/save":lambda x:self.service.save_scene(x),
             "/api/scene/load":lambda x:self.service.load_scene(),
-            "/api/scene/place-robot":lambda x:self.service.place_robot(x),
+            "/api/scene/poses":lambda x:self.service.set_poses(x),
             "/api/start":lambda x:self.service.stack_start(),
             "/api/stop":lambda x:self.service.stop(),
             "/api/plan":lambda x:self.service.trial_start(x),

@@ -1,8 +1,6 @@
 """Lightweight SCROBOT Nav2 planner-only launch.
 
-Uses calibrated physical robot and court, but intentionally omits controller
-spawners, command pipeline, EKF, IMU filter, AprilTag detector, RGB image bridge,
-RGB/depth registration and YOLO. No wheels are commanded in Phase 1.
+Uses calibrated court geometry and Gazebo /clock, without a physical robot.
 """
 import os
 import sys
@@ -30,24 +28,14 @@ def include(pkg, filename, kwargs=None):
 
 
 def generate_launch_description():
-    args = [
-        "nav2_params_file", "path_cache", "world", "map_status_file", "pose_file",
-        "scan_params",
-        "controller_params", "robot_x", "robot_y", "robot_yaw_rad",
-        "color_width", "color_height", "color_fps",
-        "depth_width", "depth_height", "depth_fps",
-        "wheel_joint_damping", "wheel_collision_width",
-        "drive_contact_mu", "caster_contact_mu", "drive_slip1", "drive_slip2",
-        "imu_rate_hz", "magnetometer_rate_hz", "ground_truth_rate_hz",
-    ]
+    args = ["nav2_params_file","path_cache","world","map_status_file","pose_file"]
     v = {key: LaunchConfiguration(key) for key in args}
     sim_share = get_package_share_directory("scrobot_simulation")
     desc_share = get_package_share_directory("scrobot_description")
     sim_prefix = get_package_prefix("scrobot_simulation")
     gz_share = get_package_share_directory("ros_gz_sim")
 
-    # Reuse model and plugin resources from scrobot_simulation/gazebo.launch.py,
-    # but bridge only the depth cloud and /clock, not expensive RGB/depth images.
+    # Reuse court resources; bridge only /clock.
     resources = [
         AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", os.path.dirname(desc_share)),
         AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", os.path.join(sim_share, "models")),
@@ -60,32 +48,15 @@ def generate_launch_description():
             "on_exit_shutdown": "true",
         }.items(),
     )
-    bridge = Node(
-        package="ros_gz_bridge", executable="parameter_bridge",
-        name="nav2_planner_depth_bridge", output="screen",
-        parameters=[{"config_file": str(HERE / "config" / "depth_bridge.yaml")}],
-    )
-    robot = include("scrobot_simulation", "spawn_robot.launch.py", {
-        "use_sim_time": "true", "world_name": "badminton_court",
-        "robot_name": "scrobot", "x": v["robot_x"], "y": v["robot_y"],
-        "yaw": v["robot_yaw_rad"], "z": "0.003",
-        "enable_depth_camera": "true", "enable_magnetometer": "false",
-        "robot_visual_mode": "simple",
-        **{name: v[name] for name in (
-            "controller_params", "color_width", "color_height", "color_fps",
-            "depth_width", "depth_height", "depth_fps", "imu_rate_hz",
-            "magnetometer_rate_hz", "ground_truth_rate_hz",
-            "wheel_joint_damping", "wheel_collision_width", "drive_contact_mu",
-            "caster_contact_mu", "drive_slip1", "drive_slip2",
-        )},
-    })
-    # Unlike the tracking/integration lab, odom stays at the robot's initial
-    # pose. The court-fixed map->odom TF encodes initial world coordinates.
+    bridge = Node(package="ros_gz_bridge", executable="parameter_bridge",
+                  name="nav2_planner_clock_bridge", output="screen",
+                  arguments=["/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"])
+    # Fixed placeholder TF for costmap readiness; explicit action start is virtual.
     map_to_odom = Node(
         package="tf2_ros", executable="static_transform_publisher",
         name="nav2_planner_map_to_odom", output="screen",
-        arguments=["--x", v["robot_x"], "--y", v["robot_y"], "--z", "0",
-                   "--yaw", v["robot_yaw_rad"],
+        arguments=["--x", "0", "--y", "0", "--z", "0",
+                   "--yaw", "0",
                    "--frame-id", "map", "--child-frame-id", "odom"],
     )
     odom_to_robot = Node(
@@ -93,18 +64,6 @@ def generate_launch_description():
         name="nav2_planner_odom_to_robot", output="screen",
         arguments=["--x", "0", "--y", "0", "--z", "0",
                    "--frame-id", "odom", "--child-frame-id", "base_footprint"],
-    )
-    cloud_to_scan = Node(
-        package="pointcloud_to_laserscan",
-        executable="pointcloud_to_laserscan_node", name="depth_pointcloud_to_scan",
-        output="screen", parameters=[v["scan_params"], {"use_sim_time": True}],
-        remappings=[("cloud_in", "/camera/camera/depth/points"),
-                    ("scan", "/camera/camera/depth/scan_raw")],
-    )
-    scan_filter = Node(
-        package="scrobot_perception", executable="depth_scan_self_filter",
-        name="depth_scan_self_filter", output="screen",
-        parameters=[v["scan_params"], {"use_sim_time": True}],
     )
     map_server = Node(
         package="nav2_map_server", executable="map_server",
@@ -132,7 +91,7 @@ def generate_launch_description():
     )
     paths = ExecuteProcess(
         cmd=[sys.executable, str(HERE / "path_display.py"),
-             "--cache", v["path_cache"]],
+             "--cache", v["path_cache"], "--scene-file", v["pose_file"]],
         output="screen",
     )
 
@@ -141,7 +100,5 @@ def generate_launch_description():
         *resources,
         gazebo, bridge,
         map_to_odom, odom_to_robot, map_monitor,
-        TimerAction(period=2.5, actions=[robot]),
-        TimerAction(period=5.5, actions=[cloud_to_scan, scan_filter]),
-        TimerAction(period=9.0, actions=[map_server, planner, lifecycle, paths]),
+        TimerAction(period=1.0, actions=[map_server, planner, lifecycle, paths]),
     ])

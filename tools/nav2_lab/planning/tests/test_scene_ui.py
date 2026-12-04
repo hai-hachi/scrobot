@@ -24,17 +24,20 @@ def test_single_page_scene_and_benchmark():
     assert 'id="tf-state"' in PAGE
     assert "/api/scene/save" in SCRIPT
     assert "/api/obstacles/add" in SCRIPT
-    assert "/api/scene/place-robot" in SCRIPT
+    assert "/api/scene/poses" in SCRIPT
+    assert 'id="depth-enabled"' not in PAGE
+    assert 'value="live" selected' in PAGE
+    assert 'id="place-robot"' not in PAGE
 
 
 def test_rviz_map_frame_qos_topics():
     manager=RVIZ["Visualization Manager"]
     assert manager["Global Options"]["Fixed Frame"]=="map"
     displays={d.get("Name"):d for d in manager["Displays"]}
-    static=displays["Static poles and tags"]
+    static=displays["Virtual scene occupancy"]
     live=displays["Live global costmap"]
     assert static["Enabled"] is True and live["Enabled"] is True
-    assert static["Topic"]["Value"]=="/map"
+    assert static["Topic"]["Value"]=="/nav2_lab/scene_map"
     assert static["Topic"]["Durability Policy"]=="Transient Local"
     assert live["Topic"]["Value"]=="/global_costmap/costmap"
     assert live["Topic"]["Durability Policy"]=="Volatile"
@@ -74,8 +77,8 @@ def test_rviz_no_robot_body_thinner_collision_and_fixed_boxes():
                    for d in displays.values())
     assert displays["Court markings and outer clearance"]["Topic"]["Value"]=="/nav2_lab/court_lines"
     assert displays["Robot and goal arrows"]["Topic"]["Value"]=="/nav2_lab/pose_arrows"
-    assert displays["Camera link only"]["Topic"]["Value"]=="/nav2_lab/camera_link"
-    assert displays["Static poles and tags"]["Alpha"]<=.35
+    assert "Camera link only" not in displays
+    assert displays["Virtual scene occupancy"]["Alpha"]<=.35
     assert displays["Live global costmap"]["Alpha"]<=.25
     assert displays["Live global costmap"]["Draw Behind"] is True
     overlay=(ROOT/"map_status.py").read_text()
@@ -86,7 +89,7 @@ def test_rviz_no_robot_body_thinner_collision_and_fixed_boxes():
     assert "self.court_published=True" in overlay
     assert "Marker.LINE_LIST" not in overlay
     launch=(ROOT/"launch"/"planning.launch.py").read_text()
-    assert '"robot_visual_mode": "simple"' in launch
+    assert '"spawn_robot.launch.py"' not in launch
     assert '"--nav2-params", v["nav2_params_file"]' in launch
 
 
@@ -96,9 +99,9 @@ def test_lite_launch_avoids_unneeded_pipeline_nodes():
     assert '"localization.launch.py"' not in source
     assert '"perception.launch.py"' not in source
     assert '"simulation.launch.py"' not in source
-    assert '"spawn_robot.launch.py"' in source
-    assert '"pointcloud_to_laserscan_node"' in source
-    assert '"depth_scan_self_filter"' in source
+    assert '"spawn_robot.launch.py"' not in source
+    assert '"pointcloud_to_laserscan_node"' not in source
+    assert '"depth_scan_self_filter"' not in source
     bridge=(ROOT/"config"/"depth_bridge.yaml").read_text()
     assert "/camera/camera/depth/points" in bridge
     assert "/clock" in bridge

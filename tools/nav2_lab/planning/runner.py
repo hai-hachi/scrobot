@@ -7,6 +7,7 @@ import math
 import signal
 import time
 from pathlib import Path
+from copy import deepcopy
 
 import rclpy
 import yaml
@@ -14,7 +15,6 @@ from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import ComputePathToPose
 from nav_msgs.msg import OccupancyGrid
-from sensor_msgs.msg import LaserScan
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -106,24 +106,20 @@ class PlannerTrial(Node):
         self.config=config
         self.map=None
         self.costmap=None
-        self.scan_count=0
-        self.last_scan_stamp=None
+        self.costmap_count=0
         qos_map=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL,
                            reliability=ReliabilityPolicy.RELIABLE)
-        self.create_subscription(OccupancyGrid,"/map",self.on_map,qos_map)
+        self.create_subscription(OccupancyGrid,"/nav2_lab/scene_map",self.on_map,qos_map)
         # Volatile is compatible with either volatile or transient-local costmap publishers.
         qos_costmap=QoSProfile(depth=5,durability=DurabilityPolicy.VOLATILE,
                                reliability=ReliabilityPolicy.RELIABLE)
         self.create_subscription(OccupancyGrid,"/global_costmap/costmap",self.on_costmap,qos_costmap)
-        self.create_subscription(LaserScan,"/camera/camera/depth/scan",self.on_scan,qos_profile_sensor_data)
         self.client=ActionClient(self,ComputePathToPose,"/compute_path_to_pose")
 
     def on_map(self,msg):self.map=msg
-    def on_costmap(self,msg):self.costmap=msg
-    def on_scan(self,msg):
-        self.scan_count+=1
-        self.last_scan_stamp=seconds(msg.header.stamp)
-
+    def on_costmap(self,msg):
+        self.costmap=msg
+        self.costmap_count+=1
     def until(self,condition,timeout,label,profiler=None,time_basis="wall"):
         """Wait with explicit time bases: startup=wall, planner=ROS sim time.
 
@@ -169,11 +165,6 @@ class PlannerTrial(Node):
                    55,"static map / global costmap never published")
         self.until(lambda:self.client.server_is_ready(),40,
                    "Nav2 compute_path_to_pose action unavailable")
-        if self.config["planning"]["depth_obstacles"]:
-            # Don't make perception optional silently: require a live scan.
-            self.until(lambda:self.scan_count>=2,30,
-                       "No RealSense depth scan; verify pointcloud_to_laserscan pipeline")
-
     def plan_one(self,planner,profiler):
         if not self.client.server_is_ready():
             raise RuntimeError("Planner action server is not active")
@@ -218,6 +209,7 @@ class PlannerTrial(Node):
         if not coords:raise RuntimeError("Empty global path")
         return {
             "status":"success","path":coords,"path_points":len(coords),
+            "path_yaws":[2*math.atan2(p.pose.orientation.z,p.pose.orientation.w) for p in answer.path.poses],
             "planning_wall_s":round(wall,5),
             "planning_sim_s":round(simulated,5),
             "timeout_basis":"ros_sim",
@@ -238,7 +230,23 @@ def write_summary(path,payload):
     temp.replace(path)
 
 
-def run(config,run_dir,cache,planner_pid=None):
+def read_scene(path):
+    if path is None:return None
+    try:return json.loads(path.read_text())
+    except (OSError,ValueError):return None
+
+
+def wait_scene_costmap(node,scene,status_path):
+    if scene is None or status_path is None:return
+    revision=scene["obstacle_revision"]
+    node.until(lambda:(read_scene(status_path) or {}).get("obstacle_revision",-1)>=revision,
+               5.0,"virtual scene map publication",time_basis="sim")
+    count=node.costmap_count
+    node.until(lambda:node.costmap_count>=count+2,5.0,
+               "virtual scene costmap refresh",time_basis="sim")
+
+
+def run(config,run_dir,cache,planner_pid=None,scene_file=None,map_status=None):
     validate(config)
     run_dir=Path(run_dir);run_dir.mkdir(parents=True,exist_ok=True)
     cache=Path(cache);cache.mkdir(parents=True,exist_ok=True)
@@ -260,7 +268,9 @@ def run(config,run_dir,cache,planner_pid=None):
     try:
         node=PlannerTrial(config)
         node.ready()
-        output["camera_scan_messages_seen"]=node.scan_count
+        current=read_scene(scene_file)
+        wait_scene_costmap(node,current,map_status)
+        revision=current["revision"] if current else None
         output["map_frame"]=node.map.header.frame_id
         output["map_dimensions"]=[node.map.info.width,node.map.info.height]
         if node.map.header.frame_id!="map":
@@ -271,9 +281,12 @@ def run(config,run_dir,cache,planner_pid=None):
             try:
                 record=node.plan_one(name,profiler)
                 file=run_dir/(name+".json")
-                snapshot={"planner":name,"points":record.pop("path"),"frame_id":"map"}
+                snapshot={"planner":name,"points":record.pop("path"),"frame_id":"map","scene_revision":revision,"yaws":record.pop("path_yaws")}
                 file.write_text(json.dumps(snapshot,indent=2))
-                (cache/(name+".json")).write_text(json.dumps(snapshot))
+                cached=cache/(name+".json")
+                tmp=cached.with_suffix(".tmp")
+                tmp.write_text(json.dumps(snapshot))
+                tmp.replace(cached)
                 output["results"][name]=record
             except Exception as exc:
                 output["results"][name]={"status":"error","error":str(exc),**profiler.end()}
@@ -295,7 +308,7 @@ def run(config,run_dir,cache,planner_pid=None):
     return 0 if output["status"]=="success" else 1
 
 
-def run_live(config, run_dir, cache, interval_s, planner_pid=None):
+def run_live(config, run_dir, cache, interval_s, planner_pid=None,scene_file=None,map_status=None):
     """Continuously recompute all three Nav2 paths from the latest costmap."""
     validate(config)
     interval=float(interval_s)
@@ -329,18 +342,31 @@ def run_live(config, run_dir, cache, interval_s, planner_pid=None):
         output["map_frame"]=node.map.header.frame_id
         output["map_dimensions"]=[node.map.info.width,node.map.info.height]
         output["status"]="running"
+        last_obstacle_revision=None
         while not STOP:
+            current=read_scene(scene_file)
+            revision=current["revision"] if current else None
+            if current:
+                if current["obstacle_revision"]!=last_obstacle_revision:
+                    wait_scene_costmap(node,current,map_status)
+                    last_obstacle_revision=current["obstacle_revision"]
+                node.config["planning"]["start"]=deepcopy(current["robot"])
+                node.config["planning"]["goal"]=deepcopy(current["goal"])
+                output["start"]=deepcopy(current["robot"])
+                output["goal"]=deepcopy(current["goal"])
+                output["scene_revision"]=revision
             started=time.monotonic()  # CPU/ROS action profile remains wall time.
             started_sim=node.get_clock().now().nanoseconds * 1e-9
             output["cycle"]+=1
             hashes=[]
             output["results"]={}
             for name in names:
-                if STOP:break
+                if STOP or (current and (read_scene(scene_file) or {}).get("revision")!=revision):break
                 profiler=ProcessProfile(planner_pid)
                 try:
                     record=node.plan_one(name,profiler)
-                    snapshot={"planner":name,"points":record.pop("path"),"frame_id":"map"}
+                    if current and (read_scene(scene_file) or {}).get("revision")!=revision:break
+                    snapshot={"planner":name,"points":record.pop("path"),"frame_id":"map","scene_revision":revision,"yaws":record.pop("path_yaws")}
                     output["results"][name]=record
                     output["counts"][name]["success"]+=1
                     (run_dir/(name+".json")).write_text(json.dumps(snapshot))
@@ -358,6 +384,7 @@ def run_live(config, run_dir, cache, interval_s, planner_pid=None):
                 output["last_updated_wall_time"]=time.time()
                 write_summary(summary,output)
             if STOP:break
+            if current and (read_scene(scene_file) or {}).get("revision")!=revision:continue
             output["completed_cycles"]+=1
             output["costmap_consistent"]=len(set(hashes))<=1
             output["last_cycle_wall_s"]=round(time.monotonic()-started,3)
@@ -367,6 +394,7 @@ def run_live(config, run_dir, cache, interval_s, planner_pid=None):
             # of Gazebo RTF. Never pile up requests when a cycle overruns.
             remaining=started_sim+interval - node.get_clock().now().nanoseconds * 1e-9
             while not STOP and remaining>0:
+                if current and (read_scene(scene_file) or {}).get("revision")!=revision:break
                 rclpy.spin_once(node,timeout_sec=min(.1,max(0.005,remaining)))
                 remaining=started_sim+interval - node.get_clock().now().nanoseconds * 1e-9
         output["status"]="stopped"
@@ -387,6 +415,8 @@ def main():
     parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--cache",required=True,type=Path)
     parser.add_argument("--planner-pid",type=int)
+    parser.add_argument("--scene-file",type=Path)
+    parser.add_argument("--map-status",type=Path)
     parser.add_argument("--live-interval-s",type=float,default=None,
                         help="Replan all three plugins every N simulated seconds (minimum cycle period)")
     a=parser.parse_args()
@@ -395,8 +425,8 @@ def main():
     settings=yaml.safe_load(a.config.read_text())
     if a.live_interval_s is not None:
         raise SystemExit(run_live(settings,a.output,a.cache,
-                                  a.live_interval_s,a.planner_pid))
-    raise SystemExit(run(settings,a.output,a.cache,a.planner_pid))
+                                  a.live_interval_s,a.planner_pid,a.scene_file,a.map_status))
+    raise SystemExit(run(settings,a.output,a.cache,a.planner_pid,a.scene_file,a.map_status))
 
 
 if __name__=="__main__":main()
