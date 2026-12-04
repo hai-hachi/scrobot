@@ -933,8 +933,7 @@ def test_smc_single_coupled_tabs_symbols_and_saturation_controls():
     assert "current[name]=name==='rpp'?structuredClone(RPP_DEFAULTS)" in js
     assert "map(el=>el.id).filter(Boolean)" in js
     for controller in ("smc_1s","smc_ex_1st","smc_ex_2nd"):
-        assert controller+": {" not in js or controller in js
-        assert "id='smc" not in html or controller in js
+        assert controller+":" in js
     for key in ("smc1-single","smc1-coupled","ex1-single",
                 "ex1-coupled","ex2-single","ex2-coupled"):
         assert "'"+key+"':{" in math_source
