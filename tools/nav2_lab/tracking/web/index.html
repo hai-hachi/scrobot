@@ -172,9 +172,9 @@
       </div>
       <div class="shared-quarter shared-velocity">
         <h3>Velocity clamp</h3>
-        <div class="shared-math">|v| + (b/2)|ω| ≤ V<sub>w,max</sub></div>
-        <div class="shared-math">α = min(1, V<sub>w,max</sub> / (|v<sub>d</sub>| + (b/2)|ω<sub>d</sub>|))</div>
-        <div class="shared-math">(v, ω) = α(v<sub>d</sub>, ω<sub>d</sub>)</div>
+        <div class="math-eq shared-math" data-formula="shared-vel-envelope"></div>
+        <div class="math-eq shared-math" data-formula="shared-vel-scale"></div>
+        <div class="math-eq shared-math" data-formula="shared-vel-remap"></div>
         <p class="fineprint">Proportional speed scaling preserves the requested turning curvature.</p>
         <div class="shared-limit-values">
           <div><small>Straight speed limit</small><strong id="physical-max-linear">0.5236 m/s</strong></div>
@@ -185,10 +185,10 @@
       </div>
       <div class="shared-quarter shared-acceleration">
         <h3>Acceleration clamp</h3>
-        <div class="shared-math">|v̇| + (b/2)|ω̇| ≤ A<sub>w,max</sub></div>
-        <div class="shared-math">v<sub>L,k+1</sub> = v<sub>L,k</sub> + clamp(v<sub>L,d</sub> − v<sub>L,k</sub>, ±A<sub>w,max</sub> Δt)</div>
-        <div class="shared-math">v<sub>R,k+1</sub> = v<sub>R,k</sub> + clamp(v<sub>R,d</sub> − v<sub>R,k</sub>, ±A<sub>w,max</sub> Δt)</div>
-        <div class="shared-math">v = (v<sub>R</sub> + v<sub>L</sub>)/2, &nbsp; ω = (v<sub>R</sub> − v<sub>L</sub>)/b</div>
+        <div class="math-eq shared-math" data-formula="shared-acc-envelope"></div>
+        <div class="math-eq shared-math" data-formula="shared-acc-wheel-left"></div>
+        <div class="math-eq shared-math" data-formula="shared-acc-wheel-right"></div>
+        <div class="math-eq shared-math" data-formula="shared-acc-remap"></div>
         <p class="fineprint">Actual router clamps each wheel's acceleration separately, then remaps to chassis velocity.</p>
         <div class="shared-limit-values">
           <div><small>Linear accel limit</small><strong id="physical-max-linear-accel">2.0944 m/s²</strong></div>
