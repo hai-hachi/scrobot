@@ -15,7 +15,6 @@ from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import ComputePathToPose
 from nav_msgs.msg import OccupancyGrid
-from sensor_msgs.msg import LaserScan
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -108,8 +107,6 @@ class PlannerTrial(Node):
         self.map=None
         self.costmap=None
         self.costmap_count=0
-        self.scan_count=0
-        self.last_scan_stamp=None
         qos_map=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL,
                            reliability=ReliabilityPolicy.RELIABLE)
         self.create_subscription(OccupancyGrid,"/nav2_lab/scene_map",self.on_map,qos_map)
@@ -123,10 +120,6 @@ class PlannerTrial(Node):
     def on_costmap(self,msg):
         self.costmap=msg
         self.costmap_count+=1
-    def on_scan(self,msg):
-        self.scan_count+=1
-        self.last_scan_stamp=seconds(msg.header.stamp)
-
     def until(self,condition,timeout,label,profiler=None,time_basis="wall"):
         """Wait with explicit time bases: startup=wall, planner=ROS sim time.
 
@@ -216,6 +209,7 @@ class PlannerTrial(Node):
         if not coords:raise RuntimeError("Empty global path")
         return {
             "status":"success","path":coords,"path_points":len(coords),
+            "path_yaws":[2*math.atan2(p.pose.orientation.z,p.pose.orientation.w) for p in answer.path.poses],
             "planning_wall_s":round(wall,5),
             "planning_sim_s":round(simulated,5),
             "timeout_basis":"ros_sim",
@@ -274,8 +268,9 @@ def run(config,run_dir,cache,planner_pid=None,scene_file=None,map_status=None):
     try:
         node=PlannerTrial(config)
         node.ready()
-        wait_scene_costmap(node,read_scene(scene_file),map_status)
-        output["camera_scan_messages_seen"]=node.scan_count
+        current=read_scene(scene_file)
+        wait_scene_costmap(node,current,map_status)
+        revision=current["revision"] if current else None
         output["map_frame"]=node.map.header.frame_id
         output["map_dimensions"]=[node.map.info.width,node.map.info.height]
         if node.map.header.frame_id!="map":
@@ -286,9 +281,12 @@ def run(config,run_dir,cache,planner_pid=None,scene_file=None,map_status=None):
             try:
                 record=node.plan_one(name,profiler)
                 file=run_dir/(name+".json")
-                snapshot={"planner":name,"points":record.pop("path"),"frame_id":"map"}
+                snapshot={"planner":name,"points":record.pop("path"),"frame_id":"map","scene_revision":revision,"yaws":record.pop("path_yaws")}
                 file.write_text(json.dumps(snapshot,indent=2))
-                (cache/(name+".json")).write_text(json.dumps(snapshot))
+                cached=cache/(name+".json")
+                tmp=cached.with_suffix(".tmp")
+                tmp.write_text(json.dumps(snapshot))
+                tmp.replace(cached)
                 output["results"][name]=record
             except Exception as exc:
                 output["results"][name]={"status":"error","error":str(exc),**profiler.end()}
@@ -368,7 +366,7 @@ def run_live(config, run_dir, cache, interval_s, planner_pid=None,scene_file=Non
                 try:
                     record=node.plan_one(name,profiler)
                     if current and (read_scene(scene_file) or {}).get("revision")!=revision:break
-                    snapshot={"planner":name,"points":record.pop("path"),"frame_id":"map","scene_revision":revision}
+                    snapshot={"planner":name,"points":record.pop("path"),"frame_id":"map","scene_revision":revision,"yaws":record.pop("path_yaws")}
                     output["results"][name]=record
                     output["counts"][name]["success"]+=1
                     (run_dir/(name+".json")).write_text(json.dumps(snapshot))

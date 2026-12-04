@@ -2,8 +2,7 @@
 """One low-overhead monitor: actual topic Hz, TF readiness and RViz scene overlays.
 
 Court lines are extracted from the calibrated Gazebo SDF (not invented).
-Robot and goal are ARROW markers; only a small camera-frame cube is drawn,
-not the heavy robot mesh. Pose display updates from a tiny JSON file.
+Virtual poses and obstacles are published as RViz markers and occupancy.
 """
 import argparse
 import ast
@@ -21,11 +20,11 @@ from geometry_msgs.msg import Point
 from nav_msgs.msg import OccupancyGrid
 from map_msgs.msg import OccupancyGridUpdate
 from rclpy.node import Node
+from rclpy.clock import Clock as TimerClock, ClockType
 from rclpy.parameter import Parameter
 from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
 from rosgraph_msgs.msg import Clock
-from sensor_msgs.msg import LaserScan, PointCloud2
 from tf2_ros import Buffer, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 from court_visual import court_lines
@@ -141,17 +140,6 @@ def read_footprint(config_path):
     return result
 
 
-def camera_link_marker():
-    # Camera frame only: no RobotModel mesh or chassis links.
-    body=marker("camera_link",0,Marker.CUBE,frame="camera_depth_frame",
-                color=(.29,.77,1.,.95))
-    body.scale.x=.12
-    body.scale.y=.08
-    body.scale.z=.055
-    body.pose.orientation.w=1.
-    return body
-
-
 class Monitor(Node):
     def __init__(self,output,world,pose_file,nav2_params):
         super().__init__("nav2_lab_map_status",
@@ -181,18 +169,15 @@ class Monitor(Node):
         for topic, msgtype, qos_name in TOPICS:
             qos={"best_effort":qos_profile_sensor_data,
                  "reliable":qos_live,"latched":qos_map}[qos_name]
-            # Avoid fully deserializing ~10 MB depth clouds just for Hz:
-            # raw=True gives serialized bytes and reduces monitor CPU load.
             self.create_subscription(
                 msgtype,topic,
-                lambda msg, topic=topic:self.received(topic,msg),qos,
-                raw=(topic=="/camera/camera/depth/points"))
+                lambda msg, topic=topic:self.received(topic,msg),qos)
         self.court_pub=self.create_publisher(MarkerArray,
             "/nav2_lab/court_lines",qos_map)
         self.poses_pub=self.create_publisher(MarkerArray,
             "/nav2_lab/pose_arrows",qos_map)
         self.scene_map_pub=self.create_publisher(OccupancyGrid,"/nav2_lab/scene_map",qos_map)
-        self.create_timer(.05,self.tick)
+        self.create_timer(.10,self.tick,clock=TimerClock(clock_type=ClockType.STEADY_TIME))
         self.last_write=0.
         self.last_publish=0.
         self.court_published=False
@@ -335,7 +320,7 @@ class Monitor(Node):
         status["sim_time_s"]=self.sim_time_s
         status["real_time_factor"]=self.real_time_factor(now)
         if not status["static_map"]["received"]:
-            status["hint"]="No /map: map_server must be active with the generated court YAML."
+            status["hint"]="Waiting for virtual occupancy map."
         elif not status["global_costmap"]["received"]:
             status["hint"]="No full global costmap received: check planner lifecycle and transient-local QoS."
         elif status["global_costmap_updates"]["received"]:

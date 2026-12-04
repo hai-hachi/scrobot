@@ -30,7 +30,7 @@ from tracking.service import TrackingService
 from planning.publish import (production_status as read_production_planners,
                               publish as write_production_planners)
 from planning.scene import load_scene, save_scene, validate_scene, SCENE_PATH
-from planning.calibration import (load_inputs, build_world, generate_rate_profiles,
+from planning.calibration import (load_inputs, build_world,
                          inputs_fingerprint, saved_summary)
 
 try: import psutil
@@ -174,7 +174,6 @@ class Service:
 
     def set_poses(self,body):
         with self.lock:
-            self._require_editable()
             proposed=deepcopy(self.scene)
             proposed["robot"]=body.get("robot")
             proposed=validate_scene(proposed,check_overlap=False)
@@ -184,6 +183,7 @@ class Service:
             validate(cfg)
             goal=deepcopy(cfg["planning"]["goal"])
             if proposed!=self.scene or goal!=self.goal:
+                self._require_editable()
                 self.scene=proposed
                 self.goal=goal
                 self._scene_changed()
@@ -382,6 +382,7 @@ class Service:
                             self.run_dir/"calibration_snapshot.yaml")
             (self.run_dir/"scene_snapshot.yaml").write_text(
                 yaml.safe_dump(validate_scene(self.scene,check_overlap=False),sort_keys=False))
+            for file in (self.active_dir/"paths").glob("*.json"):file.unlink(missing_ok=True)
             self.run_log=self.run_dir/"trial.log"
             pid=self.planner_pid()
             cmd=[sys.executable,str(HERE/"runner.py"),
@@ -523,7 +524,6 @@ class Service:
                 "scene":deepcopy(self.scene),
                 "scene_yaml":str(SCENE_PATH),
                 "scene_saved":SCENE_PATH.exists(),
-                "active_robot":None,
                 "scene_restart_required":False,
                 "map_status":status_file(self.active_dir/"map_status.json")
                     if running(self.stack) and self.active_dir else None,
@@ -531,6 +531,7 @@ class Service:
                     self.stack.pid if running(self.stack) else None,
                     self.rviz.pid if running(self.rviz) else None),
                 "moving_obstacle_error":"",
+                "scene_revision":self.scene_revision,
                 "stack_log":log_tail(self.stack_log),
                 "trial_log":log_tail(self.run_log),
                 "domain":self.config()["simulation"]["ros_domain_id"],

@@ -1,8 +1,6 @@
 """Lightweight SCROBOT Nav2 planner-only launch.
 
-Uses calibrated physical robot and court, but intentionally omits controller
-spawners, command pipeline, EKF, IMU filter, AprilTag detector, RGB image bridge,
-RGB/depth registration and YOLO. No wheels are commanded in Phase 1.
+Uses calibrated court geometry and Gazebo /clock, without a physical robot.
 """
 import os
 import sys
@@ -37,8 +35,7 @@ def generate_launch_description():
     sim_prefix = get_package_prefix("scrobot_simulation")
     gz_share = get_package_share_directory("ros_gz_sim")
 
-    # Reuse model and plugin resources from scrobot_simulation/gazebo.launch.py,
-    # but bridge only the depth cloud and /clock, not expensive RGB/depth images.
+    # Reuse court resources; bridge only /clock.
     resources = [
         AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", os.path.dirname(desc_share)),
         AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", os.path.join(sim_share, "models")),
@@ -54,8 +51,7 @@ def generate_launch_description():
     bridge = Node(package="ros_gz_bridge", executable="parameter_bridge",
                   name="nav2_planner_clock_bridge", output="screen",
                   arguments=["/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"])
-    # Unlike the tracking/integration lab, odom stays at the robot's initial
-    # pose. The court-fixed map->odom TF encodes initial world coordinates.
+    # Fixed placeholder TF for costmap readiness; explicit action start is virtual.
     map_to_odom = Node(
         package="tf2_ros", executable="static_transform_publisher",
         name="nav2_planner_map_to_odom", output="screen",
@@ -95,7 +91,7 @@ def generate_launch_description():
     )
     paths = ExecuteProcess(
         cmd=[sys.executable, str(HERE / "path_display.py"),
-             "--cache", v["path_cache"]],
+             "--cache", v["path_cache"], "--scene-file", v["pose_file"]],
         output="screen",
     )
 

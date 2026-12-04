@@ -157,3 +157,14 @@ def test_virtual_obstacles_are_removed_without_ghost_cells():
     assert before!=base
     assert before!=rasterize(base,20,20,.1,-1.,-1.,b)
     assert rasterize(base,20,20,.1,-1.,-1.,[])==base
+
+
+def test_virtual_box_rasterization_and_base_unchanged():
+    from planning.scene_grid import rasterize
+    base=[0]*100
+    base[0]=100
+    cube={"kind":"box","x":0.,"y":0.,"size":.2}
+    grid=rasterize(base,10,10,.1,-.5,-.5,[cube])
+    assert grid[0]==100 and grid[5*10+5]==100
+    assert sum(base)==100
+    assert rasterize(base,10,10,.1,-.5,-.5,[])==base

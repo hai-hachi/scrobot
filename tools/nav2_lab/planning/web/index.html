@@ -20,7 +20,7 @@
  <div id="notice" class="notice" hidden role="alert"></div>
  <div class="metrics">
    <div class="metric"><small>SIMULATION</small><strong>SCROBOT</strong><span>Calibrated Gazebo court</span></div>
-   <div class="metric"><small>OBSTACLE SOURCE</small><strong id="depth-mode">Loading…</strong><span id="depth-rate">Full scene occupancy</span></div>
+   <div class="metric"><small>OBSTACLE SOURCE</small><strong id="depth-mode">Virtual</strong><span id="depth-rate">Full scene occupancy</span></div>
    <div class="metric"><small>PLANNERS</small><strong>3</strong><span>NavFn A* · State Lattice · Theta*</span></div>
    <div class="metric"><small>ROS DOMAIN</small><strong id="domain">77</strong><span>Isolated lab</span></div>
  </div>
@@ -71,7 +71,7 @@
      </div>
      <div class="field" id="live-interval-row" hidden>
        <label for="live-interval">Refresh (sim s)</label>
-       <input id="live-interval" type="number" min="0.5" max="10.0" step="0.5" value="2.0">
+       <input id="live-interval" type="number" min="0.5" max="10.0" step="0.5" value="0.5">
        
      </div>
     </div>
@@ -159,7 +159,7 @@
  <section class="panel" id="benchmarks">
    <div class="between"><h2>4 · Planner benchmarks</h2><span id="run-name">No experiment</span></div>
    <p class="fineprint" id="result-note">No benchmark.</p>
-   <p class="fineprint" id="live-state">Single planning ready.</p>
+   <p class="fineprint" id="live-state">Live planning ready.</p>
    <div class="table-wrap"><table>
      <thead><tr><th>Planner</th><th>Status</th><th>Nav2 (ms)</th><th>Roundtrip (ms)</th>
      <th>Sim roundtrip (ms)</th><th>Path (m)</th><th>Clearance (m)</th><th>CPU (ms)</th><th>RSS (MB)</th><th>Δ RSS (MB)</th></tr></thead>
@@ -201,7 +201,7 @@
  <section class="panel" id="rviz-panel">
    <div class="between"><h2>3 · RViz map readiness</h2><span>Actual ROS topic and TF reception</span></div>
    <div class="metrics readiness">
-    <div class="metric"><small>/map</small><strong id="map-state">Waiting</strong><span id="map-meta">Static poles and tags</span></div>
+    <div class="metric"><small>Virtual occupancy</small><strong id="map-state">Waiting</strong><span id="map-meta">Court + virtual obstacles</span></div>
     <div class="metric"><small>/global_costmap/costmap</small><strong id="costmap-state">Waiting</strong><span id="costmap-meta">Live global costmap</span></div>
     <div class="metric"><small>map → odom → robot</small><strong id="tf-state">Waiting</strong><span>TF transform chain</span></div>
    </div>

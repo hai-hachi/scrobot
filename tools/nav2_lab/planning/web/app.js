@@ -271,6 +271,9 @@ function placed(x,y,mode){
     'human-b':['human-bx','human-by']
   }[mode];
   if(!ids)return;
+  if(mode==='robot'||mode==='goal'){
+    x=Math.max(-8.5,Math.min(8.5,x));y=Math.max(-4.5,Math.min(4.5,y));
+  }
   $(ids[0]).value=x;$(ids[1]).value=y;
   showScene();
 }
@@ -366,6 +369,7 @@ function renderObstacles(items){
     remove.className='btn small danger';remove.textContent='Remove';
     remove.disabled=busy||(Boolean(status?.trial_running)&&status?.trial_mode!=='live');
     remove.onclick=()=>operation(async()=>{
+      await syncPoses();
       const updated=await api('/api/obstacles/remove',{index:i});
       scene=updated.scene;renderObstacles(scene.obstacles);showScene();
     });
@@ -424,7 +428,7 @@ function updateMapStatus(health){
   label('tf-state',Boolean(health.tf?.map_to_base_footprint));
   $('map-meta').textContent=m.received?
     m.width+' × '+m.height+' cells · '+m.occupied_cells+' occupied':
-    'No /map message received';
+    'No virtual occupancy received';
   const u=health.global_costmap_updates||{};
   $('costmap-meta').textContent=c.received?
     c.width+' × '+c.height+' cells · '+c.occupied_cells+' occupied · '+
@@ -463,17 +467,8 @@ function renderProcessResources(resources,health,inputs,appliedRtfCap){
   const processRows=$('process-rows');
   processRows.replaceChildren();
   const rtf=health?.real_time_factor;
-  const configuredFps=Number(inputs?.camera?.depth_fps||0);
-  const effective=configuredFps>0&&typeof rtf==='number'?
-    configuredFps*rtf:null;
-  const cloud=health?.topic_hz?.['/camera/camera/depth/points']?.hz;
-  const raw=health?.topic_hz?.['/camera/camera/depth/scan_raw']?.hz;
-  const filtered=health?.topic_hz?.['/camera/camera/depth/scan']?.hz;
   $('rtf-value').textContent=typeof rtf==='number'?fmt(rtf,2)+'×':'—';
-  $('fps-estimate').textContent=effective==null?
-    'Waiting for Gazebo /clock':
-    'Expected at '+rtf.toFixed(2)+'×: ~'+fmt(effective,1)+' depth FPS (target '+
-    configuredFps+'; applied RTF cap '+(appliedRtfCap??'—')+'×)';
+  $('fps-estimate').textContent='Applied cap: '+(appliedRtfCap??'—')+'×';
   $('lab-cpu').textContent=typeof resources?.totals?.cpu_percent_one_core==='number'?
     fmt(resources.totals.cpu_percent_one_core,1)+'%':'—';
   $('lab-ram').textContent=typeof resources?.totals?.rss_mb==='number'?
@@ -507,34 +502,7 @@ function renderProcessResources(resources,health,inputs,appliedRtfCap){
       processRows.append(row);
     }
   }
-  const hints=[];
-  if(typeof rtf==='number'&&rtf<.85){
-    hints.push('At measured RTF '+fmt(rtf,2)+'×, '+
-      configuredFps+' simulated FPS corresponds to ~'+fmt(effective||0,1)+
-      ' wall FPS. This is expected when the lab RTF cap is intentionally below 1.0; do not infer overload from RTF alone.');
-  }
-  if(typeof cloud==='number'&&effective!==null&&effective>1&&cloud<effective*.78){
-    hints.push('Depth cloud arrives at '+fmt(cloud,1)+
-      ' Hz, below the real-time-factor-adjusted expectation ('+
-      fmt(effective,1)+' Hz). Gazebo depth rendering or bridge delivery may be limiting.');
-  }
-  if(typeof cloud==='number'&&typeof raw==='number'&&cloud>2&&raw<cloud*.78){
-    hints.push('Raw scan is slower than the depth cloud ('+fmt(raw,1)+' vs '+
-      fmt(cloud,1)+' Hz): check Pointcloud to scan CPU and TF availability.');
-  }
-  if(typeof raw==='number'&&typeof filtered==='number'&&raw>2&&filtered<raw*.78){
-    hints.push('Filtered scan is slower than the raw scan ('+fmt(filtered,1)+
-      ' vs '+fmt(raw,1)+' Hz): inspect the depth scan filter process.');
-  }
-  if(resources?.system?.cpu_percent>=90){
-    hints.push('Host CPU utilization is above 90%; CPU scheduling may be a bottleneck.');
-  }
-  if(!hints.length){
-    hints.push(!health?
-      'Start the simulation to compare configured depth FPS, Gazebo speed and scan stages.':
-      'No obvious throughput bottleneck identified yet. Compare depth cloud, raw scan and filtered scan Hz, then inspect process CPU/RAM. GPU load is not measured.');
-  }
-  $('depth-diagnosis').textContent=hints.join(' ');
+  $('depth-diagnosis').textContent=resources?.system?.cpu_percent>=90?'High host CPU utilization.':'';
   $('resource-note').textContent=resources?.note||
     'CPU is measured from process CPU-time deltas; GPU utilization is not measured.';
 }
@@ -558,7 +526,6 @@ function renderResults(summary){
   }
   $('result-note').textContent=summary?
     'Status '+summary.status+' · map frame '+(summary.map_frame||'—')+
-    ' · depth scans received '+(summary.camera_scan_messages_seen??0)+
     (summary.costmap_consistent===false?' · costmap changed between planners':''):
     'No benchmark.';
   $('live-state').textContent=summary?.mode==='live'?
@@ -616,8 +583,8 @@ async function refresh(){
     $('stack-dot').classList.toggle('on',status.stack_running);
     $('stack-state').textContent=status.stack_running?'Simulation running':'Simulation stopped';
     $('action-state').textContent=status.trial_running?
-      (status.trial_mode==='live'?'Live replanning · robot stationary':'Planning…'):
-      status.stack_running?'Simulation active · robot stays stationary':'Simulation stopped';
+      (status.trial_mode==='live'?'Live virtual replanning':'Planning…'):
+      status.stack_running?'Virtual scene active':'Simulation stopped';
     $('scene-warning').textContent='';
     $('move-error').textContent=status.moving_obstacle_error||'';
     $('log').textContent=status.stack_log||'No stack output.';
@@ -628,7 +595,7 @@ async function refresh(){
     updateMapStatus(status.map_status);
     renderRates(status.map_status?.topic_hz);
     renderProcessResources(status.process_resources,status.map_status,calibration,status.applied_max_rtf);
-    renderResults(status.summary);
+    renderResults(status.trial_running&&status.summary?.mode==='live'&&status.summary.scene_revision!==status.scene_revision?null:status.summary);
     setButtons();
   }catch(e){$('connection').textContent='Disconnected';$('action-state').textContent=e.message;}
 }
@@ -679,16 +646,20 @@ $('scene-save').onclick=()=>operation(async()=>{
   notify('Scene YAML saved.');
 });
 $('scene-load').onclick=()=>operation(async()=>{
+  clearTimeout(poseTimer);poseTimer=null;
+  await poseQueue.catch(()=>{});
   const data=await api('/api/scene/load',{});
   populateScene(data);renderObstacles(scene.obstacles);notify('Saved scene loaded.');
 });
 $('add-box').onclick=()=>operation(async()=>{
+  await syncPoses();
   const result=await api('/api/obstacles/add',{obstacle:{
     kind:'box',x:n('obstacle-x'),y:n('obstacle-y'),size:n('box-size')}});
   scene=result.scene;renderObstacles(scene.obstacles);showScene();
   notify('Cube added to virtual scene.');
 });
 $('add-human').onclick=()=>operation(async()=>{
+  await syncPoses();
   const result=await api('/api/obstacles/add',{obstacle:{
     kind:'human',point_a:{x:n('human-ax'),y:n('human-ay')},
     point_b:{x:n('human-bx'),y:n('human-by')},speed_mps:n('human-speed')}});
@@ -696,6 +667,7 @@ $('add-human').onclick=()=>operation(async()=>{
   notify('One moving cylinder added. Further A/B clicks only edit the next preview.');
 });
 $('clear-obstacles').onclick=()=>operation(async()=>{
+  await syncPoses();
   const result=await api('/api/obstacles/clear',{});
   scene=result.scene;renderObstacles(scene.obstacles);showScene();notify('All obstacles cleared.');
 });
@@ -719,8 +691,8 @@ $('plan').onclick=()=>operation(async()=>{
   const interval_s=Number($('live-interval').value);
   await api('/api/plan',{mode,interval_s});
   notify(mode==='live'?
-    'Live replanning started; robot stationary.':
-    'Single planner comparison started. The robot will not move.');
+    'Live replanning started.':
+    'Single comparison started.');
 });
 $('cancel').onclick=()=>operation(async()=>{await api('/api/cancel',{});notify('Cancel requested.');});
 $('gui-open').onclick=()=>operation(async()=>{await api('/api/gazebo-gui/open',{});notify('Opening Gazebo GUI.');});

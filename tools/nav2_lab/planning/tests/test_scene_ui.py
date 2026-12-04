@@ -25,6 +25,8 @@ def test_single_page_scene_and_benchmark():
     assert "/api/scene/save" in SCRIPT
     assert "/api/obstacles/add" in SCRIPT
     assert "/api/scene/poses" in SCRIPT
+    assert 'id="depth-enabled"' not in PAGE
+    assert 'value="live" selected' in PAGE
     assert 'id="place-robot"' not in PAGE
 
 
