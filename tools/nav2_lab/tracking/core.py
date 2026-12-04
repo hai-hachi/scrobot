@@ -204,8 +204,8 @@ def defaults():
             "c_x":1.0,"lam":2.0,"k_d":1.8,"k_a":2.0,
             "eta1":.3,"phi1":.2,"eta2":.3,"phi2":.2,
             "use_saturation":False,"singular_guard":.01,
-            "max_angular_cmd":1.5,"max_linear_accel":1.0,
-            "max_angular_accel":2.0,
+            "max_angular_cmd":MAX_ANGULAR_RADPS,"max_linear_accel":MAX_LINEAR_ACCEL_MPS2,
+            "max_angular_accel":MAX_ANGULAR_ACCEL_RADPS2,
         },
     }
 
