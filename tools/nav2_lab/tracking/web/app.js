@@ -58,18 +58,8 @@ function showPhysicalLimits(limits){
                    'rpp-p-min_approach_linear_velocity']){
     $(id).max=String(limits.max_linear_mps);
   }
-  for(const id of ['rpp-p-rotate_to_heading_angular_vel','smc1-max-angular-cmd',
-                   'smc_ex_1st-max_angular_cmd','smc_ex_2nd-max_angular_cmd']){
-    $(id).max=String(limits.max_angular_radps);
-  }
-  for(const id of ['smc1-max-linear-accel',
-                   'smc_ex_1st-max_linear_accel','smc_ex_2nd-max_linear_accel']){
-    $(id).max=String(limits.max_linear_accel_mps2);
-  }
-  for(const id of ['rpp-p-max_angular_accel','smc1-max-angular-accel',
-                   'smc_ex_1st-max_angular_accel','smc_ex_2nd-max_angular_accel']){
-    $(id).max=String(limits.max_angular_accel_radps2);
-  }
+  $('rpp-p-rotate_to_heading_angular_vel').max=String(limits.max_angular_radps);
+  $('rpp-p-max_angular_accel').max=String(limits.max_angular_accel_radps2);
   updateTurningAllowance();
 }
 function updateTurningAllowance(){
@@ -377,41 +367,32 @@ buildRppEditor();
 const SMC_TABS={
   smc_1s:{
     id:'smc1',
-    single:['k-x','max-linear-accel','eta-x','phi-x'],
-    coupled:['lambda-y','lambda-x','k-s','singular-guard','max-angular-cmd',
-             'max-angular-accel','eta','phi'],
+    single:['k-x','eta-x','phi-x'],
+    coupled:['lambda-y','lambda-x','k-s','singular-guard','eta','phi'],
     saturation:{single:['eta-x','phi-x'],coupled:['eta','phi']},
     math:{single:['smc1-single','smc1-v'],
-          coupled:['smc1-s','smc1-coupled','smc1-omega']},
-    symbols:{'k-x':'kₓ','max-linear-accel':'aₘₐₓ','eta-x':'ηₓ','phi-x':'φₓ',
-      'lambda-y':'λᵧ','lambda-x':'λₓ','k-s':'kₛ','singular-guard':'δ_D',
-      'max-angular-cmd':'ωₘₐₓ','max-angular-accel':'αₘₐₓ',
-      eta:'η',phi:'φ'}
+      coupled:['smc1-s','smc1-coupled','smc1-omega']},
+    symbols:{'k-x':'kₓ','eta-x':'ηₓ','phi-x':'φₓ',
+      'lambda-y':'λᵧ','lambda-x':'λₓ','k-s':'kₛ',
+      'singular-guard':'δ_D',eta:'η',phi:'φ'}
   },
   smc_ex_1st:{
     id:'smc_ex_1st',
-    single:['k_x','max_linear_accel','eta1','phi1'],
-    coupled:['lam','k_s','singular_guard','max_angular_cmd',
-             'max_angular_accel','eta2','phi2'],
+    single:['k_x','eta1','phi1'],
+    coupled:['lam','k_s','singular_guard','eta2','phi2'],
     saturation:{single:['eta1','phi1'],coupled:['eta2','phi2']},
-    math:{single:['ex1-single','ex1-v'],
-          coupled:['ex1-coupled','ex-omega']},
-    symbols:{k_x:'kₓ',max_linear_accel:'aₘₐₓ',eta1:'η₁',phi1:'φ₁',
-      lam:'λ',k_s:'kₛ',singular_guard:'δ_D',max_angular_cmd:'ωₘₐₓ',
-      max_angular_accel:'αₘₐₓ',eta2:'η₂',phi2:'φ₂'}
+    math:{single:['ex1-single','ex1-v'],coupled:['ex1-coupled','ex-omega']},
+    symbols:{k_x:'kₓ',eta1:'η₁',phi1:'φ₁',lam:'λ',k_s:'kₛ',
+      singular_guard:'δ_D',eta2:'η₂',phi2:'φ₂'}
   },
   smc_ex_2nd:{
     id:'smc_ex_2nd',
-    single:['c_x','k_d','max_linear_accel','eta1','phi1'],
-    coupled:['lam','k_a','singular_guard','max_angular_cmd',
-             'max_angular_accel','eta2','phi2'],
+    single:['c_x','k_d','eta1','phi1'],
+    coupled:['lam','k_a','singular_guard','eta2','phi2'],
     saturation:{single:['eta1','phi1'],coupled:['eta2','phi2']},
-    math:{single:['ex2-single','ex2-v'],
-          coupled:['ex2-coupled','ex-omega']},
-    symbols:{c_x:'cₓ',k_d:'k_d',max_linear_accel:'aₘₐₓ',
-      eta1:'η₁',phi1:'φ₁',lam:'λ',k_a:'kₐ',singular_guard:'δ_D',
-      max_angular_cmd:'ωₘₐₓ',max_angular_accel:'αₘₐₓ',
-      eta2:'η₂',phi2:'φ₂'}
+    math:{single:['ex2-single','ex2-v'],coupled:['ex2-coupled','ex-omega']},
+    symbols:{c_x:'cₓ',k_d:'k_d',eta1:'η₁',phi1:'φ₁',lam:'λ',
+      k_a:'kₐ',singular_guard:'δ_D',eta2:'η₂',phi2:'φ₂'}
   }
 };
 function updateSmcSaturation(){
@@ -533,7 +514,12 @@ function buildSmcTabs(){
 buildSmcTabs();
 
 const smcKeys=['lambda_y','k_s','k_x','eta','phi','eta_x','phi_x',
-  'singular_guard','max_angular_cmd','max_linear_accel','max_angular_accel'];
+  'singular_guard'];
+const physicalSMCLimits=()=>({
+  max_angular_cmd:physicalLimits?.max_angular_radps??2.4933275,
+  max_linear_accel:physicalLimits?.max_linear_accel_mps2??2.0943951,
+  max_angular_accel:physicalLimits?.max_angular_accel_radps2??9.973310,
+});
 function smcInputId(group,key){
   return 'smc'+group+'-'+key.replaceAll('_','-');
 }
@@ -541,18 +527,19 @@ function readFullSMC(group){
   const keys=group==='1'?[...smcKeys,'lambda_x']:smcKeys;
   const out=Object.fromEntries(keys.map(key=>[key,num(smcInputId(group,key))]));
   out.use_saturation=$(smcInputId(group,'use_saturation')).checked;
-  return out;
+  return {...out,...physicalSMCLimits()};
 }
 function setFullSMC(group,config){
   for(const [key,value] of Object.entries(config)){
     const element=$(smcInputId(group,key));
+    if(!element)continue;
     if(key==='use_saturation')element.checked=value;
     else element.value=value;
   }
 }
 const exControllerKeys={
   smc_ex_1st:['lam','k_x','k_s','eta1','phi1','eta2','phi2',
-    'singular_guard','max_angular_cmd','max_linear_accel','max_angular_accel'],
+    'singular_guard'],
   smc_ex_2nd:['c_x','lam','k_d','k_a','eta1','phi1','eta2','phi2',
     'singular_guard','max_angular_cmd','max_linear_accel','max_angular_accel']
 };
@@ -560,11 +547,12 @@ function readExSMC(name){
   const out=Object.fromEntries(exControllerKeys[name].map(key=>[
     key,num(name+'-'+key)]));
   out.use_saturation=$(name+'-use_saturation').checked;
-  return out;
+  return {...out,...physicalSMCLimits()};
 }
 function setExSMC(name,config){
   for(const [key,value] of Object.entries(config)){
     const control=$(name+'-'+key);
+    if(!control)continue;
     if(key==='use_saturation')control.checked=value;
     else control.value=value;
   }
