@@ -31,9 +31,11 @@
 </div>
 <div class="section-tabs" role="tablist" aria-label="Tracker Lab sections">
 <button class="tab active" data-view="setup" type="button">1 · Setup</button>
-<button class="tab" data-view="tuning" type="button">2 · Controller tuning</button>
-<button class="tab" data-view="results" type="button">3 · Run &amp; results</button>
-<button class="tab" data-view="performance" type="button">4 · Performance</button>
+<button class="tab" data-view="tuning" type="button">2 · Controllers</button>
+<button class="tab" data-view="run" type="button">3 · Run</button>
+<button class="tab" data-view="inspect" type="button">4 · Inspect</button>
+<button class="tab" data-view="compare" type="button">5 · Compare</button>
+<button class="tab" data-view="analysis" type="button">6 · Analysis</button>
 </div>
 
 <section class="tracker-view" data-view="setup">
@@ -52,8 +54,7 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
 
 </div>
 <div>
-<div class="field"><label for="controller-select">Controller under test</label><select id="controller-select">
-<option value="RPP">RPP · Regulated Pure Pursuit</option><option value="SMC_1S">SMC-1s · Full one-surface</option><option value="SMC_2S">SMC-2s · Full two-surface</option></select></div>
+
 <div class="field"><label for="spawn-mode">Initial placement</label><select id="spawn-mode">
 <option value="relative">Relative to reference path</option>
 <option value="random">Seeded random pose</option>
@@ -83,6 +84,10 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
 </div></section>
 
 <section class="tracker-view" data-view="tuning" hidden>
+<div class="panel controller-picker"><div class="between"><h2>Controller selection</h2><span>Existing RPP and legacy SMC implementations · no control-law changes</span></div>
+<div class="field"><label for="controller-select">Controller under test</label><select id="controller-select">
+<option value="RPP">RPP · Regulated Pure Pursuit</option><option value="SMC_1S">SMC-1s Legacy · Full one-surface</option><option value="SMC_2S">SMC-2s Legacy · Full two-surface</option></select></div>
+</div>
 <div class="tracker-tuning-grid">
   <section class="panel tuning-card tuning-shared" id="card-shared" aria-labelledby="shared-title">
     <div class="between tuning-head"><h2 id="shared-title">Shared parameters</h2>
@@ -165,8 +170,8 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
   </section>
 
   <section class="panel tuning-card controller-card" id="card-smc_1s" aria-labelledby="smc-1s-title">
-    <div class="between tuning-head"><h2 id="smc-1s-title">SMC-1s · Full</h2><button class="btn outline small" type="button" id="reset-smc_1s">Reset SMC-1s</button></div>
-    <div class="math-equations" aria-label="Full SMC-1s LaTeX equations">
+    <div class="between tuning-head"><h2 id="smc-1s-title">SMC-1s Legacy · Full</h2><button class="btn outline small" type="button" id="reset-smc_1s">Reset SMC-1s Legacy</button></div>
+    <div class="math-equations" aria-label="Full SMC-1s Legacy LaTeX equations">
       <div class="math-eq" data-formula="smc1-s"></div>
       <div class="math-eq" data-formula="gx"></div>
       <div class="math-eq" data-formula="q"></div>
@@ -174,7 +179,7 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
       <div class="math-eq" data-formula="smc1-v"></div>
       <div class="math-eq" data-formula="smc1-reaching"></div>
     </div>
-    <div class="math-value-list" id="smc1-math-values" aria-label="Current SMC-1s tuned parameter values"></div>
+    <div class="math-value-list" id="smc1-math-values" aria-label="Current SMC-1s Legacy tuned parameter values"></div>
     
     <div class="tuning-fields">
       <div class="field"><label for="smc1-lambda-y">Lateral surface weight λy</label><input id="smc1-lambda-y" type="number" min="0.1" max="8" step="0.1" value="2.5"></div>
@@ -195,8 +200,8 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
   </section>
 
   <section class="panel tuning-card controller-card" id="card-smc_2s" aria-labelledby="smc-2s-title">
-    <div class="between tuning-head"><h2 id="smc-2s-title">SMC-2s · Full</h2><button class="btn outline small" type="button" id="reset-smc_2s">Reset SMC-2s</button></div>
-    <div class="math-equations" aria-label="Full SMC-2s LaTeX equations">
+    <div class="between tuning-head"><h2 id="smc-2s-title">SMC-2s Legacy · Full</h2><button class="btn outline small" type="button" id="reset-smc_2s">Reset SMC-2s Legacy</button></div>
+    <div class="math-equations" aria-label="Full SMC-2s Legacy LaTeX equations">
       <div class="math-eq" data-formula="smc2-s"></div>
       <div class="math-eq" data-formula="gx"></div>
       <div class="math-eq" data-formula="q"></div>
@@ -204,7 +209,7 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
       <div class="math-eq" data-formula="smc2-v"></div>
       <div class="math-eq" data-formula="smc2-reaching"></div>
     </div>
-    <div class="math-value-list" id="smc2-math-values" aria-label="Current SMC-2s tuned parameter values"></div>
+    <div class="math-value-list" id="smc2-math-values" aria-label="Current SMC-2s Legacy tuned parameter values"></div>
     
     <div class="tuning-fields">
       <div class="field"><label for="smc2-lambda-y">Lateral surface weight λy</label><input id="smc2-lambda-y" type="number" min="0.1" max="8" step="0.1" value="2.5"></div>
@@ -249,7 +254,7 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
     <div class="math-eq" data-formula="q"></div>
   </div>
   <p class="fineprint">The singular guard δD and all gains are independently tunable in each SMC card. When saturation is disabled, χsat = 0, so the η and ηx contributions vanish.</p>
-  <p class="math-group-title">Physical wheel kinematics (same for RPP, SMC-1s and SMC-2s)</p>
+  <p class="math-group-title">Physical wheel kinematics (same for RPP, SMC-1s Legacy and SMC-2s Legacy)</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="wheel-kinematics"></div>
     <div class="math-eq" data-formula="wheel-rpm"></div>
@@ -262,11 +267,11 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
     <div class="math-eq" data-formula="limit-wheel"></div>
     <div class="math-eq" data-formula="limit-wheel-accel"></div>
   </div>
-  <p class="fineprint">The drive wheels have radius 0.050 m and 0.420 m centre-to-centre spacing. At 100 RPM, their geometric speed is 0.52360 m/s. The motor acceleration rating is 100 RPM in 0.25 simulated seconds. Each wheel is limited to both 100 RPM and 400 RPM/s; the common command router applies the coupled speed and acceleration envelopes after controller-specific tuning. RPP, SMC-1s and SMC-2s all use the same drivetrain. The ideal SMC reaching identities require a true unicycle reference and no actuator limiting.</p>
+  <p class="fineprint">The drive wheels have radius 0.050 m and 0.420 m centre-to-centre spacing. At 100 RPM, their geometric speed is 0.52360 m/s. The motor acceleration rating is 100 RPM in 0.25 simulated seconds. Each wheel is limited to both 100 RPM and 400 RPM/s; the common command router applies the coupled speed and acceleration envelopes after controller-specific tuning. RPP, SMC-1s Legacy and SMC-2s Legacy all use the same drivetrain. The ideal SMC reaching identities require a true unicycle reference and no actuator limiting.</p>
 </details>
 </section>
 
-<section class="tracker-view" data-view="results" hidden>
+<section class="tracker-view" data-view="run" hidden>
 <div class="panel">
 <div class="between"><h2>Ground-truth tracking metrics</h2><span>ROS simulation time · compare matching paths and initial poses</span></div>
 <div class="metrics">
@@ -275,7 +280,56 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
 <div class="metric"><small>DURATION</small><strong id="duration">—</strong><span>Simulated seconds</span></div>
 <div class="metric"><small>WHEEL LIMIT VIOLATIONS</small><strong id="violations">—</strong><span>After shared saturation</span></div>
 </div>
-<div class="between plot-toolbar">
+</div>
+<details class="panel run-diagnostics"><summary>Simulation diagnostics · topic frequencies and CPU/RAM</summary><div class="diagnostics-content">
+<div class="between"><h2>Performance · simulation versus wall time</h2><span>Measured ROS topic Hz</span></div>
+<div class="metrics">
+<div class="metric"><small>MEASURED RTF</small><strong id="perf-rtf">—</strong><span>Sim seconds per wall second</span></div>
+<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong><span>Percent of one logical core</span></div>
+<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong><span>Summed RSS (MB)</span></div>
+<div class="metric"><small>SIM CLOCK</small><strong id="perf-clock">—</strong><span>Simulated seconds</span></div>
+</div>
+<div class="tracker-performance-grid compact-grid"><div><h3>Topic frequencies</h3><div class="table-wrap"><table>
+<thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Last message</th></tr></thead>
+<tbody id="topic-body"><tr><td colspan="4">Start Gazebo to measure timing.</td></tr></tbody></table></div>
+</div><div><h3>Process resources</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Process</th><th>CPU / core (%)</th><th>RSS MB</th><th>PIDs</th></tr></thead>
+<tbody id="resources-body"><tr><td colspan="4">No processes sampled.</td></tr></tbody></table></div>
+</div></div>
+<p class="fineprint">The installed ROS-clock Nav2 Jazzy controller overlay is required; startup refuses an unpatched wall-time controller. Ground truth, wheel odometry and safe command rates are shown in both time domains.</p>
+</div></details>
+<section class="panel lab-logs">
+<div class="between"><h2>Runtime logs</h2><span>Separate tracking process and simulator logs</span></div>
+<details><summary>Tracking simulation stack</summary><pre id="stack-log">Not started.</pre></details>
+<details><summary>FollowPath action</summary><pre id="run-log">No run.</pre></details>
+<details><summary>Gazebo UI</summary><pre id="gazebo-log">Closed.</pre></details>
+<details><summary>RViz</summary><pre id="rviz-log">Closed.</pre></details>
+</section>
+</section>
+
+<section class="tracker-view" data-view="inspect" hidden>
+<div class="panel">
+  <div class="between"><h2>Timeline inspector</h2><span>Equal X/Y scale</span></div>
+  <label class="field">Saved run <select id="timeline-run"><option value="">Choose a recorded experiment…</option></select></label>
+  <div class="timeline-control">
+    <label for="timeline-slider">Elapsed simulated time</label>
+    <input id="timeline-slider" type="range" min="0" max="0" step="1" value="0" disabled>
+    <strong id="timeline-time">— s</strong>
+  </div>
+  <svg id="timeline-map" viewBox="0 0 900 450" aria-label="Robot and carrot on the saved reference path">
+    <g id="timeline-grid"></g><g id="timeline-path"></g><g id="timeline-trace"></g><g id="timeline-carrot"></g>
+  </svg>
+  <p id="timeline-fields" class="fineprint">Select a run with telemetry.</p>
+  
+</div>
+
+</section>
+
+<section class="tracker-view" data-view="compare" hidden>
+<div class="panel">
+  <div class="between"><h2>Tracking comparison</h2><span>Ground truth · ROS simulated time</span></div>
+  <div class="between plot-toolbar">
   <div>
     <h3>Cross-track error over time</h3>
     
@@ -302,6 +356,21 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
 </div>
 <p class="fineprint" id="rmse-method-note">RMSE: time-weighted ground-truth error; common duration uses the shared time window.</p>
 <p id="trial-details" class="fineprint">No trial.</p></div>
+
+<div class="panel">
+<div class="between"><h2>Saved comparisons</h2>
+<div class="plot-actions">
+  <button id="clear-plot" class="btn outline small" type="button">Clear plot selection</button>
+  <button id="clear-history" class="btn small danger">Delete all experiments</button>
+</div></div>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Plot</th><th>Replay</th><th>Run</th><th>Path</th><th>Controller</th><th>Seed</th><th>Status</th><th>Cross RMSE (m)</th><th>Heading RMSE (°)</th><th>Sim duration (s)</th><th>Delete</th></tr></thead>
+<tbody id="history-body"><tr><td colspan="11">No tracking runs yet.</td></tr></tbody></table></div>
+</div>
+</section>
+
+<section class="tracker-view" data-view="analysis" hidden>
 <div class="panel">
   <h2>SMC phase portraits &amp; boundary layers</h2>
   <p class="fineprint">Measured trajectories · dashed curves: ideal reaching law.</p>
@@ -313,59 +382,10 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
     <div><h3>Boundary-layer saturation · sat(z)</h3><svg id="sat-plot" viewBox="0 0 320 220" aria-label="Continuous saturation reaching law"></svg></div>
   </div>
 </div>
-<div class="panel">
-  <div class="between"><h2>Timeline inspector</h2><span>Equal X/Y scale</span></div>
-  <label class="field">Saved run <select id="timeline-run"><option value="">Choose a recorded experiment…</option></select></label>
-  <div class="timeline-control">
-    <label for="timeline-slider">Elapsed simulated time</label>
-    <input id="timeline-slider" type="range" min="0" max="0" step="1" value="0" disabled>
-    <strong id="timeline-time">— s</strong>
-  </div>
-  <svg id="timeline-map" viewBox="0 0 900 450" aria-label="Robot and carrot on the saved reference path">
-    <g id="timeline-grid"></g><g id="timeline-path"></g><g id="timeline-trace"></g><g id="timeline-carrot"></g>
-  </svg>
-  <p id="timeline-fields" class="fineprint">Select a run with telemetry.</p>
-  
-</div>
-<div class="panel">
-<div class="between"><h2>Saved comparisons</h2>
-<div class="plot-actions">
-  <button id="clear-plot" class="btn outline small" type="button">Clear plot selection</button>
-  <button id="clear-history" class="btn small danger">Delete all experiments</button>
-</div></div>
 
-<div class="table-wrap"><table>
-<thead><tr><th>Plot</th><th>Replay</th><th>Run</th><th>Path</th><th>Controller</th><th>Seed</th><th>Status</th><th>Cross RMSE (m)</th><th>Heading RMSE (°)</th><th>Sim duration (s)</th><th>Delete</th></tr></thead>
-<tbody id="history-body"><tr><td colspan="11">No tracking runs yet.</td></tr></tbody></table></div>
-</div></section>
-
-<section class="tracker-view" data-view="performance" hidden>
-<div class="panel">
-<div class="between"><h2>Performance · simulation versus wall time</h2><span>Measured ROS topic Hz</span></div>
-<div class="metrics">
-<div class="metric"><small>MEASURED RTF</small><strong id="perf-rtf">—</strong><span>Sim seconds per wall second</span></div>
-<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong><span>Percent of one logical core</span></div>
-<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong><span>Summed RSS (MB)</span></div>
-<div class="metric"><small>SIM CLOCK</small><strong id="perf-clock">—</strong><span>Simulated seconds</span></div>
-</div>
-<div class="tracker-performance-grid compact-grid"><div><h3>Topic frequencies</h3><div class="table-wrap"><table>
-<thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Last message</th></tr></thead>
-<tbody id="topic-body"><tr><td colspan="4">Start Gazebo to measure timing.</td></tr></tbody></table></div>
-</div><div><h3>Process resources</h3>
-<div class="table-wrap"><table>
-<thead><tr><th>Process</th><th>CPU / core (%)</th><th>RSS MB</th><th>PIDs</th></tr></thead>
-<tbody id="resources-body"><tr><td colspan="4">No processes sampled.</td></tr></tbody></table></div>
-</div></div>
-<p class="fineprint">The installed ROS-clock Nav2 Jazzy controller overlay is required; startup refuses an unpatched wall-time controller. Ground truth, wheel odometry and safe command rates are shown in both time domains.</p>
-</div></section>
-
-<section class="panel lab-logs">
-<div class="between"><h2>Runtime logs</h2><span>Separate tracking process and simulator logs</span></div>
-<details><summary>Tracking simulation stack</summary><pre id="stack-log">Not started.</pre></details>
-<details><summary>FollowPath action</summary><pre id="run-log">No run.</pre></details>
-<details><summary>Gazebo UI</summary><pre id="gazebo-log">Closed.</pre></details>
-<details><summary>RViz</summary><pre id="rviz-log">Closed.</pre></details>
 </section>
+
+
 </div>
 
 <footer class="actionbar"><div id="action-state">Tracker stopped</div>
