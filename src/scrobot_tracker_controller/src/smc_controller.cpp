@@ -58,8 +58,10 @@ public:
     if(!node_) throw std::runtime_error("SMC parent node unavailable");
     name_=name;
     one_surface_=(name_=="SMC_1S");
-    if(!one_surface_ && name_!="SMC_2S")
-      throw std::runtime_error("Full SMC plugin must be named SMC_1S or SMC_2S");
+    ex_first_=(name_=="SMC_EX_1ST");
+    ex_second_=(name_=="SMC_EX_2ND");
+    if(!one_surface_ && !ex_first_ && !ex_second_)
+      throw std::runtime_error("Unknown SMC plugin ID: "+name_);
     auto param=[this](const std::string &key,double value) {
       nav2_util::declare_parameter_if_not_declared(
         node_,name_+"."+key,rclcpp::ParameterValue(value));
@@ -80,17 +82,27 @@ public:
       2*kPi*wheel_radius*wheel_rpm/60.0);
     vr_nominal_=param("linear_speed",.40);
     lookahead_=param("lookahead_radius_m",.60);
-    // Accept old YAML curvature_window_m for compatibility; the new\n    // waypoint-index i-2/i+2 fit has no metric window to tune.\n    (void)param("curvature_window_m",.14);
-    lambda_y_=param("lambda_y",2.5);
-    if(one_surface_)lambda_x_=param("lambda_x",.6);
-    ks_=param("k_s",1.2);
-    kx_=param("k_x",.8);
-    eta_=param("eta",.40);
-    phi_=param("phi",.30);
-    etax_=param("eta_x",.25);
-    phix_=param("phi_x",.30);
-    use_saturation_=boolparam("use_saturation",true);
-    singular_guard_=param("singular_guard",.06);
+    // Old YAML curvature window is accepted but no longer used.
+    (void)param("curvature_window_m",.14);
+    if(ex_first_ || ex_second_) {
+      // Python smc_lab.study.controller_command: II.2 or I.3.
+      lambda_y_=param("lam",2.0);
+      if(ex_second_)cx_=param("c_x",1.0);
+      ks_=param(ex_second_?"k_a":"k_s",2.0);
+      kx_=param(ex_second_?"k_d":"k_x",ex_second_?1.8:1.2);
+      etax_=param("eta1",.3);phix_=param("phi1",.2);
+      eta_=param("eta2",.3);phi_=param("phi2",.2);
+      use_saturation_=boolparam("use_saturation",false);
+      singular_guard_=param("singular_guard",.01);
+    } else {
+      lambda_y_=param("lambda_y",2.5);
+      lambda_x_=param("lambda_x",.6);
+      ks_=param("k_s",1.2);kx_=param("k_x",.8);
+      eta_=param("eta",.40);phi_=param("phi",.30);
+      etax_=param("eta_x",.25);phix_=param("phi_x",.30);
+      use_saturation_=boolparam("use_saturation",true);
+      singular_guard_=param("singular_guard",.06);
+    }
     const double requested_max_angular=param("max_angular_cmd",1.50);
     if(!std::isfinite(wheel_half_base_) || wheel_half_base_<=0 ||
        !std::isfinite(wheel_max_mps_) || wheel_max_mps_<=0)
@@ -135,6 +147,7 @@ public:
     last_d_=std::numeric_limits<double>::quiet_NaN();
     last_command_stamp_=-1.;
     last_v_=0.;last_w_=0.;
+    v_integrator_=0.;
   }
   void setPlan(const nav_msgs::msg::Path &path) override
   {
@@ -153,7 +166,7 @@ public:
 
   geometry_msgs::msg::TwistStamped computeVelocityCommands(
     const geometry_msgs::msg::PoseStamped &pose,
-    const geometry_msgs::msg::Twist & /*velocity*/,
+    const geometry_msgs::msg::Twist &velocity,
     nav2_core::GoalChecker * /*goal_checker*/) override
   {
     if(plan_.poses.size()<2)
@@ -181,18 +194,47 @@ public:
       throw std::runtime_error("Full SMC singular denominator D=1+lambda_y*e_x");
     last_d_=D;
 
-    const double gx=kx_*ex+(use_saturation_?etax_*sat(ex/phix_):0.0);
+    // The two Python ex controllers share the angular inversion.
+    // Legacy one-surface remains independent and unchanged.
+    const double actual_v=velocity.linear.x;
+    const double actual_w=velocity.angular.z;
+    const double dex=ref.vr*std::cos(etheta)-actual_v+actual_w*ey;
+    const double deth=ref.wr-actual_w;
     const double s2=etheta+lambda_y_*ey;
-    const double s1=one_surface_?s2+lambda_x_*ex:ex;
-    const double active=one_surface_?s1:s2;
-    const double q=ks_*active+(use_saturation_?eta_*sat(active/phi_):0.0);
-    // Exact full laws (see SMC_1s_vs_2s_summary):
-    // 1s: omega=(wR+ly*vR*sin(etheta)-lx*gx+q(s))/D
-    // 2s: omega=(wR+ly*vR*sin(etheta)+q(s2))/D
-    // both: v=vR*cos(etheta)+ey*omega+gx
+    const double s1=one_surface_?s2+lambda_x_*ex:
+      (ex_second_?dex+cx_*ex:ex);
+    const double angular_s=one_surface_?s1:s2;
+    const double gx=kx_*s1+(use_saturation_?etax_*sat(s1/phix_):0.0);
+    const double q=ks_*angular_s+
+      (use_saturation_?eta_*sat(angular_s/phi_):0.0);
     double omega=(ref.wr+lambda_y_*ref.vr*std::sin(etheta)+
-                   q-(one_surface_?lambda_x_*gx:0.0))/D;
-    double v=ref.vr*std::cos(etheta)+ey*omega+gx;
+                  q-(one_surface_?lambda_x_*
+                    (kx_*ex+(use_saturation_?etax_*sat(ex/phix_):0.0)):0.0))/D;
+    double v;
+    if(ex_second_) {
+      // Faithful Python I.3: direct omega, integrated commanded v_dot.
+      // Reaching term R2'(s2) is piecewise k_a+eta2/phi2 inside
+      // the enabled boundary layer, k_a outside it.
+      const double r2prime=ks_+
+        ((use_saturation_ && std::abs(s2/phi_)<1.)?eta_/phi_:0.);
+      const double dw_alg=(lambda_y_*ref.vr*std::cos(etheta)*deth-
+                          r2prime*q-lambda_y_*omega*dex)/D;
+      const double fx=-ref.vr*ref.wr*std::sin(etheta)+
+                      2*ref.vr*actual_w*std::sin(etheta)-
+                      actual_w*actual_w*ex;
+      const double vdot=fx+ey*dw_alg+cx_*dex+gx;
+      const double t=node_->now().seconds();
+      const double dt=(last_command_stamp_>=0 && t>last_command_stamp_)?
+        std::min(.5,t-last_command_stamp_):0.;
+      v_integrator_+=vdot*dt;
+      // The Python study clips the integrator under physical limits.
+      v_integrator_=std::clamp(v_integrator_,-wheel_max_mps_,wheel_max_mps_);
+      v=v_integrator_;
+    } else {
+      const double longitudinal=one_surface_?
+        (kx_*ex+(use_saturation_?etax_*sat(ex/phix_):0.0)):gx;
+      v=ref.vr*std::cos(etheta)+ey*omega+longitudinal;
+    }
     const double desired_v=v,desired_w=omega;
     // No reverse movement in baseline SMC lab. Near end use the same
     // final-goal-heading behavior for both full controllers.
@@ -359,7 +401,7 @@ private:
 
   rclcpp_lifecycle::LifecycleNode::SharedPtr node_;
   std::string name_;
-  bool one_surface_=true,use_saturation_=true;
+  bool one_surface_=true,ex_first_=false,ex_second_=false,use_saturation_=true;
   nav_msgs::msg::Path plan_;
   std::vector<double> lengths_;
   rclcpp_lifecycle::LifecyclePublisher<geometry_msgs::msg::PoseStamped>::SharedPtr carrot_pub_;
@@ -369,6 +411,7 @@ private:
   double speed_ratio_{1.},vr_nominal_{.40};
   double wheel_half_base_{kWheelHalfBase},wheel_max_mps_{kMaxWheelMps};
   double lookahead_{.60};
+  double cx_{1.0},v_integrator_{0.0};
   double lambda_y_{2.5},lambda_x_{.6},ks_{1.2},kx_{.8};
   double eta_{.4},phi_{.3},etax_{.25},phix_{.3};
   double singular_guard_{.06},max_angular_{1.5};
