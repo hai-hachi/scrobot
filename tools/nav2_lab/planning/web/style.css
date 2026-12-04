@@ -205,7 +205,8 @@ body:has(#scene-panel) .content{padding-bottom:calc(var(--planner-footer-height)
 #scene-panel .scene-obstacle-list .between h3{margin:0}
 #scene-panel .scene-obstacle-list .obstacle-list{min-height:90px;max-height:450px;overflow:auto;flex:1}
 #scene-panel .scene-obstacle-list .obstacle-row{flex-wrap:wrap;overflow-wrap:anywhere}
-#scene-panel .scene-obstacle-list .scene-actions{margin-bottom:0}
+#scene-panel .scene-obstacle-list .scene-actions{margin-top:auto;margin-bottom:0;padding-top:13px;flex-shrink:0}
+#scene-panel .scene-obstacle-list #move-error:empty,#scene-panel .scene-obstacle-list #scene-warning:empty{display:none}
 #scene-panel .scene-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0;min-width:0}
 #scene-panel .scene-controls>.scene-subsection{grid-column:auto;min-width:0}
 #scene-panel .scene-layout>.scene-obstacle-list{align-self:stretch}
