@@ -166,9 +166,25 @@ def defaults():
             "regulated_linear_scaling_min_speed":.25,
             "use_rotate_to_heading":True,
             "rotate_to_heading_angular_vel":1.60,
-            "rotate_to_heading_min_angle_deg":20.,
+            "rotate_to_heading_min_angle":math.radians(20.),
             "max_angular_accel":1.00,
             "min_approach_linear_velocity":.10,
+            "use_fixed_curvature_lookahead":False,
+            "curvature_lookahead_dist":.60,
+            "max_robot_pose_search_dist":None,
+            "transform_tolerance":.20,
+            "interpolate_curvature_after_goal":False,
+            "use_cost_regulated_linear_velocity_scaling":False,
+            "cost_scaling_dist":.60,
+            "cost_scaling_gain":1.0,
+            "inflation_cost_scaling_factor":5.0,
+            "allow_reversing":False,
+            "stateful":True,
+            "approach_velocity_scaling_dist":.64,
+            "use_cancel_deceleration":False,
+            "cancel_deceleration":3.2,
+            "use_collision_detection":False,
+            "max_allowed_time_to_collision_up_to_carrot":.80,
         },
         "smc_1s":{
             "lambda_y":2.5,"lambda_x":.6,
@@ -217,6 +233,14 @@ def migrate(data):
         cfg["shared"].setdefault(name,baseline["shared"][name])
     if "rpp" not in cfg:
         cfg["rpp"]=deepcopy(baseline["rpp"])
+    else:
+        # Older YAML used an internal degree-suffixed field. Migrate it
+        # to the exact ROS parameter name and radians.
+        old=cfg["rpp"].pop("rotate_to_heading_min_angle_deg",None)
+        if old is not None and "rotate_to_heading_min_angle" not in cfg["rpp"]:
+            cfg["rpp"]["rotate_to_heading_min_angle"]=math.radians(old)
+        for key,value in baseline["rpp"].items():
+            cfg["rpp"].setdefault(key,value)
     # Retain the actual legacy values only in older saved run snapshots,
     # not in a misleading new full SMC controller. No invented mapping.
     cfg.pop("smc",None)
@@ -280,17 +304,36 @@ def validate(data):
         ("regulated_linear_scaling_min_radius",.1,3.),
         ("regulated_linear_scaling_min_speed",.03,MAX_LINEAR_MPS),
         ("rotate_to_heading_angular_vel",.1,MAX_ANGULAR_RADPS),
-        ("rotate_to_heading_min_angle_deg",1.,100.),
+        ("rotate_to_heading_min_angle",math.radians(1.),math.radians(180.)),
         ("max_angular_accel",.1,MAX_ANGULAR_ACCEL_RADPS2),
         ("min_approach_linear_velocity",.02,MAX_LINEAR_MPS),
+        ("curvature_lookahead_dist",.01,10.),
+        ("transform_tolerance",.001,5.),
+        ("cost_scaling_dist",.001,20.),
+        ("cost_scaling_gain",0.,1.),
+        ("inflation_cost_scaling_factor",.001,100.),
+        ("approach_velocity_scaling_dist",.01,20.),
+        ("cancel_deceleration",.01,MAX_LINEAR_ACCEL_MPS2*10),
+        ("max_allowed_time_to_collision_up_to_carrot",.01,20.),
     ):
         number(rpp[key],lo,hi,"RPP "+key)
+    if rpp["max_robot_pose_search_dist"] is not None:
+        distance=number(rpp["max_robot_pose_search_dist"],-1.,1000.,"RPP max_robot_pose_search_dist")
+        if distance<0 and distance!=-1.:
+            raise ValueError("RPP path search distance must be -1 or nonnegative")
     for key in ("use_velocity_scaled_lookahead_dist",
-                "use_regulated_linear_velocity_scaling","use_rotate_to_heading"):
+                "use_regulated_linear_velocity_scaling","use_rotate_to_heading",
+                "use_fixed_curvature_lookahead","interpolate_curvature_after_goal",
+                "use_cost_regulated_linear_velocity_scaling","allow_reversing",
+                "stateful","use_cancel_deceleration","use_collision_detection"):
         if type(rpp[key]) is not bool:
             raise ValueError("Invalid RPP "+key+" checkbox")
-    if not rpp["min_lookahead_dist"]<=rpp["lookahead_dist"]<=rpp["max_lookahead_dist"]:
-        raise ValueError("RPP lookahead distance must lie between min and max")
+    if rpp["min_lookahead_dist"]>rpp["max_lookahead_dist"]:
+        raise ValueError("RPP minimum lookahead exceeds maximum")
+    if rpp["use_rotate_to_heading"] and rpp["allow_reversing"]:
+        raise ValueError("RPP rotate to heading and reversing cannot both be enabled")
+    if rpp["interpolate_curvature_after_goal"] and not rpp["use_fixed_curvature_lookahead"]:
+        raise ValueError("RPP curvature interpolation requires fixed curvature lookahead")
     for name in ("smc_1s",):
         smc=cfg[name]
         for key,lo,hi in (
