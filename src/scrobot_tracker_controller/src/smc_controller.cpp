@@ -80,7 +80,7 @@ public:
       2*kPi*wheel_radius*wheel_rpm/60.0);
     vr_nominal_=param("linear_speed",.40);
     lookahead_=param("lookahead_radius_m",.60);
-    curvature_window_=param("curvature_window_m",.14);
+    // Accept old YAML curvature_window_m for compatibility; the new\n    // waypoint-index i-2/i+2 fit has no metric window to tune.\n    (void)param("curvature_window_m",.14);
     lambda_y_=param("lambda_y",2.5);
     if(one_surface_)lambda_x_=param("lambda_x",.6);
     ks_=param("k_s",1.2);
@@ -105,7 +105,7 @@ public:
     accel_angular_=std::min(
       param("max_angular_accel",2.0),wheel_accel/wheel_half_base_);
     if(vr_nominal_<=0 || vr_nominal_>wheel_max_mps_ || lookahead_<=0 ||
-       curvature_window_<=0 || lambda_y_<=0 || lambda_x_<0 ||
+       lambda_y_<=0 || lambda_x_<0 ||
        ks_<=0 || kx_<=0 || eta_<0 || etax_<0 ||
        phi_<=0 || phix_<=0 || singular_guard_<=0 ||
        requested_max_angular<=0 || max_angular_<=0 ||
@@ -368,7 +368,7 @@ private:
   double last_command_stamp_{-1.},last_v_{0.},last_w_{0.};
   double speed_ratio_{1.},vr_nominal_{.40};
   double wheel_half_base_{kWheelHalfBase},wheel_max_mps_{kMaxWheelMps};
-  double lookahead_{.60},curvature_window_{.14};
+  double lookahead_{.60};
   double lambda_y_{2.5},lambda_x_{.6},ks_{1.2},kx_{.8};
   double eta_{.4},phi_{.3},etax_{.25},phix_{.3};
   double singular_guard_{.06},max_angular_{1.5};
