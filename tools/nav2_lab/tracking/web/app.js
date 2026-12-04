@@ -240,6 +240,9 @@ function chooseRppGroup(id){
     b.classList.toggle('is-selected',group.id===id);
     b.setAttribute('aria-pressed',String(group.id===id));
   }
+  const equation=$('rpp-group-equation');
+  equation.dataset.formula='rpp-'+id;
+  window.TrackerMath?.render(Boolean(window.katex));
   updateRppEditor();
 }
 function updateRppEditor(){
@@ -265,7 +268,6 @@ function updateRppEditor(){
   }
   const group=RPP_GROUPS.find(g=>g.id===rppActiveGroup);
   $('rpp-group-title').textContent=group.title;
-  $('rpp-group-equation').textContent=group.formula;
   $('rpp-group-note').textContent=group.note;
   const v=Number($('desired-speed').value);
   const t=Number(rppInput('lookahead_time').value);
