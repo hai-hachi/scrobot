@@ -218,6 +218,32 @@ update the branch, **Stop** the old tracker, then **Start / Reset** so
 free-space costmap plugins. Merely refreshing the browser does not regenerate
 the YAML or revive a crashed Nav2 controller.
 
+## Controller tab layout and shared physical constraints
+
+The simulation button bar matches Planner Lab styling and spans the entire
+viewport, including the sidebar width. The four controller selector buttons
+each occupy one quarter of their row.
+
+Shared parameters are organized into four equal columns at desktop width:
+(1) vertically stacked controls for reference speed `vR`, shared lookahead
+`L`, position tolerance `epsilon_rho`, heading tolerance
+`epsilon_theta`, fixed 25 sim-Hz controller frequency `f`, and
+trial duration `T`; (2) read-only wheel diameter, wheel RPM, wheel base
+and acceleration rating; (3) velocity wheel envelope and proportional
+command remapping; (4) acceleration envelope, individual wheel-rate
+clamping, and chassis velocity remapping.
+
+**Shared `lookahead_radius_m` now sets both SMC lookahead and
+RPP's `lookahead_dist` fixed carrot radius**; the RPP lookahead field
+is displayed but read-only, and older saved RPP-specific fixed-distance
+values migrate to Shared L. RPP adaptive mode still uses its own
+speed-dependent min/max/time controls. Progress checker parameters remain
+editable under a collapsed section.
+
+The RPP equation box appears above the parameter inputs, the six category
+tabs form a 2x3 grid, and the Description checkbox now correctly hides
+small descriptions via the card-level CSS selector.
+
 ## Four-controller tuning
 
 The **Controllers** tab has four choices: **RPP**, **SMC-1s Legacy**,
