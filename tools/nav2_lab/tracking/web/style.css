@@ -270,3 +270,23 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
  .shell .actionbar{max-height:37vh}
  .shell main .content{padding-bottom:230px}
 }
+
+/* Setup map toolbar: zoom/pan/place modes and restrained Plotly-style controls. */
+.setup-plot-toolbar{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;flex-wrap:wrap;margin:10px 0 9px}
+.setup-plot-modes,.setup-plot-actions{display:flex;align-items:center;gap:5px;
+  flex-wrap:wrap}
+.setup-plot-toolbar .btn{font-size:11px;padding:8px 11px;white-space:nowrap}
+.setup-plot-toolbar .btn.is-selected{background:#153b3c;color:#a9ffed;
+  border-color:#258679;box-shadow:inset 0 -2px 0 var(--accent)}
+.setup-plot-actions #map-zoom-in,.setup-plot-actions #map-zoom-out{
+  font-size:16px;font-weight:750;min-width:34px;padding:5px 9px}
+#tracker-map[data-tool="place"]{cursor:crosshair}
+#tracker-map[data-tool="pan"]{cursor:grab}
+#tracker-map[data-tool="pan"]:active{cursor:grabbing}
+#tracker-map[data-tool="zoom"]{cursor:zoom-in}
+#map-interaction{pointer-events:none}
+@media(max-width:580px){
+  .setup-plot-toolbar{align-items:stretch}
+  .setup-plot-modes,.setup-plot-actions{justify-content:flex-start}
+}
