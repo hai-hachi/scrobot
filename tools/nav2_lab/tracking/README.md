@@ -162,7 +162,7 @@ teleporting the displaced robot without resetting wheel/odom state.
   with the same `FollowPath` action, progress/goal checkers and
   100 simulated Hz `diff_drive_controller`. Both send their
   `TwistStamped` commands through **the same** safety router, enforcing
-  `|v| + 0.21|omega| <= 0.50 m/s`; the router scales linear and angular
+  `|v| + 0.21|omega| <= 0.5236 m/s`; the router scales linear and angular
   velocities together to preserve curvature. The number of raw requests
   requiring clipping is reported separately.
 
@@ -218,43 +218,55 @@ update the branch, **Stop** the old tracker, then **Start / Reset** so
 free-space costmap plugins. Merely refreshing the browser does not regenerate
 the YAML or revive a crashed Nav2 controller.
 
-## Four-box Controller tuning
+## Four-controller tuning
 
-The **Controller tuning** tab has separate cards for **Shared**, **RPP**,
-**SMC-1s full**, and **SMC-2s full**. Selecting one controller highlights its
-card while keeping the others available for fair follow-up comparisons.
+The **Controllers** tab has four choices: **RPP**, **SMC-1s Legacy**,
+**SMC e_x 1st order (II.2)**, and **SMC e_x 2nd order (I.3)**.
+A shared full-width settings card is followed by only the selected
+controller's tuning panel. Independent reset buttons, Save Lab YAML,
+and per-controller saved gain blocks remain available.
 
-The two full-SMC tuning cards now show **typeset LaTeX equations** for
-their sliding surface(s), reaching corrections `g_x` and `q`, the
-complete pre-clamp angular command `omega`, linear command `v`, and
-conditional ideal reaching laws. The common equation guide covers
-robot-frame tracking errors, the PP-circle geometry and curvature sampling,
-nominal `vR/omegaR`, the saturation/boundary-layer function and switch,
-the singularity guard, and every adjustable angular/acceleration limit.
-The complete original TeX source is attached to each displayed formula.
-Native browser **MathML works offline**; where online access permits, an
-optional asynchronously loaded KaTeX renderer replaces it. Each SMC card
-also shows its current parameter values, updated after edits, YAML loads,
-or card resets. No control laws are changed by this display update.
+The original SMC-2s Legacy is no longer a selectable controller or
+an active ROS plugin. Previously saved tracking YAML files with
+`smc_2s` fields are migrated by dropping the obsolete tuning block;
+an old selection of `SMC_2S` maps to `SMC_EX_1ST` with independently
+defined Python defaults, not its legacy numerical gains. Historical
+experiment snapshots and labels are retained.
 
-Shared settings specify nominal reference speed (default 0.40m/s from the
-source SMC lab), goal/progress checkers and a PP-circle lookahead radius
-(default 0.60m) for both SMCs. Curvature is fitted through the exact carrot and waypoints P[i-2], P[i+2], where i is the path waypoint nearest the carrot; the old metric curvature window is ignored for YAML compatibility.
-RPP uses its independent Nav2-regulated carrot algorithm with its own
-lookahead settings; the speed reference is shared.
+Shared settings specify desired reference speed, lookahead radius,
+goal/progress checkers and trial duration. The physical wheel envelope
+is fixed across all four controllers. RPP keeps Nav2's own regulated
+lookahead, speed regulation, and heading options.
 
-SMC-1s gains include `lambda_y,lambda_x,k_s,k_x,eta,phi,eta_x,phi_x`,
-saturation switch, denominator guard and angular/acceleration limits.
-SMC-2s has the same gains except `lambda_x`, which is not in its law.
-Both are implemented as instances of the same C++ controller plugin and use
-separate ROS parameter namespaces `SMC_1S` and `SMC_2S`.
+Both new controllers use the same path-segment/circle carrot and
+P[i-2],carrot,P[i+2] curvature as Legacy. Python `smc_lab.study`
+provides their reaching and inversion laws:
 
-Each card has an independent Reset button. **Save Lab YAML** persists all
-tuning into `tools/configs/labs/tracking_lab.yaml`. Existing simplified
-SMC saved settings are migrated to fresh full-law defaults, **not mapped
-numerically into unrelated gains**; older experiment snapshots remain
-untouched. No lab controller is published to production automatically.
-Changing parameters requires a fresh Tracker run to apply them to Nav2.
+- **e_x 1st (II.2):** `s1=ex; s2=etheta+lam*ey`.
+  Reaching parameters `lam,k_x,k_s,eta1,phi1,eta2,phi2`, an
+  optional saturation switch (off by default), singular denominator
+  guard, and controller-specific velocity/acceleration limits.
+  Directly computes commanded v and omega.
+- **e_x 2nd (I.3):** `s1=dot(ex)+c_x*ex; s2=etheta+lam*ey`.
+  Reaching parameters `c_x,lam,k_d,k_a,eta1,phi1,eta2,phi2`
+  with saturation disabled by default. It calculates omega
+  directly, computes v_dot using measured odometry v/omega and
+  the Python I.3 differentiated angular command, and integrates
+  v_dot over ROS simulation-time controller updates.
+
+Both new modes use their original Python gains (1st: lam=2, k_x=1.2,
+k_s=2; 2nd: c_x=1, lam=2, k_d=1.8, k_a=2) and independent settings
+namespaces `SMC_EX_1ST` and `SMC_EX_2ND`.
+Their original ideal-law output is logged before downstream actuator
+clamping. The actual Tracker also keeps its forward-only and
+terminal-goal-heading behavior, and always enforces the same
+wheel-speed/acceleration envelopes. These physical policies can
+change the resulting motion relative to the ideal Python simulation.
+
+SMC equations have native MathML fallbacks for offline viewing and
+optional KaTeX enhancement. Existing SMC-1s Legacy equations and
+settings remain unchanged. The generated Nav2 controller YAML is
+lab-only; no production Nav2 controller gets modified automatically.
 
 ## Metrics and performance
 
@@ -309,56 +321,49 @@ offer an enabled Plot checkbox; initializing runs without `series.json`
 remain listed but cannot be plotted. Saved historical data is not modified,
 and choosing overlays does not launch Gazebo or affect control timing.
 
-## Full SMC-1s and SMC-2s (reference: hai-hachi/smc)
+## SMC carrot and control equations
 
-The Tracker runs **three** Nav2 FollowPath controllers: RPP, `SMC_1S`,
-and `SMC_2S`. The latter two implement the **full** SMC laws from the
-2026-11-20 Python lab summary, not the earlier simplified heading/lateral
-controller. Their saved gains live under independent `smc_1s` and `smc_2s`
-blocks. The shared `lookahead_radius_m` configures
-the same robot-centered PP-circle reference generator for both SMC versions.
+The Tracker operates four Nav2 FollowPath controller IDs:
+`RPP`, `SMC_1S`, `SMC_EX_1ST`, and `SMC_EX_2ND`.
+The three SMC variants share one C++ Nav2 plugin implementation,
+a robot-centered fixed-radius circle/segment carrot, and nominal
+`omegaR=vR*kappaR`. The curvature circle is fitted through the
+interpolated carrot and waypoints P[i-2] and P[i+2]. RPP uses
+its own Nav2-regulated lookahead.
 
-At each control cycle, the SMC plugin projects the robot on the current
-path, finds the first forward intersection of that path and a circle centered
-on the robot, fits a signed circumcircle through waypoint P[i-2], the exact carrot, and waypoint P[i+2] (indices clamped at path endpoints), and sets nominal `vR` to the shared reference speed (with an
-open-path terminal slowdown) and `omegaR=vR*kappaR`. Fallbacks for
-no-intersection conditions are explicitly marked. **RPP also uses a
-carrot**, but uses Nav2's own regulated lookahead algorithm, not the SMC
-fixed-radius circle. RPP's published `/lookahead_point` is captured for
-replay when available.
-
-Errors in the robot frame:
+With body-frame tracking errors ex, ey, etheta and the shared
+`D=1+lambda*ex`, the first-order law uses:
 
 ```text
-ex     =  cos(theta) (xR-x) + sin(theta) (yR-y)
-ey     = -sin(theta) (xR-x) + cos(theta) (yR-y)
-etheta = wrap(thetaR-theta)
-D      = 1 + lambda_y * ex
-
-sat(z) = clamp(z,-1,1)
-gx     = kx*ex + (use_saturation ? eta_x*sat(ex/phi_x) : 0)
-q(s)   = ks*s  + (use_saturation ? eta  *sat(s/phi)   : 0)
-
-SMC-1s:
-  s     = etheta + lambda_y*ey + lambda_x*ex
-  omega = (omegaR + lambda_y*vR*sin(etheta) - lambda_x*gx + q(s))/D
-  v     = vR*cos(etheta) + ey*omega + gx
-
-SMC-2s:
-  s1    = ex
-  s2    = etheta + lambda_y*ey
-  omega = (omegaR + lambda_y*vR*sin(etheta) + q(s2))/D
-  v     = vR*cos(etheta) + ey*omega + gx
+s1 = ex
+s2 = etheta + lambda*ey
+R1(s1) = k_x*s1 + (sat_on ? eta1*sat(s1/phi1) : 0)
+R2(s2) = k_s*s2 + (sat_on ? eta2*sat(s2/phi2) : 0)
+omega = (omegaR + lambda*vR*sin(etheta) + R2(s2)) / D
+v = vR*cos(etheta) + ey*omega + R1(s1)
 ```
 
-The plugin explicitly fails if `|D|` is smaller than the configured guard
-or changes sign. Both versions use the same motor/wheel envelope, speed and
-acceleration limits **after** calculating the full control law. The source
-Python SMC lab's free-space kinematic actuator limits `vmax=0.60m/s` differ
-from the SCROBOT 100 RPM motor capability. This Gazebo lab now applies
-`|v|+0.21|omega|<=0.5235988m/s`, with wheel-acceleration limits in
-simulated time. Requested angular/linear acceleration tuners may be
-more conservative than these hardware bounds.
+The second-order law replaces the first surface with
+`s1=dot(ex)+c_x*ex`; it uses `k_d` for R1 and `k_a` for R2.
+Its differentiated dynamics are copied from Python I.3:
+
+```text
+dot(ex) = vR*cos(etheta) - v_actual + omega_actual*ey
+dot(etheta) = omegaR - omega_actual
+Fx = -vR*omegaR*sin(etheta) + 2*vR*omega_actual*sin(etheta)
+     - omega_actual^2*ex
+omega = (omegaR + lambda*vR*sin(etheta) + R2(s2)) / D
+dot(omega)_alg = (lambda*vR*cos(etheta)*dot(etheta)
+                  - R2'(s2)*R2(s2) - lambda*omega*dot(ex)) / D
+dot(v)_cmd = Fx + ey*dot(omega)_alg + c_x*dot(ex) + R1(s1)
+v_cmd += dot(v)_cmd * dt_sim
+```
+
+The `v_cmd` integrator is reset at the beginning of every new
+Nav2 plan and when the plugin resets. The actual odometry velocity,
+rather than a finite difference of commanded velocities, enters
+the second-order surface. Both use strict denominator guarding;
+their original Python reaching defaults disable saturation.
 
 **Critical theoretical limitation:** because a robot-centered PP carrot is
 not guaranteed to satisfy the assumed unicycle reference kinematics, the
