@@ -26,6 +26,7 @@ def migrate_saved_config(config):
         planning["planner"] = "SmacLattice"
     if "resolution_m" in planning:
         planning["resolution_m"] = LATTICE_RESOLUTION_M
+    planning["depth_obstacles"] = False
     return config
 
 PLANNERS = {
@@ -121,22 +122,16 @@ def nav2_params(production, config, map_yaml, geometry):
     cost["map_vis_z"] = 0.04
     cost["always_send_full_costmap"] = True
     cost["rolling_window"] = False
-    cost["plugins"] = (["static_layer", "obstacle_layer", "inflation_layer"]
-                       if config["planning"]["depth_obstacles"]
-                       else ["static_layer", "inflation_layer"])
+    cost["plugins"] = ["static_layer", "inflation_layer"]
+    cost["update_frequency"] = 10.0
+    cost["publish_frequency"] = 10.0
     cost["static_layer"] = {
         "plugin": "nav2_costmap_2d::StaticLayer",
-        "enabled": True, "map_topic": "/map",
+        "enabled": True, "map_topic": "/nav2_lab/scene_map",
         "map_subscribe_transient_local": True,
+        "subscribe_to_updates": False,
+        "footprint_clearing_enabled": False,
     }
-    if config["planning"]["depth_obstacles"]:
-        obstacle = cost["obstacle_layer"]
-        obstacle["enabled"] = True
-        obstacle["observation_sources"] = "depth_scan"
-        obstacle["depth_scan"]["topic"] = "/camera/camera/depth/scan"
-        obstacle["depth_scan"]["clearing"] = True
-        obstacle["depth_scan"]["marking"] = True
-        obstacle["depth_scan"]["observation_persistence"] = 0.0
     planner = {
         "use_sim_time": True, "expected_planner_frequency": 1.0,
         "planner_plugins": list(PLANNERS),

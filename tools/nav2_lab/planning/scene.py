@@ -92,15 +92,15 @@ def validate_scene(value, check_overlap=True):
 def load_scene(path=SCENE_PATH, default=None):
     location=Path(path)
     if not location.exists():
-        return validate_scene(deepcopy(DEFAULT if default is None else default))
+        return validate_scene(deepcopy(DEFAULT if default is None else default),check_overlap=False)
     data=yaml.safe_load(location.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("schema_version") != 1 or data.get("lab") != "nav2_scene":
         raise ValueError("Invalid Nav2 saved scene YAML")
-    return validate_scene(data.get("settings"))
+    return validate_scene(data.get("settings"),check_overlap=False)
 
 
 def save_scene(scene,path=SCENE_PATH):
-    values=validate_scene(scene)
+    values=validate_scene(scene,check_overlap=False)
     target=Path(path)
     target.parent.mkdir(parents=True,exist_ok=True)
     doc={"schema_version":1,"lab":"nav2_scene","settings":values}

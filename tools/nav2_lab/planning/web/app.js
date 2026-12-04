@@ -21,16 +21,31 @@ function notify(text,error=false){
 const n=id=>Number($(id).value);
 const fmt=(v,d=2)=>typeof v==='number'&&Number.isFinite(v)?v.toFixed(d):'—';
 function readRobot(){return{x:n('robot-x'),y:n('robot-y'),yaw_deg:n('robot-yaw')};}
+function readGoal(){return{x:n('goal-x'),y:n('goal-y'),yaw_deg:n('goal-yaw')};}
+let poseTimer=null,poseQueue=Promise.resolve();
+function syncPoses(){
+  clearTimeout(poseTimer);poseTimer=null;
+  const ids=['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw'];
+  if(ids.some(id=>$(id).value===''||!$(id).validity.valid))return Promise.reject(Error('Invalid start or goal'));
+  const payload={robot:readRobot(),goal:readGoal()};
+  const request=poseQueue.catch(()=>{}).then(()=>api('/api/scene/poses',payload));
+  poseQueue=request.then(data=>{scene=data.scene;});
+  return poseQueue;
+}
+function schedulePoses(){
+  clearTimeout(poseTimer);
+  poseTimer=setTimeout(()=>syncPoses().catch(e=>notify(e.message,true)),180);
+}
 function populateScene(payload){
   scene=structuredClone(payload.scene||payload);
   $('robot-x').value=scene.robot.x;$('robot-y').value=scene.robot.y;
   $('robot-yaw').value=scene.robot.yaw_deg;
+  if(payload.goal){$('goal-x').value=payload.goal.x;$('goal-y').value=payload.goal.y;$('goal-yaw').value=payload.goal.yaw_deg;}
   showScene();
 }
 function populatePlan(config){
   saved=structuredClone(config);const p=saved.planning;
   $('planner').value=p.planner;$('timeout').value=p.timeout_s;
-  $('depth-enabled').checked=p.depth_obstacles;
   $('resolution').value=String(p.resolution_m);
   $('goal-x').value=p.goal.x;$('goal-y').value=p.goal.y;
   $('goal-yaw').value=p.goal.yaw_deg;
@@ -39,11 +54,12 @@ function populatePlan(config){
 function formPlan(){
   const p=structuredClone(saved.planning);
   p.planner=$('planner').value;p.timeout_s=n('timeout');
-  p.depth_obstacles=$('depth-enabled').checked;p.resolution_m=n('resolution');
+  p.depth_obstacles=false;p.resolution_m=n('resolution');
   p.goal={x:n('goal-x'),y:n('goal-y'),yaw_deg:n('goal-yaw')};
   return {planning:p};
 }
 async function savePlan(){
+  await syncPoses();
   const result=await api('/api/save',formPlan());
   saved=result.config;
 }
@@ -62,8 +78,7 @@ function setButtons(){
     start:!live,stop:live,plan:live&&!running,cancel:running,save:true,
     'publish-main':Boolean(productionPlannerStatus)&&selectedPublishPlanners().length>0,
     'clear-history':!running,
-    'scene-save':!running||liveTrial,'scene-load':!live,
-    'place-robot':!running,
+    'scene-save':!running||liveTrial,'scene-load':!running||liveTrial,
     'gui-open':live&&!status?.gazebo_gui?.running,
     'gui-close':live&&Boolean(status?.gazebo_gui?.running),
     'rviz-open':live&&!status?.rviz_running,
@@ -72,6 +87,7 @@ function setButtons(){
     'clear-obstacles':!running||liveTrial
   };
   for(const[key,enabled]of Object.entries(buttons))$(key).disabled=busy||!enabled;
+  for(const id of ['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw','court-pick'])$(id).disabled=busy||(running&&!liveTrial);
   $('planning-mode').disabled=busy||running;
   $('planner').disabled=busy||running||$('planning-mode').value==='live';
   $('live-interval').disabled=busy||running;
@@ -261,7 +277,7 @@ function placed(x,y,mode){
 $('courtMap').addEventListener('pointerdown',event=>{
   if(event.button!==0&&event.pointerType==='mouse')return;
   const p=svgToWorld(event);
-  if(!p||busy)return;
+  if(!p||busy||(status?.trial_running&&status?.trial_mode!=='live'))return;
   event.preventDefault();
   const mode=$('court-pick').value;
   if(mode==='human'){
@@ -296,6 +312,7 @@ function releaseCourtPointer(event){
     $('courtMap').releasePointerCapture(event.pointerId);
   }
   pointerDrag=null;
+  schedulePoses();
 }
 $('courtMap').addEventListener('pointerup',releaseCourtPointer);
 $('courtMap').addEventListener('pointercancel',releaseCourtPointer);
@@ -317,11 +334,12 @@ $('courtMap').addEventListener('keydown',event=>{
   if(event.key==='ArrowUp')y+=.1;
   if(event.key==='ArrowDown')y-=.1;
   placed(+x.toFixed(2),+y.toFixed(2),key);
+  if(key==='robot'||key==='goal')schedulePoses();
 });
 modeHint();
 for(const id of ['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw',
    'obstacle-x','obstacle-y','human-ax','human-ay','human-bx','human-by']){
-  $(id).addEventListener('input',showScene);
+  $(id).addEventListener('input',()=>{showScene();if(id.startsWith('robot-')||id.startsWith('goal-'))schedulePoses();});
 }
 for(const [slider,label]of [['box-size','box-size-value'],['human-speed','human-speed-value']]){
   $(slider).addEventListener('input',()=>{
@@ -378,8 +396,8 @@ function renderCalibration(data){
     if(data.sources[key].source!=='saved_lab_yaml')badge.classList.add('fallback');
     row.append(name,badge);block.append(row);
   }
-  $('depth-mode').textContent=data.camera.depth;
-  $('depth-rate').textContent=data.camera.depth_fps+' FPS · Camera Lab';
+  $('depth-mode').textContent='Virtual';
+  $('depth-rate').textContent='Full scene occupancy';
   venue={x:15.4+2*data.lighting.venue.clearance_x,
          y:7.2+2*data.lighting.venue.clearance_y};
   $('court-coordinates').textContent='Venue '+fmt(venue.x,2)+' × '+fmt(venue.y,2)+
@@ -416,10 +434,8 @@ function updateMapStatus(health){
 }
 const TOPIC_LABELS={
   '/clock':'Gazebo time',
-  '/camera/camera/depth/points':'RealSense depth cloud',
-  '/camera/camera/depth/scan_raw':'Cloud → scan',
-  '/camera/camera/depth/scan':'Filtered depth scan',
-  '/map':'Static occupancy',
+  '/map':'Static court',
+  '/nav2_lab/scene_map':'Virtual occupancy',
   '/global_costmap/costmap':'Full costmap snapshot (event)',
   '/global_costmap/costmap_updates':'Incremental costmap updates (event)'
 };
@@ -602,8 +618,7 @@ async function refresh(){
     $('action-state').textContent=status.trial_running?
       (status.trial_mode==='live'?'Live replanning · robot stationary':'Planning…'):
       status.stack_running?'Simulation active · robot stays stationary':'Simulation stopped';
-    $('scene-warning').textContent=status.scene_restart_required?
-      'Robot coordinates changed since Gazebo launch. Use Place Robot to restart and align TF.':'';
+    $('scene-warning').textContent='';
     $('move-error').textContent=status.moving_obstacle_error||'';
     $('log').textContent=status.stack_log||'No stack output.';
     $('navTrialLog').textContent=status.trial_log||'No trial output.';
@@ -658,25 +673,20 @@ $('publish-main').onclick=()=>{
 };
 
 $('scene-save').onclick=()=>operation(async()=>{
-  const data=await api('/api/scene/save',{robot:readRobot()});
+  await syncPoses();
+  const data=await api('/api/scene/save',{});
   scene=data.scene;showScene();
-  notify('Scene saved: tools/configs/labs/nav2_scene.yaml. Restart if robot pose has changed.');
+  notify('Scene YAML saved.');
 });
 $('scene-load').onclick=()=>operation(async()=>{
   const data=await api('/api/scene/load',{});
-  populateScene(data);notify('Saved scene loaded; restart to apply it.');
-});
-$('place-robot').onclick=()=>operation(async()=>{
-  const data=await api('/api/scene/place-robot',{robot:readRobot()});
-  scene=data.scene||scene;await refresh();
-  notify(status?.stack_running?'Robot placed; restarting simulation to reset TF and odometry.':
-    'Robot starting pose set. Start simulation to spawn it.');
+  populateScene(data);renderObstacles(scene.obstacles);notify('Saved scene loaded.');
 });
 $('add-box').onclick=()=>operation(async()=>{
   const result=await api('/api/obstacles/add',{obstacle:{
     kind:'box',x:n('obstacle-x'),y:n('obstacle-y'),size:n('box-size')}});
   scene=result.scene;renderObstacles(scene.obstacles);showScene();
-  notify('Cube added to '+(status?.stack_running?'Gazebo':'the staged scene')+'.');
+  notify('Cube added to virtual scene.');
 });
 $('add-human').onclick=()=>operation(async()=>{
   const result=await api('/api/obstacles/add',{obstacle:{
@@ -690,11 +700,10 @@ $('clear-obstacles').onclick=()=>operation(async()=>{
   scene=result.scene;renderObstacles(scene.obstacles);showScene();notify('All obstacles cleared.');
 });
 $('start').onclick=()=>operation(async()=>{
-  // Apply editable robot pose without silently writing the scene YAML.
-  await api('/api/scene/place-robot',{robot:readRobot()});
   await savePlan();await api('/api/start',{});
+  if($('planning-mode').value==='live')await api('/api/plan',{mode:'live',interval_s:n('live-interval')});
   await refreshCalibration();
-  notify('Planner-only simulation launching from the selected court pose.');
+  notify('Virtual planning started.');
 });
 $('stop').onclick=()=>operation(async()=>{await api('/api/stop',{});notify('Stopping lab simulation.');});
 $('planning-mode').onchange=()=>{

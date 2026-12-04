@@ -93,12 +93,6 @@ def load_inputs():
         result[lab] = validator(saved)
         provenance[lab] = _origin(lab, path, "saved_lab_yaml")
 
-    if not result["camera"]["depth_enabled"]:
-        raise ValueError(
-            "Camera Lab saved depth_enabled=false. Enable and Save the depth "
-            "camera in Camera Lab before testing depth-based Nav2 planning."
-        )
-
     saved_mobility = lab_configs.read("mobility")
     mobility_path = source_path("mobility")
     if saved_mobility is not None:

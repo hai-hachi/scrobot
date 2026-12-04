@@ -20,7 +20,7 @@
  <div id="notice" class="notice" hidden role="alert"></div>
  <div class="metrics">
    <div class="metric"><small>SIMULATION</small><strong>SCROBOT</strong><span>Calibrated Gazebo court</span></div>
-   <div class="metric"><small>DEPTH SOURCE</small><strong id="depth-mode">Loading…</strong><span id="depth-rate">Saved Camera Lab</span></div>
+   <div class="metric"><small>OBSTACLE SOURCE</small><strong id="depth-mode">Loading…</strong><span id="depth-rate">Full scene occupancy</span></div>
    <div class="metric"><small>PLANNERS</small><strong>3</strong><span>NavFn A* · State Lattice · Theta*</span></div>
    <div class="metric"><small>ROS DOMAIN</small><strong id="domain">77</strong><span>Isolated lab</span></div>
  </div>
@@ -31,7 +31,7 @@
    <div class="scene-layout">
     <div class="scene-map">
       <div class="field"><label for="court-pick">Place</label><select id="court-pick">
-        <option value="robot">Robot starting pose</option>
+        <option value="robot">Virtual start pose</option>
         <option value="goal">Planner goal</option>
         <option value="box">Cube center</option>
         <option value="human">Moving cylinder: pick A / B</option>
@@ -52,7 +52,7 @@
     </div>
     <div class="scene-planner-settings">
  <section class="panel" id="planning-panel">
-   <div class="between"><h2>2 · Planner request</h2><span>Robot remains stationary</span></div>
+   <div class="between"><h2>2 · Planner request</h2><span>Virtual start / goal</span></div>
    <div class="grid">
     <div>
      <div class="field"><label for="planner">Global planner</label>
@@ -66,7 +66,7 @@
      <div class="field"><label for="planning-mode">Planning mode</label>
        <select id="planning-mode">
          <option value="single">Single comparison</option>
-         <option value="live">Live replan — all three planners</option>
+         <option value="live" selected>Live replan — all three planners</option>
        </select>
      </div>
      <div class="field" id="live-interval-row" hidden>
@@ -76,9 +76,9 @@
      </div>
     </div>
     <div>
-     <div class="switchline"><label for="depth-enabled">Depth obstacles</label><input id="depth-enabled" type="checkbox"></div>
+     
      <div class="field"><label for="resolution">Cell size / map resolution (m)</label><input id="resolution" type="number" min="0.05" max="0.05" step="0.01" value="0.05" readonly></div>
-     <p class="fineprint">5 cm lattice grid · depth/calibration changes require restart.</p>
+     <p class="fineprint">5 cm lattice grid · calibration changes require restart.</p>
     </div>
    </div>
  </section>
@@ -105,19 +105,19 @@
  </div>
    </div>
    <div class="scene-controls">
-      <div class="scene-subsection scene-pose"><h3>Robot starting pose</h3>
+      <div class="scene-subsection scene-pose"><h3>Virtual start pose</h3>
       <div class="triplet">
-        <label>X (m)<input id="robot-x" type="number" min="-8.5" max="8.5" step=".1"></label>
-        <label>Y (m)<input id="robot-y" type="number" min="-4.5" max="4.5" step=".1"></label>
-        <label>Yaw (°)<input id="robot-yaw" type="number" min="-180" max="180" step="5"></label>
+        <label>X (m)<input id="robot-x" type="number" min="-8.5" max="8.5" step="any"></label>
+        <label>Y (m)<input id="robot-y" type="number" min="-4.5" max="4.5" step="any"></label>
+        <label>Yaw (°)<input id="robot-yaw" type="number" min="-180" max="180" step="any"></label>
       </div>
-      <div class="button-row"><button class="btn secondary" id="place-robot">Apply pose / restart</button></div>
+      
       
       </div><div class="scene-subsection scene-pose"><h3>Goal pose</h3>
       <div class="triplet">
-        <label>X (m)<input id="goal-x" type="number" step=".1" min="-8.5" max="8.5"></label>
-        <label>Y (m)<input id="goal-y" type="number" step=".1" min="-4.5" max="4.5"></label>
-        <label>Yaw (°)<input id="goal-yaw" type="number" step="5" min="-360" max="360"></label>
+        <label>X (m)<input id="goal-x" type="number" step="any" min="-8.5" max="8.5"></label>
+        <label>Y (m)<input id="goal-y" type="number" step="any" min="-4.5" max="4.5"></label>
+        <label>Yaw (°)<input id="goal-yaw" type="number" step="any" min="-360" max="360"></label>
       </div>
       </div><div class="scene-subsection scene-cube"><h3>Static cube</h3>
       <div class="quad">
@@ -184,7 +184,7 @@
    
    <h3>CPU / RAM</h3>
    <div class="metrics process-metrics">
-     <div class="metric"><small>Gazebo real-time factor</small><strong id="rtf-value">—</strong><span id="fps-estimate">Expected effective depth FPS: —</span></div>
+     <div class="metric"><small>Gazebo real-time factor</small><strong id="rtf-value">—</strong><span id="fps-estimate">Virtual scene</span></div>
      <div class="metric"><small>Lab process CPU</small><strong id="lab-cpu">—</strong><span>% of one logical CPU core, can exceed 100%</span></div>
      <div class="metric"><small>Lab process RSS</small><strong id="lab-ram">—</strong><span>Sum of process resident memory; shared pages may repeat</span></div>
      <div class="metric"><small>Whole machine</small><strong id="host-cpu">—</strong><span id="host-ram">Host CPU and RAM</span></div>
@@ -193,7 +193,7 @@
      <thead><tr><th>Lab process</th><th>CPU / 1 core (%)</th><th>RSS (MB)</th><th>PIDs</th></tr></thead>
      <tbody id="process-rows"><tr><td colspan="4">Start simulation to sample processes.</td></tr></tbody>
    </table></div>
-   <p class="fineprint" id="depth-diagnosis">Awaiting depth diagnostics.</p>
+   <p class="fineprint" id="depth-diagnosis"></p>
    <p class="fineprint" id="resource-note">Process CPU is measured over the refresh interval; GPU utilization is not measured.</p>
  </section>
 

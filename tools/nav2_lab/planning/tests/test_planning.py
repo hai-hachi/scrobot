@@ -68,9 +68,9 @@ def test_planner_plugins_production_config_not_mutated():
     assert lattice["lattice_filepath"].endswith("/5cm_resolution/0.5m_turning_radius/diff/output.json")
     assert lattice["allow_reverse_expansion"] is False
     cost=generated["global_costmap"]["global_costmap"]["ros__parameters"]
-    assert cost["plugins"]==["static_layer","obstacle_layer","inflation_layer"]
-    assert cost["static_layer"]["map_topic"]=="/map"
-    assert cost["obstacle_layer"]["depth_scan"]["topic"]=="/camera/camera/depth/scan"
+    assert cost["plugins"]==["static_layer","inflation_layer"]
+    assert cost["static_layer"]["map_topic"]=="/nav2_lab/scene_map"
+    assert cost["static_layer"]["footprint_clearing_enabled"] is False
     assert generated["map_server"]["ros__parameters"]["frame_id"]=="map"
     assert cost["global_frame"]=="map"
 
@@ -142,3 +142,18 @@ def test_saved_config_migration_and_lattice_resolution(legacy,new):
     migrated["planning"]["resolution_m"]=.10
     with pytest.raises(ValueError,match="0.05 m"):
         validate(migrated)
+
+
+def test_virtual_obstacles_are_removed_without_ghost_cells():
+    from planning.scene_grid import obstacle_positions, rasterize
+    base=[0]*400
+    base[0]=100
+    human={"kind":"human","point_a":{"x":-.5,"y":0.},"point_b":{"x":.5,"y":0.},"speed_mps":1.}
+    a=obstacle_positions([human],2.,[2.])
+    b=obstacle_positions([human],3.,[2.])
+    assert a[0]["x"]==pytest.approx(-.5)
+    assert b[0]["x"]==pytest.approx(.5)
+    before=rasterize(base,20,20,.1,-1.,-1.,a)
+    assert before!=base
+    assert before!=rasterize(base,20,20,.1,-1.,-1.,b)
+    assert rasterize(base,20,20,.1,-1.,-1.,[])==base
