@@ -218,6 +218,30 @@ update the branch, **Stop** the old tracker, then **Start / Reset** so
 free-space costmap plugins. Merely refreshing the browser does not regenerate
 the YAML or revive a crashed Nav2 controller.
 
+## Four-controller side-by-side tuning and mathematical basis
+
+All four controller tuning panels (RPP, SMC-1s Legacy, e_x first order,
+e_x second order) remain visible simultaneously and each takes one
+quarter of the available width on wide screens; the layout reflows to
+two or one columns as screen space narrows. The previous four
+controller-selection cards were removed. A single radio-style
+**Controller to run** toggle at the top-left of Controllers selects
+the active Nav2 mode without hiding or resetting any parameter panel.
+
+The Shared velocity and acceleration constraint cards now render their
+equations using offline-native MathML and optional KaTeX, using the same
+math renderer as SMC; they show coupled wheel-speed envelope,
+proportional speed remapping, coupled acceleration envelope, discrete
+left/right wheel clamping, and chassis velocity reconstruction.
+The SMC-1s Legacy math uses the same shorthand `R_j(z)` for the two
+reaching channels with explicit mapping back to its original tunable
+gains. The expandable **Mathematical basis** section arranges
+related formula groups in three columns.
+
+Runtime logs (tracking stack, FollowPath, Gazebo GUI and RViz) are
+now a single persistent section after all tab content and before the
+simulation action bar, as in Planner Lab.
+
 ## Controller tab layout and shared physical constraints
 
 The simulation button bar matches Planner Lab styling and spans the entire
