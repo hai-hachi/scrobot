@@ -92,24 +92,22 @@ def generate(settings,dirpath):
     # A reference-speed change is shared; do not hide a second RPP speed.
     rpp=settings["rpp"]
     for key,value in rpp.items():
-        if key=="rotate_to_heading_min_angle_deg":
-            params["RPP"]["rotate_to_heading_min_angle"]=math.radians(value)
+        if key=="max_robot_pose_search_dist" and value is None:
+            # Omit the param so Jazzy uses its costmap-derived runtime
+            # default rather than falsely replacing it with -1.
+            params["RPP"].pop(key,None)
         elif key in ("regulated_linear_scaling_min_speed",
                      "min_approach_linear_velocity"):
-            # The configured minimum must never force a faster speed than
-            # the shared user-selected reference speed.
+            # The configured minimum must not force a speed above the
+            # user's shared desired velocity.
             params["RPP"][key]=min(float(value),requested_speed)
         elif type(value) is bool:
-            # RPP feature flags are ROS boolean parameters.
             params["RPP"][key]=value
         else:
-            # HTML number inputs become JS Numbers; JSON represents "1.0"
-            # as 1, and YAML would emit an INTEGER parameter. Nav2 Jazzy
-            # declares these RPP tuning fields as doubles and refuses
-            # integer overrides during lifecycle configure.
+            # ROS 2 Jazzy expects doubles, never JS-inferred integer YAML.
             params["RPP"][key]=float(value)
-    # No collision checks are needed in this obstacle-free test world.
-    params["RPP"]["use_collision_detection"]=False
+    # Collision detection is exposed for research, but this lab's empty
+    # obstacle costmap remains a controlled, no-obstacle environment.
     # Two full SMC modes run as independently tuned instances of the same
     # C++ Nav2 plugin. Both receive the exact same robot-centered PP carrot
     # algorithm, nominal vR, and wheel-envelope limits.
