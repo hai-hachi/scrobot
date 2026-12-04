@@ -41,46 +41,64 @@
 <section class="tracker-view" data-view="setup">
 <div class="panel">
 <div class="between"><h2>Fixed reference path &amp; robot pose</h2><span>World frame</span></div>
-<div class="grid setup-grid"><div>
-<div class="field"><label for="path-kind">Reference path</label><select id="path-kind">
-<option value="straight">Straight line</option><option value="circle">Circle · 300° sweep</option>
-<option value="curve">Smooth S curve</option><option value="right_angles">Rectilinear path · 90° bends</option></select></div>
-<svg id="tracker-map" viewBox="0 0 900 450" role="img" tabindex="0"
-aria-label="Tracking world. Click to position robot, then drag for heading.">
-<g id="map-grid"></g><g id="map-path"></g><g id="map-trace"></g><g id="map-start"></g></svg>
-<div class="legend"><span><i style="background:#42d0c2"></i> Reference path</span>
-<span><i style="background:#f4bb66"></i> Gazebo robot trajectory</span>
-<span><i style="background:#7da9ff"></i> Selected initial pose</span></div>
-
+<div class="grid setup-grid">
+  <div class="setup-path-panel">
+    <div class="field"><label for="path-kind">Predefined discrete path · ≤ 0.05 m waypoint spacing</label>
+      <select id="path-kind">
+        <option value="straight">Straight · (0,0) → (8,0)</option>
+        <option value="circle">Open circle · 300° · radius 2 m</option>
+        <option value="right_angles">Rectilinear · four 90° corners</option>
+        <option value="curve">Sine · 8 m</option>
+      </select>
+    </div>
+    <svg id="tracker-map" viewBox="0 0 900 450" role="img" tabindex="0"
+      aria-label="Equal-scale tracking map. Click for X and Y; drag to set heading.">
+      <g id="map-grid"></g><g id="map-path"></g><g id="map-trace"></g><g id="map-start"></g>
+    </svg>
+    <div class="legend">
+      <span><i style="background:#42d0c2"></i> Discrete reference path</span>
+      <span><i style="background:#f4bb66"></i> Gazebo trajectory</span>
+      <span><i style="background:#7da9ff"></i> Initial pose</span>
+    </div>
+  </div>
+  <div class="setup-pose-panel">
+    <h3>Initial robot pose</h3>
+    <p class="fineprint">Set X/Y/θ directly or click and drag on the map to set position and heading.</p>
+    <input id="spawn-mode" type="hidden" value="manual">
+    <div id="relative-fields" hidden>
+      <input id="start-progress" type="hidden" value="0">
+      <input id="lateral-offset" type="hidden" value="0.4">
+      <input id="heading-error" type="hidden" value="12">
+    </div>
+    <div id="random-fields" hidden>
+      <input id="seed" type="hidden" value="2026">
+      <input id="random-lateral" type="hidden" value="1">
+      <input id="random-heading" type="hidden" value="55">
+      <button id="new-seed" type="button" hidden>New seed</button>
+    </div>
+    <div id="manual-fields">
+      <div class="triplet">
+        <label>X (m)<input id="pose-x" type="number" min="-7" max="7" step=".01" value="0"></label>
+        <label>Y (m)<input id="pose-y" type="number" min="-6" max="6" step=".01" value=".4"></label>
+        <label>θ (°)<input id="pose-yaw" type="number" min="-360" max="360" step="1" value="12"></label>
+      </div>
+    </div>
+    <div class="pose-presets">
+      <h3>Saved initial poses</h3>
+      <div class="field"><label for="pose-preset">Select preset</label><select id="pose-preset">
+        <option value="">No saved poses</option>
+      </select></div>
+      <div class="pose-preset-actions">
+        <button id="save-pose" class="btn secondary" type="button">Save as next letter</button>
+        <button id="load-pose" class="btn outline" type="button">Load selected</button>
+        <button id="delete-pose" class="btn outline" type="button">Delete selected</button>
+      </div>
+      <p class="fineprint">Presets A, B, C… are saved in this browser and can be loaded without restarting the simulation.</p>
+    </div>
+    <p class="fineprint" id="pose-label">Previewing starting pose…</p>
+    <button class="btn outline" id="preview-button" type="button">Refresh preview</button>
+  </div>
 </div>
-<div>
-
-<div class="field"><label for="spawn-mode">Initial placement</label><select id="spawn-mode">
-<option value="relative">Relative to reference path</option>
-<option value="random">Seeded random pose</option>
-<option value="manual">Manual x / y / heading</option></select></div>
-<div id="relative-fields">
-<div class="field"><label for="start-progress">Position along reference (0–75%)</label>
-<input id="start-progress" type="number" min="0" max="0.75" step="0.05" value="0"></div>
-<div class="field"><label for="lateral-offset">Lateral error (m)</label><input id="lateral-offset" type="number" min="-2" max="2" step="0.05" value="0.4"></div>
-<div class="field"><label for="heading-error">Heading error (°)</label><input id="heading-error" type="number" min="-180" max="180" step="5" value="12"></div>
-</div>
-<div id="random-fields" hidden>
-<div class="field"><label for="seed">Reproducible random seed</label><input id="seed" type="number" min="0" max="2147483647" step="1" value="2026"></div>
-<div class="field"><label for="random-lateral">Maximum lateral offset (m)</label><input id="random-lateral" type="number" min="0" max="2" step=".1" value="1"></div>
-<div class="field"><label for="random-heading">Maximum heading error (°)</label><input id="random-heading" type="number" min="0" max="180" step="5" value="55"></div>
-<button id="new-seed" class="btn outline" type="button">New random seed</button>
-</div>
-<div id="manual-fields" hidden>
-<div class="triplet">
-<label>X (m)<input id="pose-x" type="number" min="-7" max="7" step=".1" value="-4"></label>
-<label>Y (m)<input id="pose-y" type="number" min="-6" max="6" step=".1" value=".4"></label>
-<label>Yaw (°)<input id="pose-yaw" type="number" min="-360" max="360" step="5" value="12"></label>
-</div>
-</div>
-<p class="fineprint" id="pose-label">Previewing starting pose…</p>
-<button class="btn outline" id="preview-button" type="button">Refresh path / pose preview</button>
-</div></div>
 </div></section>
 
 <section class="tracker-view" data-view="tuning" hidden>
