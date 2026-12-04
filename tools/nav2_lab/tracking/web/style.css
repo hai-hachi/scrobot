@@ -311,3 +311,58 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
  .tracker-tuning-grid .controller-card .tuning-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:450px){.tracker-tuning-grid .tuning-fields,.tracker-tuning-grid .controller-card .tuning-fields{grid-template-columns:1fr}}
+
+/* Complete Nav2 Jazzy RPP editor, only when the RPP card is active. */
+#card-rpp .rpp-header{gap:12px}
+#card-rpp .rpp-header h2{font-size:18px}
+#card-rpp .rpp-header-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#card-rpp .rpp-header-actions label{margin:0}
+#card-rpp .rpp-groups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:6px 0}
+#card-rpp .rpp-group-button{min-height:42px;white-space:normal;font-size:11px;padding:8px 7px}
+#card-rpp .rpp-group-button.is-selected{background:#153b3c;border-color:#258679;color:#a9ffed;box-shadow:inset 0 -2px 0 #2fbda7}
+#card-rpp .rpp-workspace{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:13px;align-items:start}
+#card-rpp .rpp-parameter-pane,#card-rpp .rpp-guide{min-width:0;border:1px solid var(--line);border-radius:9px;background:#101d2a;padding:14px}
+#card-rpp .rpp-parameter-pane h3,#card-rpp .rpp-guide h3{margin:0;font-size:15px}
+#card-rpp .rpp-default-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:10px;color:#adbaca}
+#card-rpp .rpp-default-legend span{display:flex;gap:5px;align-items:center}
+#card-rpp .rpp-default-dot,#card-rpp .rpp-edited-dot{width:10px;height:10px;border-radius:2px;background:#9aa9b8;display:inline-block}
+#card-rpp .rpp-edited-dot{background:#f6fafc}
+#card-rpp .rpp-parameter-sections{display:block}
+#card-rpp .rpp-section[hidden]{display:none!important}
+#card-rpp .rpp-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,145px);gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+#card-rpp .rpp-field:last-child{border-bottom:0}
+#card-rpp .rpp-field-label{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+#card-rpp .rpp-key{font-weight:650;font-size:12px;overflow-wrap:anywhere;line-height:1.45;min-width:0}
+#card-rpp .rpp-symbol{font-size:13px;font-family:Georgia,serif;font-style:italic;color:#59d8c4;white-space:nowrap}
+#card-rpp .rpp-field-description{width:100%;font-size:11px;line-height:1.42;margin:3px 0 0}
+#card-rpp .rpp-desc{color:#adc0cd}
+#card-rpp .rpp-control{display:flex;justify-content:flex-end;align-items:center;gap:7px;min-width:0}
+#card-rpp input.rpp-number{width:100%;min-width:0;max-width:130px;height:34px;font-size:12px;padding:7px 8px;background:#142736;border:1px solid #385267;border-radius:6px}
+#card-rpp input.rpp-switch{width:18px;height:18px;accent-color:#28c9bc;cursor:pointer}
+#card-rpp .rpp-unit{min-width:25px;color:#aab8c5;font-size:11px}
+#card-rpp .rpp-is-default .rpp-key,#card-rpp .rpp-is-default input.rpp-number{color:#aab5c3}
+#card-rpp .rpp-is-edited .rpp-key,#card-rpp .rpp-is-edited input.rpp-number{color:#ffffff}
+#card-rpp .rpp-is-inactive{opacity:.50}
+#card-rpp .rpp-is-inactive input{cursor:not-allowed}
+#card-rpp .rpp-hide-descriptions .rpp-desc{display:none!important}
+#card-rpp .rpp-hide-descriptions .rpp-field{padding:7px 0}
+#card-rpp .rpp-guide{display:flex;flex-direction:column;gap:12px}
+#card-rpp .rpp-equation{font-family:Georgia,serif;font-size:17px;line-height:1.55;white-space:pre-wrap;border:1px solid #365266;border-left:3px solid #46cbbb;padding:18px 12px;border-radius:8px;color:#f3fafc;overflow-wrap:anywhere}
+#card-rpp .rpp-guide p{margin:0;font-size:12px;line-height:1.6}
+#card-rpp .rpp-live-example{background:#143038;border:1px solid #208a82;border-radius:7px;padding:11px 12px}
+#card-rpp .rpp-live-example strong{font-size:12px;color:#aeffec}
+#card-rpp .rpp-live-example p{font-size:11px;color:#cbdde3;margin:5px 0 0}
+#card-rpp .rpp-live-example[hidden]{display:none}
+@media(max-width:1300px){
+  #card-rpp .rpp-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:900px){
+  #card-rpp .rpp-workspace{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:500px){
+  #card-rpp .rpp-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #card-rpp .rpp-parameter-pane,#card-rpp .rpp-guide{padding:10px}
+  #card-rpp .rpp-field{grid-template-columns:minmax(0,1fr) minmax(90px,112px);gap:7px}
+  #card-rpp .rpp-key{font-size:11px}
+  #card-rpp .rpp-header-actions{gap:8px}
+}
