@@ -32,6 +32,14 @@
   const commonV=omega=>row(VR,fn('cos',ET),plus,EY,omega,plus,g(EX));
   const baseW=row(WR,plus,LY,VR,fn('sin',ET));
   const definitions={
+    'shared-vel-envelope':{tex:"|v|+\\frac{b}{2}|\\omega|\\leq V_{w,\\max}=0.5236\\ \\mathrm{m/s}",mml:row(mo('|'),mi('v'),mo('|'),plus,frac(mi('b'),mn('2')),mo('|'),mi('ω'),mo('|'),mo('≤'),sub('V','w,max'),eq,mn('0.5236'),mi('m/s'))},
+    'shared-vel-scale':{tex:"\\alpha=\\min\\!\\left(1,\\frac{V_{w,\\max}}{|v_d|+\\frac b2|\\omega_d|}\\right)",mml:row(mi('α'),eq,fn('min',row(mn('1'),mo(','),frac(sub('V','w,max'),row(mo('|'),sub('v','d'),mo('|'),plus,frac(mi('b'),mn('2')),mo('|'),sub('ω','d'),mo('|'))))))},
+    'shared-vel-remap':{tex:"(v,\\omega)=\\alpha(v_d,\\omega_d)",mml:row(par(row(mi('v'),mo(','),mi('ω'))),eq,mi('α'),par(row(sub('v','d'),mo(','),sub('ω','d'))))},
+    'shared-acc-envelope':{tex:"|\\dot v|+\\frac b2|\\dot\\omega|\\leq A_{w,\\max}=2.0944\\ \\mathrm{m/s^2}",mml:row(mo('|'),mi('v̇'),mo('|'),plus,frac(mi('b'),mn('2')),mo('|'),mi('ω̇'),mo('|'),mo('≤'),sub('A','w,max'),eq,mn('2.0944'),mi('m/s²'))},
+    'shared-acc-wheel-left':{tex:"v_{L,k+1}=v_{L,k}+\\operatorname{clamp}(v_{L,d}-v_{L,k},-A_{w,\\max}\\Delta t,+A_{w,\\max}\\Delta t)",mml:row(sub('v','L,k+1'),eq,sub('v','L,k'),plus,fn('clamp',row(sub('v','L,d'),minus,sub('v','L,k'),mo(','),minus,sub('A','w,max'),mi('Δt'),mo(','),plus,sub('A','w,max'),mi('Δt'))))},
+    'shared-acc-wheel-right':{tex:"v_{R,k+1}=v_{R,k}+\\operatorname{clamp}(v_{R,d}-v_{R,k},-A_{w,\\max}\\Delta t,+A_{w,\\max}\\Delta t)",mml:row(sub('v','R,k+1'),eq,sub('v','R,k'),plus,fn('clamp',row(sub('v','R,d'),minus,sub('v','R,k'),mo(','),minus,sub('A','w,max'),mi('Δt'),mo(','),plus,sub('A','w,max'),mi('Δt'))))},
+    'shared-acc-remap':{tex:"v=\\frac{v_R+v_L}{2},\\qquad\\omega=\\frac{v_R-v_L}{b}",mml:row(mi('v'),eq,frac(row(sub('v','R'),plus,sub('v','L')),mn('2')),mo(';'),mi('ω'),eq,frac(row(sub('v','R'),minus,sub('v','L')),mi('b')))},
+    'smc1-r':{tex:"R_j(z)=k_jz+\\chi_{\\rm sat}\\eta_j\\operatorname{sat}(z/\\phi_j),\\quad (z_1,z_2)=(e_x,s)",mml:row(sub('R','j'),par(mi('z')),eq,sub('k','j'),mi('z'),plus,sub('χ','sat'),sub('η','j'),sat(frac(mi('z'),sub('φ','j'))),mo(';'),sub('z','1'),eq,EX,mo(','),sub('z','2'),eq,mi('s'))},
     'body-x':{
       tex:'e_x=\\cos\\theta\\,(x_R-x)+\\sin\\theta\\,(y_R-y)',
       mml:row(EX,eq,fn('cos',mi('θ')),par(row(XR,minus,mi('x'))),plus,
@@ -109,18 +117,18 @@
       mml:row(mi('s'),eq,ET,plus,LY,EY,plus,LX,EX)
     },
     'smc1-omega':{
-      tex:'\\omega_{1\\mathrm s}=\\frac{\\omega_R+\\lambda_y v_R\\sin(e_\\theta)-\\lambda_x g_x(e_x)+q(s)}{1+\\lambda_y e_x}',
-      mml:row(w1,eq,frac(row(baseW,minus,LX,g(EX),plus,q(mi('s'))),
+      tex:'\\omega_{1\\mathrm s}=\\frac{\\omega_R+\\lambda_y v_R\\sin(e_\\theta)-\\lambda_x R_1(e_x)+R_2(s)}{1+\\lambda_y e_x}',
+      mml:row(w1,eq,frac(row(baseW,minus,LX,sub('R','1'),par(EX),plus,sub('R','2'),par(mi('s'))),
                             row(mn('1'),plus,LY,EX)))
     },
     'smc1-v':{
-      tex:'v_{1\\mathrm s}=v_R\\cos(e_\\theta)+e_y\\omega_{1\\mathrm s}+g_x(e_x)',
-      mml:row(v1,eq,commonV(w1))
+      tex:'v_{1\\mathrm s}=v_R\\cos(e_\\theta)+e_y\\omega_{1\\mathrm s}+R_1(e_x)',
+      mml:row(v1,eq,VR,fn('cos',ET),plus,EY,w1,plus,sub('R','1'),par(EX))
     },
     'smc1-reaching':{
-      tex:'\\dot e_x=-g_x(e_x),\\qquad \\dot s=-q(s)\\quad\\text{(ideal only)}',
-      mml:row('<mover>'+EX+mo('˙')+'</mover>',eq,minus,g(EX),mo(';'),
-        '<mover>'+mi('s')+mo('˙')+'</mover>',eq,minus,q(mi('s')))
+      tex:'\\dot e_x=-R_1(e_x),\\qquad \\dot s=-R_2(s)\\quad\\text{(ideal only)}',
+      mml:row('<mover>'+EX+mo('˙')+'</mover>',eq,minus,sub('R','1'),par(EX),mo(';'),
+        '<mover>'+mi('s')+mo('˙')+'</mover>',eq,minus,sub('R','2'),par(mi('s')))
     },
     'smc2-s':{
       tex:'s_1=e_x,\\qquad s_2=e_\\theta+\\lambda_y e_y',
