@@ -41,15 +41,20 @@ def test_four_path_geometries_are_deterministic():
         assert len(a)>30
         assert all(math.dist(x,y)>.00001 for x,y in zip(a,a[1:]))
         lengths[name]=cumulative(a)[-1]
-    assert reference("straight")[0]==(-4.,0.)
-    assert reference("straight")[-1]==(4.,0.)
+    for kind in KINDS:
+        pts=reference(kind)
+        assert pts[0]==pytest.approx((0.,0.))
+        assert max(math.dist(x,y) for x,y in zip(pts,pts[1:]))<=.05+1e-8
+    assert reference("straight")[-1]==pytest.approx((8.,0.))
     assert lengths["straight"]==pytest.approx(8,rel=.001)
-    # The circle's start and end are NOT the same goal position.
-    assert math.dist(reference("circle")[0],reference("circle")[-1])>1
-    assert lengths["circle"]>10
-    assert lengths["right_angles"]==pytest.approx(12.6,rel=.01)
-    assert reference("right_angles")[0]==(-3.5,-2.8)
-    assert reference("right_angles")[-1]==(3.5,2.8)
+    # Open 300-degree arc, radius 2 m, measured from origin.
+    assert reference("circle")[-1]==pytest.approx(
+        (2*math.sin(5*math.pi/3),2*(1-math.cos(5*math.pi/3))),abs=.001)
+    assert lengths["circle"]==pytest.approx(2*5*math.pi/3,rel=.001)
+    # Python SMC's four exact 90-degree corners, not smoothed arcs.
+    assert lengths["right_angles"]==pytest.approx(10.,rel=.001)
+    assert reference("right_angles")[-1]==pytest.approx((6.,0.))
+    assert reference("curve")[-1]==pytest.approx((8.,0.),abs=.001)
 
 
 def test_segment_projection_not_nearest_waypoint():
