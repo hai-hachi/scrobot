@@ -290,3 +290,24 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   .setup-plot-toolbar{align-items:stretch}
   .setup-plot-modes,.setup-plot-actions{justify-content:flex-start}
 }
+
+/* Selected controller only: full-width shared settings and tuning panel. */
+.controller-choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0 1px}
+.controller-choice{width:100%;min-height:48px;white-space:normal}
+.controller-choice.is-selected{background:#153b3c;color:#a9ffed;border-color:#258679;
+  box-shadow:inset 0 -2px 0 var(--accent)}
+.controller-native-select[hidden]{display:none}
+.tracker-tuning-grid{grid-template-columns:minmax(0,1fr)}
+.tracker-tuning-grid .tuning-shared{grid-column:1/-1}
+.tracker-tuning-grid .tuning-card[hidden]{display:none!important}
+.tracker-tuning-grid .tuning-card{width:100%}
+.tracker-tuning-grid .tuning-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tracker-tuning-grid .controller-card .tuning-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1350px){.tracker-tuning-grid .controller-card .tuning-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1050px){.tracker-tuning-grid .controller-card .tuning-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ .controller-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tracker-tuning-grid .tuning-fields,
+ .tracker-tuning-grid .controller-card .tuning-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:450px){.tracker-tuning-grid .tuning-fields,.tracker-tuning-grid .controller-card .tuning-fields{grid-template-columns:1fr}}
