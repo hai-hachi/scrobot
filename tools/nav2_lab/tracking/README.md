@@ -61,6 +61,25 @@ python3 tools/performance_lab/prepare_nav2_sim_clock.py --build
 source install/setup.bash
 ```
 
+## Setup tab and pose presets
+
+The Setup tab uses one equal-X/Y-scale 900:450 SVG preview that auto-fits the
+selected path and initial robot pose. Click to set X/Y and drag to specify yaw.
+Only the explicit X, Y and theta controls are displayed. Old random/path-
+relative configuration fields are retained internally for compatibility but
+new trials from the Setup screen use a manual initial pose.
+
+Use **Save as next letter** to store X/Y/theta as A, B, C, ..., Z, AA...
+in the browser's local storage. **Load selected** applies a stored pose and
+refreshes the preview; **Delete selected** removes it. Browser presets
+persist across reloads in the same browser profile, but are independent
+from the Tracker's Save Lab YAML and do not sync to other browsers.
+Loading a pose updates the requested starting configuration; a running
+Gazebo robot still requires Reset/Respawn for a new trial.
+
+The Tracker's simulation action bar stays fixed to the bottom of the page,
+including when switching between the six tabs.
+
 ## Tracking environment
 
 The experiment creates `evaluation_results/nav2_lab/tracking/_tracking_active/
@@ -102,14 +121,17 @@ RViz's odom fixed frame.
 
 ## Four fixed paths
 
-- Straight from (-4,0) to (4,0) m.
-- Circle: radius 2.3 m, **open 300-degree arc**. We deliberately avoid a
-  closed start==goal loop, which Nav2 may mark complete before one lap.
-- Smooth sinusoidal S-curve with continuous curvature.
-- Rectilinear path (-3.5,-2.8) -> (0,-2.8) -> (0,2.8) -> (3.5,2.8),
-  retaining **exact 90-degree corners** without replacing them with arcs.
+- Straight from (0,0) to (8,0) m.
+- Circle: radius 2.0 m, **open 300-degree arc** starting at (0,0),
+  parameterized as (2 sin t, 2(1-cos t)). The open path avoids
+  Nav2's early start==goal completion on a closed loop.
+- Sine: x in [0,8] m and y=0.75 sin(pi*x/2), sampled by arc length.
+- Rectilinear: (0,0) -> (2,0) -> (2,2) -> (4,2) -> (4,0) -> (6,0),
+  four exact **90-degree corners** without rounding.
 
-Waypoint spacing is <= 0.075 m. Yaw follows the local tangent.
+All paths start at (0,0) and are **discrete waypoint polylines with
+<= 0.05 m spacing**, following the Python SMC study's geometries
+(except the deliberately open 300-degree circle). Yaw follows the local tangent.
 The user can click/drag the preview map to pick x/y and yaw manually,
 set path-relative progress/lateral/heading errors, or select a seeded
 random initial pose. A seed reproduces the exact same pose.
