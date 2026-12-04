@@ -226,6 +226,38 @@ A shared full-width settings card is followed by only the selected
 controller's tuning panel. Independent reset buttons, Save Lab YAML,
 and per-controller saved gain blocks remain available.
 
+**RPP editor:** all 30 Jazzy plugin parameters are exposed in six
+switchable categories (Lookahead, Curvature, Cost regulation, Heading,
+Goal approach, Collision). Original ROS parameter keys and mathematical
+symbols are shown for every field; the top-right **Description** checkbox
+hides/reveals concise explanations. Every group has an offline MathML
+equation and where helpful a live calculated example. Parameter labels
+and values are light gray if they equal the native Jazzy defaults, and
+white when they differ. Inactive dependent fields are dimmed but their
+saved values are preserved.
+
+**Reset all params** in RPP restores native Jazzy plugin defaults for
+its 29 independently stored fields, while leaving the shared desired
+forward speed unchanged. That speed appears read-only in the RPP
+Lookahead group under its native name `desired_linear_vel`, and
+remains editable in Shared settings. RPP lookahead uses the measured
+robot speed, not the shared desired-speed demonstration value.
+The auto/default `max_robot_pose_search_dist` is represented as a
+blank field; generated YAML omits that key to let Nav2 compute its
+costmap-derived value. Explicit `-1` instead asks Nav2 to search
+the entire path.
+
+All RPP fields are saved in `tracking_lab.yaml` and forwarded to
+generated Nav2 parameters with double/bool ROS types. The original
+`rotate_to_heading_min_angle` is in radians; old YAML with the
+lab-only `rotate_to_heading_min_angle_deg` is migrated to radians.
+The incompatible rotate-to-heading and reversing toggles are
+mutually exclusive. Collision prediction is now genuinely selectable
+rather than hard-coded off, although the Tracker costmap has no
+obstacle observations. Cost-based scaling has no useful obstacle
+signal in this empty test world; the local costmap inflation factor
+is 5.0 and may differ from the native RPP default 3.0.
+
 The original SMC-2s Legacy is no longer a selectable controller or
 an active ROS plugin. Previously saved tracking YAML files with
 `smc_2s` fields are migrated by dropping the obsolete tuning block;
