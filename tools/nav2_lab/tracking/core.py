@@ -190,15 +190,15 @@ def defaults():
             "lambda_y":2.5,"lambda_x":.6,
             "k_s":1.2,"k_x":.8,"eta":.4,"phi":.3,
             "eta_x":.25,"phi_x":.3,"use_saturation":True,
-            "singular_guard":.06,"max_angular_cmd":1.5,
-            "max_linear_accel":1.0,"max_angular_accel":2.0,
+            "singular_guard":.06,"max_angular_cmd":MAX_ANGULAR_RADPS,
+            "max_linear_accel":MAX_LINEAR_ACCEL_MPS2,"max_angular_accel":MAX_ANGULAR_ACCEL_RADPS2,
         },
         "smc_ex_1st":{
             "lam":2.0,"k_x":1.2,"k_s":2.0,
             "eta1":.3,"phi1":.2,"eta2":.3,"phi2":.2,
             "use_saturation":False,"singular_guard":.01,
-            "max_angular_cmd":1.5,"max_linear_accel":1.0,
-            "max_angular_accel":2.0,
+            "max_angular_cmd":MAX_ANGULAR_RADPS,"max_linear_accel":MAX_LINEAR_ACCEL_MPS2,
+            "max_angular_accel":MAX_ANGULAR_ACCEL_RADPS2,
         },
         "smc_ex_2nd":{
             "c_x":1.0,"lam":2.0,"k_d":1.8,"k_a":2.0,
@@ -255,6 +255,12 @@ def migrate(data):
         cfg["controller"]="SMC_EX_1ST"
     for key in ("smc_ex_1st","smc_ex_2nd"):
         cfg.setdefault(key,deepcopy(baseline[key]))
+    # No independent SMC actuator-limit tuning. Old saved YAML values
+    # are accepted but replaced by physical wheel/acceleration limits.
+    for name in ("smc_1s","smc_ex_1st","smc_ex_2nd"):
+        cfg[name]["max_angular_cmd"]=MAX_ANGULAR_RADPS
+        cfg[name]["max_linear_accel"]=MAX_LINEAR_ACCEL_MPS2
+        cfg[name]["max_angular_accel"]=MAX_ANGULAR_ACCEL_RADPS2
     return cfg
 
 def validate(data):
