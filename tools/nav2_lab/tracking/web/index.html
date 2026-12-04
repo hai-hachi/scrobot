@@ -51,9 +51,22 @@
         <option value="curve">Sine · 8 m</option>
       </select>
     </div>
+    <div class="setup-plot-toolbar" role="toolbar" aria-label="Setup plot tools">
+      <div class="setup-plot-modes">
+        <button type="button" class="btn outline small is-selected" data-map-tool="place" title="Place robot: click to position and drag to set heading" aria-pressed="true">Place robot</button>
+        <button type="button" class="btn outline small" data-map-tool="zoom" title="Draw a rectangle to zoom" aria-pressed="false">Zoom box</button>
+        <button type="button" class="btn outline small" data-map-tool="pan" title="Drag the map to pan" aria-pressed="false">Pan</button>
+      </div>
+      <div class="setup-plot-actions">
+        <button type="button" class="btn outline small" id="map-zoom-in" title="Zoom in">+</button>
+        <button type="button" class="btn outline small" id="map-zoom-out" title="Zoom out">−</button>
+        <button type="button" class="btn outline small" id="map-autoscale" title="Fit path and robot pose">Autoscale</button>
+        <button type="button" class="btn outline small" id="map-reset-view" title="Reset to automatic view">Reset view</button>
+      </div>
+    </div>
     <svg id="tracker-map" viewBox="0 0 900 450" role="img" tabindex="0"
-      aria-label="Equal-scale tracking map. Click for X and Y; drag to set heading.">
-      <g id="map-grid"></g><g id="map-path"></g><g id="map-trace"></g><g id="map-start"></g>
+      aria-label="Equal-scale tracking map. Choose place, zoom, or pan using the toolbar. Mouse wheel zooms at cursor.">
+      <g id="map-grid"></g><g id="map-path"></g><g id="map-trace"></g><g id="map-start"></g><g id="map-interaction"></g>
     </svg>
     <div class="legend">
       <span><i style="background:#42d0c2"></i> Discrete reference path</span>
