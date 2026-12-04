@@ -115,7 +115,6 @@
 </div></section>
 
 <section class="tracker-view" data-view="tuning" hidden>
-<div class="panel controller-picker"><div class="between"><h2>Controller selection</h2><span>Four independent Nav2 controller implementations</span></div>
 <div class="tracker-run-selector">
   <strong>Controller to run</strong>
   <div class="tracker-controller-toggles" role="radiogroup" aria-label="Select controller to run">
@@ -335,10 +334,10 @@
     <div class="math-eq" data-formula="denominator"></div>
     <div class="math-eq" data-formula="switch-enable"></div>
     <div class="math-eq" data-formula="sat-definition"></div>
-    <div class="math-eq" data-formula="gx"></div>
-    <div class="math-eq" data-formula="q"></div>
+    <div class="math-eq" data-formula="smc1-r"></div>
+    <div class="math-eq" data-formula="ex-reaching"></div>
   </div>
-  <p class="fineprint">The singular guard δD and all gains are independently tunable in each SMC card. When saturation is disabled, χsat = 0, so the η and ηx contributions vanish.</p>
+  <p class="fineprint">The singular guard δD and gains remain independent. Legacy uses R₁(eₓ) for the longitudinal channel and R₂(s) for its angular channel; the other SMC modes use their own Rⱼ gains. Disabling saturation sets χsat = 0.</p>
   <p class="math-group-title">Physical wheel kinematics (all four controllers)</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="wheel-kinematics"></div>
