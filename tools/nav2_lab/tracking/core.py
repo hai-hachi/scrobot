@@ -17,23 +17,33 @@ def wrap(angle):
     return math.atan2(math.sin(angle),math.cos(angle))
 
 
-def reference(kind,step=.075):
+def reference(kind,step=.05):
+    """Discrete <=5 cm waypoint paths from (0,0), matching Python SMC geometry.
+
+    Circle is intentionally OPEN (300 degrees), rather than Python's closed
+    360-degree loop, so Nav2 FollowPath cannot finish immediately at its start.
+    """
     if kind not in KINDS:raise ValueError("Unknown reference path")
+    step=min(float(step),.05)
+    if step<=0:raise ValueError("Path spacing must be positive")
     if kind=="straight":
-        vertices=[(-4.,0.),(4.,0.)]
+        vertices=[(0.,0.),(8.,0.)]
     elif kind=="circle":
-        # A circular 300-degree sweep (not a closed loop). A closed path
-        # starts and finishes at the same location, so FollowPath's goal
-        # checker may succeed immediately without executing a full lap.
-        vertices=[(2.3*math.cos(i*5*math.pi/(3*240)),
-                   2.3*math.sin(i*5*math.pi/(3*240))) for i in range(241)]
+        radius=2.
+        sweep=5*math.pi/3
+        count=max(16,math.ceil(radius*sweep/step))
+        vertices=[(radius*math.sin(sweep*i/count),
+                   radius*(1-math.cos(sweep*i/count)))
+                  for i in range(count+1)]
     elif kind=="curve":
-        vertices=[(-4.5+9*i/360,
-                   1.15*math.sin(math.pi*(-4.5+9*i/360)/3))
-                  for i in range(361)]
+        # Python SMC sine: y=0.75 sin(pi*x/2), x in [0,8].
+        # Dense samples make resampling close to uniform in arc length.
+        count=1600
+        vertices=[(8*i/count,.75*math.sin(math.pi*(8*i/count)/2))
+                  for i in range(count+1)]
     else:
-        # Exact 90-degree bends: do not smooth or silently replace them.
-        vertices=[(-3.5,-2.8),(0.,-2.8),(0.,2.8),(3.5,2.8)]
+        # Python SMC's open _|^-|_ path with four exact right-angle turns.
+        vertices=[(0.,0.),(2.,0.),(2.,2.),(4.,2.),(4.,0.),(6.,0.)]
     points=[vertices[0]]
     for (ax,ay),(bx,by) in zip(vertices,vertices[1:]):
         length=math.hypot(bx-ax,by-ay)
@@ -124,10 +134,10 @@ def defaults():
     """
     return {
         "path":"straight","controller":"RPP",
-        "spawn_mode":"relative","progress":0.0,"lateral_m":.4,
+        "spawn_mode":"manual","progress":0.0,"lateral_m":.4,
         "heading_deg":12.0,"seed":2026,"random_lateral_m":1.0,
         "random_heading_deg":55.0,
-        "pose":{"x":-4.,"y":.4,"yaw_deg":12.},
+        "pose":{"x":0.,"y":.4,"yaw_deg":12.},
         "shared":{
             "desired_speed_mps":.40,"max_sim_duration_s":120.,
             "goal_xy_tolerance_m":.12,"goal_yaw_tolerance_deg":9.17,
