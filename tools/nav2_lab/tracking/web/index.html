@@ -237,12 +237,10 @@
     <div class="math-equations" aria-label="Full SMC-1s Legacy LaTeX equations">
       <div class="math-eq" data-formula="smc1-s"></div>
       <div class="math-eq" data-formula="smc1-r"></div>
-      <p class="fineprint">Legacy reaching shorthand: j=1 uses z₁=eₓ and (k₁,η₁,φ₁)=(kₓ,ηₓ,φₓ); j=2 uses z₂=s and (k₂,η₂,φ₂)=(kₛ,η,φ).</p>
       <div class="math-eq" data-formula="smc1-omega"></div>
       <div class="math-eq" data-formula="smc1-v"></div>
       <div class="math-eq" data-formula="smc1-reaching"></div>
     </div>
-    <div class="math-value-list" id="smc1-math-values" aria-label="Current SMC-1s Legacy tuned parameter values"></div>
     
     <div class="tuning-fields">
       <div class="field"><label for="smc1-lambda-y">Lateral surface weight λy</label><input id="smc1-lambda-y" type="number" min="0.1" max="8" step="0.1" value="2.5"></div>
@@ -314,12 +312,16 @@
 </div>
 <details class="panel equation-guide">
   <summary>Mathematical basis</summary>
+  <div class="math-basis-groups">
+    <section class="math-basis-group" aria-label="Mathematical basis group 1">
   <p class="math-group-title">Robot-frame errors relative to the carrot</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="body-x"></div>
     <div class="math-eq" data-formula="body-y"></div>
     <div class="math-eq" data-formula="body-heading"></div>
   </div>
+    </section>
+    <section class="math-basis-group" aria-label="Mathematical basis group 2">
   <p class="math-group-title">Robot-centered PP carrot, three-position curvature and nominal feedforward</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="carrot-radius"></div>
@@ -329,6 +331,8 @@
     <div class="math-eq" data-formula="reference-omega"></div>
   </div>
   <p class="fineprint">L = shared SMC lookahead radius. Curvature is fitted through the carrot and P[i-2], P[i+2] (clamped at path endpoints). Nominal vR is reduced near an open-path endpoint and set to zero for the last 0.025 m of remaining path. The RPP carrot is selected by Nav2's separate RPP algorithm.</p>
+    </section>
+    <section class="math-basis-group" aria-label="Mathematical basis group 3">
   <p class="math-group-title">Reaching law, saturation boundary and singularity guard</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="denominator"></div>
@@ -338,18 +342,24 @@
     <div class="math-eq" data-formula="ex-reaching"></div>
   </div>
   <p class="fineprint">The singular guard δD and gains remain independent. Legacy uses R₁(eₓ) for the longitudinal channel and R₂(s) for its angular channel; the other SMC modes use their own Rⱼ gains. Disabling saturation sets χsat = 0.</p>
+    </section>
+    <section class="math-basis-group" aria-label="Mathematical basis group 4">
   <p class="math-group-title">Physical wheel kinematics (all four controllers)</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="wheel-kinematics"></div>
     <div class="math-eq" data-formula="wheel-rpm"></div>
     <div class="math-eq" data-formula="limit-spin"></div>
   </div>
+    </section>
+    <section class="math-basis-group" aria-label="Mathematical basis group 5">
   <p class="math-group-title">Command limits applied after the full control laws</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="limit-angular"></div>
     <div class="math-eq" data-formula="limit-accel"></div>
     <div class="math-eq" data-formula="limit-wheel"></div>
     <div class="math-eq" data-formula="limit-wheel-accel"></div>
+  </div>
+    </section>
   </div>
   <p class="fineprint">The drive wheels have radius 0.050 m and 0.420 m centre-to-centre spacing. At 100 RPM, their geometric speed is 0.52360 m/s. The motor acceleration rating is 100 RPM in 0.25 simulated seconds. Each wheel is limited to both 100 RPM and 400 RPM/s; the common command router applies the coupled speed and acceleration envelopes after controller-specific tuning. RPP, SMC-1s Legacy, eₓ 1st and eₓ 2nd all use the same drivetrain. The ideal SMC reaching identities require a true unicycle reference and no actuator limiting.</p>
 </details>
