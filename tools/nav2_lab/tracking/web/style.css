@@ -195,3 +195,42 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 @media(min-width:1450px){.tracker-tuning-grid .tuning-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1000px){.setup-grid,.results-summary-grid,.tracker-performance-grid{grid-template-columns:1fr}.phase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:750px){.tracker-tuning-grid,.phase-grid{grid-template-columns:1fr}.physical-limit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Six-stage Tracker workflow: fill available width without a narrow content column. */
+.shell main{min-width:0}
+.shell main .content{width:100%;max-width:none;min-width:0}
+.tracker-view{min-width:0;width:100%}
+.tracker-view>.panel{min-width:0}
+.section-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.section-tabs .tab{width:100%;min-width:0;white-space:nowrap;padding:12px 8px}
+.setup-grid{grid-template-columns:minmax(0,2.1fr) minmax(270px,1fr)}
+#tracker-map{min-height:380px}
+.controller-picker .field{max-width:650px;margin-top:12px}
+.tracker-tuning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tracker-tuning-grid .tuning-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#timeline-map{width:100%;max-width:none}
+.phase-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.run-diagnostics{margin-top:16px}
+.run-diagnostics>summary{cursor:pointer;font-weight:650;padding:4px 0}
+.run-diagnostics .diagnostics-content{margin-top:16px}
+.lab-logs{margin-top:16px}
+@media(min-width:1700px){
+ .tracker-tuning-grid .tuning-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .phase-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1250px){
+ .section-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .setup-grid{grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr)}
+ .phase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:850px){
+ .setup-grid,.tracker-tuning-grid,.results-summary-grid{grid-template-columns:1fr}
+ .section-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tracker-tuning-grid .tuning-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .phase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:580px){
+ .section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tracker-tuning-grid .tuning-fields,.phase-grid{grid-template-columns:1fr}
+}
