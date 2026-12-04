@@ -3,9 +3,9 @@ schema_version: 1
 lab: nav2_scene
 settings:
   robot:
-    x: -4.43
-    y: -1.33
-    yaw_deg: -165.1
+    x: -3.97
+    y: -0.87
+    yaw_deg: -171.2
   obstacles:
   - kind: box
     x: -2.93

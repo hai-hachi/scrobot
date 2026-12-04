@@ -19,20 +19,20 @@ settings:
     run_root: ~/scrobot_ws/evaluation_results/nav2_lab
   simulation:
     ros_domain_id: 77
-    start_x: -4.43
-    start_y: -1.33
-    start_yaw: -2.8815385950426378
+    start_x: -3.97
+    start_y: -0.87
+    start_yaw: -2.988003679414292
     use_magnetometer: false
   planning:
-    planner: all
+    planner: SmacLattice
     depth_obstacles: true
-    resolution_m: 0.02
+    resolution_m: 0.05
     timeout_s: 25
     start:
-      x: -4.43
-      y: -1.33
-      yaw_deg: -165.1
+      x: -3.97
+      y: -0.87
+      yaw_deg: -171.2
     goal:
-      x: 0.71
-      y: 0.66
-      yaw_deg: 37.2
+      x: 3.07
+      y: 1.02
+      yaw_deg: -108.6

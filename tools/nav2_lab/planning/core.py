@@ -94,7 +94,7 @@ def planner_profiles():
             "plugin": PLANNERS["SmacLattice"], "tolerance": .10,
             "allow_unknown": False, "max_planning_time": 2.0,
             "lattice_filepath": lattice_filepath(), "cost_penalty": 2.0,
-            "rotation_penalty": 5.0, "allow_reverse_expansion": False,
+            "rotation_penalty": 10.0, "allow_reverse_expansion": False,
             "cache_obstacle_heuristic": False, "smooth_path": True,
         },
         "ThetaStar": {
