@@ -281,7 +281,12 @@ function draw(){
   if(pts.length){
     const data=pts.map(q=>px(q[0])+','+py(q[1])).join(' ');
     p.append(shape('polyline',{points:data,fill:'none',stroke:'#42d0c2',
-      'stroke-width':4,'stroke-linejoin':'round','stroke-linecap':'round'}));
+      'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    // Show the discrete waypoints while keeping the reference polyline continuous.
+    for(const point of pts){
+      p.append(shape('circle',{cx:px(point[0]),cy:py(point[1]),r:1.5,
+        fill:'#a5f3e5','fill-opacity':.9}));
+    }
     for(const [i,col]of [[0,'#67e4cb'],[pts.length-1,'#e6f2fc']]){
       p.append(shape('circle',{cx:px(pts[i][0]),cy:py(pts[i][1]),
         r:6,fill:col,stroke:'#17333a','stroke-width':2}));
