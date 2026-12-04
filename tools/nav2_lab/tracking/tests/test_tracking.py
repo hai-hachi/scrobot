@@ -226,6 +226,26 @@ def test_controller_acceleration_knobs_must_respect_motor_rating():
     assert validate(config)
 
 
+
+def test_smc_boundary_speed_and_diagnostic_lifecycle_guard(tmp_path):
+    cfg=defaults()
+    cfg["shared"]["desired_speed_mps"]=MAX_LINEAR_MPS
+    generated=generate(validate(cfg),tmp_path)
+    params=yaml.safe_load(Path(generated["nav2_params"]).read_text())[
+        "controller_server"]["ros__parameters"]
+    for mode in ("SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
+        assert params[mode]["linear_speed"]==pytest.approx(MAX_LINEAR_MPS)
+        assert params[mode]["max_angular_cmd"]==pytest.approx(MAX_ANGULAR_RADPS)
+        assert params[mode]["max_linear_accel"]==pytest.approx(MAX_LINEAR_ACCEL_MPS2)
+        assert params[mode]["max_angular_accel"]==pytest.approx(
+            MAX_ANGULAR_ACCEL_RADPS2)
+    source=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    assert "vr_nominal_>wheel_max_mps_+kEps" in source
+    assert "vr_nominal_=std::min(vr_nominal_,wheel_max_mps_)" in source
+    assert "Invalid full SMC tuning parameter " in source
+    assert 'require_positive("linear_speed",vr_nominal_)' in source
+
+
 def test_tracker_motor_response_is_clamped_after_first_order_filter():
     simulator=(REPO/"src/scrobot_simulation/scripts/sim_motor_response.py").read_text()
     router=(HERE/"command_router.py").read_text()
