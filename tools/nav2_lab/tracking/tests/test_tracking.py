@@ -1116,13 +1116,17 @@ def test_complete_math_rendering_and_tunable_parameter_binding():
         "body-x","body-y","body-heading","carrot-radius",
         "carrot-window","carrot-curvature","reference-speed",
         "reference-omega","denominator","switch-enable",
-        "sat-definition","gx","q","limit-angular","limit-accel",
+        "sat-definition","smc1-r","limit-angular","limit-accel",
         "limit-wheel","smc1-s","smc1-omega","smc1-v","smc1-reaching",
         "ex1-s","ex2-s","ex-omega","ex1-v","ex2-v","ex-reaching",
     ):
         assert 'data-formula="'+formula+'"' in html, formula
         assert "'"+formula+"':{" in math, formula
-    assert 'id="smc1-math-values"' in html
+    assert 'id="smc1-math-values"' not in html
+    assert "Legacy reaching shorthand:" not in html
+    assert 'class="math-basis-groups"' in html
+    assert html.count('class="math-basis-group"')==5
+    assert 'grid-template-columns:repeat(3,minmax(0,1fr))' in (HERE/"web/style.css").read_text()
     assert "window.TrackerMath?.refresh();" in js
     assert "MathML" in math and "katex" in math
     assert "document.createElement('script')" in math
