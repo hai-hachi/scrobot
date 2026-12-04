@@ -1516,7 +1516,7 @@ for(const radio of document.querySelectorAll('input[name="controller-run-radio"]
 }
 for(const id of [
   'path-kind','controller-select','pose-x','pose-y','pose-yaw',
-  ...Array.from(document.querySelectorAll('.tuning-fields input')).map(el=>el.id)
+  ...Array.from(document.querySelectorAll('.tuning-fields input')).map(el=>el.id).filter(Boolean)
 ]){
   $(id).addEventListener('change',()=>{
     if(id==='controller-select')highlightActiveController();
