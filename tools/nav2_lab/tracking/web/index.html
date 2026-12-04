@@ -131,48 +131,71 @@
 </div>
 <div class="tracker-tuning-grid">
   <section class="panel tuning-card tuning-shared" id="card-shared" aria-labelledby="shared-title">
-    <div class="between tuning-head"><h2 id="shared-title">Shared parameters</h2>
+    <div class="between tuning-head"><h2 id="shared-title">Shared parameters &amp; physical limits</h2>
       <button class="btn outline small" type="button" id="reset-shared">Reset shared</button></div>
-    
-    <div class="tuning-fields">
-      <div class="field"><label for="desired-speed">Desired forward speed (m/s)</label>
-        <input id="desired-speed" type="number" min=".05" max=".523599" step="any" value=".40"></div>
-      <div class="field"><label for="max-duration">Trial timeout (sim seconds)</label>
-        <input id="max-duration" type="number" min="10" max="360" step="5" value="120"></div>
-      <div class="field"><label for="goal-xy">Goal position tolerance (m)</label>
-        <input id="goal-xy" type="number" min=".02" max=".50" step=".01" value=".12"></div>
-      <div class="field"><label for="goal-yaw">Goal heading tolerance (degrees)</label>
-        <input id="goal-yaw" type="number" min="1" max="45" step="1" value="9.17"></div>
-      <div class="field"><label for="progress-radius">Progress checker radius (m)</label>
-        <input id="progress-radius" type="number" min=".02" max="1" step=".01" value=".10"></div>
-      <div class="field"><label for="progress-timeout">Progress timeout (sim seconds)</label>
-        <input id="progress-timeout" type="number" min="2" max="60" step="1" value="25"></div>
-      <div class="field"><label for="carrot-radius">SMC robot-centered PP circle radius (m)</label>
-        <input id="carrot-radius" type="number" min=".1" max="2" step=".05" value=".6"></div>
-      <input id="curvature-window" type="hidden" value=".14">
-      <p class="fineprint">SMC Legacy curvature: the actual carrot and path waypoints P[i-2], P[i+2], with i the waypoint nearest the carrot. No metric curvature-window setting.</p>
-    </div>
-    <div class="physical-limit-box" aria-label="Robot mechanical wheel and speed limitations">
-      <h3>Robot physical speed limits · read-only</h3>
-      <div class="physical-limit-grid">
-        <div><small>Drive wheel diameter</small><strong id="physical-wheel-diameter">0.100 m</strong></div>
-        <div><small>Wheel separation (centre-to-centre)</small><strong id="physical-wheelbase">0.420 m</strong></div>
-        <div><small>Maximum wheel speed</small><strong id="physical-max-rpm">100.0 RPM</strong></div>
-        <div><small>Maximum straight speed</small><strong id="physical-max-linear">0.5236 m/s</strong></div>
-        <div><small>Maximum in-place rotation</small><strong id="physical-max-angular">2.4933 rad/s</strong></div>
+    <div class="shared-quarter-grid">
+      <div class="shared-quarter shared-inputs">
+        <h3>Shared parameters</h3>
+        <div class="tuning-fields">
+          <div class="field"><label for="desired-speed">Reference velocity <span class="shared-symbol">v<sub>R</sub></span></label>
+            <input id="desired-speed" type="number" min=".05" max=".523599" step="any" value=".40"><small>m/s</small></div>
+          <div class="field"><label for="carrot-radius">Lookahead <span class="shared-symbol">L</span></label>
+            <input id="carrot-radius" type="number" min=".1" max="1.5" step=".05" value=".60"><small>m · SMC carrot &amp; RPP fixed carrot</small></div>
+          <div class="field"><label for="goal-xy">Position tolerance <span class="shared-symbol">ε<sub>ρ</sub></span></label>
+            <input id="goal-xy" type="number" min=".02" max=".50" step=".01" value=".12"><small>m</small></div>
+          <div class="field"><label for="goal-yaw">Heading tolerance <span class="shared-symbol">ε<sub>θ</sub></span></label>
+            <input id="goal-yaw" type="number" min="1" max="45" step="any" value="9.17"><small>degrees</small></div>
+          <div class="field"><label for="controller-freq">Controller frequency <span class="shared-symbol">f</span></label>
+            <input id="controller-freq" type="number" value="25" disabled><small>sim-Hz · fixed by Nav2 configuration</small></div>
+          <div class="field"><label for="max-duration">Simulation trial time <span class="shared-symbol">T</span></label>
+            <input id="max-duration" type="number" min="10" max="360" step="5" value="120"><small>simulated seconds</small></div>
+        </div>
+        <details class="shared-advanced"><summary>Progress checker settings</summary>
+          <div class="field"><label for="progress-radius">Progress checker radius (m)</label>
+            <input id="progress-radius" type="number" min=".02" max="1" step=".01" value=".10"></div>
+          <div class="field"><label for="progress-timeout">Progress timeout (sim seconds)</label>
+            <input id="progress-timeout" type="number" min="2" max="60" step="1" value="25"></div>
+        </details>
+        <input id="curvature-window" type="hidden" value=".14">
       </div>
-      <p class="fineprint" id="physical-coupled-envelope">Per-wheel limits: |v − 0.210ω| ≤ 0.5236 and |v + 0.210ω| ≤ 0.5236 m/s.</p>
-      <div class="physical-limit-grid">
-        <div><small>Wheel acceleration rating</small><strong id="physical-wheel-ramp">100 RPM / 0.25 s</strong></div>
-        <div><small>Max linear acceleration</small><strong id="physical-max-linear-accel">2.0944 m/s²</strong></div>
-        <div><small>Max angular acceleration</small><strong id="physical-max-angular-accel">9.9733 rad/s²</strong></div>
-        <div><small>Wheel acceleration</small><strong id="physical-wheel-accel">2.0944 m/s²</strong></div>
+      <div class="shared-quarter shared-robot">
+        <h3>Robot physical parameters</h3>
+        <div class="physical-limit-grid">
+          <div><small>Wheel diameter <span class="shared-symbol">d</span></small><strong id="physical-wheel-diameter">0.100 m</strong></div>
+          <div><small>Maximum wheel speed <span class="shared-symbol">n<sub>max</sub></span></small><strong id="physical-max-rpm">100 RPM</strong></div>
+          <div><small>Wheel separation <span class="shared-symbol">b</span></small><strong id="physical-wheelbase">0.420 m</strong></div>
+          <div><small>Wheel ramp</small><strong id="physical-wheel-ramp">100 RPM / 0.25 s</strong></div>
+        </div>
+        <p class="fineprint" id="physics-source">Fixed wheel geometry and motor limits from the Mobility Lab / URDF.</p>
       </div>
-      <p class="fineprint" id="physical-coupled-accel">|Δv ± 0.210Δω| ≤ 2.0944 Δt (sim seconds), per motor.</p>
-      <p class="fineprint" id="physical-turning-allowance">At shared desired speed 0.40 m/s, the maximum simultaneous turn rate is 0.589 rad/s.</p>
+      <div class="shared-quarter shared-velocity">
+        <h3>Velocity clamp</h3>
+        <div class="shared-math">|v| + (b/2)|ω| ≤ V<sub>w,max</sub></div>
+        <div class="shared-math">α = min(1, V<sub>w,max</sub> / (|v<sub>d</sub>| + (b/2)|ω<sub>d</sub>|))</div>
+        <div class="shared-math">(v, ω) = α(v<sub>d</sub>, ω<sub>d</sub>)</div>
+        <p class="fineprint">Proportional speed scaling preserves the requested turning curvature.</p>
+        <div class="shared-limit-values">
+          <div><small>Straight speed limit</small><strong id="physical-max-linear">0.5236 m/s</strong></div>
+          <div><small>Spin speed limit</small><strong id="physical-max-angular">2.4933 rad/s</strong></div>
+        </div>
+        <p class="fineprint" id="physical-coupled-envelope">|v| + 0.21|ω| ≤ 0.5236 m/s.</p>
+        <p class="fineprint" id="physical-turning-allowance">Available turn rate depends on shared forward speed.</p>
+      </div>
+      <div class="shared-quarter shared-acceleration">
+        <h3>Acceleration clamp</h3>
+        <div class="shared-math">|v̇| + (b/2)|ω̇| ≤ A<sub>w,max</sub></div>
+        <div class="shared-math">v<sub>L,k+1</sub> = v<sub>L,k</sub> + clamp(v<sub>L,d</sub> − v<sub>L,k</sub>, ±A<sub>w,max</sub> Δt)</div>
+        <div class="shared-math">v<sub>R,k+1</sub> = v<sub>R,k</sub> + clamp(v<sub>R,d</sub> − v<sub>R,k</sub>, ±A<sub>w,max</sub> Δt)</div>
+        <div class="shared-math">v = (v<sub>R</sub> + v<sub>L</sub>)/2, &nbsp; ω = (v<sub>R</sub> − v<sub>L</sub>)/b</div>
+        <p class="fineprint">Actual router clamps each wheel's acceleration separately, then remaps to chassis velocity.</p>
+        <div class="shared-limit-values">
+          <div><small>Linear accel limit</small><strong id="physical-max-linear-accel">2.0944 m/s²</strong></div>
+          <div><small>Angular accel limit</small><strong id="physical-max-angular-accel">9.9733 rad/s²</strong></div>
+          <div><small>Wheel accel limit</small><strong id="physical-wheel-accel">2.0944 m/s²</strong></div>
+        </div>
+        <p class="fineprint" id="physical-coupled-accel">|Δv ± 0.21Δω| ≤ 2.0944 Δt.</p>
+      </div>
     </div>
-    <p class="fineprint tuning-hint">Control: 25 sim-Hz · wheels: 100 sim-Hz · limits: 100 RPM / 400 RPM/s.</p>
-    <p class="fineprint" id="physics-source">Wheel and motor physics come from your saved Mobility Lab; odometry rates come from Odometry Lab. The floor uses the validated contact model.</p>
   </section>
 
   <section class="panel tuning-card controller-card" id="card-rpp" aria-labelledby="rpp-title">
@@ -184,6 +207,15 @@
       </div>
     </div>
     <nav id="rpp-groups" class="rpp-groups" aria-label="RPP tuning parameter groups"></nav>
+    <div class="rpp-equation-top">
+      <aside class="rpp-guide" aria-label="RPP tuning equations and live explanations">
+        <h3>How it works</h3>
+        <div id="rpp-group-equation" class="rpp-equation" aria-live="polite"></div>
+        <p class="rpp-desc" id="rpp-group-note"></p>
+        <div class="rpp-live-example" id="rpp-live-example"></div>
+        <p class="fineprint rpp-desc" id="rpp-dependency-note"></p>
+      </aside>
+    </div>
     <div class="rpp-workspace">
       <div class="rpp-parameter-pane">
         <div class="between">
@@ -195,13 +227,7 @@
         </div>
         <div id="rpp-tuning-sections" class="rpp-parameter-sections tuning-fields"></div>
       </div>
-      <aside class="rpp-guide" aria-label="RPP tuning equations and live explanations">
-        <h3>How it works</h3>
-        <div id="rpp-group-equation" class="rpp-equation" aria-live="polite"></div>
-        <p class="rpp-desc" id="rpp-group-note"></p>
-        <div class="rpp-live-example" id="rpp-live-example"></div>
-        <p class="fineprint rpp-desc" id="rpp-dependency-note"></p>
-      </aside>
+
     </div>
   </section>
 
