@@ -155,7 +155,7 @@ def test_live_planning_all_plugins_route_and_controls():
     assert 'self.trial_mode!="live"' in service
     assert 'id="planning-mode"' in PAGE
     assert 'id="live-interval"' in PAGE
-    assert "renderResults(status.summary)" in SCRIPT
+    assert "renderResults(status.trial_running" in SCRIPT
     assert "summary?.mode==='live'" in SCRIPT
 
 
@@ -172,3 +172,14 @@ def test_court_painted_lines_reuse_fixed_sdf_box_dimensions():
     assert any(item["width"]==.04 for item in geom["court_line_boxes"])
     assert all(item["length"]>0 for item in geom["court_line_boxes"])
     assert len(box_segments(15.4,7.2,.05))==4
+
+
+def test_width_aware_scene_and_monitor_layout():
+    assert PAGE.index('id="courtMap"') < PAGE.index('id="obstacle-list"') < PAGE.index('class="scene-controls"')
+    assert PAGE.index('id="scene-panel"') < PAGE.index('id="planning-panel"') < PAGE.index('id="benchmarks"')
+    assert PAGE.index('id="rviz-panel"') < PAGE.index('id="calibration-list"') < PAGE.index('id="performance-panel"')
+    assert 'class="performance-columns"' in PAGE
+    assert 'class="planner-request-fields"' in PAGE
+    assert 'id="gpu-rows"' in PAGE
+    assert 'id="publish-default"' in PAGE.split('<footer class="actionbar">')[1]
+    assert 'id="publish-main"' in PAGE.split('<footer class="actionbar">')[1]

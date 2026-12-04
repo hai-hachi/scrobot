@@ -48,8 +48,8 @@ def _read(path):
 
 
 def _selection(enabled,default):
-    if not isinstance(enabled,list) or not enabled:
-        raise ValueError("Select at least one planner")
+    if not isinstance(enabled,list) or len(enabled)!=1:
+        raise ValueError("Select exactly one planner")
     if any(not isinstance(name,str) or name not in PLANNERS for name in enabled):
         raise ValueError("Unknown planner selection")
     if len(enabled)!=len(set(enabled)):
@@ -92,7 +92,7 @@ def production_status(path):
         "other_plugin_ids":[name for name in enabled
                             if name not in PLANNERS and name!="GridBased"],
         "restart_required":False,
-        "note":"Production NavigateToPose defaults to GridBased; its algorithm is the selected default. Other selected planner IDs remain addressable.",
+        "note":"Production NavigateToPose uses GridBased. Publishing replaces the list with this single default.",
     }
 
 
@@ -120,12 +120,9 @@ def render_publish(original,enabled,default):
         if isinstance(name,str):
             params.pop(name,None)
     profiles=planner_profiles()
-    params["planner_plugins"]=["GridBased",*selected]
-    # Backwards-compatible BT default. All enabled planner IDs are also
-    # registered for explicit ComputePathToPose planner_id requests.
+    params["planner_plugins"]=["GridBased"]
+    # Keep the production BT default ID without duplicate plugin instances.
     params["GridBased"]=deepcopy(profiles[default])
-    for name in selected:
-        params[name]=deepcopy(profiles[name])
     rewritten=yaml.safe_dump(
         {"planner_server":{"ros__parameters":params}},
         sort_keys=False,allow_unicode=True)

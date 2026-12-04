@@ -88,14 +88,14 @@ def test_rviz_path_width_and_slim_pointy_arrow():
     rviz=yaml.safe_load((root/"config"/"planning.rviz").read_text())
     paths=[disp for disp in rviz["Visualization Manager"]["Displays"]
            if disp.get("Class")=="rviz_default_plugins/Path"]
-    assert len(paths)==4
+    assert len(paths)==3
     assert all(disp["Line Width"]>=.075 for disp in paths)
     source=(root/"map_status.py").read_text()
     assert "shaft_length=.35" in source
     assert "head_length=.35" in source
     assert "arrow.scale.x=.10" in source
     assert "arrow.scale.z=head_length" in source
-    assert 'raw=(topic=="/camera/camera/depth/points")' in source
+    assert 'raw=(topic=="/camera/camera/depth/points")' not in source
 
 
 def test_performance_shows_processes_and_bottleneck():

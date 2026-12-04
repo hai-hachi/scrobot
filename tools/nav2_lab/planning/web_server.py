@@ -26,6 +26,7 @@ from planning.history_store import (list_runs as saved_runs,
                                     delete_run as remove_run,
                                     delete_all as remove_all_runs)
 from planning.process_metrics import ProcessSampler
+from planning.gpu_metrics import GPUSampler
 from tracking.service import TrackingService
 from planning.publish import (production_status as read_production_planners,
                               publish as write_production_planners)
@@ -142,6 +143,7 @@ class Service:
         self.epochs=[0.0]*len(self.scene["obstacles"])
         self._pose_file=None
         self.process_sampler=ProcessSampler(psutil,interval_s=1.5)
+        self.gpu_sampler=GPUSampler(interval_s=2.0)
 
     def _sim_time(self):
         state=status_file(self.active_dir/"map_status.json") if self.active_dir else None
@@ -530,6 +532,7 @@ class Service:
                 "process_resources":self.process_sampler.sample(
                     self.stack.pid if running(self.stack) else None,
                     self.rviz.pid if running(self.rviz) else None),
+                "gpu_resources":self.gpu_sampler.sample(),
                 "moving_obstacle_error":"",
                 "scene_revision":self.scene_revision,
                 "stack_log":log_tail(self.stack_log),

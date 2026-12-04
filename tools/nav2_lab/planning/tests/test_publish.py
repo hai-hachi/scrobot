@@ -30,8 +30,8 @@ def test_all_lab_profiles_are_canonical():
 
 @pytest.mark.parametrize("choices,default",[
     (["NavFnAStar"],"NavFnAStar"),
-    (["SmacLattice","ThetaStar"],"ThetaStar"),
-    (list(PLANNERS),"SmacLattice"),
+    (["ThetaStar"],"ThetaStar"),
+    (["SmacLattice"],"SmacLattice"),
 ])
 def test_render_preserves_nonplanner_source_bytes(choices,default):
     original=PRODUCTION.read_text()
@@ -42,10 +42,9 @@ def test_render_preserves_nonplanner_source_bytes(choices,default):
     new=yaml.safe_load(revised)
     assert all(new[name]==old[name] for name in old if name!="planner_server")
     params=new["planner_server"]["ros__parameters"]
-    assert params["planner_plugins"]==["GridBased",*[
-        x for x in PLANNERS if x in choices]]
+    assert params["planner_plugins"]==["GridBased"]
     assert params["GridBased"]==planner_profiles()[default]
-    assert all(params[x]==planner_profiles()[x] for x in choices)
+    assert not any(x in params for x in PLANNERS)
     assert params["expected_planner_frequency"]==old["planner_server"]["ros__parameters"]["expected_planner_frequency"]
     assert params["use_sim_time"] is True
     assert old["global_costmap"]==new["global_costmap"]
@@ -66,13 +65,13 @@ def test_publish_atomically_backs_up_original_and_guards_source(tmp_path):
     dest.write_text(original)
     backup_root=tmp_path/"backups"
     before=production_status(dest)
-    result=publish(dest,["ThetaStar","SmacLattice"],"ThetaStar",
+    result=publish(dest,["ThetaStar"],"ThetaStar",
                    before["sha256"],backup_root)
     assert result["changed"] is True
     assert result["restart_required"] is True
-    assert result["selected"]==["SmacLattice","ThetaStar"]
+    assert result["selected"]==["ThetaStar"]
     assert result["default"]=="ThetaStar"
-    assert result["plugin_ids"]==["GridBased","SmacLattice","ThetaStar"]
+    assert result["plugin_ids"]==["GridBased"]
     assert Path(result["backup_path"]).read_text()==original
     assert dest.read_text()!=original
     assert not list(tmp_path.glob(".nav2_planner_publish_*.tmp"))
@@ -90,6 +89,7 @@ def test_invalid_publish_is_noop(tmp_path):
     for selection,default in (
         ([], "NavFnAStar"),
         (["SmacLattice","SmacLattice"],"SmacLattice"),
+        (["NavFnAStar","ThetaStar"],"ThetaStar"),
         (["SmacLattice"],"ThetaStar"),
         (["BAD"],"BAD"),
         ("SmacLattice","SmacLattice"),
@@ -109,7 +109,7 @@ def test_publisher_only_changes_production_planners_on_explicit_request():
     assert 'body.get("confirm") is not True' in server
     assert 'id="publish-main"' in page
     assert 'id="publish-default"' in page
-    assert all('id="publish-'+name+'"' in page for name in PLANNERS)
+    assert all('id="publish-'+name+'"' not in page for name in PLANNERS)
     assert 'window.confirm(note)' in app
     assert 'expected_sha256:productionPlannerStatus.sha256' in app
     assert 'await api("/api/planners/publish"' not in app

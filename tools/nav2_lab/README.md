@@ -1,3 +1,7 @@
+## Planner UI and GPU telemetry
+
+The bottom simulation toolbar publishes exactly one planner as the production `GridBased` plugin. GPU telemetry reports whole-device utilization and VRAM, using `nvidia-smi` or driver-exposed Linux DRM sysfs counters. Unsupported metrics are unavailable, not zero. The Planner Lab's virtual scene and three-planner comparison are unchanged.
+
 # Current Planner Lab: virtual scene
 
 The Planner Lab now launches the calibrated court and Gazebo clock without a physical robot or camera. All three real Nav2 planners use explicit virtual start and goal poses and a full virtual occupancy grid. Pose edits update RViz automatically; add/remove obstacles updates the actual costmap. Moving cylinders follow simulation time. Live mode is selected by default and starts with the simulation; single comparisons remain fixed-snapshot experiments. No restart is needed for scene edits. Court calibration and RTF changes still require restart. Scene YAML saves start and obstacles; Lab YAML saves goal and planner settings. RViz is the virtual-scene viewer; Gazebo displays only the calibrated court. Tracker is unchanged.

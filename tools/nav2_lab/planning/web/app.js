@@ -76,7 +76,7 @@ function setButtons(){
   const liveTrial=running&&status?.trial_mode==='live';
   const buttons={
     start:!live,stop:live,plan:live&&!running,cancel:running,save:true,
-    'publish-main':Boolean(productionPlannerStatus)&&selectedPublishPlanners().length>0,
+    'publish-main':Boolean(productionPlannerStatus)&&Object.hasOwn(PUBLISH_PLANNERS,$('publish-default').value),
     'clear-history':!running,
     'scene-save':!running||liveTrial,'scene-load':!running||liveTrial,
     'gui-open':live&&!status?.gazebo_gui?.running,
@@ -90,55 +90,20 @@ function setButtons(){
   for(const id of ['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw','court-pick'])$(id).disabled=busy||(running&&!liveTrial);
   $('planning-mode').disabled=busy||running;
   $('planner').disabled=busy||running||$('planning-mode').value==='live';
-  $('live-interval').disabled=busy||running;
-  for(const name of Object.keys(PUBLISH_PLANNERS))
-    $('publish-'+name).disabled=busy;
-  $('publish-default').disabled=busy||!selectedPublishPlanners().length;
+  $('live-interval').disabled=busy||running||$('planning-mode').value!=='live';
+  $('publish-default').disabled=busy||!productionPlannerStatus;
   $('plan').textContent=$('planning-mode').value==='live'?
     'Start live replanning':'Compare planners';
   $('cancel').textContent=liveTrial?'Stop live planning':'Cancel';
 }
-function selectedPublishPlanners(){
-  return Object.keys(PUBLISH_PLANNERS).filter(name=>$('publish-'+name).checked);
-}
-function syncPublishSelection(){
-  const names=selectedPublishPlanners();
-  const current=$('publish-default').value;
-  const dropdown=$('publish-default');
-  dropdown.replaceChildren();
-  for(const name of names){
-    const option=document.createElement('option');
-    option.value=name;
-    option.textContent=PUBLISH_PLANNERS[name];
-    dropdown.append(option);
-  }
-  if(names.includes(current))dropdown.value=current;
-  else if(names.includes(productionPlannerStatus?.default))
-    dropdown.value=productionPlannerStatus.default;
-  else if(names.length)dropdown.value=names[0];
-  $('publish-warning').textContent=names.length?
-    'Selected: '+names.map(name=>PUBLISH_PLANNERS[name]).join(', ')+
-    '. Default: '+PUBLISH_PLANNERS[dropdown.value]+'.':
-    'Select at least one planner before publishing.';
-  dropdown.disabled=busy||names.length===0;
-  $('publish-main').disabled=busy||names.length===0||!productionPlannerStatus;
-}
 function renderProductionPlanners(data,initializeSelection=false){
   productionPlannerStatus=data;
-  const enabled=(data.selected||[]);
-  if(initializeSelection){
-    for(const name of Object.keys(PUBLISH_PLANNERS))
-      $('publish-'+name).checked=enabled.includes(name);
-  }
-  syncPublishSelection();
-  const names=enabled.map(name=>PUBLISH_PLANNERS[name]||name);
-  const defaultName=PUBLISH_PLANNERS[data.default]||data.default||'unknown';
-  $('publish-state').textContent=
-    'Currently published: '+(names.join(', ')||'None recognized')+
-    ' · default '+defaultName+' (GridBased). '+
-    (data.other_plugin_ids?.length?
-      'Other plugin IDs currently loaded: '+data.other_plugin_ids.join(', ')+'. ':'')+
-    'Restart Nav2 to apply.';
+  if(initializeSelection&&Object.hasOwn(PUBLISH_PLANNERS,data.default))
+    $('publish-default').value=data.default;
+  const defaultName=PUBLISH_PLANNERS[data.default]||data.default||'Unknown';
+  $('publish-state').textContent='Main: '+defaultName;
+  $('publish-state').title='Current production GridBased planner. Rebuild/source navigation and restart Nav2 after publishing.';
+  setButtons();
 }
 async function refreshProductionPlanners(initializeSelection=false){
   renderProductionPlanners(await api('/api/planners/production'),initializeSelection);
@@ -503,8 +468,23 @@ function renderProcessResources(resources,health,inputs,appliedRtfCap){
     }
   }
   $('depth-diagnosis').textContent=resources?.system?.cpu_percent>=90?'High host CPU utilization.':'';
-  $('resource-note').textContent=resources?.note||
-    'CPU is measured from process CPU-time deltas; GPU utilization is not measured.';
+  $('resource-note').textContent='Process CPU: one logical core. RSS may count shared pages more than once. GPU: whole-device utilization, not lab-only.';
+}
+function renderGpu(gpu){
+  const rows=$('gpu-rows');rows.replaceChildren();
+  if(!gpu?.devices?.length){
+    const tr=document.createElement('tr'),td=document.createElement('td');
+    td.colSpan=4;td.textContent='GPU telemetry unavailable';tr.append(td);rows.append(tr);
+  }else for(const device of gpu.devices){
+    const tr=document.createElement('tr');
+    const used=device.memory_used_mib==null?'—':fmt(device.memory_used_mib,0);
+    const total=device.memory_total_mib==null?'—':fmt(device.memory_total_mib,0);
+    for(const value of [device.name,device.utilization_percent==null?'—':fmt(device.utilization_percent,1)+'%',used+' / '+total,device.source]){
+      const td=document.createElement('td');td.textContent=value;tr.append(td);
+    }
+    rows.append(tr);
+  }
+  $('gpu-note').textContent=gpu?.note||'Waiting for GPU telemetry.';
 }
 function renderResults(summary){
   const rows=$('results');rows.replaceChildren();
@@ -595,6 +575,7 @@ async function refresh(){
     updateMapStatus(status.map_status);
     renderRates(status.map_status?.topic_hz);
     renderProcessResources(status.process_resources,status.map_status,calibration,status.applied_max_rtf);
+    renderGpu(status.gpu_resources);
     renderResults(status.trial_running&&status.summary?.mode==='live'&&status.summary.scene_revision!==status.scene_revision?null:status.summary);
     setButtons();
   }catch(e){$('connection').textContent='Disconnected';$('action-state').textContent=e.message;}
@@ -612,19 +593,15 @@ $('clear-history').onclick=()=>{
 $('save').onclick=()=>operation(async()=>{
   await savePlan();notify('Saved Nav2 planner settings to shared lab YAML.');
 });
-for(const name of Object.keys(PUBLISH_PLANNERS)){
-  $('publish-'+name).onchange=syncPublishSelection;
-}
+$('publish-default').onchange=setButtons;
 $('publish-main').onclick=()=>{
-  const enabled=selectedPublishPlanners();
   const defaultPlanner=$('publish-default').value;
-  if(!productionPlannerStatus||!enabled.length){
-    notify('Select at least one production planner.',true);return;
+  if(!productionPlannerStatus||!Object.hasOwn(PUBLISH_PLANNERS,defaultPlanner)){
+    notify('Select one production planner.',true);return;
   }
-  const note='Publish '+enabled.map(x=>PUBLISH_PLANNERS[x]).join(', ')+
-    ' to main Nav2 configuration, with '+PUBLISH_PLANNERS[defaultPlanner]+
-    ' as the default GridBased planner? This replaces the production planner '+
-    'plugin list. Other Nav2 settings remain unchanged. A restart is required.';
+  const enabled=[defaultPlanner];
+  const note='Publish '+PUBLISH_PLANNERS[defaultPlanner]+
+    ' as the only production planner (GridBased)? Other Nav2 settings remain unchanged. Rebuild/source and restart the main Nav2 stack.';
   if(!window.confirm(note))return;
   operation(async()=>{
     const result=await api('/api/planners/publish',{
@@ -680,7 +657,7 @@ $('start').onclick=()=>operation(async()=>{
 $('stop').onclick=()=>operation(async()=>{await api('/api/stop',{});notify('Stopping lab simulation.');});
 $('planning-mode').onchange=()=>{
   const liveMode=$('planning-mode').value==='live';
-  $('live-interval-row').hidden=!liveMode;
+  $('live-interval').disabled=!liveMode;
   if(liveMode)$('planner').value='all';
   setButtons();
 };
@@ -699,6 +676,11 @@ $('gui-open').onclick=()=>operation(async()=>{await api('/api/gazebo-gui/open',{
 $('gui-close').onclick=()=>operation(async()=>{await api('/api/gazebo-gui/close',{});notify('Closed Gazebo GUI.');});
 $('rviz-open').onclick=()=>operation(async()=>{await api('/api/rviz/open',{});notify('RViz opening with court-fixed map frame.');});
 $('rviz-close').onclick=()=>operation(async()=>{await api('/api/rviz/close',{});notify('RViz closed.');});
+const plannerFooter=document.querySelector('.actionbar');
+function measureFooter(){document.body.style.setProperty('--planner-footer-height',plannerFooter.offsetHeight+'px');}
+measureFooter();
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(measureFooter).observe(plannerFooter);
+window.addEventListener('resize',measureFooter);
 (async()=>{
   try{
     populatePlan(await api('/api/config'));
