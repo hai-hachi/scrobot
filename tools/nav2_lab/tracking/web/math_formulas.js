@@ -145,6 +145,12 @@
     'ex1-v':{tex:"v=v_R\\cos(e_\\theta)+e_y\\omega+R_1(e_x)",mml:row(mi('v'),eq,VR,fn('cos',ET),plus,EY,mi('ω'),plus,sub('R','1'),par(EX))},
     'ex2-v':{tex:"\\dot v_{\\rm cmd}=F_x+e_y\\dot\\omega_{\\rm alg}+c_x\\dot e_x+R_1(s_1),\\quad v_{\\rm cmd}=\\int\\dot v_{\\rm cmd}\\,dt",mml:row(mi('v̇'),eq,sub('F','x'),plus,EY,mi('ω̇'),plus,sub('c','x'),mi('ėₓ'),plus,sub('R','1'),par(S1))},
     'ex-reaching':{tex:"R_j(s_j)=k_js_j+\\chi_{\\rm sat}\\eta_j\\operatorname{sat}(s_j/\\phi_j)",mml:row(sub('R','j'),par(sub('s','j')),eq,sub('k','j'),sub('s','j'),plus,sub('χ','sat'),sub('η','j'),sat(frac(sub('s','j'),sub('φ','j'))))},
+    'rpp-look':{tex:"L=\\begin{cases}\\operatorname{clamp}(|v|t_L,L_{\\min},L_{\\max})&\\text{adaptive}\\\\L_{\\rm fixed}&\\text{fixed}\\end{cases}",mml:row(mi('L'),eq,fn('clamp',row(mo('|'),mi('v'),mo('|'),sub('t','L'),mo(','),sub('L','min'),mo(','),sub('L','max'))))},
+    'rpp-curve':{tex:"\\kappa=\\frac{2y_L}{L^2},\\qquad R=\\frac1{|\\kappa|}",mml:row(mi('κ'),eq,frac(row(mn('2'),sub('y','L')),sup(mi('L'),2)),mo(';'),mi('R'),eq,frac(mn('1'),row(mo('|'),mi('κ'),mo('|'))))},
+    'rpp-cost':{tex:"v_{\\rm cmd}=\\min(v_{\\rm desired},v_{\\rm curvature},v_{\\rm cost})",mml:row(sub('v','cmd'),eq,fn('min',row(sub('v','desired'),mo(','),sub('v','curvature'),mo(','),sub('v','cost'))))},
+    'rpp-heading':{tex:"|e_\\theta|>\\theta_{\\rm rot}\\ \\Longrightarrow\\ v=0,\\quad|\\omega|\\leq\\omega_{\\rm rot}",mml:row(mo('|'),ET,mo('|'),mo('>'),sub('θ','rot'),mo('⇒'),mi('v'),eq,mn('0'),mo(';'),mo('|'),mi('ω'),mo('|'),mo('≤'),sub('ω','rot'))},
+    'rpp-goal':{tex:"v_{\\rm approach}\\approx v_d\\frac{d_{\\rm remaining}}{d_{\\rm scaling}}",mml:row(sub('v','approach'),eq,sub('v','d'),frac(sub('d','remaining'),sub('d','scaling')))},
+    'rpp-safety':{tex:"T_{\\rm check}=\\min\\left(T_{\\max},\\frac{L}{|v|}\\right)",mml:row(sub('T','check'),eq,fn('min',row(sub('T','max'),mo(','),frac(mi('L'),row(mo('|'),mi('v'),mo('|'))))))},
     'limit-angular':{
       tex:'v_{\\mathrm{cmd}}\\ge0,\\qquad |\\omega_{\\mathrm{cmd}}|\\le\\omega_{\\max}',
       mml:row(sub('v','cmd'),mo('≥'),mn('0'),mo(';'),
