@@ -205,17 +205,21 @@ def test_coupled_wheel_acceleration_with_turn_and_reversal():
 
 def test_controller_acceleration_knobs_must_respect_motor_rating():
     config=defaults()
-    for path,value in (
-        (("rpp","max_angular_accel"),MAX_ANGULAR_ACCEL_RADPS2+.001),
-        (("smc_1s","max_linear_accel"),MAX_LINEAR_ACCEL_MPS2+.001),
-        (("smc_1s","max_angular_accel"),MAX_ANGULAR_ACCEL_RADPS2+.001),
-        (("smc_ex_1st","max_linear_accel"),MAX_LINEAR_ACCEL_MPS2+.001),
-        (("smc_ex_2nd","max_angular_accel"),MAX_ANGULAR_ACCEL_RADPS2+.001),
-    ):
-        invalid=copy.deepcopy(config)
-        invalid[path[0]][path[1]]=value
-        with pytest.raises(ValueError,match="Invalid"):
-            validate(invalid)
+    invalid=copy.deepcopy(config)
+    invalid["rpp"]["max_angular_accel"]=MAX_ANGULAR_ACCEL_RADPS2+.001
+    with pytest.raises(ValueError,match="Invalid"):
+        validate(invalid)
+    # SMC limits are derived from physical wheel capabilities; old saved
+    # overrides are migrated rather than accepted as independent controls.
+    for name in ("smc_1s","smc_ex_1st","smc_ex_2nd"):
+        old=copy.deepcopy(config)
+        old[name].update({"max_angular_cmd":999.,
+                          "max_linear_accel":999.,
+                          "max_angular_accel":999.})
+        normalized=validate(old)
+        assert normalized[name]["max_angular_cmd"]==pytest.approx(MAX_ANGULAR_RADPS)
+        assert normalized[name]["max_linear_accel"]==pytest.approx(MAX_LINEAR_ACCEL_MPS2)
+        assert normalized[name]["max_angular_accel"]==pytest.approx(MAX_ANGULAR_ACCEL_RADPS2)
     config["rpp"]["max_angular_accel"]=MAX_ANGULAR_ACCEL_RADPS2
     config["smc_1s"]["max_linear_accel"]=MAX_LINEAR_ACCEL_MPS2
     config["smc_1s"]["max_angular_accel"]=MAX_ANGULAR_ACCEL_RADPS2
@@ -268,8 +272,6 @@ def test_tracker_velocity_tuning_never_exceeds_mechanical_rating():
     for path,value in (
         (("shared","desired_speed_mps"),MAX_LINEAR_MPS+.001),
         (("rpp","rotate_to_heading_angular_vel"),MAX_ANGULAR_RADPS+.001),
-        (("smc_1s","max_angular_cmd"),MAX_ANGULAR_RADPS+.001),
-        (("smc_ex_1st","max_angular_cmd"),MAX_ANGULAR_RADPS+.001),
     ):
         bad=copy.deepcopy(cfg)
         bad[path[0]][path[1]]=value
@@ -914,6 +916,30 @@ def test_four_visible_controllers_radio_selector_logs_and_math_formulas():
     assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
 
 
+
+
+def test_smc_physical_limits_are_shared_not_editable():
+    html=(HERE/"web/index.html").read_text()
+    js=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    for input_id in ("smc1-max-angular-cmd","smc1-max-linear-accel",
+                     "smc1-max-angular-accel",
+                     "smc_ex_1st-max_angular_cmd",
+                     "smc_ex_1st-max_linear_accel",
+                     "smc_ex_1st-max_angular_accel",
+                     "smc_ex_2nd-max_angular_cmd",
+                     "smc_ex_2nd-max_linear_accel",
+                     "smc_ex_2nd-max_angular_accel"):
+        assert 'id="'+input_id+'"' not in html
+        assert "'"+input_id+"'" not in js
+    assert "const physicalSMCLimits=" in js
+    assert "max_angular_cmd:physicalLimits?.max_angular_radps" in js
+    assert "max_linear_accel:physicalLimits?.max_linear_accel_mps2" in js
+    assert "max_angular_accel:physicalLimits?.max_angular_accel_radps2" in js
+    assert "Controller to run</strong>" not in html
+    assert 'class="tracker-controller-toggles"' in html
+    assert ".shell main .content>.lab-logs{" in css
+    assert ".controller-card .tuning-head h2{font-size:18px" in css
 
 def test_smc_single_coupled_tabs_symbols_and_saturation_controls():
     html=(HERE/"web/index.html").read_text()
