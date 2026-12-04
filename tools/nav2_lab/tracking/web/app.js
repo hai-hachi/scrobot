@@ -58,14 +58,15 @@ function showPhysicalLimits(limits){
     $(id).max=String(limits.max_linear_mps);
   }
   for(const id of ['rpp-rotate-rate','smc1-max-angular-cmd',
-                   'smc2-max-angular-cmd']){
+                   'smc_ex_1st-max_angular_cmd','smc_ex_2nd-max_angular_cmd']){
     $(id).max=String(limits.max_angular_radps);
   }
-  for(const id of ['smc1-max-linear-accel','smc2-max-linear-accel']){
+  for(const id of ['smc1-max-linear-accel',
+                   'smc_ex_1st-max_linear_accel','smc_ex_2nd-max_linear_accel']){
     $(id).max=String(limits.max_linear_accel_mps2);
   }
   for(const id of ['rpp-angular-accel','smc1-max-angular-accel',
-                   'smc2-max-angular-accel']){
+                   'smc_ex_1st-max_angular_accel','smc_ex_2nd-max_angular_accel']){
     $(id).max=String(limits.max_angular_accel_radps2);
   }
   updateTurningAllowance();
@@ -111,7 +112,8 @@ function setButtons(){
   const stack=Boolean(lastStatus?.stack_running),trial=Boolean(lastStatus?.trial_running);
   const controls={
     'save-settings':!trial,'load-settings':!trial,
-    'reset-shared':!trial,'reset-rpp':!trial,'reset-smc_1s':!trial,'reset-smc_2s':!trial,
+    'reset-shared':!trial,'reset-rpp':!trial,'reset-smc_1s':!trial,
+    'reset-smc_ex_1st':!trial,'reset-smc_ex_2nd':!trial,
     'preview-button':!trial,'new-seed':!trial,
     'start':!stack&&!trial,'run':!trial&&!lastStatus?.controller_error,'cancel':trial,
     'stop':stack,'reset':!trial,
@@ -140,6 +142,25 @@ function setFullSMC(group,config){
     const element=$(smcInputId(group,key));
     if(key==='use_saturation')element.checked=value;
     else element.value=value;
+  }
+}
+const exControllerKeys={
+  smc_ex_1st:['lam','k_x','k_s','eta1','phi1','eta2','phi2',
+    'singular_guard','max_angular_cmd','max_linear_accel','max_angular_accel'],
+  smc_ex_2nd:['c_x','lam','k_d','k_a','eta1','phi1','eta2','phi2',
+    'singular_guard','max_angular_cmd','max_linear_accel','max_angular_accel']
+};
+function readExSMC(name){
+  const out=Object.fromEntries(exControllerKeys[name].map(key=>[
+    key,num(name+'-'+key)]));
+  out.use_saturation=$(name+'-use_saturation').checked;
+  return out;
+}
+function setExSMC(name,config){
+  for(const [key,value] of Object.entries(config)){
+    const control=$(name+'-'+key);
+    if(key==='use_saturation')control.checked=value;
+    else control.value=value;
   }
 }
 function readForm(){
@@ -179,7 +200,8 @@ function readForm(){
       min_approach_linear_velocity:num('rpp-min-approach')
     },
     smc_1s:readFullSMC('1'),
-    smc_2s:readFullSMC('2')
+    smc_ex_1st:readExSMC('smc_ex_1st'),
+    smc_ex_2nd:readExSMC('smc_ex_2nd')
   };
 }
 function setForm(x){
@@ -218,7 +240,8 @@ function setForm(x){
   $('rpp-curvature-slow').checked=rpp.use_regulated_linear_velocity_scaling;
   $('rpp-rotate').checked=rpp.use_rotate_to_heading;
   setFullSMC('1',x.smc_1s);
-  setFullSMC('2',x.smc_2s);
+  setExSMC('smc_ex_1st',x.smc_ex_1st);
+  setExSMC('smc_ex_2nd',x.smc_ex_2nd);
   window.TrackerMath?.refresh();
   updateTurningAllowance();
   spawnVisible();
@@ -226,9 +249,16 @@ function setForm(x){
 }
 function highlightActiveController(){
   const selected=$('controller-select').value.toLowerCase();
-  for(const name of ['rpp','smc_1s','smc_2s']){
-    $('card-'+name).classList.toggle('is-active',selected===name);
-    $('card-'+name).classList.toggle('is-inactive',selected!==name);
+  for(const name of ['rpp','smc_1s','smc_ex_1st','smc_ex_2nd']){
+    const card=$('card-'+name);
+    card.hidden=selected!==name;
+    card.classList.toggle('is-active',selected===name);
+    card.classList.toggle('is-inactive',selected!==name);
+  }
+  for(const button of document.querySelectorAll('.controller-choice')){
+    const active=button.dataset.controller===$('controller-select').value;
+    button.classList.toggle('is-selected',active);
+    button.setAttribute('aria-pressed',String(active));
   }
 }
 function spawnVisible(){
@@ -717,7 +747,8 @@ function sat(x){return Math.max(-1,Math.min(1,x));}
 function renderPhasePortraits(){
   const frames=timelineData?.frames||[];
   const which=timelineData?.controller||$('controller-select').value;
-  const name=which==='SMC_2S'?'smc_2s':'smc_1s';
+  const name=which==='SMC_EX_1ST'?'smc_ex_1st':
+    which==='SMC_EX_2ND'?'smc_ex_2nd':'smc_1s';
   const params=timelineData?.config?.[name]||readForm()?.[name]||
     defaultSettings?.[name];
   if(!params)return;
@@ -728,11 +759,18 @@ function renderPhasePortraits(){
   const bound=Math.max(.6,...ys.map(Math.abs),...hs.map(Math.abs));
   const pxy=phaseAxes($('phase-ey'),-bound,bound,-bound,bound,'ey (m)','eθ (rad)');
   // Display s=0 slice at ex=0 and the angular boundary layer.
-  const yline=x=>-params.lambda_y*x;
+  const lambda=Number(params.lambda_y??params.lam??1);
+  const angularGain=Number(params.k_s??params.k_a??1);
+  const angularEta=Number(params.eta??params.eta2??0);
+  const angularPhi=Number(params.phi??params.phi2??.2);
+  const longitudinalGain=Number(params.k_x??params.k_d??1);
+  const longitudinalEta=Number(params.eta_x??params.eta1??0);
+  const longitudinalPhi=Number(params.phi_x??params.phi1??.2);
+  const yline=x=>-lambda*x;
   const lines=Array.from({length:100},(_,i)=>{
     const x=-bound+2*bound*i/99;
     const base=yline(x);
-    return [x,base+params.phi,x,base-params.phi];
+    return [x,base+angularPhi,x,base-angularPhi];
   });
   if(which!=='RPP'){
     const band=shape('polygon',{
@@ -762,7 +800,7 @@ function renderPhasePortraits(){
   }
 
   const angular=frames.map(f=>({
-    t:f.t,s:which==='SMC_2S'?f.surfaces?.s2:f.surfaces?.s1
+    t:f.t,s:which==='SMC_1S'?f.surfaces?.s1:f.surfaces?.s2
   })).filter(f=>Number.isFinite(f.s));
   const dx=frames.map(f=>({t:f.t,x:f.errors?.ex}))
     .filter(f=>Number.isFinite(f.x));
@@ -771,24 +809,24 @@ function renderPhasePortraits(){
     return dt>1e-6?[(a.s??a.x),((b.s??b.x)-(a.s??a.x))/dt]:
       [NaN,NaN];
   });
-  const sRange=Math.max(.6,params.phi*2,...angular.map(f=>Math.abs(f.s)));
-  const q=s=>params.k_s*s+(params.use_saturation?params.eta*sat(s/params.phi):0);
+  const sRange=Math.max(.6,angularPhi*2,...angular.map(f=>Math.abs(f.s)));
+  const q=s=>angularGain*s+(params.use_saturation?angularEta*sat(s/angularPhi):0);
   const rateRange=Math.max(1,...deriv(angular).map(p=>Math.abs(p[1])),
     q(sRange),q(-sRange));
   const ps=phaseAxes($('phase-s'),-sRange,sRange,-rateRange,rateRange,
     'angular surface s','ds/dt (1/s)');
-  verticalBoundary($('phase-s'),ps,-params.phi,params.phi);
+  verticalBoundary($('phase-s'),ps,-angularPhi,angularPhi);
   polylineEquation($('phase-s'),-sRange,sRange,ps,s=>-q(s),'#59DDB9','5 3');
   phaseTrace($('phase-s'),deriv(angular),ps);
 
-  const eRange=Math.max(.6,params.phi_x*2,...dx.map(f=>Math.abs(f.x)));
-  const gx=x=>params.k_x*x+
-    (params.use_saturation?params.eta_x*sat(x/params.phi_x):0);
+  const eRange=Math.max(.6,longitudinalPhi*2,...dx.map(f=>Math.abs(f.x)));
+  const gx=x=>longitudinalGain*x+
+    (params.use_saturation?longitudinalEta*sat(x/longitudinalPhi):0);
   const eRate=Math.max(1,...deriv(dx).map(p=>Math.abs(p[1])),
     gx(eRange),gx(-eRange));
   const pe=phaseAxes($('phase-ex'),-eRange,eRange,-eRate,eRate,
     'ex (m)','dex/dt (m/s)');
-  verticalBoundary($('phase-ex'),pe,-params.phi_x,params.phi_x);
+  verticalBoundary($('phase-ex'),pe,-longitudinalPhi,longitudinalPhi);
   polylineEquation($('phase-ex'),-eRange,eRange,pe,x=>-gx(x),'#59DDB9','5 3');
   phaseTrace($('phase-ex'),deriv(dx),pe);
   const psat=phaseAxes($('sat-plot'),-2,2,-1.2,1.2,'z = s / φ','sat(z)');
@@ -1073,7 +1111,9 @@ async function refresh(){
 }
 function controllerDisplayName(name){
   return name==='SMC_1S'?'SMC-1s Legacy':
-    name==='SMC_2S'?'SMC-2s Legacy':name;
+    name==='SMC_EX_1ST'?'SMC eₓ 1st order':
+    name==='SMC_EX_2ND'?'SMC eₓ 2nd order':
+    name==='SMC_2S'?'SMC-2s Legacy (historical)':name;
 }
 function activate(view){
   for(const b of document.querySelectorAll('.section-tabs [data-view]'))
@@ -1086,6 +1126,13 @@ function activate(view){
 }
 for(const button of document.querySelectorAll('.section-tabs [data-view]'))
   button.onclick=()=>activate(button.dataset.view);
+for(const button of document.querySelectorAll('.controller-choice')){
+  button.onclick=()=>{
+    $('controller-select').value=button.dataset.controller;
+    highlightActiveController();
+    lastPreviewKey='';guardedPreview();
+  };
+}
 for(const id of [
   'path-kind','controller-select','pose-x','pose-y','pose-yaw',
   ...Array.from(document.querySelectorAll('.tuning-fields input')).map(el=>el.id)
@@ -1254,7 +1301,7 @@ function finishMapGesture(ev){
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])
   $('tracker-map').addEventListener(event,finishMapGesture);
-for(const name of ['shared','rpp','smc_1s','smc_2s']){
+for(const name of ['shared','rpp','smc_1s','smc_ex_1st','smc_ex_2nd']){
   $('reset-'+name).onclick=()=>{
     if(!defaultSettings){notify('Tracker defaults have not loaded.',true);return;}
     const current=readForm();
