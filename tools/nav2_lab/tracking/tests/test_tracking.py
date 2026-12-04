@@ -644,8 +644,8 @@ def test_integer_form_inputs_serialize_as_ros_double_params(tmp_path):
     rpp=nav["RPP"]
     assert "max_angular_accel: 1.0" in raw
     for name,value in cfg["rpp"].items():
-        if name=="rotate_to_heading_min_angle_deg":
-            assert type(rpp["rotate_to_heading_min_angle"]) is float
+        if value is None:
+            assert name not in rpp
         elif type(value) is bool:
             assert type(rpp[name]) is bool
         else:
@@ -725,6 +725,64 @@ def test_four_tuning_groups_generate_real_full_smc_parameters(tmp_path):
     assert node["SMC_EX_2ND"]["c_x"]==1.3
 
 
+def test_complete_rpp_jazzy_tuning_and_migration(tmp_path):
+    cfg=defaults()
+    ros_keys={
+        "lookahead_dist","min_lookahead_dist","max_lookahead_dist",
+        "lookahead_time","use_velocity_scaled_lookahead_dist",
+        "use_fixed_curvature_lookahead","curvature_lookahead_dist",
+        "max_robot_pose_search_dist","transform_tolerance",
+        "use_regulated_linear_velocity_scaling",
+        "regulated_linear_scaling_min_radius",
+        "regulated_linear_scaling_min_speed",
+        "use_cost_regulated_linear_velocity_scaling","cost_scaling_dist",
+        "cost_scaling_gain","inflation_cost_scaling_factor",
+        "use_rotate_to_heading","rotate_to_heading_angular_vel",
+        "rotate_to_heading_min_angle","max_angular_accel",
+        "allow_reversing","stateful","min_approach_linear_velocity",
+        "approach_velocity_scaling_dist","use_cancel_deceleration",
+        "cancel_deceleration","use_collision_detection",
+        "max_allowed_time_to_collision_up_to_carrot",
+        "interpolate_curvature_after_goal",
+    }
+    assert set(cfg["rpp"])==ros_keys
+    assert len(ros_keys)==29  # plus shared desired_linear_vel = 30
+    assert cfg["rpp"]["max_robot_pose_search_dist"] is None
+    nav=yaml.safe_load(Path(generate(cfg,tmp_path)["nav2_params"]).read_text())[
+        "controller_server"]["ros__parameters"]["RPP"]
+    assert "max_robot_pose_search_dist" not in nav
+    assert nav["desired_linear_vel"]==pytest.approx(.4)
+    assert nav["use_collision_detection"] is False
+    assert nav["rotate_to_heading_min_angle"]==pytest.approx(math.radians(20.))
+    cfg["rpp"].update({"allow_reversing":True,"use_rotate_to_heading":False,
+                       "use_collision_detection":True,
+                       "max_robot_pose_search_dist":-1.,
+                       "stateful":False,"cancel_deceleration":2.})
+    assert validate(cfg)
+    nav=yaml.safe_load(Path(generate(cfg,tmp_path)["nav2_params"]).read_text())[
+        "controller_server"]["ros__parameters"]["RPP"]
+    assert nav["allow_reversing"] is True
+    assert nav["use_collision_detection"] is True
+    assert nav["stateful"] is False
+    assert nav["max_robot_pose_search_dist"]==-1.
+    assert type(nav["cancel_deceleration"]) is float
+    broken=copy.deepcopy(cfg)
+    broken["rpp"]["use_rotate_to_heading"]=True
+    with pytest.raises(ValueError,match="reversing"):
+        validate(broken)
+    broken=copy.deepcopy(cfg)
+    broken["rpp"]["interpolate_curvature_after_goal"]=True
+    with pytest.raises(ValueError,match="curvature"):
+        validate(broken)
+    old=copy.deepcopy(defaults())
+    old["rpp"].pop("rotate_to_heading_min_angle")
+    old["rpp"]["rotate_to_heading_min_angle_deg"]=30.
+    old["rpp"].pop("use_cost_regulated_linear_velocity_scaling")
+    migrated=validate(old)
+    assert migrated["rpp"]["rotate_to_heading_min_angle"]==pytest.approx(
+        math.radians(30.))
+    assert migrated["rpp"]["use_cost_regulated_linear_velocity_scaling"] is False
+
 def test_tuning_ui_has_four_cards_and_source_math():
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
@@ -734,7 +792,7 @@ def test_tuning_ui_has_four_cards_and_source_math():
         assert 'id="reset-'+name+'"' in html
     assert 'id="reset-shared"' in html
     assert 'tracker-tuning-grid' in html
-    assert 'current[name]=structuredClone(defaultSettings[name]);' in js
+    assert "current[name]=name==='rpp'?structuredClone(RPP_DEFAULTS):" in js
     assert "const x=await api('/config');setForm(x);" in js
     assert "defaultSettings=await api('/defaults')" in js
     assert '"/api/tracker/defaults"' in server
@@ -745,10 +803,17 @@ def test_tuning_ui_has_four_cards_and_source_math():
     assert 'data-formula="ex2-v"' in html
     assert 'data-controller="SMC_EX_1ST"' in html
     assert 'data-controller="SMC_EX_2ND"' in html
+    assert 'id="rpp-groups"' in html
+    assert 'id="rpp-description"' in html
+    assert 'id="rpp-tuning-sections"' in html
+    assert "const RPP_GROUPS=" in js
+    assert "const RPP_DEFAULTS=" in js
+    assert "rpp:readRppForm()" in js
+    assert "setRppForm(rpp);" in js
     assert 'data-controller="SMC_2S"' not in html
     assert 'data-formula="sat-definition"' in html
     for control in ("goal-xy","goal-yaw","progress-radius",
-                    "carrot-radius","curvature-window","rpp-lookahead",
+                    "carrot-radius","curvature-window",
                     "smc1-lambda-y","smc_ex_1st-lam","smc_ex_2nd-c_x",
                     "smc1-use-saturation","smc_ex_2nd-use_saturation"):
         assert 'id="'+control+'"' in html
