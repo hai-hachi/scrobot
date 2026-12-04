@@ -176,38 +176,33 @@
   </section>
 
   <section class="panel tuning-card controller-card" id="card-rpp" aria-labelledby="rpp-title">
-    <div class="between tuning-head"><h2 id="rpp-title">RPP tuning</h2>
-      <button class="btn outline small" type="button" id="reset-rpp">Reset RPP</button></div>
-    
-    <div class="tuning-fields">
-      <div class="field"><label for="rpp-lookahead">Lookahead distance (m)</label>
-        <input id="rpp-lookahead" type="number" min=".10" max="1.5" step=".01" value=".32"></div>
-      <div class="field"><label for="rpp-lookahead-min">Min lookahead (m)</label>
-        <input id="rpp-lookahead-min" type="number" min=".10" max="1.5" step=".01" value=".28"></div>
-      <div class="field"><label for="rpp-lookahead-max">Max lookahead (m)</label>
-        <input id="rpp-lookahead-max" type="number" min=".10" max="2" step=".01" value=".45"></div>
-      <div class="field"><label for="rpp-lookahead-time">Lookahead time (sim seconds)</label>
-        <input id="rpp-lookahead-time" type="number" min=".1" max="3" step=".05" value=".8"></div>
-      <label class="tuning-check"><input id="rpp-velocity-lookahead" type="checkbox" checked>
-        Velocity-scaled lookahead</label>
-      <label class="tuning-check"><input id="rpp-curvature-slow" type="checkbox" checked>
-        Curvature-based speed regulation</label>
-      <div class="field"><label for="rpp-min-radius">Regulation radius (m)</label>
-        <input id="rpp-min-radius" type="number" min=".1" max="3" step=".05" value=".5"></div>
-      <div class="field"><label for="rpp-min-speed">Minimum regulated speed (m/s)</label>
-        <input id="rpp-min-speed" type="number" min=".03" max=".50" step=".001" value=".25"></div>
-      <label class="tuning-check"><input id="rpp-rotate" type="checkbox" checked>
-        Rotate to heading</label>
-      <div class="field"><label for="rpp-rotate-rate">Rotate-to-heading speed (rad/s)</label>
-        <input id="rpp-rotate-rate" type="number" min=".1" max="2.493327502849" step="any" value="1.6"></div>
-      <div class="field"><label for="rpp-rotate-threshold">Rotate threshold (degrees)</label>
-        <input id="rpp-rotate-threshold" type="number" min="1" max="100" step="1" value="20"></div>
-      <div class="field"><label for="rpp-angular-accel">Max angular acceleration (rad/s²)</label>
-        <input id="rpp-angular-accel" type="number" min=".1" max="9.97331" step="any" value="1"></div>
-      <div class="field"><label for="rpp-min-approach">Min final-approach speed (m/s)</label>
-        <input id="rpp-min-approach" type="number" min=".02" max=".50" step=".001" value=".10"></div>
+    <div class="between tuning-head rpp-header">
+      <div><h2 id="rpp-title">RPP · Regulated Pure Pursuit</h2><p class="fineprint">All 30 ROS 2 Jazzy plugin parameters · one shared reference speed</p></div>
+      <div class="rpp-header-actions">
+        <label class="tuning-check"><input id="rpp-description" type="checkbox" checked> Description</label>
+        <button class="btn outline small" type="button" id="reset-rpp">Reset all params</button>
+      </div>
     </div>
-    <p class="fineprint tuning-hint">Scaled lookahead uses min/max and time; otherwise fixed distance.</p>
+    <nav id="rpp-groups" class="rpp-groups" aria-label="RPP tuning parameter groups"></nav>
+    <div class="rpp-workspace">
+      <div class="rpp-parameter-pane">
+        <div class="between">
+          <h3 id="rpp-group-title">Lookahead</h3>
+          <div class="rpp-default-legend">
+            <span><i class="rpp-default-dot"></i>ROS 2 default</span>
+            <span><i class="rpp-edited-dot"></i>Edited</span>
+          </div>
+        </div>
+        <div id="rpp-tuning-sections" class="rpp-parameter-sections tuning-fields"></div>
+      </div>
+      <aside class="rpp-guide" aria-label="RPP tuning equations and live explanations">
+        <h3>How it works</h3>
+        <div id="rpp-group-equation" class="rpp-equation" aria-live="polite"></div>
+        <p class="rpp-desc" id="rpp-group-note"></p>
+        <div class="rpp-live-example" id="rpp-live-example"></div>
+        <p class="fineprint rpp-desc" id="rpp-dependency-note"></p>
+      </aside>
+    </div>
   </section>
 
   <section class="panel tuning-card controller-card" id="card-smc_1s" aria-labelledby="smc-1s-title" hidden>
