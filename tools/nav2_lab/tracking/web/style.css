@@ -234,3 +234,39 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
  .section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tracker-tuning-grid .tuning-fields,.phase-grid{grid-template-columns:1fr}
 }
+
+/* Setup tab: make the path drawing use identical horizontal/vertical scales. */
+#tracker-map{width:100%;height:auto;aspect-ratio:2/1;min-height:0;max-height:none}
+.setup-grid{grid-template-columns:minmax(0,2.3fr) minmax(290px,.9fr);align-items:start}
+.setup-pose-panel{min-width:0;background:#101d2a;border:1px solid var(--line);
+  border-radius:9px;padding:14px 16px}
+.setup-pose-panel h3{margin:2px 0 12px}
+.setup-pose-panel .triplet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.setup-pose-panel .triplet label{min-width:0}
+.setup-pose-panel .triplet input{min-width:0;padding:10px 7px}
+.pose-presets{border-top:1px solid var(--line);margin-top:14px;padding-top:15px}
+.pose-preset-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pose-preset-actions .btn{min-width:0;white-space:normal;padding:9px}
+.pose-preset-actions #save-pose{grid-column:1/-1}
+.pose-presets .fineprint{margin-top:12px}
+.setup-pose-panel #pose-label{margin-top:14px}
+
+/* Keep simulation actions always visible while browsing any Tracker tab.
+   Allow the strip to scroll vertically on narrow browser windows. */
+.shell .actionbar{position:fixed;bottom:0;z-index:50;width:auto;
+  max-height:33vh;overflow-y:auto;overscroll-behavior:contain}
+.shell main .content{padding-bottom:210px}
+@media(max-width:1150px){
+ .setup-grid{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
+ .setup-pose-panel .triplet{grid-template-columns:1fr 1fr 1fr}
+}
+@media(max-width:850px){
+ .setup-grid{grid-template-columns:1fr}
+ .setup-pose-panel .triplet{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:580px){
+ .setup-pose-panel{padding:12px}
+ .setup-pose-panel .triplet{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .shell .actionbar{max-height:37vh}
+ .shell main .content{padding-bottom:230px}
+}
