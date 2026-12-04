@@ -29,39 +29,6 @@
    <div class="between"><h2>1 · Scene setup</h2><span>Court frame · m / °</span></div>
    
    <div class="scene-layout">
-    <div class="scene-map">
-      <div class="field"><label for="court-pick">Place</label><select id="court-pick">
-        <option value="robot">Virtual start pose</option>
-        <option value="goal">Planner goal</option>
-        <option value="box">Cube center</option>
-        <option value="human">Moving cylinder: pick A / B</option>
-
-      </select></div>
-      <svg id="courtMap" viewBox="0 0 760 430" role="img" tabindex="0"
-          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
-        <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
-      </svg>
-      <p class="fineprint" id="court-coordinates">Court dimensions</p>
-      <p class="fineprint"><strong id="pick-next">Robot pose</strong></p>
-      <div class="legend">
-        <span><i style="background:#f2bf71"></i> Robot</span>
-        <span><i style="background:#5bd7b6"></i> Goal</span>
-        <span><i style="background:#cd9d71"></i> Cube</span>
-        <span><i style="background:#7aabfa"></i> Walking route</span>
-      </div>
-    </div>
-    <div class="scene-subsection scene-obstacle-list">
-       <div class="between"><h3>Current obstacles</h3><button id="clear-obstacles" class="btn small danger">Clear all</button></div>
-       <div id="obstacle-list" class="obstacle-list"><p class="muted">No obstacles.</p></div>
-       <p class="fineprint" id="move-error"></p>
-       <div class="scene-actions">
-         <button class="btn primary" id="scene-save">Save Scene YAML</button>
-         <button class="btn outline" id="scene-load">Load Saved Scene</button>
-       </div>
-       
-       <p class="warning fineprint" id="scene-warning"></p>
-     </div>
-   </div>
    <div class="scene-controls">
       <div class="scene-subsection scene-pose"><h3>Virtual start pose</h3>
       <div class="triplet">
@@ -101,6 +68,40 @@
        
      </div>
    </div>
+    <div class="scene-map">
+      <div class="field"><label for="court-pick">Place</label><select id="court-pick">
+        <option value="robot">Virtual start pose</option>
+        <option value="goal">Planner goal</option>
+        <option value="box">Cube center</option>
+        <option value="human">Moving cylinder: pick A / B</option>
+
+      </select></div>
+      <svg id="courtMap" viewBox="0 0 760 430" role="img" tabindex="0"
+          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
+        <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
+      </svg>
+      <p class="fineprint" id="court-coordinates">Court dimensions</p>
+      <p class="fineprint"><strong id="pick-next">Robot pose</strong></p>
+      <div class="legend">
+        <span><i style="background:#f2bf71"></i> Robot</span>
+        <span><i style="background:#5bd7b6"></i> Goal</span>
+        <span><i style="background:#cd9d71"></i> Cube</span>
+        <span><i style="background:#7aabfa"></i> Walking route</span>
+      </div>
+    </div>
+    <div class="scene-subsection scene-obstacle-list">
+       <div class="between"><h3>Current obstacles</h3><button id="clear-obstacles" class="btn small danger">Clear all</button></div>
+       <div id="obstacle-list" class="obstacle-list"><p class="muted">No obstacles.</p></div>
+       <p class="fineprint" id="move-error"></p>
+       <div class="scene-actions">
+         <button class="btn primary" id="scene-save">Save Scene YAML</button>
+         <button class="btn outline" id="scene-load">Load Saved Scene</button>
+       </div>
+       
+       <p class="warning fineprint" id="scene-warning"></p>
+     </div>
+   </div>
+
  </section>
 
  <section class="panel" id="planning-panel">

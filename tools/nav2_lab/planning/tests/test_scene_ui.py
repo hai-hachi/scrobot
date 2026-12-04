@@ -175,7 +175,9 @@ def test_court_painted_lines_reuse_fixed_sdf_box_dimensions():
 
 
 def test_width_aware_scene_and_monitor_layout():
-    assert PAGE.index('id="courtMap"') < PAGE.index('id="obstacle-list"') < PAGE.index('class="scene-controls"')
+    assert PAGE.index('class="scene-controls"') < PAGE.index('id="robot-x"') < PAGE.index('id="goal-x"') < PAGE.index('id="obstacle-x"') < PAGE.index('id="human-ax"') < PAGE.index('id="courtMap"') < PAGE.index('id="obstacle-list"')
+    css=(ROOT/"web"/"style.css").read_text()
+    assert "grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr)" in css
     assert PAGE.index('id="scene-panel"') < PAGE.index('id="planning-panel"') < PAGE.index('id="benchmarks"')
     assert PAGE.index('id="rviz-panel"') < PAGE.index('id="calibration-list"') < PAGE.index('id="performance-panel"')
     assert 'class="performance-columns"' in PAGE
