@@ -478,7 +478,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   grid-template-columns:repeat(3,minmax(0,1fr));gap:9px
 }
 .lab-logs{margin:20px 0}
-@media(max-width:1550px){
+@media(max-width:1050px){
   .tracker-tuning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:800px){
