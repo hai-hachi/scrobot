@@ -218,6 +218,30 @@ update the branch, **Stop** the old tracker, then **Start / Reset** so
 free-space costmap plugins. Merely refreshing the browser does not regenerate
 the YAML or revive a crashed Nav2 controller.
 
+## Single / Coupled SMC tuning views
+
+Each SMC controller card now follows the RPP two-stage layout: a
+**Single** or **Coupled** tab, equations for the selected channel, then
+only the relevant parameter fields with math-symbol annotations.
+
+Single selects the longitudinal / first sliding-surface channel.
+Coupled selects the lateral-heading / second sliding-surface channel,
+including the controller's angular and singularity limits. The
+Legacy SMC's longitudinal `R_1(e_x)` and coupled `R_2(s)` each retain
+their original gain names. The first- and second-order ex controllers
+show their separate `R_1` and `R_2` equations and parameters.
+
+Each channel presents the controller-wide saturation toggle
+immediately above its corresponding eta/phi parameters. The two tab
+switches are synchronized to the same saved `use_saturation` value.
+With saturation disabled, only the saturation eta/phi numeric fields
+are grayed out and disabled; all remaining gains are editable and
+their values are preserved for later re-enabling.
+
+The former RPP parameter count tagline has been removed. The
+**Controller to run** radio group is now positioned between Shared
+parameters and the four controller tuning panels.
+
 ## Four-controller side-by-side tuning and mathematical basis
 
 All four controller tuning panels (RPP, SMC-1s Legacy, e_x first order,
