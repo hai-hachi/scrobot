@@ -748,7 +748,8 @@ function renderPhasePortraits(){
   const frames=timelineData?.frames||[];
   const which=timelineData?.controller||$('controller-select').value;
   const name=which==='SMC_EX_1ST'?'smc_ex_1st':
-    which==='SMC_EX_2ND'?'smc_ex_2nd':'smc_1s';
+    which==='SMC_EX_2ND'?'smc_ex_2nd':
+    which==='SMC_2S'?'smc_2s':'smc_1s';
   const params=timelineData?.config?.[name]||readForm()?.[name]||
     defaultSettings?.[name];
   if(!params)return;
