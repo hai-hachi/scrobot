@@ -753,6 +753,42 @@ def test_rpp_editor_groups_equations_descriptions_and_native_keys():
     assert "rotate_to_heading_min_angle_deg" not in js
 
 
+
+def test_shared_lookahead_overrides_rpp_fixed_carrot_and_layout(tmp_path):
+    cfg=defaults()
+    assert cfg["rpp"]["lookahead_dist"]==pytest.approx(
+        cfg["shared"]["lookahead_radius_m"])
+    cfg["shared"]["lookahead_radius_m"]=.85
+    cfg["rpp"]["lookahead_dist"]=.23
+    migrated=validate(cfg)
+    assert migrated["rpp"]["lookahead_dist"]==pytest.approx(.85)
+    generated=generate(migrated,tmp_path)
+    nav=yaml.safe_load(Path(generated["nav2_params"]).read_text())[
+        "controller_server"]["ros__parameters"]
+    assert nav["RPP"]["lookahead_dist"]==pytest.approx(.85)
+    for name in ("SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
+        assert nav[name]["lookahead_radius_m"]==pytest.approx(.85)
+
+    html=(HERE/"web/index.html").read_text()
+    css=(HERE/"web/style.css").read_text()
+    js=(HERE/"web/app.js").read_text()
+    for control in ("desired-speed","carrot-radius","goal-xy",
+                    "goal-yaw","controller-freq","max-duration",
+                    "physical-wheel-diameter","physical-max-rpm",
+                    "physical-wheelbase","physical-coupled-envelope",
+                    "physical-coupled-accel"):
+        assert 'id="'+control+'"' in html
+    for section in ("shared-inputs","shared-robot","shared-velocity",
+                    "shared-acceleration","rpp-equation-top"):
+        assert 'class="shared-quarter '+section+'"' in html if section.startswith(
+            "shared-") else 'class="'+section+'"' in html
+    assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
+    assert "#card-rpp .rpp-groups{display:grid;grid-template-columns:repeat(3" in css
+    assert "#card-rpp.rpp-hide-descriptions .rpp-desc{display:none!important}" in css
+    assert "result.lookahead_dist=num('carrot-radius')" in js
+    assert "rppInput('lookahead_dist').value=$('carrot-radius').value" in js
+    assert ".shell .actionbar{" in css and "left:0;right:0;bottom:0;width:100%" in css
+
 def test_complete_rpp_jazzy_tuning_and_migration(tmp_path):
     cfg=defaults()
     ros_keys={
