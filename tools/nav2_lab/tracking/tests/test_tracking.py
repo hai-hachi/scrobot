@@ -865,8 +865,8 @@ def test_tuning_ui_has_four_cards_and_source_math():
     assert 'data-formula="smc1-omega"' in html
     assert 'data-formula="ex-omega"' in html
     assert 'data-formula="ex2-v"' in html
-    assert 'data-controller="SMC_EX_1ST"' in html
-    assert 'data-controller="SMC_EX_2ND"' in html
+    assert 'name="controller-run-radio" value="SMC_EX_1ST"' in html
+    assert 'name="controller-run-radio" value="SMC_EX_2ND"' in html
     assert 'id="rpp-groups"' in html
     assert 'id="rpp-description"' in html
     assert 'id="rpp-tuning-sections"' in html
@@ -875,12 +875,43 @@ def test_tuning_ui_has_four_cards_and_source_math():
     assert "rpp:readRppForm()" in js
     assert "setRppForm(rpp);" in js
     assert 'data-controller="SMC_2S"' not in html
+    assert 'controller-choice-grid' not in html
+    assert 'class="panel controller-picker"' not in html
     assert 'data-formula="sat-definition"' in html
     for control in ("goal-xy","goal-yaw","progress-radius",
                     "carrot-radius","curvature-window",
                     "smc1-lambda-y","smc_ex_1st-lam","smc_ex_2nd-c_x",
                     "smc1-use-saturation","smc_ex_2nd-use_saturation"):
         assert 'id="'+control+'"' in html
+
+
+
+def test_four_visible_controllers_radio_selector_logs_and_math_formulas():
+    html=(HERE/"web/index.html").read_text()
+    js=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    equations=(HERE/"web/math_formulas.js").read_text()
+    for mode in ("RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
+        assert 'name="controller-run-radio" value="'+mode+'"' in html
+    for card in ("rpp","smc_1s","smc_ex_1st","smc_ex_2nd"):
+        assert 'id="card-'+card+'"' in html
+    assert "card.hidden=false;" in js
+    assert "radio.addEventListener('change'" in js
+    assert 'class="panel lab-logs"' in html
+    for field in ("stack-log","run-log","gazebo-log","rviz-log"):
+        assert 'id="'+field+'"' in html
+    assert html.index('class="panel lab-logs"')>html.index(
+        'data-view="analysis"')
+    assert "<summary>Mathematical basis</summary>" in html
+    assert "grid-template-columns:repeat(3,minmax(0,1fr))" in css
+    for key in ("shared-vel-envelope","shared-vel-scale",
+                "shared-vel-remap","shared-acc-envelope",
+                "shared-acc-wheel-left","shared-acc-wheel-right",
+                "shared-acc-remap","smc1-r"):
+        assert 'data-formula="'+key+'"' in html, key
+        assert "'"+key+"':{" in equations, key
+    assert "R_1(e_x)" in equations and "R_2(s)" in equations
+    assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
 
 
 def test_robot_centered_pp_circle_carrot_and_kinematic_surfaces():
