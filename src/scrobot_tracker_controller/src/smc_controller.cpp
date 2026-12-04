@@ -1,5 +1,6 @@
-// Full SCROBOT SMC-1s / SMC-2s implementations from hai-hachi/smc,
-// smc_lab/core.py (2026-11-20). One shared PP-circle reference generator.
+// SCROBOT SMC-1s Legacy, Python e_x 1st order (II.2), and
+// e_x 2nd order (I.3) from hai-hachi/smc/smc_lab/study.py.
+// All three share the same robot-centered PP-circle reference generator.
 // Nominal carrot (vR,wR) is NOT guaranteed to be the actual carrot derivative.
 // Nav2 + physical wheel speed limiting invalidate ideal reaching identities.
 #include <algorithm>
