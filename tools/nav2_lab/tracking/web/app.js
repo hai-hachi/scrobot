@@ -802,7 +802,9 @@ function renderPhasePortraits(){
   const angular=frames.map(f=>({
     t:f.t,s:which==='SMC_1S'?f.surfaces?.s1:f.surfaces?.s2
   })).filter(f=>Number.isFinite(f.s));
-  const dx=frames.map(f=>({t:f.t,x:f.errors?.ex}))
+  // I.3 reaches on s1=dot(ex)+cx*ex, not directly on ex.
+  const isSecond=which==='SMC_EX_2ND';
+  const dx=frames.map(f=>({t:f.t,x:isSecond?f.surfaces?.s1:f.errors?.ex}))
     .filter(f=>Number.isFinite(f.x));
   const deriv=data=>data.slice(1).map((b,i)=>{
     const a=data[i],dt=b.t-a.t;
@@ -825,7 +827,8 @@ function renderPhasePortraits(){
   const eRate=Math.max(1,...deriv(dx).map(p=>Math.abs(p[1])),
     gx(eRange),gx(-eRange));
   const pe=phaseAxes($('phase-ex'),-eRange,eRange,-eRate,eRate,
-    'ex (m)','dex/dt (m/s)');
+    isSecond?'s1 = dot(ex)+cx·ex':'ex (m)',
+    isSecond?'ds1/dt':'dex/dt (m/s)');
   verticalBoundary($('phase-ex'),pe,-longitudinalPhi,longitudinalPhi);
   polylineEquation($('phase-ex'),-eRange,eRange,pe,x=>-gx(x),'#59DDB9','5 3');
   phaseTrace($('phase-ex'),deriv(dx),pe);
