@@ -541,7 +541,7 @@ const exControllerKeys={
   smc_ex_1st:['lam','k_x','k_s','eta1','phi1','eta2','phi2',
     'singular_guard'],
   smc_ex_2nd:['c_x','lam','k_d','k_a','eta1','phi1','eta2','phi2',
-    'singular_guard','max_angular_cmd','max_linear_accel','max_angular_accel']
+    'singular_guard']
 };
 function readExSMC(name){
   const out=Object.fromEntries(exControllerKeys[name].map(key=>[
