@@ -321,7 +321,7 @@ function plotLines(){
   // has already been chosen from the history table.
   if($('plot-live').checked&&!plotRuns.has(currentName)&&live?.trace?.length>=2){
     lines.push({
-      name:'Current / latest '+(lastStatus?.summary?.controller||'trial')+
+      name:'Current / latest '+controllerDisplayName(lastStatus?.summary?.controller||'trial')+
         (Number.isFinite(live?.results?.cross_track_rmse_m)?
           ' · cumulative RMSE '+fmt(live.results.cross_track_rmse_m,4)+' m':''),
       path:lastStatus?.summary?.path||null,
@@ -504,7 +504,7 @@ async function refreshCommonComparison(){
       dot.className='plot-legend-swatch';
       dot.style.borderColor=record?.color||'#aaa';
       const label=document.createElement('span');
-      label.textContent=(record?.controller||'Controller')+' · '+
+      label.textContent=controllerDisplayName(record?.controller||'Controller')+' · '+
         (record?.path||'path')+' · '+entry.name+
         (entry.full_resolution?'':' (legacy estimate)');
       who.append(dot,label);
@@ -924,7 +924,7 @@ async function history(){
   const table=$('history-body');table.replaceChildren();
   for(const item of rows){
     const data=item.summary||{},result=data.results||{};
-    const tr=addRow(table,[item.name,data.path||'—',data.controller||'—',
+    const tr=addRow(table,[item.name,data.path||'—',controllerDisplayName(data.controller||'—'),
       data.seed??'—',data.status||'—',fmt(result.cross_track_rmse_m,4),
       fmt(result.heading_rmse_deg,2),fmt(result.duration_sim_s,1)]);
     const checkCell=document.createElement('td');
@@ -987,7 +987,7 @@ async function history(){
     if(!item.has_timeline)continue;
     const option=document.createElement('option');
     option.value=item.name;
-    option.textContent=(item.summary?.controller||'—')+
+    option.textContent=controllerDisplayName(item.summary?.controller||'—')+
       ' · '+(item.summary?.path||'—')+' · '+item.name;
     picker.append(option);
   }
@@ -999,11 +999,18 @@ async function refresh(){
   const data=await api('/status');
   showStatus(data);
 }
+function controllerDisplayName(name){
+  return name==='SMC_1S'?'SMC-1s Legacy':
+    name==='SMC_2S'?'SMC-2s Legacy':name;
+}
 function activate(view){
   for(const b of document.querySelectorAll('.section-tabs [data-view]'))
     b.classList.toggle('active',b.dataset.view===view);
   for(const area of document.querySelectorAll('.tracker-view'))
     area.hidden=area.dataset.view!==view;
+  if(view==='compare')renderChart();
+  if(view==='inspect')drawTimeline();
+  if(view==='analysis')renderPhasePortraits();
 }
 for(const button of document.querySelectorAll('.section-tabs [data-view]'))
   button.onclick=()=>activate(button.dataset.view);
@@ -1091,8 +1098,8 @@ $('reset').onclick=()=>operate(async()=>{
 });
 $('run').onclick=()=>operate(async()=>{
   await api('/run',readForm());
-  activate('results');
-  notify('Started real Nav2 FollowPath with '+$('controller-select').value+
+  activate('run');
+  notify('Started real Nav2 FollowPath with '+controllerDisplayName($('controller-select').value)+
     '. Each comparison starts from an identical fresh world.');
 });
 $('cancel').onclick=()=>operate(async()=>{
