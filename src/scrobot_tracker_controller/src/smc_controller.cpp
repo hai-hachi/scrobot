@@ -204,12 +204,13 @@ public:
     const double s1=one_surface_?s2+lambda_x_*ex:
       (ex_second_?dex+cx_*ex:ex);
     const double angular_s=one_surface_?s1:s2;
-    const double gx=kx_*s1+(use_saturation_?etax_*sat(s1/phix_):0.0);
+    const double longitudinal_s=one_surface_?ex:s1;
+    const double gx=kx_*longitudinal_s+
+      (use_saturation_?etax_*sat(longitudinal_s/phix_):0.0);
     const double q=ks_*angular_s+
       (use_saturation_?eta_*sat(angular_s/phi_):0.0);
     double omega=(ref.wr+lambda_y_*ref.vr*std::sin(etheta)+
-                  q-(one_surface_?lambda_x_*
-                    (kx_*ex+(use_saturation_?etax_*sat(ex/phix_):0.0)):0.0))/D;
+                  q-(one_surface_?lambda_x_*gx:0.0))/D;
     double v;
     if(ex_second_) {
       // Faithful Python I.3: direct omega, integrated commanded v_dot.
@@ -231,13 +232,11 @@ public:
       v_integrator_=std::clamp(v_integrator_,-wheel_max_mps_,wheel_max_mps_);
       v=v_integrator_;
     } else {
-      const double longitudinal=one_surface_?
-        (kx_*ex+(use_saturation_?etax_*sat(ex/phix_):0.0)):gx;
-      v=ref.vr*std::cos(etheta)+ey*omega+longitudinal;
+      v=ref.vr*std::cos(etheta)+ey*omega+gx;
     }
     const double desired_v=v,desired_w=omega;
-    // No reverse movement in baseline SMC lab. Near end use the same
-    // final-goal-heading behavior for both full controllers.
+    // The Tracker applies the same forward-only and goal-heading policy to
+    // all SMC variants, after the unmodified mathematical law output.
     v=std::max(0.,v);
     if(goal_dist<.14) {
       v=0.;
