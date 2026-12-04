@@ -480,7 +480,13 @@ function buildSmcTabs(){
         if(label){
           const symbol=document.createElement('span');
           symbol.className='smc-param-symbol';
-          symbol.textContent='('+spec.symbols[key]+')';
+          const mathSymbol=spec.symbols[key];
+          if(mathSymbol.includes('_')){
+            const [base,index]=mathSymbol.split('_');
+            const sub=document.createElement('sub');
+            sub.textContent=index;
+            symbol.append('(',base,sub,')');
+          }else symbol.textContent='('+mathSymbol+')';
           label.append(' ',symbol);
         }
         if(spec.saturation[tab].includes(key))saturated.append(field);
