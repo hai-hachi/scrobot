@@ -410,9 +410,9 @@ private:
     // Collinear/repeated points have zero fitted curvature.
     ref.kappa=den>1e-12?2*(abx*acy-aby*acx)/den:0.;
     ref.yaw=std::atan2(acy,acx);
+    const double length=lengths_.back();
     if(std::hypot(acx,acy)<1e-12) {
       // At a degenerate endpoint, use the local tangent instead.
-      const double length=lengths_.back();
       const auto p0=sample(std::max(0.,ref.s-.01)),
                  p1=sample(std::min(length,ref.s+.01));
       ref.yaw=std::atan2(p1.y-p0.y,p1.x-p0.x);
