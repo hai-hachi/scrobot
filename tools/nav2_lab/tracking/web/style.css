@@ -572,3 +572,43 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   cursor:not-allowed;
   color:#9babb9;background:#162332;
 }
+
+/* RPP-matched typography, field colors and compact spacing in SMC cards. */
+.tracker-tuning-grid .controller-card .tuning-head h2{font-size:18px;line-height:1.35;font-weight:700;color:var(--text)}
+.tracker-tuning-grid .controller-card .tuning-head button{font-size:11px}
+.tracker-tuning-grid .controller-card .smc-tab-equations{
+  background:#101d2a;border:1px solid var(--line);border-radius:9px;padding:13px;
+}
+.tracker-tuning-grid .controller-card .smc-param-tabs{gap:8px}
+.tracker-tuning-grid .controller-card .smc-tab-button{font-size:11px;min-height:42px}
+.tracker-tuning-grid .controller-card .smc-tuning-params{gap:0}
+.tracker-tuning-grid .controller-card .smc-tuning-params .field{
+  padding:11px 0;gap:7px;border-bottom:1px solid var(--line)
+}
+.tracker-tuning-grid .controller-card .smc-tuning-params .field:last-child{border-bottom:0}
+.tracker-tuning-grid .controller-card .smc-tuning-params .field label{
+  color:var(--text);font-size:12px;font-weight:650;line-height:1.45
+}
+.tracker-tuning-grid .controller-card .smc-tuning-params .field input{
+  width:100%;min-width:0;max-width:none;height:34px;font-size:12px;
+  padding:7px 8px;background:#142736;border:1px solid #385267;border-radius:6px;color:#fff
+}
+.tracker-tuning-grid .controller-card .smc-param-symbol{
+  color:#59d8c4;font-size:13px;font-weight:400
+}
+.tracker-tuning-grid .controller-card .smc-sat-fields .field.smc-sat-off{opacity:.44}
+.tracker-tuning-grid .controller-card .smc-sat-fields .field input:disabled{
+  background:#162332;color:#9babb9;cursor:not-allowed
+}
+/* Match Planner Runtime logs: inset panel with breathing room on both sides. */
+.shell main .content>.lab-logs{
+  width:calc(100% - 36px);max-width:1462px;margin:18px auto 35px;
+}
+.lab-logs details{
+  margin-top:11px;border:1px solid var(--line);border-radius:7px;padding:8px
+}
+.lab-logs summary{cursor:pointer;color:var(--text);font-size:12px;font-weight:600}
+.lab-logs pre{max-height:275px;background:#101925;color:var(--muted)}
+@media(max-width:700px){
+  .shell main .content>.lab-logs{width:calc(100% - 24px);margin:12px auto 24px}
+}
