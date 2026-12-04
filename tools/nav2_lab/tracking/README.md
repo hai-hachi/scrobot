@@ -64,7 +64,13 @@ source install/setup.bash
 ## Setup tab and pose presets
 
 The Setup tab uses one equal-X/Y-scale 900:450 SVG preview that auto-fits the
-selected path and initial robot pose. Click to set X/Y and drag to specify yaw.
+selected path and initial robot pose.
+The map includes 1 m major grid lines and thinner 0.2 m minor grid lines.
+Its toolbar offers Place robot, Zoom box (drag a rectangle), Pan (drag),
+Zoom in/out, Autoscale and Reset view. The mouse wheel zooms around the
+cursor. Every zoom mode preserves equal X/Y metres; pose/trajectory updates
+keep the current viewport, while changing the reference path autosizes it.
+ Click to set X/Y and drag to specify yaw.
 Only the explicit X, Y and theta controls are displayed. Old random/path-
 relative configuration fields are retained internally for compatibility but
 new trials from the Setup screen use a manual initial pose.
