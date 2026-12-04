@@ -725,6 +725,34 @@ def test_four_tuning_groups_generate_real_full_smc_parameters(tmp_path):
     assert node["SMC_EX_2ND"]["c_x"]==1.3
 
 
+
+def test_rpp_editor_groups_equations_descriptions_and_native_keys():
+    html=(HERE/"web/index.html").read_text()
+    js=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    math_source=(HERE/"web/math_formulas.js").read_text()
+    assert 'id="rpp-description"' in html
+    assert 'id="reset-rpp"' in html
+    assert 'id="rpp-groups"' in html
+    assert 'id="rpp-tuning-sections"' in html
+    assert 'id="rpp-group-equation"' in html
+    for tab in ("look","curve","cost","heading","goal","safety"):
+        assert "id:'"+tab+"'" in js
+        assert "'rpp-"+tab+"':{" in math_source
+    for key in ("desired_linear_vel",*defaults()["rpp"]):
+        assert "['"+key+"','" in js, key
+    assert "const RPP_DEFAULTS=" in js
+    assert "rpp:readRppForm()" in js
+    assert "setRppForm(rpp);" in js
+    assert "updateRppEditor()" in js
+    assert "rpp-hide-descriptions" in css
+    assert "rpp-is-default" in css and "rpp-is-edited" in css
+    assert "input.disabled=shared||!enabled" in js
+    assert "name==='rpp'?structuredClone(RPP_DEFAULTS)" in js
+    assert "rpp-p-desired_linear_vel" not in html  # dynamically created
+    assert "rotate_to_heading_min_angle_deg" not in js
+
+
 def test_complete_rpp_jazzy_tuning_and_migration(tmp_path):
     cfg=defaults()
     ros_keys={
