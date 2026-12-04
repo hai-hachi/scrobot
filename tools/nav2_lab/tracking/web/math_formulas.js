@@ -53,7 +53,7 @@
               sup(mi('L'),2))
     },
     'carrot-window':{
-      tex:'A=P(s_R-h),\\quad B=P(s_R),\\quad C=P(s_R+h)',
+      tex:'A=P_{i-2},\\quad B=P_c,\\quad C=P_{i+2}',
       mml:row(mi('A'),eq,fn('P',row(SR,minus,mi('h'))),mo(';'),
               mi('B'),eq,fn('P',SR),mo(';'),
               mi('C'),eq,fn('P',row(SR,plus,mi('h'))))
@@ -139,6 +139,12 @@
       mml:row('<mover>'+S1+mo('˙')+'</mover>',eq,minus,g(EX),mo(';'),
               '<mover>'+S2+mo('˙')+'</mover>',eq,minus,q(S2))
     },
+    'ex1-s':{tex:"s_1=e_x,\\qquad s_2=e_\\theta+\\lambda e_y",mml:row(S1,eq,EX,mo(';'),S2,eq,ET,plus,mi('λ'),EY)},
+    'ex2-s':{tex:"s_1=\\dot e_x+c_xe_x,\\qquad s_2=e_\\theta+\\lambda e_y",mml:row(S1,eq,mi('ėₓ'),plus,sub('c','x'),EX,mo(';'),S2,eq,ET,plus,mi('λ'),EY)},
+    'ex-omega':{tex:"\\omega=\\frac{\\omega_R+\\lambda v_R\\sin(e_\\theta)+R_2(s_2)}{1+\\lambda e_x}",mml:row(mi('ω'),eq,frac(row(WR,plus,mi('λ'),VR,fn('sin',ET),plus,sub('R','2'),par(S2)),row(mn('1'),plus,mi('λ'),EX)))},
+    'ex1-v':{tex:"v=v_R\\cos(e_\\theta)+e_y\\omega+R_1(e_x)",mml:row(mi('v'),eq,VR,fn('cos',ET),plus,EY,mi('ω'),plus,sub('R','1'),par(EX))},
+    'ex2-v':{tex:"\\dot v_{\\rm cmd}=F_x+e_y\\dot\\omega_{\\rm alg}+c_x\\dot e_x+R_1(s_1),\\quad v_{\\rm cmd}=\\int\\dot v_{\\rm cmd}\\,dt",mml:row(mi('v̇'),eq,sub('F','x'),plus,EY,mi('ω̇'),plus,sub('c','x'),mi('ėₓ'),plus,sub('R','1'),par(S1))},
+    'ex-reaching':{tex:"R_j(s_j)=k_js_j+\\chi_{\\rm sat}\\eta_j\\operatorname{sat}(s_j/\\phi_j)",mml:row(sub('R','j'),par(sub('s','j')),eq,sub('k','j'),sub('s','j'),plus,sub('χ','sat'),sub('η','j'),sat(frac(sub('s','j'),sub('φ','j'))))},
     'limit-angular':{
       tex:'v_{\\mathrm{cmd}}\\ge0,\\qquad |\\omega_{\\mathrm{cmd}}|\\le\\omega_{\\max}',
       mml:row(sub('v','cmd'),mo('≥'),mn('0'),mo(';'),
