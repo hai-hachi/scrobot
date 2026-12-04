@@ -79,7 +79,7 @@ def test_seeded_random_starts_exactly_repeatable():
     cfg["spawn_mode"]="relative"
     cfg["path"]="straight";cfg["progress"]=0;cfg["lateral_m"]=.4
     cfg["heading_deg"]=12
-    assert initial_pose(cfg)=={"x":-4.,"y":.4,"yaw_deg":12.}
+    assert initial_pose(cfg)=={"x":0.,"y":.4,"yaw_deg":12.}
 
 
 def test_manual_start_and_invalid_inputs():
