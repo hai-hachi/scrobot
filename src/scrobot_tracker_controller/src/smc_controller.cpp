@@ -320,21 +320,31 @@ private:
         ref.s=lengths_.back();
     }
     ref.p=sample(ref.s);
-    // Three-point signed circumcircle curvature, as in Python SMC lab.
-    const double length=lengths_.back();
-    const double half=std::min(curvature_window_,length/2.);
-    const double start=std::clamp(ref.s-half,0.,std::max(0.,length-2*half));
-    const auto a=sample(start),b=sample(start+half),
-               c=sample(start+2*half);
+    // Circle through the actual interpolated carrot and path waypoints
+    // P[i-2], P[i+2]. Here i is the closest waypoint to the carrot in
+    // arc length. This is waypoint-index based, NOT a metric-width window.
+    // The carrot itself remains the exact forward path/circle intersection.
+    const size_t last=plan_.poses.size()-1;
+    const auto upper=std::lower_bound(lengths_.begin(),lengths_.end(),ref.s);
+    size_t i=static_cast<size_t>(upper-lengths_.begin());
+    if(i>0 && i<lengths_.size() &&
+       ref.s-lengths_[i-1]<=lengths_[i]-ref.s) --i;
+    i=std::min(i,last);
+    const size_t before=i>=2?i-2:0;
+    const size_t after=std::min(i+2,last);
+    const auto a=position(before),b=ref.p,c=position(after);
     const double abx=b.x-a.x,aby=b.y-a.y;
     const double bcx=c.x-b.x,bcy=c.y-b.y;
     const double acx=c.x-a.x,acy=c.y-a.y;
     const double den=std::hypot(abx,aby)*std::hypot(bcx,bcy)*
                      std::hypot(acx,acy);
+    // Signed circumcircle curvature: 2 * oriented cross / side product.
+    // Collinear/repeated points have zero fitted curvature.
     ref.kappa=den>1e-12?2*(abx*acy-aby*acx)/den:0.;
     ref.yaw=std::atan2(acy,acx);
     if(std::hypot(acx,acy)<1e-12) {
-      // Degenerate near an exact 180-degree vertex: use local segment.
+      // At a degenerate endpoint, use the local tangent instead.
+      const double length=lengths_.back();
       const auto p0=sample(std::max(0.,ref.s-.01)),
                  p1=sample(std::min(length,ref.s+.01));
       ref.yaw=std::atan2(p1.y-p0.y,p1.x-p0.x);
