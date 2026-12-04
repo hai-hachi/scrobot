@@ -54,10 +54,11 @@ function showPhysicalLimits(limits){
     '100 RPM in 0.25 sim-s means |Δv − '+h+'Δω| ≤ '+a+
     'Δt and |Δv + '+h+'Δω| ≤ '+a+
     'Δt (wheel speed in m/s, Δt in simulated seconds).';
-  for(const id of ['desired-speed','rpp-min-speed','rpp-min-approach']){
+  for(const id of ['desired-speed','rpp-p-regulated_linear_scaling_min_speed',
+                   'rpp-p-min_approach_linear_velocity']){
     $(id).max=String(limits.max_linear_mps);
   }
-  for(const id of ['rpp-rotate-rate','smc1-max-angular-cmd',
+  for(const id of ['rpp-p-rotate_to_heading_angular_vel','smc1-max-angular-cmd',
                    'smc_ex_1st-max_angular_cmd','smc_ex_2nd-max_angular_cmd']){
     $(id).max=String(limits.max_angular_radps);
   }
@@ -65,7 +66,7 @@ function showPhysicalLimits(limits){
                    'smc_ex_1st-max_linear_accel','smc_ex_2nd-max_linear_accel']){
     $(id).max=String(limits.max_linear_accel_mps2);
   }
-  for(const id of ['rpp-angular-accel','smc1-max-angular-accel',
+  for(const id of ['rpp-p-max_angular_accel','smc1-max-angular-accel',
                    'smc_ex_1st-max_angular_accel','smc_ex_2nd-max_angular_accel']){
     $(id).max=String(limits.max_angular_accel_radps2);
   }
@@ -126,6 +127,238 @@ function setButtons(){
   };
   for(const [id,available] of Object.entries(controls))$(id).disabled=busy||!available;
 }
+
+// Exact Nav2 Jazzy RPP parameter names. The ROS default is independent of
+// our lab baseline and is used only for the gray-vs-white value styling.
+// Each entry: key, math symbol, ROS default, unit, one-line description,
+// optional dependency, lower limit, upper limit.
+const RPP_GROUPS=[
+  {id:'look',title:'Lookahead',
+   formula:'L = clamp(|v| · t_L, L_min, L_max)  /  fixed: L = L_fixed',
+   note:'The main carrot controls steering. A separate curvature carrot only affects curvature-based speed regulation.',
+   params:[
+    ['desired_linear_vel','v_d',.5,'m/s','Shared target forward speed; edit in Shared settings.'],
+    ['use_velocity_scaled_lookahead_dist','',false,'','Enable lookahead that scales with robot speed.'],
+    ['lookahead_dist','L_fixed',.6,'m','Fixed robot-to-carrot distance.','fixed',.01,20],
+    ['min_lookahead_dist','L_min',.3,'m','Lower clamp for speed-scaled lookahead.','adaptive',.01,20],
+    ['max_lookahead_dist','L_max',.9,'m','Upper clamp for speed-scaled lookahead.','adaptive',.01,20],
+    ['lookahead_time','t_L',1.5,'s','Speed-to-lookahead time multiplier.','adaptive',.01,20],
+    ['max_robot_pose_search_dist','s_search',null,'m','Path search horizon; blank uses costmap-derived Jazzy default.',null,-1,1000],
+    ['transform_tolerance','t_TF',.1,'s','Transform timing tolerance.',null,.001,5]
+  ]},
+  {id:'curve',title:'Curvature',
+   formula:'κ = 2 y_L / L²,     R = 1 / |κ|',
+   note:'The fixed curvature lookahead is separate from the steering carrot and only changes regulated speed.',
+   params:[
+    ['use_fixed_curvature_lookahead','',false,'','Use separate curvature lookahead.'],
+    ['curvature_lookahead_dist','L_κ',.6,'m','Separate curvature lookahead distance.','fixedcurve',.01,20],
+    ['interpolate_curvature_after_goal','',false,'','Extend curvature carrot beyond the path endpoint.','fixedcurve'],
+    ['use_regulated_linear_velocity_scaling','',true,'','Reduce linear speed for tight turns.'],
+    ['regulated_linear_scaling_min_radius','R_min',.9,'m','Radius below which curvature regulation reduces speed.','curvereg',.01,20],
+    ['regulated_linear_scaling_min_speed','v_min,κ',.25,'m/s','Minimum curvature-regulated forward speed.','curvereg',.01,.523599]
+  ]},
+  {id:'cost',title:'Cost regulation',
+   formula:'v_cmd = min(v_desired, v_curvature, v_cost)',
+   note:'An empty obstacle costmap provides no useful obstacle-proximity slowdown. Inflation factor should match the costmap.',
+   params:[
+    ['use_cost_regulated_linear_velocity_scaling','',true,'','Reduce speed near inflated obstacle costs.'],
+    ['cost_scaling_dist','d_cost',.6,'m','Obstacle-proximity distance for slowdown.','cost',.001,20],
+    ['cost_scaling_gain','k_cost',1,'','Strength of cost speed regulation (0 to 1).','cost',0,1],
+    ['inflation_cost_scaling_factor','k_inflation',3,'','Match the local costmap inflation scaling factor.','cost',.001,100]
+  ]},
+  {id:'heading',title:'Heading',
+   formula:'|e_θ| > θ_rot  ⇒  v = 0,   |ω| ≤ ω_rot',
+   note:'Rotate-to-heading and allow_reversing cannot both be enabled in Jazzy.',
+   params:[
+    ['use_rotate_to_heading','',true,'','Permit rotation in place to align heading.'],
+    ['rotate_to_heading_angular_vel','ω_rot',1.8,'rad/s','Target angular speed for heading alignment.','rotate',.01,2.49333],
+    ['rotate_to_heading_min_angle','θ_rot',.785,'rad','Heading-error threshold to start rotation.','rotate',.001,3.141593],
+    ['max_angular_accel','α_max',3.2,'rad/s²','Angular acceleration limit for heading rotation.',null,.01,9.97331],
+    ['allow_reversing','',false,'','Allow backwards path following.'],
+    ['stateful','',true,'','Maintain XY goal reached state during heading correction.']
+  ]},
+  {id:'goal',title:'Goal approach',
+   formula:'v_approach ≈ v_desired · d_remaining / d_scaling',
+   note:'Final slowdown occurs near the endpoint. Cancel deceleration applies only when the action is canceled.',
+   params:[
+    ['min_approach_linear_velocity','v_min,goal',.05,'m/s','Lower speed floor on final approach.',null,.02,.523599],
+    ['approach_velocity_scaling_dist','d_scaling',.6,'m','Path-end distance at which slowing starts.',null,.01,20],
+    ['use_cancel_deceleration','',false,'','Decelerate progressively when canceling FollowPath.'],
+    ['cancel_deceleration','a_cancel',3.2,'m/s²','Braking deceleration when canceling.','cancel',.01,20]
+  ]},
+  {id:'safety',title:'Collision',
+   formula:'T_check = min(T_max, L / |v|)',
+   note:'The Tracker world is obstacle-free; the collision toggle is forwarded to Nav2 but the costmap contains no obstacle observations.',
+   params:[
+    ['use_collision_detection','',true,'','Enable forward collision prediction.'],
+    ['max_allowed_time_to_collision_up_to_carrot','T_max',1,'s','Maximum simulated forward collision-check time.','collision',.01,20]
+  ]}
+];
+const RPP_FIELDS=RPP_GROUPS.flatMap(group=>group.params);
+const RPP_DEFAULTS=Object.fromEntries(
+  RPP_FIELDS.filter(p=>p[0]!=='desired_linear_vel').map(p=>[p[0],p[2]]));
+let rppActiveGroup='look';
+function rppInput(key){return $('rpp-p-'+key);}
+function readRppForm(){
+  const result={};
+  for(const p of RPP_FIELDS){
+    if(p[0]==='desired_linear_vel')continue;
+    const input=rppInput(p[0]);
+    result[p[0]]=typeof p[2]==='boolean'?input.checked:
+      (p[0]==='max_robot_pose_search_dist'&&!input.value.trim()?
+        null:Number(input.value));
+  }
+  return result;
+}
+function setRppForm(cfg){
+  for(const p of RPP_FIELDS){
+    if(p[0]==='desired_linear_vel')continue;
+    const input=rppInput(p[0]);
+    const value=cfg[p[0]];
+    if(typeof p[2]==='boolean')input.checked=Boolean(value);
+    else input.value=value===null||value===undefined?'':String(value);
+  }
+  updateRppEditor();
+}
+function rppDependent(p){
+  const c=p[5];
+  if(c==='fixed')return !rppInput('use_velocity_scaled_lookahead_dist').checked;
+  if(c==='adaptive')return rppInput('use_velocity_scaled_lookahead_dist').checked;
+  if(c==='fixedcurve')return rppInput('use_fixed_curvature_lookahead').checked;
+  if(c==='curvereg')return rppInput('use_regulated_linear_velocity_scaling').checked;
+  if(c==='cost')return rppInput('use_cost_regulated_linear_velocity_scaling').checked;
+  if(c==='rotate')return rppInput('use_rotate_to_heading').checked;
+  if(c==='cancel')return rppInput('use_cancel_deceleration').checked;
+  if(c==='collision')return rppInput('use_collision_detection').checked;
+  return true;
+}
+function chooseRppGroup(id){
+  rppActiveGroup=id;
+  for(const group of RPP_GROUPS){
+    $('rpp-section-'+group.id).hidden=group.id!==id;
+    const b=$('rpp-group-'+group.id);
+    b.classList.toggle('is-selected',group.id===id);
+    b.setAttribute('aria-pressed',String(group.id===id));
+  }
+  updateRppEditor();
+}
+function updateRppEditor(){
+  if(!rppInput('lookahead_dist'))return;
+  const visible=$('rpp-description').checked;
+  $('card-rpp').classList.toggle('rpp-hide-descriptions',!visible);
+  $('rpp-p-desired_linear_vel').value=$('desired-speed').value;
+  for(const p of RPP_FIELDS){
+    const row=$('rpp-row-'+p[0]),input=rppInput(p[0]);
+    if(!row||!input)continue;
+    const enabled=rppDependent(p);
+    const shared=p[0]==='desired_linear_vel';
+    input.disabled=shared||!enabled||Boolean(lastStatus?.trial_running);
+    const value=shared?Number($('desired-speed').value):
+      (typeof p[2]==='boolean'?input.checked:
+        (p[2]===null&&input.value===''?null:Number(input.value)));
+    const edited=value!==p[2];
+    row.classList.toggle('rpp-is-default',!edited);
+    row.classList.toggle('rpp-is-edited',edited);
+    row.classList.toggle('rpp-is-inactive',!enabled);
+    if(shared)row.title='This parameter is controlled by Shared desired forward speed.';
+    else row.title='';
+  }
+  const group=RPP_GROUPS.find(g=>g.id===rppActiveGroup);
+  $('rpp-group-title').textContent=group.title;
+  $('rpp-group-equation').textContent=group.formula;
+  $('rpp-group-note').textContent=group.note;
+  const v=Number($('desired-speed').value);
+  const t=Number(rppInput('lookahead_time').value);
+  const min=Number(rppInput('min_lookahead_dist').value);
+  const max=Number(rppInput('max_lookahead_dist').value);
+  const adaptive=rppInput('use_velocity_scaled_lookahead_dist').checked;
+  const raw=v*t;
+  const lookahead=adaptive?Math.min(Math.max(raw,min),max):
+    Number(rppInput('lookahead_dist').value);
+  const demo=$('rpp-live-example');
+  demo.replaceChildren();
+  if(rppActiveGroup==='look'){
+    const label=document.createElement('strong');
+    label.textContent='Live example · L = '+lookahead.toFixed(3)+' m';
+    demo.append(label);
+    const details=document.createElement('p');
+    details.textContent=adaptive?
+      'At v = '+v.toFixed(2)+' m/s, t_L = '+t.toFixed(2)+
+      ' s: L_raw = '+raw.toFixed(3)+' m, clamped to ['+
+      min.toFixed(2)+', '+max.toFixed(2)+'] m.':
+      'Fixed lookahead mode: L = '+lookahead.toFixed(3)+' m.';
+    demo.append(details);
+    demo.hidden=false;
+  }else demo.hidden=true;
+  $('rpp-dependency-note').textContent=group.params.filter(p=>
+    p[0]!=='desired_linear_vel'&&!rppDependent(p)).length+
+    ' parameters inactive under current toggle settings. '+
+    (rppActiveGroup==='cost'?'Local costmap inflation scaling factor: 5.0.':'');
+}
+function buildRppEditor(){
+  const tabs=$('rpp-groups'),root=$('rpp-tuning-sections');
+  const make=(tag,cls,text)=>{
+    const el=document.createElement(tag);
+    if(cls)el.className=cls;
+    if(text!==undefined)el.textContent=text;
+    return el;
+  };
+  for(const group of RPP_GROUPS){
+    const button=make('button','btn outline small rpp-group-button',group.title);
+    button.id='rpp-group-'+group.id;
+    button.type='button';
+    button.onclick=()=>chooseRppGroup(group.id);
+    tabs.append(button);
+    const section=make('section','rpp-section');
+    section.id='rpp-section-'+group.id;
+    section.hidden=group.id!==rppActiveGroup;
+    for(const p of group.params){
+      const [key,symbol,def,unit,description,dep,min,max]=p;
+      const row=make('div','rpp-field');
+      row.id='rpp-row-'+key;
+      const labelbox=make('div','rpp-field-label');
+      const label=make('label','rpp-key',key);
+      label.htmlFor='rpp-p-'+key;
+      labelbox.append(label);
+      if(symbol)labelbox.append(make('span','rpp-symbol','('+symbol+')'));
+      const desc=make('p','rpp-desc rpp-field-description',description);
+      labelbox.append(desc);
+      const control=make('div','rpp-control');
+      const input=make('input',typeof def==='boolean'?'rpp-switch':'rpp-number');
+      input.id='rpp-p-'+key;
+      if(typeof def==='boolean'){
+        input.type='checkbox';
+        input.checked=def;
+      }else{
+        input.type='number';input.step='any';
+        if(min!==undefined)input.min=String(min);
+        if(max!==undefined)input.max=String(max);
+        if(def!==null)input.value=String(def);
+        if(def===null)input.placeholder='Auto (costmap)';
+      }
+      input.addEventListener('change',()=>{
+        // Explicitly resolve the two Jazzy-incompatible modes.
+        if(key==='allow_reversing'&&input.checked)
+          rppInput('use_rotate_to_heading').checked=false;
+        if(key==='use_rotate_to_heading'&&input.checked)
+          rppInput('allow_reversing').checked=false;
+        if(key==='use_fixed_curvature_lookahead'&&!input.checked)
+          rppInput('interpolate_curvature_after_goal').checked=false;
+        updateRppEditor();
+        lastPreviewKey='';guardedPreview();
+      });
+      input.addEventListener('input',updateRppEditor);
+      control.append(input);
+      if(unit)control.append(make('small','rpp-unit',unit));
+      row.append(labelbox,control);
+      section.append(row);
+    }
+    root.append(section);
+  }
+  $('rpp-description').onchange=updateRppEditor;
+  chooseRppGroup(rppActiveGroup);
+}
+buildRppEditor();
 const smcKeys=['lambda_y','k_s','k_x','eta','phi','eta_x','phi_x',
   'singular_guard','max_angular_cmd','max_linear_accel','max_angular_accel'];
 function smcInputId(group,key){
@@ -184,21 +417,7 @@ function readForm(){
       lookahead_radius_m:num('carrot-radius'),
       curvature_window_m:num('curvature-window')
     },
-    rpp:{
-      lookahead_dist:num('rpp-lookahead'),
-      min_lookahead_dist:num('rpp-lookahead-min'),
-      max_lookahead_dist:num('rpp-lookahead-max'),
-      lookahead_time:num('rpp-lookahead-time'),
-      use_velocity_scaled_lookahead_dist:$('rpp-velocity-lookahead').checked,
-      use_regulated_linear_velocity_scaling:$('rpp-curvature-slow').checked,
-      regulated_linear_scaling_min_radius:num('rpp-min-radius'),
-      regulated_linear_scaling_min_speed:num('rpp-min-speed'),
-      use_rotate_to_heading:$('rpp-rotate').checked,
-      rotate_to_heading_angular_vel:num('rpp-rotate-rate'),
-      rotate_to_heading_min_angle_deg:num('rpp-rotate-threshold'),
-      max_angular_accel:num('rpp-angular-accel'),
-      min_approach_linear_velocity:num('rpp-min-approach')
-    },
+    rpp:readRppForm(),
     smc_1s:readFullSMC('1'),
     smc_ex_1st:readExSMC('smc_ex_1st'),
     smc_ex_2nd:readExSMC('smc_ex_2nd')
@@ -224,21 +443,10 @@ function setForm(x){
     'progress-timeout':shared.progress_timeout_sim_s,
     'carrot-radius':shared.lookahead_radius_m,
     'curvature-window':shared.curvature_window_m,
-    'rpp-lookahead':rpp.lookahead_dist,
-    'rpp-lookahead-min':rpp.min_lookahead_dist,
-    'rpp-lookahead-max':rpp.max_lookahead_dist,
-    'rpp-lookahead-time':rpp.lookahead_time,
-    'rpp-min-radius':rpp.regulated_linear_scaling_min_radius,
-    'rpp-min-speed':rpp.regulated_linear_scaling_min_speed,
-    'rpp-rotate-rate':rpp.rotate_to_heading_angular_vel,
-    'rpp-rotate-threshold':rpp.rotate_to_heading_min_angle_deg,
-    'rpp-angular-accel':rpp.max_angular_accel,
-    'rpp-min-approach':rpp.min_approach_linear_velocity,
+
   };
   for(const [id,v] of Object.entries(fields))$(id).value=v;
-  $('rpp-velocity-lookahead').checked=rpp.use_velocity_scaled_lookahead_dist;
-  $('rpp-curvature-slow').checked=rpp.use_regulated_linear_velocity_scaling;
-  $('rpp-rotate').checked=rpp.use_rotate_to_heading;
+  setRppForm(rpp);
   setFullSMC('1',x.smc_1s);
   setExSMC('smc_ex_1st',x.smc_ex_1st);
   setExSMC('smc_ex_2nd',x.smc_ex_2nd);
@@ -1145,7 +1353,7 @@ for(const id of [
     if(id==='controller-select')highlightActiveController();
     if(id==='path-kind')mapAutoFit=true;
     window.TrackerMath?.refresh();
-    if(id==='desired-speed')updateTurningAllowance();
+    if(id==='desired-speed'){updateTurningAllowance();updateRppEditor();}
     lastPreviewKey='';guardedPreview();
   });
 }
@@ -1312,7 +1520,8 @@ for(const name of ['shared','rpp','smc_1s','smc_ex_1st','smc_ex_2nd']){
     if(!current)return;
     // Reset exactly one category, leaving the other two, path, initial pose
     // and controller selection unchanged.
-    current[name]=structuredClone(defaultSettings[name]);
+    current[name]=name==='rpp'?structuredClone(RPP_DEFAULTS):
+      structuredClone(defaultSettings[name]);
     setForm(current);
     lastPreviewKey='';
     guardedPreview();
