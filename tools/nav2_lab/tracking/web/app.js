@@ -142,10 +142,10 @@ const RPP_GROUPS=[
    params:[
     ['desired_linear_vel','v_d',.5,'m/s','Shared target forward speed; edit in Shared settings.'],
     ['use_velocity_scaled_lookahead_dist','',false,'','Enable lookahead that scales with robot speed.'],
-    ['lookahead_dist','L_fixed',.6,'m','Fixed robot-to-carrot distance.','fixed',.01,20],
-    ['min_lookahead_dist','L_min',.3,'m','Lower clamp for speed-scaled lookahead.','adaptive',.01,20],
-    ['max_lookahead_dist','L_max',.9,'m','Upper clamp for speed-scaled lookahead.','adaptive',.01,20],
-    ['lookahead_time','t_L',1.5,'s','Speed-to-lookahead time multiplier.','adaptive',.01,20],
+    ['lookahead_dist','L_fixed',.6,'m','Fixed robot-to-carrot distance.','fixed',.10,1.5],
+    ['min_lookahead_dist','L_min',.3,'m','Lower clamp for speed-scaled lookahead.','adaptive',.10,1.5],
+    ['max_lookahead_dist','L_max',.9,'m','Upper clamp for speed-scaled lookahead.','adaptive',.10,2.0],
+    ['lookahead_time','t_L',1.5,'s','Speed-to-lookahead time multiplier.','adaptive',.10,3.0],
     ['max_robot_pose_search_dist','s_search',null,'m','Path search horizon; blank uses costmap-derived Jazzy default.',null,-1,1000],
     ['transform_tolerance','t_TF',.1,'s','Transform timing tolerance.',null,.001,5]
   ]},
@@ -157,8 +157,8 @@ const RPP_GROUPS=[
     ['curvature_lookahead_dist','L_κ',.6,'m','Separate curvature lookahead distance.','fixedcurve',.01,20],
     ['interpolate_curvature_after_goal','',false,'','Extend curvature carrot beyond the path endpoint.','fixedcurve'],
     ['use_regulated_linear_velocity_scaling','',true,'','Reduce linear speed for tight turns.'],
-    ['regulated_linear_scaling_min_radius','R_min',.9,'m','Radius below which curvature regulation reduces speed.','curvereg',.01,20],
-    ['regulated_linear_scaling_min_speed','v_min,κ',.25,'m/s','Minimum curvature-regulated forward speed.','curvereg',.01,.523599]
+    ['regulated_linear_scaling_min_radius','R_min',.9,'m','Radius below which curvature regulation reduces speed.','curvereg',.10,3.0],
+    ['regulated_linear_scaling_min_speed','v_min,κ',.25,'m/s','Minimum curvature-regulated forward speed.','curvereg',.03,.523599]
   ]},
   {id:'cost',title:'Cost regulation',
    formula:'v_cmd = min(v_desired, v_curvature, v_cost)',
@@ -174,9 +174,9 @@ const RPP_GROUPS=[
    note:'Rotate-to-heading and allow_reversing cannot both be enabled in Jazzy.',
    params:[
     ['use_rotate_to_heading','',true,'','Permit rotation in place to align heading.'],
-    ['rotate_to_heading_angular_vel','ω_rot',1.8,'rad/s','Target angular speed for heading alignment.','rotate',.01,2.49333],
-    ['rotate_to_heading_min_angle','θ_rot',.785,'rad','Heading-error threshold to start rotation.','rotate',.001,3.141593],
-    ['max_angular_accel','α_max',3.2,'rad/s²','Angular acceleration limit for heading rotation.',null,.01,9.97331],
+    ['rotate_to_heading_angular_vel','ω_rot',1.8,'rad/s','Target angular speed for heading alignment.','rotate',.10,2.49333],
+    ['rotate_to_heading_min_angle','θ_rot',.785,'rad','Heading-error threshold to start rotation.','rotate',.0174533,3.141593],
+    ['max_angular_accel','α_max',3.2,'rad/s²','Angular acceleration limit for heading rotation.',null,.10,9.97331],
     ['allow_reversing','',false,'','Allow backwards path following.'],
     ['stateful','',true,'','Maintain XY goal reached state during heading correction.']
   ]},
