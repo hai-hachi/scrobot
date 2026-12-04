@@ -344,8 +344,8 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 #card-rpp .rpp-is-edited .rpp-key,#card-rpp .rpp-is-edited input.rpp-number{color:#ffffff}
 #card-rpp .rpp-is-inactive{opacity:.50}
 #card-rpp .rpp-is-inactive input{cursor:not-allowed}
-#card-rpp .rpp-hide-descriptions .rpp-desc{display:none!important}
-#card-rpp .rpp-hide-descriptions .rpp-field{padding:7px 0}
+#card-rpp.rpp-hide-descriptions .rpp-desc{display:none!important}
+#card-rpp.rpp-hide-descriptions .rpp-field{padding:7px 0}
 #card-rpp .rpp-guide{display:flex;flex-direction:column;gap:12px}
 #card-rpp .rpp-equation{font-family:Georgia,serif;font-size:17px;line-height:1.55;white-space:pre-wrap;border:1px solid #365266;border-left:3px solid #46cbbb;padding:18px 12px;border-radius:8px;color:#f3fafc;overflow-wrap:anywhere}
 #card-rpp .rpp-guide p{margin:0;font-size:12px;line-height:1.6}
@@ -365,4 +365,63 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   #card-rpp .rpp-field{grid-template-columns:minmax(0,1fr) minmax(90px,112px);gap:7px}
   #card-rpp .rpp-key{font-size:11px}
   #card-rpp .rpp-header-actions{gap:8px}
+}
+
+/* Planner-style full-viewport simulation controls. */
+.shell .actionbar{
+  position:fixed;left:0;right:0;bottom:0;width:100%;max-width:none;
+  margin:0;border-radius:0;z-index:60;display:flex;flex-direction:row;
+  align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));
+  background:#0f1c2b;box-shadow:0 -8px 24px #08111d99;
+}
+.shell .actionbar .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;gap:7px}
+.shell main .content{padding-bottom:185px}
+
+/* Four equally sized controller choices. */
+.controller-choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+
+/* Shared section uses four equal columns for inputs, physical body,
+   wheel-speed feasibility, and actual per-wheel acceleration limiting. */
+#card-shared .shared-quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+#card-shared .shared-quarter{min-width:0;padding:13px 12px;border:1px solid var(--line);background:#0e1d2b;border-radius:8px}
+#card-shared .shared-quarter h3{font-size:13px;line-height:1.35;margin:0 0 13px}
+#card-shared .shared-inputs .tuning-fields{display:flex;flex-direction:column;gap:10px}
+#card-shared .shared-inputs .field{min-width:0;margin:0}
+#card-shared .shared-inputs .field label{font-size:11px;line-height:1.35;margin-bottom:4px}
+#card-shared .shared-inputs .field input{height:35px;padding:7px 9px;max-width:none;width:100%}
+#card-shared .shared-inputs .field small{font-size:10px;color:var(--muted);display:block;margin-top:3px}
+#card-shared .shared-symbol{font-size:13px;font-family:Georgia,serif;font-style:italic;color:#65d9c9;margin-left:5px;white-space:nowrap}
+#card-shared .shared-advanced{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#card-shared .shared-advanced summary{font-size:11px;color:var(--muted);cursor:pointer;margin-bottom:9px}
+#card-shared .shared-advanced .field{margin-bottom:10px}
+#card-shared .physical-limit-grid{display:flex;flex-direction:column;gap:12px}
+#card-shared .physical-limit-grid strong{font-size:16px;line-height:1.35;margin-top:4px}
+#card-shared .shared-math{font-family:Georgia,serif;line-height:1.6;font-size:13px;overflow-wrap:anywhere;white-space:normal;border-left:2px solid #4bd8b1;background:#132737;padding:8px;margin:8px 0;border-radius:4px}
+#card-shared .shared-limit-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:13px 0}
+#card-shared .shared-limit-values small{display:block;font-size:10px;color:var(--muted)}
+#card-shared .shared-limit-values strong{display:block;font-size:13px;overflow-wrap:anywhere;margin-top:4px}
+
+/* RPP formula above the fields, group tabs arranged as 2 rows x 3 columns. */
+#card-rpp .rpp-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#card-rpp .rpp-equation-top{width:100%;min-width:0}
+#card-rpp .rpp-equation-top .rpp-guide{width:100%;padding:13px;display:flex;flex-direction:column;gap:9px}
+#card-rpp .rpp-workspace{display:block}
+#card-rpp .rpp-parameter-pane{width:100%;min-width:0}
+#card-rpp.rpp-hide-descriptions .rpp-desc{display:none!important}
+#card-rpp.rpp-hide-descriptions .rpp-field{padding:7px 0}
+
+@media(max-width:1300px){
+  #card-shared .shared-quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:780px){
+  #card-shared .shared-quarter-grid{grid-template-columns:1fr}
+  .shell .actionbar{flex-direction:column;align-items:stretch;padding:8px}
+  .shell .actionbar .actions{justify-content:flex-start}
+  .shell main .content{padding-bottom:240px}
+}
+@media(max-width:580px){
+  #card-rpp .rpp-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .controller-choice-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .controller-choice{font-size:10px;padding:7px 4px}
 }
