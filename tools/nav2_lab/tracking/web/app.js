@@ -126,6 +126,9 @@ function setButtons(){
     'clear-plot':plotRuns.size>0||pendingPlotRuns.size>0
   };
   for(const [id,available] of Object.entries(controls))$(id).disabled=busy||!available;
+  // Keep RPP inputs read-only during an active trial to avoid changing
+  // the visible experimental tuning without applying it to Nav2.
+  if($('rpp-tuning-sections')?.children.length)updateRppEditor();
 }
 
 // Exact Nav2 Jazzy RPP parameter names. The ROS default is independent of
