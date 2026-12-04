@@ -511,3 +511,64 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 @media(max-width:700px){
   .equation-guide .math-basis-groups{grid-template-columns:minmax(0,1fr)}
 }
+
+/* SMC parameter editors: identical tab / equation / field hierarchy to RPP. */
+.tracker-tuning-grid .tracker-run-selector{
+  grid-column:1/-1;min-width:0;margin:0 0 2px;
+}
+.tracker-tuning-grid .controller-card .smc-tab-root{
+  display:block;min-width:0;
+}
+.controller-card .smc-param-tabs{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;margin:3px 0 10px;
+}
+.controller-card .smc-tab-button{
+  min-height:38px;white-space:normal;
+  padding:8px 6px;font-size:11px;
+}
+.controller-card .smc-tab-button.is-selected{
+  color:#a9ffed;background:#153b3c;border-color:#258679;
+  box-shadow:inset 0 -2px 0 #2fbda7;
+}
+.controller-card .smc-tab-panel[hidden]{display:none!important}
+.controller-card .smc-tab-equations{
+  margin:0 0 11px;background:#101d2a;
+  border:1px solid var(--line);border-radius:9px;
+  padding:12px 8px;
+}
+.controller-card .smc-tuning-params{
+  display:flex;flex-direction:column;gap:9px;min-width:0;
+}
+.controller-card .smc-tuning-params .field{
+  margin:0;min-width:0;display:flex;flex-direction:column;gap:4px;
+}
+.controller-card .smc-tuning-params .field label{
+  display:block;min-height:0;margin:0;font-size:11px;
+  font-weight:650;overflow-wrap:anywhere;line-height:1.4;
+}
+.controller-card .smc-tuning-params .field input{
+  width:100%;min-width:0;
+}
+.controller-card .smc-param-symbol{
+  color:#59d8c4;font-family:math,"STIX Two Math","Cambria Math",serif;
+  font-style:italic;white-space:nowrap;font-size:13px;
+}
+.controller-card .smc-saturation-block{
+  margin-top:12px;padding-top:10px;border-top:1px solid var(--line);
+}
+.controller-card .smc-saturation-block>.tuning-check{
+  display:flex;align-items:center;gap:8px;
+  min-height:28px;margin:0 0 10px;
+  font-weight:650;
+}
+.controller-card .smc-saturation-block .smc-tuning-params{
+  gap:9px;
+}
+.controller-card .smc-sat-fields .field.smc-sat-off{
+  opacity:.44;
+}
+.controller-card .smc-sat-fields .field input:disabled{
+  cursor:not-allowed;
+  color:#9babb9;background:#162332;
+}
