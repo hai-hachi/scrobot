@@ -4,6 +4,22 @@ Branch: `real-comparison`. This lab compares **real Nav2 `FollowPath`
 actions** using the **same calibrated physical Gazebo drivetrain**, reference
 paths, initial pose and simulated-time clock. It is not a 2D kinematic toy.
 
+## Lifecycle startup diagnostic fix
+
+The SMC controller now accepts floating-point rounding at the exact
+100-RPM wheel-speed boundary when checking shared `linear_speed`
+against its wheel geometry limit. Accepted boundary speed is clamped
+to the physical maximum before use. Other invalid SMC tuning fields
+produce a named parameter and value instead of the generic
+`Invalid full SMC tuning parameters` exception.
+
+**Rebuild required:** this changes
+`src/scrobot_tracker_controller/src/smc_controller.cpp`; restart the
+Tracker simulation after building and sourcing the new overlay.
+The generic error alone does not prove that the speed boundary was the
+cause for a particular saved configuration; if startup still fails,
+the new error should identify the exact rejected parameter.
+
 ## Launch
 
 ```bash
