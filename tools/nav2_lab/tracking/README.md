@@ -211,7 +211,7 @@ or card resets. No control laws are changed by this display update.
 
 Shared settings specify nominal reference speed (default 0.40m/s from the
 source SMC lab), goal/progress checkers and a PP-circle lookahead radius
-(default 0.60m) and three-point curvature half-window (0.14m) for both SMCs.
+(default 0.60m) for both SMCs. Curvature is fitted through the exact carrot and waypoints P[i-2], P[i+2], where i is the path waypoint nearest the carrot; the old metric curvature window is ignored for YAML compatibility.
 RPP uses its independent Nav2-regulated carrot algorithm with its own
 lookahead settings; the speed reference is shared.
 
@@ -287,13 +287,12 @@ The Tracker runs **three** Nav2 FollowPath controllers: RPP, `SMC_1S`,
 and `SMC_2S`. The latter two implement the **full** SMC laws from the
 2026-11-20 Python lab summary, not the earlier simplified heading/lateral
 controller. Their saved gains live under independent `smc_1s` and `smc_2s`
-blocks. The shared `lookahead_radius_m` and `curvature_window_m` configure
+blocks. The shared `lookahead_radius_m` configures
 the same robot-centered PP-circle reference generator for both SMC versions.
 
 At each control cycle, the SMC plugin projects the robot on the current
 path, finds the first forward intersection of that path and a circle centered
-on the robot, computes a three-point tangent and signed curvature around the
-carrot, and sets nominal `vR` to the shared reference speed (with an
+on the robot, fits a signed circumcircle through waypoint P[i-2], the exact carrot, and waypoint P[i+2] (indices clamped at path endpoints), and sets nominal `vR` to the shared reference speed (with an
 open-path terminal slowdown) and `omegaR=vR*kappaR`. Fallbacks for
 no-intersection conditions are explicitly marked. **RPP also uses a
 carrot**, but uses Nav2's own regulated lookahead algorithm, not the SMC
