@@ -218,6 +218,27 @@ update the branch, **Stop** the old tracker, then **Start / Reset** so
 free-space costmap plugins. Merely refreshing the browser does not regenerate
 the YAML or revive a crashed Nav2 controller.
 
+## Shared hardware limits and consistent controller styling
+
+The **Controller to run** bar now contains only its four radio buttons
+(no repeated text heading). All SMC cards use the RPP card's title size,
+parameter label size, teal math symbols, borders, dark input fields, and
+equation-panel color scheme.
+
+The three SMC controllers no longer expose independent angular velocity,
+linear acceleration, or angular acceleration controls. Their internally
+required `max_angular_cmd`, `max_linear_accel` and
+`max_angular_accel` fields are derived from the same URDF/Mobility Lab
+wheel geometry and motor ratings displayed in Shared. The
+per-wheel command router still enforces the coupled instantaneous
+wheel velocity and acceleration envelopes. Old saved Lab YAML files are
+migrated by replacing their former controller-specific caps with the
+current physical values; they are not treated as tunable overrides.
+The reference forward speed remains the Shared `v_R` setting.
+
+Runtime logs now have an inset margin on both sides, the same
+bordered details styling and text sizing as Planner Lab.
+
 ## Single / Coupled SMC tuning views
 
 Each SMC controller card now follows the RPP two-stage layout: a
