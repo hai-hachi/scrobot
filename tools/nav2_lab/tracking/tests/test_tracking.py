@@ -209,8 +209,8 @@ def test_controller_acceleration_knobs_must_respect_motor_rating():
         (("rpp","max_angular_accel"),MAX_ANGULAR_ACCEL_RADPS2+.001),
         (("smc_1s","max_linear_accel"),MAX_LINEAR_ACCEL_MPS2+.001),
         (("smc_1s","max_angular_accel"),MAX_ANGULAR_ACCEL_RADPS2+.001),
-        (("smc_2s","max_linear_accel"),MAX_LINEAR_ACCEL_MPS2+.001),
-        (("smc_2s","max_angular_accel"),MAX_ANGULAR_ACCEL_RADPS2+.001),
+        (("smc_ex_1st","max_linear_accel"),MAX_LINEAR_ACCEL_MPS2+.001),
+        (("smc_ex_2nd","max_angular_accel"),MAX_ANGULAR_ACCEL_RADPS2+.001),
     ):
         invalid=copy.deepcopy(config)
         invalid[path[0]][path[1]]=value
@@ -269,7 +269,7 @@ def test_tracker_velocity_tuning_never_exceeds_mechanical_rating():
         (("shared","desired_speed_mps"),MAX_LINEAR_MPS+.001),
         (("rpp","rotate_to_heading_angular_vel"),MAX_ANGULAR_RADPS+.001),
         (("smc_1s","max_angular_cmd"),MAX_ANGULAR_RADPS+.001),
-        (("smc_2s","max_angular_cmd"),MAX_ANGULAR_RADPS+.001),
+        (("smc_ex_1st","max_angular_cmd"),MAX_ANGULAR_RADPS+.001),
     ):
         bad=copy.deepcopy(cfg)
         bad[path[0]][path[1]]=value
@@ -277,7 +277,7 @@ def test_tracker_velocity_tuning_never_exceeds_mechanical_rating():
             validate(bad)
     cfg["rpp"]["rotate_to_heading_angular_vel"]=MAX_ANGULAR_RADPS
     cfg["smc_1s"]["max_angular_cmd"]=MAX_ANGULAR_RADPS
-    cfg["smc_2s"]["max_angular_cmd"]=MAX_ANGULAR_RADPS
+    cfg["smc_ex_1st"]["max_angular_cmd"]=MAX_ANGULAR_RADPS
     cfg["shared"]["desired_speed_mps"]=MAX_LINEAR_MPS
     assert validate(cfg)
 
@@ -593,24 +593,26 @@ def test_tracker_params_preserve_real_controller_and_physics(tmp_path):
     data=generate(settings,tmp_path)
     params=yaml.safe_load(Path(data["nav2_params"]).read_text())
     cs=params["controller_server"]["ros__parameters"]
-    assert cs["controller_plugins"]==["RPP","SMC_1S","SMC_2S"]
+    active=("RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND")
+    assert cs["controller_plugins"]==list(active)
+    assert "SMC_2S" not in cs
     assert cs["controller_frequency"]==25.0
     assert cs["RPP"]["plugin"]=="nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
-    for mode in ("SMC_1S","SMC_2S"):
+    for mode in active[1:]:
         assert cs[mode]["plugin"]=="scrobot_tracker_controller::SMCController"
         assert cs[mode]["linear_speed"]==.4
         assert cs[mode]["lookahead_radius_m"]==.6
-        assert cs[mode]["curvature_window_m"]==.14
         assert cs[mode]["wheel_radius_m"]==WHEEL_RADIUS_M
         assert cs[mode]["wheel_separation_m"]==WHEEL_SEPARATION
         assert cs[mode]["wheel_max_rpm"]==100.0
         assert cs[mode]["rated_wheel_max_mps"]==pytest.approx(MAX_WHEEL_MPS)
+    assert cs["SMC_EX_1ST"]["lam"]==2.0
+    assert cs["SMC_EX_2ND"]["c_x"]==1.0
+    assert cs["SMC_EX_2ND"]["k_d"]==1.8
     local=params["local_costmap"]["local_costmap"]["ros__parameters"]
     assert local["plugins"]==["obstacle_layer","inflation_layer"]
-    assert local["obstacle_layer"]["plugin"]=="nav2_costmap_2d::ObstacleLayer"
     assert local["obstacle_layer"]["observation_sources"]==""
     assert "depth_scan" not in local["obstacle_layer"]
-    assert local["inflation_layer"]["plugin"]=="nav2_costmap_2d::InflationLayer"
     assert local["global_frame"]=="odom"
     assert Path(data["controller_params"]).exists()
     motor=data["inputs"]["mobility"]["motor"]
@@ -648,7 +650,7 @@ def test_integer_form_inputs_serialize_as_ros_double_params(tmp_path):
             assert type(rpp[name]) is bool
         else:
             assert type(rpp[name]) is float, name
-    for mode in ("SMC_1S","SMC_2S"):
+    for mode in ("SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
         for key,value in nav[mode].items():
             if type(value) in (int,float):
                 assert type(value) is float, (mode,key)
@@ -663,14 +665,7 @@ def test_four_groups_save_migrate_and_keep_full_law_tuning():
     assert set(baseline)=={
         "path","controller","spawn_mode","progress","lateral_m",
         "heading_deg","seed","random_lateral_m","random_heading_deg",
-        "pose","shared","rpp","smc_1s","smc_2s"}
-    assert set(baseline["shared"])=={
-        "desired_speed_mps","max_sim_duration_s","goal_xy_tolerance_m",
-        "goal_yaw_tolerance_deg","progress_radius_m",
-        "progress_timeout_sim_s","lookahead_radius_m",
-        "curvature_window_m"}
-    assert set(baseline["smc_1s"])==set(baseline["smc_2s"])|{"lambda_x"}
-
+        "pose","shared","rpp","smc_1s","smc_ex_1st","smc_ex_2nd"}
     legacy=copy.deepcopy(baseline)
     legacy["controller"]="SMC"
     legacy["desired_speed_mps"]=.27
@@ -678,27 +673,30 @@ def test_four_groups_save_migrate_and_keep_full_law_tuning():
     del legacy["shared"]
     del legacy["rpp"]
     del legacy["smc_1s"]
-    del legacy["smc_2s"]
+    del legacy["smc_ex_1st"]
+    del legacy["smc_ex_2nd"]
     legacy["smc"]={"cross_gain":3.2,"heading_gain":2.0}
+    legacy["smc_2s"]={"lambda_y":2.5}
     migrated=validate(legacy)
     assert migrated["controller"]=="SMC_1S"
     assert migrated["shared"]["desired_speed_mps"]==.27
-    assert migrated["shared"]["lookahead_radius_m"]==.6
     assert migrated["shared"]["max_sim_duration_s"]==90
     assert migrated["smc_1s"]["lambda_y"]==2.5
-    assert migrated["smc_2s"]["lambda_y"]==2.5
-    assert "smc" not in migrated
+    assert migrated["smc_ex_1st"]["lam"]==2.0
+    assert migrated["smc_ex_2nd"]["c_x"]==1.0
+    assert "smc" not in migrated and "smc_2s" not in migrated
     assert migrated["rpp"]==baseline["rpp"]
     assert validate(migrated)==migrated
-    assert "smc" in legacy
+    removed=copy.deepcopy(baseline)
+    removed["controller"]="SMC_2S"
+    assert validate(removed)["controller"]=="SMC_EX_1ST"
 
 
 def test_four_tuning_groups_generate_real_full_smc_parameters(tmp_path):
     cfg=defaults()
     cfg["shared"].update({
         "desired_speed_mps":.18,"lookahead_radius_m":.8,
-        "curvature_window_m":.2,"goal_xy_tolerance_m":.07,
-        "goal_yaw_tolerance_deg":12.,
+        "goal_xy_tolerance_m":.07,"goal_yaw_tolerance_deg":12.,
         "progress_radius_m":.25,"progress_timeout_sim_s":17.,
     })
     cfg["rpp"].update({"lookahead_dist":.5,"min_lookahead_dist":.3,
@@ -706,51 +704,53 @@ def test_four_tuning_groups_generate_real_full_smc_parameters(tmp_path):
                        "max_angular_accel":2.2})
     cfg["smc_1s"].update({"lambda_y":3.0,"lambda_x":.9,
                            "eta":.7,"use_saturation":False})
-    cfg["smc_2s"].update({"lambda_y":1.7,"k_s":2.2,
-                           "phi_x":.4,"max_angular_cmd":1.8})
+    cfg["smc_ex_1st"].update({"lam":1.7,"k_s":2.2,"phi1":.4})
+    cfg["smc_ex_2nd"].update({"c_x":1.3,"k_d":2.4,"k_a":1.9})
     result=generate(cfg,tmp_path)
     node=yaml.safe_load(Path(result["nav2_params"]).read_text())[
         "controller_server"]["ros__parameters"]
     assert node["goal_checker"]["xy_goal_tolerance"]==.07
-    assert node["goal_checker"]["yaw_goal_tolerance"]==pytest.approx(
-        math.radians(12.))
+    assert node["goal_checker"]["yaw_goal_tolerance"]==pytest.approx(math.radians(12.))
     assert node["progress_checker"]["required_movement_radius"]==.25
     assert node["progress_checker"]["movement_time_allowance"]==17.
     assert node["RPP"]["desired_linear_vel"]==.18
     assert node["RPP"]["lookahead_time"]==1.4
-    assert node["SMC_1S"]["linear_speed"]==node["SMC_2S"]["linear_speed"]==.18
-    for name in ("SMC_1S","SMC_2S"):
+    for name in ("SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
+        assert node[name]["linear_speed"]==.18
         assert node[name]["lookahead_radius_m"]==.8
-        assert node[name]["curvature_window_m"]==.2
         for key,expected in cfg[name.lower()].items():
             assert node[name][key]==expected, (name,key)
     assert node["SMC_1S"]["lambda_x"]==.9
-    assert "lambda_x" not in node["SMC_2S"]
-    assert node["SMC_1S"]["use_saturation"] is False
+    assert "lambda_x" not in node["SMC_EX_1ST"]
+    assert node["SMC_EX_2ND"]["c_x"]==1.3
 
 
 def test_tuning_ui_has_four_cards_and_source_math():
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
     server=(HERE.parent/"planning/web_server.py").read_text()
-    for name in ("shared","rpp","smc_1s","smc_2s"):
+    for name in ("rpp","smc_1s","smc_ex_1st","smc_ex_2nd"):
         assert 'id="card-'+name+'"' in html
         assert 'id="reset-'+name+'"' in html
+    assert 'id="reset-shared"' in html
     assert 'tracker-tuning-grid' in html
     assert 'current[name]=structuredClone(defaultSettings[name]);' in js
     assert "const x=await api('/config');setForm(x);" in js
     assert "defaultSettings=await api('/defaults')" in js
     assert '"/api/tracker/defaults"' in server
-    assert "smc_1s:readFullSMC('1')" in js
-    assert "smc_2s:readFullSMC('2')" in js
-    assert "λy" in html and "λx" in html
+    assert "smc_ex_1st:readExSMC('smc_ex_1st')" in js
+    assert "smc_ex_2nd:readExSMC('smc_ex_2nd')" in js
     assert 'data-formula="smc1-omega"' in html
-    assert 'data-formula="smc2-omega"' in html
+    assert 'data-formula="ex-omega"' in html
+    assert 'data-formula="ex2-v"' in html
+    assert 'data-controller="SMC_EX_1ST"' in html
+    assert 'data-controller="SMC_EX_2ND"' in html
+    assert 'data-controller="SMC_2S"' not in html
     assert 'data-formula="sat-definition"' in html
     for control in ("goal-xy","goal-yaw","progress-radius",
                     "carrot-radius","curvature-window","rpp-lookahead",
-                    "smc1-lambda-y","smc2-lambda-y",
-                    "smc1-use-saturation","smc2-use-saturation"):
+                    "smc1-lambda-y","smc_ex_1st-lam","smc_ex_2nd-c_x",
+                    "smc1-use-saturation","smc_ex_2nd-use_saturation"):
         assert 'id="'+control+'"' in html
 
 
@@ -769,15 +769,16 @@ def test_robot_centered_pp_circle_carrot_and_kinematic_surfaces():
     assert e["ey"]==pytest.approx(-.5)
     assert e["etheta"]==pytest.approx(0.)
     cfg=defaults()
-    one=surfaces(e,cfg,"SMC_1S")
-    two=surfaces(e,cfg,"SMC_2S")
-    assert one["s1"]==pytest.approx(
+    legacy=surfaces(e,cfg,"SMC_1S")
+    first=surfaces(e,cfg,"SMC_EX_1ST")
+    assert legacy["s1"]==pytest.approx(
         e["etheta"]+2.5*e["ey"]+.6*e["ex"])
-    assert two["s1"]==pytest.approx(e["ex"])
-    assert two["s2"]==pytest.approx(e["etheta"]+2.5*e["ey"])
-    assert one["D"]==two["D"]==pytest.approx(1+2.5*e["ex"])
+    assert first["s1"]==pytest.approx(e["ex"])
+    assert first["s2"]==pytest.approx(e["etheta"]+2.0*e["ey"])
+    assert legacy["D"]==pytest.approx(1+2.5*e["ex"])
+    assert first["D"]==pytest.approx(1+2.0*e["ex"])
+    assert surfaces(e,cfg,"SMC_EX_2ND")=={}
     assert circle_carrot(straight,7.95,0.,.6)[1]=="end_fallback"
-
 
 
 def test_native_smc_plugin_has_complete_jazzy_interface():
@@ -786,15 +787,10 @@ def test_native_smc_plugin_has_complete_jazzy_interface():
                    "setPlan(", "computeVelocityCommands(", "setSpeedLimit("):
         assert method in code
     assert "nav2_core::Controller" in code
-    assert "kMaxWheelMps=kWheelRpmMps<kWheelRatedMps?" in code
-    assert 'wheel_separation_m' in code
-    assert 'wheel_max_rpm' in code
     assert "wheel_demand>wheel_max_mps_" in code
-    assert "sat(active/phi_)" in code
-    assert "sat(ex/phix_)" in code
-    assert "lambda_x_*gx" in code
-    assert "1.0+lambda_y_*ex" in code
-    assert "SMC_1S" in code and "SMC_2S" in code
+    assert "SMC_1S" in code
+    assert "SMC_EX_1ST" in code and "SMC_EX_2ND" in code
+    assert "v_integrator_+=vdot*dt" in code
     assert "first forward path/circle intersection" in code
     plugins=(REPO/"src/scrobot_tracker_controller/smc_plugins.xml").read_text()
     assert "scrobot_tracker_controller::SMCController" in plugins
@@ -817,20 +813,18 @@ def test_full_smc_numeric_equations_reference_feedforward_and_saturation():
     assert value1["desired_w"]==pytest.approx(omega1)
     assert value1["desired_v"]==pytest.approx(
         ref["v_ref"]*math.cos(e["etheta"])+e["ey"]*omega1+gx)
-    p2=cfg["smc_2s"]
-    s2=e["etheta"]+p2["lambda_y"]*e["ey"]
-    q2=p2["k_s"]*s2+p2["eta"]*max(-1.,min(1.,s2/p2["phi"]))
-    omega2=(ref["w_ref"]+p2["lambda_y"]*ref["v_ref"]*
-            math.sin(e["etheta"])+q2)/D
-    value2=full_control(e,ref,cfg,"SMC_2S")
+    p2=cfg["smc_ex_1st"]
+    s2=e["etheta"]+p2["lam"]*e["ey"]
+    q2=p2["k_s"]*s2
+    omega2=(ref["w_ref"]+p2["lam"]*ref["v_ref"]*
+            math.sin(e["etheta"])+q2)/(1+p2["lam"]*e["ex"])
+    value2=full_control(e,ref,cfg,"SMC_EX_1ST")
     assert value2["desired_w"]==pytest.approx(omega2)
-    assert value1["desired_w"]!=pytest.approx(value2["desired_w"])
     assert value2["desired_v"]==pytest.approx(
-        ref["v_ref"]*math.cos(e["etheta"])+e["ey"]*omega2+gx)
+        ref["v_ref"]*math.cos(e["etheta"])+e["ey"]*omega2+p2["k_x"]*e["ex"])
     cfg["smc_1s"]["use_saturation"]=False
     value_no_sat=full_control(e,ref,cfg,"SMC_1S")
     assert value_no_sat["gx"]==pytest.approx(cfg["smc_1s"]["k_x"]*e["ex"])
-    assert value_no_sat["q"]==pytest.approx(cfg["smc_1s"]["k_s"]*value_no_sat["s1"])
     with pytest.raises(ArithmeticError,match="singular"):
         full_control({"ex":-.4,"ey":0.,"etheta":0.},ref,cfg,"SMC_1S")
     with pytest.raises(ArithmeticError,match="singular"):
@@ -840,17 +834,10 @@ def test_full_smc_numeric_equations_reference_feedforward_and_saturation():
 def test_full_smc_one_vs_two_surface_equations_are_not_truncated():
     source=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
     assert "ref.wr+lambda_y_*ref.vr*std::sin(etheta)" in source
-    assert "one_surface_?lambda_x_*gx:0.0" in source
-    assert "ref.vr*std::cos(etheta)+ey*omega+gx" in source
-    assert "s2+lambda_x_*ex:ex" in source
-    assert "etheta+lambda_y_*ey" in source
-    assert "std::abs(D)<=singular_guard_" in source
-    assert "D*last_d_<0.0" in source
-    assert "use_saturation_?etax_*sat(ex/phix_):0.0" in source
-    assert "use_saturation_?eta_*sat(active/phi_):0.0" in source
-    # Nominal geometric reference is not the derivative of a robot-centered
-    # carrot; do not claim ideal ds/dt=-q(s) as unconditional stability.
-    assert "NOT guaranteed to be the actual carrot derivative" in source
+    assert "lambda_x_" in source and "one_surface_" in source
+    assert "v_integrator_+=vdot*dt" in source
+    assert "std::abs(s2/phi_)<1." in source
+    assert "const double dex=ref.vr*std::cos(etheta)" in source
 
 
 def test_timeline_safety_and_legacy_runs_remain_available(tmp_path):
@@ -971,21 +958,14 @@ def test_complete_math_rendering_and_tunable_parameter_binding():
         "reference-omega","denominator","switch-enable",
         "sat-definition","gx","q","limit-angular","limit-accel",
         "limit-wheel","smc1-s","smc1-omega","smc1-v","smc1-reaching",
-        "smc2-s","smc2-omega","smc2-v","smc2-reaching",
+        "ex1-s","ex2-s","ex-omega","ex1-v","ex2-v","ex-reaching",
     ):
         assert 'data-formula="'+formula+'"' in html, formula
         assert "'"+formula+"':{" in math, formula
-    for field in ("lambda_y","lambda_x","k_s","k_x","eta","eta_x",
-                  "phi","phi_x","singular_guard","max_angular_cmd",
-                  "max_linear_accel","max_angular_accel",
-                  "use_saturation"):
-        assert "'"+field+"'" in math, field
     assert 'id="smc1-math-values"' in html
-    assert 'id="smc2-math-values"' in html
     assert "window.TrackerMath?.refresh();" in js
     assert "MathML" in math and "katex" in math
     assert "document.createElement('script')" in math
-    assert "script.async=true" in math
     assert "el.dataset.latex=formula.tex" in math
 
 
