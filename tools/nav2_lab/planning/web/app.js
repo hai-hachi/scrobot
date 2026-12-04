@@ -122,7 +122,7 @@ function renderProductionPlanners(data,initializeSelection=false){
     ' · default '+defaultName+' (GridBased). '+
     (data.other_plugin_ids?.length?
       'Other plugin IDs currently loaded: '+data.other_plugin_ids.join(', ')+'. ':'')+
-    'This action does not modify running Nav2 nodes.';
+    'Restart Nav2 to apply.';
 }
 async function refreshProductionPlanners(initializeSelection=false){
   renderProductionPlanners(await api('/api/planners/production'),initializeSelection);
@@ -230,11 +230,11 @@ let nextRoutePoint='a';
 function modeHint(){
   const mode=$('court-pick').value;
   const hints={
-    robot:'Robot: click to place, then drag to set yaw.',
-    goal:'Goal: click to place, then drag to set yaw.',
-    box:'Cube: click to set center, then Add cube.',
-    human:'Moving cylinder preview: click '+(nextRoutePoint==='a'?'A':'B')+
-      '. Click Add cylinder to create ONE A ↔ B obstacle.'
+    robot:'Robot pose',
+    goal:'Goal pose',
+    box:'Cube center',
+    human:'Next cylinder point: '+(nextRoutePoint==='a'?'A':'B')+
+      '.'
   };
   $('pick-next').textContent=hints[mode]||'';
 }
@@ -383,7 +383,7 @@ function renderCalibration(data){
   venue={x:15.4+2*data.lighting.venue.clearance_x,
          y:7.2+2*data.lighting.venue.clearance_y};
   $('court-coordinates').textContent='Venue '+fmt(venue.x,2)+' × '+fmt(venue.y,2)+
-    ' m · click to place in '+$('court-pick').selectedOptions[0].text;
+    ' m · '+$('court-pick').selectedOptions[0].text;
   const warn=[...(data.warnings||[])];
   if(data.restart_required)warn.unshift('A saved upstream calibration changed: restart simulation.');
   $('calibration-warning').textContent=warn.join(' ');
@@ -397,7 +397,7 @@ function updateMapStatus(health){
   const label=(id,value)=>{$(id).textContent=value?'Receiving':'Waiting';};
   if(!health){
     for(const id of ['map-state','costmap-state','tf-state'])$(id).textContent='Waiting';
-    $('map-hint').textContent='Map diagnostics will appear after launching Nav2.';
+    $('map-hint').textContent='Waiting for Nav2.';
     return;
   }
   const m=health.static_map||{},c=health.global_costmap||{};
@@ -544,7 +544,7 @@ function renderResults(summary){
     'Status '+summary.status+' · map frame '+(summary.map_frame||'—')+
     ' · depth scans received '+(summary.camera_scan_messages_seen??0)+
     (summary.costmap_consistent===false?' · costmap changed between planners':''):
-    'No planner benchmark started.';
+    'No benchmark.';
   $('live-state').textContent=summary?.mode==='live'?
     'Live cycle '+(summary.cycle||0)+' · completed '+(summary.completed_cycles||0)+
     ' · last cycle '+fmt(summary.last_cycle_wall_s,2)+' wall s · refresh requested '+
@@ -554,7 +554,7 @@ function renderResults(summary){
     'a changing costmap may make their paths differ. Last updated '+
     (typeof summary.last_updated_wall_time==='number'?
        new Date(summary.last_updated_wall_time*1000).toLocaleTimeString():'—')+'.':
-    'Single comparison mode. Switch to Live replan to repeatedly refresh all three paths as a cylinder moves.';
+    'Single comparison.';
 }
 async function refreshHistory(){
   try{
@@ -710,7 +710,7 @@ $('plan').onclick=()=>operation(async()=>{
   const interval_s=Number($('live-interval').value);
   await api('/api/plan',{mode,interval_s});
   notify(mode==='live'?
-    'Live replanning started: all three paths refresh until you press Stop live planning. The robot will not move.':
+    'Live replanning started; robot stationary.':
     'Single planner comparison started. The robot will not move.');
 });
 $('cancel').onclick=()=>operation(async()=>{await api('/api/cancel',{});notify('Cancel requested.');});

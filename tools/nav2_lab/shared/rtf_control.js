@@ -27,7 +27,7 @@
       '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="0.25" ' +
       'aria-label="Shared maximum Gazebo real-time factor" />' +
       '<strong id="lab-rtf-value">0.25×</strong>' +
-      '<button type="button" class="btn secondary" id="lab-rtf-save">Save cap for both tabs</button></div>' +
+      '<button type="button" class="btn secondary" id="lab-rtf-save">Save cap</button></div>' +
       '<p id="lab-rtf-note" class="fineprint">Loading shared Nav2 speed cap…</p>' +
       '<p id="lab-rtf-applied" class="fineprint" aria-live="polite">' +
       'Checking which Gazebo sessions need a restart…</p>';
@@ -44,13 +44,11 @@
       value.textContent = label(requested);
       const pending = dirty && saved !== null && Math.abs(saved - requested) > 1e-6;
       button.disabled = saving || !pending || saved === null;
-      const equivalent = 'At ' + label(requested) +
-        ' cap, 30 sim-Hz corresponds to at most ' + (30 * requested).toFixed(2) +
-        ' wall-Hz, and 100 sim-Hz to at most ' + (100 * requested).toFixed(2) +
-        ' wall-Hz. Actual rates follow measured RTF, not the requested cap.';
+      const equivalent = 'At cap: 30 sim-Hz → ' + (30 * requested).toFixed(2) +
+        ' wall-Hz; 100 sim-Hz → ' + (100 * requested).toFixed(2) + ' wall-Hz.';
       note.textContent = lastMessage +
         (pending ? 'Unsaved slider setting. ' : '') +
-        equivalent + ' ROS rates and production calibration are not rescaled.';
+        equivalent;
 
       if (current) {
         const states = ['planner', 'tracker'].map((tab) => {
@@ -63,7 +61,7 @@
             ' cap' + (needsRestart ? ' (restart required)' : '');
         });
         appliedText.textContent = states.join(' · ') +
-          '. Changing a cap does not restart either simulation.';
+          '.';
         appliedText.classList.toggle('lab-rtf-warning',
           states.some(text => text.includes('restart required')));
       }
