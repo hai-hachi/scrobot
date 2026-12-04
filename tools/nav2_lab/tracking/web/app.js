@@ -142,7 +142,7 @@ const RPP_GROUPS=[
    params:[
     ['desired_linear_vel','v_d',.5,'m/s','Shared target forward speed; edit in Shared settings.'],
     ['use_velocity_scaled_lookahead_dist','',false,'','Enable lookahead that scales with robot speed.'],
-    ['lookahead_dist','L_fixed',.6,'m','Fixed robot-to-carrot distance.','fixed',.10,1.5],
+    ['lookahead_dist','L',.6,'m','Fixed carrot distance L, set in Shared settings.','fixed',.10,1.5],
     ['min_lookahead_dist','L_min',.3,'m','Lower clamp for speed-scaled lookahead.','adaptive',.10,1.5],
     ['max_lookahead_dist','L_max',.9,'m','Upper clamp for speed-scaled lookahead.','adaptive',.10,2.0],
     ['lookahead_time','t_L',1.5,'s','Speed-to-lookahead time multiplier.','adaptive',.10,3.0],
@@ -211,13 +211,14 @@ function readRppForm(){
       (p[0]==='max_robot_pose_search_dist'&&!input.value.trim()?
         null:Number(input.value));
   }
+  result.lookahead_dist=num('carrot-radius');
   return result;
 }
 function setRppForm(cfg){
   for(const p of RPP_FIELDS){
     if(p[0]==='desired_linear_vel')continue;
     const input=rppInput(p[0]);
-    const value=cfg[p[0]];
+    const value=p[0]==='lookahead_dist'?Number($('carrot-radius').value):cfg[p[0]];
     if(typeof p[2]==='boolean')input.checked=Boolean(value);
     else input.value=value===null||value===undefined?'':String(value);
   }
@@ -253,20 +254,24 @@ function updateRppEditor(){
   const visible=$('rpp-description').checked;
   $('card-rpp').classList.toggle('rpp-hide-descriptions',!visible);
   $('rpp-p-desired_linear_vel').value=$('desired-speed').value;
+  rppInput('lookahead_dist').value=$('carrot-radius').value;
   for(const p of RPP_FIELDS){
     const row=$('rpp-row-'+p[0]),input=rppInput(p[0]);
     if(!row||!input)continue;
     const enabled=rppDependent(p);
-    const shared=p[0]==='desired_linear_vel';
+    const shared=p[0]==='desired_linear_vel'||p[0]==='lookahead_dist';
     input.disabled=shared||!enabled||Boolean(lastStatus?.trial_running);
-    const value=shared?Number($('desired-speed').value):
+    const value=shared?Number(p[0]==='lookahead_dist'?
+      $('carrot-radius').value:$('desired-speed').value):
       (typeof p[2]==='boolean'?input.checked:
         (p[2]===null&&input.value===''?null:Number(input.value)));
     const edited=value!==p[2];
     row.classList.toggle('rpp-is-default',!edited);
     row.classList.toggle('rpp-is-edited',edited);
     row.classList.toggle('rpp-is-inactive',!enabled);
-    if(shared)row.title='This parameter is controlled by Shared desired forward speed.';
+    if(shared)row.title=p[0]==='lookahead_dist'?
+      'Fixed carrot L is controlled by Shared lookahead.':
+      'Reference speed is controlled by Shared velocity.';
     else row.title='';
   }
   const group=RPP_GROUPS.find(g=>g.id===rppActiveGroup);
@@ -291,7 +296,7 @@ function updateRppEditor(){
       'At v = '+v.toFixed(2)+' m/s, t_L = '+t.toFixed(2)+
       ' s: L_raw = '+raw.toFixed(3)+' m, clamped to ['+
       min.toFixed(2)+', '+max.toFixed(2)+'] m.':
-      'Fixed lookahead mode: L = '+lookahead.toFixed(3)+' m.';
+      'Fixed lookahead mode: L = '+lookahead.toFixed(3)+' m from Shared.';
     demo.append(details);
     demo.hidden=false;
   }else demo.hidden=true;
@@ -1362,7 +1367,8 @@ for(const id of [
     lastPreviewKey='';guardedPreview();
   });
 }
-$('desired-speed').addEventListener('input',updateTurningAllowance);
+$('desired-speed').addEventListener('input',()=>{updateTurningAllowance();updateRppEditor();});
+$('carrot-radius').addEventListener('input',updateRppEditor);
 $('new-seed').onclick=()=>{}; // compatibility only, no random pose UI.
 $('preview-button').onclick=()=>{lastPreviewKey='';guardedPreview();};
 // Browser-local named presets. No simulator respawn or controller restart.
