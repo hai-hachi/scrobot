@@ -108,8 +108,8 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
         <input id="progress-timeout" type="number" min="2" max="60" step="1" value="25"></div>
       <div class="field"><label for="carrot-radius">SMC robot-centered PP circle radius (m)</label>
         <input id="carrot-radius" type="number" min=".1" max="2" step=".05" value=".6"></div>
-      <div class="field"><label for="curvature-window">SMC three-point curvature half-window (m)</label>
-        <input id="curvature-window" type="number" min=".04" max=".5" step=".01" value=".14"></div>
+      <input id="curvature-window" type="hidden" value=".14">
+      <p class="fineprint">SMC Legacy curvature: the actual carrot and path waypoints P[i-2], P[i+2], with i the waypoint nearest the carrot. No metric curvature-window setting.</p>
     </div>
     <div class="physical-limit-box" aria-label="Robot mechanical wheel and speed limitations">
       <h3>Robot physical speed limits · read-only</h3>
@@ -244,7 +244,7 @@ aria-label="Tracking world. Click to position robot, then drag for heading.">
     <div class="math-eq" data-formula="reference-speed"></div>
     <div class="math-eq" data-formula="reference-omega"></div>
   </div>
-  <p class="fineprint">L = shared SMC lookahead radius; h = three-point curvature half-window. Nominal vR is reduced near an open-path endpoint and set to zero for the last 0.025 m of remaining path. The RPP carrot is selected by Nav2's separate RPP algorithm.</p>
+  <p class="fineprint">L = shared SMC lookahead radius. Curvature is fitted through the carrot and P[i-2], P[i+2] (clamped at path endpoints). Nominal vR is reduced near an open-path endpoint and set to zero for the last 0.025 m of remaining path. The RPP carrot is selected by Nav2's separate RPP algorithm.</p>
   <p class="math-group-title">Reaching law, saturation boundary and singularity guard</p>
   <div class="math-formula-grid">
     <div class="math-eq" data-formula="denominator"></div>
