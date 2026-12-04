@@ -10,7 +10,7 @@ from tracking.physical_limits import (
     MAX_LINEAR_ACCEL_MPS2,MAX_ANGULAR_ACCEL_RADPS2,speed_envelope)
 
 KINDS=("straight","circle","curve","right_angles")
-CONTROLLERS=("RPP","SMC_1S","SMC_2S")
+CONTROLLERS=("RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND")
 
 
 def wrap(angle):
@@ -177,12 +177,19 @@ def defaults():
             "singular_guard":.06,"max_angular_cmd":1.5,
             "max_linear_accel":1.0,"max_angular_accel":2.0,
         },
-        "smc_2s":{
-            "lambda_y":2.5,
-            "k_s":1.2,"k_x":.8,"eta":.4,"phi":.3,
-            "eta_x":.25,"phi_x":.3,"use_saturation":True,
-            "singular_guard":.06,"max_angular_cmd":1.5,
-            "max_linear_accel":1.0,"max_angular_accel":2.0,
+        "smc_ex_1st":{
+            "lam":2.0,"k_x":1.2,"k_s":2.0,
+            "eta1":.3,"phi1":.2,"eta2":.3,"phi2":.2,
+            "use_saturation":False,"singular_guard":.01,
+            "max_angular_cmd":1.5,"max_linear_accel":1.0,
+            "max_angular_accel":2.0,
+        },
+        "smc_ex_2nd":{
+            "c_x":1.0,"lam":2.0,"k_d":1.8,"k_a":2.0,
+            "eta1":.3,"phi1":.2,"eta2":.3,"phi2":.2,
+            "use_saturation":False,"singular_guard":.01,
+            "max_angular_cmd":1.5,"max_linear_accel":1.0,
+            "max_angular_accel":2.0,
         },
     }
 
@@ -214,7 +221,13 @@ def migrate(data):
     # not in a misleading new full SMC controller. No invented mapping.
     cfg.pop("smc",None)
     cfg.setdefault("smc_1s",deepcopy(baseline["smc_1s"]))
-    cfg.setdefault("smc_2s",deepcopy(baseline["smc_2s"]))
+    # Old 2s settings are kept in historical experiment snapshots, but
+    # removed from the active validated configuration.
+    cfg.pop("smc_2s",None)
+    if cfg.get("controller")=="SMC_2S":
+        cfg["controller"]="SMC_EX_1ST"
+    for key in ("smc_ex_1st","smc_ex_2nd"):
+        cfg.setdefault(key,deepcopy(baseline[key]))
     return cfg
 
 def validate(data):
@@ -241,7 +254,7 @@ def validate(data):
         raise ValueError("Invalid manual pose")
     for field,lo,hi in (("x",-7,7),("y",-6,6),("yaw_deg",-360,360)):
         number(cfg["pose"][field],lo,hi,"manual "+field)
-    for group in ("shared","rpp","smc_1s","smc_2s"):
+    for group in ("shared","rpp","smc_1s","smc_ex_1st","smc_ex_2nd"):
         if not isinstance(cfg[group],dict) or set(cfg[group])!=set(expected[group]):
             raise ValueError("Invalid "+group+" tracking settings")
 
@@ -278,7 +291,7 @@ def validate(data):
             raise ValueError("Invalid RPP "+key+" checkbox")
     if not rpp["min_lookahead_dist"]<=rpp["lookahead_dist"]<=rpp["max_lookahead_dist"]:
         raise ValueError("RPP lookahead distance must lie between min and max")
-    for name in ("smc_1s","smc_2s"):
+    for name in ("smc_1s",):
         smc=cfg[name]
         for key,lo,hi in (
             ("lambda_y",.1,8.),("k_s",.01,8.),("k_x",.01,8.),
@@ -290,6 +303,26 @@ def validate(data):
             number(smc[key],lo,hi,name+" "+key)
         if name=="smc_1s":
             number(smc["lambda_x"],0.,5.,name+" lambda_x")
+        if type(smc["use_saturation"]) is not bool:
+            raise ValueError("Invalid "+name+" saturation checkbox")
+    for name in ("smc_ex_1st","smc_ex_2nd"):
+        smc=cfg[name]
+        for key,lo,hi in (
+            ("lam",.1,8.),
+            ("eta1",0.,3.),("phi1",.02,2.),
+            ("eta2",0.,3.),("phi2",.02,2.),
+            ("singular_guard",.001,.5),
+            ("max_angular_cmd",.2,MAX_ANGULAR_RADPS),
+            ("max_linear_accel",.1,MAX_LINEAR_ACCEL_MPS2),
+            ("max_angular_accel",.1,MAX_ANGULAR_ACCEL_RADPS2),
+        ):
+            number(smc[key],lo,hi,name+" "+key)
+        if name=="smc_ex_1st":
+            for key in ("k_x","k_s"):
+                number(smc[key],.01,8.,name+" "+key)
+        else:
+            for key in ("c_x","k_d","k_a"):
+                number(smc[key],.01,8.,name+" "+key)
         if type(smc["use_saturation"]) is not bool:
             raise ValueError("Invalid "+name+" saturation checkbox")
     pose=initial_pose(cfg)
