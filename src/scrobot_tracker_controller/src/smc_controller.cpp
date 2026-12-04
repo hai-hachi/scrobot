@@ -117,13 +117,39 @@ public:
     accel_linear_=std::min(param("max_linear_accel",1.0),wheel_accel);
     accel_angular_=std::min(
       param("max_angular_accel",2.0),wheel_accel/wheel_half_base_);
-    if(vr_nominal_<=0 || vr_nominal_>wheel_max_mps_ || lookahead_<=0 ||
-       lambda_y_<=0 || lambda_x_<0 ||
-       ks_<=0 || kx_<=0 || eta_<0 || etax_<0 ||
-       phi_<=0 || phix_<=0 || singular_guard_<=0 ||
-       requested_max_angular<=0 || max_angular_<=0 ||
-       accel_linear_<=0 || accel_angular_<=0)
-      throw std::runtime_error("Invalid full SMC tuning parameters");
+    // Independently computed 100-RPM maxima can differ by one ULP
+    // (rated_wheel_max_mps vs wheel radius * RPM). Accept physically
+    // identical boundary values, then clamp to the actual wheel bound.
+    auto require_positive=[this](const char *key,double value) {
+      if(!std::isfinite(value) || value<=0.0)
+        throw std::runtime_error("Invalid full SMC tuning parameter "+
+          name_+"."+key+"="+std::to_string(value)+": must be finite and > 0");
+    };
+    auto require_nonnegative=[this](const char *key,double value) {
+      if(!std::isfinite(value) || value<0.0)
+        throw std::runtime_error("Invalid full SMC tuning parameter "+
+          name_+"."+key+"="+std::to_string(value)+": must be finite and >= 0");
+    };
+    require_positive("linear_speed",vr_nominal_);
+    if(vr_nominal_>wheel_max_mps_+kEps)
+      throw std::runtime_error("Invalid full SMC tuning parameter "+
+        name_+".linear_speed="+std::to_string(vr_nominal_)+
+        ": exceeds wheel limit "+std::to_string(wheel_max_mps_));
+    vr_nominal_=std::min(vr_nominal_,wheel_max_mps_);
+    require_positive("lookahead_radius_m",lookahead_);
+    require_positive("lambda_y/lam",lambda_y_);
+    require_nonnegative("lambda_x",lambda_x_);
+    require_positive("k_s/k_a",ks_);
+    require_positive("k_x/k_d",kx_);
+    require_nonnegative("eta/eta2",eta_);
+    require_nonnegative("eta_x/eta1",etax_);
+    require_positive("phi/phi2",phi_);
+    require_positive("phi_x/phi1",phix_);
+    require_positive("singular_guard",singular_guard_);
+    require_positive("max_angular_cmd",requested_max_angular);
+    require_positive("bounded max_angular_cmd",max_angular_);
+    require_positive("max_linear_accel",accel_linear_);
+    require_positive("max_angular_accel",accel_angular_);
 
     carrot_pub_=node_->create_publisher<geometry_msgs::msg::PoseStamped>(
       "/tracker/smc_carrot",10);
