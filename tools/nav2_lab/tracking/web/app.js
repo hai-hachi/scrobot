@@ -187,11 +187,13 @@ function setForm(x){
   const shared=x.shared,rpp=x.rpp;
   const fields={
     'path-kind':x.path,'controller-select':x.controller,
-    'spawn-mode':x.spawn_mode,'start-progress':x.progress,
+    'spawn-mode':'manual','start-progress':x.progress,
     'lateral-offset':x.lateral_m,'heading-error':x.heading_deg,
     'seed':x.seed,'random-lateral':x.random_lateral_m,
     'random-heading':x.random_heading_deg,
-    'pose-x':x.pose.x,'pose-y':x.pose.y,'pose-yaw':x.pose.yaw_deg,
+    'pose-x':x.spawn_mode==='manual'?x.pose.x:0,
+    'pose-y':x.spawn_mode==='manual'?x.pose.y:.4,
+    'pose-yaw':x.spawn_mode==='manual'?x.pose.yaw_deg:12,
     'desired-speed':shared.desired_speed_mps,
     'max-duration':shared.max_sim_duration_s,
     'goal-xy':shared.goal_xy_tolerance_m,
@@ -230,19 +232,34 @@ function highlightActiveController(){
   }
 }
 function spawnVisible(){
-  $('relative-fields').hidden=$('spawn-mode').value!=='relative';
-  $('random-fields').hidden=$('spawn-mode').value!=='random';
-  $('manual-fields').hidden=$('spawn-mode').value!=='manual';
+  // Setup presents only explicit X/Y/theta; keep old config keys for migration.
+  $('spawn-mode').value='manual';
+  $('relative-fields').hidden=true;
+  $('random-fields').hidden=true;
+  $('manual-fields').hidden=false;
 }
 function shape(name,attrs){
   const item=document.createElementNS(ns,name);
   for(const[k,v]of Object.entries(attrs))item.setAttribute(k,String(v));
   return item;
 }
-const px=x=>450+x*52;
-const py=y=>225-y*35;
-const wx=x=>(x-450)/52;
-const wy=y=>(225-y)/35;
+// Equal meters per SVG unit on both axes. Fit the selected path + pose.
+let mapViewport={scale:45,cx:4,cy:0};
+const px=x=>450+(x-mapViewport.cx)*mapViewport.scale;
+const py=y=>225-(y-mapViewport.cy)*mapViewport.scale;
+const wx=x=>(x-450)/mapViewport.scale+mapViewport.cx;
+const wy=y=>mapViewport.cy-(y-225)/mapViewport.scale;
+function fitSetupMap(){
+  const samples=[...(preview?.points||[])];
+  if(preview?.pose)samples.push([preview.pose.x,preview.pose.y]);
+  if(live?.last_truth)samples.push([live.last_truth.x,live.last_truth.y]);
+  if(!samples.length)samples.push([0,0],[8,0]);
+  const xs=samples.map(p=>p[0]),ys=samples.map(p=>p[1]);
+  const minX=Math.min(...xs)-.75,maxX=Math.max(...xs)+.75;
+  const minY=Math.min(...ys)-.75,maxY=Math.max(...ys)+.75;
+  mapViewport={cx:(minX+maxX)/2,cy:(minY+maxY)/2,
+    scale:Math.min(840/Math.max(maxX-minX,1),390/Math.max(maxY-minY,1))};
+}
 function addLine(g,a,b,color,width=1,dash=''){
   const el=shape('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
       stroke:color,'stroke-width':width});
@@ -252,10 +269,14 @@ function addLine(g,a,b,color,width=1,dash=''){
 function draw(){
   const grid=$('map-grid'),p=$('map-path'),g=$('map-trace'),a=$('map-start');
   for(const item of [grid,p,g,a])item.replaceChildren();
-  for(let x=-7;x<=7;x++)addLine(grid,[px(x),10],[px(x),440],'#203444',.8);
-  for(let y=-5;y<=5;y++)addLine(grid,[10,py(y)],[890,py(y)],'#203444',.8);
-  addLine(grid,[px(0),10],[px(0),440],'#3b596a',1.2);
-  addLine(grid,[10,py(0)],[890,py(0)],'#3b596a',1.2);
+  fitSetupMap();
+  const x0=wx(0),x1=wx(900),y0=wy(450),y1=wy(0);
+  for(let x=Math.ceil(x0);x<=Math.floor(x1);x++)
+    addLine(grid,[px(x),10],[px(x),440],'#203444',.8);
+  for(let y=Math.ceil(y0);y<=Math.floor(y1);y++)
+    addLine(grid,[10,py(y)],[890,py(y)],'#203444',.8);
+  if(px(0)>=0&&px(0)<=900)addLine(grid,[px(0),10],[px(0),440],'#3b596a',1.2);
+  if(py(0)>=0&&py(0)<=450)addLine(grid,[10,py(0)],[890,py(0)],'#3b596a',1.2);
   const pts=preview?.points||[];
   if(pts.length){
     const data=pts.map(q=>px(q[0])+','+py(q[1])).join(' ');
@@ -297,7 +318,7 @@ async function refreshPreview(){
   $('pose-label').textContent=
     'Resolved initial pose: x '+fmt(p.x,3)+' m · y '+fmt(p.y,3)+
     ' m · yaw '+fmt(p.yaw_deg,1)+'° · '+response.points.length+
-    ' reference waypoints. The same seed reproduces this exact pose.';
+    ' reference waypoints (≤ 0.05 m spacing).';
   draw();
 }
 function guardedPreview(){
@@ -1014,12 +1035,8 @@ function activate(view){
 }
 for(const button of document.querySelectorAll('.section-tabs [data-view]'))
   button.onclick=()=>activate(button.dataset.view);
-$('spawn-mode').onchange=()=>{
-  spawnVisible();lastPreviewKey='';guardedPreview();
-};
 for(const id of [
-  'path-kind','controller-select','start-progress','lateral-offset',
-  'heading-error','seed','random-lateral','random-heading','pose-x','pose-y','pose-yaw',
+  'path-kind','controller-select','pose-x','pose-y','pose-yaw',
   ...Array.from(document.querySelectorAll('.tuning-fields input')).map(el=>el.id)
 ]){
   $(id).addEventListener('change',()=>{
@@ -1030,17 +1047,83 @@ for(const id of [
   });
 }
 $('desired-speed').addEventListener('input',updateTurningAllowance);
-$('new-seed').onclick=()=>{
-  $('seed').value=Math.floor(Math.random()*2147483647);
-  lastPreviewKey='';guardedPreview();
-};
+$('new-seed').onclick=()=>{}; // compatibility only, no random pose UI.
 $('preview-button').onclick=()=>{lastPreviewKey='';guardedPreview();};
+// Browser-local named presets. No simulator respawn or controller restart.
+const POSE_STORAGE_KEY='scrobot-tracker-initial-poses-v1';
+let posePresets={};
+function getSavedPoses(){
+  try{
+    const value=JSON.parse(localStorage.getItem(POSE_STORAGE_KEY)||'{}');
+    return value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+  }catch(_){return {};}
+}
+function saveStoredPoses(){
+  try{localStorage.setItem(POSE_STORAGE_KEY,JSON.stringify(posePresets));return true;}
+  catch(e){notify('Could not save browser presets: '+e.message,true);return false;}
+}
+function labelFromIndex(n){
+  let result='';
+  do{result=String.fromCharCode(65+n%26)+result;n=Math.floor(n/26)-1;}while(n>=0);
+  return result;
+}
+function refreshPosePresets(selection=''){
+  const sel=$('pose-preset');
+  sel.replaceChildren();
+  for(const name of Object.keys(posePresets).sort((a,b)=>a.length-b.length||a.localeCompare(b))){
+    const option=document.createElement('option');
+    option.value=name;
+    const p=posePresets[name];
+    option.textContent=name+' · ('+fmt(p.x,2)+', '+fmt(p.y,2)+', '+fmt(p.yaw_deg,1)+'°)';
+    sel.append(option);
+  }
+  if(selection&&posePresets[selection])sel.value=selection;
+  if(!sel.options.length){
+    const opt=document.createElement('option');opt.value='';opt.textContent='No saved poses';
+    sel.append(opt);
+  }
+  $('load-pose').disabled=!sel.value;
+  $('delete-pose').disabled=!sel.value;
+}
+posePresets=getSavedPoses();
+refreshPosePresets();
+$('pose-preset').onchange=()=>refreshPosePresets($('pose-preset').value);
+$('save-pose').onclick=()=>{
+  if(lastStatus?.trial_running){notify('Stop the active trial before editing poses.',true);return;}
+  const pose={x:num('pose-x'),y:num('pose-y'),yaw_deg:num('pose-yaw')};
+  if(!Number.isFinite(pose.x)||!Number.isFinite(pose.y)||!Number.isFinite(pose.yaw_deg)||
+     Math.abs(pose.x)>7||Math.abs(pose.y)>6||Math.abs(pose.yaw_deg)>360){
+    notify('Invalid initial pose.',true);return;
+  }
+  let i=0;while(Object.hasOwn(posePresets,labelFromIndex(i)))i++;
+  const name=labelFromIndex(i);
+  posePresets[name]=pose;
+  if(saveStoredPoses()){refreshPosePresets(name);notify('Saved initial pose '+name+'.');}
+};
+$('load-pose').onclick=()=>{
+  if(lastStatus?.trial_running){notify('Stop the active trial before editing poses.',true);return;}
+  const name=$('pose-preset').value,p=posePresets[name];
+  if(!p)return;
+  for(const [id,value]of [['pose-x',p.x],['pose-y',p.y],['pose-yaw',p.yaw_deg]])$(id).value=value;
+  lastPreviewKey='';guardedPreview();notify('Loaded initial pose '+name+'.');
+};
+$('delete-pose').onclick=()=>{
+  const name=$('pose-preset').value;
+  if(!name||!posePresets[name])return;
+  delete posePresets[name];
+  if(saveStoredPoses()){refreshPosePresets();notify('Deleted pose '+name+'.');}
+};
 // Drag from the clicked spawn coordinate to set yaw, matching Planner Lab.
 function eventPoint(ev){
-  const rect=$('tracker-map').getBoundingClientRect();
-  return [ev.clientX-rect.left,ev.clientY-rect.top].map(
-    (x,i)=>x/(i===0?rect.width:rect.height)*(i===0?900:450));
+  const svg=$('tracker-map');
+  const point=svg.createSVGPoint();
+  point.x=ev.clientX;point.y=ev.clientY;
+  const matrix=svg.getScreenCTM();
+  if(!matrix)return [450,225];
+  const local=point.matrixTransform(matrix.inverse());
+  return [local.x,local.y];
 }
+
 $('tracker-map').addEventListener('pointerdown',ev=>{
   const [x,y]=eventPoint(ev);
   const worldX=Math.max(-7,Math.min(7,wx(x)));
