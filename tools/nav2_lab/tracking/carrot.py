@@ -89,18 +89,32 @@ def errors(x,y,yaw,ref):
 
 
 def surfaces(pose_error,config,controller):
-    """Diagnostic only. The actual plugin publishes its computed states."""
-    if controller not in ("SMC_1S","SMC_2S"):return {}
+    """Diagnostic fallback only; plugin telemetry is authoritative.
+
+    Second-order s1 contains actual longitudinal-error derivative, so it
+    cannot be reconstructed from pose errors alone without measured v/omega.
+    """
+    if controller=="SMC_EX_2ND":
+        return {}
+    if controller not in ("SMC_1S","SMC_EX_1ST"):
+        return {}
     p=config[controller.lower()]
-    ex,ey,et=pose_error["ex"],pose_error["ey"],pose_error["etheta"]
-    s2=et+p["lambda_y"]*ey
-    active=s2+p["lambda_x"]*ex if controller=="SMC_1S" else s2
+    ex,ey,et=(pose_error[key] for key in ("ex","ey","etheta"))
+    lam=p["lambda_y"] if controller=="SMC_1S" else p["lam"]
+    s2=et+lam*ey
+    s1=s2+p["lambda_x"]*ex if controller=="SMC_1S" else ex
+    angular=s1 if controller=="SMC_1S" else s2
     sat=lambda value:max(-1.,min(1.,value))
-    gx=p["k_x"]*ex+(p["eta_x"]*sat(ex/p["phi_x"]) if p["use_saturation"] else 0.)
-    q=p["k_s"]*active+(p["eta"]*sat(active/p["phi"]) if p["use_saturation"] else 0.)
-    return {"s1":active if controller=="SMC_1S" else ex,
-            "s2":0. if controller=="SMC_1S" else s2,
-            "D":1+p["lambda_y"]*ex,"gx":gx,"q":q}
+    kx=p["k_x"]
+    eta1=p["eta_x"] if controller=="SMC_1S" else p["eta1"]
+    phi1=p["phi_x"] if controller=="SMC_1S" else p["phi1"]
+    ks=p["k_s"]
+    eta2=p["eta"] if controller=="SMC_1S" else p["eta2"]
+    phi2=p["phi"] if controller=="SMC_1S" else p["phi2"]
+    gx=kx*ex+(eta1*sat(ex/phi1) if p["use_saturation"] else 0.)
+    q=ks*angular+(eta2*sat(angular/phi2) if p["use_saturation"] else 0.)
+    return {"s1":s1,"s2":0. if controller=="SMC_1S" else s2,
+            "D":1+lam*ex,"gx":gx,"q":q}
 
 
 def full_control(pose_error,ref,config,controller,previous_D=None):
@@ -110,7 +124,7 @@ def full_control(pose_error,ref,config,controller,previous_D=None):
     Ideal reaching identities are conditional on true moving-reference
     kinematics; this PP carrot generally violates that condition.
     """
-    if controller not in ("SMC_1S","SMC_2S"):
+    if controller not in ("SMC_1S","SMC_EX_1ST"):
         raise ValueError("Unknown full SMC controller")
     p=config[controller.lower()]
     terms=surfaces(pose_error,config,controller)
@@ -121,7 +135,8 @@ def full_control(pose_error,ref,config,controller,previous_D=None):
     et=pose_error["etheta"]
     ex=pose_error["ex"]
     ey=pose_error["ey"]
-    angular=(ref["w_ref"]+p["lambda_y"]*ref["v_ref"]*math.sin(et)+
+    lam=p["lambda_y"] if controller=="SMC_1S" else p["lam"]
+    angular=(ref["w_ref"]+lam*ref["v_ref"]*math.sin(et)+
              terms["q"])
     if controller=="SMC_1S":
         angular-=p["lambda_x"]*terms["gx"]
