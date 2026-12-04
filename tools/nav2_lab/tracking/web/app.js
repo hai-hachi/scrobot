@@ -245,6 +245,30 @@ function shape(name,attrs){
 }
 // Equal meters per SVG unit on both axes. Fit the selected path + pose.
 let mapViewport={scale:45,cx:4,cy:0};
+let mapAutoFit=true,mapTool='place',mapGesture=null;
+const MAP_MIN_SCALE=5,MAP_MAX_SCALE=1000;
+function setMapTool(tool){
+  mapTool=tool;
+  const svg=$('tracker-map');
+  svg.dataset.tool=tool;
+  for(const button of document.querySelectorAll('[data-map-tool]')){
+    const selected=button.dataset.mapTool===tool;
+    button.classList.toggle('is-selected',selected);
+    button.setAttribute('aria-pressed',String(selected));
+  }
+}
+function changeMapScale(factor,screenX=450,screenY=225){
+  const beforeX=wx(screenX),beforeY=wy(screenY);
+  const scale=Math.max(MAP_MIN_SCALE,Math.min(MAP_MAX_SCALE,mapViewport.scale*factor));
+  mapViewport.scale=scale;
+  mapViewport.cx=beforeX-(screenX-450)/scale;
+  mapViewport.cy=beforeY+(screenY-225)/scale;
+  mapAutoFit=false;
+  draw();
+}
+function autoscaleMap(){
+  mapAutoFit=true;draw();
+}
 const px=x=>450+(x-mapViewport.cx)*mapViewport.scale;
 const py=y=>225-(y-mapViewport.cy)*mapViewport.scale;
 const wx=x=>(x-450)/mapViewport.scale+mapViewport.cx;
@@ -269,8 +293,20 @@ function addLine(g,a,b,color,width=1,dash=''){
 function draw(){
   const grid=$('map-grid'),p=$('map-path'),g=$('map-trace'),a=$('map-start');
   for(const item of [grid,p,g,a])item.replaceChildren();
-  fitSetupMap();
+  if(mapAutoFit)fitSetupMap();
   const x0=wx(0),x1=wx(900),y0=wy(450),y1=wy(0);
+  // Draw minor 0.2 m grid first, beneath 1 m lines. Keep the tick
+  // count bounded even when zoomed out to preserve SVG performance.
+  for(let k=Math.ceil(x0*5);k<=Math.floor(x1*5);k++){
+    if(k%5===0)continue;
+    const x=k/5;
+    addLine(grid,[px(x),10],[px(x),440],'#1a2b39',.35);
+  }
+  for(let k=Math.ceil(y0*5);k<=Math.floor(y1*5);k++){
+    if(k%5===0)continue;
+    const y=k/5;
+    addLine(grid,[10,py(y)],[890,py(y)],'#1a2b39',.35);
+  }
   for(let x=Math.ceil(x0);x<=Math.floor(x1);x++)
     addLine(grid,[px(x),10],[px(x),440],'#203444',.8);
   for(let y=Math.ceil(y0);y<=Math.floor(y1);y++)
@@ -309,6 +345,16 @@ function draw(){
     a.append(shape('circle',{cx:x,cy:y,r:8,
       fill:'#f4bb66',stroke:'#fff1d6','stroke-width':1.5}));
     addLine(a,[x,y],[x+18*Math.cos(r.yaw),y-18*Math.sin(r.yaw)],'#f4bb66',3);
+  }
+  const overlay=$('map-interaction');
+  overlay.replaceChildren();
+  if(mapGesture?.type==='zoom'){
+    const start=mapGesture.start,end=mapGesture.current;
+    overlay.append(shape('rect',{x:Math.min(start[0],end[0]),
+      y:Math.min(start[1],end[1]),width:Math.abs(end[0]-start[0]),
+      height:Math.abs(end[1]-start[1]),fill:'#76aaf8',
+      'fill-opacity':.12,stroke:'#76aaf8','stroke-width':1.5,
+      'stroke-dasharray':'5 4','pointer-events':'none'}));
   }
 }
 async function refreshPreview(){
@@ -1046,6 +1092,7 @@ for(const id of [
 ]){
   $(id).addEventListener('change',()=>{
     if(id==='controller-select')highlightActiveController();
+    if(id==='path-kind')mapAutoFit=true;
     window.TrackerMath?.refresh();
     if(id==='desired-speed')updateTurningAllowance();
     lastPreviewKey='';guardedPreview();
@@ -1118,7 +1165,7 @@ $('delete-pose').onclick=()=>{
   delete posePresets[name];
   if(saveStoredPoses()){refreshPosePresets();notify('Deleted pose '+name+'.');}
 };
-// Drag from the clicked spawn coordinate to set yaw, matching Planner Lab.
+// Setup plot pointer interactions, preserving 1:1 coordinate scale.
 function eventPoint(ev){
   const svg=$('tracker-map');
   const point=svg.createSVGPoint();
@@ -1128,30 +1175,85 @@ function eventPoint(ev){
   const local=point.matrixTransform(matrix.inverse());
   return [local.x,local.y];
 }
-
-$('tracker-map').addEventListener('pointerdown',ev=>{
+function clampMapPoint(point){
+  return [Math.max(0,Math.min(900,point[0])),
+          Math.max(0,Math.min(450,point[1]))];
+}
+for(const button of document.querySelectorAll('[data-map-tool]'))
+  button.onclick=()=>setMapTool(button.dataset.mapTool);
+$('map-zoom-in').onclick=()=>changeMapScale(1.25);
+$('map-zoom-out').onclick=()=>changeMapScale(1/1.25);
+$('map-autoscale').onclick=autoscaleMap;
+$('map-reset-view').onclick=()=>{mapAutoFit=true;setMapTool('place');draw();};
+setMapTool('place');
+$('tracker-map').addEventListener('wheel',ev=>{
+  ev.preventDefault();
   const [x,y]=eventPoint(ev);
-  const worldX=Math.max(-7,Math.min(7,wx(x)));
-  const worldY=Math.max(-6,Math.min(6,wy(y)));
+  changeMapScale(ev.deltaY<0?1.15:1/1.15,x,y);
+},{passive:false});
+$('tracker-map').addEventListener('pointerdown',ev=>{
+  if(ev.button!==0)return;
+  const point=clampMapPoint(eventPoint(ev));
+  mapGesture={type:mapTool,start:point,current:point,
+    initial:{...mapViewport}};
+  $('tracker-map').setPointerCapture(ev.pointerId);
+  if(mapTool!=='place'){draw();return;}
+  if(lastStatus?.trial_running){
+    mapGesture=null;notify('Stop the trial before changing its starting pose.',true);
+    return;
+  }
+  const worldX=Math.max(-7,Math.min(7,wx(point[0])));
+  const worldY=Math.max(-6,Math.min(6,wy(point[1])));
   $('spawn-mode').value='manual';
   spawnVisible();
   $('pose-x').value=worldX.toFixed(3);
   $('pose-y').value=worldY.toFixed(3);
-  drag={x,y};
-  $('tracker-map').setPointerCapture(ev.pointerId);
+  // A new pose must not reset the user's zoom.
+  mapAutoFit=false;
   lastPreviewKey='';guardedPreview();
 });
 $('tracker-map').addEventListener('pointermove',ev=>{
-  if(!drag)return;
-  const [x,y]=eventPoint(ev);
-  const dx=x-drag.x,dy=drag.y-y;
+  if(!mapGesture)return;
+  const point=clampMapPoint(eventPoint(ev));
+  mapGesture.current=point;
+  if(mapGesture.type==='pan'){
+    const [sx,sy]=mapGesture.start;
+    const initial=mapGesture.initial;
+    mapViewport={...initial,
+      cx:initial.cx-(point[0]-sx)/initial.scale,
+      cy:initial.cy+(point[1]-sy)/initial.scale};
+    mapAutoFit=false;draw();return;
+  }
+  if(mapGesture.type==='zoom'){draw();return;}
+  const [sx,sy]=mapGesture.start;
+  const dx=point[0]-sx,dy=sy-point[1];
   if(Math.hypot(dx,dy)>5){
     $('pose-yaw').value=(Math.atan2(dy,dx)*180/Math.PI).toFixed(1);
     lastPreviewKey='';guardedPreview();
   }
 });
-for(const event of ['pointerup','pointercancel'])
-  $('tracker-map').addEventListener(event,()=>{drag=null;});
+function finishMapGesture(ev){
+  if(!mapGesture)return;
+  const gesture=mapGesture;
+  mapGesture=null;
+  if(gesture.type==='zoom'&&ev.type==='pointerup'){
+    const [ax,ay]=gesture.start,[bx,by]=gesture.current;
+    const width=Math.abs(ax-bx),height=Math.abs(ay-by);
+    if(width>=8&&height>=8){
+      const midX=(ax+bx)/2,midY=(ay+by)/2;
+      // Rectangle selection is fit into the viewport uniformly,
+      // preserving equal X/Y metres even for non-2:1 boxes.
+      const factor=Math.min(840/width,390/height);
+      const scale=Math.max(MAP_MIN_SCALE,Math.min(MAP_MAX_SCALE,
+        mapViewport.scale*factor));
+      mapViewport={scale,cx:wx(midX),cy:wy(midY)};
+      mapAutoFit=false;
+    }
+  }
+  draw();
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])
+  $('tracker-map').addEventListener(event,finishMapGesture);
 for(const name of ['shared','rpp','smc_1s','smc_2s']){
   $('reset-'+name).onclick=()=>{
     if(!defaultSettings){notify('Tracker defaults have not loaded.',true);return;}
