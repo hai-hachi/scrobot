@@ -425,3 +425,64 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   .controller-choice-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   .controller-choice{font-size:10px;padding:7px 4px}
 }
+
+/* Four permanently visible controller parameter cards, each one quarter. */
+.tracker-tuning-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;align-items:start;
+}
+.tracker-tuning-grid #card-shared{grid-column:1/-1}
+.tracker-tuning-grid .controller-card{
+  grid-column:auto!important;min-width:0;width:100%;height:100%;
+}
+.tracker-tuning-grid .controller-card[hidden]{display:block!important}
+.tracker-tuning-grid .controller-card.is-inactive{opacity:1}
+.tracker-tuning-grid .controller-card .tuning-fields{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px
+}
+.tracker-tuning-grid .controller-card .tuning-fields .field label{
+  min-height:0;font-size:11px;overflow-wrap:anywhere
+}
+.tracker-tuning-grid .controller-card .tuning-head{align-items:flex-start}
+.tracker-tuning-grid .controller-card .math-equations{min-width:0}
+.tracker-tuning-grid .controller-card .math-eq{font-size:11px}
+.tracker-tuning-grid .controller-card .math-eq math{font-size:.92em}
+.tracker-tuning-grid .controller-card .math-value-list{min-width:0}
+#card-rpp .rpp-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+#card-rpp .rpp-group-button{font-size:10px;padding:7px 4px}
+#card-rpp .rpp-field{grid-template-columns:minmax(0,1fr);gap:5px}
+#card-rpp .rpp-control{justify-content:flex-start}
+#card-rpp .rpp-guide .math-eq{font-size:12px}
+#card-shared .shared-math.math-eq{
+  font-family:inherit;font-size:11px;line-height:1.35;
+  padding:10px 7px;min-height:42px
+}
+#card-shared .shared-math.math-eq math{font-size:.94em}
+.tracker-run-selector{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  margin:12px 0 15px;padding:12px 15px;
+  border:1px solid var(--line);border-radius:9px;background:#142638;
+}
+.tracker-run-selector>strong{font-size:12px;white-space:nowrap}
+.tracker-controller-toggles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;flex:1;min-width:0}
+.tracker-controller-toggles label{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:38px;padding:7px;cursor:pointer;border:1px solid #365166;
+  background:#0e2030;border-radius:7px;font-size:11px;
+}
+.tracker-controller-toggles label.is-selected{
+  border-color:#36c8a9;color:#b0ffe9;background:#143e40
+}
+.tracker-controller-toggles input{accent-color:#4bd8b1}
+.equation-guide .math-formula-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:9px
+}
+.lab-logs{margin:20px 0}
+@media(max-width:1550px){
+  .tracker-tuning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:800px){
+  .tracker-tuning-grid{grid-template-columns:minmax(0,1fr)}
+  .equation-guide .math-formula-grid{grid-template-columns:minmax(0,1fr)}
+  .tracker-controller-toggles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
