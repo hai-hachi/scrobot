@@ -39,8 +39,21 @@ def reference(kind,step=.05):
         # Python SMC sine: y=0.75 sin(pi*x/2), x in [0,8].
         # Dense samples make resampling close to uniform in arc length.
         count=1600
-        vertices=[(8*i/count,.75*math.sin(math.pi*(8*i/count)/2))
-                  for i in range(count+1)]
+        dense=[(8*i/count,.75*math.sin(math.pi*(8*i/count)/2))
+               for i in range(count+1)]
+        # Resample by accumulated arc length instead of keeping dense vertices.
+        arc=cumulative(dense)
+        total=arc[-1]
+        pieces=math.ceil(total/step)
+        vertices=[]
+        j=0
+        for k in range(pieces+1):
+            target=total*k/pieces
+            while j+1<len(arc)-1 and arc[j+1]<target:j+=1
+            length=arc[j+1]-arc[j]
+            fraction=(target-arc[j])/length if length else 0.
+            vertices.append((dense[j][0]+fraction*(dense[j+1][0]-dense[j][0]),
+                             dense[j][1]+fraction*(dense[j+1][1]-dense[j][1])))
     else:
         # Python SMC's open _|^-|_ path with four exact right-angle turns.
         vertices=[(0.,0.),(2.,0.),(2.,2.),(4.,2.),(4.,0.),(6.,0.)]
