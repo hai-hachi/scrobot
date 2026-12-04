@@ -158,7 +158,7 @@ def defaults():
             "lookahead_radius_m":.60,"curvature_window_m":.14,
         },
         "rpp":{
-            "lookahead_dist":.32,"min_lookahead_dist":.28,
+            "lookahead_dist":.60,"min_lookahead_dist":.28,
             "max_lookahead_dist":.45,"lookahead_time":.80,
             "use_velocity_scaled_lookahead_dist":True,
             "use_regulated_linear_velocity_scaling":True,
@@ -241,6 +241,9 @@ def migrate(data):
             cfg["rpp"]["rotate_to_heading_min_angle"]=math.radians(old)
         for key,value in baseline["rpp"].items():
             cfg["rpp"].setdefault(key,value)
+    # One L in Shared controls both the SMC PP circle and RPP fixed
+    # lookahead; previous RPP-specific values are no longer authoritative.
+    cfg["rpp"]["lookahead_dist"]=cfg["shared"]["lookahead_radius_m"]
     # Retain the actual legacy values only in older saved run snapshots,
     # not in a misleading new full SMC controller. No invented mapping.
     cfg.pop("smc",None)
