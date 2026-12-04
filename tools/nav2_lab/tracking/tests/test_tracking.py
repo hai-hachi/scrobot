@@ -914,6 +914,40 @@ def test_four_visible_controllers_radio_selector_logs_and_math_formulas():
     assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
 
 
+
+def test_smc_single_coupled_tabs_symbols_and_saturation_controls():
+    html=(HERE/"web/index.html").read_text()
+    js=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    math_source=(HERE/"web/math_formulas.js").read_text()
+    assert "All 30 ROS 2 Jazzy plugin parameters" not in html
+    assert "const SMC_TABS=" in js
+    assert "function buildSmcTabs()" in js
+    assert "function updateSmcSaturation()" in js
+    assert "buildSmcTabs();" in js
+    assert "Single" in js and "Coupled" in js
+    assert "smc-param-symbol" in js
+    assert "spec.saturation[tab].includes(key)" in js
+    assert "el.disabled=!on||Boolean(lastStatus?.trial_running)" in js
+    assert "proxy.checked=on" in js
+    assert "current[name]=name==='rpp'?structuredClone(RPP_DEFAULTS)" in js
+    assert "map(el=>el.id).filter(Boolean)" in js
+    for controller in ("smc_1s","smc_ex_1st","smc_ex_2nd"):
+        assert controller+": {" not in js or controller in js
+        assert "id='smc" not in html or controller in js
+    for key in ("smc1-single","smc1-coupled","ex1-single",
+                "ex1-coupled","ex2-single","ex2-coupled"):
+        assert "'"+key+"':{" in math_source
+        assert "'"+key+"'" in js
+    assert ".smc-param-tabs" in css
+    assert ".smc-sat-fields .field.smc-sat-off" in css
+    assert ".tracker-run-selector" in css
+    assert html.index('class="tracker-run-selector"') > html.index(
+        'id="card-shared"')
+    assert html.index('class="tracker-run-selector"') < html.index(
+        'id="card-rpp"')
+
+
 def test_robot_centered_pp_circle_carrot_and_kinematic_surfaces():
     straight=[(0.,0.),(4.,0.),(8.,0.)]
     s,reason=circle_carrot(straight,1.,0.,.6)
