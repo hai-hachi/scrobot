@@ -466,19 +466,19 @@ function setForm(x){
   highlightActiveController();
 }
 function highlightActiveController(){
-  const selected=$('controller-select').value.toLowerCase();
+  const selected=$('controller-select').value;
   for(const name of ['rpp','smc_1s','smc_ex_1st','smc_ex_2nd']){
     const card=$('card-'+name);
-    card.hidden=selected!==name;
-    card.classList.toggle('is-active',selected===name);
-    card.classList.toggle('is-inactive',selected!==name);
+    card.hidden=false;
+    card.classList.toggle('is-active',selected.toLowerCase()===name);
+    card.classList.toggle('is-inactive',false);
   }
-  for(const button of document.querySelectorAll('.controller-choice')){
-    const active=button.dataset.controller===$('controller-select').value;
-    button.classList.toggle('is-selected',active);
-    button.setAttribute('aria-pressed',String(active));
+  for(const radio of document.querySelectorAll('input[name="controller-run-radio"]')){
+    radio.checked=radio.value===selected;
+    radio.closest('label')?.classList.toggle('is-selected',radio.checked);
   }
 }
+
 function spawnVisible(){
   // Setup presents only explicit X/Y/theta; keep old config keys for migration.
   $('spawn-mode').value='manual';
@@ -1348,12 +1348,13 @@ function activate(view){
 }
 for(const button of document.querySelectorAll('.section-tabs [data-view]'))
   button.onclick=()=>activate(button.dataset.view);
-for(const button of document.querySelectorAll('.controller-choice')){
-  button.onclick=()=>{
-    $('controller-select').value=button.dataset.controller;
+for(const radio of document.querySelectorAll('input[name="controller-run-radio"]')){
+  radio.addEventListener('change',()=>{
+    if(!radio.checked)return;
+    $('controller-select').value=radio.value;
     highlightActiveController();
     lastPreviewKey='';guardedPreview();
-  };
+  });
 }
 for(const id of [
   'path-kind','controller-select','pose-x','pose-y','pose-yaw',
