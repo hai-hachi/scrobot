@@ -154,13 +154,13 @@ teleporting the displaced robot without resetting wheel/odom state.
   with the published `FollowPath` production settings as the baseline
   (and the explicitly chosen test speed). Collision detection is disabled
   solely because the empty test world has no obstacles.
-- `SMC_1S` and `SMC_2S`: experimental **full** C++ `nav2_core::Controller`
-  laws with the same PP-circle carrot, body-frame `ex,ey,etheta`, nominal
-  `vR,omegaR`, denominator `D`, longitudinal `gx`, and angular reaching
-  `q`. See the exact mathematical definitions below.
-- Both are hosted by the same Nav2 ControllerServer at **25 simulated Hz**,
-  with the same `FollowPath` action, progress/goal checkers and
-  100 simulated Hz `diff_drive_controller`. Both send their
+- `SMC_1S`: existing single-surface Legacy SMC controller.
+- `SMC_EX_1ST`: Python II.2 first-order longitudinal-error SMC.
+- `SMC_EX_2ND`: Python I.3 derivative-surface SMC with an integrated
+  linear-velocity command.
+- All four are hosted by one Nav2 ControllerServer at **25 simulated Hz**,
+  using identical `FollowPath` action semantics, progress/goal checkers
+  and a 100 simulated Hz `diff_drive_controller`. All send their
   `TwistStamped` commands through **the same** safety router, enforcing
   `|v| + 0.21|omega| <= 0.5236 m/s`; the router scales linear and angular
   velocities together to preserve curvature. The number of raw requests
