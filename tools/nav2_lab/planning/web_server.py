@@ -721,6 +721,7 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         mapping={
             "/api/tracker/save":lambda x:{"settings":self.tracking.save(x)},
+            "/api/tracker/publish":lambda x:self.tracking.publish_controller(x),
             "/api/tracker/preview":lambda x:self.tracking.preview(x),
             "/api/tracker/speed":lambda x:self.tracking.set_speed(x["max_rtf"]),
             "/api/tracker/start":lambda x:self.tracking.start(x),
