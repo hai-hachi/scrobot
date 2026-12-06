@@ -43,7 +43,7 @@
 <div class="between"><h2>Fixed reference path &amp; robot pose</h2><span>World frame</span></div>
 <div class="grid setup-grid">
   <div class="setup-path-panel">
-    <div class="field"><label for="path-kind">Predefined discrete path · ≤ 0.05 m waypoint spacing</label>
+    <div class="field"><label for="path-kind">Path</label>
       <select id="path-kind">
         <option value="straight">Straight · (0,0) → (8,0)</option>
         <option value="circle">Open circle · 300° · radius 2 m</option>
@@ -186,7 +186,33 @@
     </div>
   </section>
 
-  <section class="panel controller-collection" aria-label="Controller selection and parameters">
+  <section class="panel heading-smc-panel" id="heading-smc-panel">
+  <div class="between"><h2>Heading SMC controllers</h2><span>In-place heading alignment · wheel-safe command router</span></div>
+  <div class="heading-smc-grid">
+    <div class="heading-smc-card">
+      <div class="heading-smc-head"><h3>Initial heading SMC</h3><label class="tuning-check"><input id="heading-initial-enabled" type="checkbox"> Enable</label></div>
+      <p class="fineprint">Rotate toward the initial path tangent before FollowPath begins.</p>
+      <div class="math-eq heading-smc-math" data-formula="heading-smc-initial"></div>
+      <div class="heading-smc-fields">
+        <div class="field"><label for="heading-initial-gain">Reaching gain <i>kᵢ</i> (s⁻¹)</label><input type="number" id="heading-initial-gain" min=".05" max="10" step=".1" value="2"></div>
+        <div class="field"><label for="heading-initial-boundary">Boundary layer <i>φᵢ</i> (rad)</label><input type="number" id="heading-initial-boundary" min=".01" max="1.57" step=".01" value=".15"></div>
+        <div class="field"><label for="heading-initial-switch">Switching strength <i>ηᵢ</i> (rad/s)</label><input type="number" id="heading-initial-switch" min="0" max="2.4933" step=".05" value=".20"></div>
+      </div>
+    </div>
+    <div class="heading-smc-card">
+      <div class="heading-smc-head"><h3>Terminal heading SMC</h3><label class="tuning-check"><input id="heading-terminal-enabled" type="checkbox"> Enable</label></div>
+      <p class="fineprint">Finish alignment with the final path tangent after FollowPath succeeds.</p>
+      <div class="math-eq heading-smc-math" data-formula="heading-smc-terminal"></div>
+      <div class="heading-smc-fields">
+        <div class="field"><label for="heading-terminal-gain">Reaching gain <i>kₜ</i> (s⁻¹)</label><input type="number" id="heading-terminal-gain" min=".05" max="10" step=".1" value="2"></div>
+        <div class="field"><label for="heading-terminal-boundary">Boundary layer <i>φₜ</i> (rad)</label><input type="number" id="heading-terminal-boundary" min=".01" max="1.57" step=".01" value=".10"></div>
+        <div class="field"><label for="heading-terminal-switch">Switching strength <i>ηₜ</i> (rad/s)</label><input type="number" id="heading-terminal-switch" min="0" max="2.4933" step=".05" value=".20"></div>
+      </div>
+    </div>
+  </div>
+  <p class="fineprint">Heading error eθ = wrap(θtarget − θ). Both phases command v = 0 and use the shared wheel velocity/acceleration limiter. They are excluded from path-tracking RMSE.</p>
+</section>
+<section class="panel controller-collection" aria-label="Controller selection and parameters">
     <div class="controller-collection-header">
       <h2>Controllers</h2>
       <div class="tracker-run-selector">
@@ -198,7 +224,7 @@
     <label><input type="radio" name="controller-run-radio" value="SMC_EX_2ND"> eₓ 2nd</label>
   </div>
   <select id="controller-select" class="controller-native-select" aria-label="Selected controller" hidden>
-    <option value="RPP">RPP</option><option value="SMC_1S">SMC-1s Legacy</option>
+    <option value="RPP">RPP</option><option value="SMC_1S">SMC eᵧ 1st</option>
     <option value="SMC_EX_1ST">SMC e_x first order</option>
     <option value="SMC_EX_2ND">SMC e_x second order</option>
   </select>
@@ -209,7 +235,7 @@
     <div class="between tuning-head rpp-header">
       <div><h2 id="rpp-title">RPP · Regulated Pure Pursuit</h2></div>
       <div class="rpp-header-actions">
-        <label class="tuning-check"><input id="rpp-description" type="checkbox" checked> Description</label>
+        <label class="tuning-check"><input id="rpp-description" type="checkbox"> Description</label>
         <button class="btn outline small" type="button" id="reset-rpp">Reset all params</button>
       </div>
     </div>
@@ -239,8 +265,8 @@
   </section>
 
   <section class="panel tuning-card controller-card" id="card-smc_1s" aria-labelledby="smc-1s-title">
-    <div class="between tuning-head"><h2 id="smc-1s-title">SMC-1s Legacy · Full</h2><button class="btn outline small" type="button" id="reset-smc_1s">Reset SMC-1s Legacy</button></div>
-    <div class="math-equations" aria-label="Full SMC-1s Legacy LaTeX equations">
+    <div class="between tuning-head"><h2 id="smc-1s-title">SMC eᵧ First Order</h2><button class="btn outline small" type="button" id="reset-smc_1s">Reset eᵧ 1st</button></div>
+    <div class="math-equations" aria-label="Full SMC eᵧ 1st LaTeX equations">
       <div class="math-eq" data-formula="smc1-s"></div>
       <div class="math-eq" data-formula="smc1-r"></div>
       <div class="math-eq" data-formula="smc1-omega"></div>
@@ -360,7 +386,7 @@
   </div>
     </section>
   </div>
-  <p class="fineprint">The drive wheels have radius 0.050 m and 0.420 m centre-to-centre spacing. At 100 RPM, their geometric speed is 0.52360 m/s. The motor acceleration rating is 100 RPM in 0.25 simulated seconds. Each wheel is limited to both 100 RPM and 400 RPM/s; the common command router applies the coupled speed and acceleration envelopes after controller-specific tuning. RPP, SMC-1s Legacy, eₓ 1st and eₓ 2nd all use the same drivetrain. The ideal SMC reaching identities require a true unicycle reference and no actuator limiting.</p>
+  <p class="fineprint">The drive wheels have radius 0.050 m and 0.420 m centre-to-centre spacing. At 100 RPM, their geometric speed is 0.52360 m/s. The motor acceleration rating is 100 RPM in 0.25 simulated seconds. Each wheel is limited to both 100 RPM and 400 RPM/s; the common command router applies the coupled speed and acceleration envelopes after controller-specific tuning. RPP, SMC eᵧ 1st, eₓ 1st and eₓ 2nd all use the same drivetrain. The ideal SMC reaching identities require a true unicycle reference and no actuator limiting.</p>
 </details>
 </section>
 
