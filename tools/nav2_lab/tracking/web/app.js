@@ -356,6 +356,7 @@ function buildRppEditor(){
     }
     root.append(section);
   }
+  $('rpp-description').checked=false;
   $('rpp-description').onchange=updateRppEditor;
   chooseRppGroup(rppActiveGroup);
 }
@@ -589,6 +590,16 @@ function readForm(){
       lookahead_radius_m:num('carrot-radius'),
       curvature_window_m:num('curvature-window')
     },
+    heading_smc:{
+      initial_enabled:$('heading-initial-enabled').checked,
+      terminal_enabled:$('heading-terminal-enabled').checked,
+      initial_gain:num('heading-initial-gain'),
+      terminal_gain:num('heading-terminal-gain'),
+      initial_boundary_rad:num('heading-initial-boundary'),
+      terminal_boundary_rad:num('heading-terminal-boundary'),
+      initial_switch_radps:num('heading-initial-switch'),
+      terminal_switch_radps:num('heading-terminal-switch')
+    },
     rpp:readRppForm(),
     smc_1s:readFullSMC('1'),
     smc_ex_1st:readExSMC('smc_ex_1st'),
@@ -615,9 +626,18 @@ function setForm(x){
     'progress-timeout':shared.progress_timeout_sim_s,
     'carrot-radius':shared.lookahead_radius_m,
     'curvature-window':shared.curvature_window_m,
+    'heading-initial-gain':x.heading_smc.initial_gain,
+    'heading-terminal-gain':x.heading_smc.terminal_gain,
+    'heading-initial-boundary':x.heading_smc.initial_boundary_rad,
+    'heading-terminal-boundary':x.heading_smc.terminal_boundary_rad,
+    'heading-initial-switch':x.heading_smc.initial_switch_radps,
+    'heading-terminal-switch':x.heading_smc.terminal_switch_radps,
 
   };
   for(const [id,v] of Object.entries(fields))$(id).value=v;
+  $('heading-initial-enabled').checked=x.heading_smc.initial_enabled;
+  $('heading-terminal-enabled').checked=x.heading_smc.terminal_enabled;
+  updateHeadingSmc();
   setRppForm(rpp);
   setFullSMC('1',x.smc_1s);
   setExSMC('smc_ex_1st',x.smc_ex_1st);
@@ -627,6 +647,20 @@ function setForm(x){
   updateTurningAllowance();
   spawnVisible();
   highlightActiveController();
+}
+function updateHeadingSmc(){
+  for(const phase of ['initial','terminal']){
+    const enabled=$('heading-'+phase+'-enabled').checked;
+    const card=$('heading-'+phase+'-enabled').closest('.heading-smc-card');
+    card.classList.toggle('is-disabled',!enabled);
+    for(const input of card.querySelectorAll('input[type="number"]'))
+      input.disabled=!enabled||Boolean(lastStatus?.trial_running);
+  }
+}
+for(const phase of ['initial','terminal']){
+  $('heading-'+phase+'-enabled').addEventListener('change',()=>{
+    updateHeadingSmc();lastPreviewKey='';guardedPreview();
+  });
 }
 function highlightActiveController(){
   const selected=$('controller-select').value;
@@ -1495,7 +1529,7 @@ async function refresh(){
   showStatus(data);
 }
 function controllerDisplayName(name){
-  return name==='SMC_1S'?'SMC-1s Legacy':
+  return name==='SMC_1S'?'SMC eᵧ 1st order':
     name==='SMC_EX_1ST'?'SMC eₓ 1st order':
     name==='SMC_EX_2ND'?'SMC eₓ 2nd order':
     name==='SMC_2S'?'SMC-2s Legacy (historical)':name;
@@ -1521,6 +1555,9 @@ for(const radio of document.querySelectorAll('input[name="controller-run-radio"]
 }
 for(const id of [
   'path-kind','controller-select','pose-x','pose-y','pose-yaw',
+  'heading-initial-gain','heading-terminal-gain',
+  'heading-initial-boundary','heading-terminal-boundary',
+  'heading-initial-switch','heading-terminal-switch',
   ...Array.from(document.querySelectorAll('.tuning-fields input')).map(el=>el.id).filter(Boolean)
 ]){
   $(id).addEventListener('change',()=>{
