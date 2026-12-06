@@ -335,6 +335,31 @@ class TrackingService:
             summary=read_json(folder/"summary.json") or {}
             result=summary.get("results") or {}
             drawing=downsample_error_series(samples,1200)
+            # Body-frame tracking errors come from saved 10 Hz telemetry,
+            # not the cross-track-only ground-truth RMSE series.
+            telemetry=[]
+            timeline=folder/"timeline.json"
+            if timeline.is_file() and not timeline.is_symlink() and timeline.stat().st_size<=12_000_000:
+                frames=read_json(timeline)
+                if isinstance(frames,list):
+                    for frame in frames:
+                        if not isinstance(frame,dict):continue
+                        error=frame.get("errors") or {}
+                        t=frame.get("t")
+                        if (type(t) not in (int,float) or not math.isfinite(t)
+                                or (telemetry and t<=telemetry[-1]["t"])):
+                            continue
+                        values=[error.get(key) for key in ("ex","ey","etheta")]
+                        if not all(type(v) in (float,int) and math.isfinite(v)
+                                   for v in values):continue
+                        telemetry.append({"t":float(t),"ex":float(values[0]),
+                                          "ey":float(values[1]),"etheta":float(values[2])})
+            if len(telemetry)>1200:
+                step=math.ceil(len(telemetry)/1199)
+                reduced=telemetry[::step]
+                if reduced[-1]["t"]!=telemetry[-1]["t"]:
+                    reduced.append(telemetry[-1])
+                telemetry=reduced
             return {
                 "name":folder.name,"controller":summary.get("controller"),
                 "path":summary.get("path"),"seed":summary.get("seed"),
@@ -349,6 +374,7 @@ class TrackingService:
                 "rmse_plot_verified":result.get("plot_rmse_verified"),
                 "source_samples":len(samples),
                 "shown_samples":len(drawing),
+                "errors":telemetry,
                 "points":[{"t":p["sim_s"],"e":p["error_m"]}
                           for p in drawing],
             }
