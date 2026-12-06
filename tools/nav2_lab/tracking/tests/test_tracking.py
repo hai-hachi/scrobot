@@ -1028,6 +1028,13 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     assert "section.append(pane)" in tracker_js
     assert "class=\"panel lab-logs\"" in tracker_html
     assert "width:100%;max-width:none;margin:16px 0 25px;" in tracker_css
+    # The logs must be INSIDE .content so width and spacing rules apply.
+    logs_at=tracker_html.index('<section class="panel lab-logs">')
+    footer_at=tracker_html.index('<footer class="actionbar">')
+    assert '<\/section>\n<\/div>\n<footer' not in tracker_html
+    assert logs_at<footer_at
+    assert tracker_html[logs_at:footer_at].endswith("</section>\n</div>\n")
+
 
 
 def test_smc_single_coupled_tabs_symbols_and_saturation_controls():
