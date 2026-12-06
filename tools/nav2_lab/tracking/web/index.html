@@ -23,19 +23,17 @@
   
 </section>
 <div id="notice" class="notice" hidden role="alert"></div>
-<div class="metrics">
-<div class="metric"><small>GAZEBO RTF</small><strong id="rtf-current">—</strong><span id="rtf-caption">0.25 cap default</span></div>
-<div class="metric"><small>CROSS-TRACK RMSE</small><strong id="rmse-value">—</strong><span>Metres · ground truth</span></div>
-<div class="metric"><small>HEADING RMSE</small><strong id="heading-value">—</strong><span>Degrees · path tangent</span></div>
-<div class="metric"><small>TRIAL</small><strong id="trial-state">Idle</strong><span id="run-name">No experiment</span></div>
+<div class="metrics tracker-live-metrics">
+<div class="metric"><small>MEASURED RTF</small><strong id="perf-rtf">—</strong><span>Sim seconds per wall second</span></div>
+<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong><span>Percent of one logical core</span></div>
+<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong><span>Summed RSS (MB)</span></div>
+<div class="metric"><small>SIM CLOCK</small><strong id="perf-clock">—</strong><span>Simulated seconds</span></div>
 </div>
 <div class="section-tabs" role="tablist" aria-label="Tracker Lab sections">
 <button class="tab active" data-view="setup" type="button">1 · Setup</button>
 <button class="tab" data-view="tuning" type="button">2 · Controllers</button>
-<button class="tab" data-view="run" type="button">3 · Run</button>
-<button class="tab" data-view="inspect" type="button">4 · Inspect</button>
-<button class="tab" data-view="compare" type="button">5 · Compare</button>
-<button class="tab" data-view="analysis" type="button">6 · Analysis</button>
+<button class="tab" data-view="experiments" type="button">3 · Experiments / trajectory / compare</button>
+<button class="tab" data-view="analysis" type="button">4 · Single-run analysis</button>
 </div>
 
 <section class="tracker-view" data-view="setup">
@@ -108,6 +106,11 @@
       </div>
       <p class="fineprint">Presets A, B, C… are saved in this browser and can be loaded without restarting the simulation.</p>
     </div>
+    <div class="batch-setup"><div class="between"><h3>Experiment matrix · saved poses × paths</h3><span>Check combinations to run</span></div>
+    <div class="batch-matrix-scroll"><table class="batch-matrix"><thead><tr id="batch-matrix-head"></tr></thead><tbody id="batch-matrix-body"></tbody></table></div>
+    <div class="batch-matrix-actions"><button id="batch-all" class="btn outline small" type="button">Select all</button>
+    <button id="batch-none" class="btn outline small" type="button">Clear</button><span id="batch-matrix-count" class="fineprint">0 combinations selected</span></div>
+    <p class="fineprint">Each checked cell runs every checked controller. Rows A, B, C… use saved initial poses; Current uses the manually entered pose.</p></div>
     <p class="fineprint" id="pose-label">Previewing starting pose…</p>
     <button class="btn outline" id="preview-button" type="button">Refresh preview</button>
   </div>
@@ -230,7 +233,14 @@
   </select>
 </div>
     </div>
-    <div class="controller-card-grid">
+    <div class="batch-controllers"><strong>Controllers to include in batch</strong>
+<div class="batch-controller-options">
+<label><input class="batch-controller" type="checkbox" value="RPP" checked> RPP</label>
+<label><input class="batch-controller" type="checkbox" value="SMC_1S" checked> eᵧ 1st</label>
+<label><input class="batch-controller" type="checkbox" value="SMC_EX_1ST" checked> eₓ 1st</label>
+<label><input class="batch-controller" type="checkbox" value="SMC_EX_2ND" checked> eₓ 2nd</label>
+</div><small id="batch-controller-count" class="fineprint">4 selected</small></div>
+<div class="controller-card-grid">
   <section class="panel tuning-card controller-card" id="card-rpp" aria-labelledby="rpp-title">
     <div class="between tuning-head rpp-header">
       <div><h2 id="rpp-title">RPP · Regulated Pure Pursuit</h2></div>
