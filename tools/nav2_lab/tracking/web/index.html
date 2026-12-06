@@ -191,7 +191,7 @@
   <div class="heading-smc-grid">
     <div class="heading-smc-card">
       <div class="heading-smc-head"><h3>Initial heading SMC</h3><label class="tuning-check"><input id="heading-initial-enabled" type="checkbox"> Enable</label></div>
-      <p class="fineprint">Rotate toward the initial path tangent before FollowPath begins.</p>
+      <p class="fineprint">Rotate toward the initial lookahead carrot before FollowPath begins.</p>
       <div class="math-eq heading-smc-math" data-formula="heading-smc-initial"></div>
       <div class="heading-smc-fields">
         <div class="field"><label for="heading-initial-gain">Reaching gain <i>kᵢ</i> (s⁻¹)</label><input type="number" id="heading-initial-gain" min=".05" max="10" step=".1" value="2"></div>
@@ -219,7 +219,7 @@
 
   <div class="tracker-controller-toggles" role="radiogroup" aria-label="Select controller to run">
     <label><input type="radio" name="controller-run-radio" value="RPP" checked> RPP</label>
-    <label><input type="radio" name="controller-run-radio" value="SMC_1S"> 1s Legacy</label>
+    <label><input type="radio" name="controller-run-radio" value="SMC_1S"> eᵧ 1st</label>
     <label><input type="radio" name="controller-run-radio" value="SMC_EX_1ST"> eₓ 1st</label>
     <label><input type="radio" name="controller-run-radio" value="SMC_EX_2ND"> eₓ 2nd</label>
   </div>
@@ -308,7 +308,7 @@
 <div class="field"><label for="smc_ex_1st-singular_guard">Denominator guard δD</label><input id="smc_ex_1st-singular_guard" type="number" min="0.001" max="0.5" step="any" value="0.01"></div>
 <label class="tuning-check"><input id="smc_ex_1st-use_saturation" type="checkbox"> Enable saturation reaching law</label>
     </div>
-    <p class="fineprint tuning-hint">Python II.2: computes v and ω directly. Same carrot, reference curvature, and physical wheel envelope as Legacy.</p>
+    <p class="fineprint tuning-hint">Python II.2: computes v and ω directly. Uses the same carrot, reference curvature, and physical wheel envelope.</p>
   </section>
   <section class="panel tuning-card controller-card" id="card-smc_ex_2nd" aria-labelledby="smc_ex_2nd-title">
     <div class="between tuning-head"><h2 id="smc_ex_2nd-title">SMC eₓ Second Order · I.3</h2><button class="btn outline small" type="button" id="reset-smc_ex_2nd">Reset controller</button></div>
@@ -330,7 +330,7 @@
 <div class="field"><label for="smc_ex_2nd-singular_guard">Denominator guard δD</label><input id="smc_ex_2nd-singular_guard" type="number" min="0.001" max="0.5" step="any" value="0.01"></div>
 <label class="tuning-check"><input id="smc_ex_2nd-use_saturation" type="checkbox"> Enable saturation reaching law</label>
     </div>
-    <p class="fineprint tuning-hint">Python I.3: directly computes ω and integrates commanded v̇ using measured robot velocity. Same carrot, reference curvature, and physical wheel envelope as Legacy.</p>
+    <p class="fineprint tuning-hint">Python I.3: directly computes ω and integrates commanded v̇ using measured robot velocity. Uses the same physical wheel envelope.</p>
   </section>
     </div>
   </section>
