@@ -298,67 +298,57 @@ class TrackingService:
             }
 
     def history_comparison(self,names,tolerance_m=.05):
-        """Compare full-run RMSE, same-duration RMSE and sustained convergence.
+        """Independent full-duration RMSE / ISE / sustained settling.
 
-        The adjustable tolerance changes only the convergence calculation;
-        the two RMSE metrics never depend on the tolerance. Full-resolution
-        saved errors, not plot-decimated points, are the basis of all three.
+        Runs may have different path lengths, start poses and durations.
+        No common-time truncation is applied. Missing ground-truth intervals
+        are excluded from the integrals and reset sustained settling.
         """
-        if not isinstance(names,list) or not 1<=len(names)<=8:
-            raise ValueError("Select between one and eight experiments")
-        if type(tolerance_m) not in (float,int) or not math.isfinite(tolerance_m) or not .01<=tolerance_m<=.50:
-            raise ValueError("Convergence tolerance must be between 0.01 and 0.50 m")
+        if not isinstance(names,list) or not 1<=len(names)<=16:
+            raise ValueError("Select between one and sixteen experiments")
+        if (type(tolerance_m) not in (float,int) or
+                not math.isfinite(tolerance_m) or not .01<=tolerance_m<=.50):
+            raise ValueError("Convergence tolerance must be 0.01-0.50 m")
         if len(set(names))!=len(names):
-            raise ValueError("Comparison contains duplicate experiment names")
+            raise ValueError("Duplicate experiment IDs")
         with self.lock:
-            runs=[]
+            values=[]
+            descriptions=[]
             for name in names:
                 folder=self._safe_folder(name)
                 series=self._full_error_series(folder)
                 summary=read_json(folder/"summary.json") or {}
                 result=summary.get("results") or {}
-                runs.append({
-                    "name":name,
-                    "series":series,
-                    "path":summary.get("path"),
-                    "start_pose":summary.get("start_pose"),
-                    "speed":summary.get("requested_speed_mps"),
-                    "full_resolution":result.get("plot_full_resolution") is True,
-                    "summary_rmse_m":result.get("cross_track_rmse_m")
-                })
-            common_end=min(r["series"][-1]["sim_s"] for r in runs)
-            if common_end<=0:
-                raise ValueError("Selected run has no positive overlap duration")
-            values=[]
-            for run in runs:
-                observed=integrate_squared_error(run["series"],common_end)
-                settled=convergence_time(
-                    run["series"],tolerance_m,cutoff=common_end,
-                    minimum_settle_s=1.0)
+                observed=integrate_squared_error(series)
+                settled=convergence_time(series,tolerance_m,
+                                         minimum_settle_s=1.0)
+                descriptions.append(summary)
                 values.append({
-                    "name":run["name"],
-                    "rmse_m":round(observed["rmse_m"],5)
+                    "name":name,"path":summary.get("path"),
+                    "controller":summary.get("controller"),
+                    "start_pose":summary.get("start_pose"),
+                    "rmse_m":round(observed["rmse_m"],6)
                         if observed["rmse_m"] is not None else None,
+                    "ise_m2_s":round(observed["ise_m2_s"],7),
+                    "settling_sim_s":settled,
                     "convergence_sim_s":settled,
                     "converged":settled is not None,
                     "observed_duration_sim_s":round(
                         observed["duration_sim_s"],5),
                     "excluded_gt_gaps":observed["gap_count"],
-                    "full_resolution":run["full_resolution"],
-                    "summary_rmse_m":run["summary_rmse_m"],
+                    "full_resolution":result.get("plot_full_resolution") is True,
+                    "summary_rmse_m":result.get("cross_track_rmse_m"),
                 })
             return {
-                "common_end_sim_s":round(common_end,5),
                 "convergence_tolerance_m":float(tolerance_m),
                 "minimum_settle_sim_s":1.0,
-                "convergence_definition":"first entry into |e_y| <= tolerance held until common end with >=1s observed dwell",
-                "method":"sim_time_trapezoid_e_squared_v2",
-                "all_full_resolution":all(r["full_resolution"] for r in runs),
-                "same_path":len(set(str(r["path"]) for r in runs))==1,
-                "same_start_pose":len(set(
-                    json.dumps(r["start_pose"],sort_keys=True) for r in runs))==1,
-                "same_reference_speed":len(set(
-                    r["speed"] for r in runs))==1,
+                "method":"full_run_sim_time_trapezoidal_ise",
+                "all_full_resolution":all(r["full_resolution"] for r in values),
+                "same_path":len({r.get("path") for r in descriptions})==1,
+                "same_start_pose":len({json.dumps(r.get("start_pose"),sort_keys=True)
+                                       for r in descriptions})==1,
+                "same_reference_speed":len({r.get("requested_speed_mps")
+                                             for r in descriptions})==1,
                 "runs":values,
             }
 
