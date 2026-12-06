@@ -443,7 +443,7 @@ def integrate_squared_error(points,cutoff=None,max_interval_s=.6):
     valid_duration=0.
     gaps=0
     if cutoff is not None and (not math.isfinite(cutoff) or cutoff<=0):
-        return {"rmse_m":None,"duration_sim_s":0.,"gap_count":0}
+        return {"rmse_m":None,"ise_m2_s":0.,"duration_sim_s":0.,"gap_count":0}
     for item in points:
         if isinstance(item,dict):
             t=item.get("sim_s")
@@ -476,7 +476,7 @@ def integrate_squared_error(points,cutoff=None,max_interval_s=.6):
         if cutoff is not None and original_end>=cutoff:
             break
     return {"rmse_m":math.sqrt(area/valid_duration) if valid_duration>0 else None,
-            "duration_sim_s":valid_duration,"gap_count":gaps}
+            "ise_m2_s":area,"duration_sim_s":valid_duration,"gap_count":gaps}
 
 
 def convergence_time(points,tolerance_m=.05,cutoff=None,
