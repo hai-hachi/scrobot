@@ -1607,7 +1607,151 @@ function refreshPosePresets(selection=''){
   }
   $('load-pose').disabled=!sel.value;
   $('delete-pose').disabled=!sel.value;
+  renderBatchMatrix();
 }
+const BATCH_PATHS=[
+  ['straight','Straight'],['circle','Open circle'],
+  ['right_angles','Rectilinear'],['curve','Sine']
+];
+let batchSelected=new Set(['Current|straight']);
+let batchRunning=false,batchCancel=false,batchItems=[];
+function batchControllers(){
+  return [...document.querySelectorAll('.batch-controller:checked')].map(x=>x.value);
+}
+function batchEntries(){
+  const entries=[];
+  const keys=['Current',...Object.keys(posePresets).sort((a,b)=>
+    a.length-b.length||a.localeCompare(b))];
+  for(const pose of keys)for(const [path] of BATCH_PATHS)
+    if(batchSelected.has(pose+'|'+path))
+      entries.push({pose,path});
+  return entries;
+}
+function renderBatchMatrix(){
+  const head=$('batch-matrix-head'),body=$('batch-matrix-body');
+  if(!head||!body)return;
+  head.replaceChildren();body.replaceChildren();
+  const corner=document.createElement('th');
+  corner.textContent='Pose \\ Path';head.append(corner);
+  for(const [id,label] of BATCH_PATHS){
+    const th=document.createElement('th');th.textContent=label;head.append(th);
+  }
+  const poses=[['Current',{x:num('pose-x'),y:num('pose-y'),yaw_deg:num('pose-yaw')}],
+    ...Object.entries(posePresets).sort((a,b)=>a[0].length-b[0].length||
+      a[0].localeCompare(b[0]))];
+  const allowed=new Set(poses.flatMap(([name])=>BATCH_PATHS.map(([path])=>name+'|'+path)));
+  batchSelected=new Set([...batchSelected].filter(key=>allowed.has(key)));
+  for(const [name,pose] of poses){
+    const tr=document.createElement('tr'),th=document.createElement('th');
+    th.textContent=name;
+    th.title='('+fmt(pose.x,2)+', '+fmt(pose.y,2)+', '+fmt(pose.yaw_deg,1)+'°)';
+    tr.append(th);
+    for(const [path] of BATCH_PATHS){
+      const td=document.createElement('td'),box=document.createElement('input');
+      const key=name+'|'+path;
+      box.type='checkbox';box.checked=batchSelected.has(key);
+      box.disabled=batchRunning;
+      box.setAttribute('aria-label',name+' × '+path);
+      box.onchange=()=>{
+        if(box.checked)batchSelected.add(key);else batchSelected.delete(key);
+        updateBatchSelectionCount();
+      };
+      td.append(box);tr.append(td);
+    }
+    body.append(tr);
+  }
+  updateBatchSelectionCount();
+}
+function updateBatchSelectionCount(){
+  $('batch-matrix-count').textContent=batchEntries().length+' combinations selected';
+  $('batch-controller-count').textContent=batchControllers().length+' controller(s) selected';
+  $('batch-start').disabled=batchRunning||!batchEntries().length||!batchControllers().length;
+}
+$('batch-all').onclick=()=>{
+  batchSelected=new Set(['Current',...Object.keys(posePresets)].flatMap(
+    name=>BATCH_PATHS.map(([path])=>name+'|'+path)));
+  renderBatchMatrix();
+};
+$('batch-none').onclick=()=>{batchSelected.clear();renderBatchMatrix();};
+for(const box of document.querySelectorAll('.batch-controller'))
+  box.onchange=updateBatchSelectionCount;
+async function runBatch(){
+  if(batchRunning)return;
+  const entries=batchEntries(),controllers=batchControllers();
+  if(!entries.length||!controllers.length){
+    notify('Select pose–path cells and at least one controller.',true);return;
+  }
+  const planned=entries.flatMap(e=>controllers.map(controller=>({...e,controller})));
+  if(planned.length>200){
+    notify('Limit a batch to 200 trials.',true);return;
+  }
+  batchRunning=true;batchCancel=false;batchItems=[];
+  $('batch-stop').disabled=false;$('batch-start').disabled=true;
+  $('batch-results').replaceChildren();renderBatchMatrix();
+  try{
+    for(let i=0;i<planned.length;i++){
+      if(batchCancel)break;
+      const item=planned[i];
+      const label=(i+1)+'/'+planned.length+' · '+item.pose+' · '+
+        item.path+' · '+controllerDisplayName(item.controller);
+      $('batch-progress').textContent=label;
+      const line=document.createElement('div');
+      line.className='batch-result-row';line.textContent=label+' · starting…';
+      $('batch-results').append(line);
+      try{
+        const cfg=readForm();
+        cfg.controller=item.controller;
+        cfg.path=item.path;cfg.spawn_mode='manual';
+        cfg.pose= item.pose==='Current'?
+          {x:num('pose-x'),y:num('pose-y'),yaw_deg:num('pose-yaw')}:
+          structuredClone(posePresets[item.pose]);
+        if(!cfg.pose)throw new Error('Saved pose '+item.pose+' was removed');
+        const launched=await api('/run',cfg);
+        const runId=launched.run_name;
+        if(!runId)throw new Error('No run ID returned');
+        while(!batchCancel){
+          await new Promise(resolve=>setTimeout(resolve,1200));
+          const stat=await api('/status');
+          showStatus(stat);
+          if(stat.run_name===runId&&!stat.trial_running){
+            const summary=stat.summary||{};
+            if(summary.status==='success'||summary.status==='error'||
+               summary.status==='cancelled'){
+              line.textContent=label+' · '+summary.status+
+                (summary.error?' · '+summary.error:'');
+              batchItems.push({item,runId,status:summary.status});
+              break;
+            }
+          }
+          if(!stat.stack_running&&!stat.trial_running)
+            throw new Error('Simulation stopped before trial completed');
+        }
+      }catch(error){
+        line.textContent=label+' · ERROR: '+error.message;
+        batchItems.push({item,status:'error',error:error.message});
+        // Start each next run from an isolated fresh world, including after a failure.
+      }
+      await history();
+    }
+    $('batch-progress').textContent=batchCancel?
+      'Batch cancelled · '+batchItems.length+'/'+planned.length+' completed':
+      'Batch finished · '+batchItems.filter(x=>x.status==='success').length+
+      '/'+planned.length+' successful';
+  }finally{
+    batchRunning=false;$('batch-stop').disabled=true;
+    renderBatchMatrix();await history();renderChart();
+  }
+}
+$('batch-start').onclick=()=>{runBatch().catch(e=>{
+  batchRunning=false;batchCancel=true;
+  $('batch-stop').disabled=true;renderBatchMatrix();
+  notify('Batch stopped: '+e.message,true);
+});};
+$('batch-stop').onclick=async()=>{
+  batchCancel=true;$('batch-stop').disabled=true;
+  try{await api('/abort',{});}catch(e){notify(e.message,true);}
+};
+
 posePresets=getSavedPoses();
 refreshPosePresets();
 $('pose-preset').onchange=()=>refreshPosePresets($('pose-preset').value);
