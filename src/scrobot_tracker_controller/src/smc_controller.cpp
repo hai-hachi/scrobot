@@ -58,9 +58,18 @@ public:
     node_=parent.lock();
     if(!node_) throw std::runtime_error("SMC parent node unavailable");
     name_=name;
-    one_surface_=(name_=="SMC_1S");
-    ex_first_=(name_=="SMC_EX_1ST");
-    ex_second_=(name_=="SMC_EX_2ND");
+    // Main Navigation2 retains the FollowPath controller ID expected by
+    // its behavior trees. In that alias, select the SMC variant explicitly.
+    // Tracker Lab instances continue to infer their variants from IDs.
+    std::string variant=name_;
+    if(name_=="FollowPath") {
+      nav2_util::declare_parameter_if_not_declared(
+        node_,name_+".smc_variant",rclcpp::ParameterValue(std::string("SMC_1S")));
+      variant=node_->get_parameter(name_+".smc_variant").as_string();
+    }
+    one_surface_=(variant=="SMC_1S");
+    ex_first_=(variant=="SMC_EX_1ST");
+    ex_second_=(variant=="SMC_EX_2ND");
     if(!one_surface_ && !ex_first_ && !ex_second_)
       throw std::runtime_error("Unknown SMC plugin ID: "+name_);
     auto param=[this](const std::string &key,double value) {
