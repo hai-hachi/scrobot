@@ -1463,10 +1463,9 @@ function renderSingleRunSeries(){
     t:f.t,y:f[group]?.[key]
   })).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y));
   const plots=[
-    ['analysis-errors','Body errors',[
-      {color:'#55C9F6',points:series('ex')},
-      {color:'#F4BB66',points:series('ey')},
-      {color:'#BB99F7',points:series('etheta')}],[]],
+    ['analysis-ex','eₓ (m)',[{color:'#55C9F6',points:series('ex')}],[]],
+    ['analysis-ey','eᵧ (m)',[{color:'#F4BB66',points:series('ey')}],[]],
+    ['analysis-etheta','eθ (rad)',[{color:'#BB99F7',points:series('etheta')}],[]],
     ['analysis-surfaces','s₁ / s₂',[
       {color:'#55C9F6',points:series('s1','surfaces')},
       {color:'#F4BB66',points:series('s2','surfaces')}],[]],
