@@ -392,7 +392,7 @@ class TrackingService:
                 not math.isfinite(tolerance_m) or not .01<=tolerance_m<=.50):
             raise ValueError("Convergence tolerance must be 0.01-0.50 m")
         if len(set(names))!=len(names):
-            raise ValueError("Duplicate experiment IDs")
+            raise ValueError("duplicate experiment IDs")
         with self.lock:
             values=[]
             descriptions=[]
