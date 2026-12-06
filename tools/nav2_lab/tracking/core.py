@@ -157,6 +157,12 @@ def defaults():
             "progress_radius_m":.10,"progress_timeout_sim_s":25.,
             "lookahead_radius_m":.60,"curvature_window_m":.14,
         },
+        "heading_smc":{
+            "initial_enabled":False,"terminal_enabled":False,
+            "initial_gain":2.0,"terminal_gain":2.0,
+            "initial_boundary_rad":0.15,"terminal_boundary_rad":0.10,
+            "initial_switch_radps":0.20,"terminal_switch_radps":0.20,
+        },
         "rpp":{
             "lookahead_dist":.60,"min_lookahead_dist":.28,
             "max_lookahead_dist":.45,"lookahead_time":.80,
@@ -231,6 +237,9 @@ def migrate(data):
                 cfg["shared"][old]=cfg.pop(old)
     for name in baseline["shared"]:
         cfg["shared"].setdefault(name,baseline["shared"][name])
+    cfg.setdefault("heading_smc",deepcopy(baseline["heading_smc"]))
+    for name,value in baseline["heading_smc"].items():
+        cfg["heading_smc"].setdefault(name,value)
     if "rpp" not in cfg:
         cfg["rpp"]=deepcopy(baseline["rpp"])
     else:
@@ -287,7 +296,7 @@ def validate(data):
         raise ValueError("Invalid manual pose")
     for field,lo,hi in (("x",-7,7),("y",-6,6),("yaw_deg",-360,360)):
         number(cfg["pose"][field],lo,hi,"manual "+field)
-    for group in ("shared","rpp","smc_1s","smc_ex_1st","smc_ex_2nd"):
+    for group in ("shared","heading_smc","rpp","smc_1s","smc_ex_1st","smc_ex_2nd"):
         if not isinstance(cfg[group],dict) or set(cfg[group])!=set(expected[group]):
             raise ValueError("Invalid "+group+" tracking settings")
 
@@ -303,6 +312,17 @@ def validate(data):
         ("curvature_window_m",.04,.5),
     ):
         number(shared[key],lo,hi,"shared "+key)
+
+    heading=cfg["heading_smc"]
+    for key in ("initial_enabled","terminal_enabled"):
+        if type(heading[key]) is not bool:
+            raise ValueError("Invalid heading SMC "+key)
+    for key,lo,hi in (
+        ("initial_gain",.05,10.),("terminal_gain",.05,10.),
+        ("initial_boundary_rad",.01,1.57),("terminal_boundary_rad",.01,1.57),
+        ("initial_switch_radps",0.,MAX_ANGULAR_RADPS),
+        ("terminal_switch_radps",0.,MAX_ANGULAR_RADPS)):
+        number(heading[key],lo,hi,"heading SMC "+key)
 
     rpp=cfg["rpp"]
     for key,lo,hi in (
