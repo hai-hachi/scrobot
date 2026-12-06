@@ -455,6 +455,8 @@ class Trial(Node):
                                    str(result.status if result else "unknown")+
                                    " error "+str(getattr(result.result,"error_code","n/a")
                                                  if result else "n/a"))
+            # End the RMSE sample window before any terminal rotation.
+            self.active=False
             # FollowPath has completed, so no competing Nav2 velocity
             # publisher exists during the terminal in-place SMC.
             last_a,last_b=self.points[-2],self.points[-1]
