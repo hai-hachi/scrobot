@@ -86,7 +86,14 @@ def generate(settings,dirpath):
     params["controller_plugins"]=["RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND"]
     shared=settings["shared"]
     requested_speed=min(float(shared["desired_speed_mps"]),MAX_LINEAR_MPS)
-    params["RPP"]=copy.deepcopy(production["controller_server"]["ros__parameters"]["FollowPath"])
+    # Main's FollowPath may have been published from an SMC experiment.
+    # Never allow that production selection to change Tracker's RPP plugin.
+    base_follow=production["controller_server"]["ros__parameters"].get("FollowPath",{})
+    rpp_plugin="nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+    params["RPP"]=(
+        copy.deepcopy(base_follow)
+        if base_follow.get("plugin")==rpp_plugin else {"plugin":rpp_plugin}
+    )
     params["RPP"]["desired_linear_vel"]=requested_speed
     # All exposed RPP settings are copied into the generated ROS parameters.
     # A reference-speed change is shared; do not hide a second RPP speed.
