@@ -186,7 +186,10 @@
     </div>
   </section>
 
-  <div class="tracker-run-selector">
+  <section class="panel controller-collection" aria-label="Controller selection and parameters">
+    <div class="controller-collection-header">
+      <h2>Controllers</h2>
+      <div class="tracker-run-selector">
 
   <div class="tracker-controller-toggles" role="radiogroup" aria-label="Select controller to run">
     <label><input type="radio" name="controller-run-radio" value="RPP" checked> RPP</label>
@@ -200,7 +203,8 @@
     <option value="SMC_EX_2ND">SMC e_x second order</option>
   </select>
 </div>
-
+    </div>
+    <div class="controller-card-grid">
   <section class="panel tuning-card controller-card" id="card-rpp" aria-labelledby="rpp-title">
     <div class="between tuning-head rpp-header">
       <div><h2 id="rpp-title">RPP · Regulated Pure Pursuit</h2></div>
@@ -301,6 +305,8 @@
 <label class="tuning-check"><input id="smc_ex_2nd-use_saturation" type="checkbox"> Enable saturation reaching law</label>
     </div>
     <p class="fineprint tuning-hint">Python I.3: directly computes ω and integrates commanded v̇ using measured robot velocity. Same carrot, reference curvature, and physical wheel envelope as Legacy.</p>
+  </section>
+    </div>
   </section>
 </div>
 <details class="panel equation-guide">
