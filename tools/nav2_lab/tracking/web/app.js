@@ -829,6 +829,64 @@ function chartText(group,content,attrs){
   node.textContent=content;
   group.append(node);
 }
+function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
+  if(!svg)return;
+  svg.replaceChildren();
+  const valid=series.map(line=>({...line,points:(line.points||[]).filter(
+    p=>Number.isFinite(p.t)&&Number.isFinite(p.y))})).filter(l=>l.points.length);
+  const all=valid.flatMap(l=>l.points);
+  const W=850,H=260,L=73,R=831,T=17,B=213;
+  const xmax=Math.max(1,...all.map(p=>p.t));
+  const extent=Math.max(.1,...all.map(p=>Math.abs(p.y)),
+    ...guideLines.map(x=>Math.abs(x)));
+  const x=t=>L+(R-L)*t/xmax;
+  const y=v=>T+(B-T)*(extent-v)/(2*extent);
+  for(let k=0;k<=5;k++){
+    const t=xmax*k/5;
+    const px=x(t);
+    addLine(svg,[px,T],[px,B],'#334958',.7,'3 5');
+    chartText(svg,t.toFixed(xmax>30?0:1),{
+      x:px,y:B+16,'text-anchor':'middle',class:'tick-label'});
+  }
+  for(let k=0;k<=4;k++){
+    const v=-extent+2*extent*k/4;
+    const py=y(v);
+    addLine(svg,[L,py],[R,py],'#334958',.7,'3 5');
+    chartText(svg,v.toFixed(extent>=10?1:3),{
+      x:L-10,y:py+4,'text-anchor':'end',class:'tick-label'});
+  }
+  for(const value of guideLines){
+    addLine(svg,[L,y(value)],[R,y(value)],'#f3c779',1.2,'6 4');
+  }
+  addLine(svg,[L,T],[L,B],'#98b5c5',1.2);
+  addLine(svg,[L,B],[R,B],'#98b5c5',1.2);
+  chartText(svg,'Elapsed simulation time (s)',{
+    x:(L+R)/2,y:H-9,'text-anchor':'middle',class:'axis-label'});
+  chartText(svg,yLabel,{transform:'translate(15 112) rotate(-90)',
+    x:0,y:0,'text-anchor':'middle',class:'axis-label'});
+  if(!valid.length)chartText(svg,'No saved telemetry selected',{
+    x:(L+R)/2,y:110,'text-anchor':'middle',class:'empty-chart'});
+  for(const line of valid){
+    if(line.points.length<2)continue;
+    svg.append(shape('polyline',{
+      points:line.points.map(p=>x(p.t).toFixed(2)+','+y(p.y).toFixed(2)).join(' '),
+      fill:'none',stroke:line.color||'#55C9F6','stroke-width':2.4,
+      'stroke-linejoin':'round','stroke-linecap':'round'
+    }));
+  }
+}
+function renderErrorOverlays(){
+  for(const [key,label] of [
+    ['ex','eₓ (m)'],['ey','eᵧ (m)'],['etheta','eθ (rad)']]){
+    const series=[...plotRuns.values()].map(run=>({
+      color:run.color,name:run.name,
+      points:(run.errors||[]).map(p=>({t:p.t,y:p[key]}))
+    }));
+    const epsilon=key==='ey'?Number($('convergence-tolerance').value):null;
+    renderMultiLineChart($('plot-'+key),series,label,
+      epsilon===null?[]:[-epsilon,epsilon]);
+  }
+}
 function plotLines(){
   const lines=[];
   const absolute=$('plot-absolute').checked;
@@ -960,6 +1018,7 @@ function renderChart(skipComparison=false){
       'Showing |e| (the quantity squared for RMSE).':
       'Signed e: a curve lower on the chart can still have larger |e|.')+
     ' Historical saved RMSE values are preserved.';
+  renderErrorOverlays();
   if(!skipComparison)refreshCommonComparison();
 }
 async function refreshCommonComparison(){
@@ -969,98 +1028,57 @@ async function refreshCommonComparison(){
   if(comparisonKey===key)return;
   comparisonKey=key;
   const request=++comparisonRequest;
-  const view=$('common-rmse');
-  view.replaceChildren();
+  const view=$('common-rmse');view.replaceChildren();
   if(!selected.length){
-    view.textContent='Select a saved experiment using Plot below. '+
-      'Choose two or more to compare all three metrics over identical time.';
+    view.textContent='Select saved runs below to compare RMSE, ISE and settling time.';
     return;
   }
-  view.textContent='Computing three metrics from the saved full-resolution '+
-    'ground-truth error samples…';
+  view.textContent='Computing independent full-run metrics…';
   try{
     const query=selected.map(n=>'name='+encodeURIComponent(n)).join('&')+
       '&tolerance_m='+encodeURIComponent(tolerance.toFixed(2));
-    const result=await api('/history/comparison?'+query);
+    const response=await api('/history/comparison?'+query);
     if(request!==comparisonRequest)return;
     view.replaceChildren();
-
-    const heading=document.createElement('strong');
-    heading.textContent=selected.length===1?
-      'Single-run tracking metrics':
-      'Common-duration tracking comparison (0–'+
-        fmt(result.common_end_sim_s,3)+' sim-s)';
-    view.append(heading);
-
-    const note=document.createElement('p');
-    note.className='fineprint';
-    note.textContent='Convergence: |eᵧ| ≤ '+tolerance.toFixed(2)+
-      ' m, continuously until the comparison ends, with at least '+
-      fmt(result.minimum_settle_sim_s,1)+' sim-s of stable observations. '+
-      'Lower is better for every metric.';
-    view.append(note);
-
+    const title=document.createElement('strong');
+    title.textContent='Full-run comparison · RMSE / ISE / settling time';
+    view.append(title);
+    const desc=document.createElement('p');desc.className='fineprint';
+    desc.textContent='Each trial uses its OWN full simulated duration. ISE = ∫eᵧ²dt (m²·s); '+
+      'RMSE = √(ISE/observed time). Settling is the first sustained entry into ±'+
+      tolerance.toFixed(2)+' m with no later exit (≥1 sim-s).';
+    view.append(desc);
     const header=document.createElement('div');
     header.className='comparison-metric-row comparison-head';
-    for(const label of [
-      'Saved experiment','Full-run RMSE (m)',
-      'Common-duration RMSE (m)','Convergence time (sim-s)']){
-      const cell=document.createElement('span');
-      cell.textContent=label;
-      header.append(cell);
+    for(const label of ['Run','RMSE (m)','ISE (m²·s)','Settling (sim-s)']){
+      const cell=document.createElement('span');cell.textContent=label;header.append(cell);
     }
     view.append(header);
-
-    for(const entry of result.runs){
-      const record=plotRuns.get(entry.name);
-      const row=document.createElement('div');
-      row.className='comparison-metric-row';
-      const who=document.createElement('span');
-      who.className='comparison-name';
-      const dot=document.createElement('span');
-      dot.className='plot-legend-swatch';
-      dot.style.borderColor=record?.color||'#aaa';
+    for(const metric of response.runs){
+      const row=document.createElement('div');row.className='comparison-metric-row';
+      const rec=plotRuns.get(metric.name);
       const label=document.createElement('span');
-      label.textContent=controllerDisplayName(record?.controller||'Controller')+' · '+
-        (record?.path||'path')+' · '+entry.name+
-        (entry.full_resolution?'':' (legacy estimate)');
-      who.append(dot,label);
-      const full=document.createElement('strong');
-      full.textContent=entry.summary_rmse_m==null?'—':
-        fmt(entry.summary_rmse_m,4);
-      full.title='Original full-trial RMSE over that run\'s own duration';
-      const shared=document.createElement('strong');
-      shared.textContent=entry.rmse_m==null?'—':fmt(entry.rmse_m,4);
-      shared.title='Recomputed from full saved samples through the common end time';
-      const convergence=document.createElement('strong');
-      convergence.textContent=entry.convergence_sim_s==null?
-        'Not converged':fmt(entry.convergence_sim_s,2)+' s';
-      convergence.title=entry.convergence_sim_s==null?
-        'Never entered and stayed within tolerance for the required hold':
-        'First sustained entry into tolerance zone from tracking start';
-      row.append(who,full,shared,convergence);
+      label.className='comparison-name';
+      label.textContent=controllerDisplayName(metric.controller)+
+        ' · '+metric.path+' · '+metric.name;
+      const rmse=document.createElement('strong');
+      rmse.textContent=fmt(metric.rmse_m,5);
+      const ise=document.createElement('strong');ise.textContent=fmt(metric.ise_m2_s,5);
+      const settle=document.createElement('strong');
+      settle.textContent=metric.settling_sim_s==null?
+        'Not settled':fmt(metric.settling_sim_s,2)+' s';
+      row.append(label,rmse,ise,settle);
+      if(rec)row.style.borderLeft='3px solid '+rec.color;
       view.append(row);
     }
-
-    const cautions=[];
-    if(!result.all_full_resolution)cautions.push(
-      'Legacy runs have sparse plotted samples: common RMSE and convergence '+
-      'are estimates. Their original full-run RMSE remains unchanged');
-    if(!result.same_path)cautions.push('Paths differ');
-    if(!result.same_start_pose)cautions.push('Starting poses differ');
-    if(!result.same_reference_speed)cautions.push('Reference speeds differ');
-    if(result.runs.some(r=>r.excluded_gt_gaps>0))cautions.push(
-      'Missing ground-truth intervals were excluded from RMSE and cannot '+
-      'count as sustained convergence');
-    if(cautions.length){
-      const warning=document.createElement('p');
-      warning.className='fineprint common-rmse-warning';
-      warning.textContent='Caution: '+cautions.join('; ')+'.';
-      view.append(warning);
+    if(!response.same_path||!response.same_start_pose){
+      const p=document.createElement('p');p.className='fineprint';
+      p.textContent='Caution: paths or initial poses differ. Metrics use each run’s own trajectory '+
+        'and are not normalized for path length, so compare task difficulty as well as magnitude.';
+      view.append(p);
     }
-  }catch(error){
-    if(request===comparisonRequest)
-      view.textContent='Comparison calculation unavailable: '+error.message;
+  }catch(e){
+    if(request===comparisonRequest)view.textContent='Comparison unavailable: '+e.message;
   }
 }
 function nextPlotColor(){
