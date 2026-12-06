@@ -615,7 +615,8 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     for key in ("batch-matrix-body","batch-start","batch-stop",
                 "analysis-run","timeline-run-checks",
                 "plot-ex","plot-ey","plot-etheta",
-                "analysis-errors","analysis-surfaces","analysis-singularity",
+                "analysis-ex","analysis-ey","analysis-etheta",
+                "analysis-surfaces","analysis-singularity",
                 "analysis-rates","publish-controller","publish-main"):
         assert 'id="'+key+'"' in html
     assert html.count('class="batch-controller"')==4
