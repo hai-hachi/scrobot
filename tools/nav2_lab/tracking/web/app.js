@@ -105,18 +105,19 @@ async function operate(task){
 function setButtons(){
   const stack=Boolean(lastStatus?.stack_running),trial=Boolean(lastStatus?.trial_running);
   const controls={
-    'save-settings':!trial,'load-settings':!trial,
+    'save-settings':!trial&&!batchRunning,'load-settings':!trial&&!batchRunning,
     'reset-shared':!trial,'reset-rpp':!trial,'reset-smc_1s':!trial,
     'reset-smc_ex_1st':!trial,'reset-smc_ex_2nd':!trial,
     'preview-button':!trial,'new-seed':!trial,
-    'start':!stack&&!trial,'run':!trial&&!lastStatus?.controller_error,'cancel':trial,
-    'stop':stack,'reset':!trial,
+    'start':!stack&&!trial&&!batchRunning,
+    'run':!trial&&!batchRunning&&!lastStatus?.controller_error,'cancel':trial,
+    'stop':stack&&!batchRunning,'reset':!trial&&!batchRunning,
     'gz-open':stack&&!lastStatus?.gazebo_gui?.running,
     'gz-close':stack&&Boolean(lastStatus?.gazebo_gui?.running),
     'rviz-open':stack&&!lastStatus?.rviz_running,
     'rviz-close':stack&&Boolean(lastStatus?.rviz_running),
     'publish-main':!trial&&!batchRunning,
-    'clear-history':!trial,
+    'clear-history':!trial&&!batchRunning,
     'clear-plot':plotRuns.size>0||pendingPlotRuns.size>0
   };
   for(const [id,available] of Object.entries(controls))$(id).disabled=busy||!available;
@@ -1048,7 +1049,7 @@ async function refreshCommonComparison(){
     title.textContent='Full-run comparison · RMSE / ISE / settling time';
     view.append(title);
     const desc=document.createElement('p');desc.className='fineprint';
-    desc.textContent='Each trial uses its OWN full simulated duration. ISE = ∫eᵧ²dt (m²·s); '+
+    desc.textContent='Each trial uses its OWN full simulated duration. ISE = ∫e⊥²dt (m²·s), using signed ground-truth cross-track error; '+
       'RMSE = √(ISE/observed time). Settling is the first sustained entry into ±'+
       tolerance.toFixed(2)+' m with no later exit (≥1 sim-s).';
     view.append(desc);
@@ -1823,7 +1824,11 @@ async function runBatch(){
   if(!entries.length||!controllers.length){
     notify('Select pose–path cells and at least one controller.',true);return;
   }
-  const planned=entries.flatMap(e=>controllers.map(controller=>({...e,controller})));
+  const original=readForm();
+  const planned=entries.flatMap(e=>controllers.map(controller=>({
+    ...e,controller,poseValue:e.pose==='Current'?
+      structuredClone(original.pose):structuredClone(posePresets[e.pose])
+  })));
   if(planned.length>200){
     notify('Limit a batch to 200 trials.',true);return;
   }
@@ -1841,12 +1846,10 @@ async function runBatch(){
       line.className='batch-result-row';line.textContent=label+' · starting…';
       $('batch-results').append(line);
       try{
-        const cfg=readForm();
+        const cfg=structuredClone(original);
         cfg.controller=item.controller;
         cfg.path=item.path;cfg.spawn_mode='manual';
-        cfg.pose= item.pose==='Current'?
-          {x:num('pose-x'),y:num('pose-y'),yaw_deg:num('pose-yaw')}:
-          structuredClone(posePresets[item.pose]);
+        cfg.pose=structuredClone(item.poseValue);
         if(!cfg.pose)throw new Error('Saved pose '+item.pose+' was removed');
         const launched=await api('/run',cfg);
         const runId=launched.run_name;
@@ -1865,6 +1868,9 @@ async function runBatch(){
               break;
             }
           }
+          if(!stat.trial_running&&stat.trial_exit_code!==null)
+            throw new Error('Trial process exited without a finalized result');
+          if(stat.controller_error)throw new Error(stat.controller_error);
           if(!stat.stack_running&&!stat.trial_running)
             throw new Error('Simulation stopped before trial completed');
         }
