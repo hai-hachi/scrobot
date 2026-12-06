@@ -682,12 +682,53 @@ def test_integer_form_inputs_serialize_as_ros_double_params(tmp_path):
     assert type(nav["goal_checker"]["yaw_goal_tolerance"]) is float
 
 
+
+def test_heading_smc_config_and_tracker_ui_integration():
+    cfg=defaults()
+    assert cfg["heading_smc"]["initial_enabled"] is False
+    assert cfg["heading_smc"]["terminal_enabled"] is False
+    cfg["heading_smc"].update({
+        "initial_enabled":True,"terminal_enabled":True,
+        "initial_gain":3.0,"terminal_gain":2.5})
+    assert validate(cfg)["heading_smc"]==cfg["heading_smc"]
+    old=copy.deepcopy(cfg)
+    del old["heading_smc"]
+    assert validate(old)["heading_smc"]==defaults()["heading_smc"]
+    bad=copy.deepcopy(cfg)
+    bad["heading_smc"]["initial_boundary_rad"]=0.
+    with pytest.raises(ValueError,match="heading SMC"):
+        validate(bad)
+
+    html=(HERE/"web/index.html").read_text()
+    js=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    mathjs=(HERE/"web/math_formulas.js").read_text()
+    runner=(HERE/"runner.py").read_text()
+    assert "Predefined discrete path" not in html
+    assert "SMC eᵧ First Order" in html
+    assert 'id="rpp-description" type="checkbox" checked' not in html
+    assert "'rpp-description').checked=false" in js
+    for phase in ("initial","terminal"):
+        assert 'id="heading-'+phase+'-enabled"' in html
+        for key in ("gain","boundary","switch"):
+            assert 'id="heading-'+phase+'-'+key+'"' in html
+        assert 'data-formula="heading-smc-'+phase+'"' in html
+        assert "'heading-smc-"+phase+"':{" in mathjs
+        assert 'heading_phase("'+phase+'"' in runner
+    assert 'def heading_phase(self, phase, target_yaw):' in runner
+    assert 'self.active=False\n            # FollowPath has completed' in runner
+    assert "/tracker/cmd_vel_raw" in runner
+    assert ".tracker-tuning-grid>.heading-smc-panel" in css
+    assert ".shell main .content>.lab-logs{" in css
+    assert "width:100%;max-width:100%;min-width:0;" in css
+
+
 def test_four_groups_save_migrate_and_keep_full_law_tuning():
     baseline=defaults()
     assert set(baseline)=={
         "path","controller","spawn_mode","progress","lateral_m",
         "heading_deg","seed","random_lateral_m","random_heading_deg",
-        "pose","shared","rpp","smc_1s","smc_ex_1st","smc_ex_2nd"}
+        "pose","shared","heading_smc","rpp","smc_1s","smc_ex_1st","smc_ex_2nd"}
     legacy=copy.deepcopy(baseline)
     legacy["controller"]="SMC"
     legacy["desired_speed_mps"]=.27
