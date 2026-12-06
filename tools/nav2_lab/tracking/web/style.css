@@ -612,3 +612,138 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 @media(max-width:700px){
   .shell main .content>.lab-logs{width:calc(100% - 24px);margin:12px auto 24px}
 }
+
+/* Unified Planner/Tracker panel sizing: same 1800px content column. */
+.shell main .content{
+  width:100%;max-width:1800px;min-width:0;
+  margin-inline:auto;padding:21px 24px 165px;
+}
+.shell main .content>.panel,
+.shell main .content>.tracker-view,
+.shell main .content>.metrics,
+.shell main .content>.section-tabs{
+  width:100%;max-width:none;margin-inline:0;min-width:0;
+}
+.tracker-view>.panel{width:100%;max-width:none;min-width:0}
+.shell main .content>.lab-logs{
+  width:100%;max-width:none;margin:16px 0 25px;
+  padding:18px;border-radius:12px;
+  background:var(--panel);box-shadow:0 8px 28px #0002;
+}
+.shell main .content>.lab-logs .between{
+  border-bottom:1px solid var(--line);
+  padding-bottom:3px;margin-bottom:12px;
+}
+.shell main .content>.lab-logs h2{font-size:16px;font-weight:700}
+.shell main .content>.lab-logs details{margin-top:11px}
+.shell main .content>.lab-logs pre{font-size:11px;line-height:1.5}
+/* One controller section contains the run selector and four equal cards. */
+.tracker-tuning-grid>.controller-collection{
+  grid-column:1/-1;min-width:0;width:100%;
+  margin:0 0 16px;padding:18px;
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 8px 28px #0002;
+}
+.controller-collection-header{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:12px;padding-bottom:12px;margin-bottom:14px;
+  border-bottom:1px solid var(--line);
+}
+.controller-collection-header h2{
+  font-size:16px;font-weight:700;line-height:1.3;
+  margin:0;color:var(--text);
+}
+.tracker-tuning-grid .controller-collection .tracker-run-selector{
+  flex:1;min-width:320px;max-width:760px;
+  margin:0;padding:0;background:transparent;
+  border:0;border-radius:0;box-shadow:none;
+}
+.controller-collection .tracker-controller-toggles{
+  width:100%;grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.controller-collection .tracker-controller-toggles label{
+  font-size:11px;min-width:0;min-height:38px;
+}
+.controller-card-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;align-items:stretch;min-width:0;
+}
+.controller-card-grid>.controller-card{
+  min-width:0;width:100%;height:100%;margin:0;
+  padding:17px;border-radius:12px;background:var(--panel);
+  box-shadow:0 5px 16px #0002;
+}
+/* RPP is the single visual reference for SMC formula and parameter areas. */
+.controller-card-grid .controller-card .tuning-head{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  flex-wrap:wrap;gap:9px;margin:0;
+}
+.controller-card-grid .controller-card .tuning-head h2,
+.controller-card-grid #card-rpp .rpp-header h2{
+  font-size:18px;line-height:1.35;font-weight:700;margin:0;color:var(--text);
+}
+.controller-card-grid .controller-card .smc-tab-root{display:block}
+.controller-card-grid .controller-card .smc-param-tabs{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;margin:6px 0 10px;
+}
+.controller-card-grid .controller-card .smc-tab-button,
+.controller-card-grid #card-rpp .rpp-group-button{
+  min-height:42px;padding:8px 7px;
+  background:#1f2d3c;color:var(--text);
+  border:1px solid #395166;border-radius:7px;
+  font-size:11px;font-weight:700;
+}
+.controller-card-grid .controller-card .smc-tab-button.is-selected,
+.controller-card-grid #card-rpp .rpp-group-button.is-selected{
+  color:#a9ffed;background:#153b3c;border-color:#258679;
+  box-shadow:inset 0 -2px 0 #2fbda7;
+}
+.controller-card-grid .controller-card .smc-equation-guide,
+.controller-card-grid .controller-card .smc-parameter-pane,
+.controller-card-grid #card-rpp .rpp-guide,
+.controller-card-grid #card-rpp .rpp-parameter-pane{
+  width:100%;min-width:0;background:#101d2a;
+  padding:14px;border:1px solid var(--line);border-radius:9px;
+}
+.controller-card-grid .controller-card .smc-equation-guide{
+  display:flex;flex-direction:column;gap:10px;margin-bottom:13px;
+}
+.controller-card-grid .controller-card .smc-equation-guide h3,
+.controller-card-grid .controller-card .smc-parameter-pane h3{
+  margin:0 0 8px;font-size:15px;font-weight:700;color:var(--text);
+}
+.controller-card-grid .controller-card .smc-tab-equations{
+  border:1px solid #365266;border-left:3px solid #46cbbb;
+  border-radius:8px;background:#101d2a;
+  padding:12px 10px;margin:0;
+}
+.controller-card-grid .controller-card .smc-tab-equations .math-eq{
+  font-size:13px;line-height:1.6;color:#f3fafc;
+}
+.controller-card-grid .controller-card .smc-tuning-params .field label,
+.controller-card-grid #card-rpp .rpp-key{
+  font-size:12px;font-weight:650;line-height:1.45;color:var(--text);
+}
+.controller-card-grid .controller-card .smc-param-symbol,
+.controller-card-grid #card-rpp .rpp-symbol{
+  font-size:13px;font-style:italic;color:#59d8c4;
+}
+.controller-card-grid .controller-card .smc-tuning-params .field input,
+.controller-card-grid #card-rpp input.rpp-number{
+  height:34px;font-size:12px;padding:7px 8px;border-radius:6px;
+  background:#142736;border:1px solid #385267;color:#fff;
+}
+.controller-card-grid .controller-card .smc-sat-fields .field.smc-sat-off{
+  opacity:.44;
+}
+@media(max-width:1250px){
+  .controller-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:750px){
+  .shell main .content{padding:15px 12px 185px}
+  .controller-card-grid{grid-template-columns:minmax(0,1fr)}
+  .tracker-tuning-grid>.controller-collection{padding:12px}
+  .tracker-tuning-grid .controller-collection .tracker-run-selector{min-width:0;width:100%}
+  .controller-collection .tracker-controller-toggles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
