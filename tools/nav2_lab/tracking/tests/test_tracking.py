@@ -961,6 +961,34 @@ def test_smc_physical_limits_are_shared_not_editable():
     assert ".shell main .content>.lab-logs{" in css
     assert ".controller-card .tuning-head h2{font-size:18px" in css
 
+
+def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
+    tracker_html=(HERE/"web/index.html").read_text()
+    tracker_css=(HERE/"web/style.css").read_text()
+    tracker_js=(HERE/"web/app.js").read_text()
+    planner_css=(HERE.parent/"planning/web/style.css").read_text()
+
+    assert ".content{max-width:1800px}" in planner_css
+    assert "width:100%;max-width:1800px;min-width:0;" in tracker_css
+    assert "class=\"panel controller-collection\"" in tracker_html
+    assert "class=\"controller-card-grid\"" in tracker_html
+    assert tracker_html.count('class="panel tuning-card controller-card"')==4
+    assert tracker_html.index('class="controller-collection-header"') < (
+        tracker_html.index('class="tracker-run-selector"'))
+    assert tracker_html.index('class="tracker-run-selector"') < (
+        tracker_html.index('id="card-rpp"'))
+    assert "grid-template-columns:repeat(4,minmax(0,1fr))" in tracker_css
+    for selector in (".smc-equation-guide",".smc-parameter-pane",
+                     "#card-rpp .rpp-guide","#card-rpp .rpp-parameter-pane"):
+        assert selector in tracker_css
+    assert "guide.className='smc-equation-guide'" in tracker_js
+    assert "pane.className='smc-parameter-pane'" in tracker_js
+    assert "pane.append(satBlock)" in tracker_js
+    assert "section.append(pane)" in tracker_js
+    assert "class=\"panel lab-logs\"" in tracker_html
+    assert "width:100%;max-width:none;margin:16px 0 25px;" in tracker_css
+
+
 def test_smc_single_coupled_tabs_symbols_and_saturation_controls():
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
