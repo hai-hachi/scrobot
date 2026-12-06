@@ -705,7 +705,7 @@ def test_heading_smc_config_and_tracker_ui_integration():
     mathjs=(HERE/"web/math_formulas.js").read_text()
     runner=(HERE/"runner.py").read_text()
     assert "Predefined discrete path" not in html
-    assert "SMC eᵧ First Order" in html
+    assert '<h2 id="smc-1s-title">eᵧ 1st order</h2>' in html
     assert 'id="rpp-description" type="checkbox" checked' not in html
     assert "'rpp-description').checked=false" in js
     for phase in ("initial","terminal"):
