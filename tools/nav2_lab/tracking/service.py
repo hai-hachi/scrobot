@@ -10,6 +10,8 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
+import yaml
 import threading
 import time
 import uuid
@@ -193,6 +195,60 @@ class TrackingService:
         checked=deepcopy(validate(data))
         save_lab("tracking",checked,validator=validate)
         return checked
+
+    def publish_controller(self,body):
+        """Publish one validated Tracker controller as production FollowPath.
+
+        The production behavior trees continue using controller ID FollowPath.
+        A dedicated variant parameter lets the shared SMC plugin distinguish
+        its three control laws in that alias. No lab-only costmap, heading
+        pre/post phase or simulated-world settings are published.
+        """
+        if not isinstance(body,dict) or body.get("confirm") is not True:
+            raise ValueError("Confirm publishing a controller to Main")
+        controller=body.get("controller")
+        if controller not in ("RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
+            raise ValueError("Unknown controller to publish")
+        checked=validate(body.get("settings"))
+        target=ROOT/"src/scrobot_navigation/config/nav2_params.yaml"
+        with self.lock:
+            # Generate the exact Nav2 parameter dictionaries used by Tracker.
+            with tempfile.TemporaryDirectory(prefix="tracker_publish_") as directory:
+                generated=generate(checked,Path(directory))
+                lab=yaml.safe_load(Path(generated["nav2_params"]).read_text())
+            selected=deepcopy(
+                lab["controller_server"]["ros__parameters"][controller])
+            if controller.startswith("SMC_"):
+                selected["smc_variant"]=controller
+            original=target.read_text()
+            production=yaml.safe_load(original)
+            params=production["controller_server"]["ros__parameters"]
+            params["FollowPath"]=selected
+            params["controller_plugins"]=["FollowPath"]
+            params["progress_checker"]["required_movement_radius"]=float(
+                checked["shared"]["progress_radius_m"])
+            params["progress_checker"]["movement_time_allowance"]=float(
+                checked["shared"]["progress_timeout_sim_s"])
+            params["goal_checker"]["xy_goal_tolerance"]=float(
+                checked["shared"]["goal_xy_tolerance_m"])
+            params["goal_checker"]["yaw_goal_tolerance"]=math.radians(
+                checked["shared"]["goal_yaw_tolerance_deg"])
+            backup_dir=self.root/"_tracker_publish_backups"
+            backup_dir.mkdir(parents=True,exist_ok=True)
+            backup=backup_dir/(datetime.now().strftime("%Y%m%d_%H%M%S")+
+                               "_"+uuid.uuid4().hex[:8]+".yaml")
+            backup.write_text(original)
+            rendered=yaml.safe_dump(production,sort_keys=False)
+            tmp=target.with_suffix(".yaml.tracker_tmp")
+            try:
+                tmp.write_text(rendered)
+                os.replace(tmp,target)
+            finally:
+                tmp.unlink(missing_ok=True)
+            return {"published":controller,"nav2_controller_id":"FollowPath",
+                    "file":str(target),"backup":str(backup),
+                    "restart_required":True,
+                    "smc_plugin_rebuild_required":controller.startswith("SMC_")}
 
     def sim_speed(self):
         saved = speed_get("nav2")
