@@ -1433,6 +1433,7 @@ async function toggleTimelineOverlay(name,checked){
       const next=[...timelineSelected][0]||'';
       await loadTimeline(next);
     }
+    if(plotRuns.has(name))await selectSavedTrace(name,false);
     drawTimeline();return;
   }
   if(timelineSelected.size>=8){notify('Maximum eight trajectories.',true);return;}
@@ -1441,7 +1442,12 @@ async function toggleTimelineOverlay(name,checked){
       await api('/history/timeline?name='+encodeURIComponent(name));
     timelineOverlays.set(name,record);
     timelineSelected.add(name);
+    if(!plotRuns.has(name))await selectSavedTrace(name,true);
     if(!timelineName||!timelineSelected.has(timelineName))await loadTimeline(name);
+    for(const label of $('timeline-run-checks').querySelectorAll('label')){
+      const input=label.querySelector('input');
+      if(input?.dataset.runName)input.checked=timelineSelected.has(input.dataset.runName);
+    }
     drawTimeline();
   }catch(e){notify('Cannot inspect '+name+': '+e.message,true);}
 }
@@ -1596,7 +1602,7 @@ async function history(){
       'Load this saved run into the timeline inspector':
       'Detailed timeline unavailable: recorded before the telemetry update';
     replayButton.onclick=()=>{
-      loadTimeline(item.name);
+      toggleTimelineOverlay(item.name,true);
       $('timeline-run').scrollIntoView({behavior:'smooth',block:'center'});
     };
     replayCell.append(replayButton);
@@ -1644,6 +1650,7 @@ async function history(){
     const label=document.createElement('label');
     const check=document.createElement('input');
     check.type='checkbox';check.checked=timelineSelected.has(item.name);
+    check.dataset.runName=item.name;
     check.onchange=()=>toggleTimelineOverlay(item.name,check.checked);
     label.append(check,' ',controllerDisplayName(item.summary?.controller)+
       ' · '+item.summary?.path+' · '+item.name);
@@ -2100,7 +2107,11 @@ $('convergence-tolerance').onchange=()=>{
   clearTimeout(convergenceRefreshTimer);
   refreshCommonComparison();
 };
-$('timeline-run').onchange=()=>loadTimeline($('timeline-run').value);
+$('timeline-run').onchange=()=>{
+  const name=$('timeline-run').value;
+  if(name)toggleTimelineOverlay(name,true);
+  else loadTimeline('');
+};
 $('analysis-run').onchange=()=>loadAnalysis($('analysis-run').value);
 $('timeline-slider').oninput=drawTimeline;
 $('clear-plot').onclick=()=>{
