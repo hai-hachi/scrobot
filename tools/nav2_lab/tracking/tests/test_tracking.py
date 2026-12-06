@@ -636,6 +636,9 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert "backup.write_text(original)" in service
     assert '"/api/tracker/publish"' in server
     assert 'name_+".smc_variant"' in cpp
+    config_source=(HERE/"configuration.py").read_text()
+    assert "base_follow.get(\"plugin\")==rpp_plugin" in config_source
+    assert 'else {"plugin":rpp_plugin}' in config_source
     assert 'self.config["controller"]!="RPP"' in (HERE/"runner.py").read_text()
     assert 'common_end_sim_s' not in service
 
