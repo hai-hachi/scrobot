@@ -115,6 +115,7 @@ function setButtons(){
     'gz-close':stack&&Boolean(lastStatus?.gazebo_gui?.running),
     'rviz-open':stack&&!lastStatus?.rviz_running,
     'rviz-close':stack&&Boolean(lastStatus?.rviz_running),
+    'publish-main':!trial&&!batchRunning,
     'clear-history':!trial,
     'clear-plot':plotRuns.size>0||pendingPlotRuns.size>0
   };
@@ -2026,6 +2027,20 @@ for(const name of ['shared','rpp','smc_1s','smc_ex_1st','smc_ex_2nd']){
       ' parameters to baseline. Save Lab YAML to keep these values.');
   };
 }
+$('publish-main').onclick=()=>operate(async()=>{
+  const controller=$('publish-controller').value;
+  if(!confirm('Publish '+controllerDisplayName(controller)+
+      ' with its current Tracker parameters as the production Nav2 FollowPath controller? '+
+      'A backup will be created and Main must be restarted.'))return;
+  const result=await api('/publish',{
+    settings:readForm(),controller,confirm:true
+  });
+  notify('Published '+controllerDisplayName(result.published)+
+    ' to main Nav2. Backup: '+result.backup+
+    '. Restart Main simulation.'+
+    (result.smc_plugin_rebuild_required?
+      ' Rebuild scrobot_tracker_controller for the production SMC alias.':''));
+});
 $('save-settings').onclick=()=>operate(async()=>{
   await api('/save',readForm());
   notify('Saved tracking_lab.yaml (independent of production simulation).');
