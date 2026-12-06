@@ -408,7 +408,7 @@ def test_missing_ground_truth_gaps_are_declared_and_not_integrated():
     assert integrate_squared_error(m["series"])["duration_sim_s"]==pytest.approx(.2)
 
 
-def test_saved_common_window_rmse_reverses_misleading_full_duration_ranking(tmp_path):
+def test_saved_full_run_rmse_ise_and_settling_compare_independent_durations(tmp_path):
     service=TrackingService(run_root=tmp_path)
     base=[(0.,0.),(8.,0.)]
     runs=[
@@ -441,14 +441,17 @@ def test_saved_common_window_rmse_reverses_misleading_full_duration_ranking(tmp_
     assert comparison["same_start_pose"]
     assert comparison["same_reference_speed"]
     assert comparison["all_full_resolution"]
-    assert comparison["common_end_sim_s"]==pytest.approx(2.)
+    assert comparison["method"]=="full_run_sim_time_trapezoidal_ise"
     values={r["name"]:r for r in comparison["runs"]}
     rpp=values[names[0]]
     smc=values[names[1]]
     # Full RPP error is diluted by long straight/near-zero settling time.
     assert rpp["summary_rmse_m"]<smc["summary_rmse_m"]
-    # The same first two seconds reveal the opposite ordering.
-    assert rpp["rmse_m"]>smc["rmse_m"]
+    # Full-run RMSE preserves the original ordering; ISE reflects total cost.
+    assert rpp["rmse_m"]<smc["rmse_m"]
+    assert rpp["ise_m2_s"]>smc["ise_m2_s"]
+    assert rpp["observed_duration_sim_s"]==pytest.approx(12.)
+    assert smc["observed_duration_sim_s"]==pytest.approx(2.)
     trace=service.history_trace(names[0])
     assert trace["source_samples"]==121
     assert trace["full_resolution"] is True
@@ -456,7 +459,7 @@ def test_saved_common_window_rmse_reverses_misleading_full_duration_ranking(tmp_
     assert trace["points"][0]["e"]==1.
     assert trace["points"][-1]["t"]==pytest.approx(12.)
     single=service.history_comparison([names[0]],tolerance_m=.05)
-    assert single["common_end_sim_s"]==pytest.approx(12.)
+    assert single["runs"][0]["observed_duration_sim_s"]==pytest.approx(12.)
     assert len(single["runs"])==1
     with pytest.raises(ValueError,match="Select between"):
         service.history_comparison([])
@@ -536,7 +539,7 @@ def test_three_metrics_same_run_and_tolerance_changes_only_convergence(tmp_path)
     loose=service.history_comparison([first,second],.05)
     assert strict["convergence_tolerance_m"]==.01
     assert strict["minimum_settle_sim_s"]==1.
-    assert strict["common_end_sim_s"]==pytest.approx(4.)
+    assert [r["observed_duration_sim_s"] for r in strict["runs"]]==pytest.approx([5.,4.])
     assert all(r["convergence_sim_s"] is None for r in strict["runs"])
     assert all(r["convergence_sim_s"] is not None for r in loose["runs"])
     for strict_run,loose_run in zip(strict["runs"],loose["runs"]):
@@ -544,7 +547,7 @@ def test_three_metrics_same_run_and_tolerance_changes_only_convergence(tmp_path)
         assert strict_run["rmse_m"]==loose_run["rmse_m"]
         assert loose_run["convergence_sim_s"]==pytest.approx(.99,abs=.02)
     solo=service.history_comparison([first],.05)
-    assert solo["common_end_sim_s"]==pytest.approx(5.)
+    assert solo["runs"][0]["observed_duration_sim_s"]==pytest.approx(5.)
     with pytest.raises(ValueError,match="tolerance"):
         service.history_comparison([first,second],.6)
 
@@ -558,9 +561,9 @@ def test_convergence_slider_and_all_three_metrics_in_results_interface():
     assert 'id="convergence-value"' in html
     assert 'type="range" min="0.01" max="0.50" step="0.01"' in html
     assert "1.0 simulated second" in html
-    assert "Full-run RMSE (m)" in app
-    assert "Common-duration RMSE (m)" in app
-    assert "Convergence time (sim-s)" in app
+    assert "Full-run comparison · RMSE / ISE / settling time" in app
+    assert "ISE (m²·s)" in app
+    assert "Settling (sim-s)" in app
     assert 'convergence_sim_s' in app
     assert "tolerance_m=" in app
     assert "if(!skipComparison)refreshCommonComparison();" in app
