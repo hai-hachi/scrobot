@@ -422,7 +422,8 @@ class Trial(Node):
                 initial_yaw=math.atan2(carrot_y-py,carrot_x-px)
             else:
                 initial_yaw=start_projection["heading_rad"]
-            self.heading_phase("initial",initial_yaw)
+            if self.config["controller"]!="RPP":
+                self.heading_phase("initial",initial_yaw)
             # Do not include controller-server activation, FollowPath
             # dispatch, or rejected-goal waiting in RMSE/tracking plots.
             # The measurement window starts only after goal acceptance.
@@ -485,7 +486,8 @@ class Trial(Node):
             last_a,last_b=self.points[-2],self.points[-1]
             final_yaw=math.atan2(last_b[1]-last_a[1],
                                  last_b[0]-last_a[0])
-            self.heading_phase("terminal",final_yaw)
+            if self.config["controller"]!="RPP":
+                self.heading_phase("terminal",final_yaw)
             self.output["status"]="success"
         except Exception as exc:
             if handle is not None and handle.accepted:
