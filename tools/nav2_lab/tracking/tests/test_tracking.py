@@ -564,7 +564,7 @@ def test_convergence_slider_and_all_three_metrics_in_results_interface():
     assert "Full-run comparison · RMSE / ISE / settling time" in app
     assert "ISE (m²·s)" in app
     assert "Settling (sim-s)" in app
-    assert 'convergence_sim_s' in app
+    assert 'settling_sim_s' in app
     assert "tolerance_m=" in app
     assert "if(!skipComparison)refreshCommonComparison();" in app
     assert 'fill-opacity' in app and "ε =" in app
@@ -596,6 +596,48 @@ def test_rmse_plots_and_results_use_one_accumulator_not_rolling_window():
     assert "$('plot-absolute').onchange=renderChart" in app
     assert "'/history/comparison?'+query" in app
     assert '"/api/tracker/history/comparison"' in server
+
+
+
+def test_batch_matrix_multirun_analysis_and_production_publish_sources():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    service=(HERE/"service.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text()
+    cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    assert html.count('class="tracker-view"')==4
+    assert 'data-view="experiments"' in html
+    assert 'data-view="run"' not in html
+    assert 'data-view="inspect"' not in html
+    assert 'data-view="compare"' not in html
+    assert 'Ground-truth tracking metrics' not in html
+    for key in ("batch-matrix-body","batch-start","batch-stop",
+                "analysis-run","timeline-run-checks",
+                "plot-ex","plot-ey","plot-etheta",
+                "analysis-errors","analysis-surfaces","analysis-singularity",
+                "analysis-rates","publish-controller","publish-main"):
+        assert 'id="'+key+'"' in html
+    assert html.count('class="batch-controller"')==4
+    for key in ("perf-rtf","perf-cpu","perf-ram","perf-clock",
+                "perf-detail-rtf","perf-detail-cpu","perf-detail-ram",
+                "perf-detail-clock"):
+        assert 'id="'+key+'"' in html
+    assert "class=\"panel run-diagnostics\" open" in html
+    assert "class=\"tracker-view\" data-view=\"analysis\"" in html
+    assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
+    assert ".phase-grid svg text{fill:#ffffff" in css
+    assert "const planned=entries.flatMap" in app
+    assert "async function runBatch()" in app
+    assert "async function toggleTimelineOverlay" in app
+    assert "function renderErrorOverlays()" in app
+    assert "function renderSingleRunSeries()" in app
+    assert "def publish_controller(self,body):" in service
+    assert "backup.write_text(original)" in service
+    assert '"/api/tracker/publish"' in server
+    assert 'name_+".smc_variant"' in cpp
+    assert 'self.config["controller"]!="RPP"' in (HERE/"runner.py").read_text()
+    assert 'common_end_sim_s' not in service
 
 
 def test_lightweight_world_copies_contact_geometry(tmp_path):
