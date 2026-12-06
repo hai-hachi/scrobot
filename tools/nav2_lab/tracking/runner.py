@@ -14,7 +14,10 @@ sys.path.insert(0,str(HERE.parent))
 from tracking.core import (TrackingMetrics,downsample_error_series,
                            integrate_squared_error,reference,validate,projection,wrap)
 from tracking.health import controller_failure,ready_for_tracking
-from tracking.carrot import reference as estimated_carrot, errors as carrot_errors, surfaces as diagnostic_surfaces
+from tracking.carrot import (reference as estimated_carrot, errors as carrot_errors,
+                             surfaces as diagnostic_surfaces, circle_carrot,
+                             sample as sample_path)
+from tracking.core import cumulative
 from tracking.physical_limits import WHEEL_SEPARATION,MAX_WHEEL_MPS
 
 import rclpy
@@ -336,12 +339,23 @@ class Trial(Node):
             self.config["shared"]["goal_yaw_tolerance_deg"]))
         pub=self.create_publisher(TwistStamped,"/tracker/cmd_vel_raw",10)
         start=self.clock()
+        start_wall=time.monotonic()
+        last_advance_wall=start_wall
+        previous_sim=start
         in_zone=None
         self.output["status"]=phase+"_heading"
         atomic_json(self.dir/"summary.json",self.output)
         try:
             while not STOP:
                 now=self.clock()
+                wall=time.monotonic()
+                if now>previous_sim+1e-6:
+                    previous_sim=now
+                    last_advance_wall=wall
+                if wall-last_advance_wall>12.:
+                    raise RuntimeError("Gazebo clock stalled during "+phase+" heading SMC")
+                if wall-start_wall>max(60.,60./max(.1,self.config.get("max_rtf",.25))):
+                    raise RuntimeError(phase.capitalize()+" heading SMC wall watchdog exceeded")
                 if now<start-.01:
                     raise RuntimeError("Sim clock reset during "+phase+" heading SMC")
                 if now-start>20.:
@@ -395,11 +409,20 @@ class Trial(Node):
                        timeout_wall=160.)
             if not self.last_gt:
                 raise RuntimeError("Ground truth unavailable")
-            # Initial heading uses the tangent of the closest reference
-            # segment at the actual spawn point, not the path's origin.
-            start_projection=projection(self.points,
-                self.last_gt["x"],self.last_gt["y"])
-            self.heading_phase("initial",start_projection["heading_rad"])
+            # Initial heading aims at the actual robot-centered carrot,
+            # consistent with the tracker controller's forward PP target.
+            px,py=self.last_gt["x"],self.last_gt["y"]
+            start_projection=projection(self.points,px,py)
+            lengths=cumulative(self.points)
+            carrot_s,_=circle_carrot(self.points,px,py,
+                self.config["shared"]["lookahead_radius_m"],
+                start_projection["s"])
+            carrot_x,carrot_y=sample_path(self.points,lengths,carrot_s)
+            if math.hypot(carrot_x-px,carrot_y-py)>1e-6:
+                initial_yaw=math.atan2(carrot_y-py,carrot_x-px)
+            else:
+                initial_yaw=start_projection["heading_rad"]
+            self.heading_phase("initial",initial_yaw)
             # Do not include controller-server activation, FollowPath
             # dispatch, or rejected-goal waiting in RMSE/tracking plots.
             # The measurement window starts only after goal acceptance.
