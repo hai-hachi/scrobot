@@ -449,7 +449,17 @@ function buildSmcTabs(){
         equation.dataset.formula=key;
         equations.append(equation);
       }
-      section.append(equations);
+      const guide=document.createElement('aside');
+      guide.className='smc-equation-guide';
+      const title=document.createElement('h3');
+      title.textContent='How it works';
+      guide.append(title,equations);
+      section.append(guide);
+      const pane=document.createElement('div');
+      pane.className='smc-parameter-pane';
+      const paneTitle=document.createElement('h3');
+      paneTitle.textContent=tab==='single'?'Single parameters':'Coupled parameters';
+      pane.append(paneTitle);
       const regular=document.createElement('div');
       regular.className='smc-tuning-params';
       const saturated=document.createElement('div');
@@ -473,7 +483,7 @@ function buildSmcTabs(){
         if(spec.saturation[tab].includes(key))saturated.append(field);
         else regular.append(field);
       }
-      section.append(regular);
+      pane.append(regular);
       const satBlock=document.createElement('div');
       satBlock.className='smc-saturation-block';
       const satToggle=tab==='single'?real:real.cloneNode(true);
@@ -489,7 +499,8 @@ function buildSmcTabs(){
         });
       }
       satBlock.append(satToggle,saturated);
-      section.append(satBlock);
+      pane.append(satBlock);
+      section.append(pane);
       root.append(section);
       sections.push({tab,button,section});
       button.onclick=()=>{
