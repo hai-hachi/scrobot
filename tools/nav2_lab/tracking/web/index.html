@@ -473,7 +473,12 @@
 <div class="panel">
   <div class="between"><h2>Single-run SMC analysis</h2><label class="field">Run <select id="analysis-run"><option value="">Choose saved experiment…</option></select></label></div>
 <div class="analysis-series-grid">
-<div><h3>Tracking errors eₓ, eᵧ and eθ</h3><svg id="analysis-errors" viewBox="0 0 850 260"></svg></div>
+<div><h3>Tracking errors over time</h3>
+  <div class="analysis-error-split">
+    <div><small>eₓ (m)</small><svg id="analysis-ex" viewBox="0 0 850 260"></svg></div>
+    <div><small>eᵧ (m)</small><svg id="analysis-ey" viewBox="0 0 850 260"></svg></div>
+    <div><small>eθ (rad)</small><svg id="analysis-etheta" viewBox="0 0 850 260"></svg></div>
+  </div></div>
 <div><h3>Sliding surfaces s₁ and s₂</h3><svg id="analysis-surfaces" viewBox="0 0 850 260"></svg></div>
 <div><h3>Singularity denominator D, ±δᴅ guard</h3><svg id="analysis-singularity" viewBox="0 0 850 260"></svg></div>
 <div><h3>Surface rates ds₁/dt, ds₂/dt</h3><svg id="analysis-rates" viewBox="0 0 850 260"></svg></div>
