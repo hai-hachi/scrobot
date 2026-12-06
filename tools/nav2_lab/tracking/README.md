@@ -234,6 +234,43 @@ update the branch, **Stop** the old tracker, then **Start / Reset** so
 free-space costmap plugins. Merely refreshing the browser does not regenerate
 the YAML or revive a crashed Nav2 controller.
 
+## Batch workflow and production controller publish
+
+The four workflow tabs are **Setup**, **Controllers**,
+**Experiments / trajectory / compare**, and **Single-run analysis**.
+Setup contains a checkbox matrix of saved letter-labelled initial poses
+(rows) versus path shapes (columns). The optional Current row uses the
+current manual pose. Controllers has independent multiple-selection
+checkboxes for batch inclusion in addition to its single active
+controller selector. A batch starts each selected combination/controller
+as its own isolated Gazebo/ROS trial using the exact same Tracker
+`/api/tracker/run` safety path. Each new trial restarts simulation and
+records a separate timestamped result. The browser must remain open
+during a batch, and **Cancel batch** aborts the running trial and stops
+queuing new trials.
+
+Saved runs can be overlaid in the **Trajectory inspector** at equal
+X/Y scale, using elapsed simulated time; selecting eight runs is the
+maximum. Their body-frame `e_x`, `e_y`, `e_theta` traces have
+separate shared-axes overlay charts. The analysis tab selects exactly
+one saved run to display body tracking error, sliding `s_1/s_2`, the
+singularity denominator `D` with `±δ_D`, estimated surface rates,
+and coupled SMC phase portraits. This requires telemetry from a run
+recorded with the current Tracker runner.
+
+The simulation footer includes **Publish to Main**, with a dropdown
+for exactly one RPP/SMC controller. Confirmation, validation, a
+timestamped backup and atomic YAML replacement occur before
+`src/scrobot_navigation/config/nav2_params.yaml` is changed.
+Production's controller ID remains `FollowPath` so its behavior trees
+do not need edits; for SMC this now carries `FollowPath.smc_variant`
+to distinguish the three full-law plugins. Publishing never changes
+the running Main stack; restart Main to apply it. **SMC publishing
+requires rebuilding `scrobot_tracker_controller`** after updating
+this branch; RPP-only publishing needs no plugin changes. The optional
+heading pre/post phases are Runner-side lab experiments and are
+*not* published into Main.
+
 ## Initial and terminal heading SMC phases
 
 The Tracker Controllers tab has two optional heading SMC panels, both
@@ -627,28 +664,29 @@ per-bucket positive and negative extrema plus first/last samples.
 Narrow spikes are not dropped by stride sampling. The table continues
 to use the full-resolution integrated RMSE.
 
-### Three metrics and adjustable convergence tolerance
+### Full-run RMSE, ISE and settling time
 
-The Results panel shows **all three** for each selected saved experiment:
+The combined **Experiments / trajectory / compare** view computes all
+three metrics from the complete saved signed ground-truth cross-track
+error series of **each run**, without truncating runs to a common time
+window:
 
-1. **Full-run cross-track RMSE**: the original saved value over that
-   experiment's own measured duration. Different run durations can
-   reverse the rankings even when one controller has higher error
-   during their overlapping part.
-2. **Common-duration RMSE**: recomputed from the *complete saved signed
-   error samples*, using exactly the same time window
-   `0..min(run_elapsed_sim_s)` for every selected run. The last
-   interval is interpolated if necessary. Selecting one run uses its
-   full duration. This value never changes when adjusting tolerance.
-3. **Convergence time**: the earliest simulated time after FollowPath
-   acceptance when `|cross_track_error| <= tolerance` and it stays
-   inside the band until the end of the comparison window, with
-   **at least 1.0 simulated second** of stable measurements. The entry
-   time is linearly interpolated between consecutive ground-truth
-   samples; excursions outside the band restart the convergence clock.
-   An observation gap of 0.6 simulated seconds or longer cannot count
-   as continuous settled operation. If there is no qualifying entry,
-   the UI reports **Not converged** rather than inventing a time.
+1. **RMSE (m):** square root of trapezoidal ISE divided by covered
+   simulated time. Each run retains its own duration.
+2. **ISE (m²·s):** integral of squared signed cross-track error,
+   excluding ground-truth gaps of 0.6 sim-s or longer. Unlike RMSE,
+   ISE includes duration, so path length and speed affect comparisons.
+3. **Settling time (sim-s):** earliest time the signed cross-track error
+   enters `±ε` and remains there through that run's own end, including
+   at least 1.0 sim-s of continuous dwell. An excursion or missing
+   measurement restarts settling; otherwise **Not settled** is shown.
+
+The interface labels differing paths and initial poses as comparability
+cautions. Error-over-time charts use the saved diagnostic robot-frame
+`e_x`, `e_y`, `e_theta` telemetry; the RMSE/ISE calculation uses the
+independent signed ground-truth cross-track series, not the estimated
+carrot-relative errors. Legacy experiments without saved detailed
+telemetry cannot fabricate those three time-series.
 
 The green tolerance band on the plot updates as you drag the
 **Convergence tolerance** slider from **0.01 m to 0.50 m**
