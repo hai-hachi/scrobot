@@ -22,6 +22,9 @@ let convergenceRefreshTimer=null;
 const PLOT_PALETTE=['#55C9F6','#B89BFF','#50DDB9','#FF86A2',
   '#E8D46C','#8CACFF','#DE96CE','#82E3E6'];
 const LIVE_PLOT_COLOR='#F4BB66';
+const timelineOverlays=new Map();
+const timelineSelected=new Set();
+let analysisData=null,analysisName='';
 let timelineData=null;
 let timelineName='';
 let physicalLimits=null;
@@ -1178,14 +1181,17 @@ function verticalBoundary(svg,axes,min,max){
 }
 function sat(x){return Math.max(-1,Math.min(1,x));}
 function renderPhasePortraits(){
-  const frames=timelineData?.frames||[];
-  const which=timelineData?.controller||$('controller-select').value;
+  const frames=analysisData?.frames||[];
+  const which=analysisData?.controller||$('controller-select').value;
   const name=which==='SMC_EX_1ST'?'smc_ex_1st':
     which==='SMC_EX_2ND'?'smc_ex_2nd':
     which==='SMC_2S'?'smc_2s':'smc_1s';
-  const params=timelineData?.config?.[name]||readForm()?.[name]||
+  const params=analysisData?.config?.[name]||readForm()?.[name]||
     defaultSettings?.[name];
-  if(!params)return;
+  if(!params||!frames.length){
+    for(const id of ['phase-ey','phase-exey','phase-s','phase-ex','sat-plot'])$(id).replaceChildren();
+    return;
+  }
   const errors=frames.map(f=>f.errors||{});
   const xs=errors.map(e=>e.ex).filter(Number.isFinite);
   const ys=errors.map(e=>e.ey).filter(Number.isFinite);
@@ -1278,7 +1284,10 @@ function drawTimeline(){
 
   const frames=timelineData.frames;
   const points=timelineData.reference?.points||[];
-  const world=window.TrackerTimelineGeometry.geometry(points,frames);
+  const allPoints=[...points,...[...timelineOverlays.values()].flatMap(run=>
+    run.reference?.points||[])];
+  const allFrames=[...frames,...[...timelineOverlays.values()].flatMap(run=>run.frames||[])];
+  const world=window.TrackerTimelineGeometry.geometry(allPoints,allFrames);
   const {box,x,y,scale,format}=world;
   const left=box.left,right=world.width-box.right;
   const top=box.top,bottom=world.height-box.bottom;
@@ -1324,6 +1333,36 @@ function drawTimeline(){
     points:trail.map(f=>x(f.x)+','+y(f.y)).join(' '),
     fill:'none',stroke:'#F4BB66','stroke-width':2.5
   }));
+  // Show selected experiments at the same elapsed simulated time.
+  // Their trajectory and path lengths may differ; no time warping.
+  const focusTime=frame.t;
+  for(const [id,run] of timelineOverlays){
+    if(id===timelineName||!timelineSelected.has(id))continue;
+    const runFrames=run.frames||[];
+    if(!runFrames.length)continue;
+    const entry=plotRuns.get(id);
+    const color=entry?.color||PLOT_PALETTE[[...timelineSelected].indexOf(id)%PLOT_PALETTE.length];
+    const rp=run.reference?.points||[];
+    if(rp.length>1)pathGroup.append(shape('polyline',{
+      points:rp.map(p=>x(p[0])+','+y(p[1])).join(' '),
+      fill:'none',stroke:color,'stroke-width':1.4,'stroke-dasharray':'5 5',
+      'stroke-opacity':'.65'
+    }));
+    const prior=runFrames.filter(f=>f.t<=focusTime);
+    if(prior.length>1)traceGroup.append(shape('polyline',{
+      points:prior.map(f=>x(f.x)+','+y(f.y)).join(' '),
+      fill:'none',stroke:color,'stroke-width':2.5
+    }));
+    const last=prior[prior.length-1];
+    if(last){
+      carrotGroup.append(shape('circle',{
+        cx:x(last.x),cy:y(last.y),r:6,fill:color
+      }));
+      addLine(carrotGroup,[x(last.x),y(last.y)],
+        [x(last.x)+19*Math.cos(last.yaw),
+         y(last.y)-19*Math.sin(last.yaw)],color,2);
+    }
+  }
   const rx=x(frame.x),ry=y(frame.y),cx=x(ref.x),cy=y(ref.y);
   const radius=Number.isFinite(ref.radius)&&ref.radius>0?
     world.radius(ref.radius):0;
@@ -1368,7 +1407,9 @@ async function loadTimeline(name){
   drawTimeline();
   if(!name){renderPhasePortraits();return;}
   try{
-    const response=await api('/history/timeline?name='+encodeURIComponent(name));
+    const response=timelineOverlays.get(name)||
+      await api('/history/timeline?name='+encodeURIComponent(name));
+    timelineOverlays.set(name,response);
     if(timelineName!==name)return;
     timelineData=response;
     $('timeline-slider').min='0';
@@ -1382,6 +1423,70 @@ async function loadTimeline(name){
       notify('Could not open timeline: '+e.message,true);
     }
   }
+}
+async function toggleTimelineOverlay(name,checked){
+  if(!checked){
+    timelineSelected.delete(name);
+    if(name===timelineName){
+      const next=[...timelineSelected][0]||'';
+      await loadTimeline(next);
+    }
+    drawTimeline();return;
+  }
+  if(timelineSelected.size>=8){notify('Maximum eight trajectories.',true);return;}
+  try{
+    const record=timelineOverlays.get(name)||
+      await api('/history/timeline?name='+encodeURIComponent(name));
+    timelineOverlays.set(name,record);
+    timelineSelected.add(name);
+    if(!timelineName||!timelineSelected.has(timelineName))await loadTimeline(name);
+    drawTimeline();
+  }catch(e){notify('Cannot inspect '+name+': '+e.message,true);}
+}
+async function loadAnalysis(name){
+  analysisName=name;analysisData=null;
+  if(!name){renderPhasePortraits();renderSingleRunSeries();return;}
+  try{
+    const data=timelineOverlays.get(name)||
+      await api('/history/timeline?name='+encodeURIComponent(name));
+    if(analysisName!==name)return;
+    timelineOverlays.set(name,data);
+    analysisData=data;
+    renderPhasePortraits();renderSingleRunSeries();
+  }catch(e){notify('Analysis run unavailable: '+e.message,true);}
+}
+function renderSingleRunSeries(){
+  const frames=analysisData?.frames||[];
+  const series=(key,group='errors')=>frames.map(f=>({
+    t:f.t,y:f[group]?.[key]
+  })).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y));
+  const plots=[
+    ['analysis-errors','Body errors',[
+      {color:'#55C9F6',points:series('ex')},
+      {color:'#F4BB66',points:series('ey')},
+      {color:'#BB99F7',points:series('etheta')}],[]],
+    ['analysis-surfaces','s₁ / s₂',[
+      {color:'#55C9F6',points:series('s1','surfaces')},
+      {color:'#F4BB66',points:series('s2','surfaces')}],[]],
+    ['analysis-singularity','D',[
+      {color:'#F4BB66',points:series('D','surfaces')}],[]],
+    ['analysis-rates','ds/dt',[],[]],
+  ];
+  const mode=analysisData?.controller;
+  const cfg=analysisData?.config?.[mode?.toLowerCase()]||{};
+  const guard=Number(cfg.singular_guard);
+  if(Number.isFinite(guard)&&guard>0)plots[2][3]=[-guard,guard];
+  for(const key of ['s1','s2']){
+    const data=series(key,'surfaces');
+    const derivative=data.slice(1).map((p,i)=>{
+      const previous=data[i],dt=p.t-previous.t;
+      return {t:p.t,y:dt>1e-6?(p.y-previous.y)/dt:NaN};
+    }).filter(p=>Number.isFinite(p.y));
+    plots[3][2].push({color:key==='s1'?'#55C9F6':'#F4BB66',
+                      points:derivative});
+  }
+  for(const [id,label,lines,guards] of plots)
+    renderMultiLineChart($(id),lines,label,guards);
 }
 function showStatus(s){
   lastStatus=s;
@@ -1517,6 +1622,32 @@ async function history(){
     tr.append(td);table.append(tr);
   }
   syncPlotCheckboxes();
+  const analysisPicker=$('analysis-run');
+  const priorAnalysis=analysisName;
+  analysisPicker.replaceChildren();
+  const noAnalysis=document.createElement('option');
+  noAnalysis.value='';noAnalysis.textContent='Choose saved experiment…';
+  analysisPicker.append(noAnalysis);
+  for(const item of rows){
+    if(!item.has_timeline)continue;
+    const option=document.createElement('option');option.value=item.name;
+    option.textContent=controllerDisplayName(item.summary?.controller)+
+      ' · '+item.summary?.path+' · '+item.name;
+    analysisPicker.append(option);
+  }
+  if(priorAnalysis&&rows.some(x=>x.name===priorAnalysis&&x.has_timeline))
+    analysisPicker.value=priorAnalysis;
+  const trajectoryChecks=$('timeline-run-checks');
+  trajectoryChecks.replaceChildren();
+  for(const item of rows.filter(x=>x.has_timeline)){
+    const label=document.createElement('label');
+    const check=document.createElement('input');
+    check.type='checkbox';check.checked=timelineSelected.has(item.name);
+    check.onchange=()=>toggleTimelineOverlay(item.name,check.checked);
+    label.append(check,' ',controllerDisplayName(item.summary?.controller)+
+      ' · '+item.summary?.path+' · '+item.name);
+    trajectoryChecks.append(label);
+  }
   const picker=$('timeline-run');
   const previous=timelineName;
   picker.replaceChildren();
@@ -1950,6 +2081,7 @@ $('convergence-tolerance').onchange=()=>{
   refreshCommonComparison();
 };
 $('timeline-run').onchange=()=>loadTimeline($('timeline-run').value);
+$('analysis-run').onchange=()=>loadAnalysis($('analysis-run').value);
 $('timeline-slider').oninput=drawTimeline;
 $('clear-plot').onclick=()=>{
   plotRuns.clear();pendingPlotRuns.clear();
