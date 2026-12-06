@@ -234,6 +234,22 @@ update the branch, **Stop** the old tracker, then **Start / Reset** so
 free-space costmap plugins. Merely refreshing the browser does not regenerate
 the YAML or revive a crashed Nav2 controller.
 
+## Unified Planner / Tracker visual sizing
+
+Planner and Tracker now share an 1800px maximum main content width,
+the same desktop side padding, and consistent full-width panels. The
+Tracker Runtime logs panel has the same width as other Tracker panels
+rather than its former inset/narrower layout. The four SMC/RPP
+controller cards are grouped inside one bordered **Controllers** panel;
+the run-controller radio selector belongs to that panel's header.
+The four cards remain equal width and wrap responsively.
+
+SMC Single/Coupled tabs now render RPP-like equation guides and
+parameter panes, with matching panel colors, corners, typography, math
+symbol color, input background, tab height and borders. Controller
+selection still only affects which Nav2 controller runs; all four
+parameter cards remain present.
+
 ## Shared hardware limits and consistent controller styling
 
 The **Controller to run** bar now contains only its four radio buttons
