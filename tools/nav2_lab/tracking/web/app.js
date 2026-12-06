@@ -1389,28 +1389,19 @@ function showStatus(s){
     notify(s.controller_error,true);
   }
   if(!s.controller_error)shownControllerError=null;
-  $('run-name').textContent=s.run_name||'No experiment';
-  $('trial-state').textContent=s.controller_error?'Controller error':
-    trial?'Running':s.summary?.status||'Idle';
   $('stack-log').textContent=s.stack_log||'No stack log.';
   $('run-log').textContent=s.trial_log||'No tracking log.';
   $('gazebo-log').textContent=s.gazebo_log||'Gazebo UI closed.';
   $('rviz-log').textContent=s.rviz_log||'RViz closed.';
   const health=s.health||{};
-  $('rtf-current').textContent=fmt(health.rtf,2)+'×';
-  $('rtf-caption').textContent='Applied cap '+fmt(s.applied_max_rtf,2)+'×';
   $('perf-rtf').textContent=fmt(health.rtf,3)+'×';
   $('perf-clock').textContent=fmt(health.simulation_time_s,1)+' s';
+  $('perf-detail-rtf').textContent=$('perf-rtf').textContent;
+  $('perf-detail-clock').textContent=$('perf-clock').textContent;
   const current=s.summary?.status==='success'||s.summary?.status==='error'||
     s.summary?.status==='cancelled'?s.summary:s.live||s.summary;
   live=s.live||null;
   const result=current?.results||{};
-  $('rmse-value').textContent=fmt(result.cross_track_rmse_m,4);
-  $('heading-value').textContent=fmt(result.heading_rmse_deg,2)+'°';
-  $('max-error').textContent=fmt(result.max_abs_cross_track_m,3)+' m';
-  $('travel-dist').textContent=fmt(result.distance_traveled_m,2)+' m';
-  $('duration').textContent=fmt(result.duration_sim_s,2)+' s';
-  $('violations').textContent=result.wheel_envelope_violations??'—';
   $('trial-details').textContent=current?
     'Status: '+current.status+
     (current.error?' · '+current.error:'')+
@@ -1430,6 +1421,8 @@ function showStatus(s){
   const resources=s.resources||{};
   $('perf-cpu').textContent=fmt(resources?.totals?.cpu_percent_one_core,1)+'%';
   $('perf-ram').textContent=fmt(resources?.totals?.rss_mb,1)+' MB';
+  $('perf-detail-cpu').textContent=$('perf-cpu').textContent;
+  $('perf-detail-ram').textContent=$('perf-ram').textContent;
   const tbody=$('topic-body');tbody.replaceChildren();
   for(const [topic,label]of Object.entries(TOPICS)){
     const record=health.topics?.[topic]||{};
@@ -1539,8 +1532,7 @@ function activate(view){
     b.classList.toggle('active',b.dataset.view===view);
   for(const area of document.querySelectorAll('.tracker-view'))
     area.hidden=area.dataset.view!==view;
-  if(view==='compare')renderChart();
-  if(view==='inspect')drawTimeline();
+  if(view==='experiments'){renderChart();drawTimeline();}
   if(view==='analysis')renderPhasePortraits();
 }
 for(const button of document.querySelectorAll('.section-tabs [data-view]'))
@@ -1904,7 +1896,7 @@ $('reset').onclick=()=>operate(async()=>{
 });
 $('run').onclick=()=>operate(async()=>{
   await api('/run',readForm());
-  activate('run');
+  activate('experiments');
   notify('Started real Nav2 FollowPath with '+controllerDisplayName($('controller-select').value)+
     '. Each comparison starts from an identical fresh world.');
 });
