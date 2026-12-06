@@ -234,6 +234,35 @@ update the branch, **Stop** the old tracker, then **Start / Reset** so
 free-space costmap plugins. Merely refreshing the browser does not regenerate
 the YAML or revive a crashed Nav2 controller.
 
+## Initial and terminal heading SMC phases
+
+The Tracker Controllers tab has two optional heading SMC panels, both
+**disabled by default**. They each expose reaching gain `k`, boundary
+width `phi` (radians) and saturation strength `eta` (rad/s), with
+LaTeX/MathML equation displays. A heading controller commands zero
+linear velocity and angular rate
+`omega = k * wrap(theta_target - theta) + eta * sat(e_theta/phi)`.
+
+The initial heading target is the robot-to-carrot direction at the
+spawned pose (a local path tangent fallback is used if degenerate).
+The terminal heading target is the final path-segment tangent. These
+phases use `/tracker/cmd_vel_raw` and the shared wheel-safe command
+router; there is no bypass to the Gazebo wheel controller. Both run
+outside the accepted FollowPath ground-truth error measurement window:
+initial before dispatch, terminal after a successful action result.
+Both phases have a 20 simulated-second timeout and Gazebo clock
+stall watchdog. Failure in a requested heading phase marks the trial
+as an error. The existing Nav2 plugin's own heading behaviors are not
+replaced by these optional phases.
+
+The RPP Description checkbox starts **unchecked** on page load.
+The first SMC controller has the user-facing label **e_y 1st order**,
+while retaining the compatible ROS plugin ID `SMC_1S`.
+The Setup path selector uses the concise label **Path**.
+
+Tracker Runtime logs have an explicit 100%-width override matching
+its other panels, with no inset maximum-width rule.
+
 ## Unified Planner / Tracker visual sizing
 
 Planner and Tracker now share an 1800px maximum main content width,
