@@ -318,6 +318,70 @@ class Trial(Node):
             rclpy.spin_once(self,timeout_sec=.05)
         raise RuntimeError("Tracking cancelled")
 
+    def heading_phase(self, phase, target_yaw):
+        """In-place SMC before/after FollowPath, outside the tracking RMSE window.
+
+        The router applies its shared per-wheel velocity and acceleration
+        limits to these commands; no direct wheel-controller bypass.
+        """
+        cfg=self.config["heading_smc"]
+        if not cfg[phase+"_enabled"]:
+            return
+        gain=cfg[phase+"_gain"]
+        boundary=cfg[phase+"_boundary_rad"]
+        switch=cfg[phase+"_switch_radps"]
+        # Smaller than the general Nav2 goal-checker heading tolerance,
+        # allowing a meaningful terminal alignment without chatter.
+        tolerance=min(.05,math.radians(
+            self.config["shared"]["goal_yaw_tolerance_deg"]))
+        pub=self.create_publisher(TwistStamped,"/tracker/cmd_vel_raw",10)
+        start=self.clock()
+        in_zone=None
+        self.output["status"]=phase+"_heading"
+        atomic_json(self.dir/"summary.json",self.output)
+        try:
+            while not STOP:
+                now=self.clock()
+                if now<start-.01:
+                    raise RuntimeError("Sim clock reset during "+phase+" heading SMC")
+                if now-start>20.:
+                    raise RuntimeError(phase.capitalize()+
+                                       " heading SMC exceeded 20 sim seconds")
+                if self.last_gt is None:
+                    raise RuntimeError("Ground truth unavailable for heading SMC")
+                error=wrap(target_yaw-self.last_gt["yaw"])
+                cmd=TwistStamped()
+                cmd.header.stamp=self.get_clock().now().to_msg()
+                cmd.header.frame_id="base_footprint"
+                if abs(error)<=tolerance and abs(self.last_w)<=.06:
+                    if in_zone is None:
+                        in_zone=now
+                    if now-in_zone>=.20:
+                        break
+                else:
+                    in_zone=None
+                    sat=max(-1.,min(1.,error/boundary))
+                    omega=gain*error+switch*sat
+                    # The physical velocity envelope is also enforced by
+                    # command_router; this cap avoids needless saturation.
+                    cmd.twist.angular.z=max(
+                        -2*MAX_WHEEL_MPS/WHEEL_SEPARATION,
+                        min(2*MAX_WHEEL_MPS/WHEEL_SEPARATION,omega))
+                pub.publish(cmd)
+                rclpy.spin_once(self,timeout_sec=.025)
+            if STOP:
+                raise RuntimeError("Tracking cancelled during "+phase+" heading")
+        finally:
+            zero=TwistStamped()
+            zero.header.stamp=self.get_clock().now().to_msg()
+            zero.header.frame_id="base_footprint"
+            for _ in range(5):
+                pub.publish(zero)
+                rclpy.spin_once(self,timeout_sec=.025)
+            self.destroy_publisher(pub)
+        self.output[phase+"_heading_complete"]=True
+        atomic_json(self.dir/"summary.json",self.output)
+
     def execute(self):
         summary=self.dir/"summary.json"
         atomic_json(summary,self.output)
@@ -331,6 +395,11 @@ class Trial(Node):
                        timeout_wall=160.)
             if not self.last_gt:
                 raise RuntimeError("Ground truth unavailable")
+            # Initial heading uses the tangent of the closest reference
+            # segment at the actual spawn point, not the path's origin.
+            start_projection=projection(self.points,
+                self.last_gt["x"],self.last_gt["y"])
+            self.heading_phase("initial",start_projection["heading_rad"])
             # Do not include controller-server activation, FollowPath
             # dispatch, or rejected-goal waiting in RMSE/tracking plots.
             # The measurement window starts only after goal acceptance.
@@ -386,6 +455,12 @@ class Trial(Node):
                                    str(result.status if result else "unknown")+
                                    " error "+str(getattr(result.result,"error_code","n/a")
                                                  if result else "n/a"))
+            # FollowPath has completed, so no competing Nav2 velocity
+            # publisher exists during the terminal in-place SMC.
+            last_a,last_b=self.points[-2],self.points[-1]
+            final_yaw=math.atan2(last_b[1]-last_a[1],
+                                 last_b[0]-last_a[0])
+            self.heading_phase("terminal",final_yaw)
             self.output["status"]="success"
         except Exception as exc:
             if handle is not None and handle.accepted:
