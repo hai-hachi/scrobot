@@ -603,6 +603,32 @@ def test_rmse_plots_and_results_use_one_accumulator_not_rolling_window():
 
 
 
+def test_batch_group_metadata_survives_saved_history_reload(tmp_path):
+    service=TrackingService(run_root=tmp_path)
+    examples=[
+        ("20261207_093100_tracking_a1b2c","SMC_1S","A","straight"),
+        ("20261207_093101_tracking_a1b2d","SMC_EX_1ST","A","straight"),
+        ("20261207_093102_tracking_a1b2e","RPP","B","curve"),
+    ]
+    for name,controller,pose,path in examples:
+        folder=tmp_path/name
+        folder.mkdir()
+        (folder/"summary.json").write_text(json.dumps({
+            "controller":controller,"path":path,"status":"success",
+            "start_pose":{"x":0.,"y":0.,"yaw_deg":0.},
+        }))
+        (folder/"batch_group.json").write_text(json.dumps({
+            "id":"batch_abc123","pose":pose,"path":path,
+        }))
+    history=service.history()
+    assert len(history)==3
+    assert all(row["batch"]["id"]=="batch_abc123" for row in history)
+    a=[r for r in history if r["batch"]["pose"]=="A"]
+    assert len(a)==2
+    assert {r["summary"]["controller"] for r in a}=={"SMC_1S","SMC_EX_1ST"}
+    # No result data or legacy telemetry is invented by the history listing.
+    assert all(r["has_trace"] is False for r in history)
+
 def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
