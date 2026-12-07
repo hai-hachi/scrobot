@@ -1484,10 +1484,10 @@ def test_history_timeline_has_equal_xy_metres_and_real_circle():
     assert '"/tracker/timeline_geometry.js"' in server
     timeline=app.split("function drawTimeline(){",1)[1].split(
         "async function loadTimeline(name)",1)[0]
-    assert "TrackerTimelineGeometry.geometry(points,frames)" in timeline
+    assert "TrackerTimelineGeometry.geometry(allPoints,allFrames,entry.view)" in timeline
     assert "world.xTicks" in timeline and "world.yTicks" in timeline
-    assert "'X position (m)'" in timeline
-    assert "'Y position (m)'" in timeline
+    assert "'X (m)'" in timeline
+    assert "'Y (m)'" in timeline
     assert "shape('circle',{" in timeline
     assert "world.radius(ref.radius)" in timeline
     assert "shape('ellipse'" not in timeline
@@ -1848,5 +1848,19 @@ def test_compact_tracker_layout_keeps_single_run_analysis_and_controls():
     assert "select.onclick=()=>loadAnalysis(row.name)" in app
     assert "open?'/gazebo/close':'/gazebo/open'" in app
     assert "open?'/rviz/close':'/rviz/open'" in app
-    assert ".analysis-series-grid{grid-template-columns:repeat(3,minmax(0,1fr))" in css
+    assert ".analysis-series-grid{grid-template-columns:minmax(0,1fr)" in css
     assert 'class="between plot-toolbar"' not in html
+
+
+def test_plot_navigation_and_disclosure_markers():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    assert "function plotViewport(svg,box,redraw)" in app
+    assert "geo.zoomViewport(entry.view,event.deltaY" in app
+    assert "geo.panViewport(g.view" in app
+    assert "plotClip(svg,box,clipId)" in app
+    assert 'id="timeline-data-clip"' in html
+    assert "resetPlotViews('analysis-')" in app
+    assert "resetPlotViews('timeline-map')" in app
+    assert "details[open]>summary::before{transform:rotate(90deg)}" in css

@@ -852,6 +852,93 @@ function chartText(group,content,attrs){
   node.textContent=content;
   group.append(node);
 }
+// Independent data-space viewports. SVG axes and text are redrawn at
+// their original size; only the visible data domain changes.
+const plotViewports=new Map();
+function resetPlotViews(prefix){
+  for(const [id,entry] of plotViewports)
+    if(id.startsWith(prefix))entry.view=window.TrackerTimelineGeometry.fitViewport();
+}
+function plotViewport(svg,box,redraw){
+  let entry=plotViewports.get(svg.id);
+  if(entry){entry.redraw=redraw;return entry;}
+  const geo=window.TrackerTimelineGeometry;
+  entry={view:geo.fitViewport(),redraw,gesture:null,box};
+  plotViewports.set(svg.id,entry);
+  const tools=document.createElement('div');
+  tools.className='chart-tools';
+  tools.setAttribute('role','toolbar');
+  tools.setAttribute('aria-label','Zoom and pan '+svg.id);
+  function change(view){entry.view=view;entry.redraw();}
+  for(const [label,title,action] of [
+    ['−','Zoom out',()=>change(geo.zoomViewport(entry.view,.8))],
+    ['+','Zoom in',()=>change(geo.zoomViewport(entry.view,1.25))],
+    ['Fit','Fit all data',()=>change(geo.fitViewport())]
+  ]){
+    const button=document.createElement('button');
+    button.type='button';button.className='btn outline small';
+    button.textContent=label;button.title=title;
+    button.setAttribute('aria-label',title);
+    button.onclick=action;tools.append(button);
+  }
+  const hint=document.createElement('span');
+  hint.className='chart-tool-hint';hint.textContent='Scroll to zoom · Drag to pan';
+  tools.append(hint);svg.before(tools);
+  svg.classList.add('interactive-plot');
+  svg.setAttribute('tabindex','0');
+  function point(event){
+    const matrix=svg.getScreenCTM();
+    if(!matrix)return null;
+    const p=svg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;
+    const local=p.matrixTransform(matrix.inverse());
+    return {x:(local.x-box.left)/(box.right-box.left),
+      y:(local.y-box.top)/(box.bottom-box.top)};
+  }
+  const inside=p=>p&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
+  svg.addEventListener('wheel',event=>{
+    const p=point(event);if(!inside(p))return;
+    event.preventDefault();
+    change(geo.zoomViewport(entry.view,event.deltaY<0?1.15:1/1.15,p.x,p.y));
+  },{passive:false});
+  svg.addEventListener('pointerdown',event=>{
+    if(event.button!==0||entry.gesture)return;
+    const p=point(event);if(!inside(p))return;
+    event.preventDefault();
+    entry.gesture={id:event.pointerId,start:p,view:entry.view};
+    svg.setPointerCapture(event.pointerId);
+    svg.classList.add('is-panning');
+  });
+  svg.addEventListener('pointermove',event=>{
+    const g=entry.gesture;if(!g||g.id!==event.pointerId)return;
+    const p=point(event);if(!p)return;
+    change(geo.panViewport(g.view,p.x-g.start.x,p.y-g.start.y));
+  });
+  function finish(event){
+    if(entry.gesture?.id!==event.pointerId)return;
+    entry.gesture=null;svg.classList.remove('is-panning');
+    if(svg.hasPointerCapture(event.pointerId))svg.releasePointerCapture(event.pointerId);
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    svg.addEventListener(type,finish);
+  svg.addEventListener('dblclick',event=>{event.preventDefault();change(geo.fitViewport());});
+  svg.addEventListener('keydown',event=>{
+    const key=event.key;
+    if(!['+','=','-','0','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key))return;
+    event.preventDefault();
+    if(key==='0')change(geo.fitViewport());
+    else if(key==='+'||key==='=')change(geo.zoomViewport(entry.view,1.25));
+    else if(key==='-')change(geo.zoomViewport(entry.view,.8));
+    else change(geo.panViewport(entry.view,key==='ArrowLeft'?.1:key==='ArrowRight'?-.1:0,
+      key==='ArrowUp'?.1:key==='ArrowDown'?-.1:0));
+  });
+  return entry;
+}
+function plotClip(svg,box,id){
+  const defs=shape('defs',{}),clip=shape('clipPath',{id});
+  clip.append(shape('rect',{x:box.left,y:box.top,
+    width:box.right-box.left,height:box.bottom-box.top}));
+  defs.append(clip);svg.prepend(defs);
+}
 function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
   if(!svg)return;
   svg.replaceChildren();
@@ -859,27 +946,39 @@ function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
     p=>Number.isFinite(p.t)&&Number.isFinite(p.y))})).filter(l=>l.points.length);
   const all=valid.flatMap(l=>l.points);
   const W=850,H=260,L=73,R=831,T=17,B=213;
+  const box={left:L,right:R,top:T,bottom:B};
+  const entry=plotViewport(svg,box,()=>renderMultiLineChart(svg,series,yLabel,guideLines));
   const xmax=Math.max(1,...all.map(p=>p.t));
   const extent=Math.max(.1,...all.map(p=>Math.abs(p.y)),
     ...guideLines.map(x=>Math.abs(x)));
-  const x=t=>L+(R-L)*t/xmax;
-  const y=v=>T+(B-T)*(extent-v)/(2*extent);
+  const bounds=window.TrackerTimelineGeometry.viewBounds(
+    {minX:0,maxX:xmax,minY:-extent,maxY:extent},entry.view);
+  const spanX=bounds.maxX-bounds.minX,spanY=bounds.maxY-bounds.minY;
+  const x=t=>L+(R-L)*(t-bounds.minX)/spanX;
+  const y=v=>T+(B-T)*(bounds.maxY-v)/spanY;
+  const tick=(v,step)=>{
+    const digits=Math.max(0,Math.min(9,Math.ceil(-Math.log10(step))+1));
+    return (Math.abs(v)<step*1e-8?0:v).toFixed(digits);
+  };
+  const clipId=svg.id+'-data-clip';
+  plotClip(svg,box,clipId);
+  const dataGroup=shape('g',{'clip-path':'url(#'+clipId+')'});
   for(let k=0;k<=5;k++){
-    const t=xmax*k/5;
+    const t=bounds.minX+spanX*k/5;
     const px=x(t);
     addLine(svg,[px,T],[px,B],'#334958',.7,'3 5');
-    chartText(svg,t.toFixed(xmax>30?0:1),{
+    chartText(svg,tick(t,spanX/5),{
       x:px,y:B+16,'text-anchor':'middle',class:'tick-label'});
   }
   for(let k=0;k<=4;k++){
-    const v=-extent+2*extent*k/4;
+    const v=bounds.minY+spanY*k/4;
     const py=y(v);
     addLine(svg,[L,py],[R,py],'#334958',.7,'3 5');
-    chartText(svg,v.toFixed(extent>=10?1:3),{
+    chartText(svg,tick(v,spanY/4),{
       x:L-10,y:py+4,'text-anchor':'end',class:'tick-label'});
   }
   for(const value of guideLines){
-    addLine(svg,[L,y(value)],[R,y(value)],'#f3c779',.6,'6 4');
+    addLine(dataGroup,[L,y(value)],[R,y(value)],'#f3c779',.6,'6 4');
   }
   addLine(svg,[L,T],[L,B],'#98b5c5',1.2);
   addLine(svg,[L,B],[R,B],'#98b5c5',1.2);
@@ -891,12 +990,13 @@ function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
     x:(L+R)/2,y:110,'text-anchor':'middle',class:'empty-chart'});
   for(const line of valid){
     if(line.points.length<2)continue;
-    svg.append(shape('polyline',{
+    dataGroup.append(shape('polyline',{
       points:line.points.map(p=>x(p.t).toFixed(2)+','+y(p.y).toFixed(2)).join(' '),
       fill:'none',stroke:line.color||'#55C9F6','stroke-width':1.2,
       'stroke-linejoin':'round','stroke-linecap':'round'
     }));
   }
+  svg.append(dataGroup);
 }
 function renderErrorOverlays(){
   for(const [key,label] of [
@@ -1022,6 +1122,9 @@ async function refreshCommonComparison(){
   }
 }
 function drawTimeline(){
+  const svg=$('timeline-map');
+  const boxPixels={left:70,right:880,top:20,bottom:400};
+  const entry=plotViewport(svg,boxPixels,drawTimeline);
   const grid=$('timeline-grid'),pathGroup=$('timeline-path'),
     traceGroup=$('timeline-trace'),markerGroup=$('timeline-carrot');
   for(const group of [grid,pathGroup,traceGroup,markerGroup])group.replaceChildren();
@@ -1038,7 +1141,7 @@ function drawTimeline(){
   const selectedData=selected.map(id=>timelineOverlays.get(id));
   const allPoints=selectedData.flatMap(data=>data.reference?.points||[]);
   const allFrames=selectedData.flatMap(data=>data.frames||[]);
-  const world=window.TrackerTimelineGeometry.geometry(allPoints,allFrames);
+  const world=window.TrackerTimelineGeometry.geometry(allPoints,allFrames,entry.view);
   const {box,x,y,format}=world;
   const left=box.left,right=world.width-box.right,
     top=box.top,bottom=world.height-box.bottom;
@@ -1188,6 +1291,7 @@ function renderTrajectoryRunList(){
 }
 async function loadAnalysis(name){
   const generation=++analysisSeq;
+  if(analysisName!==name)resetPlotViews('analysis-');
   analysisName=name;analysisData=null;
   let label=name||'Select a run';
   for(const button of document.querySelectorAll('.saved-run-select')){
@@ -1360,6 +1464,7 @@ async function inspectBatchGroup(key){
   const group=savedBatchGroups.get(key);
   if(!group)return;
   const generation=++inspectionSeq;
+  resetPlotViews('plot-');resetPlotViews('timeline-map');
   activeBatchGroup=key;
   timelineSelected.clear();groupRunColors.clear();
   plotRuns.clear();

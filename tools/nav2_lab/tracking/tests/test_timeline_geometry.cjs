@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {geometry,niceStep}=require('../web/timeline_geometry.js');
+const {geometry,niceStep,fitViewport,zoomViewport,panViewport,viewBounds}=require('../web/timeline_geometry.js');
 
 test('XY data units have exactly the same screen scale',()=>{
   const points=[[-5,-2],[0,0],[4,1],[7,3]];
@@ -70,4 +70,31 @@ test('range circle stays circular through the same scale as metre ticks',()=>{
   assert.equal(radius,.6*g.scale);
   assert.ok(g.x(0)+radius<g.x(2));
   assert.ok(Math.abs((g.x(2)-g.x(0))+(g.y(2)-g.y(0)))<1e-8);
+});
+
+
+test('zoom anchors the cursor in data space and fit restores bounds',()=>{
+  const base={minX:0,maxX:20,minY:-2,maxY:2};
+  const initial=fitViewport();
+  const fx=.2,fy=.7;
+  const next=zoomViewport(initial,4,fx,fy);
+  const a=viewBounds(base,initial),b=viewBounds(base,next);
+  assert.ok(Math.abs(a.minX+fx*(a.maxX-a.minX)-b.minX-fx*(b.maxX-b.minX))<1e-10);
+  assert.ok(Math.abs(a.maxY-fy*(a.maxY-a.minY)-b.maxY+fy*(b.maxY-b.minY))<1e-10);
+  assert.equal(b.maxX-b.minX,5);
+  assert.deepEqual(viewBounds(base,fitViewport()),base);
+  assert.equal(zoomViewport(initial,1000).zoom,64);
+  assert.equal(zoomViewport(initial,.001).zoom,.25);
+});
+
+test('panning preserves scale and trajectory geometry remains equal aspect',()=>{
+  const points=[[0,0],[8,0]];
+  const view=zoomViewport(fitViewport(),3);
+  const g=geometry(points,[],view);
+  const moved=geometry(points,[],panViewport(view,.1,-.2));
+  assert.equal(g.scale,moved.scale);
+  assert.ok(Math.abs(moved.x(0)-g.x(0)-81)<1e-8);
+  assert.ok(Math.abs(moved.y(0)-g.y(0)+76)<1e-8);
+  assert.ok(Math.abs((moved.x(1)-moved.x(0))-(moved.y(0)-moved.y(1)))<1e-8);
+  assert.equal(moved.radius(.6),.6*moved.scale);
 });
