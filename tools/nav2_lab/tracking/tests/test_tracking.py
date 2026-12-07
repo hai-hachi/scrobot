@@ -592,9 +592,12 @@ def test_rmse_plots_and_results_use_one_accumulator_not_rolling_window():
         'self.output["status"]="running"')
     assert 'if stamp<self.output.get("start_sim_s",stamp):return' in runner
     assert "plot_series_rmse_m" in runner
-    assert 'id="plot-absolute"' in html
+    assert 'id="plot-ex"' in html
+    assert 'id="plot-ey"' in html
+    assert 'id="plot-etheta"' in html
+    assert 'id="plot-absolute"' not in html
     assert 'id="common-rmse"' in html
-    assert "$('plot-absolute').onchange=renderChart" in app
+    assert "renderErrorOverlays();" in app
     assert "'/history/comparison?'+query" in app
     assert '"/api/tracker/history/comparison"' in server
 
@@ -1419,10 +1422,10 @@ def test_plot_comparison_route_controls_and_saved_chart_bindings():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
     server=(HERE.parent/"planning/web_server.py").read_text()
-    for name in ("error-chart","error-grid","error-series","plot-live",
+    for name in ("plot-ex","plot-ey","plot-etheta",
                  "plot-legend","plot-status","clear-plot","history-body"):
         assert 'id="'+name+'"' in html
-    assert 'src="/tracker/chart_scales.js"' in html
+    assert 'src="/tracker/chart_scales.js"' not in html
     assert "/api/tracker/history/trace" in server
     assert "parse_qs(urlparse(self.path).query)" in server
     assert '"/tracker/chart_scales.js"' in server
@@ -1430,9 +1433,9 @@ def test_plot_comparison_route_controls_and_saved_chart_bindings():
     assert "selectSavedTrace(item.name,checkbox.checked)" in app
     assert "plotRuns.set(name," in app
     assert "elapsed" in html.lower()
-    assert "signed" in html.lower()
+    assert "Settling" in app
     assert "renderChart()" in app
-    assert "window.TrackerChartScales.scales(bounds)" in app
+    assert "renderMultiLineChart($('plot-'+key)" in app
     assert "plotRuns.delete(item.name)" in app
 
 
