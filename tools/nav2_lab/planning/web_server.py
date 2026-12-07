@@ -688,6 +688,7 @@ class Handler(BaseHTTPRequestHandler):
             tracker_file={"/tracker":"index.html","/tracker/":"index.html",
                           "/tracker/index.html":"index.html",
                           "/tracker/app.js":"app.js",
+                          "/tracker/plotly-basic-3.1.0.min.js":"plotly-basic-3.1.0.min.js",
                           "/tracker/chart_scales.js":"chart_scales.js",
                           "/tracker/timeline_geometry.js":"timeline_geometry.js",
                           "/tracker/math_formulas.js":"math_formulas.js",

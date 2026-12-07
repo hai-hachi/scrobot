@@ -1184,3 +1184,15 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .phase-legend span{display:flex;align-items:center;gap:5px}
 .phase-legend i{width:18px;border-top:1px dashed #65d9c9}
 .phase-legend i.phase-boundary{border-color:#f3c779}
+
+/* Local Plotly charts; compact typography is specified in Plotly layout. */
+.tracker-view .tracker-plot{display:block;width:100%;min-width:0;height:clamp(250px,28vw,410px);max-height:none;aspect-ratio:auto;background:transparent;border:0;border-radius:0;touch-action:auto}
+.tracker-view #tracker-map.tracker-plot,.tracker-view #timeline-map.tracker-plot{height:clamp(300px,35vw,510px);min-height:300px;aspect-ratio:auto;cursor:default;background:transparent;border:0}
+.tracker-view .tracker-plot .modebar{z-index:2}
+.tracker-view .tracker-plot .modebar-btn path{fill:#9db4c2}
+.tracker-view .tracker-plot .modebar-btn:hover path,.tracker-view .tracker-plot .modebar-btn.active path{fill:#55d6c4}
+.setup-plot-toolbar{justify-content:flex-start;gap:10px}
+.setup-plot-toolbar small,.plot-link{font-size:11px;color:var(--muted)}
+.plot-link{display:flex;align-items:center;gap:6px;margin:8px 0}
+.plot-link input{width:14px;height:14px;accent-color:var(--accent)}
+.experiment-error-grid,.analysis-series-grid{grid-template-columns:minmax(0,1fr)}

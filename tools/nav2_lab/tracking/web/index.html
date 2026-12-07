@@ -3,6 +3,7 @@
 <title>SCROBOT | Nav2 Tracker Lab</title>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/tracker/style.css">
 
+<script defer src="/tracker/plotly-basic-3.1.0.min.js"></script>
 <script defer src="/tracker/timeline_geometry.js"></script>
 <script defer src="/tracker/math_formulas.js"></script>
 <script defer src="/tracker/app.js"></script><script defer src="/lab-rtf.js"></script></head>
@@ -49,26 +50,10 @@
       </select>
     </div>
     <div class="setup-plot-toolbar" role="toolbar" aria-label="Setup plot tools">
-      <div class="setup-plot-modes">
-        <button type="button" class="btn outline small is-selected" data-map-tool="place" title="Place robot: click to position and drag to set heading" aria-pressed="true">Place</button>
-        <button type="button" class="btn outline small" data-map-tool="zoom" title="Draw a rectangle to zoom" aria-pressed="false">Zoom</button>
-        <button type="button" class="btn outline small" data-map-tool="pan" title="Drag the map to pan" aria-pressed="false">Pan</button>
-      </div>
-      <div class="setup-plot-actions">
-        <button type="button" class="btn outline small" id="map-zoom-in" title="Zoom in">+</button>
-        <button type="button" class="btn outline small" id="map-zoom-out" title="Zoom out">−</button>
-        <button type="button" class="btn outline small" id="map-autoscale" title="Fit path and robot pose">Fit</button>
-      </div>
+      <button type="button" class="btn outline small is-selected" id="map-place" title="Click to position, drag to set heading" aria-pressed="true">Place pose</button>
+      <small>Click or drag to set pose · Plotly toolbar for zoom and pan</small>
     </div>
-    <svg id="tracker-map" viewBox="0 0 900 450" role="img" tabindex="0"
-      aria-label="Equal-scale tracking map. Choose place, zoom, or pan using the toolbar. Mouse wheel zooms at cursor.">
-      <g id="map-grid"></g><g id="map-path"></g><g id="map-trace"></g><g id="map-start"></g><g id="map-interaction"></g>
-    </svg>
-    <div class="legend">
-      <span><i style="background:#42d0c2"></i> Reference path</span>
-      <span><i style="background:#f4bb66"></i> Robot trajectory</span>
-      <span><i style="background:#7da9ff"></i> Initial pose</span>
-    </div>
+    <div id="tracker-map" class="tracker-plot tracker-xy-plot" role="region" aria-label="Setup map"></div>
   </div>
   <div class="setup-pose-panel">
     <h3 title="Set X/Y/θ directly or click and drag on the map to set position and heading.">Start pose</h3>
@@ -418,10 +403,7 @@
       <input id="timeline-slider" type="range" min="0" max="0" step="1" value="0" disabled>
       <strong id="timeline-time">— s</strong>
     </div>
-    <svg id="timeline-map" viewBox="0 0 900 450" aria-label="Color-coded robot trajectories and carrots for the selected group">
-      <defs><clipPath id="timeline-data-clip"><rect x="70" y="20" width="810" height="380"></rect></clipPath></defs>
-      <g id="timeline-grid"></g><g id="timeline-path" clip-path="url(#timeline-data-clip)"></g><g id="timeline-trace" clip-path="url(#timeline-data-clip)"></g><g id="timeline-carrot" clip-path="url(#timeline-data-clip)"></g>
-    </svg>
+    <div id="timeline-map" class="tracker-plot tracker-xy-plot" role="region" aria-label="Trajectory playback"></div>
     <p id="timeline-fields" class="fineprint">Select a pose–path group above.</p>
   </div>
 </div>  
@@ -429,10 +411,11 @@
 
 <div class="panel">
   <div class="between"><h2>Comparison</h2><span id="plot-status" class="fineprint" hidden></span></div>
+<label class="plot-link"><input type="checkbox" id="link-comparison-time" checked> Link time axes</label>
 <div class="experiment-error-grid">
-<div><h3>eₓ (m)</h3><svg id="plot-ex" class="multi-error-chart" viewBox="0 0 850 260"></svg></div>
-<div><h3>eᵧ (m)</h3><svg id="plot-ey" class="multi-error-chart" viewBox="0 0 850 260"></svg></div>
-<div><h3>eθ (rad)</h3><svg id="plot-etheta" class="multi-error-chart" viewBox="0 0 850 260"></svg></div>
+<div><h3>eₓ (m)</h3><div id="plot-ex" class="tracker-plot" role="region" aria-label="plot-ex"></div></div>
+<div><h3>eᵧ (m)</h3><div id="plot-ey" class="tracker-plot" role="region" aria-label="plot-ey"></div></div>
+<div><h3>eθ (rad)</h3><div id="plot-etheta" class="tracker-plot" role="region" aria-label="plot-etheta"></div></div>
 </div>
 
 <div class="comparison-summary"><div class="common-rmse" id="common-rmse" aria-live="polite">No comparison selected.</div>
@@ -452,17 +435,18 @@
   </div>
   <div id="saved-batch-list" class="saved-batch-list"></div>
 </details>
+<label class="plot-link"><input type="checkbox" id="link-analysis-time" checked> Link time axes</label>
 <div class="analysis-series-grid">
-<div><h3>eₓ (m)</h3><svg id="analysis-ex" viewBox="0 0 850 260"></svg></div>
-<div><h3>eᵧ (m)</h3><svg id="analysis-ey" viewBox="0 0 850 260"></svg></div>
-<div><h3>eθ (rad)</h3><svg id="analysis-etheta" viewBox="0 0 850 260"></svg></div>
-<div><h3>Sliding surfaces (s₁, s₂)</h3><svg id="analysis-surfaces" viewBox="0 0 850 260"></svg></div>
-<div><h3>Singularity (D)</h3><svg id="analysis-singularity" viewBox="0 0 850 260"></svg></div>
-<div><h3>Surface rates (ds/dt)</h3><svg id="analysis-rates" viewBox="0 0 850 260"></svg></div>
-<div><h3>Heading SMC progress</h3><p class="fineprint" id="analysis-heading-phase-label">Select a saved run</p><svg id="analysis-heading-phase-error" viewBox="0 0 850 260"></svg></div>
-<div><h3>Heading SMC phase portrait</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><svg id="analysis-heading-phase-portrait" viewBox="0 0 850 260"></svg></div>
-<div><h3>Angular phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-angular-label">Select a saved run</p><svg id="analysis-phase-angular" viewBox="0 0 850 260"></svg></div>
-<div><h3>Longitudinal phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-longitudinal-label">Select a saved run</p><svg id="analysis-phase-longitudinal" viewBox="0 0 850 260"></svg>
+<div><h3>eₓ (m)</h3><div id="analysis-ex" class="tracker-plot" role="region" aria-label="analysis-ex"></div></div>
+<div><h3>eᵧ (m)</h3><div id="analysis-ey" class="tracker-plot" role="region" aria-label="analysis-ey"></div></div>
+<div><h3>eθ (rad)</h3><div id="analysis-etheta" class="tracker-plot" role="region" aria-label="analysis-etheta"></div></div>
+<div><h3>Sliding surfaces (s₁, s₂)</h3><div id="analysis-surfaces" class="tracker-plot" role="region" aria-label="analysis-surfaces"></div></div>
+<div><h3>Singularity (D)</h3><div id="analysis-singularity" class="tracker-plot" role="region" aria-label="analysis-singularity"></div></div>
+<div><h3>Surface rates (ds/dt)</h3><div id="analysis-rates" class="tracker-plot" role="region" aria-label="analysis-rates"></div></div>
+<div><h3>Heading SMC progress</h3><p class="fineprint" id="analysis-heading-phase-label">Select a saved run</p><div id="analysis-heading-phase-error" class="tracker-plot" role="region" aria-label="analysis-heading-phase-error"></div></div>
+<div><h3>Heading SMC phase portrait</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
+<div><h3>Angular phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-angular-label">Select a saved run</p><div id="analysis-phase-angular" class="tracker-plot" role="region" aria-label="analysis-phase-angular"></div></div>
+<div><h3>Longitudinal phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-longitudinal-label">Select a saved run</p><div id="analysis-phase-longitudinal" class="tracker-plot" role="region" aria-label="analysis-phase-longitudinal"></div>
 <div class="phase-legend" id="analysis-phase-legend" hidden><span><i class="phase-manifold"></i> Sliding manifold / reaching target</span><span><i class="phase-boundary"></i> Saturation boundary (if enabled)</span><span>○ Start · ● End</span></div></div>
 </div>
 </div>

@@ -698,7 +698,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert "function renderTrajectoryRunList()" in app
     assert "async function inspectBatchGroup(key)" in app
     assert "const selectedData=selected.map(id=>timelineOverlays.get(id));" in app
-    assert "stroke:color,'stroke-width':2.5" in app
+    assert "marker:{color,size:[isFocus?10:8,0]}" in app
     assert 'id="timeline-run-checks"' not in html
     assert 'id="timeline-run"' not in html
     assert 'id="run"' in html
@@ -816,8 +816,8 @@ def test_saved_runs_manager_is_the_only_saved_run_action_surface():
     assert "select.disabled=!row.has_timeline" in app
     assert "if(generation!==analysisSeq)return;" in app
     assert "expanded.has(batch.id)" in app
-    assert "stroke:line.color||'#55C9F6','stroke-width':1.2" in app
-    assert "'stroke-width':isFocus?1.55:1.15" in app
+    assert "line:{color,width:1.2}" in app
+    assert "line:{color,width:isFocus?1.55:1.15}" in app
     assert "evictSavedRun(name)" in app
     assert "'/history/delete_batch'" in app
     assert '"/api/tracker/history/delete_batch"' in server
@@ -1479,17 +1479,17 @@ def test_history_timeline_has_equal_xy_metres_and_real_circle():
     css=(HERE/"web/style.css").read_text()
     helper=(HERE/"web/timeline_geometry.js").read_text()
     server=(HERE.parent/"planning/web_server.py").read_text()
-    assert 'id="timeline-grid"' in html
+    assert 'id="timeline-map" class="tracker-plot tracker-xy-plot"' in html
     assert 'src="/tracker/timeline_geometry.js"' in html
     assert '"/tracker/timeline_geometry.js"' in server
     timeline=app.split("function drawTimeline(){",1)[1].split(
         "async function loadTimeline(name)",1)[0]
-    assert "TrackerTimelineGeometry.geometry(allPoints,allFrames,entry.view)" in timeline
-    assert "world.xTicks" in timeline and "world.yTicks" in timeline
+    assert "TrackerTimelineGeometry.geometry(allPoints,allFrames)" in timeline
+    assert "world.visible.minX" in timeline and "world.visible.maxY" in timeline
     assert "'X (m)'" in timeline
     assert "'Y (m)'" in timeline
-    assert "shape('circle',{" in timeline
-    assert "world.radius(ref.radius)" in timeline
+    assert "circleX.push(current.x+ref.radius*Math.cos(a))" in timeline
+    assert "circleY.push(current.y+ref.radius*Math.sin(a))" in timeline
     assert "shape('ellipse'" not in timeline
     assert "const px=x=>450+x*52" not in timeline
     assert "const py=y=>225-y*35" not in timeline
@@ -1856,11 +1856,11 @@ def test_plot_navigation_and_disclosure_markers():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
-    assert "function plotViewport(svg,box,redraw)" in app
-    assert "geo.zoomViewport(entry.view,event.deltaY" in app
-    assert "geo.panViewport(g.view" in app
-    assert "plotClip(svg,box,clipId)" in app
-    assert 'id="timeline-data-clip"' in html
+    assert "function renderPlot(graph,data,layout,options={})" in app
+    assert "scrollZoom:true" in app
+    assert "dragmode:'zoom'" in app
+    assert "P.react(graph,next.data,next.layout" in app
+    assert 'src="/tracker/plotly-basic-3.1.0.min.js"' in html
     assert "resetPlotViews('analysis-')" in app
     assert "resetPlotViews('timeline-map')" in app
     assert "details[open]>summary::before{transform:rotate(90deg)}" in css
@@ -1880,7 +1880,7 @@ def test_phase_portraits_use_saved_manifolds_and_zero_reference():
     assert "longitudinalGuides.push({slope:-cfg.c_x})" in app
     assert "longitudinalGuides.push({vertical:0})" in app
     assert "f.phase==='follow_path'" in app
-    assert "if(bounds.minY<=0&&bounds.maxY>=0)" in app
+    assert "zeroline:true,zerolinecolor:" in app
     assert "plots[4][3]=[-guard,guard]" in app
     assert "plots[5][2].push" in app
     assert "renderPhasePortraits(analysisData)" in app
@@ -1905,3 +1905,24 @@ def test_goal_stop_respects_active_checker_and_heading_phases_are_visible():
     assert "renderHeadingPhases(analysisData)" in app
     assert 'id="analysis-heading-phase-error"' in html
     assert 'id="analysis-heading-phase-portrait"' in html
+
+
+def test_tracker_uses_local_plotly_for_every_plot():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text()
+    bundle=HERE/"web/plotly-basic-3.1.0.min.js"
+    assert bundle.stat().st_size>500000
+    assert "v3.1.0" in bundle.read_text()[:200]
+    assert '"/tracker/plotly-basic-3.1.0.min.js"' in server
+    assert '<svg id="tracker-map"' not in html
+    assert '<svg id="timeline-map"' not in html
+    assert '<svg id="analysis-' not in html
+    assert '<svg id="plot-' not in html
+    assert "yaxis.scaleanchor='x';yaxis.scaleratio=1" in app
+    assert "function mapDataPoint(event)" in app
+    assert "xa.p2d(px),y=ya.p2d(py)" in app
+    assert "function syncTimeRange(graph,group,event)" in app
+    assert "function refreshManifolds(graph,state)" in app
+    assert "displayModeBar:true,scrollZoom:true" in app
+    assert "type:'scatter'" in app and "scattergl" not in app
