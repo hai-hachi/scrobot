@@ -1331,8 +1331,14 @@ function renderBatchGroups(rows){
     groups.get(key).runs.push(row);
   }
   savedBatchGroups=groups;
-  if(!groups.has(activeBatchGroup))
-    activeBatchGroup=groups.keys().next().value||'';
+  if(activeBatchGroup&&!groups.has(activeBatchGroup)){
+    ++inspectionSeq;
+    activeBatchGroup='';
+    groupRunColors.clear();
+    timelineSelected.clear();
+    plotRuns.clear();pendingPlotRuns.clear();
+    timelineData=null;timelineName='';
+  }
   const browser=$('batch-group-browser');
   browser.replaceChildren();
   $('batch-group-count').textContent=groups.size+' groups';
@@ -1361,32 +1367,53 @@ function renderBatchGroups(rows){
 async function inspectBatchGroup(key){
   const group=savedBatchGroups.get(key);
   if(!group)return;
+  const generation=++inspectionSeq;
   activeBatchGroup=key;
+  timelineSelected.clear();groupRunColors.clear();
   plotRuns.clear();pendingPlotRuns.clear();
-  timelineSelected.clear();timelineName='';
-  timelineData=null;
-  syncPlotCheckboxes();
-  // Each sub-batch has one trial per controller, limited to the
-  // existing eight-overlaid-trajectory safety/performance bound.
-  const selected=group.runs.filter(r=>r.has_trace||r.has_timeline).slice(0,8);
-  for(const row of selected){
-    if(row.has_trace)await selectSavedTrace(row.name,true);
+  timelineName='';timelineData=null;
+  for(const [index,row] of group.runs.entries())
+    groupRunColors.set(row.name,PLOT_PALETTE[index%PLOT_PALETTE.length]);
+  renderChart(true);
+  renderTrajectoryRunList();
+  $('timeline-fields').textContent='Loading '+savedGroupLabel(group)+'…';
+  // All plots in this inspector are strictly scoped to the clicked group.
+  // Fetch independently so a missing legacy trace cannot block other runs.
+  const selected=group.runs.filter(row=>row.has_trace||row.has_timeline).slice(0,8);
+  const results=await Promise.all(selected.map(async row=>{
+    let trace=null,trajectory=null;
+    if(row.has_trace){
+      try{trace=await api('/history/trace?name='+encodeURIComponent(row.name));}
+      catch(e){notify(compactRunLabel(row.name,row.summary,row.batch)+': '+e.message,true);}
+    }
     if(row.has_timeline){
-      try{
-        const data=timelineOverlays.get(row.name)||
-          await api('/history/timeline?name='+encodeURIComponent(row.name));
-        timelineOverlays.set(row.name,data);
-        timelineSelected.add(row.name);
-      }catch(e){notify(row.name+': '+e.message,true);}
+      try{trajectory=timelineOverlays.get(row.name)||
+        await api('/history/timeline?name='+encodeURIComponent(row.name));}
+      catch(e){notify(compactRunLabel(row.name,row.summary,row.batch)+': '+e.message,true);}
+    }
+    return {row,trace,trajectory};
+  }));
+  if(generation!==inspectionSeq)return;
+  for(const {row,trace,trajectory} of results){
+    if(trace?.points?.length>=2)plotRuns.set(row.name,{
+      ...trace,color:groupRunColors.get(row.name)});
+    if(trajectory?.frames?.length){
+      timelineOverlays.set(row.name,trajectory);
+      timelineSelected.add(row.name);
     }
   }
-  const first=group.runs.find(r=>timelineSelected.has(r.name));
+  syncPlotCheckboxes();
+  const first=group.runs.find(row=>timelineSelected.has(row.name));
   if(first)await loadTimeline(first.name);
   else await loadTimeline('');
+  if(generation!==inspectionSeq)return;
+  renderTrajectoryRunList();
   await history();
+  if(generation!==inspectionSeq)return;
   renderChart();
-  $('batch-progress').textContent='Inspecting '+savedGroupLabel(group)+
-    ' · '+group.runs.length+' runs';
+  $('batch-progress').textContent=savedGroupLabel(group)+' · '+
+    group.runs.length+' runs';
+  if(group.runs.length>8)notify('Only the first eight runs can be overlaid.',true);
   $('timeline-map').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
@@ -1423,9 +1450,10 @@ async function history(){
     replayButton.title=item.has_timeline?
       'Load this saved run into the timeline inspector':
       'Detailed timeline unavailable: recorded before the telemetry update';
-    replayButton.onclick=()=>{
-      toggleTimelineOverlay(item.name,true);
-      $('timeline-run').scrollIntoView({behavior:'smooth',block:'center'});
+    replayButton.onclick=async()=>{
+      await inspectBatchGroup(savedGroupKey(item));
+      if(timelineSelected.has(item.name))await loadTimeline(item.name);
+      $('timeline-map').scrollIntoView({behavior:'smooth',block:'center'});
     };
     replayCell.append(replayButton);
     tr.insertBefore(replayCell,tr.children[1]);
@@ -1465,35 +1493,7 @@ async function history(){
   }
   if(priorAnalysis&&rows.some(x=>x.name===priorAnalysis&&x.has_timeline))
     analysisPicker.value=priorAnalysis;
-  const trajectoryChecks=$('timeline-run-checks');
-  trajectoryChecks.replaceChildren();
-  for(const item of rows.filter(x=>x.has_timeline)){
-    const label=document.createElement('label');
-    const check=document.createElement('input');
-    check.type='checkbox';check.checked=timelineSelected.has(item.name);
-    check.dataset.runName=item.name;
-    check.onchange=()=>toggleTimelineOverlay(item.name,check.checked);
-    label.append(check,' ',controllerDisplayName(item.summary?.controller)+
-      ' · '+item.summary?.path+' · '+item.name);
-    trajectoryChecks.append(label);
-  }
-  const picker=$('timeline-run');
-  const previous=timelineName;
-  picker.replaceChildren();
-  const empty=document.createElement('option');
-  empty.value='';empty.textContent='Choose a recorded experiment…';
-  picker.append(empty);
-  for(const item of rows){
-    if(!item.has_timeline)continue;
-    const option=document.createElement('option');
-    option.value=item.name;
-    option.textContent=controllerDisplayName(item.summary?.controller||'—')+
-      ' · '+(item.summary?.path||'—')+' · '+item.name;
-    picker.append(option);
-  }
-  picker.value=rows.some(x=>x.name===previous&&x.has_timeline)?
-    previous:'';
-  if(previous&&!picker.value)loadTimeline('');
+  renderTrajectoryRunList();
 }
 async function refresh(){
   const data=await api('/status');
@@ -1943,11 +1943,6 @@ $('goal-xy').addEventListener('change',()=>{
   clearTimeout(convergenceRefreshTimer);comparisonKey=null;
   refreshCommonComparison();
 });
-$('timeline-run').onchange=()=>{
-  const name=$('timeline-run').value;
-  if(name)toggleTimelineOverlay(name,true);
-  else loadTimeline('');
-};
 $('analysis-run').onchange=()=>loadAnalysis($('analysis-run').value);
 $('timeline-slider').oninput=drawTimeline;
 $('clear-plot').onclick=()=>{
