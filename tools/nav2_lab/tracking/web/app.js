@@ -651,7 +651,11 @@ function setForm(x){
   window.TrackerMath?.refresh();
   updateTurningAllowance();
   spawnVisible();
+  const matching=document.querySelector('.controller-run-check[value="'+x.controller+'"]');
+  if(matching)matching.checked=true;
   highlightActiveController();
+  if(typeof updateBatchSelectionCount==='function'&&typeof posePresets!=='undefined'&&posePresets)
+    updateBatchSelectionCount();
 }
 function updateHeadingSmc(){
   for(const phase of ['initial','terminal']){
@@ -887,7 +891,7 @@ function renderErrorOverlays(){
       color:run.color,name:run.name,
       points:(run.errors||[]).map(p=>({t:p.t,y:p[key]}))
     }));
-    const epsilon=key==='ey'?Number($('convergence-tolerance').value):null;
+    const epsilon=key==='ey'?num('goal-xy'):null;
     renderMultiLineChart($('plot-'+key),series,label,
       epsilon===null?[]:[-epsilon,epsilon]);
   }
@@ -928,7 +932,7 @@ function renderChart(skipComparison=false){
   const legend=$('plot-legend');
   grid.replaceChildren();plot.replaceChildren();legend.replaceChildren();
   const lines=plotLines();
-  const tolerance=Number($('convergence-tolerance').value);
+  const tolerance=num('goal-xy');
   const isAbsolute=$('plot-absolute').checked;
   const bounds=[...lines,{points:[
     {t:0,e:tolerance},{t:0,e:isAbsolute?0:-tolerance}]}];
@@ -1028,7 +1032,7 @@ function renderChart(skipComparison=false){
 }
 async function refreshCommonComparison(){
   const selected=[...plotRuns.keys()].sort();
-  const tolerance=Number($('convergence-tolerance').value);
+  const tolerance=num('goal-xy');
   const key=JSON.stringify([selected,tolerance]);
   if(comparisonKey===key)return;
   comparisonKey=key;
@@ -1357,14 +1361,14 @@ async function toggleTimelineOverlay(name,checked){
 }
 async function loadAnalysis(name){
   analysisName=name;analysisData=null;
-  if(!name){renderSingleRunSeries();renderSingleRunSeries();return;}
+  if(!name){renderSingleRunSeries();return;}
   try{
     const data=timelineOverlays.get(name)||
       await api('/history/timeline?name='+encodeURIComponent(name));
     if(analysisName!==name)return;
     timelineOverlays.set(name,data);
     analysisData=data;
-    renderSingleRunSeries();renderSingleRunSeries();
+    renderSingleRunSeries();
   }catch(e){notify('Analysis run unavailable: '+e.message,true);}
 }
 function renderSingleRunSeries(){
@@ -2000,21 +2004,17 @@ for(const [id,path,message]of [
 }
 $('plot-live').onchange=renderChart;
 $('plot-absolute').onchange=renderChart;
-$('convergence-tolerance').oninput=()=>{
-  const value=Number($('convergence-tolerance').value);
-  $('convergence-value').textContent='±'+value.toFixed(2)+' m';
-  // Redraw the threshold immediately. Debounce expensive saved-file
-  // integration until the user finishes dragging the slider.
-  comparisonRequest++;
-  comparisonKey=null;
+// Shared goal XY tolerance also sets the convergence zone.
+$('goal-xy').addEventListener('input',()=>{
+  comparisonKey=null;comparisonRequest++;
   renderChart(true);
   clearTimeout(convergenceRefreshTimer);
   convergenceRefreshTimer=setTimeout(refreshCommonComparison,140);
-};
-$('convergence-tolerance').onchange=()=>{
-  clearTimeout(convergenceRefreshTimer);
+});
+$('goal-xy').addEventListener('change',()=>{
+  clearTimeout(convergenceRefreshTimer);comparisonKey=null;
   refreshCommonComparison();
-};
+});
 $('timeline-run').onchange=()=>{
   const name=$('timeline-run').value;
   if(name)toggleTimelineOverlay(name,true);
