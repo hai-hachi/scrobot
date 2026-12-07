@@ -886,6 +886,11 @@ function renderMultiLineChart(graph,series,yLabel,guideLines=[],options={}){
   const shapes=[],slopes=[],xmax=Math.max(.01,...all.map(p=>Math.abs(p.t)));
   const initialX=options.phase?[-1.1*xmax,1.1*xmax]:[0,Math.max(1,xmax)];
   const guideStyle=boundary=>({color:boundary?'#f3c779':'#65d9c9',width:1,dash:boundary?'dot':'dash'});
+  // A translucent tolerance region, independent of curve colors and zoom.
+  const band=options.toleranceBand;
+  if(Array.isArray(band)&&band.length===2&&band.every(Number.isFinite)&&band[0]<band[1])
+    shapes.push({type:'rect',xref:'paper',x0:0,x1:1,yref:'y',
+      y0:band[0],y1:band[1],line:{width:0},fillcolor:'rgba(75,216,177,0.10)',layer:'below'});
   for(const value of guideLines)if(Number.isFinite(value))shapes.push({
     type:'line',xref:'paper',x0:0,x1:1,yref:'y',y0:value,y1:value,line:guideStyle(true),layer:'below'});
   for(const guide of options.manifolds||[]){
@@ -917,6 +922,10 @@ function renderMultiLineChart(graph,series,yLabel,guideLines=[],options={}){
   }
   renderPlot(graph,traces,layout,{slopes,timeGroup:options.phase?null:graph.id.startsWith('plot-')?'comparison':'analysis'});
 }
+function sharedErrorTolerance(key){
+  const epsilon=key==='etheta'?num('goal-yaw')*Math.PI/180:num('goal-xy');
+  return Number.isFinite(epsilon)&&epsilon>0?[-epsilon,epsilon]:[];
+}
 function renderErrorOverlays(){
   for(const [key,label] of [
     ['cross-track','Cross-track error (m)'],['ex','eₓ (m)'],
@@ -929,10 +938,9 @@ function renderErrorOverlays(){
         (run.points||[]).map(p=>({t:p.t,y:p.e})):
         (run.errors||[]).map(p=>({t:p.t,y:p[key]}))
     }));
-    const epsilon=key==='cross-track'?num('goal-xy'):null;
-    renderMultiLineChart($('plot-'+key),series,label,
-      epsilon===null?[]:[-epsilon,epsilon],
-      {empty:key==='cross-track'?'No saved cross-track samples selected':undefined});
+    const band=sharedErrorTolerance(key);
+    renderMultiLineChart($('plot-'+key),series,label,band,
+      {toleranceBand:band,empty:key==='cross-track'?'No saved cross-track samples selected':undefined});
   }
 }
 function renderChart(skipComparison=false){
@@ -1292,9 +1300,9 @@ function renderSingleRunSeries(){
     t:f.t,y:f[group]?.[key]
   })).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y));
   const plots=[
-    ['analysis-ex','eₓ (m)',[{color:'#55C9F6',points:series('ex')}],[]],
-    ['analysis-ey','eᵧ (m)',[{color:'#F4BB66',points:series('ey')}],[]],
-    ['analysis-etheta','eθ (rad)',[{color:'#BB99F7',points:series('etheta')}],[]],
+    ['analysis-ex','eₓ (m)',[{color:'#55C9F6',points:series('ex')}],sharedErrorTolerance('ex')],
+    ['analysis-ey','eᵧ (m)',[{color:'#F4BB66',points:series('ey')}],sharedErrorTolerance('ey')],
+    ['analysis-etheta','eθ (rad)',[{color:'#BB99F7',points:series('etheta')}],sharedErrorTolerance('etheta')],
     ['analysis-surfaces','s₁ / s₂',[
       {color:'#55C9F6',name:'s₁',points:series('s1','surfaces')},
       {color:'#F4BB66',name:'s₂',points:series('s2','surfaces')}],[]],
@@ -1315,8 +1323,11 @@ function renderSingleRunSeries(){
     plots[5][2].push({name:key==='s1'?'ds₁/dt':'ds₂/dt',color:key==='s1'?'#55C9F6':'#F4BB66',
                       points:derivative});
   }
-  for(const [id,label,lines,guards] of plots)
-    renderMultiLineChart($(id),lines,label,guards);
+  for(const [id,label,lines,guards] of plots){
+    const isError=['analysis-ex','analysis-ey','analysis-etheta'].includes(id);
+    renderMultiLineChart($(id),lines,label,guards,
+      isError?{toleranceBand:guards}:{});
+  }
   renderPhasePortraits(analysisData);
   renderHeadingPhases(analysisData);
 }
@@ -2063,12 +2074,17 @@ $('rviz-toggle').onclick=()=>operate(async()=>{
 $('goal-xy').addEventListener('input',()=>{
   comparisonKey=null;comparisonRequest++;
   renderChart(true);
+  renderSingleRunSeries();
   clearTimeout(convergenceRefreshTimer);
   convergenceRefreshTimer=setTimeout(refreshCommonComparison,140);
 });
 $('goal-xy').addEventListener('change',()=>{
   clearTimeout(convergenceRefreshTimer);comparisonKey=null;
   refreshCommonComparison();
+});
+$('goal-yaw').addEventListener('input',()=>{
+  renderChart(true);
+  renderSingleRunSeries();
 });
 $('timeline-slider').oninput=drawTimeline;
 $('clear-history').onclick=()=>{

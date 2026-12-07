@@ -2089,4 +2089,16 @@ def test_comparison_cross_track_uses_saved_ground_truth_error_not_carrot_error()
     assert "['cross-track','Cross-track error (m)']" in app
     assert "(run.points||[]).map(p=>({t:p.t,y:p.e}))" in app
     assert "(run.errors||[]).map(p=>({t:p.t,y:p[key]}))" in app
-    assert "key==='cross-track'?num('goal-xy'):null" in app
+    assert "const band=sharedErrorTolerance(key)" in app
+
+
+def test_error_tolerance_bands_follow_shared_position_and_yaw():
+    app=(HERE/"web/app.js").read_text()
+    assert "function sharedErrorTolerance(key)" in app
+    assert "key==='etheta'?num('goal-yaw')*Math.PI/180:num('goal-xy')" in app
+    for key in ("ex","ey","etheta"):
+        assert "sharedErrorTolerance('"+key+"')" in app
+    assert "toleranceBand:band" in app
+    assert "isError?{toleranceBand:guards}:{}" in app
+    assert "type:'rect',xref:'paper',x0:0,x1:1,yref:'y'" in app
+    assert "$('goal-yaw').addEventListener('input'" in app
