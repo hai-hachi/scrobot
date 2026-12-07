@@ -103,6 +103,7 @@ class Trial(Node):
         self.raw_limit_requests=0
         self.active=False
         self.current_phase="waiting"
+        self.heading_target=None
         self.last_write=0.
         self.started_sim=None
         self.output={
@@ -190,7 +191,8 @@ class Trial(Node):
         self.last_gt_wall=time.monotonic()
         p=msg.pose.pose
         yaw=yaw_of(p.orientation)
-        self.last_gt={"x":p.position.x,"y":p.position.y,"yaw":yaw}
+        self.last_gt={"x":p.position.x,"y":p.position.y,"yaw":yaw,
+                      "w_measured":msg.twist.twist.angular.z}
         if not self.active:return
         stamp=msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
         if stamp<=0:stamp=self.get_clock().now().nanoseconds*1e-9
@@ -218,7 +220,23 @@ class Trial(Node):
         """
         elapsed=max(0.,stamp-self.output["start_sim_s"])
         common=self.config["shared"]
-        if (self.config["controller"].startswith("SMC_") and
+        heading=None
+        if self.current_phase in ("initial_heading","terminal_heading") and self.heading_target is not None:
+            target=self.heading_target
+            ref={"x":target["x"],"y":target["y"],"yaw":target["yaw"],
+                 "v_ref":0.,"w_ref":0.,"radius":0.,
+                 "source":"heading_smc","fallback":False}
+            errors=carrot_errors(x,y,yaw,ref)
+            # Heading SMC has its own surface e_theta, not the path
+            # controller's s1/s2. Never reuse stale FollowPath diagnostics.
+            surfaces={}
+            heading={"s":errors["etheta"],
+                     "ds":-self.last_gt["w_measured"],
+                     "target_yaw":target["yaw"],
+                     "boundary":target["boundary"],
+                     "tolerance":target["tolerance"]}
+        elif (self.current_phase=="follow_path" and
+                self.config["controller"].startswith("SMC_") and
                 self.latest_smc_diag is not None and
                 time.monotonic()-self.latest_smc_diag_wall<.75):
             d=self.latest_smc_diag
@@ -262,13 +280,15 @@ class Trial(Node):
                         ref["fallback"]=False
                         ref["source"]="rpp_plugin"
             errors=carrot_errors(x,y,yaw,ref)
-            surfaces=diagnostic_surfaces(errors,self.config,
+            surfaces=(diagnostic_surfaces(errors,self.config,
                                          self.config["controller"])
+                      if self.current_phase=="follow_path" else {})
         return {"phase":self.current_phase,
                 "stamp":round(stamp,4),"t":round(elapsed,4),
                 "x":round(x,5),"y":round(y,5),"yaw":round(yaw,5),
                 "v":round(self.last_v,5),"w":round(self.last_w,5),
-                "ref":ref,"errors":errors,"surfaces":surfaces}
+                "ref":ref,"errors":errors,"surfaces":surfaces,
+                "heading":heading}
 
     def write_progress(self,wall):
         self.last_write=wall
@@ -333,7 +353,7 @@ class Trial(Node):
             rclpy.spin_once(self,timeout_sec=.05)
         raise RuntimeError("Tracking cancelled")
 
-    def heading_phase(self, phase, target_yaw):
+    def heading_phase(self, phase, target_yaw, target_xy):
         """In-place SMC phase included in the full-run GT metric window.
 
         The router applies its shared per-wheel velocity and acceleration
@@ -355,6 +375,10 @@ class Trial(Node):
         phase_record["status"]="running"
         phase_record["start_sim_s"]=round(start,4)
         self.current_phase=phase+"_heading"
+        self.heading_target={"x":target_xy[0],"y":target_xy[1],
+                             "yaw":target_yaw,"boundary":boundary,
+                             "tolerance":tolerance}
+        self.latest_smc_diag=None
         start_wall=time.monotonic()
         last_advance_wall=start_wall
         previous_sim=start
@@ -380,6 +404,12 @@ class Trial(Node):
                 if self.last_gt is None:
                     raise RuntimeError("Ground truth unavailable for heading SMC")
                 error=wrap(target_yaw-self.last_gt["yaw"])
+                phase_record.update({
+                    "duration_sim_s":round(max(0.,now-start),5),
+                    "heading_error_rad":round(error,5),
+                    "target_yaw_rad":target_yaw,
+                    "tolerance_rad":tolerance,
+                })
                 cmd=TwistStamped()
                 cmd.header.stamp=self.get_clock().now().to_msg()
                 cmd.header.frame_id="base_footprint"
@@ -459,7 +489,7 @@ class Trial(Node):
             else:
                 initial_yaw=start_projection["heading_rad"]
             if self.config["controller"]!="RPP":
-                self.heading_phase("initial",initial_yaw)
+                self.heading_phase("initial",initial_yaw,(carrot_x,carrot_y))
             # Heading phases belong to the same experiment and full-run
             # metrics. Dispatch is identified explicitly in the telemetry;
             # its short observation period is not discarded.
@@ -534,6 +564,11 @@ class Trial(Node):
                 progress=self.tracking_metrics.report(include_series=False)
                 details=("; "+reason) if reason else ""
                 if code==105:
+                    if self.last_gt:
+                        distance=math.hypot(self.points[-1][0]-self.last_gt["x"],
+                                            self.points[-1][1]-self.last_gt["y"])
+                        details+=("; GT goal distance "+f"{distance:.4f} m"+
+                                  "; XY tolerance "+f'{self.config["shared"]["goal_xy_tolerance_m"]:.4f} m')
                     details+=("; progress checker timeout: check observed "+
                               "XY/heading motion; SMC uses PoseProgressChecker "+
                               "to allow deliberate rotation")
@@ -554,10 +589,13 @@ class Trial(Node):
             final_yaw=math.atan2(last_b[1]-last_a[1],
                                  last_b[0]-last_a[0])
             if self.config["controller"]!="RPP":
-                self.heading_phase("terminal",final_yaw)
+                self.heading_phase("terminal",final_yaw,last_b)
             self.current_phase="complete"
             self.output["status"]="success"
         except Exception as exc:
+            for phase in self.output["phases"].values():
+                if phase["status"]=="pending":
+                    phase["status"]="not_reached"
             if handle is not None and handle.accepted:
                 try:
                     pending=handle.cancel_goal_async()

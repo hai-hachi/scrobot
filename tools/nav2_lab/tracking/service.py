@@ -383,7 +383,8 @@ class TrackingService:
                         if not all(type(v) in (float,int) and math.isfinite(v)
                                    for v in values):continue
                         telemetry.append({"t":float(t),"ex":float(values[0]),
-                                          "ey":float(values[1]),"etheta":float(values[2])})
+                                          "ey":float(values[1]),"etheta":float(values[2]),
+                                          "phase":frame.get("phase")})
             if len(telemetry)>1200:
                 step=math.ceil(len(telemetry)/1199)
                 reduced=telemetry[::step]
@@ -535,7 +536,11 @@ class TrackingService:
             config=read_json(folder/"config_snapshot.json") or {}
             reference=read_json(folder/"reference.json") or {}
             return {"name":name,"controller":summary.get("controller"),
-                    "config":config,"reference":reference,"frames":data}
+                    "config":config,"reference":reference,"frames":data,
+                    "phases":summary.get("phases") or {},
+                    "start_sim_s":summary.get("start_sim_s"),
+                    "follow_path_start_sim_s":summary.get("follow_path_start_sim_s"),
+                    "follow_path_end_sim_s":summary.get("follow_path_end_sim_s")}
 
     def delete(self,body):
         with self.lock:

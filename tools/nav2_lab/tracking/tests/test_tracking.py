@@ -945,7 +945,7 @@ def test_heading_smc_config_and_tracker_ui_integration():
         assert 'data-formula="heading-smc-'+phase+'"' in html
         assert "'heading-smc-"+phase+"':{" in mathjs
         assert 'heading_phase("'+phase+'"' in runner
-    assert 'def heading_phase(self, phase, target_yaw):' in runner
+    assert 'def heading_phase(self, phase, target_yaw, target_xy):' in runner
     assert 'self.current_phase="terminal_heading"' in runner
     assert "self.active=record_initial" in runner
     assert '"phase":self.current_phase' in runner
@@ -1885,3 +1885,23 @@ def test_phase_portraits_use_saved_manifolds_and_zero_reference():
     assert "plots[5][2].push" in app
     assert "renderPhasePortraits(analysisData)" in app
     assert "font-size:6px!important" in css
+
+
+def test_goal_stop_respects_active_checker_and_heading_phases_are_visible():
+    cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    runner=(HERE/"runner.py").read_text()
+    service=(HERE/"service.py").read_text()
+    app=(HERE/"web/app.js").read_text()
+    html=(HERE/"web/index.html").read_text()
+    assert "goal_checker->getTolerances" in cpp
+    assert "goal_dist<.14" not in cpp
+    assert "goal_dist<=stop_radius" in cpp
+    assert 'self.current_phase=="follow_path"' in runner
+    assert '"source":"heading_smc"' in runner
+    assert '"heading":heading' in runner
+    assert '"ds":-self.last_gt["w_measured"]' in runner
+    assert '"phases":summary.get("phases") or {}' in service
+    assert "function phaseProgress(stat)" in app
+    assert "renderHeadingPhases(analysisData)" in app
+    assert 'id="analysis-heading-phase-error"' in html
+    assert 'id="analysis-heading-phase-portrait"' in html

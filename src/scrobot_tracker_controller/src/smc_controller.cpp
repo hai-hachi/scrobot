@@ -14,6 +14,7 @@
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <nav2_core/controller.hpp>
+#include <nav2_core/goal_checker.hpp>
 #include <nav2_util/node_utils.hpp>
 #include <pluginlib/class_list_macros.hpp>
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
@@ -203,7 +204,7 @@ public:
   geometry_msgs::msg::TwistStamped computeVelocityCommands(
     const geometry_msgs::msg::PoseStamped &pose,
     const geometry_msgs::msg::Twist &velocity,
-    nav2_core::GoalChecker * /*goal_checker*/) override
+    nav2_core::GoalChecker * goal_checker) override
   {
     if(plan_.poses.size()<2)
       throw std::runtime_error("SMC plan not initialized");
@@ -274,7 +275,20 @@ public:
     // The Tracker applies the same forward-only and goal-heading policy to
     // all SMC variants, after the unmodified mathematical law output.
     v=std::max(0.,v);
-    if(goal_dist<.14) {
+    // Do not stop outside Nav2's actual XY acceptance zone. The old
+    // fixed 0.14 m cutoff could stall at a goal tolerance of 0.12 m.
+    // Read tolerances without calling isGoalReached (which may mutate
+    // the stateful goal checker). Leave a small margin for odom noise.
+    geometry_msgs::msg::Pose goal_tolerance;
+    geometry_msgs::msg::Twist velocity_tolerance;
+    const bool valid_goal_tolerance=goal_checker &&
+      goal_checker->getTolerances(goal_tolerance,velocity_tolerance) &&
+      std::isfinite(goal_tolerance.position.x) &&
+      std::isfinite(goal_tolerance.position.y) &&
+      goal_tolerance.position.x>0.0 && goal_tolerance.position.y>0.0;
+    const double stop_radius=valid_goal_tolerance?
+      .95*std::min(goal_tolerance.position.x,goal_tolerance.position.y):0.0;
+    if(goal_dist<=stop_radius && stop_radius>0.0) {
       v=0.;
       omega=std::clamp(2.*wrap(yawOf(plan_.poses.back().pose.orientation)-theta),
                        -max_angular_,max_angular_);

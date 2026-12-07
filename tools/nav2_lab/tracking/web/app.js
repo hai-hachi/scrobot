@@ -1077,7 +1077,8 @@ async function refreshCommonComparison(){
     };
     column('Controller',1,2);column('Path',1,2);column('Pose',1,2);
     column('Cross-track',3,1);column('Heading',3,1);
-    column('Duration',1,2);column('Status',1,2);
+    column('Initial (s)',1,2);column('Tracking (s)',1,2);
+    column('Terminal (s)',1,2);column('Total (s)',1,2);column('Status',1,2);
     head.append(top);
     const units=document.createElement('tr');
     for(const title of [
@@ -1106,18 +1107,14 @@ async function refreshCommonComparison(){
         fmt(metric.heading_rmse_deg,3),
         fmt(metric.heading_ise_rad2_s,5),
         formatSettle(metric.heading_settling_sim_s,recordedHeading),
-        fmt(metric.duration_sim_s,2)+' s',
+        fmt(metric.initial_heading_sim_s,2),fmt(metric.follow_path_sim_s,2),
+        fmt(metric.terminal_heading_sim_s,2),fmt(metric.duration_sim_s,2),
         metric.status||'—',
       ];
       for(const [index,value] of values.entries()){
         const td=document.createElement('td');
         td.textContent=value;
-        if(index===9){
-          td.title='Initial '+fmt(metric.initial_heading_sim_s,2)+' s · '+
-            'FollowPath '+fmt(metric.follow_path_sim_s,2)+' s · '+
-            'Terminal '+fmt(metric.terminal_heading_sim_s,2)+' s';
-        }
-        row.append(td);
+         row.append(td);
       }
       row.title=compactRunLabel(metric.name,metric,
         {pose:metric.initial_pose_label});
@@ -1237,8 +1234,11 @@ function drawTimeline(){
   }
   $('timeline-time').textContent=fmt(currentTime,2)+' s';
   const e=frame.errors||{},surface=frame.surfaces||{},ref=frame.ref||{};
+  const phaseLabel={initial_heading:'Initial SMC',follow_path:'Tracking',
+    terminal_heading:'Terminal SMC',dispatching:'Dispatch',complete:'Complete'};
   $('timeline-fields').textContent=
     controllerDisplayName(focusData.controller)+' · '+
+    (phaseLabel[frame.phase]||'Tracking')+' · '+
     'eₓ '+fmt(e.ex,3)+' m · eᵧ '+fmt(e.ey,3)+' m · '+
     'eθ '+fmt(e.etheta,3)+' rad · '+
     's₁ '+fmt(surface.s1,3)+' · s₂ '+fmt(surface.s2,3)+
@@ -1399,6 +1399,32 @@ function renderPhasePortraits(data){
     {phase:true,xLabel:'eₓ (m)',manifolds:longitudinalGuides});
   $('analysis-phase-legend').hidden=!mode;
 }
+function renderHeadingPhases(data){
+  const frames=data?.frames||[], phases=data?.phases||{};
+  const types=[['initial_heading','Initial','#55C9F6'],['terminal_heading','Terminal','#F4BB66']];
+  const status=[];
+  const errors=[],portraits=[],guides=[{vertical:0}];
+  for(const [key,label,color] of types){
+    const record=phases[key]||{};
+    const selected=frames.filter(f=>f.phase===key&&Number.isFinite(f.heading?.s));
+    const boundary=selected[0]?.heading?.boundary;
+    if(Number.isFinite(boundary)&&boundary>0){
+      for(const sign of [-1,1])guides.push({vertical:sign*boundary,boundary:true});
+    }
+    if(selected.length){
+      errors.push({color,points:selected.map(f=>({t:f.t,y:f.heading.s}))});
+      portraits.push({color,points:selected.map(f=>({t:f.heading.s,y:f.heading.ds}))});
+    }
+    status.push(label+': '+(record.status||'not recorded')+
+      (record.enabled&&Number.isFinite(record.duration_sim_s)?' · '+fmt(record.duration_sim_s,2)+' s':''));
+  }
+  $('analysis-heading-phase-label').textContent=data?status.join(' · '):'Select a saved run';
+  renderMultiLineChart($('analysis-heading-phase-error'),errors,'eθ (rad)',[],
+    {empty:'No heading-phase telemetry; older runs must be repeated'});
+  renderMultiLineChart($('analysis-heading-phase-portrait'),portraits,'ėθ (rad/s)',[],
+    {phase:true,xLabel:'eθ (rad)',manifolds:guides,
+     empty:'No heading-phase telemetry'});
+}
 function renderSingleRunSeries(){
   const frames=analysisData?.frames||[];
   const series=(key,group='errors')=>frames.map(f=>({
@@ -1431,6 +1457,19 @@ function renderSingleRunSeries(){
   for(const [id,label,lines,guards] of plots)
     renderMultiLineChart($(id),lines,label,guards);
   renderPhasePortraits(analysisData);
+  renderHeadingPhases(analysisData);
+}
+function phaseProgress(stat){
+  const summary=stat.summary||{},live=stat.live||{};
+  const stage=summary.status==='initial_heading'||summary.status==='terminal_heading'||
+    summary.status==='dispatching'?summary.status:
+    summary.follow_path_start_sim_s!=null?'follow_path':summary.status;
+  const phase=live.phases?.[stage]||summary.phases?.[stage];
+  if(stage==='initial_heading'||stage==='terminal_heading'){
+    const label=stage==='initial_heading'?'Initial SMC':'Terminal SMC';
+    return label+(phase? ' · '+fmt(phase.duration_sim_s,2)+' s · eθ '+fmt(phase.heading_error_rad,3)+' rad':'');
+  }
+  return stage==='follow_path'?'Tracking':stage==='dispatching'?'Dispatching':'Starting';
 }
 function showStatus(s){
   lastStatus=s;
@@ -1439,7 +1478,7 @@ function showStatus(s){
   $('stack-state').textContent=running?'Simulation running':'Simulation stopped';
   $('action-state').textContent=s.controller_error?
     'NAV2 CONTROLLER FAILED · Stop and restart Tracker':
-    trial?'Tracking '+compactRunLabel(s.run_name,s.summary||s.live||{})+' · ROS '+(s.ros_domain_id??'—'):
+    trial?phaseProgress(s)+' · '+compactRunLabel(s.run_name,s.summary||s.live||{})+' · ROS '+(s.ros_domain_id??'—'):
     running?'Gazebo ready · ROS domain '+(s.ros_domain_id??'—')+
       ' · start a FollowPath trial':'Tracking simulator stopped';
   if(running&&s.ros_domain_id!==78&&
@@ -1943,11 +1982,21 @@ async function runBatch(){
           await new Promise(resolve=>setTimeout(resolve,1200));
           const stat=await api('/status');
           showStatus(stat);
+          if(stat.run_name===runId&&stat.trial_running){
+            const progress=label+' · '+phaseProgress(stat);
+            line.textContent=progress;
+            $('batch-progress').textContent=progress;
+          }
           if(stat.run_name===runId&&!stat.trial_running){
             const summary=stat.summary||{};
             if(summary.status==='success'||summary.status==='error'||
                summary.status==='cancelled'){
+              const phases=summary.phases||{};
+              const timings=[['initial_heading','Initial'],['terminal_heading','Terminal']]
+                .filter(([key])=>phases[key]?.enabled)
+                .map(([key,title])=>title+' '+phases[key].status+' '+fmt(phases[key].duration_sim_s,2)+' s');
               line.textContent=label+' · '+summary.status+
+                (timings.length?' · '+timings.join(' · '):'')+
                 (summary.error?' · '+summary.error:'');
               batchItems.push({item,runId,status:summary.status});
               break;
