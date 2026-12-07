@@ -2124,7 +2124,8 @@ def test_integrated_heading_smc_configuration_and_handoff(tmp_path):
         assert params[name]["heading_terminal_tolerance_rad"]==pytest.approx(math.radians(12))
     cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
     runner=(HERE/"runner.py").read_text()
-    assert "std::abs(wrap(bearing-theta))<=initial_tol_" in cpp
+    assert "const double bearing_error=wrap(bearing-theta)" in cpp
+    assert "headingHandoffReady(bearing_error,actual_w,last_w_" in cpp
     assert "phase=terminal_enabled_?2:3" in cpp
     assert "if(phase==0 && ex_second_)" in cpp
     assert "if(phase==0 && ey_first_" in cpp
@@ -2168,3 +2169,37 @@ def test_integrated_heading_phase_telemetry_state_transitions():
     assert fake.output["phases"]["terminal_heading"]["status"]=="success"
     assert fake.output["phases"]["terminal_heading"]["duration_sim_s"]==1.5
     assert fake.tracking_elapsed==3.5
+
+
+def test_heading_braking_helpers_follow_carrot_bearing_and_allow_moving_handoff(tmp_path):
+    # Compile the actual standard-library-only helpers, no ROS required.
+    import shutil
+    import subprocess
+    compiler=shutil.which("g++")
+    if not compiler:
+        pytest.skip("g++ is unavailable")
+    cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    helpers=cpp[cpp.index("double headingStoppingAngle("):cpp.index("double yawOf(")]
+    source=tmp_path/"heading_braking.cpp"
+    source.write_text("#include <cmath>\n#include <cassert>\n"+helpers+"""
+int main() {
+    const double a=9.97331, T=.04, tol=0.2617993878;
+    const double w=headingSpeedLimit(.1,a,T);
+    assert(std::abs(headingStoppingAngle(w,a,T)-.1)<1e-10);
+    assert(std::abs(headingSpeedLimit(-.1,a,T)-w)<1e-10);
+    assert(headingSpeedLimit(0.,a,T)==0.);
+    assert(headingHandoffReady(.15,.8,.8,tol,a,T));
+    assert(headingHandoffReady(-.15,-.8,-.8,tol,a,T));
+    assert(!headingHandoffReady(.30,0.,0.,tol,a,T));
+    assert(!headingHandoffReady(.01,2.49,2.49,tol,a,T));
+    assert(!headingHandoffReady(.01,0.,2.49,tol,a,T));
+    assert(!headingHandoffReady(.25,-.8,-.8,tol,a,T));
+    assert(headingHandoffReady(.0,0.,0.,tol,a,T));
+}
+""")
+    exe=tmp_path/"heading_braking"
+    subprocess.run([compiler,"-std=c++17",str(source),"-o",str(exe)],check=True)
+    subprocess.run([str(exe)],check=True)
+    assert "std::atan2(bearing_dy,bearing_dx):ref.yaw" in cpp
+    assert "ref.yaw=bearing;" in cpp
+    assert "headingSpeedLimit(etheta,accel_angular_,heading_period)" in cpp

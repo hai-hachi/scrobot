@@ -37,6 +37,28 @@ constexpr double kMaxWheelMps=kWheelRpmMps<kWheelRatedMps?
 constexpr double kEps=1e-9;
 double wrap(double a) {return std::atan2(std::sin(a),std::cos(a));}
 double sat(double x) {return std::clamp(x,-1.0,1.0);}
+// Acceleration-limited heading assistance. Account for one control
+// interval before braking, followed by constant angular deceleration.
+double headingStoppingAngle(double omega,double accel,double period)
+{
+  return omega*period+omega*std::abs(omega)/(2.*accel);
+}
+double headingSpeedLimit(double error,double accel,double period)
+{
+  const double distance=std::abs(error);
+  // Stable positive root of w*T + w^2/(2*a) = |error|.
+  return 2.*accel*distance/
+    (std::sqrt(accel*accel*period*period+2.*accel*distance)+accel*period);
+}
+bool headingHandoffReady(double error,double measured_w,double commanded_w,
+                         double tolerance,double accel,double period)
+{
+  // No dwell or zero-speed condition. Check both odometry and the last
+  // acceleration-limited command, since motor response may lag either.
+  return std::abs(error)<=tolerance &&
+    std::abs(error-headingStoppingAngle(measured_w,accel,period))<=tolerance &&
+    std::abs(error-headingStoppingAngle(commanded_w,accel,period))<=tolerance;
+}
 double yawOf(const geometry_msgs::msg::Quaternion &q)
 {
   return std::atan2(2.0*(q.w*q.z+q.x*q.y),1.0-2.0*(q.y*q.y+q.z*q.z));
@@ -266,6 +288,20 @@ public:
     // endpoint P alignment (only when terminal SMC is disabled).
     int phase=0;
     double heading_tolerance=0.;
+    const double actual_v=velocity.linear.x;
+    const double actual_w=velocity.angular.z;
+    // Tracker's main controller is scheduled at 25 sim Hz. Use the
+    // observed elapsed interval too if a control cycle was delayed.
+    const double t_now=now.seconds();
+    const double heading_period=last_command_stamp_>=0 && t_now>last_command_stamp_?
+      std::max(.04,std::min(.5,t_now-last_command_stamp_)):.04;
+    const double bearing_dx=ref.p.x-x,bearing_dy=ref.p.y-y;
+    // Bearing of the actual PP carrot, NOT its reference tangent.
+    const double bearing=std::hypot(bearing_dx,bearing_dy)>kEps?
+      std::atan2(bearing_dy,bearing_dx):ref.yaw;
+    const double bearing_error=wrap(bearing-theta);
+    const double bearing_stop_error=bearing_error-
+      headingStoppingAngle(actual_w,accel_angular_,heading_period);
     if(at_goal) {
       initial_done_=true;
       phase=terminal_enabled_?2:3;
@@ -273,9 +309,8 @@ public:
       ref.yaw=yawOf(plan_.poses.back().pose.orientation);
       heading_tolerance=terminal_tol_;
     } else if(!initial_done_) {
-      const double dx=ref.p.x-x,dy=ref.p.y-y;
-      const double bearing=std::hypot(dx,dy)>kEps?std::atan2(dy,dx):ref.yaw;
-      if(std::abs(wrap(bearing-theta))<=initial_tol_) {
+      if(headingHandoffReady(bearing_error,actual_w,last_w_,
+                             initial_tol_,accel_angular_,heading_period)) {
         // Continue directly to the main law in THIS cycle. Preserve
         // last_v_, last_w_ and time; the physical limiter smooths handoff.
         initial_done_=true;
@@ -314,8 +349,6 @@ public:
 
     // The two Python ex controllers share the angular inversion.
     // Legacy one-surface remains independent and unchanged.
-    const double actual_v=velocity.linear.x;
-    const double actual_w=velocity.angular.z;
     const double dex=ref.vr*std::cos(etheta)-actual_v+actual_w*ey;
     const double deth=ref.wr-actual_w;
     const double s2=etheta+lambda_y_*(ey_first_?ex:ey);
@@ -367,6 +400,14 @@ public:
       v=ref.vr*std::cos(etheta)+ey*omega+gx;
     }
     const double desired_v=v,desired_w=omega;
+    double heading_speed_cap=0.;
+    if(phase==1 || phase==2) {
+      // RPP-like angular braking envelope, before the existing shared
+      // acceleration limiter. The SMC reaching law itself is unchanged.
+      heading_speed_cap=std::min(max_angular_,
+        headingSpeedLimit(etheta,accel_angular_,heading_period));
+      omega=std::clamp(omega,-heading_speed_cap,heading_speed_cap);
+    }
     // The Tracker applies the same forward-only and goal-heading policy to
     // all SMC variants, after the unmodified mathematical law output.
     v=std::max(0.,v);
@@ -407,7 +448,8 @@ public:
       ex,ey,etheta,s1,s2,D,gx,q,lookahead_,
       ref.fallback?1.0:0.0,desired_v,desired_w,ref.kappa,
       regularized?1.0:0.0,at_goal?1.0:0.0,
-      static_cast<double>(phase),heading_tolerance,now.seconds()};
+      static_cast<double>(phase),heading_tolerance,now.seconds(),
+      bearing,bearing_error,bearing_stop_error,actual_w,heading_speed_cap};
     diagnostics_pub_->publish(diag);
     return command;
   }

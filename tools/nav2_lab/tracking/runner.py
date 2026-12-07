@@ -299,6 +299,12 @@ class Trial(Node):
                              "target_yaw":d[2],
                              "boundary":self.config["heading_smc"][phase_name+"_boundary_rad"],
                              "tolerance":d[21],"requested_w":d[16]}
+                    if len(d)>=28:
+                        heading.update({"carrot_bearing_rad":d[23],
+                                        "carrot_bearing_error_rad":d[24],
+                                        "predicted_bearing_error_rad":d[25],
+                                        "controller_measured_w":d[26],
+                                        "braking_speed_cap_radps":d[27]})
                 else:
                     ref.update({"source":"endpoint_p","radius":0.})
         else:

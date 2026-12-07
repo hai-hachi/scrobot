@@ -307,9 +307,16 @@ linear velocity and angular rate
 Both heading states are inside the main C++ SMC controller at the same
 25 simulated-Hz control rate, with one FollowPath action for the entire
 experiment. The initial target is the bearing of the current carrot.
-Switch immediately to path tracking once the absolute bearing error
-is within the independently tunable initial handoff tolerance
-(default 15 degrees). No angular-speed settling or fixed hold is required.
+Switch to path tracking as soon as the bearing error and the predicted
+remaining error after angular braking are inside the independently tunable
+initial handoff tolerance (default 15 degrees). No zero-speed condition
+or fixed hold is required. Both heading SMC states cap the requested
+angular rate using the available angular acceleration and one control
+interval: w*T + w*w/(2*a) <= abs(e_theta), for speed magnitude w.
+The handoff prediction checks measured angular velocity and the previous
+limited command independently. This is a braking estimate, not a
+guarantee for motors with lag or a changing carrot. The main path SMC
+retains its tangent-based heading reference and original control law.
 At the shared XY tolerance, terminal SMC replaces endpoint proportional
 alignment when enabled; Nav2 completes using the shared yaw tolerance.
 The non-stateful goal checker rechecks XY, so tracking can resume if
