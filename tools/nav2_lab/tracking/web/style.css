@@ -1011,3 +1011,68 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   .trajectory-plot .timeline-control{grid-template-columns:1fr 2fr}
   .trajectory-plot .timeline-control strong{grid-column:1/-1;text-align:right}
 }
+
+/* One batch panel owns execution, selection and saved-run lifecycle. */
+.saved-runs-manager{
+  margin-top:16px;border-top:1px solid var(--line);padding-top:14px;
+  color:var(--text)
+}
+.saved-runs-manager>summary{
+  cursor:pointer;font-size:14px;font-weight:700;
+  display:flex;align-items:center;gap:10px;list-style:inside;
+}
+.saved-runs-manager>summary span{
+  font-size:11px;font-weight:500;color:var(--muted)
+}
+.saved-manager-toolbar{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;padding:12px 0;
+  color:var(--muted);font-size:11px
+}
+.saved-batch-list{display:flex;flex-direction:column;gap:10px}
+.saved-batch-entry{
+  min-width:0;background:#101d2a;border:1px solid var(--line);
+  border-radius:9px;overflow:hidden
+}
+.saved-batch-entry>summary{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+  padding:11px 13px;cursor:pointer;font-size:11px;
+}
+.saved-batch-entry>summary strong{font-size:12px;overflow-wrap:anywhere}
+.saved-batch-entry>summary span{color:var(--muted)}
+.saved-batch-entry>summary button{margin-left:auto}
+.saved-batch-entry[open]>summary{border-bottom:1px solid var(--line);
+  background:#142736}
+.saved-batch-entry .table-wrap{margin:0;overflow-x:auto}
+.saved-batch-table{
+  min-width:720px;width:100%;border-collapse:collapse;
+  color:var(--text);font-size:11px
+}
+.saved-batch-table th,.saved-batch-table td{
+  padding:10px 11px;border-bottom:1px solid var(--line);
+  text-align:left;white-space:normal;overflow-wrap:anywhere
+}
+.saved-batch-table th{color:var(--muted);font-weight:600;font-size:10px}
+.saved-batch-table tbody tr:last-child td{border-bottom:0}
+/* Full-run comparison reports two independent error dimensions and time. */
+.comparison-table-scroll{max-width:100%;overflow-x:auto;margin:10px 0}
+.comparison-table{
+  width:100%;min-width:1040px;border-collapse:collapse;
+  font-size:11px;color:var(--text);font-variant-numeric:tabular-nums
+}
+.comparison-table th,.comparison-table td{
+  padding:10px 9px;border:1px solid var(--line);
+  text-align:right;white-space:nowrap
+}
+.comparison-table th{
+  background:#172b3b;color:#d3e9f2;
+  font-size:10px;font-weight:700
+}
+.comparison-table thead tr:first-child th{text-align:center;font-size:11px}
+.comparison-table tbody tr:hover{background:#142c3a}
+.comparison-table td:nth-child(-n+3),
+.comparison-table td:last-child{text-align:left}
+.comparison-table .fineprint{line-height:1.4}
+.common-rmse .comparison-table-scroll+ .fineprint{
+  color:var(--muted);margin-top:10px
+}
