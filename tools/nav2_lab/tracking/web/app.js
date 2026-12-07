@@ -896,137 +896,29 @@ function renderErrorOverlays(){
       epsilon===null?[]:[-epsilon,epsilon]);
   }
 }
-function plotLines(){
-  const lines=[];
-  const absolute=$('plot-absolute').checked;
-  const show=e=>absolute?Math.abs(e):e;
-  const currentName=lastStatus?.run_name;
-  // Avoid drawing the latest experiment twice if its complete saved trace
-  // has already been chosen from the history table.
-  if($('plot-live').checked&&!plotRuns.has(currentName)&&live?.trace?.length>=2){
-    lines.push({
-      name:'Current / latest '+controllerDisplayName(lastStatus?.summary?.controller||'trial')+
-        (Number.isFinite(live?.results?.cross_track_rmse_m)?
-          ' · cumulative RMSE '+fmt(live.results.cross_track_rmse_m,4)+' m':''),
-      path:lastStatus?.summary?.path||null,
-      color:LIVE_PLOT_COLOR,
-      points:live.trace.map(p=>({t:p.t,e:show(p.e)}))
-    });
-  }
-  for(const [name,run] of plotRuns){
-    lines.push({
-      name:run.controller+' · '+run.path+' · '+name+
-        (typeof run.cross_track_rmse_m==='number'?
-          ' · full-run RMSE '+run.cross_track_rmse_m.toFixed(4)+' m':'')+
-        (Number.isFinite(run.duration_sim_s)?
-          ' · '+fmt(run.duration_sim_s,1)+' s':'')+
-        (run.full_resolution?'':' · legacy saved plot'),
-      path:run.path,color:run.color,
-      points:run.points.map(p=>({t:p.t,e:show(p.e)}))
-    });
-  }
-  return lines;
-}
 function renderChart(skipComparison=false){
-  const grid=$('error-grid'),plot=$('error-series');
-  const legend=$('plot-legend');
-  grid.replaceChildren();plot.replaceChildren();legend.replaceChildren();
-  const lines=plotLines();
-  const tolerance=num('goal-xy');
-  const isAbsolute=$('plot-absolute').checked;
-  const bounds=[...lines,{points:[
-    {t:0,e:tolerance},{t:0,e:isAbsolute?0:-tolerance}]}];
-  const scales=window.TrackerChartScales.scales(bounds);
-  const fmtAxis=window.TrackerChartScales.label;
-  // SVG dimensions are fixed in viewBox; the browser scales it responsively.
-  const L=77,R=824,T=18,B=196;
-  const xTo=t=>L+(t-scales.xMin)/(scales.xMax-scales.xMin)*(R-L);
-  const yTo=e=>B-(e-scales.yMin)/(scales.yMax-scales.yMin)*(B-T);
-  // Explicit numeric ticks in simulated seconds and signed metres.
-  for(const t of scales.xTicks){
-    const x=xTo(t);
-    addLine(grid,[x,T],[x,B],'#293F50',.8,'3 5');
-    chartText(grid,fmtAxis(t,scales.xStep),
-      {x,y:B+20,'text-anchor':'middle',class:'tick-label'});
-  }
-  for(const e of scales.yTicks){
-    const y=yTo(e);
-    addLine(grid,[L,y],[R,y],
-      Math.abs(e)<1e-9?'#6B929F':'#293F50',Math.abs(e)<1e-9?1.5:.8,
-      Math.abs(e)<1e-9?'':'3 5');
-    chartText(grid,fmtAxis(e,scales.yStep),
-      {x:L-10,y:y+4,'text-anchor':'end',class:'tick-label'});
-  }
-  // The actual same tolerance used by convergence_time() is shown in
-  // either absolute mode (0..epsilon) or signed mode (-epsilon..+epsilon).
-  const bandTop=Math.max(T,Math.min(B,yTo(tolerance)));
-  const bandBottom=Math.max(T,Math.min(B,yTo(isAbsolute?0:-tolerance)));
-  grid.insertBefore(shape('rect',{
-    x:L,y:bandTop,width:R-L,height:Math.max(0,bandBottom-bandTop),
-    fill:'#50DDB9','fill-opacity':'.10'
-  }),grid.firstChild);
-  const limits=isAbsolute?[tolerance]:[-tolerance,tolerance];
-  for(const value of limits){
-    addLine(grid,[L,yTo(value)],[R,yTo(value)],'#50DDB9',1.1,'5 5');
-  }
-  chartText(grid,'ε = '+tolerance.toFixed(2)+' m',
-    {x:R-3,y:Math.max(T+9,Math.min(B-4,yTo(tolerance)-5)),
-     'text-anchor':'end',class:'zone-label'});
-  addLine(grid,[L,T],[L,B],'#839CAB',1.4);
-  addLine(grid,[L,B],[R,B],'#839CAB',1.4);
-  chartText(grid,'Elapsed simulation time (s)',
-    {x:(L+R)/2,y:248,'text-anchor':'middle',class:'axis-label'});
-  chartText(grid,$('plot-absolute').checked?
-    'Absolute cross-track error |e| (m)':'Signed cross-track error e (m)',
-    {transform:'translate(16 110) rotate(-90)',
-     x:0,y:0,'text-anchor':'middle',class:'axis-label'});
-
-  if(!lines.length){
-    chartText(plot,'Select saved runs below or start a tracking trial',
-      {x:(L+R)/2,y:(T+B)/2,'text-anchor':'middle',class:'empty-chart'});
-  }
-  for(const line of lines){
-    const points=(line.points||[]).filter(p=>
-      Number.isFinite(p.t)&&Number.isFinite(p.e)&&p.t>=0);
-    if(points.length>=2){
-      plot.append(shape('polyline',{
-        points:points.map(p=>xTo(p.t).toFixed(2)+','+yTo(p.e).toFixed(2)).join(' '),
-        fill:'none',stroke:line.color,'stroke-width':2.7,
-        'stroke-linecap':'round','stroke-linejoin':'round'
-      }));
-    }
+  const legend=$('plot-legend');legend.replaceChildren();
+  const paths=new Set(),poses=new Set();
+  for(const [name,run] of plotRuns){
+    paths.add(run.path);
+    if(run.start_pose)poses.add(JSON.stringify(run.start_pose));
     const item=document.createElement('span');
     item.className='plot-legend-item';
     const swatch=document.createElement('span');
     swatch.className='plot-legend-swatch';
-    swatch.style.borderColor=line.color;
+    swatch.style.borderColor=run.color;
     const label=document.createElement('span');
     label.className='plot-legend-name';
-    label.textContent=line.name;
-    item.append(swatch,label);
-    legend.append(item);
+    label.textContent=controllerDisplayName(run.controller)+' · '+
+      (run.path||'Path')+' · '+name;
+    item.append(swatch,label);legend.append(item);
   }
-  if(!lines.length)legend.textContent='No curves visible.';
-  const paths=new Set(lines.map(line=>line.path).filter(Boolean));
-  const saved=[...plotRuns.values()];
-  const poseKeys=new Set(saved.filter(p=>p.start_pose).map(p=>
-    JSON.stringify([p.start_pose.x,p.start_pose.y,p.start_pose.yaw_deg])));
-  const speeds=new Set(saved.filter(p=>Number.isFinite(p.requested_speed_mps))
-    .map(p=>Number(p.requested_speed_mps).toFixed(4)));
+  if(!plotRuns.size)legend.textContent='Select a pose–path group to inspect.';
   const cautions=[];
-  if(paths.size>1)cautions.push('Different paths');
-  if(poseKeys.size>1)cautions.push('different start poses');
-  if(speeds.size>1)cautions.push('different reference speeds');
-  $('plot-status').textContent=plotRuns.size+' saved run'+
-    (plotRuns.size===1?'':'s')+' selected (max '+MAX_PLOT_RUNS+
-    '). '+(cautions.length?
-      'Comparison caution: '+cautions.join(', ')+'. ':
-      '')+
-    'Curves share the same axes and begin at t = 0; no time normalization. '+
-    ($('plot-absolute').checked?
-      'Showing |e| (the quantity squared for RMSE).':
-      'Signed e: a curve lower on the chart can still have larger |e|.')+
-    ' Historical saved RMSE values are preserved.';
+  if(paths.size>1)cautions.push('different paths');
+  if(poses.size>1)cautions.push('different start poses');
+  $('plot-status').textContent=plotRuns.size+' run(s)'+
+    (cautions.length?' · '+cautions.join(' / '):'');
   renderErrorOverlays();
   if(!skipComparison)refreshCommonComparison();
 }
@@ -1389,21 +1281,6 @@ function showStatus(s){
     s.summary?.status==='cancelled'?s.summary:s.live||s.summary;
   live=s.live||null;
   const result=current?.results||{};
-  $('trial-details').textContent=current?
-    'Status: '+current.status+
-    (current.error?' · '+current.error:'')+
-    ' · Ground-truth samples: '+(current.ground_truth_samples??0)+
-    ' · Wheel-odom samples: '+(current.wheel_odom_samples??0)+
-    (current.status==='initializing'?
-      ' · FollowPath endpoint: '+(current.action_server_ready?'available':'unavailable')+
-      ' · Controller lifecycle: '+(current.controller_lifecycle_state||'unknown')+
-      ' · Ready to dispatch: '+(current.controller_active&&
-        current.action_server_ready?'yes':'no'):'')+
-    (current.goal_rejections?' · Rejected goal attempts: '+current.goal_rejections:'')+
-    ' · Raw commands requiring wheel-envelope clipping: '+
-    (current.raw_limit_requests??0)+
-    ' · Path distance: '+fmt(result.reference_length_m,2)+' m':
-    'Run a controller to record ground-truth error, path and heading metrics.';
   draw();renderChart();
   const resources=s.resources||{};
   $('perf-cpu').textContent=fmt(resources?.totals?.cpu_percent_one_core,1)+'%';
@@ -2043,8 +1920,6 @@ for(const [id,path,message]of [
 ]){
   $(id).onclick=()=>operate(async()=>{await api(path,{});notify(message);});
 }
-$('plot-live').onchange=renderChart;
-$('plot-absolute').onchange=renderChart;
 // Shared goal XY tolerance also sets the convergence zone.
 $('goal-xy').addEventListener('input',()=>{
   comparisonKey=null;comparisonRequest++;
