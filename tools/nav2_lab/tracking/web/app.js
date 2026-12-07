@@ -652,7 +652,12 @@ function setForm(x){
   updateTurningAllowance();
   spawnVisible();
   const matching=document.querySelector('.controller-run-check[value="'+x.controller+'"]');
-  if(matching)matching.checked=true;
+  if(initializing){
+    for(const check of document.querySelectorAll('.controller-run-check'))
+      check.checked=check===matching;
+  }else if(matching){
+    matching.checked=true;
+  }
   highlightActiveController();
   if(typeof updateBatchSelectionCount==='function'&&typeof posePresets!=='undefined'&&posePresets)
     updateBatchSelectionCount();
