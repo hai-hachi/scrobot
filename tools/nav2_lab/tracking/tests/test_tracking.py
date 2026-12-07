@@ -932,7 +932,7 @@ def test_heading_smc_config_and_tracker_ui_integration():
     mathjs=(HERE/"web/math_formulas.js").read_text()
     runner=(HERE/"runner.py").read_text()
     assert "Predefined discrete path" not in html
-    assert '<h2 id="smc-1s-title">SMC-1s (Legacy)</h2>' in html
+    assert 'id="smc-1s-title"' not in html
     assert '<h2 id="smc_ey_1st-title">SMC-y1</h2>' in html
     assert '<h2 id="rpp-title">RPP</h2>' in html
     assert '<h2 id="smc_ex_1st-title">SMC-x1</h2>' in html
