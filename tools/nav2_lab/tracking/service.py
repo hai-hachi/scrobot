@@ -348,7 +348,11 @@ class TrackingService:
                 not math.isfinite(elapsed) or not math.isfinite(signed) or
                 elapsed<0 or (points and elapsed<=points[-1]["sim_s"])):
                 continue
-            points.append({"sim_s":float(elapsed),"error_m":float(signed)})
+            point={"sim_s":float(elapsed),"error_m":float(signed)}
+            yaw=sample.get("heading_error_deg")
+            if type(yaw) in (int,float) and math.isfinite(yaw):
+                point["heading_error_deg"]=float(yaw)
+            points.append(point)
         if len(points)<2:
             raise ValueError("This experiment has no plottable tracking samples")
         return points
@@ -430,6 +434,25 @@ class TrackingService:
                 observed=integrate_squared_error(series)
                 settled=convergence_time(series,tolerance_m,
                                          minimum_settle_s=1.0)
+                # Heading error is measured against the local path tangent,
+                # in radians. Use the SAME saved GT timestamps as lateral
+                # metrics; never replace absent legacy data with zero.
+                heading_series=[
+                    (p["sim_s"],math.radians(p["heading_error_deg"]))
+                    for p in series if "heading_error_deg" in p]
+                heading_observed=integrate_squared_error(heading_series)
+                settings=read_json(folder/"config_snapshot.json") or {}
+                yaw_deg=(settings.get("shared") or {}).get(
+                    "goal_yaw_tolerance_deg",9.17)
+                if (type(yaw_deg) not in (int,float) or
+                        not math.isfinite(yaw_deg) or not 1<=yaw_deg<=45):
+                    yaw_deg=9.17
+                yaw_tolerance=math.radians(yaw_deg)
+                heading_settled=(convergence_time(
+                    heading_series,yaw_tolerance,minimum_settle_s=1.0,
+                    maximum_tolerance=math.pi)
+                    if len(heading_series)>=2 else None)
+                phases=summary.get("phases") or {}
                 descriptions.append(summary)
                 values.append({
                     "name":name,"path":summary.get("path"),
@@ -443,6 +466,21 @@ class TrackingService:
                     "converged":settled is not None,
                     "observed_duration_sim_s":round(
                         observed["duration_sim_s"],5),
+                    "duration_sim_s":summary.get("total_duration_sim_s",
+                        result.get("elapsed_sim_s",observed["duration_sim_s"])),
+                    "initial_heading_sim_s":(phases.get("initial_heading") or {}).get(
+                        "duration_sim_s",0.0),
+                    "follow_path_sim_s":summary.get("follow_path_duration_sim_s"),
+                    "terminal_heading_sim_s":(phases.get("terminal_heading") or {}).get(
+                        "duration_sim_s",0.0),
+                    "heading_rmse_deg":(
+                        round(math.degrees(heading_observed["rmse_m"]),5)
+                        if heading_observed["rmse_m"] is not None else None),
+                    "heading_ise_rad2_s":(
+                        round(heading_observed["ise_m2_s"],7)
+                        if heading_observed["duration_sim_s"]>0 else None),
+                    "heading_settling_sim_s":heading_settled,
+                    "heading_tolerance_deg":float(yaw_deg),
                     "excluded_gt_gaps":observed["gap_count"],
                     "full_resolution":result.get("plot_full_resolution") is True,
                     "summary_rmse_m":result.get("cross_track_rmse_m"),
