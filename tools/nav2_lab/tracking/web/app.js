@@ -914,8 +914,7 @@ function renderChart(skipComparison=false){
     swatch.style.borderColor=run.color;
     const label=document.createElement('span');
     label.className='plot-legend-name';
-    label.textContent=controllerDisplayName(run.controller)+' · '+
-      (run.path||'Path')+' · '+name;
+    label.textContent=compactRunLabel(name,run);
     item.append(swatch,label);legend.append(item);
   }
   if(!plotRuns.size)legend.textContent='Select a pose–path group to inspect.';
@@ -965,8 +964,7 @@ async function refreshCommonComparison(){
       const rec=plotRuns.get(metric.name);
       const label=document.createElement('span');
       label.className='comparison-name';
-      label.textContent=controllerDisplayName(metric.controller)+
-        ' · '+metric.path+' · '+metric.name;
+      label.textContent=compactRunLabel(metric.name,metric);
       const rmse=document.createElement('strong');
       rmse.textContent=fmt(metric.rmse_m,5);
       const ise=document.createElement('strong');ise.textContent=fmt(metric.ise_m2_s,5);
@@ -1256,7 +1254,7 @@ function showStatus(s){
   $('stack-state').textContent=running?'Simulation running':'Simulation stopped';
   $('action-state').textContent=s.controller_error?
     'NAV2 CONTROLLER FAILED · Stop and restart Tracker':
-    trial?'Tracking '+s.run_name+' · ROS '+(s.ros_domain_id??'—'):
+    trial?'Tracking '+compactRunLabel(s.run_name,s.summary||s.live||{})+' · ROS '+(s.ros_domain_id??'—'):
     running?'Gazebo ready · ROS domain '+(s.ros_domain_id??'—')+
       ' · start a FollowPath trial':'Tracking simulator stopped';
   if(running&&s.ros_domain_id!==78&&
@@ -1404,7 +1402,7 @@ async function history(){
   const table=$('history-body');table.replaceChildren();
   for(const item of visible){
     const data=item.summary||{},result=data.results||{};
-    const tr=addRow(table,[item.name,data.path||'—',controllerDisplayName(data.controller||'—'),
+    const tr=addRow(table,[compactRunLabel(item.name,data,item.batch),data.path||'—',controllerDisplayName(data.controller||'—'),
       data.seed??'—',data.status||'—',fmt(result.cross_track_rmse_m,4),
       fmt(result.heading_rmse_deg,2),fmt(result.duration_sim_s,1)]);
     const checkCell=document.createElement('td');
@@ -1466,8 +1464,7 @@ async function history(){
   for(const item of rows){
     if(!item.has_timeline)continue;
     const option=document.createElement('option');option.value=item.name;
-    option.textContent=controllerDisplayName(item.summary?.controller)+
-      ' · '+item.summary?.path+' · '+item.name;
+    option.textContent=compactRunLabel(item.name,item.summary,item.batch);
     analysisPicker.append(option);
   }
   if(priorAnalysis&&rows.some(x=>x.name===priorAnalysis&&x.has_timeline))
@@ -1506,11 +1503,27 @@ async function refresh(){
   const data=await api('/status');
   showStatus(data);
 }
+const CONTROLLER_LABELS={
+  RPP:'RPP',SMC_1S:'SMC-y1',SMC_EX_1ST:'SMC-x1',
+  SMC_EX_2ND:'SMC-x2',SMC_2S:'SMC-2s (old)'
+};
+const SHORT_PATHS={straight:'Str',circle:'Arc',right_angles:'Rect',curve:'Sine'};
 function controllerDisplayName(name){
-  return name==='SMC_1S'?'SMC eᵧ 1st order':
-    name==='SMC_EX_1ST'?'SMC eₓ 1st order':
-    name==='SMC_EX_2ND'?'SMC eₓ 2nd order':
-    name==='SMC_2S'?'SMC-2s Legacy (historical)':name;
+  return CONTROLLER_LABELS[name]||name||'—';
+}
+function compactRunLabel(name,summary={},batch=null){
+  const match=String(name||'').match(
+    /^(rpp|sy1|sx1|sx2)-(str|arc|rect|sine)-(M|[A-Z]{1,3})-([0-9]{12})-([0-9a-f]{4})$/);
+  if(match){
+    const controller={rpp:'RPP',sy1:'SMC-y1',sx1:'SMC-x1',sx2:'SMC-x2'}[match[1]];
+    const path={str:'Str',arc:'Arc',rect:'Rect',sine:'Sine'}[match[2]];
+    return controller+' · '+path+' · '+match[3]+' · '+match[5];
+  }
+  if(!name)return '—';
+  const controller=controllerDisplayName(summary.controller||'Run');
+  const path=SHORT_PATHS[summary.path]||summary.path||'?';
+  const pose=batch?.pose||'M';
+  return controller+' · '+path+' · '+pose+' · '+String(name).slice(-5);
 }
 function activate(view){
   for(const b of document.querySelectorAll('.section-tabs [data-view]'))
@@ -1679,8 +1692,8 @@ async function runBatch(){
     for(let i=0;i<planned.length;i++){
       if(batchCancel)break;
       const item=planned[i];
-      const label=(i+1)+'/'+planned.length+' · '+item.pose+' · '+
-        item.path+' · '+controllerDisplayName(item.controller);
+      const label=(i+1)+'/'+planned.length+' · '+controllerDisplayName(item.controller)+
+        ' · '+(SHORT_PATHS[item.path]||item.path)+' · '+item.pose;
       $('batch-progress').textContent=label;
       const line=document.createElement('div');
       line.className='batch-result-row';line.textContent=label+' · starting…';
