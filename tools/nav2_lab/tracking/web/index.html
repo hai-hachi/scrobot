@@ -204,12 +204,11 @@
   <div class="tracker-controller-toggles" role="group" aria-label="Controllers for experiments">
     <label><input type="checkbox" class="controller-run-check" value="RPP" checked> RPP</label>
     <label><input type="checkbox" class="controller-run-check" value="SMC_EY_1ST"> SMC-y1</label>
-    <label><input type="checkbox" class="controller-run-check" value="SMC_1S"> SMC-1s (Legacy)</label>
     <label><input type="checkbox" class="controller-run-check" value="SMC_EX_1ST"> SMC-x1</label>
     <label><input type="checkbox" class="controller-run-check" value="SMC_EX_2ND"> SMC-x2</label>
   </div>
   <select id="controller-select" class="controller-native-select" aria-label="Selected controller" hidden>
-    <option value="RPP">RPP</option><option value="SMC_EY_1ST">SMC-y1</option><option value="SMC_1S">SMC-1s (Legacy)</option>
+    <option value="RPP">RPP</option><option value="SMC_EY_1ST">SMC-y1</option>
     <option value="SMC_EX_1ST">SMC-x1</option>
     <option value="SMC_EX_2ND">SMC-x2</option>
   </select>
@@ -315,30 +314,7 @@
     </div>
     <p class="fineprint tuning-hint">Python I.3: directly computes ω and integrates commanded v̇ using measured robot velocity. Uses the same physical wheel envelope.</p>
   </section>
-  <section class="panel tuning-card controller-card" id="card-smc_1s" aria-labelledby="smc-1s-title">
-    <div class="between tuning-head"><h2 id="smc-1s-title">SMC-1s (Legacy)</h2><button class="btn outline small" type="button" id="reset-smc_1s">Reset</button></div>
-    <div class="math-equations" aria-label="Full SMC eᵧ 1st LaTeX equations">
-      <div class="math-eq" data-formula="smc1-s"></div>
-      <div class="math-eq" data-formula="smc1-r"></div>
-      <div class="math-eq" data-formula="smc1-omega"></div>
-      <div class="math-eq" data-formula="smc1-v"></div>
-      <div class="math-eq" data-formula="smc1-reaching"></div>
-    </div>
-    
-    <div class="tuning-fields">
-      <div class="field"><label for="smc1-lambda-y">Lateral weight</label><input id="smc1-lambda-y" type="number" min="0" step="any" value="2.5"></div>
-      <div class="field"><label for="smc1-lambda-x">Longitudinal coupling</label><input id="smc1-lambda-x" type="number" min="0" step="any" value="0.6"></div>
-      <div class="field"><label for="smc1-k-s">Angular gain</label><input id="smc1-k-s" type="number" min="0" step="any" value="1.2"></div>
-      <div class="field"><label for="smc1-k-x">Longitudinal gain</label><input id="smc1-k-x" type="number" min="0" step="any" value="0.8"></div>
-      <div class="field"><label for="smc1-eta">Angular switching</label><input id="smc1-eta" type="number" min="0" step="any" value="0.4"></div>
-      <div class="field"><label for="smc1-phi">Angular boundary</label><input id="smc1-phi" type="number" min="0" step="any" value="0.3"></div>
-      <div class="field"><label for="smc1-eta-x">Longitudinal switching</label><input id="smc1-eta-x" type="number" min="0" step="any" value="0.25"></div>
-      <div class="field"><label for="smc1-phi-x">Longitudinal boundary (m)</label><input id="smc1-phi-x" type="number" min="0" step="any" value="0.3"></div>
-      <div class="field"><label for="smc1-singular-guard">Guard |D|</label><input id="smc1-singular-guard" type="number" min="0" step="any" value="0.06"></div>
-      <label class="tuning-check"><input id="smc1-use-saturation" type="checkbox" checked> Saturation</label>
-    </div>
-    <p class="fineprint tuning-hint">One coupled sliding surface s. R₁ is a separate longitudinal reaching law, not a second coupled surface. v_d and ω_d are full-law requests before goal alignment and actuator limits. Ideal reaching identities assume a true unicycle reference without actuator limiting.</p>
-  </section>
+
 
 
     </div>
@@ -372,10 +348,10 @@
     <div class="math-eq" data-formula="denominator"></div>
     <div class="math-eq" data-formula="switch-enable"></div>
     <div class="math-eq" data-formula="sat-definition"></div>
-    <div class="math-eq" data-formula="smc1-r"></div>
+    <div class="math-eq" data-formula="ey1-guard"></div>
     <div class="math-eq" data-formula="ex-reaching"></div>
   </div>
-  <p class="fineprint">The singular guard δD and gains remain independent. Legacy uses R₁(eₓ) with kₓ, ηₓ, φₓ and R₂(s) with kₛ, η, φ. SMC-y1 (II.3) uses D = eₓ; other SMC variants use D = 1 + λeₓ. The other SMC modes use their own Rⱼ gains. Disabling saturation sets χsat = 0.</p>
+  <p class="fineprint">The singular guard δD and gains remain independent. SMC-y1 (II.3) uses D = eₓ; the two SMC-x variants use D = 1 + λeₓ. The other SMC modes use their own Rⱼ gains. Disabling saturation sets χsat = 0.</p>
     </section>
     <section class="math-basis-group" aria-label="Mathematical basis group 4">
   <p class="math-group-title">Physical wheel kinematics (all controllers)</p>
@@ -503,7 +479,7 @@
 <div class="actions">
 <div class="publish-tracker-control">
 <select id="publish-controller" aria-label="Controller to publish">
-<option value="RPP">RPP</option><option value="SMC_EY_1ST">SMC-y1</option><option value="SMC_1S">SMC-1s (Legacy)</option>
+<option value="RPP">RPP</option><option value="SMC_EY_1ST">SMC-y1</option>
 <option value="SMC_EX_1ST">SMC-x1</option><option value="SMC_EX_2ND">SMC-x2</option>
 </select><button id="publish-main" class="btn secondary" type="button">Publish</button></div>
 <button class="btn outline" id="save-settings">Save YAML</button>

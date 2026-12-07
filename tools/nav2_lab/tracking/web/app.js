@@ -107,7 +107,7 @@ function setButtons(){
   const stack=Boolean(lastStatus?.stack_running),trial=Boolean(lastStatus?.trial_running);
   const controls={
     'save-settings':!trial&&!batchRunning,'load-settings':!trial&&!batchRunning,
-    'reset-shared':!trial,'reset-rpp':!trial,'reset-smc_1s':!trial,
+    'reset-shared':!trial,'reset-rpp':!trial,
     'reset-smc_ey_1st':!trial,'reset-smc_ex_1st':!trial,'reset-smc_ex_2nd':!trial,
     'new-seed':!trial,
     'start':!stack&&!trial&&!batchRunning,
@@ -132,7 +132,7 @@ function setButtons(){
   // Keep RPP inputs read-only during an active trial to avoid changing
   // the visible experimental tuning without applying it to Nav2.
   if($('rpp-tuning-sections')?.children.length)updateRppEditor();
-  if($('card-smc_1s')?.querySelector('.smc-tab-root'))updateSmcSaturation();
+  if($('card-smc_ey_1st')?.querySelector('.smc-tab-root'))updateSmcSaturation();
 }
 
 // Exact Nav2 Jazzy RPP parameter names. The ROS default is independent of
@@ -379,17 +379,6 @@ buildRppEditor();
    Single shows the longitudinal/surface-1 channel; Coupled shows the
    lateral-heading/surface-2 channel and shared controller limits. */
 const SMC_TABS={
-  smc_1s:{
-    id:'smc1',
-    single:['k-x','eta-x','phi-x'],
-    coupled:['lambda-y','lambda-x','k-s','singular-guard','eta','phi'],
-    saturation:{single:['eta-x','phi-x'],coupled:['eta','phi']},
-    math:{single:['smc1-single','smc1-ex-reaching','smc1-v'],
-      coupled:['smc1-s','smc1-coupled','smc1-s-reaching','denominator','smc1-omega']},
-    symbols:{'k-x':'kₓ','eta-x':'ηₓ','phi-x':'φₓ',
-      'lambda-y':'λᵧ','lambda-x':'λₓ','k-s':'kₛ',
-      'singular-guard':'δ_D',eta:'η',phi:'φ'}
-  },
   smc_ey_1st:{
     id:'smc_ey_1st',
     single:['k_y','eta1','phi1'],
@@ -421,7 +410,7 @@ const SMC_TABS={
 };
 function updateSmcSaturation(){
   for(const [name,spec] of Object.entries(SMC_TABS)){
-    const real=$(spec.id+'-'+(name==='smc_1s'?'use-saturation':'use_saturation'));
+    const real=$(spec.id+'-'+'use_saturation');
     if(!real)return;
     const on=real.checked;
     for(const proxy of document.querySelectorAll('[data-smc-sat-proxy="'+name+'"]')){
@@ -445,7 +434,7 @@ function buildSmcTabs(){
     for(const input of original.querySelectorAll('input')){
       fields.set(input.id,input.closest('.field')||input.closest('.tuning-check'));
     }
-    const real=fields.get(idByKey(name==='smc_1s'?'use-saturation':'use_saturation'));
+    const real=fields.get(idByKey('use_saturation'));
     if(!real)throw new Error('Missing SMC saturation toggle: '+name);
     const root=document.createElement('div');
     root.className='smc-tab-root tuning-fields';
@@ -457,7 +446,7 @@ function buildSmcTabs(){
       const button=document.createElement('button');
       button.type='button';
       button.className='btn outline smc-tab-button'+(tab==='single'?' is-selected':'');
-      button.textContent=name==='smc_1s'?(tab==='single'?'Longitudinal':'Coupled'):name==='smc_ey_1st'?(tab==='single'?'Lateral':'Coupled'):(tab==='single'?'Single':'Coupled');
+      button.textContent=name==='smc_ey_1st'?(tab==='single'?'Lateral':'Coupled'):(tab==='single'?'Single':'Coupled');
       button.setAttribute('aria-pressed',String(tab==='single'));
       button.dataset.smcTab=name+'-'+tab;
       nav.append(button);
@@ -482,7 +471,7 @@ function buildSmcTabs(){
       const pane=document.createElement('div');
       pane.className='smc-parameter-pane';
       const paneTitle=document.createElement('h3');
-      paneTitle.textContent=tab==='single'?(name==='smc_1s'?'Longitudinal parameters':name==='smc_ey_1st'?'Lateral parameters':'Single parameters'):'Coupled parameters';
+      paneTitle.textContent=tab==='single'?(name==='smc_ey_1st'?'Lateral parameters':'Single parameters'):'Coupled parameters';
       pane.append(paneTitle);
       const regular=document.createElement('div');
       regular.className='smc-tuning-params';
@@ -548,30 +537,11 @@ function buildSmcTabs(){
 }
 buildSmcTabs();
 
-const smcKeys=['lambda_y','k_s','k_x','eta','phi','eta_x','phi_x',
-  'singular_guard'];
 const physicalSMCLimits=()=>({
   max_angular_cmd:physicalLimits?.max_angular_radps??2.4933275,
   max_linear_accel:physicalLimits?.max_linear_accel_mps2??2.0943951,
   max_angular_accel:physicalLimits?.max_angular_accel_radps2??9.973310,
 });
-function smcInputId(group,key){
-  return 'smc'+group+'-'+key.replaceAll('_','-');
-}
-function readFullSMC(group){
-  const keys=group==='1'?[...smcKeys,'lambda_x']:smcKeys;
-  const out=Object.fromEntries(keys.map(key=>[key,num(smcInputId(group,key))]));
-  out.use_saturation=$(smcInputId(group,'use_saturation')).checked;
-  return {...out,...physicalSMCLimits()};
-}
-function setFullSMC(group,config){
-  for(const [key,value] of Object.entries(config)){
-    const element=$(smcInputId(group,key));
-    if(!element)continue;
-    if(key==='use_saturation')element.checked=value;
-    else element.value=value;
-  }
-}
 const exControllerKeys={
   smc_ey_1st:['lam','k_y','k_s','eta1','phi1','eta2','phi2','singular_guard'],
   smc_ex_1st:['lam','k_x','k_s','eta1','phi1','eta2','phi2',
@@ -626,7 +596,6 @@ function readForm(){
       terminal_switch_radps:num('heading-terminal-switch')
     },
     rpp:readRppForm(),
-    smc_1s:readFullSMC('1'),
     smc_ey_1st:readExSMC('smc_ey_1st'),
     smc_ex_1st:readExSMC('smc_ex_1st'),
     smc_ex_2nd:readExSMC('smc_ex_2nd')
@@ -665,7 +634,6 @@ function setForm(x){
   $('heading-terminal-enabled').checked=x.heading_smc.terminal_enabled;
   updateHeadingSmc();
   setRppForm(rpp);
-  setFullSMC('1',x.smc_1s);
   setExSMC('smc_ey_1st',x.smc_ey_1st);
   setExSMC('smc_ex_1st',x.smc_ex_1st);
   setExSMC('smc_ex_2nd',x.smc_ex_2nd);
@@ -700,7 +668,7 @@ for(const phase of ['initial','terminal']){
 }
 function highlightActiveController(){
   const selected=$('controller-select').value;
-  for(const name of ['rpp','smc_1s','smc_ey_1st','smc_ex_1st','smc_ex_2nd']){
+  for(const name of ['rpp','smc_ey_1st','smc_ex_1st','smc_ex_2nd']){
     const card=$('card-'+name);
     card.hidden=false;
     card.classList.toggle('is-active',selected.toLowerCase()===name);
@@ -1986,7 +1954,7 @@ for(const group of ['comparison','analysis']){
     if(group==='comparison')renderChart(true);else renderSingleRunSeries();
   };
 }
-for(const name of ['shared','rpp','smc_1s','smc_ey_1st','smc_ex_1st','smc_ex_2nd']){
+for(const name of ['shared','rpp','smc_ey_1st','smc_ex_1st','smc_ex_2nd']){
   $('reset-'+name).onclick=()=>{
     if(!defaultSettings){notify('Tracker defaults have not loaded.',true);return;}
     const current=readForm();

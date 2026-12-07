@@ -10,7 +10,7 @@ from tracking.physical_limits import (
     MAX_LINEAR_ACCEL_MPS2,MAX_ANGULAR_ACCEL_RADPS2,speed_envelope)
 
 KINDS=("straight","circle","curve","right_angles")
-CONTROLLERS=("RPP","SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND","SMC_1S")
+CONTROLLERS=("RPP","SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND")
 
 
 def wrap(angle):
@@ -192,13 +192,6 @@ def defaults():
             "use_collision_detection":False,
             "max_allowed_time_to_collision_up_to_carrot":.80,
         },
-        "smc_1s":{
-            "lambda_y":2.5,"lambda_x":.6,
-            "k_s":1.2,"k_x":.8,"eta":.4,"phi":.3,
-            "eta_x":.25,"phi_x":.3,"use_saturation":True,
-            "singular_guard":.06,"max_angular_cmd":MAX_ANGULAR_RADPS,
-            "max_linear_accel":MAX_LINEAR_ACCEL_MPS2,"max_angular_accel":MAX_ANGULAR_ACCEL_RADPS2,
-        },
         "smc_ey_1st":{
             "lam":2.0,"k_y":1.2,"k_s":2.0,
             "eta1":.3,"phi1":.2,"eta2":.3,"phi2":.2,
@@ -235,8 +228,9 @@ def migrate(data):
         raise ValueError("Tracking config must be an object")
     cfg=deepcopy(data)
     baseline=defaults()
-    if cfg.get("controller")=="SMC":
-        cfg["controller"]="SMC_1S"
+    if cfg.get("controller") in ("SMC","SMC_1S"):
+        # Retired law: select the default rather than equating legacy gains.
+        cfg["controller"]="RPP"
     if "shared" not in cfg:
         cfg["shared"]=deepcopy(baseline["shared"])
         for old in ("desired_speed_mps","max_sim_duration_s"):
@@ -263,7 +257,7 @@ def migrate(data):
     # Retain the actual legacy values only in older saved run snapshots,
     # not in a misleading new full SMC controller. No invented mapping.
     cfg.pop("smc",None)
-    cfg.setdefault("smc_1s",deepcopy(baseline["smc_1s"]))
+    cfg.pop("smc_1s",None)
     # Old 2s settings are kept in historical experiment snapshots, but
     # removed from the active validated configuration.
     cfg.pop("smc_2s",None)
@@ -273,7 +267,7 @@ def migrate(data):
         cfg.setdefault(key,deepcopy(baseline[key]))
     # No independent SMC actuator-limit tuning. Old saved YAML values
     # are accepted but replaced by physical wheel/acceleration limits.
-    for name in ("smc_1s","smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
+    for name in ("smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
         cfg[name]["max_angular_cmd"]=MAX_ANGULAR_RADPS
         cfg[name]["max_linear_accel"]=MAX_LINEAR_ACCEL_MPS2
         cfg[name]["max_angular_accel"]=MAX_ANGULAR_ACCEL_RADPS2
@@ -310,7 +304,7 @@ def validate(data):
         raise ValueError("Invalid manual pose")
     for field,lo,hi in (("x",-7,7),("y",-6,6),("yaw_deg",-360,360)):
         number(cfg["pose"][field],lo,hi,"manual "+field)
-    for group in ("shared","heading_smc","rpp","smc_1s","smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
+    for group in ("shared","heading_smc","rpp","smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
         if not isinstance(cfg[group],dict) or set(cfg[group])!=set(expected[group]):
             raise ValueError("Invalid "+group+" tracking settings")
 
@@ -377,8 +371,6 @@ def validate(data):
     if rpp["interpolate_curvature_after_goal"] and not rpp["use_fixed_curvature_lookahead"]:
         raise ValueError("RPP curvature interpolation requires fixed curvature lookahead")
     smc_coefficients={
-        "smc_1s":("lambda_y","lambda_x","k_s","k_x","eta","phi",
-                  "eta_x","phi_x","singular_guard"),
         "smc_ey_1st":("lam","k_y","k_s","eta1","phi1","eta2","phi2","singular_guard"),
         "smc_ex_1st":("lam","k_x","k_s","eta1","phi1","eta2","phi2","singular_guard"),
         "smc_ex_2nd":("lam","c_x","k_d","k_a","eta1","phi1","eta2","phi2","singular_guard"),
@@ -387,7 +379,7 @@ def validate(data):
         smc=cfg[name]
         for key in keys:
             smc_number(smc[key],name+" "+key,
-                       allow_zero=key.startswith("eta") or key=="lambda_x")
+                       allow_zero=key.startswith("eta"))
         # Physical command limits remain fixed by migrate(), never tunable.
         for key,limit in (
             ("max_angular_cmd",MAX_ANGULAR_RADPS),
