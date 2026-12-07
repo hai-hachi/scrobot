@@ -457,6 +457,12 @@ class TrackingService:
                 values.append({
                     "name":name,"path":summary.get("path"),
                     "controller":summary.get("controller"),
+                    "status":summary.get("status"),
+                    "initial_pose_label":(
+                        (read_json(folder/"batch_group.json") or {}).get("pose")
+                        if (folder/"batch_group.json").is_file()
+                        and not (folder/"batch_group.json").is_symlink()
+                        else None),
                     "start_pose":summary.get("start_pose"),
                     "rmse_m":round(observed["rmse_m"],6)
                         if observed["rmse_m"] is not None else None,
