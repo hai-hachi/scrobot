@@ -24,6 +24,8 @@ const PLOT_PALETTE=['#55C9F6','#B89BFF','#50DDB9','#FF86A2',
 const LIVE_PLOT_COLOR='#F4BB66';
 const timelineOverlays=new Map();
 const timelineSelected=new Set();
+const groupRunColors=new Map();
+let inspectionSeq=0;
 let analysisData=null,analysisName='';
 let timelineData=null;
 let timelineName='';
@@ -1034,124 +1036,102 @@ async function selectSavedTrace(name,checked){
 
 function drawTimeline(){
   const grid=$('timeline-grid'),pathGroup=$('timeline-path'),
-    traceGroup=$('timeline-trace'),carrotGroup=$('timeline-carrot');
-  for(const el of [grid,pathGroup,traceGroup,carrotGroup])el.replaceChildren();
-  if(!timelineData?.frames?.length)return;
-
-  const frames=timelineData.frames;
-  const points=timelineData.reference?.points||[];
-  const allPoints=[...points,...[...timelineOverlays.values()].flatMap(run=>
-    run.reference?.points||[])];
-  const allFrames=[...frames,...[...timelineOverlays.values()].flatMap(run=>run.frames||[])];
+    traceGroup=$('timeline-trace'),markerGroup=$('timeline-carrot');
+  for(const group of [grid,pathGroup,traceGroup,markerGroup])group.replaceChildren();
+  const selected=[...timelineSelected].filter(id=>timelineOverlays.get(id)?.frames?.length);
+  if(!selected.length){
+    $('timeline-time').textContent='— s';
+    return;
+  }
+  const focus=selected.includes(timelineName)?timelineName:selected[0];
+  const focusData=timelineOverlays.get(focus);
+  const frames=focusData.frames;
+  const index=Math.min(Math.max(0,Number($('timeline-slider').value)||0),frames.length-1);
+  const frame=frames[index],currentTime=frame.t;
+  const selectedData=selected.map(id=>timelineOverlays.get(id));
+  const allPoints=selectedData.flatMap(data=>data.reference?.points||[]);
+  const allFrames=selectedData.flatMap(data=>data.frames||[]);
   const world=window.TrackerTimelineGeometry.geometry(allPoints,allFrames);
-  const {box,x,y,scale,format}=world;
-  const left=box.left,right=world.width-box.right;
-  const top=box.top,bottom=world.height-box.bottom;
-
-  // Metre rulers, with the same world->pixel distance on BOTH axes.
-  // The plot border is visible even when world origin (0,0) is offscreen.
-  for(const value of world.xTicks){
-    const at=x(value);
+  const {box,x,y,format}=world;
+  const left=box.left,right=world.width-box.right,
+    top=box.top,bottom=world.height-box.bottom;
+  for(const v of world.xTicks){
+    const at=x(v);
     addLine(grid,[at,top],[at,bottom],
-      Math.abs(value)<1e-9?'#607985':'#263C4C',
-      Math.abs(value)<1e-9?1.3:.7,'3 5');
-    addLine(grid,[at,bottom],[at,bottom+4],'#A0BCCB',1);
-    chartText(grid,format(value),{
+      Math.abs(v)<1e-9?'#607985':'#263C4C',
+      Math.abs(v)<1e-9?1.3:.7,'3 5');
+    chartText(grid,format(v),{
       x:at,y:bottom+17,'text-anchor':'middle',class:'tick-label'});
   }
-  for(const value of world.yTicks){
-    const at=y(value);
+  for(const v of world.yTicks){
+    const at=y(v);
     addLine(grid,[left,at],[right,at],
-      Math.abs(value)<1e-9?'#607985':'#263C4C',
-      Math.abs(value)<1e-9?1.3:.7,'3 5');
-    addLine(grid,[left-4,at],[left,at],'#A0BCCB',1);
-    chartText(grid,format(value),{
+      Math.abs(v)<1e-9?'#607985':'#263C4C',
+      Math.abs(v)<1e-9?1.3:.7,'3 5');
+    chartText(grid,format(v),{
       x:left-8,y:at+3,'text-anchor':'end',class:'tick-label'});
   }
-  addLine(grid,[left,top],[left,bottom],'#95AFBF',1.3);
-  addLine(grid,[left,bottom],[right,bottom],'#95AFBF',1.3);
-  chartText(grid,'X position (m)',{
-    x:(left+right)/2,y:world.height-8,
+  addLine(grid,[left,top],[left,bottom],'#95AFBF',1.2);
+  addLine(grid,[left,bottom],[right,bottom],'#95AFBF',1.2);
+  chartText(grid,'X (m)',{x:(left+right)/2,y:world.height-8,
     'text-anchor':'middle',class:'axis-label'});
-  chartText(grid,'Y position (m)',{
+  chartText(grid,'Y (m)',{
     transform:'translate(18 '+(top+bottom)/2+') rotate(-90)',
     x:0,y:0,'text-anchor':'middle',class:'axis-label'});
-  const frameIndex=Math.min(Math.max(0,Number($('timeline-slider').value)||0),
-    frames.length-1);
-  const frame=frames[frameIndex];
-  const ref=frame.ref;
-  if(points.length>1)pathGroup.append(shape('polyline',{
-    points:points.map(p=>x(p[0])+','+y(p[1])).join(' '),
-    fill:'none',stroke:'#42d0c2','stroke-width':3
+  // Within a group, reference paths are identical: draw just one neutral
+  // reference instead of four overlapping brightly colored copies.
+  const path=focusData.reference?.points||[];
+  if(path.length>1)pathGroup.append(shape('polyline',{
+    points:path.map(p=>x(p[0])+','+y(p[1])).join(' '),
+    fill:'none',stroke:'#849daa','stroke-width':1.5,
+    'stroke-dasharray':'5 5','stroke-opacity':'.75'
   }));
-  const trail=frames.slice(0,frameIndex+1);
-  if(trail.length>1)traceGroup.append(shape('polyline',{
-    points:trail.map(f=>x(f.x)+','+y(f.y)).join(' '),
-    fill:'none',stroke:'#F4BB66','stroke-width':2.5
-  }));
-  // Show selected experiments at the same elapsed simulated time.
-  // Their trajectory and path lengths may differ; no time warping.
-  const focusTime=frame.t;
-  for(const [id,run] of timelineOverlays){
-    if(id===timelineName||!timelineSelected.has(id))continue;
-    const runFrames=run.frames||[];
-    if(!runFrames.length)continue;
-    const entry=plotRuns.get(id);
-    const color=entry?.color||PLOT_PALETTE[[...timelineSelected].indexOf(id)%PLOT_PALETTE.length];
-    const rp=run.reference?.points||[];
-    if(rp.length>1)pathGroup.append(shape('polyline',{
-      points:rp.map(p=>x(p[0])+','+y(p[1])).join(' '),
-      fill:'none',stroke:color,'stroke-width':1.4,'stroke-dasharray':'5 5',
-      'stroke-opacity':'.65'
-    }));
-    const prior=runFrames.filter(f=>f.t<=focusTime);
+  for(const name of selected){
+    const data=timelineOverlays.get(name);
+    const color=groupRunColors.get(name)||plotRuns.get(name)?.color||'#55C9F6';
+    const prior=data.frames.filter(f=>f.t<=currentTime);
+    if(!prior.length)continue;
+    const current=prior[prior.length-1],isFocus=name===focus;
     if(prior.length>1)traceGroup.append(shape('polyline',{
-      points:prior.map(f=>x(f.x)+','+y(f.y)).join(' '),
-      fill:'none',stroke:color,'stroke-width':2.5
+      points:prior.map(f=>x(f.x).toFixed(2)+','+y(f.y).toFixed(2)).join(' '),
+      fill:'none',stroke:color,'stroke-width':isFocus?3.1:2.3,
+      'stroke-opacity':isFocus?1:.82,'stroke-linecap':'round',
+      'stroke-linejoin':'round'
     }));
-    const last=prior[prior.length-1];
-    if(last){
-      carrotGroup.append(shape('circle',{
-        cx:x(last.x),cy:y(last.y),r:6,fill:color
+    const rx=x(current.x),ry=y(current.y),ref=current.ref||{};
+    if(Number.isFinite(ref.x)&&Number.isFinite(ref.y)){
+      const cx=x(ref.x),cy=y(ref.y);
+      // Carrot is a hollow marker in the SAME color as its robot.
+      addLine(markerGroup,[rx,ry],[cx,cy],color,1.2,'3 3');
+      if(isFocus&&Number.isFinite(ref.radius)&&ref.radius>0){
+        markerGroup.append(shape('circle',{
+          cx:rx,cy:ry,r:world.radius(ref.radius),
+          fill:'none',stroke:color,'stroke-width':1,
+          'stroke-dasharray':'4 5','stroke-opacity':'.30'
+        }));
+      }
+      markerGroup.append(shape('circle',{
+        cx,cy,r:isFocus?6.5:5.5,fill:'#101b26',
+        stroke:color,'stroke-width':2.5
       }));
-      addLine(carrotGroup,[x(last.x),y(last.y)],
-        [x(last.x)+19*Math.cos(last.yaw),
-         y(last.y)-19*Math.sin(last.yaw)],color,2);
     }
+    markerGroup.append(shape('circle',{
+      cx:rx,cy:ry,r:isFocus?7.5:6.2,fill:color,
+      stroke:isFocus?'#ffffff':color,'stroke-width':isFocus?1.4:.5
+    }));
+    addLine(markerGroup,[rx,ry],
+      [rx+22*Math.cos(current.yaw),ry-22*Math.sin(current.yaw)],
+      color,isFocus?2.5:1.8);
   }
-  const rx=x(frame.x),ry=y(frame.y),cx=x(ref.x),cy=y(ref.y);
-  const radius=Number.isFinite(ref.radius)&&ref.radius>0?
-    world.radius(ref.radius):0;
-  // Equal scale is now guaranteed; this is a true SVG CIRCLE.
-  carrotGroup.append(shape('circle',{
-    cx:rx,cy:ry,r:radius,stroke:'#E5A94A',
-    'stroke-width':1.4,'stroke-dasharray':'6 4',fill:'none'
-  }));
-  addLine(carrotGroup,[rx,ry],[cx,cy],'#E5A94A',1.5,'5 3');
-  carrotGroup.append(shape('circle',{cx,cy,r:6,fill:'#42d0c2'}));
-  carrotGroup.append(shape('circle',{cx:rx,cy:ry,r:8,fill:'#F4BB66'}));
-  addLine(carrotGroup,[rx,ry],
-    [rx+24*Math.cos(frame.yaw),ry-24*Math.sin(frame.yaw)],'#F4BB66',2.5);
-  addLine(carrotGroup,[cx,cy],
-    [cx+20*Math.cos(ref.yaw),cy-20*Math.sin(ref.yaw)],'#42d0c2',2);
-  chartText(carrotGroup,'Robot',{x:rx+10,y:ry-10,class:'map-tag'});
-  chartText(carrotGroup,'Carrot',{x:cx+9,y:cy-10,class:'map-tag'});
-  $('timeline-time').textContent=fmt(frame.t,2)+' s';
-  const e=frame.errors||{},surface=frame.surfaces||{};
+  $('timeline-time').textContent=fmt(currentTime,2)+' s';
+  const e=frame.errors||{},surface=frame.surfaces||{},ref=frame.ref||{};
   $('timeline-fields').textContent=
-    'Robot ('+fmt(frame.x,2)+', '+fmt(frame.y,2)+') m · '+
-    'carrot ('+fmt(ref.x,2)+', '+fmt(ref.y,2)+') m · '+
-    'range '+fmt(ref.radius,3)+' m · '+
-    'nominal vR '+fmt(ref.v_ref,3)+' m/s · nominal ωR '+
-    fmt(ref.w_ref,3)+' rad/s · '+
+    controllerDisplayName(focusData.controller)+' · '+
     'eₓ '+fmt(e.ex,3)+' m · eᵧ '+fmt(e.ey,3)+' m · '+
     'eθ '+fmt(e.etheta,3)+' rad · '+
     's₁ '+fmt(surface.s1,3)+' · s₂ '+fmt(surface.s2,3)+
-    ' · D '+fmt(surface.D,3)+
-    ' · applied v '+fmt(frame.v,3)+' m/s · ω '+fmt(frame.w,3)+
-    ' rad/s · carrot source: '+(ref.source||'unknown')+
-    (ref.fallback?' (intersection fallback)':'')+
-    ' · equal-scale axes: 1 m on X = 1 m on Y';
+    ' · D '+fmt(surface.D,3)+' · '+
+    'v '+fmt(frame.v,3)+' m/s · ω '+fmt(frame.w,3)+' rad/s';
 }
 async function loadTimeline(name){
   timelineName=name;
