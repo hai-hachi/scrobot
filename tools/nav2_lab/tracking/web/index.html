@@ -222,21 +222,21 @@
 
   <div class="tracker-controller-toggles" role="group" aria-label="Controllers for experiments">
     <label><input type="checkbox" class="controller-run-check" value="RPP" checked> RPP</label>
-    <label><input type="checkbox" class="controller-run-check" value="SMC_1S"> eᵧ 1st</label>
-    <label><input type="checkbox" class="controller-run-check" value="SMC_EX_1ST"> eₓ 1st</label>
-    <label><input type="checkbox" class="controller-run-check" value="SMC_EX_2ND"> eₓ 2nd</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_1S"> SMC-y1</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_EX_1ST"> SMC-x1</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_EX_2ND"> SMC-x2</label>
   </div>
   <select id="controller-select" class="controller-native-select" aria-label="Selected controller" hidden>
-    <option value="RPP">RPP</option><option value="SMC_1S">SMC eᵧ 1st</option>
-    <option value="SMC_EX_1ST">SMC e_x first order</option>
-    <option value="SMC_EX_2ND">SMC e_x second order</option>
+    <option value="RPP">RPP</option><option value="SMC_1S">SMC-y1</option>
+    <option value="SMC_EX_1ST">SMC-x1</option>
+    <option value="SMC_EX_2ND">SMC-x2</option>
   </select>
 </div>
     </div>
 <div class="controller-card-grid">
   <section class="panel tuning-card controller-card" id="card-rpp" aria-labelledby="rpp-title">
     <div class="between tuning-head rpp-header">
-      <div><h2 id="rpp-title">RPP · Regulated Pure Pursuit</h2></div>
+      <div><h2 id="rpp-title">RPP</h2></div>
       <div class="rpp-header-actions">
         <label class="tuning-check"><input id="rpp-description" type="checkbox"> Description</label>
         <button class="btn outline small" type="button" id="reset-rpp">Reset all params</button>
@@ -268,7 +268,7 @@
   </section>
 
   <section class="panel tuning-card controller-card" id="card-smc_1s" aria-labelledby="smc-1s-title">
-    <div class="between tuning-head"><h2 id="smc-1s-title">eᵧ 1st order</h2><button class="btn outline small" type="button" id="reset-smc_1s">Reset eᵧ 1st</button></div>
+    <div class="between tuning-head"><h2 id="smc-1s-title">SMC-y1</h2><button class="btn outline small" type="button" id="reset-smc_1s">Reset eᵧ 1st</button></div>
     <div class="math-equations" aria-label="Full SMC eᵧ 1st LaTeX equations">
       <div class="math-eq" data-formula="smc1-s"></div>
       <div class="math-eq" data-formula="smc1-r"></div>
@@ -293,7 +293,7 @@
   </section>
 
   <section class="panel tuning-card controller-card" id="card-smc_ex_1st" aria-labelledby="smc_ex_1st-title">
-    <div class="between tuning-head"><h2 id="smc_ex_1st-title">SMC eₓ First Order · II.2</h2><button class="btn outline small" type="button" id="reset-smc_ex_1st">Reset controller</button></div>
+    <div class="between tuning-head"><h2 id="smc_ex_1st-title">SMC-x1</h2><button class="btn outline small" type="button" id="reset-smc_ex_1st">Reset controller</button></div>
     <div class="math-equations">
       <div class="math-eq" data-formula="ex1-s"></div>
       <div class="math-eq" data-formula="ex-omega"></div>
@@ -314,7 +314,7 @@
     <p class="fineprint tuning-hint">Python II.2: computes v and ω directly. Uses the same carrot, reference curvature, and physical wheel envelope.</p>
   </section>
   <section class="panel tuning-card controller-card" id="card-smc_ex_2nd" aria-labelledby="smc_ex_2nd-title">
-    <div class="between tuning-head"><h2 id="smc_ex_2nd-title">SMC eₓ Second Order · I.3</h2><button class="btn outline small" type="button" id="reset-smc_ex_2nd">Reset controller</button></div>
+    <div class="between tuning-head"><h2 id="smc_ex_2nd-title">SMC-x2</h2><button class="btn outline small" type="button" id="reset-smc_ex_2nd">Reset controller</button></div>
     <div class="math-equations">
       <div class="math-eq" data-formula="ex2-s"></div>
       <div class="math-eq" data-formula="ex-omega"></div>
@@ -396,9 +396,7 @@
 <section class="tracker-view" data-view="experiments" hidden>
 <div class="panel batch-experiments">
 <div class="between"><h2>Batch experiments</h2><span id="batch-selection-summary">0 runs selected</span></div>
-<div class="batch-control-bar"><button class="btn primary" id="batch-start" type="button">Run selected combinations</button>
-<button class="btn danger" id="batch-stop" type="button" disabled>Cancel batch</button>
-<strong id="batch-progress" aria-live="polite">Ready</strong></div>
+<div class="batch-control-bar"><strong id="batch-progress" aria-live="polite">Ready · use Run batch in the footer</strong></div>
 <div id="batch-results" class="batch-results"></div>
 <div class="batch-group-section">
   <div class="between"><h3>Pose × path groups</h3><small id="batch-group-count">No saved groups</small></div>
@@ -409,18 +407,27 @@
 
 <div class="panel">
   <div class="between"><h2>Trajectory inspector</h2><span id="inspected-group-label">Select a group</span></div>
-<div id="timeline-run-checks" class="run-multi-picker" aria-label="Saved trajectories to overlay"></div>
-  <label class="field">Focused run <select id="timeline-run"><option value="">Choose a recorded experiment…</option></select></label>
-  <div class="timeline-control">
-    <label for="timeline-slider">Elapsed simulated time</label>
-    <input id="timeline-slider" type="range" min="0" max="0" step="1" value="0" disabled>
-    <strong id="timeline-time">— s</strong>
+<div class="trajectory-layout">
+  <aside class="trajectory-runs" aria-label="Runs in the selected batch group">
+    <div class="between"><h3>Runs</h3><small id="trajectory-run-count">0</small></div>
+    <div id="trajectory-run-list" class="trajectory-run-list" role="list"></div>
+    <div class="trajectory-legend-note">
+      <span class="trajectory-icon-robot"></span> Robot
+      <span class="trajectory-icon-carrot"></span> Carrot
+    </div>
+  </aside>
+  <div class="trajectory-plot">
+    <div class="timeline-control">
+      <label for="timeline-slider">Sim time</label>
+      <input id="timeline-slider" type="range" min="0" max="0" step="1" value="0" disabled>
+      <strong id="timeline-time">— s</strong>
+    </div>
+    <svg id="timeline-map" viewBox="0 0 900 450" aria-label="Color-coded robot trajectories and carrots for the selected group">
+      <g id="timeline-grid"></g><g id="timeline-path"></g><g id="timeline-trace"></g><g id="timeline-carrot"></g>
+    </svg>
+    <p id="timeline-fields" class="fineprint">Select a pose–path group above.</p>
   </div>
-  <svg id="timeline-map" viewBox="0 0 900 450" aria-label="Robot and carrot on the saved reference path">
-    <g id="timeline-grid"></g><g id="timeline-path"></g><g id="timeline-trace"></g><g id="timeline-carrot"></g>
-  </svg>
-  <p id="timeline-fields" class="fineprint">Select a run with telemetry.</p>
-  
+</div>  
 </div>
 
 
@@ -507,14 +514,14 @@
 <div class="actions">
 <div class="publish-tracker-control">
 <select id="publish-controller" aria-label="Controller to publish">
-<option value="RPP">RPP</option><option value="SMC_1S">eᵧ 1st</option>
-<option value="SMC_EX_1ST">eₓ 1st</option><option value="SMC_EX_2ND">eₓ 2nd</option>
+<option value="RPP">RPP</option><option value="SMC_1S">SMC-y1</option>
+<option value="SMC_EX_1ST">SMC-x1</option><option value="SMC_EX_2ND">SMC-x2</option>
 </select><button id="publish-main" class="btn secondary" type="button">Publish to Main</button></div>
 <button class="btn outline" id="save-settings">Save Lab YAML</button>
 <button class="btn secondary" id="load-settings">Load Saved YAML</button>
 <button class="btn outline" id="reset">Reset / Respawn</button>
 <button class="btn secondary" id="start">Start simulation</button>
-<button class="btn primary" id="run">Run tracking</button>
+<button class="btn primary" id="run">Run batch</button>
 <button class="btn danger" id="cancel">Cancel trial</button>
 <button class="btn danger" id="stop">Stop simulation</button>
 <button class="btn outline" id="gz-open">Open Gazebo</button>
