@@ -334,7 +334,7 @@ class Trial(Node):
         raise RuntimeError("Tracking cancelled")
 
     def heading_phase(self, phase, target_yaw):
-        """In-place SMC before/after FollowPath, outside the tracking RMSE window.
+        """In-place SMC phase included in the full-run GT metric window.
 
         The router applies its shared per-wheel velocity and acceleration
         limits to these commands; no direct wheel-controller bypass.
