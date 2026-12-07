@@ -1135,57 +1135,6 @@ async function selectSavedTrace(name,checked){
   }
 }
 
-function phaseAxes(svg,xlo,xhi,ylo,yhi,xLabel,yLabel){
-  svg.replaceChildren();
-  const L=39,R=311,T=17,B=189;
-  const X=x=>L+(x-xlo)/(xhi-xlo)*(R-L);
-  const Y=y=>B-(y-ylo)/(yhi-ylo)*(B-T);
-  for(let i=0;i<=4;i++){
-    const x=xlo+(xhi-xlo)*i/4,y=ylo+(yhi-ylo)*i/4;
-    addLine(svg,[X(x),T],[X(x),B],'#304552',.55,'3 4');
-    addLine(svg,[L,Y(y)],[R,Y(y)],'#304552',.55,'3 4');
-    chartText(svg,x.toFixed(2),{x:X(x),y:204,'text-anchor':'middle',class:'tick-label'});
-    chartText(svg,y.toFixed(2),{x:35,y:Y(y)+2,'text-anchor':'end',class:'tick-label'});
-  }
-  chartText(svg,xLabel,{x:172,y:218,'text-anchor':'middle',class:'axis-label'});
-  chartText(svg,yLabel,{transform:'translate(8 105) rotate(-90)',
-    x:0,y:0,'text-anchor':'middle',class:'axis-label'});
-  if(xlo<=0&&xhi>=0)addLine(svg,[X(0),T],[X(0),B],'#68949C',.8);
-  if(ylo<=0&&yhi>=0)addLine(svg,[L,Y(0)],[R,Y(0)],'#68949C',.8);
-  return {X,Y,L,R,T,B};
-}
-function phaseTrace(svg,coords,axes,color='#F4BB66'){
-  const points=coords.filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
-  if(points.length<2)return;
-  svg.append(shape('polyline',{
-    points:points.map(p=>axes.X(p[0]).toFixed(2)+','+
-      axes.Y(p[1]).toFixed(2)).join(' '),
-    fill:'none',stroke:color,'stroke-width':2
-  }));
-  const last=points[points.length-1];
-  svg.append(shape('circle',{cx:axes.X(last[0]),cy:axes.Y(last[1]),
-    r:3.4,fill:color}));
-}
-function polylineEquation(svg,xlo,xhi,axes,equation,color,dash=''){
-  const coords=Array.from({length:151},(_,i)=>{
-    const x=xlo+(xhi-xlo)*i/150;return [x,equation(x)];
-  });
-  const path=shape('polyline',{
-    points:coords.map(([x,y])=>axes.X(x).toFixed(2)+','+
-      axes.Y(y).toFixed(2)).join(' '),
-    fill:'none',stroke:color,'stroke-width':1.5
-  });
-  if(dash)path.setAttribute('stroke-dasharray',dash);
-  svg.append(path);
-}
-function verticalBoundary(svg,axes,min,max){
-  const x1=axes.X(min),x2=axes.X(max);
-  svg.insertBefore(shape('rect',{
-    x:Math.min(x1,x2),y:axes.T,width:Math.abs(x2-x1),
-    height:axes.B-axes.T,fill:'#59C9AE','fill-opacity':.10
-  }),svg.firstChild);
-}
-function sat(x){return Math.max(-1,Math.min(1,x));}
 function drawTimeline(){
   const grid=$('timeline-grid'),pathGroup=$('timeline-path'),
     traceGroup=$('timeline-trace'),carrotGroup=$('timeline-carrot');
