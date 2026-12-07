@@ -242,10 +242,10 @@ Setup allocates 65% of its two-column space to the court and 35%
 to pose management. Its checkbox matrix combines saved letter-labelled
 poses (rows) with the four test paths (columns); Current uses the
 manual pose. The **same four top-right checkboxes** in Controllers
-control both multi-controller batch inclusion and single-run selection:
-the most recently checked controller is the focused single-run
-controller, while *all* checked controllers participate in batches.
-No duplicate batch-controller panel exists.
+choose which controllers participate in the batch; the most recently
+checked controller remains the focused parameter preview.
+The short UI names are **RPP**, **SMC-y1**, **SMC-x1**, and **SMC-x2**;
+their internal Nav2 plugin IDs have not changed.
 
 The third tab groups each batch by **(batch ID, initial-pose letter,
 path)**. Every individual controller trial records group metadata
@@ -255,17 +255,27 @@ body error overlays and RMSE/ISE/settling metrics, while keeping the
 saved-run table focused on that group. Older ungrouped runs are
 organized by their saved pose and path as legacy groups.
 
-A batch starts each selected combination/controller
-as its own isolated Gazebo/ROS trial using the exact same Tracker
-`/api/tracker/run` safety path. Each new trial restarts simulation and
-records a separate timestamped result. The browser must remain open
-during a batch, and **Cancel batch** aborts the running trial and stops
-queuing new trials.
+The **footer Run batch** button is the only launcher. One selected
+pose×path×controller produces one trial; multiple selections execute
+sequentially using the same Tracker `/api/tracker/run` safety path.
+**Footer Cancel** aborts the active trial and stops queueing further
+trials. The browser must remain open during the batch.
+Every trial starts from its own fresh Gazebo/ROS state.
 
-Saved runs can be overlaid in the **Trajectory inspector** at equal
-X/Y scale, using elapsed simulated time; selecting eight runs is the
-maximum. Their body-frame `e_x`, `e_y`, `e_theta` traces have
-separate shared-axes overlay charts. The analysis tab selects exactly
+New run-folder IDs begin with **controller-path-initial pose**, followed
+by a compact timestamp and uniqueness suffix, for example
+`sy1-str-A-261207093000-abcd`. `M` means Current/manual pose.
+Old timestamp-first run folders remain readable.
+
+The **Trajectory inspector** has a **25% left run legend** and a
+**75% trajectory plot** on desktop. Clicking a saved pose–path group
+automatically loads only its runs (up to eight); there is no global
+trajectory checkbox picker. Every run has a distinct color used for its
+robot trail, filled robot marker, hollow lookahead carrot marker, left
+legend entry and error plots. Clicking an individual run focuses its
+telemetry and time slider without hiding the other group runs.
+The reference path remains neutral and the X/Y map has equal scale.
+The three body error plots overlay the same inspected runs. The analysis tab selects exactly
 one saved run to display body tracking errors, sliding `s_1/s_2`,
 the singularity denominator `D` with `±δ_D` and estimated surface
 rates. The five original phase-portrait and saturation plots have been
@@ -625,19 +635,17 @@ robot's ground-truth pose. If the RPP topic is unavailable, the inspector
 labels its geometric position and nominal reference fields as **estimated**,
 not as the exact Nav2 carrot.
 
-Select a saved run using its **Inspect** button or the timeline dropdown,
-then scrub the slider. The view shows the reference polyline, robot,
-carrot, **true circular robot-centered lookahead radius**, nominal
-vR/omegaR, tracking errors, and sliding variables. The history map uses
-**equal metres per SVG unit on X and Y**, numeric X/Y tick marks and
-axis titles in metres. The view auto-fits the full recorded trajectory,
-reference points and all recorded lookahead ranges without distorting circles.
-Five plots show
-`ey vs etheta`, `ex vs ey`, the angular surface against its observed derivative,
-`ex vs ex_dot`, and `sat(z)` with boundary regions. Saved experiments
-predating `timeline.json` remain comparable in the error chart, but their
-Inspect button is disabled; measurements are never invented or reconstructed
-as if they had been logged.
+Click a pose–path group in the Experiments tab to load its
+saved runs. The left legend shows the controller of each run; clicking
+one focuses it. Scrub the time slider to display all robots and
+individually colored carrots at the same elapsed simulation time.
+The map uses **equal metres per SVG unit** on X/Y and auto-fits only
+the selected group's recorded paths and trajectories.
+The five historical phase-plane plots were removed; the Single-run
+analysis tab retains errors, surfaces, singularity guard and surface
+rates. Older saved experiments without `timeline.json` can still
+contribute ground-truth error traces, but no fake carrots or measured
+telemetry are fabricated.
 
 ## Cross-track RMSE: consistent with the saved plot
 
