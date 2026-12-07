@@ -1398,74 +1398,115 @@ async function inspectBatchGroup(key){
   $('timeline-map').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
+function renderSavedRunsManager(rows){
+  const panel=$('saved-batch-list');
+  panel.replaceChildren();
+  $('saved-manager-count').textContent=rows.length+' runs';
+  const batches=new Map();
+  for(const row of rows){
+    const id=row.batch?.id||'legacy:'+row.name;
+    if(!batches.has(id))batches.set(id,{id,rows:[]});
+    batches.get(id).rows.push(row);
+  }
+  if(!batches.size){
+    const empty=document.createElement('p');
+    empty.className='fineprint';empty.textContent='No saved experiments.';
+    panel.append(empty);return;
+  }
+  for(const batch of batches.values()){
+    const details=document.createElement('details');
+    details.className='saved-batch-entry';
+    const summary=document.createElement('summary');
+    const batchTitle=document.createElement('strong');
+    const realBatch=!batch.id.startsWith('legacy:');
+    batchTitle.textContent=realBatch?
+      'Batch '+batch.id.replace(/^batch_/,''):
+      'Older run · '+compactRunLabel(batch.rows[0].name,
+                                     batch.rows[0].summary,batch.rows[0].batch);
+    const count=document.createElement('span');
+    count.textContent=batch.rows.length+' runs · '+
+      batch.rows.filter(r=>r.summary?.status==='success').length+' successful';
+    summary.append(batchTitle,count);
+    if(realBatch){
+      const deleteBatch=document.createElement('button');
+      deleteBatch.type='button';deleteBatch.className='btn small danger';
+      deleteBatch.textContent='Delete batch';
+      deleteBatch.disabled=busy||batchRunning||Boolean(lastStatus?.trial_running);
+      deleteBatch.onclick=event=>{
+        event.preventDefault();event.stopPropagation();
+        const title=batch.id+' ('+batch.rows.length+' runs)';
+        if(!confirm('Permanently delete the entire '+title+'?'))return;
+        operate(async()=>{
+          const result=await api('/history/delete_batch',{
+            batch_id:batch.id,confirm:true
+          });
+          for(const row of batch.rows)evictSavedRun(row.name);
+          await history();renderChart();
+          notify('Deleted batch '+result.batch_id+
+            ' · '+result.deleted+' runs.');
+        });
+      };
+      summary.append(deleteBatch);
+    }
+    details.append(summary);
+    const wrap=document.createElement('div');wrap.className='table-wrap';
+    const table=document.createElement('table');
+    table.className='saved-batch-table';
+    const head=document.createElement('thead'),headRow=document.createElement('tr');
+    for(const text of ['Run','Controller','Path','Pose','Status','Duration','']){
+      const th=document.createElement('th');th.textContent=text;headRow.append(th);
+    }
+    head.append(headRow);table.append(head);
+    const body=document.createElement('tbody');
+    for(const row of batch.rows){
+      const data=row.summary||{},result=data.results||{};
+      const tr=document.createElement('tr');
+      const pose=row.batch?.pose||(
+        data.start_pose?[
+          fmt(data.start_pose.x,2),fmt(data.start_pose.y,2),
+          fmt(data.start_pose.yaw_deg,1)+'°'].join('/'):'—');
+      for(const value of [
+        compactRunLabel(row.name,data,row.batch),
+        controllerDisplayName(data.controller),
+        SHORT_PATHS[data.path]||data.path||'—',
+        pose,data.status||'—',
+        fmt(data.total_duration_sim_s??result.elapsed_sim_s??result.duration_sim_s,2)+' s'
+      ]){
+        const td=document.createElement('td');td.textContent=value;
+        tr.append(td);
+      }
+      const action=document.createElement('td');
+      const remove=document.createElement('button');
+      remove.className='btn small danger';remove.type='button';
+      remove.textContent='Delete';
+      remove.disabled=busy||batchRunning||Boolean(lastStatus?.trial_running);
+      remove.onclick=()=>{
+        if(!confirm('Permanently delete '+row.name+'?'))return;
+        operate(async()=>{
+          await api('/history/delete',{name:row.name,confirm:true});
+          evictSavedRun(row.name);
+          await history();renderChart();
+          notify('Run deleted.');
+        });
+      };
+      action.append(remove);tr.append(action);body.append(tr);
+    }
+    table.append(body);wrap.append(table);details.append(wrap);
+    panel.append(details);
+  }
+}
+function evictSavedRun(name){
+  plotRuns.delete(name);
+  timelineSelected.delete(name);
+  timelineOverlays.delete(name);
+  groupRunColors.delete(name);
+  if(timelineName===name){timelineName='';timelineData=null;}
+  if(analysisName===name){analysisName='';analysisData=null;}
+}
 async function history(){
   const rows=await api('/history');
   renderBatchGroups(rows);
-  const visible=activeBatchGroup?
-    rows.filter(row=>savedGroupKey(row)===activeBatchGroup):rows;
-  const table=$('history-body');table.replaceChildren();
-  for(const item of visible){
-    const data=item.summary||{},result=data.results||{};
-    const tr=addRow(table,[compactRunLabel(item.name,data,item.batch),data.path||'—',controllerDisplayName(data.controller||'—'),
-      data.seed??'—',data.status||'—',fmt(result.cross_track_rmse_m,4),
-      fmt(result.heading_rmse_deg,2),fmt(result.duration_sim_s,1)]);
-    const checkCell=document.createElement('td');
-    checkCell.className='plot-checkbox-cell';
-    const checkbox=document.createElement('input');
-    checkbox.type='checkbox';checkbox.className='plot-checkbox';
-    checkbox.dataset.plotName=item.name;
-    if(item.has_trace)checkbox.dataset.hasTrace='yes';
-    checkbox.title=item.has_trace?
-      'Add/remove this saved experiment from the comparison plot':
-      'No finalized trace yet; this run cannot be plotted';
-    checkbox.setAttribute('aria-label','Plot saved experiment '+item.name);
-    checkbox.checked=plotRuns.has(item.name)||pendingPlotRuns.has(item.name);
-    checkbox.addEventListener('change',()=>selectSavedTrace(item.name,checkbox.checked));
-    checkCell.append(checkbox);tr.insertBefore(checkCell,tr.firstChild);
-    const replayCell=document.createElement('td');
-    const replayButton=document.createElement('button');
-    replayButton.type='button';
-    replayButton.textContent='Inspect';
-    replayButton.className='btn small outline';
-    replayButton.disabled=!item.has_timeline;
-    replayButton.title=item.has_timeline?
-      'Load this saved run into the timeline inspector':
-      'Detailed timeline unavailable: recorded before the telemetry update';
-    replayButton.onclick=async()=>{
-      await inspectBatchGroup(savedGroupKey(item));
-      if(timelineSelected.has(item.name))await loadTimeline(item.name);
-      $('timeline-map').scrollIntoView({behavior:'smooth',block:'center'});
-    };
-    replayCell.append(replayButton);
-    tr.insertBefore(replayCell,tr.children[1]);
-
-    const td=document.createElement('td'),b=document.createElement('button');
-    b.className='btn small danger';b.textContent='Delete';
-    b.disabled=busy||Boolean(lastStatus?.trial_running);
-    b.onclick=()=>{
-      if(!confirm('Permanently delete tracking experiment '+item.name+'?'))return;
-      operate(async()=>{
-        await api('/history/delete',{name:item.name,confirm:true});
-        plotRuns.delete(item.name);
-        timelineSelected.delete(item.name);
-        timelineOverlays.delete(item.name);
-        groupRunColors.delete(item.name);
-        if(timelineName===item.name){
-          const next=[...timelineSelected][0]||'';
-          await loadTimeline(next);
-        }
-        await history();renderChart();
-        notify('Experiment deleted.');
-      });
-    };
-    td.append(b);tr.append(td);
-  }
-  if(!visible.length){
-    const tr=document.createElement('tr'),td=document.createElement('td');
-    td.colSpan=11;td.textContent='No saved tracking runs yet.';
-    tr.append(td);table.append(tr);
-  }
-  
+  renderSavedRunsManager(rows);
   const analysisPicker=$('analysis-run');
   const priorAnalysis=analysisName;
   analysisPicker.replaceChildren();
@@ -1474,12 +1515,16 @@ async function history(){
   analysisPicker.append(noAnalysis);
   for(const item of rows){
     if(!item.has_timeline)continue;
-    const option=document.createElement('option');option.value=item.name;
+    const option=document.createElement('option');
+    option.value=item.name;
     option.textContent=compactRunLabel(item.name,item.summary,item.batch);
     analysisPicker.append(option);
   }
   if(priorAnalysis&&rows.some(x=>x.name===priorAnalysis&&x.has_timeline))
     analysisPicker.value=priorAnalysis;
+  else if(priorAnalysis){
+    analysisName='';analysisData=null;renderSingleRunSeries();
+  }
   renderTrajectoryRunList();
 }
 async function refresh(){
