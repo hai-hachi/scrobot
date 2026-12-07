@@ -401,7 +401,16 @@
 <div class="batch-group-section">
   <div class="between"><h3>Pose × path groups</h3><small id="batch-group-count">No saved groups</small></div>
   <div id="batch-group-browser" class="batch-group-browser" role="group" aria-label="Experiment groups"></div>
-</div></div>
+</div>
+<details class="saved-runs-manager" id="saved-runs-manager">
+  <summary>Saved runs manager <span id="saved-manager-count">0 runs</span></summary>
+  <div class="saved-manager-toolbar">
+    <span>Browse by batch · delete individual runs or whole batches</span>
+    <button id="clear-history" class="btn small danger" type="button">Delete all</button>
+  </div>
+  <div id="saved-batch-list" class="saved-batch-list"></div>
+</details>
+</div>
 
 
 
@@ -432,7 +441,7 @@
 
 
 <div class="panel">
-  <div class="between"><h2>Group comparison</h2><span>RMSE · ISE · Settling</span></div>
+  <div class="between"><h2>Full-run comparison</h2><span>Cross-track · Heading · Duration</span></div>
   <div class="between plot-toolbar">
   <div>
     <h3>Errors over time</h3>
@@ -445,24 +454,14 @@
 <div><h3>Lateral error eᵧ (m)</h3><svg id="plot-ey" class="multi-error-chart" viewBox="0 0 850 260"></svg></div>
 <div><h3>Heading error eθ (rad)</h3><svg id="plot-etheta" class="multi-error-chart" viewBox="0 0 850 260"></svg></div>
 </div>
-<div id="plot-legend" class="plot-legend" aria-live="polite">No selected traces.</div>
+
 <p class="fineprint" id="plot-status">No selected traces.</p>
 <div class="comparison-summary"><div class="common-rmse" id="common-rmse" aria-live="polite">No comparison selected.</div>
 </div>
 
 </div>
 
-<div class="panel">
-<div class="between"><h2>Saved runs</h2>
-<div class="plot-actions">
-  <button id="clear-plot" class="btn outline small" type="button">Clear plot selection</button>
-  <button id="clear-history" class="btn small danger">Delete all experiments</button>
-</div></div>
 
-<div class="table-wrap"><table>
-<thead><tr><th>Select</th><th>Trajectory</th><th>Run</th><th>Path</th><th>Controller</th><th>Seed</th><th>Status</th><th>Cross RMSE (m)</th><th>Heading RMSE (°)</th><th>Sim duration (s)</th><th>Delete</th></tr></thead>
-<tbody id="history-body"><tr><td colspan="11">No tracking runs yet.</td></tr></tbody></table></div>
-</div>
 </section>
 
 <section class="tracker-view" data-view="analysis" hidden>
