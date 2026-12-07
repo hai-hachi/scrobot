@@ -734,6 +734,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/tracker/gazebo/open":lambda x:self.tracking.open_gui(),
             "/api/tracker/gazebo/close":lambda x:self.tracking.close_gui(),
             "/api/tracker/history/delete":lambda x:self.tracking.delete(x),
+            "/api/tracker/history/delete_batch":lambda x:self.tracking.delete_batch(x),
             "/api/tracker/history/clear":lambda x:self.tracking.clear_history(x),
             "/api/sim-speed":lambda x:self.save_shared_speed(x),
             "/api/save":lambda x:{"config":self.service.save(x)},
