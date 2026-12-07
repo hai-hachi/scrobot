@@ -259,18 +259,18 @@
     </div>
     
     <div class="tuning-fields">
-      <div class="field"><label for="smc1-lambda-y">Lateral surface weight λy</label><input id="smc1-lambda-y" type="number" min="0.1" max="8" step="0.1" value="2.5"></div>
-      <div class="field"><label for="smc1-lambda-x">Longitudinal coupling λx (1s only)</label><input id="smc1-lambda-x" type="number" min="0" max="5" step="0.1" value="0.6"></div>
-      <div class="field"><label for="smc1-k-s">Angular gain ks</label><input id="smc1-k-s" type="number" min="0.01" max="8" step="0.05" value="1.2"></div>
-      <div class="field"><label for="smc1-k-x">Longitudinal gain kx</label><input id="smc1-k-x" type="number" min="0.01" max="8" step="0.05" value="0.8"></div>
-      <div class="field"><label for="smc1-eta">Angular switching strength η</label><input id="smc1-eta" type="number" min="0" max="3" step="0.05" value="0.4"></div>
-      <div class="field"><label for="smc1-phi">Angular boundary width φ</label><input id="smc1-phi" type="number" min="0.02" max="2" step="0.02" value="0.3"></div>
-      <div class="field"><label for="smc1-eta-x">Longitudinal switching strength ηx</label><input id="smc1-eta-x" type="number" min="0" max="2" step="0.05" value="0.25"></div>
-      <div class="field"><label for="smc1-phi-x">Longitudinal boundary width φx (m)</label><input id="smc1-phi-x" type="number" min="0.02" max="2" step="0.02" value="0.3"></div>
+      <div class="field"><label for="smc1-lambda-y">Lateral weight</label><input id="smc1-lambda-y" type="number" min="0.1" max="8" step="0.1" value="2.5"></div>
+      <div class="field"><label for="smc1-lambda-x">Longitudinal coupling</label><input id="smc1-lambda-x" type="number" min="0" max="5" step="0.1" value="0.6"></div>
+      <div class="field"><label for="smc1-k-s">Angular gain</label><input id="smc1-k-s" type="number" min="0.01" max="8" step="0.05" value="1.2"></div>
+      <div class="field"><label for="smc1-k-x">Longitudinal gain</label><input id="smc1-k-x" type="number" min="0.01" max="8" step="0.05" value="0.8"></div>
+      <div class="field"><label for="smc1-eta">Angular switching</label><input id="smc1-eta" type="number" min="0" max="3" step="0.05" value="0.4"></div>
+      <div class="field"><label for="smc1-phi">Angular boundary</label><input id="smc1-phi" type="number" min="0.02" max="2" step="0.02" value="0.3"></div>
+      <div class="field"><label for="smc1-eta-x">Longitudinal switching</label><input id="smc1-eta-x" type="number" min="0" max="2" step="0.05" value="0.25"></div>
+      <div class="field"><label for="smc1-phi-x">Longitudinal boundary (m)</label><input id="smc1-phi-x" type="number" min="0.02" max="2" step="0.02" value="0.3"></div>
       <div class="field"><label for="smc1-singular-guard">Guard |D|</label><input id="smc1-singular-guard" type="number" min="0.01" max="0.5" step="0.01" value="0.06"></div>
       <label class="tuning-check"><input id="smc1-use-saturation" type="checkbox" checked> Saturation</label>
     </div>
-    <p class="fineprint tuning-hint">Full-law requests before goal alignment and actuator limits.</p>
+    <p class="fineprint tuning-hint">One coupled sliding surface s. R₁ is a separate longitudinal reaching law, not a second coupled surface. v_d and ω_d are full-law requests before goal alignment and actuator limits. Ideal reaching identities assume a true unicycle reference without actuator limiting.</p>
   </section>
 
   <section class="panel tuning-card controller-card" id="card-smc_ex_1st" aria-labelledby="smc_ex_1st-title">
@@ -350,7 +350,7 @@
     <div class="math-eq" data-formula="smc1-r"></div>
     <div class="math-eq" data-formula="ex-reaching"></div>
   </div>
-  <p class="fineprint">The singular guard δD and gains remain independent. Legacy uses R₁(eₓ) for the longitudinal channel and R₂(s) for its angular channel; the other SMC modes use their own Rⱼ gains. Disabling saturation sets χsat = 0.</p>
+  <p class="fineprint">The singular guard δD and gains remain independent. SMC-y1 uses R₁(eₓ) with kₓ, ηₓ, φₓ and R₂(s) with kₛ, η, φ. The other SMC modes use their own Rⱼ gains. Disabling saturation sets χsat = 0.</p>
     </section>
     <section class="math-basis-group" aria-label="Mathematical basis group 4">
   <p class="math-group-title">Physical wheel kinematics (all four controllers)</p>

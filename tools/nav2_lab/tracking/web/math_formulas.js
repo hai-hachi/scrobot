@@ -39,7 +39,7 @@
     'shared-acc-wheel-left':{tex:"v_{L,k+1}=v_{L,k}+\\operatorname{clamp}(v_{L,d}-v_{L,k},-A_{w,\\max}\\Delta t,+A_{w,\\max}\\Delta t)",mml:row(sub('v','L,k+1'),eq,sub('v','L,k'),plus,fn('clamp',row(sub('v','L,d'),minus,sub('v','L,k'),mo(','),minus,sub('A','w,max'),mi('Δt'),mo(','),plus,sub('A','w,max'),mi('Δt'))))},
     'shared-acc-wheel-right':{tex:"v_{R,k+1}=v_{R,k}+\\operatorname{clamp}(v_{R,d}-v_{R,k},-A_{w,\\max}\\Delta t,+A_{w,\\max}\\Delta t)",mml:row(sub('v','R,k+1'),eq,sub('v','R,k'),plus,fn('clamp',row(sub('v','R,d'),minus,sub('v','R,k'),mo(','),minus,sub('A','w,max'),mi('Δt'),mo(','),plus,sub('A','w,max'),mi('Δt'))))},
     'shared-acc-remap':{tex:"v=\\frac{v_R+v_L}{2},\\qquad\\omega=\\frac{v_R-v_L}{b}",mml:row(mi('v'),eq,frac(row(sub('v','R'),plus,sub('v','L')),mn('2')),mo(';'),mi('ω'),eq,frac(row(sub('v','R'),minus,sub('v','L')),mi('b')))},
-    'smc1-r':{tex:"R_j(z)=k_jz+\\chi_{\\rm sat}\\eta_j\\operatorname{sat}(z/\\phi_j),\\quad (z_1,z_2)=(e_x,s)",mml:row(sub('R','j'),par(mi('z')),eq,sub('k','j'),mi('z'),plus,sub('χ','sat'),sub('η','j'),sat(frac(mi('z'),sub('φ','j'))),mo(';'),sub('z','1'),eq,EX,mo(','),sub('z','2'),eq,mi('s'))},
+    'smc1-r':{tex:"R_1(e_x)=k_xe_x+\\chi_{\\rm sat}\\eta_x\\operatorname{sat}(e_x/\\phi_x),\\quad R_2(s)=k_ss+\\chi_{\\rm sat}\\eta\\operatorname{sat}(s/\\phi)",mml:row(sub('R','1'),par(EX),eq,gxDef,mo(';'),sub('R','2'),par(mi('s')),eq,qDef)},
     'heading-smc-initial':{tex:"\\begin{aligned}e_{\\theta,i}&=\\operatorname{wrap}(\\operatorname{atan2}(y_{c}-y,x_{c}-x)-\\theta)\\\\ s_i&=e_{\\theta,i},\\quad v_i=0\\\\ \\omega_i&=k_i s_i+\\eta_i\\operatorname{sat}(s_i/\\phi_i)\\end{aligned}",mml:row(sub('e','θ,i'),eq,fn('wrap',row(sub('θ','target'),minus,mi('θ'))),mo(';'),sub('v','i'),eq,mn('0'),mo(';'),sub('ω','i'),eq,sub('k','i'),sub('s','i'),plus,sub('η','i'),sat(frac(sub('s','i'),sub('φ','i'))))},
     'heading-smc-terminal':{tex:"\\begin{aligned}e_{\\theta,t}&=\\operatorname{wrap}(\\theta_{\\rm path,end}-\\theta)\\\\ s_t&=e_{\\theta,t},\\quad v_t=0\\\\ \\omega_t&=k_t s_t+\\eta_t\\operatorname{sat}(s_t/\\phi_t)\\end{aligned}",mml:row(sub('e','θ,t'),eq,fn('wrap',row(sub('θ','target'),minus,mi('θ'))),mo(';'),sub('v','t'),eq,mn('0'),mo(';'),sub('ω','t'),eq,sub('k','t'),sub('s','t'),plus,sub('η','t'),sat(frac(sub('s','t'),sub('φ','t'))))},
     'body-x':{
@@ -119,18 +119,26 @@
       mml:row(mi('s'),eq,ET,plus,LY,EY,plus,LX,EX)
     },
     'smc1-omega':{
-      tex:'\\omega_{1\\mathrm s}=\\frac{\\omega_R+\\lambda_y v_R\\sin(e_\\theta)-\\lambda_x R_1(e_x)+R_2(s)}{1+\\lambda_y e_x}',
-      mml:row(w1,eq,frac(row(baseW,minus,LX,sub('R','1'),par(EX),plus,sub('R','2'),par(mi('s'))),
+      tex:'\\omega_d=\\frac{\\omega_R+\\lambda_y v_R\\sin(e_\\theta)-\\lambda_x R_1(e_x)+R_2(s)}{1+\\lambda_y e_x}',
+      mml:row(sub('ω','d'),eq,frac(row(baseW,minus,LX,sub('R','1'),par(EX),plus,sub('R','2'),par(mi('s'))),
                             row(mn('1'),plus,LY,EX)))
     },
     'smc1-v':{
-      tex:'v_{1\\mathrm s}=v_R\\cos(e_\\theta)+e_y\\omega_{1\\mathrm s}+R_1(e_x)',
-      mml:row(v1,eq,VR,fn('cos',ET),plus,EY,w1,plus,sub('R','1'),par(EX))
+      tex:'v_d=v_R\\cos(e_\\theta)+e_y\\omega_d+R_1(e_x)',
+      mml:row(sub('v','d'),eq,VR,fn('cos',ET),plus,EY,sub('ω','d'),plus,sub('R','1'),par(EX))
     },
     'smc1-reaching':{
       tex:'\\dot e_x=-R_1(e_x),\\qquad \\dot s=-R_2(s)\\quad\\text{(ideal only)}',
       mml:row('<mover>'+EX+mo('˙')+'</mover>',eq,minus,sub('R','1'),par(EX),mo(';'),
-        '<mover>'+mi('s')+mo('˙')+'</mover>',eq,minus,sub('R','2'),par(mi('s')))
+        '<mover>'+mi('s')+mo('˙')+'</mover>',eq,minus,sub('R','2'),par(mi('s')),mo(';'),'<mtext>ideal only</mtext>')
+    },
+    'smc1-ex-reaching':{
+      tex:'\\dot e_x=-R_1(e_x)\\quad\\text{(ideal)}',
+      mml:row('<mover>'+EX+mo('˙')+'</mover>',eq,minus,sub('R','1'),par(EX),'<mtext> (ideal)</mtext>')
+    },
+    'smc1-s-reaching':{
+      tex:'\\dot s=-R_2(s)\\quad\\text{(ideal)}',
+      mml:row('<mover>'+mi('s')+mo('˙')+'</mover>',eq,minus,sub('R','2'),par(mi('s')),'<mtext> (ideal)</mtext>')
     },
     'smc2-s':{
       tex:'s_1=e_x,\\qquad s_2=e_\\theta+\\lambda_y e_y',

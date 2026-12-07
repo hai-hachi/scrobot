@@ -18,7 +18,7 @@ test('complete source-faithful one- and two-surface full laws are displayed',()=
     assert.ok(definitions[id].mml.length>15,id);
   }
   assert.match(definitions['smc1-s'].tex,/\\lambda_x e_x/);
-  assert.match(definitions['smc1-omega'].tex,/-\\lambda_x g_x/);
+  assert.match(definitions['smc1-omega'].tex,/-\\lambda_x R_1\(e_x\)\+R_2\(s\)/);
   assert.match(definitions['smc2-s'].tex,/s_1=e_x/);
   assert.match(definitions['smc2-omega'].tex,/\\omega_R/);
   assert.doesNotMatch(definitions['smc2-omega'].tex,/\\lambda_x/);
@@ -48,4 +48,19 @@ test('static MathML fallback is local and every formula is validly wrapped',()=>
     const closes=(x.mml.match(/<\/mrow>/g)||[]).length;
     assert.equal(opens,closes,key+' mrow balance');
   }
+});
+
+
+test('SMC-y1 display uses actual tuning symbols and consistent requested velocities',()=>{
+  const d=definitions;
+  assert.match(d['smc1-single'].tex,/R_1\(e_x\)=k_xe_x/);
+  assert.match(d['smc1-coupled'].tex,/R_2\(s\)=k_ss/);
+  assert.match(d['smc1-r'].tex,/\\eta_x/);
+  assert.match(d['smc1-r'].tex,/\\phi_x/);
+  assert.match(d['smc1-omega'].tex,/\\omega_d=/);
+  assert.match(d['smc1-v'].tex,/v_d=.*e_y\\omega_d\+R_1/);
+  assert.match(d['smc1-ex-reaching'].tex,/\\dot e_x=-R_1/);
+  assert.match(d['smc1-s-reaching'].tex,/\\dot s=-R_2/);
+  for(const k of ['smc1-ex-reaching','smc1-s-reaching','smc1-reaching'])
+    assert.match(d[k].mml,/ideal/);
 });

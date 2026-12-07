@@ -1944,3 +1944,14 @@ def test_plotly_layout_full_width_free_zoom_and_square_phase_grid():
     assert "hoverlabel:{bgcolor:'#172b3b'" in app
     assert "new ResizeObserver(" in app
     assert ".modebar-btn svg{display:block;width:18px;height:18px" in css
+
+
+def test_smc_y1_visible_tabs_match_controller_equations():
+    app=(HERE/"web/app.js").read_text()
+    math=(HERE/"web/math_formulas.js").read_text()
+    cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    assert "single:['smc1-single','smc1-ex-reaching','smc1-v']" in app
+    assert "coupled:['smc1-s','smc1-coupled','smc1-s-reaching','denominator','smc1-omega']" in app
+    assert "'smc1-ex-reaching':{" in math and "'smc1-s-reaching':{" in math
+    assert "q-(one_surface_?lambda_x_*gx:0.0)" in cpp
+    assert "v=ref.vr*std::cos(etheta)+ey*omega+gx" in cpp

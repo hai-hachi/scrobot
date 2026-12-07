@@ -384,8 +384,8 @@ const SMC_TABS={
     single:['k-x','eta-x','phi-x'],
     coupled:['lambda-y','lambda-x','k-s','singular-guard','eta','phi'],
     saturation:{single:['eta-x','phi-x'],coupled:['eta','phi']},
-    math:{single:['smc1-single','smc1-v'],
-      coupled:['smc1-s','smc1-coupled','smc1-omega']},
+    math:{single:['smc1-single','smc1-ex-reaching','smc1-v'],
+      coupled:['smc1-s','smc1-coupled','smc1-s-reaching','denominator','smc1-omega']},
     symbols:{'k-x':'kₓ','eta-x':'ηₓ','phi-x':'φₓ',
       'lambda-y':'λᵧ','lambda-x':'λₓ','k-s':'kₛ',
       'singular-guard':'δ_D',eta:'η',phi:'φ'}
@@ -447,7 +447,7 @@ function buildSmcTabs(){
       const button=document.createElement('button');
       button.type='button';
       button.className='btn outline smc-tab-button'+(tab==='single'?' is-selected':'');
-      button.textContent=tab==='single'?'Single':'Coupled';
+      button.textContent=name==='smc_1s'?(tab==='single'?'Longitudinal':'Coupled'):(tab==='single'?'Single':'Coupled');
       button.setAttribute('aria-pressed',String(tab==='single'));
       button.dataset.smcTab=name+'-'+tab;
       nav.append(button);
@@ -472,7 +472,7 @@ function buildSmcTabs(){
       const pane=document.createElement('div');
       pane.className='smc-parameter-pane';
       const paneTitle=document.createElement('h3');
-      paneTitle.textContent=tab==='single'?'Single parameters':'Coupled parameters';
+      paneTitle.textContent=tab==='single'?(name==='smc_1s'?'Longitudinal parameters':'Single parameters'):'Coupled parameters';
       pane.append(paneTitle);
       const regular=document.createElement('div');
       regular.className='smc-tuning-params';
