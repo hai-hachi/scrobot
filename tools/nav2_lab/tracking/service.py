@@ -292,6 +292,9 @@ class TrackingService:
                 trace_file=folder/"series.json"
                 rows.append({
                     "name":folder.name,"summary":summary,
+                    "batch":read_json(folder/"batch_group.json")
+                        if (folder/"batch_group.json").is_file()
+                        and not (folder/"batch_group.json").is_symlink() else None,
                     "has_trace":trace_file.is_file() and not trace_file.is_symlink(),
                     "has_timeline":(folder/"timeline.json").is_file()
                         and not (folder/"timeline.json").is_symlink()
@@ -560,7 +563,22 @@ class TrackingService:
     def run(self,values):
         with self.lock:
             if running(self.trial):raise RuntimeError("Tracking trial already running")
-            checked=deepcopy(validate(values))
+            if not isinstance(values,dict):
+                raise ValueError("Expected tracking configuration")
+            requested=deepcopy(values)
+            batch=requested.pop("__batch",None)
+            if batch is not None:
+                if not isinstance(batch,dict) or set(batch)!={"id","pose","path"}:
+                    raise ValueError("Invalid batch group metadata")
+                if (not isinstance(batch["id"],str) or
+                    not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}",batch["id"])):
+                    raise ValueError("Invalid batch ID")
+                if (not isinstance(batch["pose"],str) or
+                    not re.fullmatch(r"(Current|[A-Z]{1,3})",batch["pose"])):
+                    raise ValueError("Invalid batch pose label")
+                if batch["path"]!=requested.get("path"):
+                    raise ValueError("Batch path does not match the trial")
+            checked=deepcopy(validate(requested))
             # Rebuild the world for EVERY comparison after a trial, guaranteeing
             # identical initial conditions (no teleport physics/odom residue).
             if (not running(self.stack) or self.trial is not None or
@@ -574,6 +592,9 @@ class TrackingService:
             self.run_dir=self.root/(datetime.now().strftime("%Y%m%d_%H%M%S")+
                               "_tracking_"+uuid.uuid4().hex[:5])
             self.run_dir.mkdir()
+            if batch is not None:
+                (self.run_dir/"batch_group.json").write_text(
+                    json.dumps(batch,sort_keys=True))
             session=json.loads((self.active_dir/"config_snapshot.json").read_text())
             path_file=self.run_dir/"config_snapshot.json"
             path_file.write_text(json.dumps(session,indent=2))
