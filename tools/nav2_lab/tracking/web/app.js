@@ -110,7 +110,9 @@ function setButtons(){
     'reset-smc_ex_1st':!trial,'reset-smc_ex_2nd':!trial,
     'preview-button':!trial,'new-seed':!trial,
     'start':!stack&&!trial&&!batchRunning,
-    'run':!trial&&!batchRunning&&!lastStatus?.controller_error,'cancel':trial,
+    'run':!trial&&!batchRunning&&!lastStatus?.controller_error&&
+          batchEntries().length>0&&batchControllers().length>0,
+    'cancel':trial||batchRunning,
     'stop':stack&&!batchRunning,'reset':!trial&&!batchRunning,
     'gz-open':stack&&!lastStatus?.gazebo_gui?.running,
     'gz-close':stack&&Boolean(lastStatus?.gazebo_gui?.running),
@@ -1661,7 +1663,8 @@ function updateBatchSelectionCount(){
   $('batch-matrix-count').textContent=batchEntries().length+' combinations selected';
   $('batch-selection-summary').textContent=
     (batchEntries().length*batchControllers().length)+' planned runs';
-  $('batch-start').disabled=batchRunning||!batchEntries().length||!batchControllers().length;
+  $('run').disabled=busy||batchRunning||Boolean(lastStatus?.trial_running)||
+    Boolean(lastStatus?.controller_error)||!batchEntries().length||!batchControllers().length;
 }
 $('batch-all').onclick=()=>{
   batchSelected=new Set(['Current',...Object.keys(posePresets)].flatMap(
@@ -1686,7 +1689,7 @@ async function runBatch(){
     notify('Limit a batch to 200 trials.',true);return;
   }
   batchRunning=true;batchCancel=false;batchItems=[];
-  $('batch-stop').disabled=false;$('batch-start').disabled=true;
+  $('run').disabled=true;setButtons();
   $('batch-results').replaceChildren();renderBatchMatrix();
   try{
     for(let i=0;i<planned.length;i++){
@@ -1740,19 +1743,18 @@ async function runBatch(){
       'Batch finished · '+batchItems.filter(x=>x.status==='success').length+
       '/'+planned.length+' successful';
   }finally{
-    batchRunning=false;$('batch-stop').disabled=true;
+    batchRunning=false;setButtons();
     renderBatchMatrix();await history();renderChart();
   }
 }
-$('batch-start').onclick=()=>{runBatch().catch(e=>{
-  batchRunning=false;batchCancel=true;
-  $('batch-stop').disabled=true;renderBatchMatrix();
-  notify('Batch stopped: '+e.message,true);
-});};
-$('batch-stop').onclick=async()=>{
-  batchCancel=true;$('batch-stop').disabled=true;
-  try{await api('/abort',{});}catch(e){notify(e.message,true);}
-};
+function launchBatch(){
+  if(batchRunning||busy||lastStatus?.trial_running)return;
+  activate('experiments');
+  runBatch().catch(e=>{
+    batchRunning=false;batchCancel=true;renderBatchMatrix();setButtons();
+    notify('Batch stopped: '+e.message,true);
+  });
+}
 
 posePresets=getSavedPoses();
 refreshPosePresets();
@@ -1918,14 +1920,12 @@ $('reset').onclick=()=>operate(async()=>{
   await api('/reset',readForm());
   notify('Respawning robot at the selected initial pose and resetting Gazebo physics.');
 });
-$('run').onclick=()=>operate(async()=>{
-  await api('/run',readForm());
-  activate('experiments');
-  notify('Started real Nav2 FollowPath with '+controllerDisplayName($('controller-select').value)+
-    '. Each comparison starts from an identical fresh world.');
-});
+$('run').onclick=launchBatch;
 $('cancel').onclick=()=>operate(async()=>{
-  await api('/abort',{});notify('Requested cancellation; robot command stops.');
+  if(batchRunning)batchCancel=true;
+  await api('/abort',{});
+  notify(batchRunning?'Batch cancelled; current trial stopping.':
+    'Requested trial cancellation; robot command stops.');
 });
 $('stop').onclick=()=>operate(async()=>{
   await api('/stop',{});notify('Tracker simulation stopped.');
