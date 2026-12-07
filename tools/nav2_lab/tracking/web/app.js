@@ -588,6 +588,7 @@ function readForm(){
     },
     heading_smc:{
       initial_enabled:$('heading-initial-enabled').checked,
+      initial_tolerance_deg:num('heading-initial-tolerance'),
       terminal_enabled:$('heading-terminal-enabled').checked,
       initial_gain:num('heading-initial-gain'),
       terminal_gain:num('heading-terminal-gain'),
@@ -623,6 +624,7 @@ function setForm(x){
     'carrot-radius':shared.lookahead_radius_m,
     'curvature-window':shared.curvature_window_m,
     'heading-initial-gain':x.heading_smc.initial_gain,
+    'heading-initial-tolerance':x.heading_smc.initial_tolerance_deg,
     'heading-terminal-gain':x.heading_smc.terminal_gain,
     'heading-initial-boundary':x.heading_smc.initial_boundary_rad,
     'heading-terminal-boundary':x.heading_smc.terminal_boundary_rad,
@@ -1709,7 +1711,7 @@ for(const check of document.querySelectorAll('.controller-run-check')){
 
 for(const id of [
   'path-kind','controller-select','pose-x','pose-y','pose-yaw',
-  'heading-initial-gain','heading-terminal-gain',
+  'heading-initial-gain','heading-terminal-gain','heading-initial-tolerance',
   'heading-initial-boundary','heading-terminal-boundary',
   'heading-initial-switch','heading-terminal-switch',
   ...Array.from(document.querySelectorAll('.tuning-fields input')).map(el=>el.id).filter(Boolean)

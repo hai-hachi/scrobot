@@ -174,17 +174,18 @@
   <div class="between"><h2>Heading SMC</h2></div>
   <div class="heading-smc-grid">
     <div class="heading-smc-card">
-      <div class="heading-smc-head"><h3 title="Rotate toward the initial lookahead carrot before FollowPath begins.">Initial</h3><label class="tuning-check"><input id="heading-initial-enabled" type="checkbox"> Enable</label></div>
+      <div class="heading-smc-head"><h3 title="Rotate toward the actual lookahead carrot inside FollowPath.">Initial</h3><label class="tuning-check"><input id="heading-initial-enabled" type="checkbox"> Enable</label></div>
       
       <div class="math-eq heading-smc-math" data-formula="heading-smc-initial"></div>
       <div class="heading-smc-fields">
+        <div class="field"><label for="heading-initial-tolerance">Handoff tolerance (deg)</label><input type="number" id="heading-initial-tolerance" min="0" max="180" step="any" value="15"></div>
         <div class="field"><label for="heading-initial-gain">Reaching gain <i>kᵢ</i> (s⁻¹)</label><input type="number" id="heading-initial-gain" min="0" step="any" value="2"></div>
         <div class="field"><label for="heading-initial-boundary">Boundary layer <i>φᵢ</i> (rad)</label><input type="number" id="heading-initial-boundary" min="0" step="any" value=".15"></div>
         <div class="field"><label for="heading-initial-switch">Switching strength <i>ηᵢ</i> (rad/s)</label><input type="number" id="heading-initial-switch" min="0" step="any" value=".20"></div>
       </div>
     </div>
     <div class="heading-smc-card">
-      <div class="heading-smc-head"><h3 title="Finish alignment with the final path tangent after FollowPath succeeds.">Terminal</h3><label class="tuning-check"><input id="heading-terminal-enabled" type="checkbox"> Enable</label></div>
+      <div class="heading-smc-head"><h3 title="Align with the final path tangent inside the position tolerance, before FollowPath succeeds.">Terminal</h3><label class="tuning-check"><input id="heading-terminal-enabled" type="checkbox"> Enable</label></div>
       
       <div class="math-eq heading-smc-math" data-formula="heading-smc-terminal"></div>
       <div class="heading-smc-fields">
@@ -194,7 +195,7 @@
       </div>
     </div>
   </div>
-  <p class="fineprint">SMC controllers only: RPP ignores both heading toggles and retains its native heading behavior. Heading error eθ = wrap(θtarget − θ); both optional phases command v = 0 through the shared wheel limiter and are excluded from path-tracking RMSE.</p>
+  <p class="fineprint">SMC only: one 25 Hz FollowPath loop, with immediate handoff inside the initial heading tolerance. Terminal SMC takes over inside the Shared position tolerance and uses the Shared heading tolerance for completion. Both phases command v = 0 through the shared wheel limiter and are included in full-run RMSE. RPP retains its native behavior.</p>
 </section>
 <section class="controller-collection" aria-label="Controller selection and parameters">
     <div class="controller-collection-header">

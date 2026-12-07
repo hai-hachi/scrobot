@@ -945,10 +945,10 @@ def test_heading_smc_config_and_tracker_ui_integration():
             assert 'id="heading-'+phase+'-'+key+'"' in html
         assert 'data-formula="heading-smc-'+phase+'"' in html
         assert "'heading-smc-"+phase+"':{" in mathjs
-        assert 'heading_phase("'+phase+'"' in runner
-    assert 'def heading_phase(self, phase, target_yaw, target_xy):' in runner
-    assert 'self.current_phase="terminal_heading"' in runner
-    assert "self.active=record_initial" in runner
+        assert 'heading_'+phase+'_enabled' in (REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    assert 'def sync_smc_phase(self,d):' in runner
+    assert 'def heading_phase(' not in runner
+    assert 'self.active=True' in runner
     assert '"phase":self.current_phase' in runner
     assert 'self.output["total_duration_sim_s"]' in runner
     assert "/tracker/cmd_vel_raw" in runner
@@ -2038,6 +2038,9 @@ def test_smc_number_inputs_have_no_arbitrary_upper_bounds():
     inputs=re.findall(r"<input\\b[^>]*>",html)
     smc_inputs=[tag for tag in inputs if 'type="number"' in tag and
                 re.search(r'id="(?:smc1-|smc_(?:ey_1st|ex_1st|ex_2nd)-|heading-(?:initial|terminal)-)',tag)]
+    # The handoff angle is a geometric threshold (0..180 degrees),
+    # not an unbounded SMC gain.
+    smc_inputs=[tag for tag in smc_inputs if 'id="heading-initial-tolerance"' not in tag]
     assert len(smc_inputs)==31
     for tag in smc_inputs:
         assert 'max="' not in tag
@@ -2102,3 +2105,30 @@ def test_error_tolerance_bands_follow_shared_position_and_yaw():
     assert "isError?{toleranceBand:guards}:{}" in app
     assert "type:'rect',xref:'paper',x0:0,x1:1,yref:'y'" in app
     assert "$('goal-yaw').addEventListener('input'" in app
+
+
+def test_integrated_heading_smc_configuration_and_handoff(tmp_path):
+    cfg=defaults()
+    cfg["controller"]="SMC_EY_1ST"
+    cfg["heading_smc"].update({"initial_enabled":True,"terminal_enabled":True,
+                               "initial_tolerance_deg":15.})
+    cfg["shared"]["goal_yaw_tolerance_deg"]=12.
+    checked=validate(cfg)
+    result=generate(checked,tmp_path)
+    params=yaml.safe_load(Path(result["nav2_params"]).read_text())["controller_server"]["ros__parameters"]
+    assert params["goal_checker"]["stateful"] is False
+    for name in ("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
+        assert params[name]["heading_initial_enabled"] is True
+        assert params[name]["heading_terminal_enabled"] is True
+        assert params[name]["heading_initial_tolerance_rad"]==pytest.approx(math.pi/12)
+        assert params[name]["heading_terminal_tolerance_rad"]==pytest.approx(math.radians(12))
+    cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    runner=(HERE/"runner.py").read_text()
+    assert "std::abs(wrap(bearing-theta))<=initial_tol_" in cpp
+    assert "phase=terminal_enabled_?2:3" in cpp
+    assert "if(phase==0 && ex_second_)" in cpp
+    assert "if(phase==0 && ey_first_" in cpp
+    assert "static_cast<double>(phase),heading_tolerance,now.seconds()" in cpp
+    assert "def heading_phase(" not in runner
+    assert "self.sync_smc_phase(self.latest_smc_diag)" in runner
+    assert "self.close_control_phase(self.output["+'"follow_path_end_sim_s"'+ "],success=True)" in runner

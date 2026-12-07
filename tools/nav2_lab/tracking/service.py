@@ -224,6 +224,9 @@ class TrackingService:
             selected=deepcopy(
                 lab["controller_server"]["ros__parameters"][controller])
             if controller.startswith("SMC_"):
+                # Heading assistance is lab-only until explicitly published
+                # as a separate feature; preserve production behaviour.
+                selected={k:v for k,v in selected.items() if not k.startswith("heading_")}
                 selected["smc_variant"]=controller
             original=target.read_text()
             production=yaml.safe_load(original)

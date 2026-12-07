@@ -134,6 +134,13 @@ def generate(settings,dirpath):
           "curvature_window_m":float(shared["curvature_window_m"]),
           **{k:(v if type(v) is bool else float(v))
              for k,v in smc.items()},
+          **{"heading_"+k:(v if type(v) is bool else float(v))
+             for k,v in settings["heading_smc"].items()
+             if k!="initial_tolerance_deg"},
+          "heading_initial_tolerance_rad":math.radians(
+              settings["heading_smc"]["initial_tolerance_deg"]),
+          "heading_terminal_tolerance_rad":math.radians(
+              shared["goal_yaw_tolerance_deg"]),
         }
     # SMC may intentionally rotate to reduce lateral/heading error before
     # translating. Nav2's SimpleProgressChecker only accepts XY displacement
@@ -155,6 +162,10 @@ def generate(settings,dirpath):
         shared["goal_xy_tolerance_m"])
     params["goal_checker"]["yaw_goal_tolerance"]=math.radians(
         shared["goal_yaw_tolerance_deg"])
+    if settings["controller"]!="RPP" and settings["heading_smc"]["terminal_enabled"]:
+        # Recheck XY while aligning, rather than accepting a latched XY
+        # condition after the residual forward speed moves outside it.
+        params["goal_checker"]["stateful"]=False
     cost=copy.deepcopy(production["local_costmap"])
     cfg=cost["local_costmap"]["ros__parameters"]
     cfg.update({

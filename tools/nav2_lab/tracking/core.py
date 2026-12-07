@@ -159,6 +159,7 @@ def defaults():
         },
         "heading_smc":{
             "initial_enabled":False,"terminal_enabled":False,
+            "initial_tolerance_deg":15.0,
             "initial_gain":2.0,"terminal_gain":2.0,
             "initial_boundary_rad":0.15,"terminal_boundary_rad":0.10,
             "initial_switch_radps":0.20,"terminal_switch_radps":0.20,
@@ -325,6 +326,8 @@ def validate(data):
     for key in ("initial_enabled","terminal_enabled"):
         if type(heading[key]) is not bool:
             raise ValueError("Invalid heading SMC "+key)
+    number(heading["initial_tolerance_deg"],0.,180.,"heading SMC initial tolerance")
+    smc_number(heading["initial_tolerance_deg"],"heading SMC initial tolerance")
     for phase in ("initial","terminal"):
         for suffix in ("gain","boundary_rad","switch_radps"):
             key=phase+"_"+suffix

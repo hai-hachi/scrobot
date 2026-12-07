@@ -120,6 +120,17 @@ public:
       use_saturation_=boolparam("use_saturation",true);
       singular_guard_=param("singular_guard",.06);
     }
+    // Heading assistance is part of the same FollowPath control loop.
+    initial_enabled_=boolparam("heading_initial_enabled",false);
+    terminal_enabled_=boolparam("heading_terminal_enabled",false);
+    initial_tol_=param("heading_initial_tolerance_rad",15.*kPi/180.);
+    terminal_tol_=param("heading_terminal_tolerance_rad",9.17*kPi/180.);
+    initial_gain_=param("heading_initial_gain",2.);
+    terminal_gain_=param("heading_terminal_gain",2.);
+    initial_phi_=param("heading_initial_boundary_rad",.15);
+    terminal_phi_=param("heading_terminal_boundary_rad",.10);
+    initial_eta_=param("heading_initial_switch_radps",.20);
+    terminal_eta_=param("heading_terminal_switch_radps",.20);
     const double requested_max_angular=param("max_angular_cmd",1.50);
     if(!std::isfinite(wheel_half_base_) || wheel_half_base_<=0 ||
        !std::isfinite(wheel_max_mps_) || wheel_max_mps_<=0)
@@ -153,6 +164,16 @@ public:
         ": exceeds wheel limit "+std::to_string(wheel_max_mps_));
     vr_nominal_=std::min(vr_nominal_,wheel_max_mps_);
     require_positive("lookahead_radius_m",lookahead_);
+    require_positive("heading_initial_tolerance_rad",initial_tol_);
+    require_positive("heading_terminal_tolerance_rad",terminal_tol_);
+    if(initial_tol_>kPi || terminal_tol_>kPi)
+      throw std::runtime_error("Heading tolerance cannot exceed pi radians");
+    require_positive("heading_initial_gain",initial_gain_);
+    require_positive("heading_terminal_gain",terminal_gain_);
+    require_positive("heading_initial_boundary_rad",initial_phi_);
+    require_positive("heading_terminal_boundary_rad",terminal_phi_);
+    require_nonnegative("heading_initial_switch_radps",initial_eta_);
+    require_nonnegative("heading_terminal_switch_radps",terminal_eta_);
     require_positive("lambda_y/lam",lambda_y_);
     require_nonnegative("lambda_x",lambda_x_);
     require_positive("k_s/k_a",ks_);
@@ -191,6 +212,8 @@ public:
     last_command_stamp_=-1.;
     last_v_=0.;last_w_=0.;
     v_integrator_=0.;
+    initial_done_=!initial_enabled_;
+    previous_phase_=0;
   }
   void setPlan(const nav_msgs::msg::Path &path) override
   {
@@ -224,11 +247,7 @@ public:
     command.header.frame_id="base_footprint";
 
     const double near_s=nearestS(x,y);
-    const Reference ref=carrot(x,y,near_s);
-    const double dx=ref.p.x-x,dy=ref.p.y-y;
-    const double ex=std::cos(theta)*dx+std::sin(theta)*dy;
-    const double ey=-std::sin(theta)*dx+std::cos(theta)*dy;
-    const double etheta=wrap(ref.yaw-theta);
+    Reference ref=carrot(x,y,near_s);
     // Do not stop outside Nav2's actual XY acceptance zone. The old
     // fixed 0.14 m cutoff could stall at a goal tolerance of 0.12 m.
     // Read tolerances without calling isGoalReached (which may mutate
@@ -241,22 +260,57 @@ public:
       std::isfinite(goal_tolerance.position.y) &&
       goal_tolerance.position.x>0.0 && goal_tolerance.position.y>0.0;
     const double stop_radius=valid_goal_tolerance?
-      .95*std::min(goal_tolerance.position.x,goal_tolerance.position.y):0.0;
+      (terminal_enabled_?1.0:.95)*std::min(goal_tolerance.position.x,goal_tolerance.position.y):0.0;
     const bool at_goal=goal_dist<=stop_radius && stop_radius>0.0;
+    // Phase codes: 0 main, 1 initial SMC, 2 terminal SMC, 3 legacy
+    // endpoint P alignment (only when terminal SMC is disabled).
+    int phase=0;
+    double heading_tolerance=0.;
+    if(at_goal) {
+      initial_done_=true;
+      phase=terminal_enabled_?2:3;
+      ref.p=goal;
+      ref.yaw=yawOf(plan_.poses.back().pose.orientation);
+      heading_tolerance=terminal_tol_;
+    } else if(!initial_done_) {
+      const double dx=ref.p.x-x,dy=ref.p.y-y;
+      const double bearing=std::hypot(dx,dy)>kEps?std::atan2(dy,dx):ref.yaw;
+      if(std::abs(wrap(bearing-theta))<=initial_tol_) {
+        // Continue directly to the main law in THIS cycle. Preserve
+        // last_v_, last_w_ and time; the physical limiter smooths handoff.
+        initial_done_=true;
+      } else {
+        phase=1;
+        ref.yaw=bearing;
+        heading_tolerance=initial_tol_;
+      }
+    }
+    if(phase==0 && previous_phase_!=0) {
+      // Reinitialize only the dynamic SMC state from the actual velocity.
+      // Do not reset acceleration history or the path progress.
+      last_d_=std::numeric_limits<double>::quiet_NaN();
+      v_integrator_=std::clamp(velocity.linear.x,0.,wheel_max_mps_);
+    }
+    previous_phase_=phase;
+    if(phase!=0) {ref.vr=0.;ref.wr=0.;ref.kappa=0.;}
+    const double dx=ref.p.x-x,dy=ref.p.y-y;
+    const double ex=std::cos(theta)*dx+std::sin(theta)*dy;
+    const double ey=-std::sin(theta)*dx+std::cos(theta)*dy;
+    const double etheta=wrap(ref.yaw-theta);
     const double D=ey_first_?ex:1.0+lambda_y_*ex;
     double denominator=D;
     bool regularized=false;
     // II.3 is singular at e_x=0. The explicit endpoint handoff is
     // allowed only inside the active goal tolerance; it is not inversion.
-    if(ey_first_ && !at_goal && std::abs(D)<singular_guard_) {
+    if(phase==0 && ey_first_ && std::abs(D)<singular_guard_) {
       if(!ignore_singularity_)
         throw std::runtime_error("SMC II.3 singular denominator D=e_x");
       denominator=std::copysign(singular_guard_,D==0.0?1.0:D);
       regularized=true;
-    } else if(!ey_first_ && (std::abs(D)<=singular_guard_ ||
+    } else if(phase==0 && !ey_first_ && (std::abs(D)<=singular_guard_ ||
        (std::isfinite(last_d_) && D*last_d_<0.0)))
       throw std::runtime_error("Full SMC singular denominator D=1+lambda_y*e_x");
-    last_d_=D;
+    if(phase==0)last_d_=D;
 
     // The two Python ex controllers share the angular inversion.
     // Legacy one-surface remains independent and unchanged.
@@ -274,18 +328,23 @@ public:
     const double q=ks_*angular_s+
       (use_saturation_?eta_*sat(angular_s/phi_):0.0);
     double omega=0.,v=0.;
-    if(ey_first_) {
-      if(!at_goal) {
-        // II.3: R1 acts on e_y, R2 on e_theta + lambda*e_x.
-        omega=(ref.vr*std::sin(etheta)+gx)/denominator;
-        v=ref.vr*std::cos(etheta)+ref.wr/lambda_y_+
-          (ey-1.0/lambda_y_)*omega+q/lambda_y_;
-      }
+    if(phase==1) {
+      omega=initial_gain_*etheta+initial_eta_*sat(etheta/initial_phi_);
+    } else if(phase==2) {
+      omega=terminal_gain_*etheta+terminal_eta_*sat(etheta/terminal_phi_);
+    } else if(phase==3) {
+      // Existing endpoint behaviour for the optional-SMC-off case.
+      omega=2.*etheta;
+    } else if(ey_first_) {
+      // II.3: R1 acts on e_y, R2 on e_theta + lambda*e_x.
+      omega=(ref.vr*std::sin(etheta)+gx)/denominator;
+      v=ref.vr*std::cos(etheta)+ref.wr/lambda_y_+
+        (ey-1.0/lambda_y_)*omega+q/lambda_y_;
     } else {
       omega=(ref.wr+lambda_y_*ref.vr*std::sin(etheta)+
              q-(one_surface_?lambda_x_*gx:0.0))/D;
     }
-    if(ex_second_) {
+    if(phase==0 && ex_second_) {
       // Faithful Python I.3: direct omega, integrated commanded v_dot.
       // Reaching term R2'(s2) is piecewise k_a+eta2/phi2 inside
       // the enabled boundary layer, k_a outside it.
@@ -304,19 +363,14 @@ public:
       // The Python study clips the integrator under physical limits.
       v_integrator_=std::clamp(v_integrator_,-wheel_max_mps_,wheel_max_mps_);
       v=v_integrator_;
-    } else if(!ey_first_) {
+    } else if(phase==0 && !ey_first_) {
       v=ref.vr*std::cos(etheta)+ey*omega+gx;
     }
     const double desired_v=v,desired_w=omega;
     // The Tracker applies the same forward-only and goal-heading policy to
     // all SMC variants, after the unmodified mathematical law output.
     v=std::max(0.,v);
-    if(goal_dist<=stop_radius && stop_radius>0.0) {
-      v=0.;
-      omega=std::clamp(2.*wrap(yawOf(plan_.poses.back().pose.orientation)-theta),
-                       -max_angular_,max_angular_);
-    }
-    v=std::clamp(v,0.,wheel_max_mps_*speed_ratio_);
+     v=std::clamp(v,0.,wheel_max_mps_*speed_ratio_);
     omega=std::clamp(omega,-max_angular_,max_angular_);
 
     // SMC-specific rate preferences happen AFTER the full-law requests.
@@ -352,7 +406,8 @@ public:
     diag.data={ref.p.x,ref.p.y,ref.yaw,ref.vr,ref.wr,
       ex,ey,etheta,s1,s2,D,gx,q,lookahead_,
       ref.fallback?1.0:0.0,desired_v,desired_w,ref.kappa,
-      regularized?1.0:0.0,(ey_first_ && at_goal)?1.0:0.0};
+      regularized?1.0:0.0,at_goal?1.0:0.0,
+      static_cast<double>(phase),heading_tolerance,now.seconds()};
     diagnostics_pub_->publish(diag);
     return command;
   }
@@ -476,6 +531,11 @@ private:
   std::string name_;
   bool one_surface_=true,ey_first_=false,ex_first_=false,ex_second_=false,use_saturation_=true;
   bool ignore_singularity_=false;
+  bool initial_enabled_=false,terminal_enabled_=false,initial_done_=true;
+  int previous_phase_=0;
+  double initial_tol_{15.*kPi/180.},terminal_tol_{9.17*kPi/180.};
+  double initial_gain_{2.},terminal_gain_{2.},initial_phi_{.15},terminal_phi_{.10};
+  double initial_eta_{.20},terminal_eta_{.20};
   nav_msgs::msg::Path plan_;
   std::vector<double> lengths_;
   rclcpp_lifecycle::LifecyclePublisher<geometry_msgs::msg::PoseStamped>::SharedPtr carrot_pub_;
