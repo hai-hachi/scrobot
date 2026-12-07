@@ -1192,7 +1192,7 @@ function renderTrajectoryRunList(){
     caption.textContent=compactRunLabel(name,row.summary,row.batch).split(' · ').slice(1).join(' · ');
     const status=document.createElement('small');
     status.className='trajectory-run-status';
-    status.textContent=selected?(row.summary?.status||'Saved'):'No telemetry';
+    status.textContent=selected?(row.summary?.status||'Saved'):'No trajectory';
     column.append(heading,caption,status);
     button.append(swatch,column);
     button.onclick=()=>loadTimeline(name);
@@ -1466,7 +1466,13 @@ async function history(){
       operate(async()=>{
         await api('/history/delete',{name:item.name,confirm:true});
         plotRuns.delete(item.name);pendingPlotRuns.delete(item.name);
-        if(timelineName===item.name)await loadTimeline('');
+        timelineSelected.delete(item.name);
+        timelineOverlays.delete(item.name);
+        groupRunColors.delete(item.name);
+        if(timelineName===item.name){
+          const next=[...timelineSelected][0]||'';
+          await loadTimeline(next);
+        }
         await history();renderChart();
         notify('Experiment deleted.');
       });
@@ -1952,7 +1958,10 @@ $('clear-plot').onclick=()=>{
 $('clear-history').onclick=()=>{
   if(!confirm('Permanently delete ALL saved Tracker Lab experiments?'))return;
   operate(async()=>{const r=await api('/history/clear',{confirm:true});
+    ++inspectionSeq;
     plotRuns.clear();pendingPlotRuns.clear();
+    timelineSelected.clear();groupRunColors.clear();timelineOverlays.clear();
+    activeBatchGroup='';
     await loadTimeline('');
     await history();renderChart();
     notify('Deleted '+r.deleted+' tracking experiments.');});
