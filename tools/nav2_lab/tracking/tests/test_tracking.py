@@ -568,7 +568,7 @@ def test_shared_xy_goal_tolerance_controls_comparison_settling():
     assert 'settling_sim_s' in app
     assert "tolerance_m=" in app
     assert "if(!skipComparison)refreshCommonComparison();" in app
-    assert 'fill-opacity' in app and "ε =" in app
+    assert "epsilon===null?[]:[-epsilon,epsilon]" in app
     assert "setTimeout(refreshCommonComparison,140)" in app
     assert "convergence_time" in (HERE/"core.py").read_text()
     assert "float(tolerance[0])" in server
@@ -1590,7 +1590,7 @@ def test_plot_comparison_route_controls_and_saved_chart_bindings():
     assert "async function inspectBatchGroup(key)" in app
     assert "renderSavedRunsManager(rows)" in app
     assert "plotRuns.set(row.name,{" in app
-    assert "elapsed" in html.lower()
+    assert 'id="timeline-slider"' in html
     assert "Settling" in app
     assert "renderChart()" in app
     assert "renderMultiLineChart($('plot-'+key)" in app
