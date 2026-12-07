@@ -1864,3 +1864,24 @@ def test_plot_navigation_and_disclosure_markers():
     assert "resetPlotViews('analysis-')" in app
     assert "resetPlotViews('timeline-map')" in app
     assert "details[open]>summary::before{transform:rotate(90deg)}" in css
+
+
+def test_phase_portraits_use_saved_manifolds_and_zero_reference():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    for key in ("analysis-phase-angular","analysis-phase-longitudinal",
+                "analysis-phase-angular-label","analysis-phase-longitudinal-label"):
+        assert 'id="'+key+'"' in html
+    assert "function renderPhasePortraits(data)" in app
+    assert "e.etheta+cfg.lambda_x*e.ex" in app
+    assert "angularGuides.push({slope:-lam})" in app
+    assert "y:s1-cfg.c_x*ex" in app
+    assert "longitudinalGuides.push({slope:-cfg.c_x})" in app
+    assert "longitudinalGuides.push({vertical:0})" in app
+    assert "f.phase==='follow_path'" in app
+    assert "if(bounds.minY<=0&&bounds.maxY>=0)" in app
+    assert "plots[4][3]=[-guard,guard]" in app
+    assert "plots[5][2].push" in app
+    assert "renderPhasePortraits(analysisData)" in app
+    assert "font-size:6px!important" in css

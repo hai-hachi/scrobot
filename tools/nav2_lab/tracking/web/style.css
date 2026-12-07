@@ -1159,9 +1159,9 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .interactive-plot{touch-action:none;cursor:grab;user-select:none}
 .interactive-plot.is-panning{cursor:grabbing}
 .interactive-plot:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
-.multi-error-chart .tick-label,.analysis-series-grid svg .tick-label{font-size:9px!important}
-.multi-error-chart .axis-label,.analysis-series-grid svg .axis-label{font-size:10px!important}
-.multi-error-chart .empty-chart,.analysis-series-grid svg .empty-chart{font-size:11px!important}
+.multi-error-chart .tick-label,.analysis-series-grid svg .tick-label{font-size:6px!important}
+.multi-error-chart .axis-label,.analysis-series-grid svg .axis-label{font-size:7px!important}
+.multi-error-chart .empty-chart,.analysis-series-grid svg .empty-chart{font-size:8px!important}
 /* Native details markers are replaced consistently, including flex summaries. */
 .shell main details>summary{list-style:none;cursor:pointer}
 .shell main details>summary::-webkit-details-marker{display:none}
@@ -1174,3 +1174,13 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 }
 .shell main details[open]>summary::before{transform:rotate(90deg)}
 .saved-batch-entry>summary::before,.saved-runs-manager>summary::before{margin-right:0}
+
+/* Compact labels and phase-plane guide legend. */
+.experiment-error-grid h3,.analysis-series-grid h3{font-size:11px}
+.chart-tool-hint{font-size:9px}
+.phase-description{margin:0 0 4px;font-size:10px}
+.phase-legend{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:10px;color:var(--muted)}
+.phase-legend[hidden]{display:none}
+.phase-legend span{display:flex;align-items:center;gap:5px}
+.phase-legend i{width:18px;border-top:1px dashed #65d9c9}
+.phase-legend i.phase-boundary{border-color:#f3c779}

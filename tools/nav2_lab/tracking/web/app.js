@@ -939,7 +939,7 @@ function plotClip(svg,box,id){
     width:box.right-box.left,height:box.bottom-box.top}));
   defs.append(clip);svg.prepend(defs);
 }
-function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
+function renderMultiLineChart(svg,series,yLabel,guideLines=[],options={}){
   if(!svg)return;
   svg.replaceChildren();
   const valid=series.map(line=>({...line,points:(line.points||[]).filter(
@@ -947,12 +947,13 @@ function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
   const all=valid.flatMap(l=>l.points);
   const W=850,H=260,L=73,R=831,T=17,B=213;
   const box={left:L,right:R,top:T,bottom:B};
-  const entry=plotViewport(svg,box,()=>renderMultiLineChart(svg,series,yLabel,guideLines));
-  const xmax=Math.max(1,...all.map(p=>p.t));
-  const extent=Math.max(.1,...all.map(p=>Math.abs(p.y)),
+  const entry=plotViewport(svg,box,()=>renderMultiLineChart(svg,series,yLabel,guideLines,options));
+  const xmax=Math.max(options.phase?.01:1,...all.map(p=>options.phase?Math.abs(p.t):p.t));
+  const extent=Math.max(options.phase?.01:.1,...all.map(p=>Math.abs(p.y)),
     ...guideLines.map(x=>Math.abs(x)));
   const bounds=window.TrackerTimelineGeometry.viewBounds(
-    {minX:0,maxX:xmax,minY:-extent,maxY:extent},entry.view);
+    {minX:options.phase?-1.1*xmax:0,maxX:options.phase?1.1*xmax:xmax,
+      minY:options.phase?-1.1*extent:-extent,maxY:options.phase?1.1*extent:extent},entry.view);
   const spanX=bounds.maxX-bounds.minX,spanY=bounds.maxY-bounds.minY;
   const x=t=>L+(R-L)*(t-bounds.minX)/spanX;
   const y=v=>T+(B-T)*(bounds.maxY-v)/spanY;
@@ -977,24 +978,45 @@ function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
     chartText(svg,tick(v,spanY/4),{
       x:L-10,y:py+4,'text-anchor':'end',class:'tick-label'});
   }
+  // A solid, neutral zero reference remains distinct from amber boundaries.
+  if(bounds.minY<=0&&bounds.maxY>=0)
+    addLine(dataGroup,[L,y(0)],[R,y(0)],'#91a6b5',.85);
+  if(options.phase&&bounds.minX<=0&&bounds.maxX>=0)
+    addLine(dataGroup,[x(0),T],[x(0),B],'#91a6b5',.85);
   for(const value of guideLines){
     addLine(dataGroup,[L,y(value)],[R,y(value)],'#f3c779',.6,'6 4');
   }
+  for(const guide of options.manifolds||[]){
+    const color=guide.boundary?'#f3c779':'#65d9c9';
+    const dash=guide.boundary?'4 4':'7 3';
+    if(Number.isFinite(guide.vertical)){
+      addLine(dataGroup,[x(guide.vertical),T],[x(guide.vertical),B],color,.9,dash);
+    }else{
+      const m=guide.slope,b=guide.intercept||0;
+      addLine(dataGroup,[L,y(m*bounds.minX+b)],[R,y(m*bounds.maxX+b)],color,.9,dash);
+    }
+  }
   addLine(svg,[L,T],[L,B],'#98b5c5',1.2);
   addLine(svg,[L,B],[R,B],'#98b5c5',1.2);
-  chartText(svg,'Elapsed simulation time (s)',{
+  chartText(svg,options.xLabel||'Time (s)',{
     x:(L+R)/2,y:H-9,'text-anchor':'middle',class:'axis-label'});
   chartText(svg,yLabel,{transform:'translate(15 112) rotate(-90)',
     x:0,y:0,'text-anchor':'middle',class:'axis-label'});
-  if(!valid.length)chartText(svg,'No saved telemetry selected',{
+  if(!valid.length)chartText(svg,options.empty||'No saved telemetry selected',{
     x:(L+R)/2,y:110,'text-anchor':'middle',class:'empty-chart'});
   for(const line of valid){
-    if(line.points.length<2)continue;
-    dataGroup.append(shape('polyline',{
+    if(line.points.length>=2)dataGroup.append(shape('polyline',{
       points:line.points.map(p=>x(p.t).toFixed(2)+','+y(p.y).toFixed(2)).join(' '),
       fill:'none',stroke:line.color||'#55C9F6','stroke-width':1.2,
       'stroke-linejoin':'round','stroke-linecap':'round'
     }));
+    if(options.phase){
+      const first=line.points[0],last=line.points[line.points.length-1];
+      dataGroup.append(shape('circle',{cx:x(first.t),cy:y(first.y),r:3,
+        fill:'none',stroke:line.color||'#55C9F6','stroke-width':1}));
+      dataGroup.append(shape('circle',{cx:x(last.t),cy:y(last.y),r:2.5,
+        fill:line.color||'#55C9F6'}));
+    }
   }
   svg.append(dataGroup);
 }
@@ -1311,6 +1333,72 @@ async function loadAnalysis(name){
     renderSingleRunSeries();
   }catch(e){if(generation===analysisSeq)notify('Analysis run unavailable: '+e.message,true);}
 }
+function renderPhasePortraits(data){
+  const mode=data?.controller;
+  const cfg=data?.config?.[mode?.toLowerCase()]||{};
+  const frames=(data?.frames||[]).filter(f=>!f.phase||f.phase==='follow_path');
+  const legacy=mode==='SMC_1S',first=mode==='SMC_EX_1ST',second=mode==='SMC_EX_2ND';
+  const smc=legacy||first||second;
+  const lam=legacy?cfg.lambda_y:cfg.lam;
+  const corrected=legacy&&Number.isFinite(cfg.lambda_x);
+  const angularLabel=corrected?'eθ + λₓeₓ (rad)':'eθ (rad)';
+  const angular=frames.map(f=>{
+    const e=f.errors||{};
+    return {t:e.ey,y:corrected?e.etheta+cfg.lambda_x*e.ex:e.etheta};
+  });
+  const angularGuides=[];
+  const angularKnown=smc&&Number.isFinite(lam)&&(!legacy||corrected);
+  if(angularKnown){
+    angularGuides.push({slope:-lam});
+    const phi=legacy?cfg.phi:cfg.phi2;
+    if(cfg.use_saturation&&Number.isFinite(phi)&&phi>0)
+      for(const sign of [-1,1])angularGuides.push({slope:-lam,intercept:sign*phi,boundary:true});
+  }
+  const angularText=angularKnown?(legacy?'s = eθ + λᵧeᵧ + λₓeₓ = 0':'s₂ = eθ + λeᵧ = 0'):
+    smc?'Saved manifold parameters unavailable':mode?'No SMC manifold for this controller':'Select a saved run';
+  $('analysis-phase-angular-label').textContent=angularText;
+  renderMultiLineChart($('analysis-phase-angular'),[{color:'#55C9F6',points:angular}],
+    angularLabel,[],{phase:true,xLabel:'eᵧ (m)',manifolds:angularGuides});
+  const longitudinal=[];
+  const longitudinalGuides=[];
+  const secondKnown=second&&Number.isFinite(cfg.c_x);
+  // x2 s1 is recorded by the controller. Recover its exact derivative
+  // term rather than differentiating a moving/discontinuous PP carrot.
+  if(secondKnown){
+    for(const f of frames){
+      const ex=f.errors?.ex,s1=f.surfaces?.s1;
+      if(Number.isFinite(ex)&&Number.isFinite(s1))
+        longitudinal.push({t:ex,y:s1-cfg.c_x*ex});
+    }
+    longitudinalGuides.push({slope:-cfg.c_x});
+    if(cfg.use_saturation&&Number.isFinite(cfg.phi1)&&cfg.phi1>0)
+      for(const sign of [-1,1])longitudinalGuides.push({slope:-cfg.c_x,
+        intercept:sign*cfg.phi1,boundary:true});
+  }else if(!second){
+    for(let i=1;i<frames.length;i++){
+      const a=frames[i-1],b=frames[i],dt=b.t-a.t;
+      const ex=a.errors?.ex,next=b.errors?.ex;
+      if(dt>1e-6&&Number.isFinite(ex)&&Number.isFinite(next))
+        longitudinal.push({t:next,y:(next-ex)/dt});
+    }
+    if(legacy||first){
+      longitudinalGuides.push({vertical:0});
+      const phi=legacy?cfg.phi_x:cfg.phi1;
+      if(cfg.use_saturation&&Number.isFinite(phi)&&phi>0)
+        for(const sign of [-1,1])longitudinalGuides.push({vertical:sign*phi,boundary:true});
+    }
+  }
+  $('analysis-phase-longitudinal-label').textContent=secondKnown?
+    's₁ = ėₓ + cₓeₓ = 0 · controller derivative':
+    second?'Saved cₓ or controller telemetry unavailable':
+    legacy?'Longitudinal reaching target eₓ = 0 · sampled derivative':
+    first?'s₁ = eₓ = 0 · sampled derivative':
+    mode?'Sampled derivative · no SMC manifold':'Select a saved run';
+  renderMultiLineChart($('analysis-phase-longitudinal'),
+    [{color:'#F4BB66',points:longitudinal}],'ėₓ (m/s)',[],
+    {phase:true,xLabel:'eₓ (m)',manifolds:longitudinalGuides});
+  $('analysis-phase-legend').hidden=!mode;
+}
 function renderSingleRunSeries(){
   const frames=analysisData?.frames||[];
   const series=(key,group='errors')=>frames.map(f=>({
@@ -1330,18 +1418,19 @@ function renderSingleRunSeries(){
   const mode=analysisData?.controller;
   const cfg=analysisData?.config?.[mode?.toLowerCase()]||{};
   const guard=Number(cfg.singular_guard);
-  if(Number.isFinite(guard)&&guard>0)plots[2][3]=[-guard,guard];
+  if(Number.isFinite(guard)&&guard>0)plots[4][3]=[-guard,guard];
   for(const key of ['s1','s2']){
     const data=series(key,'surfaces');
     const derivative=data.slice(1).map((p,i)=>{
       const previous=data[i],dt=p.t-previous.t;
       return {t:p.t,y:dt>1e-6?(p.y-previous.y)/dt:NaN};
     }).filter(p=>Number.isFinite(p.y));
-    plots[3][2].push({color:key==='s1'?'#55C9F6':'#F4BB66',
+    plots[5][2].push({color:key==='s1'?'#55C9F6':'#F4BB66',
                       points:derivative});
   }
   for(const [id,label,lines,guards] of plots)
     renderMultiLineChart($(id),lines,label,guards);
+  renderPhasePortraits(analysisData);
 }
 function showStatus(s){
   lastStatus=s;
