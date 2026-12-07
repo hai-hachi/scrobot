@@ -675,9 +675,9 @@ function highlightActiveController(){
     card.classList.toggle('is-active',selected.toLowerCase()===name);
     card.classList.toggle('is-inactive',false);
   }
-  for(const radio of document.querySelectorAll('input[name="controller-run-radio"]')){
-    radio.checked=radio.value===selected;
-    radio.closest('label')?.classList.toggle('is-selected',radio.checked);
+  for(const check of document.querySelectorAll('.controller-run-check')){
+    check.closest('label')?.classList.toggle('is-selected',check.checked);
+    check.closest('label')?.classList.toggle('is-primary',check.value===selected);
   }
 }
 
@@ -1182,102 +1182,6 @@ function verticalBoundary(svg,axes,min,max){
   }),svg.firstChild);
 }
 function sat(x){return Math.max(-1,Math.min(1,x));}
-function renderPhasePortraits(){
-  const frames=analysisData?.frames||[];
-  const which=analysisData?.controller||$('controller-select').value;
-  const name=which==='SMC_EX_1ST'?'smc_ex_1st':
-    which==='SMC_EX_2ND'?'smc_ex_2nd':
-    which==='SMC_2S'?'smc_2s':'smc_1s';
-  const params=analysisData?.config?.[name]||readForm()?.[name]||
-    defaultSettings?.[name];
-  if(!params||!frames.length){
-    for(const id of ['phase-ey','phase-exey','phase-s','phase-ex','sat-plot'])$(id).replaceChildren();
-    return;
-  }
-  const errors=frames.map(f=>f.errors||{});
-  const xs=errors.map(e=>e.ex).filter(Number.isFinite);
-  const ys=errors.map(e=>e.ey).filter(Number.isFinite);
-  const hs=errors.map(e=>e.etheta).filter(Number.isFinite);
-  const bound=Math.max(.6,...ys.map(Math.abs),...hs.map(Math.abs));
-  const pxy=phaseAxes($('phase-ey'),-bound,bound,-bound,bound,'ey (m)','eθ (rad)');
-  // Display s=0 slice at ex=0 and the angular boundary layer.
-  const lambda=Number(params.lambda_y??params.lam??1);
-  const angularGain=Number(params.k_s??params.k_a??1);
-  const angularEta=Number(params.eta??params.eta2??0);
-  const angularPhi=Number(params.phi??params.phi2??.2);
-  const longitudinalGain=Number(params.k_x??params.k_d??1);
-  const longitudinalEta=Number(params.eta_x??params.eta1??0);
-  const longitudinalPhi=Number(params.phi_x??params.phi1??.2);
-  const yline=x=>-lambda*x;
-  const lines=Array.from({length:100},(_,i)=>{
-    const x=-bound+2*bound*i/99;
-    const base=yline(x);
-    return [x,base+angularPhi,x,base-angularPhi];
-  });
-  if(which!=='RPP'){
-    const band=shape('polygon',{
-      points:[...lines.map(v=>[pxy.X(v[0]),pxy.Y(v[1])]),
-        ...lines.slice().reverse().map(v=>[pxy.X(v[2]),pxy.Y(v[3])])]
-        .map(v=>v.join(',')).join(' '),
-      fill:'#59C9AE','fill-opacity':.12
-    });
-    $('phase-ey').insertBefore(band,$('phase-ey').firstChild);
-    polylineEquation($('phase-ey'),-bound,bound,pxy,yline,'#55C9B7','5 3');
-  }
-  phaseTrace($('phase-ey'),errors.map(e=>[e.ey,e.etheta]),pxy);
-  const pexey=phaseAxes($('phase-exey'),-bound,bound,-bound,bound,
-    'ex (m)','ey (m)');
-  phaseTrace($('phase-exey'),errors.map(e=>[e.ex,e.ey]),pexey);
-  if(which==='RPP'){
-    for(const [id,xl,yl] of [
-      ['phase-s','s','ds/dt'],['phase-ex','ex (m)','dex/dt'],
-      ['sat-plot','z','sat(z)']
-    ]){
-      const svg=$(id);
-      phaseAxes(svg,-1,1,-1,1,xl,yl);
-      chartText(svg,'SMC diagnostic · not applicable to RPP',
-        {x:176,y:98,'text-anchor':'middle',class:'empty-chart'});
-    }
-    return;
-  }
-
-  const angular=frames.map(f=>({
-    t:f.t,s:which==='SMC_1S'?f.surfaces?.s1:f.surfaces?.s2
-  })).filter(f=>Number.isFinite(f.s));
-  // I.3 reaches on s1=dot(ex)+cx*ex, not directly on ex.
-  const isSecond=which==='SMC_EX_2ND';
-  const dx=frames.map(f=>({t:f.t,x:isSecond?f.surfaces?.s1:f.errors?.ex}))
-    .filter(f=>Number.isFinite(f.x));
-  const deriv=data=>data.slice(1).map((b,i)=>{
-    const a=data[i],dt=b.t-a.t;
-    return dt>1e-6?[(a.s??a.x),((b.s??b.x)-(a.s??a.x))/dt]:
-      [NaN,NaN];
-  });
-  const sRange=Math.max(.6,angularPhi*2,...angular.map(f=>Math.abs(f.s)));
-  const q=s=>angularGain*s+(params.use_saturation?angularEta*sat(s/angularPhi):0);
-  const rateRange=Math.max(1,...deriv(angular).map(p=>Math.abs(p[1])),
-    q(sRange),q(-sRange));
-  const ps=phaseAxes($('phase-s'),-sRange,sRange,-rateRange,rateRange,
-    'angular surface s','ds/dt (1/s)');
-  verticalBoundary($('phase-s'),ps,-angularPhi,angularPhi);
-  polylineEquation($('phase-s'),-sRange,sRange,ps,s=>-q(s),'#59DDB9','5 3');
-  phaseTrace($('phase-s'),deriv(angular),ps);
-
-  const eRange=Math.max(.6,longitudinalPhi*2,...dx.map(f=>Math.abs(f.x)));
-  const gx=x=>longitudinalGain*x+
-    (params.use_saturation?longitudinalEta*sat(x/longitudinalPhi):0);
-  const eRate=Math.max(1,...deriv(dx).map(p=>Math.abs(p[1])),
-    gx(eRange),gx(-eRange));
-  const pe=phaseAxes($('phase-ex'),-eRange,eRange,-eRate,eRate,
-    isSecond?'s1 = dot(ex)+cx·ex':'ex (m)',
-    isSecond?'ds1/dt':'dex/dt (m/s)');
-  verticalBoundary($('phase-ex'),pe,-longitudinalPhi,longitudinalPhi);
-  polylineEquation($('phase-ex'),-eRange,eRange,pe,x=>-gx(x),'#59DDB9','5 3');
-  phaseTrace($('phase-ex'),deriv(dx),pe);
-  const psat=phaseAxes($('sat-plot'),-2,2,-1.2,1.2,'z = s / φ','sat(z)');
-  verticalBoundary($('sat-plot'),psat,-1,1);
-  polylineEquation($('sat-plot'),-2,2,psat,sat,'#F4BB66');
-}
 function drawTimeline(){
   const grid=$('timeline-grid'),pathGroup=$('timeline-path'),
     traceGroup=$('timeline-trace'),carrotGroup=$('timeline-carrot');
@@ -1407,7 +1311,7 @@ async function loadTimeline(name){
   $('timeline-fields').textContent=name?'Loading detailed timeline…':
     'Select a saved run with detailed telemetry.';
   drawTimeline();
-  if(!name){renderPhasePortraits();return;}
+  if(!name){renderSingleRunSeries();return;}
   try{
     const response=timelineOverlays.get(name)||
       await api('/history/timeline?name='+encodeURIComponent(name));
@@ -1418,7 +1322,7 @@ async function loadTimeline(name){
     $('timeline-slider').max=String(response.frames.length-1);
     $('timeline-slider').value='0';
     $('timeline-slider').disabled=false;
-    drawTimeline();renderPhasePortraits();
+    drawTimeline();renderSingleRunSeries();
   }catch(e){
     if(timelineName===name){
       $('timeline-fields').textContent=e.message;
@@ -1453,14 +1357,14 @@ async function toggleTimelineOverlay(name,checked){
 }
 async function loadAnalysis(name){
   analysisName=name;analysisData=null;
-  if(!name){renderPhasePortraits();renderSingleRunSeries();return;}
+  if(!name){renderSingleRunSeries();renderSingleRunSeries();return;}
   try{
     const data=timelineOverlays.get(name)||
       await api('/history/timeline?name='+encodeURIComponent(name));
     if(analysisName!==name)return;
     timelineOverlays.set(name,data);
     analysisData=data;
-    renderPhasePortraits();renderSingleRunSeries();
+    renderSingleRunSeries();renderSingleRunSeries();
   }catch(e){notify('Analysis run unavailable: '+e.message,true);}
 }
 function renderSingleRunSeries(){
@@ -1690,18 +1594,23 @@ function activate(view){
   for(const area of document.querySelectorAll('.tracker-view'))
     area.hidden=area.dataset.view!==view;
   if(view==='experiments'){renderChart();drawTimeline();}
-  if(view==='analysis')renderPhasePortraits();
+  if(view==='analysis')renderSingleRunSeries();
 }
 for(const button of document.querySelectorAll('.section-tabs [data-view]'))
   button.onclick=()=>activate(button.dataset.view);
-for(const radio of document.querySelectorAll('input[name="controller-run-radio"]')){
-  radio.addEventListener('change',()=>{
-    if(!radio.checked)return;
-    $('controller-select').value=radio.value;
+for(const check of document.querySelectorAll('.controller-run-check')){
+  check.addEventListener('change',()=>{
+    const selected=[...document.querySelectorAll('.controller-run-check:checked')];
+    if(!selected.length){check.checked=true;notify('Select at least one controller.',true);return;}
+    if(check.checked)$('controller-select').value=check.value;
+    else if($('controller-select').value===check.value)
+      $('controller-select').value=selected[0].value;
     highlightActiveController();
+    updateBatchSelectionCount();
     lastPreviewKey='';guardedPreview();
   });
 }
+
 for(const id of [
   'path-kind','controller-select','pose-x','pose-y','pose-yaw',
   'heading-initial-gain','heading-terminal-gain',
@@ -1765,7 +1674,7 @@ const BATCH_PATHS=[
 let batchSelected=new Set(['Current|straight']);
 let batchRunning=false,batchCancel=false,batchItems=[];
 function batchControllers(){
-  return [...document.querySelectorAll('.batch-controller:checked')].map(x=>x.value);
+  return [...document.querySelectorAll('.controller-run-check:checked')].map(x=>x.value);
 }
 function batchEntries(){
   const entries=[];
@@ -1813,7 +1722,8 @@ function renderBatchMatrix(){
 }
 function updateBatchSelectionCount(){
   $('batch-matrix-count').textContent=batchEntries().length+' combinations selected';
-  $('batch-controller-count').textContent=batchControllers().length+' controller(s) selected';
+  $('batch-selection-summary').textContent=
+    (batchEntries().length*batchControllers().length)+' planned runs';
   $('batch-start').disabled=batchRunning||!batchEntries().length||!batchControllers().length;
 }
 $('batch-all').onclick=()=>{
@@ -1822,8 +1732,6 @@ $('batch-all').onclick=()=>{
   renderBatchMatrix();
 };
 $('batch-none').onclick=()=>{batchSelected.clear();renderBatchMatrix();};
-for(const box of document.querySelectorAll('.batch-controller'))
-  box.onchange=updateBatchSelectionCount;
 async function runBatch(){
   if(batchRunning)return;
   const entries=batchEntries(),controllers=batchControllers();
@@ -2133,7 +2041,7 @@ $('clear-history').onclick=()=>{
     const x=await api('/config');setForm(x);
     await refreshPreview();
     await refresh();await history();
-    renderPhasePortraits();
+    renderSingleRunSeries();
   }catch(e){notify(e.message,true);}
   initializing=false;
   setInterval(async()=>{
