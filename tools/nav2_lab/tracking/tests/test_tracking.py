@@ -2253,3 +2253,14 @@ def test_batch_performance_groups_and_highlights_only_successful_runs(tmp_path):
     assert 'id="batch-performance-panel"' in html
     assert "run.status==='success'&&hasData" in app
     assert "value===group.best[key]" in app
+
+
+def test_batch_tally_uses_detail_winners_and_case_denominator():
+    app=(HERE/"web/app.js").read_text()
+    assert "view.append(summary,renderBatchTally(groups))" in app
+    assert "if(isBatchMetricBest(run,group,key))" in app
+    assert "runs.some(run=>isBatchMetricBest(run,group,key))" in app
+    assert "row.score+'/'+maximum" in app
+    assert "maximum=groups.length*BATCH_METRICS.length" in app
+    assert "row.successfulCases+'/'+groups.length" in app
+    assert "rows.findIndex(r=>r.score===row.score)+1" in app

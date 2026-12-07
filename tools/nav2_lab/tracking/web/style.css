@@ -1202,3 +1202,12 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .batch-performance-table td.batch-performance-metric{text-align:right}
 .batch-performance-table td.batch-metric-best{background:rgba(62,188,131,.18);color:#91efb5;font-weight:700}
 .batch-performance-table td.batch-metric-failed{color:#ff9aa0}
+
+/* Compact batch leaderboard, using the same winner color as detail rows. */
+.batch-tally{margin:12px 0 18px}
+.batch-tally h3{margin:0 0 6px;font-size:12px}
+.batch-tally-table{min-width:760px}
+.batch-tally-table td.batch-tally-controller,.batch-tally-table td.batch-tally-success{text-align:left}
+.batch-tally-table td.batch-tally-count,.batch-tally-table td.batch-tally-total{text-align:right}
+.batch-tally-table td.batch-tally-total{font-weight:600}
+.batch-tally-table td.batch-metric-best{background:rgba(62,188,131,.18);color:#91efb5;font-weight:700}

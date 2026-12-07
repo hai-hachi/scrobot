@@ -1434,6 +1434,82 @@ function refreshPerformanceOptions(){
   select.value=performanceBatchId;select.disabled=!batches.size;
   return batches.get(performanceBatchId)||[];
 }
+// Count exactly the same successful minima highlighted in the detailed
+// comparison. A tied minimum earns one win for each tied controller,
+// but repeated rows of a controller cannot earn duplicate points.
+function isBatchMetricBest(run,group,key){
+  const value=run[key],heading=key.startsWith('heading_');
+  const hasData=Number.isFinite(heading?run.heading_rmse_deg:run.rmse_m);
+  return run.status==='success'&&hasData&&Number.isFinite(value)&&value===group.best[key];
+}
+function batchMetricTally(groups){
+  const totals=new Map();
+  for(const group of groups){
+    const controllers=new Set();
+    for(const run of group.runs){
+      const controller=run.controller||'Unknown';
+      if(!totals.has(controller))totals.set(controller,{
+        controller,attempted:0,successful:0,cases:0,successfulCases:0,
+        wins:Object.fromEntries(BATCH_METRICS.map(([key])=>[key,0])),score:0
+      });
+      const row=totals.get(controller);
+      row.attempted++;
+      if(run.status==='success')row.successful++;
+      controllers.add(controller);
+    }
+    for(const controller of controllers){
+      const row=totals.get(controller);
+      const runs=group.runs.filter(run=>(run.controller||'Unknown')===controller);
+      row.cases++;
+      if(runs.some(run=>run.status==='success'))row.successfulCases++;
+      for(const [key] of BATCH_METRICS)
+        if(runs.some(run=>isBatchMetricBest(run,group,key))){
+          row.wins[key]++;row.score++;
+        }
+    }
+  }
+  const rows=[...totals.values()].sort((a,b)=>b.score-a.score||
+    b.successfulCases-a.successfulCases||a.controller.localeCompare(b.controller));
+  return rows.map((row,index)=>({...row,rank:rows.findIndex(r=>r.score===row.score)+1}));
+}
+function renderBatchTally(groups){
+  const rows=batchMetricTally(groups);
+  const section=document.createElement('section');section.className='batch-tally';
+  const title=document.createElement('h3');title.textContent='Controller tally';section.append(title);
+  const scroll=document.createElement('div');scroll.className='comparison-table-scroll';
+  const table=document.createElement('table');table.className='comparison-table batch-tally-table';
+  const head=document.createElement('thead'),top=document.createElement('tr'),sub=document.createElement('tr');
+  const column=(label,span=1,rows=1)=>{
+    const th=document.createElement('th');th.textContent=label;th.colSpan=span;th.rowSpan=rows;top.append(th);
+  };
+  column('Rank',1,2);column('Controller',1,2);column('Success',1,2);
+  column('Cross-track wins',3);column('Heading wins',3);column('Total',1,2);
+  for(const label of ['RMSE','ISE','Settle','RMSE','ISE','Settle']){
+    const th=document.createElement('th');th.textContent=label;sub.append(th);
+  }
+  head.append(top,sub);table.append(head);
+  const body=document.createElement('tbody'),maximum=groups.length*BATCH_METRICS.length;
+  for(const row of rows){
+    const tr=document.createElement('tr');
+    const cell=(text,cls='')=>{
+      const td=document.createElement('td');td.textContent=text;
+      if(cls)td.className=cls;tr.append(td);return td;
+    };
+    const leading=row.rank===1&&row.score>0;
+    cell(row.score>0?String(row.rank):'—',leading?'batch-metric-best':'');
+    cell(controllerDisplayName(row.controller),'batch-tally-controller');
+    const completed=cell(row.successfulCases+'/'+groups.length,'batch-tally-success');
+    completed.title=row.successful+'/'+row.attempted+' successful runs; tested in '+row.cases+'/'+groups.length+' cases';
+    for(const [key] of BATCH_METRICS)cell(String(row.wins[key]),'batch-tally-count');
+    cell(row.score+'/'+maximum,leading?'batch-metric-best':'batch-tally-total');
+    body.append(tr);
+  }
+  table.append(body);scroll.append(table);section.append(scroll);
+  const note=document.createElement('p');note.className='fineprint';
+  note.textContent='One point per metric win per pose–path case; all six metrics have equal weight. Ties earn one point each. Failed, untested and unavailable results earn zero. Rank is by total points; equal scores share a rank. Success = completed cases / all cases.';
+  section.append(note);
+  return section;
+}
 function renderBatchPerformance(data){
   const view=$('batch-performance');view.replaceChildren();
   const order=['RPP','SMC_EY_1ST','SMC_EX_1ST','SMC_EX_2ND'];
@@ -1444,7 +1520,7 @@ function renderBatchPerformance(data){
   const summary=document.createElement('p');summary.className='fineprint';
   summary.textContent=groups.length+' pose–path groups · '+all.filter(r=>r.status==='success').length+
     '/'+all.length+' successful';
-  view.append(summary);
+  view.append(summary,renderBatchTally(groups));
   const scroll=document.createElement('div');scroll.className='comparison-table-scroll';
   const table=document.createElement('table');table.className='comparison-table batch-performance-table';
   const head=document.createElement('thead'),top=document.createElement('tr'),sub=document.createElement('tr');
@@ -1480,7 +1556,7 @@ function renderBatchPerformance(data){
         const text=hasData&&Number.isFinite(value)?fmt(value,digits):
           settling&&hasData?'Not settled':'—';
         const td=cell(text,'batch-performance-metric');
-        if(run.status==='success'&&hasData&&Number.isFinite(value)&&value===group.best[key]){
+        if(isBatchMetricBest(run,group,key)){
           td.classList.add('batch-metric-best');td.title='Lowest successful value in this pose–path group';
         }
       }
