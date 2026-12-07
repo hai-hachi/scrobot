@@ -937,3 +937,77 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   .batch-group-browser{grid-template-columns:minmax(0,1fr)}
   .tracker-view[data-view="experiments"]>.panel{padding:12px}
 }
+
+/* Batch-only trajectory inspector: compact color legend at 25%, plot at 75%. */
+.trajectory-layout{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);
+  gap:12px;align-items:start;min-width:0;margin-top:12px
+}
+.trajectory-runs,.trajectory-plot{
+  min-width:0;padding:12px;border:1px solid var(--line);
+  border-radius:9px;background:#101d2a
+}
+.trajectory-runs .between{margin:0 0 10px}
+.trajectory-runs .between h3{margin:0}
+.trajectory-run-list{display:flex;flex-direction:column;gap:8px;max-height:520px;
+  overflow-y:auto}
+.trajectory-run-item{
+  display:flex;align-items:flex-start;gap:10px;width:100%;padding:11px;
+  border:1px solid #365166;border-radius:8px;background:#142736;
+  color:var(--text);text-align:left;cursor:pointer;min-width:0
+}
+.trajectory-run-item:hover:not(:disabled){border-color:#49cdbb;background:#173746}
+.trajectory-run-item[aria-pressed="true"]{
+  border-color:#47c9b3;background:#153b3c;
+  box-shadow:inset 0 -2px 0 #2fbda7
+}
+.trajectory-run-item:disabled{opacity:.5;cursor:not-allowed}
+.trajectory-run-swatch{
+  width:11px;height:11px;min-width:11px;border:1px solid #ffffff88;
+  border-radius:50%;margin-top:3px
+}
+.trajectory-run-description{
+  display:flex;min-width:0;flex-direction:column;gap:4px
+}
+.trajectory-run-description strong{font-size:12px;font-weight:700}
+.trajectory-run-description small{font-size:10px;color:var(--muted);
+  overflow-wrap:anywhere}
+.trajectory-run-description .trajectory-run-status{color:#90d8c9}
+.trajectory-legend-note{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+  margin:12px 0 0;color:var(--muted);font-size:10px
+}
+.trajectory-icon-robot,.trajectory-icon-carrot{
+  display:inline-block;width:11px;height:11px;border-radius:50%;
+  border:2px solid #87d8e5
+}
+.trajectory-icon-robot{background:#87d8e5}
+.trajectory-icon-carrot{background:transparent}
+.trajectory-plot .timeline-control{
+  grid-template-columns:72px minmax(0,1fr) 65px;
+  gap:8px;margin:1px 0 10px
+}
+.trajectory-plot .timeline-control label,
+.trajectory-plot .timeline-control strong{font-size:11px}
+.trajectory-plot #timeline-map{width:100%;height:auto;max-width:none}
+.trajectory-plot #timeline-fields{font-size:10px;line-height:1.5;margin:9px 0 0}
+/* Axis, tick and in-plot labels at precisely 5/12 of former height. */
+#timeline-map .tick-label{font-size:4.166667px!important}
+#timeline-map .axis-label{font-size:5px!important}
+#timeline-map .map-tag{font-size:4.583333px!important}
+.multi-error-chart .tick-label,
+.analysis-series-grid svg .tick-label{font-size:4.583333px!important}
+.multi-error-chart .axis-label,
+.analysis-series-grid svg .axis-label{font-size:5px!important}
+.multi-error-chart .empty-chart,
+.analysis-series-grid svg .empty-chart{font-size:5.416667px!important}
+@media(max-width:1050px){
+  .trajectory-layout{grid-template-columns:minmax(0,1fr)}
+  .trajectory-run-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    max-height:260px}
+}
+@media(max-width:650px){
+  .trajectory-run-list{grid-template-columns:minmax(0,1fr)}
+  .trajectory-plot .timeline-control{grid-template-columns:1fr 2fr}
+  .trajectory-plot .timeline-control strong{grid-column:1/-1;text-align:right}
+}
