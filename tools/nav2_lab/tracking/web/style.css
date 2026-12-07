@@ -1190,3 +1190,6 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 @media(max-width:720px){
   .analysis-phase-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Keep the four primary comparison controllers together; legacy remains available. */
+@media(min-width:1200px){.controller-collection .tracker-controller-toggles{grid-template-columns:repeat(5,minmax(0,1fr))}}

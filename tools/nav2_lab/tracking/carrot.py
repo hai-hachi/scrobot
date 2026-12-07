@@ -96,25 +96,27 @@ def surfaces(pose_error,config,controller):
     """
     if controller=="SMC_EX_2ND":
         return {}
-    if controller not in ("SMC_1S","SMC_EX_1ST"):
+    if controller not in ("SMC_1S","SMC_EY_1ST","SMC_EX_1ST"):
         return {}
     p=config[controller.lower()]
     ex,ey,et=(pose_error[key] for key in ("ex","ey","etheta"))
     lam=p["lambda_y"] if controller=="SMC_1S" else p["lam"]
-    s2=et+lam*ey
-    s1=s2+p["lambda_x"]*ex if controller=="SMC_1S" else ex
+    lateral=controller=="SMC_EY_1ST"
+    s2=et+lam*(ex if lateral else ey)
+    s1=s2+p["lambda_x"]*ex if controller=="SMC_1S" else (ey if lateral else ex)
     angular=s1 if controller=="SMC_1S" else s2
     sat=lambda value:max(-1.,min(1.,value))
-    kx=p["k_x"]
+    kx=p["k_y"] if lateral else p["k_x"]
     eta1=p["eta_x"] if controller=="SMC_1S" else p["eta1"]
     phi1=p["phi_x"] if controller=="SMC_1S" else p["phi1"]
     ks=p["k_s"]
     eta2=p["eta"] if controller=="SMC_1S" else p["eta2"]
     phi2=p["phi"] if controller=="SMC_1S" else p["phi2"]
-    gx=kx*ex+(eta1*sat(ex/phi1) if p["use_saturation"] else 0.)
+    reaching=ey if lateral else ex
+    gx=kx*reaching+(eta1*sat(reaching/phi1) if p["use_saturation"] else 0.)
     q=ks*angular+(eta2*sat(angular/phi2) if p["use_saturation"] else 0.)
     return {"s1":s1,"s2":0. if controller=="SMC_1S" else s2,
-            "D":1+lam*ex,"gx":gx,"q":q}
+            "D":ex if lateral else 1+lam*ex,"gx":gx,"q":q}
 
 
 def full_control(pose_error,ref,config,controller,previous_D=None):
@@ -124,11 +126,22 @@ def full_control(pose_error,ref,config,controller,previous_D=None):
     Ideal reaching identities are conditional on true moving-reference
     kinematics; this PP carrot generally violates that condition.
     """
-    if controller not in ("SMC_1S","SMC_EX_1ST"):
+    if controller not in ("SMC_1S","SMC_EY_1ST","SMC_EX_1ST"):
         raise ValueError("Unknown full SMC controller")
     p=config[controller.lower()]
     terms=surfaces(pose_error,config,controller)
     D=terms["D"]
+    if controller=="SMC_EY_1ST":
+        denominator=D
+        regularized=abs(D)<p["singular_guard"]
+        if regularized:
+            if not p["ignore_singularity"]:
+                raise ArithmeticError("SMC II.3 singular denominator D=e_x")
+            denominator=math.copysign(p["singular_guard"],D if D else 1.)
+        et=pose_error["etheta"];ey=pose_error["ey"];lam=p["lam"]
+        omega=(ref["v_ref"]*math.sin(et)+terms["gx"])/denominator
+        v=ref["v_ref"]*math.cos(et)+ref["w_ref"]/lam+(ey-1/lam)*omega+terms["q"]/lam
+        return {"desired_v":v,"desired_w":omega,"regularized":regularized,**terms}
     if abs(D)<=p["singular_guard"] or (
             previous_D is not None and previous_D*D<0):
         raise ArithmeticError("Full SMC singular denominator D")

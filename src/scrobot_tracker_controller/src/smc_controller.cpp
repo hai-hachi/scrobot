@@ -69,9 +69,10 @@ public:
       variant=node_->get_parameter(name_+".smc_variant").as_string();
     }
     one_surface_=(variant=="SMC_1S");
+    ey_first_=(variant=="SMC_EY_1ST");
     ex_first_=(variant=="SMC_EX_1ST");
     ex_second_=(variant=="SMC_EX_2ND");
-    if(!one_surface_ && !ex_first_ && !ex_second_)
+    if(!one_surface_ && !ey_first_ && !ex_first_ && !ex_second_)
       throw std::runtime_error("Unknown SMC plugin ID: "+name_);
     auto param=[this](const std::string &key,double value) {
       nav2_util::declare_parameter_if_not_declared(
@@ -95,12 +96,13 @@ public:
     lookahead_=param("lookahead_radius_m",.60);
     // Old YAML curvature window is accepted but no longer used.
     (void)param("curvature_window_m",.14);
-    if(ex_first_ || ex_second_) {
-      // Python smc_lab.study.controller_command: II.2 or I.3.
+    if(ey_first_ || ex_first_ || ex_second_) {
+      // Python smc_lab.study.controller_command: II.3, II.2 or I.3.
       lambda_y_=param("lam",2.0);
       if(ex_second_)cx_=param("c_x",1.0);
       ks_=param(ex_second_?"k_a":"k_s",2.0);
-      kx_=param(ex_second_?"k_d":"k_x",ex_second_?1.8:1.2);
+      kx_=param(ey_first_?"k_y":(ex_second_?"k_d":"k_x"),ex_second_?1.8:1.2);
+      if(ey_first_)ignore_singularity_=boolparam("ignore_singularity",false);
       etax_=param("eta1",.3);phix_=param("phi1",.2);
       eta_=param("eta2",.3);phi_=param("phi2",.2);
       use_saturation_=boolparam("use_saturation",false);
@@ -223,11 +225,32 @@ public:
     const double ex=std::cos(theta)*dx+std::sin(theta)*dy;
     const double ey=-std::sin(theta)*dx+std::cos(theta)*dy;
     const double etheta=wrap(ref.yaw-theta);
-    const double D=1.0+lambda_y_*ex;
-    // The denominator guard is part of both *full* control laws. Do not
-    // silently replace it with an epsilon or use a truncated controller.
-    if(std::abs(D)<=singular_guard_ ||
-       (std::isfinite(last_d_) && D*last_d_<0.0))
+    // Do not stop outside Nav2's actual XY acceptance zone. The old
+    // fixed 0.14 m cutoff could stall at a goal tolerance of 0.12 m.
+    // Read tolerances without calling isGoalReached (which may mutate
+    // the stateful goal checker). Leave a small margin for odom noise.
+    geometry_msgs::msg::Pose goal_tolerance;
+    geometry_msgs::msg::Twist velocity_tolerance;
+    const bool valid_goal_tolerance=goal_checker &&
+      goal_checker->getTolerances(goal_tolerance,velocity_tolerance) &&
+      std::isfinite(goal_tolerance.position.x) &&
+      std::isfinite(goal_tolerance.position.y) &&
+      goal_tolerance.position.x>0.0 && goal_tolerance.position.y>0.0;
+    const double stop_radius=valid_goal_tolerance?
+      .95*std::min(goal_tolerance.position.x,goal_tolerance.position.y):0.0;
+    const bool at_goal=goal_dist<=stop_radius && stop_radius>0.0;
+    const double D=ey_first_?ex:1.0+lambda_y_*ex;
+    double denominator=D;
+    bool regularized=false;
+    // II.3 is singular at e_x=0. The explicit endpoint handoff is
+    // allowed only inside the active goal tolerance; it is not inversion.
+    if(ey_first_ && !at_goal && std::abs(D)<singular_guard_) {
+      if(!ignore_singularity_)
+        throw std::runtime_error("SMC II.3 singular denominator D=e_x");
+      denominator=std::copysign(singular_guard_,D==0.0?1.0:D);
+      regularized=true;
+    } else if(!ey_first_ && (std::abs(D)<=singular_guard_ ||
+       (std::isfinite(last_d_) && D*last_d_<0.0)))
       throw std::runtime_error("Full SMC singular denominator D=1+lambda_y*e_x");
     last_d_=D;
 
@@ -237,18 +260,27 @@ public:
     const double actual_w=velocity.angular.z;
     const double dex=ref.vr*std::cos(etheta)-actual_v+actual_w*ey;
     const double deth=ref.wr-actual_w;
-    const double s2=etheta+lambda_y_*ey;
+    const double s2=etheta+lambda_y_*(ey_first_?ex:ey);
     const double s1=one_surface_?s2+lambda_x_*ex:
-      (ex_second_?dex+cx_*ex:ex);
+      (ey_first_?ey:(ex_second_?dex+cx_*ex:ex));
     const double angular_s=one_surface_?s1:s2;
     const double longitudinal_s=one_surface_?ex:s1;
     const double gx=kx_*longitudinal_s+
       (use_saturation_?etax_*sat(longitudinal_s/phix_):0.0);
     const double q=ks_*angular_s+
       (use_saturation_?eta_*sat(angular_s/phi_):0.0);
-    double omega=(ref.wr+lambda_y_*ref.vr*std::sin(etheta)+
-                  q-(one_surface_?lambda_x_*gx:0.0))/D;
-    double v;
+    double omega=0.,v=0.;
+    if(ey_first_) {
+      if(!at_goal) {
+        // II.3: R1 acts on e_y, R2 on e_theta + lambda*e_x.
+        omega=(ref.vr*std::sin(etheta)+gx)/denominator;
+        v=ref.vr*std::cos(etheta)+ref.wr/lambda_y_+
+          (ey-1.0/lambda_y_)*omega+q/lambda_y_;
+      }
+    } else {
+      omega=(ref.wr+lambda_y_*ref.vr*std::sin(etheta)+
+             q-(one_surface_?lambda_x_*gx:0.0))/D;
+    }
     if(ex_second_) {
       // Faithful Python I.3: direct omega, integrated commanded v_dot.
       // Reaching term R2'(s2) is piecewise k_a+eta2/phi2 inside
@@ -268,26 +300,13 @@ public:
       // The Python study clips the integrator under physical limits.
       v_integrator_=std::clamp(v_integrator_,-wheel_max_mps_,wheel_max_mps_);
       v=v_integrator_;
-    } else {
+    } else if(!ey_first_) {
       v=ref.vr*std::cos(etheta)+ey*omega+gx;
     }
     const double desired_v=v,desired_w=omega;
     // The Tracker applies the same forward-only and goal-heading policy to
     // all SMC variants, after the unmodified mathematical law output.
     v=std::max(0.,v);
-    // Do not stop outside Nav2's actual XY acceptance zone. The old
-    // fixed 0.14 m cutoff could stall at a goal tolerance of 0.12 m.
-    // Read tolerances without calling isGoalReached (which may mutate
-    // the stateful goal checker). Leave a small margin for odom noise.
-    geometry_msgs::msg::Pose goal_tolerance;
-    geometry_msgs::msg::Twist velocity_tolerance;
-    const bool valid_goal_tolerance=goal_checker &&
-      goal_checker->getTolerances(goal_tolerance,velocity_tolerance) &&
-      std::isfinite(goal_tolerance.position.x) &&
-      std::isfinite(goal_tolerance.position.y) &&
-      goal_tolerance.position.x>0.0 && goal_tolerance.position.y>0.0;
-    const double stop_radius=valid_goal_tolerance?
-      .95*std::min(goal_tolerance.position.x,goal_tolerance.position.y):0.0;
     if(goal_dist<=stop_radius && stop_radius>0.0) {
       v=0.;
       omega=std::clamp(2.*wrap(yawOf(plan_.poses.back().pose.orientation)-theta),
@@ -328,7 +347,8 @@ public:
     std_msgs::msg::Float64MultiArray diag;
     diag.data={ref.p.x,ref.p.y,ref.yaw,ref.vr,ref.wr,
       ex,ey,etheta,s1,s2,D,gx,q,lookahead_,
-      ref.fallback?1.0:0.0,desired_v,desired_w,ref.kappa};
+      ref.fallback?1.0:0.0,desired_v,desired_w,ref.kappa,
+      regularized?1.0:0.0,(ey_first_ && at_goal)?1.0:0.0};
     diagnostics_pub_->publish(diag);
     return command;
   }
@@ -450,7 +470,8 @@ private:
 
   rclcpp_lifecycle::LifecycleNode::SharedPtr node_;
   std::string name_;
-  bool one_surface_=true,ex_first_=false,ex_second_=false,use_saturation_=true;
+  bool one_surface_=true,ey_first_=false,ex_first_=false,ex_second_=false,use_saturation_=true;
+  bool ignore_singularity_=false;
   nav_msgs::msg::Path plan_;
   std::vector<double> lengths_;
   rclcpp_lifecycle::LifecyclePublisher<geometry_msgs::msg::PoseStamped>::SharedPtr carrot_pub_;

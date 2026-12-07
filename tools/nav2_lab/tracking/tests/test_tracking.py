@@ -211,7 +211,7 @@ def test_controller_acceleration_knobs_must_respect_motor_rating():
         validate(invalid)
     # SMC limits are derived from physical wheel capabilities; old saved
     # overrides are migrated rather than accepted as independent controls.
-    for name in ("smc_1s","smc_ex_1st","smc_ex_2nd"):
+    for name in ("smc_1s","smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
         old=copy.deepcopy(config)
         old[name].update({"max_angular_cmd":999.,
                           "max_linear_accel":999.,
@@ -678,7 +678,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
                 "analysis-surfaces","analysis-singularity",
                 "analysis-rates","publish-controller","publish-main"):
         assert 'id="'+key+'"' in html
-    assert html.count('class="controller-run-check"')==4
+    assert html.count('class="controller-run-check"')==5
     assert "Controllers to include in batch" not in html
     assert 'id="batch-group-browser"' in html
     assert 'id="convergence-tolerance"' not in html
@@ -842,7 +842,7 @@ def test_tracker_params_preserve_real_controller_and_physics(tmp_path):
     data=generate(settings,tmp_path)
     params=yaml.safe_load(Path(data["nav2_params"]).read_text())
     cs=params["controller_server"]["ros__parameters"]
-    active=("RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND")
+    active=("RPP","SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND","SMC_1S")
     assert cs["controller_plugins"]==list(active)
     assert "SMC_2S" not in cs
     assert cs["controller_frequency"]==25.0
@@ -932,7 +932,8 @@ def test_heading_smc_config_and_tracker_ui_integration():
     mathjs=(HERE/"web/math_formulas.js").read_text()
     runner=(HERE/"runner.py").read_text()
     assert "Predefined discrete path" not in html
-    assert '<h2 id="smc-1s-title">SMC-y1</h2>' in html
+    assert '<h2 id="smc-1s-title">SMC-1s (Legacy)</h2>' in html
+    assert '<h2 id="smc_ey_1st-title">SMC-y1</h2>' in html
     assert '<h2 id="rpp-title">RPP</h2>' in html
     assert '<h2 id="smc_ex_1st-title">SMC-x1</h2>' in html
     assert '<h2 id="smc_ex_2nd-title">SMC-x2</h2>' in html
@@ -961,7 +962,7 @@ def test_four_groups_save_migrate_and_keep_full_law_tuning():
     assert set(baseline)=={
         "path","controller","spawn_mode","progress","lateral_m",
         "heading_deg","seed","random_lateral_m","random_heading_deg",
-        "pose","shared","heading_smc","rpp","smc_1s","smc_ex_1st","smc_ex_2nd"}
+        "pose","shared","heading_smc","rpp","smc_1s","smc_ey_1st","smc_ex_1st","smc_ex_2nd"}
     legacy=copy.deepcopy(baseline)
     legacy["controller"]="SMC"
     legacy["desired_speed_mps"]=.27
@@ -1246,7 +1247,7 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     assert "width:100%;max-width:1800px;min-width:0;" in tracker_css
     assert "class=\"controller-collection\"" in tracker_html
     assert "class=\"controller-card-grid\"" in tracker_html
-    assert tracker_html.count('class="panel tuning-card controller-card"')==4
+    assert tracker_html.count('class="panel tuning-card controller-card"')==5
     assert tracker_html.index('class="controller-collection-header"') < (
         tracker_html.index('class="tracker-run-selector"'))
     assert tracker_html.index('class="tracker-run-selector"') < (
@@ -1287,7 +1288,7 @@ def test_smc_single_coupled_tabs_symbols_and_saturation_controls():
     assert "proxy.checked=on" in js
     assert "current[name]=name==='rpp'?structuredClone(RPP_DEFAULTS)" in js
     assert "map(el=>el.id).filter(Boolean)" in js
-    for controller in ("smc_1s","smc_ex_1st","smc_ex_2nd"):
+    for controller in ("smc_1s","smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
         assert controller+":" in js
     for key in ("smc1-single","smc1-coupled","ex1-single",
                 "ex1-coupled","ex2-single","ex2-coupled"):
@@ -1955,3 +1956,45 @@ def test_smc_y1_visible_tabs_match_controller_equations():
     assert "'smc1-ex-reaching':{" in math and "'smc1-s-reaching':{" in math
     assert "q-(one_surface_?lambda_x_*gx:0.0)" in cpp
     assert "v=ref.vr*std::cos(etheta)+ey*omega+gx" in cpp
+
+
+def test_ii3_lateral_first_order_matches_reaching_identities():
+    cfg=defaults()
+    cfg=validate(cfg)
+    p=cfg["smc_ey_1st"]
+    e={"ex":.4,"ey":.2,"etheta":.3}
+    ref={"v_ref":.3,"w_ref":.1}
+    for enabled in (False,True):
+        p["use_saturation"]=enabled
+        out=full_control(e,ref,cfg,"SMC_EY_1ST")
+        assert out["s1"]==pytest.approx(e["ey"])
+        assert out["s2"]==pytest.approx(e["etheta"]+p["lam"]*e["ex"])
+        assert out["D"]==pytest.approx(e["ex"])
+        v,w=out["desired_v"],out["desired_w"]
+        dx=ref["v_ref"]*math.cos(e["etheta"])-v+w*e["ey"]
+        dy=ref["v_ref"]*math.sin(e["etheta"])-w*e["ex"]
+        dth=ref["w_ref"]-w
+        assert dy==pytest.approx(-out["gx"])
+        assert dth+p["lam"]*dx==pytest.approx(-out["q"])
+    singular={**e,"ex":0.}
+    with pytest.raises(ArithmeticError,match="D=e_x"):
+        full_control(singular,ref,cfg,"SMC_EY_1ST")
+    p["ignore_singularity"]=True
+    out=full_control(singular,ref,cfg,"SMC_EY_1ST")
+    assert out["regularized"] and out["D"]==0.
+    assert math.isfinite(out["desired_w"])
+    assert validate(cfg)["smc_ey_1st"]["ignore_singularity"] is True
+
+def test_ii3_has_independent_identity_and_visible_math():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    assert "SMC_EY_1ST" in CONTROLLERS and "SMC_1S" in CONTROLLERS
+    assert "SMC_1S:'SMC-1s (Legacy)',SMC_EY_1ST:'SMC-y1'" in app
+    assert "sy1:'SMC-1s (Legacy)',ey1:'SMC-y1'" in app
+    assert "ey_first_?ex:1.0+lambda_y_*ex" in cpp
+    assert "omega=(ref.vr*std::sin(etheta)+gx)/denominator" in cpp
+    assert "(ey-1.0/lambda_y_)*omega+q/lambda_y_" in cpp
+    assert "lateral?e.ex:e.ey" in app
+    assert "lateral?'eᵧ (m)':'eₓ (m)'" in app
+    assert 'id="smc_ey_1st-ignore_singularity"' in html

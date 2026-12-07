@@ -83,7 +83,7 @@ def generate(settings,dirpath):
     params["use_sim_time"]=True
     params["controller_frequency"]=25.0
     params["odom_topic"]="/diff_drive_controller/odom"
-    params["controller_plugins"]=["RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND"]
+    params["controller_plugins"]=["RPP","SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND","SMC_1S"]
     shared=settings["shared"]
     requested_speed=min(float(shared["desired_speed_mps"]),MAX_LINEAR_MPS)
     # Main's FollowPath may have been published from an SMC experiment.
@@ -118,7 +118,7 @@ def generate(settings,dirpath):
     # Two full SMC modes run as independently tuned instances of the same
     # C++ Nav2 plugin. Both receive the exact same robot-centered PP carrot
     # algorithm, nominal vR, and wheel-envelope limits.
-    for key in ("SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
+    for key in ("SMC_1S","SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
         smc=settings[key.lower()]
         params[key]={
           "plugin":"scrobot_tracker_controller::SMCController",

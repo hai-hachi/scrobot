@@ -64,3 +64,13 @@ test('SMC-y1 display uses actual tuning symbols and consistent requested velocit
   for(const k of ['smc1-ex-reaching','smc1-s-reaching','smc1-reaching'])
     assert.match(d[k].mml,/ideal/);
 });
+
+
+test('Python II.3 display uses e_y and e_theta+lambda e_x',()=>{
+  const d=definitions;
+  assert.match(d['ey1-single'].tex,/s_1=e_y/);
+  assert.match(d['ey1-coupled'].tex,/s_2=e_\\theta\+\\lambda e_x/);
+  assert.match(d['ey1-omega'].tex,/\{e_x\}/);
+  assert.match(d['ey1-v'].tex,/e_y-\\frac1\\lambda/);
+  assert.match(d['ey1-guard'].tex,/D=e_x/);
+});

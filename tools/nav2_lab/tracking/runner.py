@@ -164,7 +164,7 @@ class Trial(Node):
                 GetState.Request())
 
     def on_smc_diagnostics(self,msg):
-        if len(msg.data)==18:
+        if len(msg.data)>=18:
             self.latest_smc_diag=list(msg.data)
             self.latest_smc_diag_wall=time.monotonic()
 
@@ -248,6 +248,8 @@ class Trial(Node):
             surfaces={"s1":d[8],"s2":d[9],"D":d[10],
                       "gx":d[11],"q":d[12],
                       "requested_v":d[15],"requested_w":d[16]}
+            if len(d)>=20:
+                surfaces.update({"regularized":bool(d[18]),"goal_handoff":bool(d[19])})
         else:
             radius=common["lookahead_radius_m"]
             if self.config["controller"]=="RPP":

@@ -43,7 +43,7 @@ RUNS=ROOT/"evaluation_results/nav2_lab/tracking"
 # Preserve existing run IDs; new IDs start controller -> path -> initial pose.
 RUN_PATTERN=re.compile(
     r"(?:[0-9]{8}_[0-9]{6}_tracking_[0-9a-f]{5}|"
-    r"(?:rpp|sy1|sx1|sx2)-(?:str|arc|rect|sine)-"
+    r"(?:rpp|sy1|ey1|sx1|sx2)-(?:str|arc|rect|sine)-"
     r"(?:M|[A-Z]{1,3})-[0-9]{12}-[0-9a-f]{4})\Z"
 )
 
@@ -212,7 +212,7 @@ class TrackingService:
         if not isinstance(body,dict) or body.get("confirm") is not True:
             raise ValueError("Confirm publishing a controller to Main")
         controller=body.get("controller")
-        if controller not in ("RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
+        if controller not in ("RPP","SMC_1S","SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
             raise ValueError("Unknown controller to publish")
         checked=validate(body.get("settings"))
         target=ROOT/"src/scrobot_navigation/config/nav2_params.yaml"
@@ -278,7 +278,7 @@ class TrackingService:
     @staticmethod
     def _run_id(config,batch=None):
         """Readable safe ID: controller-path-pose-timestamp-suffix."""
-        controller={"RPP":"rpp","SMC_1S":"sy1",
+        controller={"RPP":"rpp","SMC_1S":"sy1","SMC_EY_1ST":"ey1",
                     "SMC_EX_1ST":"sx1","SMC_EX_2ND":"sx2"}[config["controller"]]
         path={"straight":"str","circle":"arc",
               "right_angles":"rect","curve":"sine"}[config["path"]]
