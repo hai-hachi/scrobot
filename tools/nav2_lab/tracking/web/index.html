@@ -402,14 +402,6 @@
   <div class="between"><h3>Pose × path groups</h3><small id="batch-group-count">No saved groups</small></div>
   <div id="batch-group-browser" class="batch-group-browser" role="group" aria-label="Experiment groups"></div>
 </div>
-<details class="saved-runs-manager" id="saved-runs-manager">
-  <summary>Saved runs manager <span id="saved-manager-count">0 runs</span></summary>
-  <div class="saved-manager-toolbar">
-    <span>Browse by batch · delete individual runs or whole batches</span>
-    <button id="clear-history" class="btn small danger" type="button">Delete all</button>
-  </div>
-  <div id="saved-batch-list" class="saved-batch-list"></div>
-</details>
 </div>
 
 
@@ -467,6 +459,14 @@
 <section class="tracker-view" data-view="analysis" hidden>
 <div class="panel">
   <div class="between"><h2>Single-run SMC analysis</h2><label class="field">Run <select id="analysis-run"><option value="">Choose saved experiment…</option></select></label></div>
+<details class="saved-runs-manager" id="saved-runs-manager" open>
+  <summary>Saved runs manager <span id="saved-manager-count">0 runs</span></summary>
+  <div class="saved-manager-toolbar">
+    <span>Choose a run name to inspect · delete individual runs or whole batches</span>
+    <button id="clear-history" class="btn small danger" type="button">Delete all</button>
+  </div>
+  <div id="saved-batch-list" class="saved-batch-list"></div>
+</details>
 <div class="analysis-series-grid">
 <div><h3>Tracking errors over time</h3>
   <div class="analysis-error-split">

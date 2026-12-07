@@ -809,6 +809,15 @@ def test_saved_runs_manager_is_the_only_saved_run_action_surface():
                   'class="plot-checkbox"','>Inspect</button>'):
         assert value not in html
     assert "renderSavedRunsManager(rows)" in app
+    analysis_section=html.split('<section class="tracker-view" data-view="analysis" hidden>',1)[1].split('</section>',1)[0]
+    assert 'id="saved-runs-manager" open' in analysis_section
+    assert html.count('id="saved-runs-manager"')==1
+    assert "select.onclick=()=>loadAnalysis(row.name)" in app
+    assert "select.disabled=!row.has_timeline" in app
+    assert "if(generation!==analysisSeq)return;" in app
+    assert "expanded.has(batch.id)" in app
+    assert "stroke:line.color||'#55C9F6','stroke-width':1.2" in app
+    assert "'stroke-width':isFocus?1.55:1.15" in app
     assert "evictSavedRun(name)" in app
     assert "'/history/delete_batch'" in app
     assert '"/api/tracker/history/delete_batch"' in server

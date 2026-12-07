@@ -26,7 +26,7 @@ const timelineOverlays=new Map();
 const timelineSelected=new Set();
 const groupRunColors=new Map();
 let inspectionSeq=0;
-let analysisData=null,analysisName='';
+let analysisData=null,analysisName='',analysisSeq=0;
 let timelineData=null;
 let timelineName='';
 let physicalLimits=null;
@@ -779,7 +779,7 @@ function draw(){
   if(pts.length){
     const data=pts.map(q=>px(q[0])+','+py(q[1])).join(' ');
     p.append(shape('polyline',{points:data,fill:'none',stroke:'#42d0c2',
-      'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}));
+      'stroke-width':1.5,'stroke-linejoin':'round','stroke-linecap':'round'}));
     // Show the discrete waypoints while keeping the reference polyline continuous.
     for(const point of pts){
       p.append(shape('circle',{cx:px(point[0]),cy:py(point[1]),r:1.5,
@@ -793,7 +793,7 @@ function draw(){
   const trace=live?.trace||[];
   if(trace.length>=2)g.append(shape('polyline',{
     points:trace.map(q=>px(q.x)+','+py(q.y)).join(' '),
-    fill:'none',stroke:'#f4bb66','stroke-width':3.5,'stroke-linecap':'round'}));
+    fill:'none',stroke:'#f4bb66','stroke-width':1.75,'stroke-linecap':'round'}));
   if(preview?.pose){
     const init=preview.pose,yaw=init.yaw_deg*Math.PI/180;
     const x=px(init.x),y=py(init.y);
@@ -873,7 +873,7 @@ function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
       x:L-10,y:py+4,'text-anchor':'end',class:'tick-label'});
   }
   for(const value of guideLines){
-    addLine(svg,[L,y(value)],[R,y(value)],'#f3c779',1.2,'6 4');
+    addLine(svg,[L,y(value)],[R,y(value)],'#f3c779',.6,'6 4');
   }
   addLine(svg,[L,T],[L,B],'#98b5c5',1.2);
   addLine(svg,[L,B],[R,B],'#98b5c5',1.2);
@@ -887,7 +887,7 @@ function renderMultiLineChart(svg,series,yLabel,guideLines=[]){
     if(line.points.length<2)continue;
     svg.append(shape('polyline',{
       points:line.points.map(p=>x(p.t).toFixed(2)+','+y(p.y).toFixed(2)).join(' '),
-      fill:'none',stroke:line.color||'#55C9F6','stroke-width':2.4,
+      fill:'none',stroke:line.color||'#55C9F6','stroke-width':1.2,
       'stroke-linejoin':'round','stroke-linecap':'round'
     }));
   }
@@ -1064,7 +1064,7 @@ function drawTimeline(){
   const path=focusData.reference?.points||[];
   if(path.length>1)pathGroup.append(shape('polyline',{
     points:path.map(p=>x(p[0])+','+y(p[1])).join(' '),
-    fill:'none',stroke:'#849daa','stroke-width':1.5,
+    fill:'none',stroke:'#849daa','stroke-width':.75,
     'stroke-dasharray':'5 5','stroke-opacity':'.75'
   }));
   for(const name of selected){
@@ -1075,7 +1075,7 @@ function drawTimeline(){
     const current=prior[prior.length-1],isFocus=name===focus;
     if(prior.length>1)traceGroup.append(shape('polyline',{
       points:prior.map(f=>x(f.x).toFixed(2)+','+y(f.y).toFixed(2)).join(' '),
-      fill:'none',stroke:color,'stroke-width':isFocus?3.1:2.3,
+      fill:'none',stroke:color,'stroke-width':isFocus?1.55:1.15,
       'stroke-opacity':isFocus?1:.82,'stroke-linecap':'round',
       'stroke-linejoin':'round'
     }));
@@ -1181,16 +1181,21 @@ function renderTrajectoryRunList(){
   }
 }
 async function loadAnalysis(name){
+  const generation=++analysisSeq;
   analysisName=name;analysisData=null;
-  if(!name){renderSingleRunSeries();return;}
+  $('analysis-run').value=name;
+  for(const button of document.querySelectorAll('.saved-run-select'))
+    button.setAttribute('aria-pressed',String(button.dataset.run===name));
+  renderSingleRunSeries();
+  if(!name)return;
   try{
     const data=timelineOverlays.get(name)||
       await api('/history/timeline?name='+encodeURIComponent(name));
-    if(analysisName!==name)return;
+    if(generation!==analysisSeq)return;
     timelineOverlays.set(name,data);
     analysisData=data;
     renderSingleRunSeries();
-  }catch(e){notify('Analysis run unavailable: '+e.message,true);}
+  }catch(e){if(generation===analysisSeq)notify('Analysis run unavailable: '+e.message,true);}
 }
 function renderSingleRunSeries(){
   const frames=analysisData?.frames||[];
@@ -1400,6 +1405,8 @@ async function inspectBatchGroup(key){
 
 function renderSavedRunsManager(rows){
   const panel=$('saved-batch-list');
+  const expanded=new Set([...panel.querySelectorAll('.saved-batch-entry[open]')]
+    .map(entry=>entry.dataset.batch));
   panel.replaceChildren();
   $('saved-manager-count').textContent=rows.length+' runs';
   const batches=new Map();
@@ -1416,6 +1423,8 @@ function renderSavedRunsManager(rows){
   for(const batch of batches.values()){
     const details=document.createElement('details');
     details.className='saved-batch-entry';
+    details.dataset.batch=batch.id;
+    details.open=expanded.has(batch.id)||batch.rows.some(row=>row.name===analysisName);
     const summary=document.createElement('summary');
     const batchTitle=document.createElement('strong');
     const realBatch=!batch.id.startsWith('legacy:');
@@ -1465,8 +1474,17 @@ function renderSavedRunsManager(rows){
         data.start_pose?[
           fmt(data.start_pose.x,2),fmt(data.start_pose.y,2),
           fmt(data.start_pose.yaw_deg,1)+'°'].join('/'):'—');
+      const runCell=document.createElement('td');
+      const select=document.createElement('button');
+      select.type='button';select.className='saved-run-select';
+      select.dataset.run=row.name;
+      select.textContent=compactRunLabel(row.name,data,row.batch);
+      select.disabled=!row.has_timeline;
+      select.title=row.has_timeline?'Inspect '+row.name:'No saved timeline telemetry';
+      select.setAttribute('aria-pressed',String(row.name===analysisName));
+      select.onclick=()=>loadAnalysis(row.name);
+      runCell.append(select);tr.append(runCell);
       for(const value of [
-        compactRunLabel(row.name,data,row.batch),
         controllerDisplayName(data.controller),
         SHORT_PATHS[data.path]||data.path||'—',
         pose,data.status||'—',
@@ -1501,7 +1519,7 @@ function evictSavedRun(name){
   timelineOverlays.delete(name);
   groupRunColors.delete(name);
   if(timelineName===name){timelineName='';timelineData=null;}
-  if(analysisName===name){analysisName='';analysisData=null;}
+  if(analysisName===name)loadAnalysis('');
 }
 async function history(){
   const rows=await api('/history');
@@ -1523,7 +1541,7 @@ async function history(){
   if(priorAnalysis&&rows.some(x=>x.name===priorAnalysis&&x.has_timeline))
     analysisPicker.value=priorAnalysis;
   else if(priorAnalysis){
-    analysisName='';analysisData=null;renderSingleRunSeries();
+    await loadAnalysis('');
   }
   renderTrajectoryRunList();
 }
@@ -1984,6 +2002,7 @@ $('clear-history').onclick=()=>{
     plotRuns.clear();
     timelineSelected.clear();groupRunColors.clear();timelineOverlays.clear();
     activeBatchGroup='';
+    await loadAnalysis('');
     await loadTimeline('');
     await history();renderChart();
     notify('Deleted '+r.deleted+' tracking experiments.');});
