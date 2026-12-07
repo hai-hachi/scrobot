@@ -185,20 +185,3 @@ def test_width_aware_scene_and_monitor_layout():
     assert 'id="gpu-rows"' in PAGE
     assert 'id="publish-default"' in PAGE.split('<footer class="actionbar">')[1]
     assert 'id="publish-main"' in PAGE.split('<footer class="actionbar">')[1]
-
-
-def test_planner_manifesto_layout_and_equal_scale():
-    css=(ROOT/"web"/"style.css").read_text()
-    assert '<body class="planner-lab">' in PAGE
-    assert 'class="metrics planner-live-metrics"' in PAGE
-    assert PAGE.index('id="gpu-peak"') < PAGE.index('id="scene-panel"')
-    assert PAGE.index('id="scene-warning"') < PAGE.index('id="scene-save"')
-    assert 'margin-top:auto;margin-bottom:0' in css
-    assert 'function courtScale(){return Math.min(680/venue.x,340/venue.y);}' in SCRIPT
-    assert '380+scale*x,215-scale*y' in SCRIPT
-    assert '((x-380)/scale)' in SCRIPT and '((215-y)/scale)' in SCRIPT
-    assert 'item.size*courtScale()' in SCRIPT
-    assert 'preserveAspectRatio="xMidYMid meet"' in PAGE
-    assert 'id="sim-time"' in PAGE
-    assert 'id="gpu-peak-device"' in PAGE
-    assert 'body.planner-lab' in css

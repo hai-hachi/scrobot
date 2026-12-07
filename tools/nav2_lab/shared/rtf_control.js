@@ -31,8 +31,7 @@
       '<p id="lab-rtf-note" class="fineprint">Loading shared Nav2 speed cap…</p>' +
       '<p id="lab-rtf-applied" class="fineprint" aria-live="polite">' +
       'Checking which Gazebo sessions need a restart…</p>';
-    // Planner keeps its live telemetry above configuration; Tracker is unchanged.
-    container.insertBefore(section, document.getElementById("scene-panel") || container.firstChild);
+    container.insertBefore(section, container.firstChild);
 
     const slider = section.querySelector('#lab-rtf-slider');
     const value = section.querySelector('#lab-rtf-value');

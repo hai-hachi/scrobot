@@ -64,8 +64,8 @@ def test_both_nav2_tabs_use_exactly_the_same_speed_control():
     assert planner.count('id="lab-rtf-slider"') == 0
     assert tracker.count('id="lab-rtf-slider"') == 0
     assert shared.count('id="lab-rtf-slider"') == 1
-    assert 'container.insertBefore(section, document.getElementById("scene-panel") || container.firstChild)' in shared
-    assert 'id="lab-rtf-save">Save cap' in shared
+    assert 'container.insertBefore(section, container.firstChild)' in shared
+    assert 'Save cap for both tabs' in shared
     assert "'/api/sim-speed'" in shared
     assert '"planner"' in server and '"tracker"' in server
     assert 'if path=="/lab-rtf.js":' in server
