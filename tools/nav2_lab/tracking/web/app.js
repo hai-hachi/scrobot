@@ -1404,6 +1404,129 @@ function addRow(body,values){
 }
 let savedBatchGroups=new Map();
 let activeBatchGroup='';
+let performanceBatchId='',performanceKey=null,performanceRequest=0;
+const BATCH_METRICS=[
+  ['rmse_m','RMSE (m)',4],['ise_m2_s','ISE (m²·s)',5],['settling_sim_s','Settle (s)',2],
+  ['heading_rmse_deg','RMSE (°)',3],['heading_ise_rad2_s','ISE (rad²·s)',5],
+  ['heading_settling_sim_s','Settle (s)',2]
+];
+function refreshPerformanceOptions(){
+  const select=$('batch-performance-select');
+  const batches=new Map();
+  for(const group of savedBatchGroups.values()){
+    if(!group.runs.some(row=>row.batch?.id===group.id))continue;
+    if(!batches.has(group.id))batches.set(group.id,[]);
+    batches.get(group.id).push(...group.runs);
+  }
+  if(!batches.has(performanceBatchId))performanceBatchId=batches.keys().next().value||'';
+  const key=JSON.stringify([...batches].map(([id,rows])=>[id,rows.length]));
+  if(select.dataset.optionsKey!==key){
+    select.replaceChildren();
+    for(const [id,rows] of batches){
+      const option=document.createElement('option');option.value=id;
+      option.textContent=id+' · '+rows.length+' runs';select.append(option);
+    }
+    if(!batches.size){
+      const option=document.createElement('option');option.value='';option.textContent='No saved batches';select.append(option);
+    }
+    select.dataset.optionsKey=key;
+  }
+  select.value=performanceBatchId;select.disabled=!batches.size;
+  return batches.get(performanceBatchId)||[];
+}
+function renderBatchPerformance(data){
+  const view=$('batch-performance');view.replaceChildren();
+  const order=['RPP','SMC_EY_1ST','SMC_EX_1ST','SMC_EX_2ND'];
+  const groups=data.groups.slice().sort((a,b)=>
+    String(a.pose).localeCompare(String(b.pose),undefined,{numeric:true})||
+    BATCH_PATHS.findIndex(p=>p[0]===a.path)-BATCH_PATHS.findIndex(p=>p[0]===b.path));
+  const all=groups.flatMap(g=>g.runs);
+  const summary=document.createElement('p');summary.className='fineprint';
+  summary.textContent=groups.length+' pose–path groups · '+all.filter(r=>r.status==='success').length+
+    '/'+all.length+' successful';
+  view.append(summary);
+  const scroll=document.createElement('div');scroll.className='comparison-table-scroll';
+  const table=document.createElement('table');table.className='comparison-table batch-performance-table';
+  const head=document.createElement('thead'),top=document.createElement('tr'),sub=document.createElement('tr');
+  const column=(label,span=1,rows=1)=>{
+    const th=document.createElement('th');th.textContent=label;th.colSpan=span;th.rowSpan=rows;top.append(th);
+  };
+  column('Pose',1,2);column('Path',1,2);column('Controller',1,2);
+  column('Cross-track',3);column('Heading',3);column('Status',1,2);
+  for(const [,label] of BATCH_METRICS){
+    const th=document.createElement('th');th.textContent=label;sub.append(th);
+  }
+  head.append(top,sub);table.append(head);
+  for(const group of groups){
+    const body=document.createElement('tbody');
+    const runs=group.runs.slice().sort((a,b)=>order.indexOf(a.controller)-order.indexOf(b.controller));
+    for(const [index,run] of runs.entries()){
+      const tr=document.createElement('tr');
+      const cell=(text,cls='')=>{
+        const td=document.createElement('td');td.textContent=text;
+        if(cls)td.className=cls;tr.append(td);return td;
+      };
+      if(index===0){
+        const pose=cell(group.pose||'—','batch-performance-group');
+        const path=cell(SHORT_PATHS[group.path]||group.path||'—','batch-performance-group');
+        pose.rowSpan=runs.length;path.rowSpan=runs.length;
+        if(group.start_pose)pose.title=JSON.stringify(group.start_pose);
+      }
+      cell(controllerDisplayName(run.controller),'batch-performance-controller');
+      for(const [key,,digits] of BATCH_METRICS){
+        const value=run[key],heading=key.startsWith('heading_');
+        const hasData=Number.isFinite(heading?run.heading_rmse_deg:run.rmse_m);
+        const settling=key.endsWith('settling_sim_s');
+        const text=hasData&&Number.isFinite(value)?fmt(value,digits):
+          settling&&hasData?'Not settled':'—';
+        const td=cell(text,'batch-performance-metric');
+        if(run.status==='success'&&hasData&&Number.isFinite(value)&&value===group.best[key]){
+          td.classList.add('batch-metric-best');td.title='Lowest successful value in this pose–path group';
+        }
+      }
+      const status=cell(run.status||'—','batch-performance-status');
+      if(run.status==='error'||run.status==='cancelled')status.classList.add('batch-metric-failed');
+      tr.title=run.error||run.metrics_error||run.name;
+      body.append(tr);
+    }
+    table.append(body);
+  }
+  scroll.append(table);view.append(scroll);
+  const note=document.createElement('p');note.className='fineprint';
+  note.textContent='Green = lowest successful value within the same pose and path (ties included). Failed runs are shown but cannot win. Full-run GT metrics; cross-track settling uses current Shared XY tolerance ±'+
+    data.tolerance_m.toFixed(2)+' m, heading settling uses each saved yaw tolerance. — = unavailable.';
+  view.append(note);
+}
+async function refreshBatchPerformance(){
+  const rows=refreshPerformanceOptions(),view=$('batch-performance');
+  if(!performanceBatchId){
+    ++performanceRequest;performanceKey=null;view.textContent='Run or select a saved batch.';return;
+  }
+  // Avoid repeatedly calculating all full-rate samples during active trials.
+  if(batchRunning||lastStatus?.trial_running)return;
+  const tolerance=num('goal-xy');
+  if(!Number.isFinite(tolerance)||tolerance<.01||tolerance>.50)return;
+  const key=JSON.stringify([performanceBatchId,tolerance.toFixed(2),
+    rows.map(r=>[r.name,r.summary?.status,r.has_trace]).sort()]);
+  if(key===performanceKey)return;
+  performanceKey=key;
+  const request=++performanceRequest;
+  view.textContent='Calculating full-batch metrics…';
+  try{
+    const data=await api('/history/batch-performance?batch='+encodeURIComponent(performanceBatchId)+
+      '&tolerance_m='+encodeURIComponent(tolerance.toFixed(2)));
+    if(request!==performanceRequest)return;
+    renderBatchPerformance(data);
+  }catch(e){
+    if(request===performanceRequest){
+      view.textContent='Batch comparison unavailable: '+e.message;performanceKey=null;
+    }
+  }
+}
+$('batch-performance-select').onchange=()=>{
+  performanceBatchId=$('batch-performance-select').value;
+  refreshBatchPerformance();
+};
 function savedGroupKey(row){
   const metadata=row.batch;
   if(metadata?.id&&metadata?.pose&&metadata?.path)
@@ -1468,6 +1591,9 @@ async function inspectBatchGroup(key){
   const generation=++inspectionSeq;
   resetPlotViews('plot-');resetPlotViews('timeline-map');
   activeBatchGroup=key;
+  if(group.runs.some(row=>row.batch?.id===group.id)){
+    performanceBatchId=group.id;refreshBatchPerformance();
+  }
   timelineSelected.clear();groupRunColors.clear();timelineFailures.clear();
   plotRuns.clear();
   timelineName='';timelineData=null;
@@ -1649,6 +1775,7 @@ function evictSavedRun(name){
 async function history(){
   const rows=await api('/history');
   renderBatchGroups(rows);
+  refreshBatchPerformance();
   renderSavedRunsManager(rows);
   if(analysisName&&!rows.some(x=>x.name===analysisName&&x.has_timeline)){
     await loadAnalysis('');
@@ -1912,6 +2039,7 @@ async function runBatch(){
       '/'+planned.length+' successful';
   }finally{
     batchRunning=false;setButtons();
+    performanceBatchId=batchId;
     renderBatchMatrix();await history();
     // Automatically inspect the first recorded group of this batch so a
     // completed trial does not leave the plots on an empty/older selection.
@@ -2078,11 +2206,13 @@ $('goal-xy').addEventListener('input',()=>{
   renderChart(true);
   renderSingleRunSeries();
   clearTimeout(convergenceRefreshTimer);
-  convergenceRefreshTimer=setTimeout(refreshCommonComparison,140);
+  convergenceRefreshTimer=setTimeout(()=>{
+    refreshCommonComparison();refreshBatchPerformance();
+  },140);
 });
 $('goal-xy').addEventListener('change',()=>{
   clearTimeout(convergenceRefreshTimer);comparisonKey=null;
-  refreshCommonComparison();
+  refreshCommonComparison();refreshBatchPerformance();
 });
 $('goal-yaw').addEventListener('input',()=>{
   renderChart(true);

@@ -656,6 +656,19 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as exc:
                     return self.json_reply({"error":str(exc)},400)
                 return self.json_reply(compared)
+            if path=="/api/tracker/history/batch-performance":
+                query=parse_qs(urlparse(self.path).query)
+                batches=query.get("batch",[])
+                tolerance=query.get("tolerance_m",["0.05"])
+                try:
+                    if len(batches)!=1 or len(tolerance)!=1:
+                        raise ValueError("One batch ID and tolerance are required")
+                    result=self.tracking.batch_performance(batches[0],float(tolerance[0]))
+                except FileNotFoundError as exc:
+                    return self.json_reply({"error":str(exc)},404)
+                except ValueError as exc:
+                    return self.json_reply({"error":str(exc)},400)
+                return self.json_reply(result)
             if path=="/api/tracker/history/timeline":
                 names=parse_qs(urlparse(self.path).query).get("name",[])
                 if len(names)!=1:

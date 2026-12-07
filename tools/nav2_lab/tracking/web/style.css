@@ -1191,3 +1191,14 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   .analysis-phase-grid{grid-template-columns:minmax(0,1fr)}
 }
 
+
+/* Batch-wide metric comparison: a single table, separated by pose/path. */
+#batch-performance-panel .between{flex-wrap:wrap;gap:8px}
+#batch-performance-select{max-width:100%;min-width:210px}
+.batch-performance-table{min-width:820px}
+.batch-performance-table tbody+tbody tr:first-child td{border-top:2px solid #466476}
+.batch-performance-table td.batch-performance-group{background:#142a38;font-weight:600;vertical-align:middle;text-align:left}
+.batch-performance-table td.batch-performance-controller,.batch-performance-table td.batch-performance-status{text-align:left}
+.batch-performance-table td.batch-performance-metric{text-align:right}
+.batch-performance-table td.batch-metric-best{background:rgba(62,188,131,.18);color:#91efb5;font-weight:700}
+.batch-performance-table td.batch-metric-failed{color:#ff9aa0}

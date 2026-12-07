@@ -508,6 +508,54 @@ class TrackingService:
                 "runs":values,
             }
 
+    def batch_performance(self,batch_id,tolerance_m=.05):
+        """Compare saved runs only within the same batch, path and start pose."""
+        if not isinstance(batch_id,str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}",batch_id):
+            raise ValueError("Invalid batch ID")
+        if (type(tolerance_m) not in (float,int) or
+                not math.isfinite(tolerance_m) or not .01<=tolerance_m<=.50):
+            raise ValueError("Convergence tolerance must be 0.01-0.50 m")
+        with self.lock:
+            rows=[r for r in self._history_rows()
+                  if isinstance(r.get("batch"),dict) and r["batch"].get("id")==batch_id]
+        if not rows:
+            raise FileNotFoundError("Saved batch not found")
+        if len(rows)>200:
+            raise ValueError("Batch exceeds the 200-run limit")
+        groups={}
+        keys=("rmse_m","ise_m2_s","settling_sim_s","heading_rmse_deg",
+              "heading_ise_rad2_s","heading_settling_sim_s")
+        for row in rows:
+            summary=row["summary"]
+            pose=row["batch"].get("pose")
+            path=summary.get("path") or row["batch"].get("path")
+            start=summary.get("start_pose")
+            # A pose label alone is not proof of identical initial conditions.
+            key=(pose,path,json.dumps(start,sort_keys=True))
+            group=groups.setdefault(key,{"pose":pose,"path":path,"start_pose":start,
+                                          "runs":[]})
+            metric={"name":row["name"],"controller":summary.get("controller"),
+                    "status":summary.get("status"),"error":summary.get("error")}
+            if row["has_trace"] and summary.get("status") in ("success","error","cancelled"):
+                try:
+                    metric.update(self.history_comparison([row["name"]],tolerance_m)["runs"][0])
+                except (FileNotFoundError,ValueError,OSError) as exc:
+                    metric["metrics_error"]=str(exc)
+            group["runs"].append(metric)
+        for group in groups.values():
+            best={}
+            eligible=[r for r in group["runs"] if r.get("status")=="success"]
+            for key in keys:
+                values=[r[key] for r in eligible
+                        if type(r.get(key)) in (int,float) and math.isfinite(r[key])
+                        and r.get("rmse_m") is not None
+                        and (not key.startswith("heading_") or r.get("heading_rmse_deg") is not None)]
+                if values:
+                    best[key]=min(values)
+            group["best"]=best
+        return {"batch_id":batch_id,"tolerance_m":float(tolerance_m),
+                "groups":list(groups.values())}
+
     def history_timeline(self,name):
         """Read-only replay of robot, reference and SMC telemetry."""
         with self.lock:

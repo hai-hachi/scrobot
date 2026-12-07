@@ -2203,3 +2203,53 @@ int main() {
     assert "std::atan2(bearing_dy,bearing_dx):ref.yaw" in cpp
     assert "ref.yaw=bearing;" in cpp
     assert "headingSpeedLimit(etheta,accel_angular_,heading_period)" in cpp
+
+
+def test_batch_performance_groups_and_highlights_only_successful_runs(tmp_path):
+    service=TrackingService(run_root=tmp_path)
+    batch_id="batch_performance"
+    cases=[
+        ("rpp-str-A-261208010001-abcd","RPP","A","straight","success",.2,10.),
+        ("sx1-str-A-261208010002-abcd","SMC_EX_1ST","A","straight","success",.1,20.),
+        ("ey1-str-A-261208010003-abcd","SMC_EY_1ST","A","straight","error",.01,1.),
+        ("sx2-str-B-261208010004-abcd","SMC_EX_2ND","B","straight","success",.3,30.),
+        ("rpp-arc-A-261208010005-abcd","RPP","A","circle","success",.4,40.),
+        ("ey1-str-B-261208010006-abcd","SMC_EY_1ST","B","straight","error",None,None),
+    ]
+    for name,controller,pose,path,status,e,yaw in cases:
+        folder=tmp_path/name
+        folder.mkdir()
+        (folder/"summary.json").write_text(json.dumps({
+            "controller":controller,"path":path,"status":status,
+            "start_pose":{"x":0.,"y":0. if pose=="A" else 1.,"yaw_deg":0.}
+        }))
+        (folder/"batch_group.json").write_text(json.dumps({
+            "id":batch_id,"pose":pose,"path":path
+        }))
+        if e is not None:
+            (folder/"series.json").write_text(json.dumps([
+                {"sim_s":i*.1,"error_m":e,"heading_error_deg":yaw}
+                for i in range(21)
+            ]))
+    result=service.batch_performance(batch_id,.12)
+    assert len(result["groups"])==3
+    a=next(g for g in result["groups"] if g["pose"]=="A" and g["path"]=="straight")
+    assert len(a["runs"])==3
+    assert a["best"]["rmse_m"]==pytest.approx(.1)
+    assert a["best"]["ise_m2_s"]==pytest.approx(.02)
+    assert a["best"]["heading_rmse_deg"]==pytest.approx(10.)
+    assert a["best"]["settling_sim_s"]==pytest.approx(0.)
+    b=next(g for g in result["groups"] if g["pose"]=="B")
+    assert len(b["runs"])==2
+    assert b["best"]["rmse_m"]==pytest.approx(.3)
+    assert "settling_sim_s" not in b["best"]
+    assert "rmse_m" not in next(r for r in b["runs"] if r["status"]=="error")
+    with pytest.raises(ValueError,match="Invalid batch"):
+        service.batch_performance("../unsafe")
+    with pytest.raises(FileNotFoundError):
+        service.batch_performance("missing")
+    app=(HERE/"web/app.js").read_text()
+    html=(HERE/"web/index.html").read_text()
+    assert 'id="batch-performance-panel"' in html
+    assert "run.status==='success'&&hasData" in app
+    assert "value===group.best[key]" in app
