@@ -562,9 +562,9 @@ def test_shared_xy_goal_tolerance_controls_comparison_settling():
     assert 'id="goal-xy"' in html
     assert "num('goal-xy')" in app
     assert "$('goal-xy').addEventListener('change'" in app
-    assert "Full-run comparison · RMSE / ISE / settling time" in app
+    assert "Cross-track" in app and "Heading" in app and "Duration" in app
     assert "ISE (m²·s)" in app
-    assert "Settling (sim-s)" in app
+    assert "'Settle (s)'" in app
     assert 'settling_sim_s' in app
     assert "tolerance_m=" in app
     assert "if(!skipComparison)refreshCommonComparison();" in app
@@ -573,7 +573,7 @@ def test_shared_xy_goal_tolerance_controls_comparison_settling():
     assert "convergence_time" in (HERE/"core.py").read_text()
     assert "float(tolerance[0])" in server
     assert ".comparison-summary" in css
-    assert ".comparison-metric-row" in css
+    assert ".comparison-table" in css
 
 
 def test_rmse_plots_and_results_use_one_accumulator_not_rolling_window():
@@ -589,7 +589,7 @@ def test_rmse_plots_and_results_use_one_accumulator_not_rolling_window():
     assert 'self.output["status"]="dispatching"' in runner
     assert 'self.output["status"]="running"' in runner
     assert runner.index('if handle is None:')<runner.index(
-        'self.output["status"]="running"')
+        'self.output["follow_path_start_sim_s"]=self.clock()')
     assert 'if stamp<self.output.get("start_sim_s",stamp):return' in runner
     assert "plot_series_rmse_m" in runner
     assert 'id="plot-ex"' in html
@@ -723,6 +723,90 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert 'common_end_sim_s' not in service
 
 
+def test_heading_metrics_progress_checker_and_saved_batch_deletion(tmp_path):
+    cfg=defaults()
+    cfg["controller"]="SMC_EX_2ND"
+    cfg["heading_smc"]["initial_enabled"]=True
+    cfg["heading_smc"]["terminal_enabled"]=True
+    generated=generate(validate(cfg),tmp_path/"profile")
+    params=yaml.safe_load(Path(generated["nav2_params"]).read_text())[
+        "controller_server"]["ros__parameters"]
+    assert params["progress_checker"]["plugin"]=="nav2_controller::PoseProgressChecker"
+    assert params["progress_checker"]["required_movement_angle"]==pytest.approx(.12)
+    assert params["progress_checker"]["movement_time_allowance"]==pytest.approx(
+        cfg["shared"]["progress_timeout_sim_s"])
+    cfg["controller"]="RPP"
+    rpp=generate(validate(cfg),tmp_path/"rpp")
+    rpp_params=yaml.safe_load(Path(rpp["nav2_params"]).read_text())[
+        "controller_server"]["ros__parameters"]
+    assert rpp_params["progress_checker"]["plugin"]=="nav2_controller::SimpleProgressChecker"
+
+    service=TrackingService(run_root=tmp_path/"results")
+    service.root.mkdir(parents=True,exist_ok=True)
+    batch_id="batch_heading_test"
+    for idx,group in enumerate((batch_id,batch_id,"batch_other")):
+        folder=service.root/(
+            f"sy1-str-A-26120709300{idx}-abcd")
+        folder.mkdir()
+        (folder/"summary.json").write_text(json.dumps({
+            "controller":"SMC_1S","path":"straight","status":"success",
+            "start_pose":{"x":0.,"y":0.,"yaw_deg":20.},
+            "total_duration_sim_s":4.0,
+            "phases":{"initial_heading":{"duration_sim_s":.5},
+                      "terminal_heading":{"duration_sim_s":.5}},
+            "follow_path_duration_sim_s":3.,
+        }))
+        (folder/"batch_group.json").write_text(json.dumps({
+            "id":group,"pose":"A","path":"straight",
+        }))
+        (folder/"config_snapshot.json").write_text(json.dumps({
+            "shared":{"goal_yaw_tolerance_deg":5.},
+        }))
+        (folder/"series.json").write_text(json.dumps([
+            {"sim_s":float(t),"error_m":cross,"heading_error_deg":yaw}
+            for t,cross,yaw in [(0,.2,20.),(1,.1,10.),
+                                 (2,0.,0.),(3,0.,0.)]
+        ]))
+    names=[item["name"] for item in service.history()]
+    comp=service.history_comparison(names,tolerance_m=.12)
+    run=comp["runs"][0]
+    assert run["rmse_m"] is not None
+    assert run["heading_rmse_deg"]==pytest.approx(10.,abs=.00001)
+    assert run["heading_ise_rad2_s"]==pytest.approx(
+        math.radians(10.)**2,rel=1e-6)
+    assert run["heading_settling_sim_s"]==pytest.approx(1.5)
+    assert run["duration_sim_s"]==pytest.approx(4.)
+    assert run["initial_heading_sim_s"]==pytest.approx(.5)
+    assert run["terminal_heading_sim_s"]==pytest.approx(.5)
+    assert run["follow_path_sim_s"]==pytest.approx(3.)
+    assert run["initial_pose_label"]=="A"
+    with pytest.raises(ValueError,match="Confirm"):
+        service.delete_batch({"batch_id":batch_id})
+    deleted=service.delete_batch({"batch_id":batch_id,"confirm":True})
+    assert deleted["deleted"]==2
+    assert deleted["batch_id"]==batch_id
+    assert len(service.history())==1
+    with pytest.raises(FileNotFoundError,match="Batch"):
+        service.delete_batch({"batch_id":batch_id,"confirm":True})
+    assert service.history()[0]["batch"]["id"]=="batch_other"
+
+
+def test_saved_runs_manager_is_the_only_saved_run_action_surface():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text()
+    assert 'id="saved-batch-list"' in html
+    assert 'id="saved-runs-manager"' in html
+    assert 'id="history-body"' not in html
+    for value in ('id="plot-legend"','id="clear-plot"',
+                  'class="plot-checkbox"','>Inspect</button>'):
+        assert value not in html
+    assert "renderSavedRunsManager(rows)" in app
+    assert "evictSavedRun(name)" in app
+    assert "'/history/delete_batch'" in app
+    assert '"/api/tracker/history/delete_batch"' in server
+    assert "header" not in app[:0]  # maintain ordinary Python test structure
+
 def test_lightweight_world_copies_contact_geometry(tmp_path):
     world=write_world(tmp_path/"world.sdf",.25)
     root=ET.parse(world).getroot()
@@ -847,7 +931,10 @@ def test_heading_smc_config_and_tracker_ui_integration():
         assert "'heading-smc-"+phase+"':{" in mathjs
         assert 'heading_phase("'+phase+'"' in runner
     assert 'def heading_phase(self, phase, target_yaw):' in runner
-    assert 'self.active=False\n            # FollowPath has completed' in runner
+    assert 'self.current_phase="terminal_heading"' in runner
+    assert "self.active=record_initial" in runner
+    assert '"phase":self.current_phase' in runner
+    assert 'self.output["total_duration_sim_s"]' in runner
     assert "/tracker/cmd_vel_raw" in runner
     assert ".tracker-tuning-grid>.heading-smc-panel" in css
     assert ".shell main .content>.lab-logs{" in css
@@ -1494,20 +1581,21 @@ def test_plot_comparison_route_controls_and_saved_chart_bindings():
     app=(HERE/"web/app.js").read_text()
     server=(HERE.parent/"planning/web_server.py").read_text()
     for name in ("plot-ex","plot-ey","plot-etheta",
-                 "plot-legend","plot-status","clear-plot","history-body"):
+                 "plot-status","saved-batch-list","saved-runs-manager",
+                 "saved-manager-count","clear-history"):
         assert 'id="'+name+'"' in html
     assert 'src="/tracker/chart_scales.js"' not in html
     assert "/api/tracker/history/trace" in server
     assert "parse_qs(urlparse(self.path).query)" in server
     assert '"/tracker/chart_scales.js"' in server
-    assert 'MAX_PLOT_RUNS=8' in app
-    assert "selectSavedTrace(item.name,checkbox.checked)" in app
-    assert "plotRuns.set(name," in app
+    assert "async function inspectBatchGroup(key)" in app
+    assert "renderSavedRunsManager(rows)" in app
+    assert "plotRuns.set(row.name,{" in app
     assert "elapsed" in html.lower()
     assert "Settling" in app
     assert "renderChart()" in app
     assert "renderMultiLineChart($('plot-'+key)" in app
-    assert "plotRuns.delete(item.name)" in app
+    assert "plotRuns.delete(name)" in app
 
 
 def test_tracker_ui_routes_and_controls():
