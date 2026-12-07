@@ -402,6 +402,8 @@ class Trial(Node):
             if STOP:
                 raise RuntimeError("Tracking cancelled during "+phase+" heading")
         finally:
+            phase_record["duration_sim_s"]=round(max(0.,self.clock()-start),5)
+            phase_record["status"]="interrupted"
             zero=TwistStamped()
             zero.header.stamp=self.get_clock().now().to_msg()
             zero.header.frame_id="base_footprint"
@@ -409,7 +411,6 @@ class Trial(Node):
                 pub.publish(zero)
                 rclpy.spin_once(self,timeout_sec=.025)
             self.destroy_publisher(pub)
-        phase_record["duration_sim_s"]=round(max(0.,self.clock()-start),5)
         phase_record["status"]="success"
         self.output[phase+"_heading_complete"]=True
         atomic_json(self.dir/"summary.json",self.output)
@@ -435,10 +436,13 @@ class Trial(Node):
             self.timeline.clear()
             self.output["start_sim_s"]=self.clock()
             self.output["status"]="running"
-            self.current_phase="initial_heading" if (
-                self.config["controller"]!="RPP" and
-                self.config["heading_smc"]["initial_enabled"]) else "follow_path"
-            self.active=True
+            record_initial=(self.config["controller"]!="RPP" and
+                            self.config["heading_smc"]["initial_enabled"])
+            self.current_phase="initial_heading" if record_initial else "dispatching"
+            # With no initial phase, keep the old Nav2 accepted-goal
+            # measurement boundary. With initial phase enabled, begin before
+            # the heading correction so it is INCLUDED in full-run metrics.
+            self.active=record_initial
             self.last_write=time.monotonic()
             atomic_json(summary,self.output)
             # Initial heading aims at the actual robot-centered carrot,
@@ -495,6 +499,12 @@ class Trial(Node):
             # Continue the same full-run GT stream that began before
             # initial heading SMC. Also record the FollowPath-only window.
             self.output["follow_path_start_sim_s"]=self.clock()
+            if not self.active:
+                # RPP and SMC without initial-heading correction should not
+                # count the pre-goal waiting period as tracking error.
+                self.output["start_sim_s"]=self.clock()
+                self.active=True
+                self.last_write=time.monotonic()
             self.current_phase="follow_path"
             self.output["status"]="running"
             atomic_json(summary,self.output)
