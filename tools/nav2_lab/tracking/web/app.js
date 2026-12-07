@@ -1183,7 +1183,6 @@ function renderTrajectoryRunList(){
 async function loadAnalysis(name){
   const generation=++analysisSeq;
   analysisName=name;analysisData=null;
-  $('analysis-run').value=name;
   for(const button of document.querySelectorAll('.saved-run-select'))
     button.setAttribute('aria-pressed',String(button.dataset.run===name));
   renderSingleRunSeries();
@@ -1525,22 +1524,7 @@ async function history(){
   const rows=await api('/history');
   renderBatchGroups(rows);
   renderSavedRunsManager(rows);
-  const analysisPicker=$('analysis-run');
-  const priorAnalysis=analysisName;
-  analysisPicker.replaceChildren();
-  const noAnalysis=document.createElement('option');
-  noAnalysis.value='';noAnalysis.textContent='Choose saved experiment…';
-  analysisPicker.append(noAnalysis);
-  for(const item of rows){
-    if(!item.has_timeline)continue;
-    const option=document.createElement('option');
-    option.value=item.name;
-    option.textContent=compactRunLabel(item.name,item.summary,item.batch);
-    analysisPicker.append(option);
-  }
-  if(priorAnalysis&&rows.some(x=>x.name===priorAnalysis&&x.has_timeline))
-    analysisPicker.value=priorAnalysis;
-  else if(priorAnalysis){
+  if(analysisName&&!rows.some(x=>x.name===analysisName&&x.has_timeline)){
     await loadAnalysis('');
   }
   renderTrajectoryRunList();
@@ -1993,7 +1977,6 @@ $('goal-xy').addEventListener('change',()=>{
   clearTimeout(convergenceRefreshTimer);comparisonKey=null;
   refreshCommonComparison();
 });
-$('analysis-run').onchange=()=>loadAnalysis($('analysis-run').value);
 $('timeline-slider').oninput=drawTimeline;
 $('clear-history').onclick=()=>{
   if(!confirm('Permanently delete ALL saved Tracker Lab experiments?'))return;

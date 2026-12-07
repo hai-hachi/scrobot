@@ -672,7 +672,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert 'data-view="compare"' not in html
     assert 'Ground-truth tracking metrics' not in html
     for key in ("batch-matrix-body","batch-progress",
-                "analysis-run","trajectory-run-list","trajectory-run-count",
+                "trajectory-run-list","trajectory-run-count",
                 "plot-ex","plot-ey","plot-etheta",
                 "analysis-ex","analysis-ey","analysis-etheta",
                 "analysis-surfaces","analysis-singularity",
@@ -812,6 +812,8 @@ def test_saved_runs_manager_is_the_only_saved_run_action_surface():
     analysis_section=html.split('<section class="tracker-view" data-view="analysis" hidden>',1)[1].split('</section>',1)[0]
     assert 'id="saved-runs-manager" open' in analysis_section
     assert html.count('id="saved-runs-manager"')==1
+    assert 'id="analysis-run"' not in html
+    assert "analysis-run" not in app
     assert "select.onclick=()=>loadAnalysis(row.name)" in app
     assert "select.disabled=!row.has_timeline" in app
     assert "if(generation!==analysisSeq)return;" in app
