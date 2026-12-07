@@ -238,11 +238,24 @@ the YAML or revive a crashed Nav2 controller.
 
 The four workflow tabs are **Setup**, **Controllers**,
 **Experiments / trajectory / compare**, and **Single-run analysis**.
-Setup contains a checkbox matrix of saved letter-labelled initial poses
-(rows) versus path shapes (columns). The optional Current row uses the
-current manual pose. Controllers has independent multiple-selection
-checkboxes for batch inclusion in addition to its single active
-controller selector. A batch starts each selected combination/controller
+Setup allocates 65% of its two-column space to the court and 35%
+to pose management. Its checkbox matrix combines saved letter-labelled
+poses (rows) with the four test paths (columns); Current uses the
+manual pose. The **same four top-right checkboxes** in Controllers
+control both multi-controller batch inclusion and single-run selection:
+the most recently checked controller is the focused single-run
+controller, while *all* checked controllers participate in batches.
+No duplicate batch-controller panel exists.
+
+The third tab groups each batch by **(batch ID, initial-pose letter,
+path)**. Every individual controller trial records group metadata
+in `batch_group.json`; it remains selectable after reloading the
+page. Clicking a group loads that group's controller trajectories,
+body error overlays and RMSE/ISE/settling metrics, while keeping the
+saved-run table focused on that group. Older ungrouped runs are
+organized by their saved pose and path as legacy groups.
+
+A batch starts each selected combination/controller
 as its own isolated Gazebo/ROS trial using the exact same Tracker
 `/api/tracker/run` safety path. Each new trial restarts simulation and
 records a separate timestamped result. The browser must remain open
@@ -253,10 +266,11 @@ Saved runs can be overlaid in the **Trajectory inspector** at equal
 X/Y scale, using elapsed simulated time; selecting eight runs is the
 maximum. Their body-frame `e_x`, `e_y`, `e_theta` traces have
 separate shared-axes overlay charts. The analysis tab selects exactly
-one saved run to display body tracking error, sliding `s_1/s_2`, the
-singularity denominator `D` with `±δ_D`, estimated surface rates,
-and coupled SMC phase portraits. This requires telemetry from a run
-recorded with the current Tracker runner.
+one saved run to display body tracking errors, sliding `s_1/s_2`,
+the singularity denominator `D` with `±δ_D` and estimated surface
+rates. The five original phase-portrait and saturation plots have been
+removed. These series require telemetry from a run recorded with the
+current Tracker runner.
 
 The simulation footer includes **Publish to Main**, with a dropdown
 for exactly one RPP/SMC controller. Confirmation, validation, a
@@ -688,13 +702,11 @@ independent signed ground-truth cross-track series, not the estimated
 carrot-relative errors. Legacy experiments without saved detailed
 telemetry cannot fabricate those three time-series.
 
-The green tolerance band on the plot updates as you drag the
-**Convergence tolerance** slider from **0.01 m to 0.50 m**
-(default **0.05 m**). In signed-error mode the zone covers
-`[-epsilon,+epsilon]`; in absolute-error mode it covers
-`[0,epsilon]`. The slider updates only convergence time;
-neither RMSE changes. This is a lateral-error settling metric, not
-proof of reaching the navigation goal or of final heading alignment.
+The convergence/settling threshold is **not** independently tunable.
+Both the lateral error chart's ± tolerance lines and the comparison
+API use Shared → **Goal XY tolerance** (`goal_xy_tolerance_m`).
+Changing that Shared parameter refreshes settling-time comparisons;
+the full-duration RMSE and ISE remain unchanged.
 
 For meaningful comparisons, select runs with the same reference
 path, starting pose and requested speed; mismatches produce warnings.
