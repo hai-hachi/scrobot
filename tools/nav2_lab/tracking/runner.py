@@ -102,6 +102,7 @@ class Trial(Node):
         self.last_w=0.
         self.raw_limit_requests=0
         self.active=False
+        self.current_phase="waiting"
         self.last_write=0.
         self.started_sim=None
         self.output={
@@ -113,6 +114,16 @@ class Trial(Node):
             "requested_speed_mps":config["shared"]["desired_speed_mps"],
             "reference_points":len(self.points),
             "results":{},"started_wall_s":time.time(),
+            "phases":{
+                phase+"_heading":{
+                    "enabled":bool(config["heading_smc"][phase+"_enabled"])
+                        and config["controller"]!="RPP",
+                    "status":"pending" if (
+                        config["controller"]!="RPP" and
+                        config["heading_smc"][phase+"_enabled"]) else "skipped",
+                    "duration_sim_s":0.0,
+                } for phase in ("initial","terminal")
+            },
         }
         self.create_subscription(Odometry,"/evaluation/ground_truth_odom",
                                  self.on_gt,qos_profile_sensor_data)
@@ -253,7 +264,8 @@ class Trial(Node):
             errors=carrot_errors(x,y,yaw,ref)
             surfaces=diagnostic_surfaces(errors,self.config,
                                          self.config["controller"])
-        return {"stamp":round(stamp,4),"t":round(elapsed,4),
+        return {"phase":self.current_phase,
+                "stamp":round(stamp,4),"t":round(elapsed,4),
                 "x":round(x,5),"y":round(y,5),"yaw":round(yaw,5),
                 "v":round(self.last_v,5),"w":round(self.last_w,5),
                 "ref":ref,"errors":errors,"surfaces":surfaces}
@@ -339,6 +351,10 @@ class Trial(Node):
             self.config["shared"]["goal_yaw_tolerance_deg"]))
         pub=self.create_publisher(TwistStamped,"/tracker/cmd_vel_raw",10)
         start=self.clock()
+        phase_record=self.output["phases"][phase+"_heading"]
+        phase_record["status"]="running"
+        phase_record["start_sim_s"]=round(start,4)
+        self.current_phase=phase+"_heading"
         start_wall=time.monotonic()
         last_advance_wall=start_wall
         previous_sim=start
@@ -393,6 +409,8 @@ class Trial(Node):
                 pub.publish(zero)
                 rclpy.spin_once(self,timeout_sec=.025)
             self.destroy_publisher(pub)
+        phase_record["duration_sim_s"]=round(max(0.,self.clock()-start),5)
+        phase_record["status"]="success"
         self.output[phase+"_heading_complete"]=True
         atomic_json(self.dir/"summary.json",self.output)
 
@@ -409,6 +427,20 @@ class Trial(Node):
                        timeout_wall=160.)
             if not self.last_gt:
                 raise RuntimeError("Ground truth unavailable")
+            # The run and its metrics now include enabled initial and
+            # terminal heading phases, not only the FollowPath interval.
+            # The saved frame phase field allows phase-specific diagnosis.
+            self.samples.clear()
+            self.tracking_metrics=TrackingMetrics(self.points)
+            self.timeline.clear()
+            self.output["start_sim_s"]=self.clock()
+            self.output["status"]="running"
+            self.current_phase="initial_heading" if (
+                self.config["controller"]!="RPP" and
+                self.config["heading_smc"]["initial_enabled"]) else "follow_path"
+            self.active=True
+            self.last_write=time.monotonic()
+            atomic_json(summary,self.output)
             # Initial heading aims at the actual robot-centered carrot,
             # consistent with the tracker controller's forward PP target.
             px,py=self.last_gt["x"],self.last_gt["y"]
@@ -424,9 +456,10 @@ class Trial(Node):
                 initial_yaw=start_projection["heading_rad"]
             if self.config["controller"]!="RPP":
                 self.heading_phase("initial",initial_yaw)
-            # Do not include controller-server activation, FollowPath
-            # dispatch, or rejected-goal waiting in RMSE/tracking plots.
-            # The measurement window starts only after goal acceptance.
+            # Heading phases belong to the same experiment and full-run
+            # metrics. Dispatch is identified explicitly in the telemetry;
+            # its short observation period is not discarded.
+            self.current_phase="dispatching"
             self.output["status"]="dispatching"
             self.output["controller_lifecycle_state"]=self.controller_lifecycle_state
             self.output["controller_active"]=self.controller_active
@@ -459,28 +492,52 @@ class Trial(Node):
                     "Nav2 FollowPath rejected "+goal.controller_id+
                     " after active lifecycle confirmation; inspect "
                     "controller_server logs and goal configuration")
-            # Identical measurement boundary for RPP, SMC-1s and SMC-2s:
-            # begin after FollowPath accepts the goal, not when the
-            # action server becomes visible or the request was sent.
-            self.samples.clear()
-            self.tracking_metrics=TrackingMetrics(self.points)
-            self.timeline.clear()
-            self.output["start_sim_s"]=self.clock()
+            # Continue the same full-run GT stream that began before
+            # initial heading SMC. Also record the FollowPath-only window.
+            self.output["follow_path_start_sim_s"]=self.clock()
+            self.current_phase="follow_path"
             self.output["status"]="running"
-            self.active=True
-            self.last_write=time.monotonic()
             atomic_json(summary,self.output)
             result_future=handle.get_result_async()
             self.until(result_future.done,
                        timeout_sim=self.config["shared"]["max_sim_duration_s"])
             result=result_future.result()
-            if result is None or result.status!=GoalStatus.STATUS_SUCCEEDED:
-                raise RuntimeError("Nav2 FollowPath status "+
-                                   str(result.status if result else "unknown")+
-                                   " error "+str(getattr(result.result,"error_code","n/a")
-                                                 if result else "n/a"))
-            # End the RMSE sample window before any terminal rotation.
-            self.active=False
+            self.output["follow_path_end_sim_s"]=self.clock()
+            self.output["follow_path_duration_sim_s"]=round(
+                max(0.,self.output["follow_path_end_sim_s"]-
+                    self.output["follow_path_start_sim_s"]),5)
+            outcome=getattr(result,"result",None) if result else None
+            code=getattr(outcome,"error_code",None)
+            reason=getattr(outcome,"error_msg","") or ""
+            status=result.status if result else None
+            self.output["follow_path_action_status"]=status
+            self.output["follow_path_error_code"]=code
+            self.output["follow_path_error_msg"]=reason
+            if status!=GoalStatus.STATUS_SUCCEEDED:
+                code_names={100:"UNKNOWN",101:"INVALID_CONTROLLER",
+                            102:"TF_ERROR",103:"INVALID_PATH",
+                            104:"PATIENCE_EXCEEDED",
+                            105:"FAILED_TO_MAKE_PROGRESS",
+                            106:"NO_VALID_CONTROL",
+                            107:"CONTROLLER_TIMED_OUT"}
+                name=code_names.get(code,"UNKNOWN")
+                progress=self.tracking_metrics.report(include_series=False)
+                details=("; "+reason) if reason else ""
+                if code==105:
+                    details+=("; progress checker timeout: check observed "+
+                              "XY/heading motion; SMC uses PoseProgressChecker "+
+                              "to allow deliberate rotation")
+                details+=("; path progress "+
+                          str(progress.get("final_progress_m","unknown"))+
+                          " m; last cmd v="+f"{self.last_v:.3f}"+
+                          " m/s, w="+f"{self.last_w:.3f} rad/s")
+                raise RuntimeError(
+                    f"Nav2 FollowPath aborted (status {status}; "+
+                    f"error {code} {name})"+details)
+            # Keep GT measurements enabled through terminal heading SMC.
+            self.current_phase="terminal_heading" if (
+                self.config["controller"]!="RPP" and
+                self.config["heading_smc"]["terminal_enabled"]) else "complete"
             # FollowPath has completed, so no competing Nav2 velocity
             # publisher exists during the terminal in-place SMC.
             last_a,last_b=self.points[-2],self.points[-1]
@@ -488,6 +545,7 @@ class Trial(Node):
                                  last_b[0]-last_a[0])
             if self.config["controller"]!="RPP":
                 self.heading_phase("terminal",final_yaw)
+            self.current_phase="complete"
             self.output["status"]="success"
         except Exception as exc:
             if handle is not None and handle.accepted:
@@ -517,6 +575,9 @@ class Trial(Node):
             self.output["wheel_odom_samples"]=self.odom_count
             self.output["raw_limit_requests"]=self.raw_limit_requests
             self.output["end_sim_s"]=self.clock()
+            self.output["total_duration_sim_s"]=round(max(
+                0.,self.output["end_sim_s"]-
+                   self.output.get("start_sim_s",self.output["end_sim_s"])),5)
             self.output["ended_wall_s"]=time.time()
             if self.output["status"]=="success" and not data.get("valid"):
                 self.output["status"]="error"
