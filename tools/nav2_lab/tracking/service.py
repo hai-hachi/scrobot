@@ -543,6 +543,31 @@ class TrackingService:
                 self.run_dir=None;self.run_log=None
             return {"deleted":folder.name}
 
+    def delete_batch(self,body):
+        """Delete only runs whose validated metadata has this exact batch ID."""
+        with self.lock:
+            if running(self.trial):
+                raise RuntimeError("Stop tracking before deleting a batch")
+            if not isinstance(body,dict) or body.get("confirm") is not True:
+                raise ValueError("Confirm permanent batch deletion")
+            batch_id=body.get("batch_id")
+            if (not isinstance(batch_id,str) or
+                    not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}",batch_id)):
+                raise ValueError("Invalid batch ID")
+            # Resolve and check all candidate paths before deleting any.
+            names=[row["name"] for row in self._history_rows()
+                   if isinstance(row.get("batch"),dict)
+                   and row["batch"].get("id")==batch_id]
+            if not names:
+                raise FileNotFoundError("Batch not found")
+            folders=[self._safe_folder(name) for name in names]
+            for folder in folders:
+                shutil.rmtree(folder)
+            if self.run_dir in folders:
+                self.run_dir=None
+                self.run_log=None
+            return {"batch_id":batch_id,"deleted":len(folders)}
+
     def clear_history(self,body):
         with self.lock:
             if running(self.trial):
