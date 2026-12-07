@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const SVG_NS='http://www.w3.org/2000/svg';
 let saved=null,scene=null,status=null,calibration=null,busy=false;
 let productionPlannerStatus=null;
-const PUBLISH_PLANNERS={NavFnAStar:'NavFn — A*',SmacLattice:'Smac State Lattice',ThetaStar:'Theta*'};
+const PUBLISH_PLANNERS={NavFnAStar:'NavFn A*',SmacLattice:'Smac State Lattice',ThetaStar:'Theta*'};
 let venue={x:21,y:12},historyReady=false;
 
 async function api(route,body){
@@ -92,9 +92,13 @@ function setButtons(){
   $('planner').disabled=busy||running||$('planning-mode').value==='live';
   $('live-interval').disabled=busy||running||$('planning-mode').value!=='live';
   $('publish-default').disabled=busy||!productionPlannerStatus;
+  $('gui-open').hidden=Boolean(status?.gazebo_gui?.running);
+  $('gui-close').hidden=!status?.gazebo_gui?.running;
+  $('rviz-open').hidden=Boolean(status?.rviz_running);
+  $('rviz-close').hidden=!status?.rviz_running;
   $('plan').textContent=$('planning-mode').value==='live'?
-    'Start live replanning':'Compare planners';
-  $('cancel').textContent=liveTrial?'Stop live planning':'Cancel';
+    'Run live':'Run comparison';
+  $('cancel').textContent=liveTrial?'Stop live':'Cancel';
 }
 function renderProductionPlanners(data,initializeSelection=false){
   productionPlannerStatus=data;
@@ -114,11 +118,15 @@ function tag(name,attrs={},text=''){
   if(text)element.textContent=text;
   return element;
 }
+// One scale for both axes: circles, cubes and heading arrows retain geometry.
+function courtScale(){return Math.min(680/venue.x,340/venue.y);}
 function worldToPixel(x,y){
-  return [380+680*x/venue.x,215-340*y/venue.y];
+  const scale=courtScale();
+  return [380+scale*x,215-scale*y];
 }
 function pixelToWorld(x,y){
-  return [+(venue.x*(x-380)/680).toFixed(2),+(venue.y*(215-y)/340).toFixed(2)];
+  const scale=courtScale();
+  return [+((x-380)/scale).toFixed(2),+((215-y)/scale).toFixed(2)];
 }
 function plotCircle(g,x,y,r,fill,stroke='#f7f7f7'){
   const [px,py]=worldToPixel(x,y);
@@ -127,32 +135,32 @@ function plotCircle(g,x,y,r,fill,stroke='#f7f7f7'){
 }
 function plotLabel(g,x,y,text,color='#c9dce8'){
   const [px,py]=worldToPixel(x,y);
-  g.append(tag('text',{x:px+9,y:py-9,fill:color,'font-size':13,
+  g.append(tag('text',{x:px+9,y:py-9,fill:color,'font-size':11,
                        'font-weight':600},text));
 }
 function createCourt(){
   const g=$('courtSurface');g.replaceChildren();
-  g.append(tag('rect',{x:40,y:45,width:680,height:340,rx:7,fill:'#1d3a35',
-                       stroke:'#6b9a88','stroke-width':2}));
+  const scale=courtScale();
+  const [vx,vy]=worldToPixel(-venue.x/2,venue.y/2);
+  g.append(tag('rect',{x:vx,y:vy,width:venue.x*scale,height:venue.y*scale,rx:3,fill:'#172934',
+                       stroke:'#496275','stroke-width':1}));
   const [left,top]=worldToPixel(-7.7,3.6);
-  const width=15.4*680/venue.x,height=7.2*340/venue.y;
-  g.append(tag('rect',{x:left,y:top,width,height,fill:'#24584a',stroke:'#c7e0d1',
-                       'stroke-width':2}));
+  const width=15.4*scale,height=7.2*scale;
+  g.append(tag('rect',{x:left,y:top,width,height,fill:'#233e49',stroke:'#b9cdd6',
+                       'stroke-width':1.5}));
   // Standard official court and service lines, selector only (not Nav2 map).
   for(const y of [-3.05,0,3.05]){
     const a=worldToPixel(-7.7,y),b=worldToPixel(7.7,y);
     g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-                         stroke:'#b1e0cc','stroke-opacity':.65,'stroke-width':1}));
+                         stroke:'#b9cdd6','stroke-opacity':.65,'stroke-width':1}));
   }
   for(const x of [-7.7,-5.94,-1.98,0,1.98,5.94,7.7]){
     const a=worldToPixel(x,-3.6),b=worldToPixel(x,3.6);
     g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-                         stroke:'#9dcbb8','stroke-opacity':.42,'stroke-width':1}));
+                         stroke:'#9cb4c1','stroke-opacity':.42,'stroke-width':1}));
   }
   for(const y of [-3.05,3.05])plotCircle(g,0,y,4,'#f1b77b','#815730');
-  const [a,b]=worldToPixel(-venue.x/2,-venue.y/2);
-  g.append(tag('text',{x:47,y:38,fill:'#a2cbbd','font-size':12},
-               'Court-fixed map coordinates (+Y up)'));
+  g.append(tag('text',{x:vx,y:vy-8,fill:'#a6b6c4','font-size':11},'X → · Y ↑ · m'));
 }
 function showScene(){
   if(!scene)return;
@@ -163,47 +171,47 @@ function showScene(){
   for(const [index,item]of active.entries()){
     if(item.kind==='box'){
       const [px,py]=worldToPixel(item.x,item.y);
-      obstacles.append(tag('rect',{x:px-item.size*680/venue.x/2,
-        y:py-item.size*340/venue.y/2,width:item.size*680/venue.x,
-        height:item.size*340/venue.y,fill:'#ba8154',stroke:'#f6d1a3',
+      obstacles.append(tag('rect',{x:px-item.size*courtScale()/2,
+        y:py-item.size*courtScale()/2,width:item.size*courtScale(),
+        height:item.size*courtScale(),fill:'#cc8c4d',stroke:'#f6d1a3',
         'stroke-width':2}));
       plotLabel(obstacles,item.x,item.y,'Cube '+(index+1));
     }else{
       const [ax,ay]=worldToPixel(item.point_a.x,item.point_a.y);
       const [bx,by]=worldToPixel(item.point_b.x,item.point_b.y);
       obstacles.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,
-        stroke:'#7aabfa','stroke-width':3,'stroke-dasharray':'8 5'}));
-      plotCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
-      plotCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
-      plotLabel(obstacles,item.point_a.x,item.point_a.y,'Human '+(index+1));
+        stroke:'#599ef2','stroke-width':3,'stroke-dasharray':'8 5'}));
+      plotCircle(obstacles,item.point_a.x,item.point_a.y,5,'#599ef2');
+      plotCircle(obstacles,item.point_b.x,item.point_b.y,5,'#599ef2');
+      plotLabel(obstacles,item.point_a.x,item.point_a.y,'Cylinder '+(index+1));
     }
   }
   // Show editable robot pose instead of an unrelated imaginary start position.
   const robot=readRobot();
   if(Number.isFinite(robot.x)&&Number.isFinite(robot.y)&&Number.isFinite(robot.yaw_deg)){
-    const [x,y]=plotCircle(draft,robot.x,robot.y,8,'#f2bf71');
+    const [x,y]=plotCircle(draft,robot.x,robot.y,8,'#ffba47');
     const yaw=robot.yaw_deg*Math.PI/180;
     draft.append(tag('line',{x1:x,y1:y,x2:x+22*Math.cos(yaw),
-      y2:y-22*Math.sin(yaw),stroke:'#f5cb82','stroke-width':4,'stroke-linecap':'round'}));
-    plotLabel(draft,robot.x,robot.y,'Robot');
+      y2:y-22*Math.sin(yaw),stroke:'#ffba47','stroke-width':4,'stroke-linecap':'round'}));
+    plotLabel(draft,robot.x,robot.y,'Start');
   }
-  const [gx,gy]=plotCircle(draft,n('goal-x'),n('goal-y'),7,'#5bd7b6');
+  const [gx,gy]=plotCircle(draft,n('goal-x'),n('goal-y'),7,'#47ccff');
   const goalYaw=n('goal-yaw')*Math.PI/180;
   draft.append(tag('line',{x1:gx,y1:gy,x2:gx+22*Math.cos(goalYaw),
-    y2:gy-22*Math.sin(goalYaw),stroke:'#5bd7b6','stroke-width':4,
+    y2:gy-22*Math.sin(goalYaw),stroke:'#47ccff','stroke-width':4,
     'stroke-linecap':'round'}));
   plotLabel(draft,n('goal-x'),n('goal-y'),'Goal');
   const [cx,cy]=worldToPixel(n('obstacle-x'),n('obstacle-y'));
   const size=n('box-size');
-  draft.append(tag('rect',{x:cx-size*680/venue.x/2,y:cy-size*340/venue.y/2,
-    width:size*680/venue.x,height:size*340/venue.y,fill:'none',
+  draft.append(tag('rect',{x:cx-size*courtScale()/2,y:cy-size*courtScale()/2,
+    width:size*courtScale(),height:size*courtScale(),fill:'none',
     stroke:'#f0c19b','stroke-width':1.5,'stroke-dasharray':'4 4'}));
   const a=worldToPixel(n('human-ax'),n('human-ay'));
   const b=worldToPixel(n('human-bx'),n('human-by'));
   draft.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-    stroke:'#9ac0f8','stroke-width':1.5,'stroke-dasharray':'5 6'}));
-  plotCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
-  plotCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
+    stroke:'#599ef2','stroke-width':1.5,'stroke-dasharray':'5 6'}));
+  plotCircle(draft,n('human-ax'),n('human-ay'),5,'#599ef2');
+  plotCircle(draft,n('human-bx'),n('human-by'),5,'#599ef2');
 }
 // Same drag-to-orient interaction used by the YOLO Lab.
 let pointerDrag=null;
@@ -211,11 +219,10 @@ let nextRoutePoint='a';
 function modeHint(){
   const mode=$('court-pick').value;
   const hints={
-    robot:'Robot pose',
+    robot:'Start pose',
     goal:'Goal pose',
     box:'Cube center',
-    human:'Next cylinder point: '+(nextRoutePoint==='a'?'A':'B')+
-      '.'
+    human:'Next: '+(nextRoutePoint==='a'?'A':'B')
   };
   $('pick-next').textContent=hints[mode]||'';
 }
@@ -225,7 +232,9 @@ function svgToWorld(event){
   const point=svg.createSVGPoint();
   point.x=event.clientX;point.y=event.clientY;
   const local=point.matrixTransform(matrix.inverse());
-  if(local.x<40||local.x>720||local.y<45||local.y>385)return null;
+  const [left,top]=worldToPixel(-venue.x/2,venue.y/2);
+  const [right,bottom]=worldToPixel(venue.x/2,-venue.y/2);
+  if(local.x<left||local.x>right||local.y<top||local.y>bottom)return null;
   return pixelToWorld(local.x,local.y);
 }
 function placed(x,y,mode){
@@ -318,17 +327,17 @@ for(const [slider,label]of [['box-size','box-size-value'],['human-speed','human-
 function renderObstacles(items){
   const list=$('obstacle-list');list.replaceChildren();
   if(!items?.length){const p=document.createElement('p');
-    p.className='muted';p.textContent='No obstacles yet. Add a cube or walking human.';list.append(p);return;}
+    p.className='muted';p.textContent='No obstacles.';list.append(p);return;}
   items.forEach((o,i)=>{
     const row=document.createElement('div');row.className='obstacle-row';
     const info=document.createElement('div');
     const title=document.createElement('strong');
-    title.textContent=o.kind==='box'?'Cube '+(i+1):'Human '+(i+1);
+    title.textContent=o.kind==='box'?'Cube '+(i+1):'Cylinder '+(i+1);
     const detail=document.createElement('small');
     detail.textContent=o.kind==='box'?
-      '('+fmt(o.x)+', '+fmt(o.y)+') · '+fmt(o.size)+' m cube':
+      '('+fmt(o.x)+', '+fmt(o.y)+') m · '+fmt(o.size)+' m side':
       'A ('+fmt(o.point_a.x)+', '+fmt(o.point_a.y)+') → B ('+
-      fmt(o.point_b.x)+', '+fmt(o.point_b.y)+') · '+fmt(o.speed_mps)+' m/s';
+      fmt(o.point_b.x)+', '+fmt(o.point_b.y)+') m · '+fmt(o.speed_mps)+' m/s';
     info.append(title,detail);
     const remove=document.createElement('button');
     remove.className='btn small danger';remove.textContent='Remove';
@@ -366,11 +375,10 @@ function renderCalibration(data){
     row.append(name,badge);block.append(row);
   }
   $('depth-mode').textContent='Virtual';
-  $('depth-rate').textContent='Full scene occupancy';
+  $('depth-rate').textContent='Occupancy map';
   venue={x:15.4+2*data.lighting.venue.clearance_x,
          y:7.2+2*data.lighting.venue.clearance_y};
-  $('court-coordinates').textContent='Venue '+fmt(venue.x,2)+' × '+fmt(venue.y,2)+
-    ' m · '+$('court-pick').selectedOptions[0].text;
+  $('court-coordinates').textContent=fmt(venue.x,2)+' × '+fmt(venue.y,2)+' m · equal X/Y scale';
   const warn=[...(data.warnings||[])];
   if(data.restart_required)warn.unshift('A saved upstream calibration changed: restart simulation.');
   $('calibration-warning').textContent=warn.join(' ');
@@ -381,9 +389,9 @@ async function refreshCalibration(){
   catch(error){$('calibration-warning').textContent=error.message;}
 }
 function updateMapStatus(health){
-  const label=(id,value)=>{$(id).textContent=value?'Receiving':'Waiting';};
+  const label=(id,value)=>{$(id).textContent=value?'Ready':'Waiting';$(id).classList.toggle('is-ready',Boolean(value));};
   if(!health){
-    for(const id of ['map-state','costmap-state','tf-state'])$(id).textContent='Waiting';
+    for(const id of ['map-state','costmap-state','tf-state'])label(id,false);
     $('map-hint').textContent='Waiting for Nav2.';
     return;
   }
@@ -433,11 +441,12 @@ function renderProcessResources(resources,health,inputs,appliedRtfCap){
   processRows.replaceChildren();
   const rtf=health?.real_time_factor;
   $('rtf-value').textContent=typeof rtf==='number'?fmt(rtf,2)+'×':'—';
-  $('fps-estimate').textContent='Applied cap: '+(appliedRtfCap??'—')+'×';
+  $('fps-estimate').textContent=appliedRtfCap==null?'Cap —':'Cap '+fmt(appliedRtfCap,2)+'×';
+  $('sim-time').textContent=typeof health?.sim_time_s==='number'?fmt(health.sim_time_s,1):'—';
   $('lab-cpu').textContent=typeof resources?.totals?.cpu_percent_one_core==='number'?
-    fmt(resources.totals.cpu_percent_one_core,1)+'%':'—';
+    fmt(resources.totals.cpu_percent_one_core,1):'—';
   $('lab-ram').textContent=typeof resources?.totals?.rss_mb==='number'?
-    fmt(resources.totals.rss_mb,1)+' MB':'—';
+    fmt(resources.totals.rss_mb,1):'—';
   $('host-cpu').textContent=typeof resources?.system?.cpu_percent==='number'?
     fmt(resources.system.cpu_percent,1)+'%':'—';
   $('host-ram').textContent=resources?.system?
@@ -471,6 +480,10 @@ function renderProcessResources(resources,health,inputs,appliedRtfCap){
   $('resource-note').textContent='Process CPU: one logical core. RSS may count shared pages more than once. GPU: whole-device utilization, not lab-only.';
 }
 function renderGpu(gpu){
+  const measured=(gpu?.devices||[]).filter(d=>typeof d.utilization_percent==='number'&&Number.isFinite(d.utilization_percent));
+  const peak=measured.reduce((best,d)=>!best||d.utilization_percent>best.utilization_percent?d:best,null);
+  $('gpu-peak').textContent=peak?fmt(peak.utilization_percent,1):'—';
+  $('gpu-peak-device').textContent=peak?peak.name+' · host':'';
   const rows=$('gpu-rows');rows.replaceChildren();
   if(!gpu?.devices?.length){
     const tr=document.createElement('tr'),td=document.createElement('td');
@@ -498,6 +511,7 @@ function renderResults(summary){
       fmt(typeof result.planner_process_cpu_s==='number'?result.planner_process_cpu_s*1000:NaN,1),
       fmt(result.planner_process_rss_mb,1),fmt(result.planner_process_rss_delta_mb)];
     values.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;
+      if(i===0){td.className='planner-name';td.textContent=PUBLISH_PLANNERS[name]||name;td.style.color=({NavFnAStar:'#52a2ef',SmacLattice:'#36d69a',ThetaStar:'#c387f0'})[name]||'';}
       if(i===1)td.className=result.status==='success'?'pass':'error';row.append(td);});
     rows.append(row);
     if(result.error){const extra=document.createElement('tr'),td=document.createElement('td');
@@ -505,19 +519,14 @@ function renderResults(summary){
       extra.append(td);rows.append(extra);}
   }
   $('result-note').textContent=summary?
-    'Status '+summary.status+' · map frame '+(summary.map_frame||'—')+
+    summary.status+' · '+(summary.map_frame||'—')+
     (summary.costmap_consistent===false?' · costmap changed between planners':''):
-    'No benchmark.';
+    'No run.';
   $('live-state').textContent=summary?.mode==='live'?
-    'Live cycle '+(summary.cycle||0)+' · completed '+(summary.completed_cycles||0)+
-    ' · last cycle '+fmt(summary.last_cycle_wall_s,2)+' wall s · refresh requested '+
-    fmt(summary.interval_s,1)+' SIM s (~'+
-    fmt(summary.interval_s/(status?.map_status?.real_time_factor||.25),1)+
-    ' wall s at measured RTF). All three plugins are called sequentially; '+
-    'a changing costmap may make their paths differ. Last updated '+
-    (typeof summary.last_updated_wall_time==='number'?
-       new Date(summary.last_updated_wall_time*1000).toLocaleTimeString():'—')+'.':
-    'Single comparison.';
+    'Cycle '+(summary.cycle||0)+' · completed '+(summary.completed_cycles||0)+
+    ' · '+fmt(summary.last_cycle_wall_s,2)+' wall s/cycle · interval '+fmt(summary.interval_s,1)+' sim s':
+    (summary?'Single run.':'');
+  $('live-state').title='Live planners run sequentially; moving obstacles can change the costmap between requests.';
 }
 async function refreshHistory(){
   try{
@@ -563,8 +572,8 @@ async function refresh(){
     $('stack-dot').classList.toggle('on',status.stack_running);
     $('stack-state').textContent=status.stack_running?'Simulation running':'Simulation stopped';
     $('action-state').textContent=status.trial_running?
-      (status.trial_mode==='live'?'Live virtual replanning':'Planning…'):
-      status.stack_running?'Virtual scene active':'Simulation stopped';
+      (status.trial_mode==='live'?'Live planning':'Planning…'):
+      status.stack_running?'Simulation ready':'Simulation stopped';
     $('scene-warning').textContent='';
     $('move-error').textContent=status.moving_obstacle_error||'';
     $('log').textContent=status.stack_log||'No stack output.';

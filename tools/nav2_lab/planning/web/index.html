@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SCROBOT | Nav2 Path Planning Lab</title>
 <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script><script defer src="/lab-rtf.js"></script>
-</head><body><div class="shell">
+</head><body class="planner-lab"><div class="shell">
 <aside class="sidebar">
  <header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
  <div class="label-upper">NAV2 LAB · PLANNING</div>
@@ -14,27 +14,29 @@
 </aside><main>
 <div class="topline">SCROBOT <span>/</span> TOOLS <span>/</span> <strong>NAV2 PLANNING</strong><span id="connection" class="connection">Connecting</span></div>
 <div class="content">
- <section class="hero"><div class="eyebrow">PHASE 1 · PLANNER COMPARISON</div>
- <h1>Nav2 <em>Lab</em></h1>
+ <section class="hero planner-heading">
+ <h1>Nav2 <em>Planner Lab</em></h1>
+ <div class="planner-context"><span id="depth-mode">Virtual</span><span id="depth-rate">Scene occupancy</span><span>ROS domain <b id="domain">77</b></span></div>
  </section>
  <div id="notice" class="notice" hidden role="alert"></div>
- <div class="metrics">
-   <div class="metric"><small>SIMULATION</small><strong>SCROBOT</strong><span>Calibrated Gazebo court</span></div>
-   <div class="metric"><small>OBSTACLE SOURCE</small><strong id="depth-mode">Virtual</strong><span id="depth-rate">Full scene occupancy</span></div>
-   <div class="metric"><small>PLANNERS</small><strong>3</strong><span>NavFn A* · State Lattice · Theta*</span></div>
-   <div class="metric"><small>ROS DOMAIN</small><strong id="domain">77</strong><span>Isolated lab</span></div>
+ <div class="metrics planner-live-metrics">
+   <div class="metric"><small title="Simulation seconds per wall second">RTF</small><strong id="rtf-value">—</strong><span id="fps-estimate">Cap —</span></div>
+   <div class="metric"><small title="Lab process CPU, normalized to one logical core">CPU (%)</small><strong id="lab-cpu">—</strong></div>
+   <div class="metric"><small title="Highest measured whole-device GPU utilization, including other applications">GPU (%)</small><strong id="gpu-peak">—</strong><span id="gpu-peak-device"></span></div>
+   <div class="metric"><small title="Summed lab process resident memory">RAM (MB)</small><strong id="lab-ram">—</strong></div>
+   <div class="metric"><small>Sim time (s)</small><strong id="sim-time">—</strong></div>
  </div>
 
  <section class="panel" id="scene-panel">
-   <div class="between"><h2>1 · Scene setup</h2><span>Court frame · m / °</span></div>
+   <div class="between"><h2>Scene</h2><span>Map frame · m / °</span></div>
    
    <div class="scene-layout">
    <div class="scene-controls">
-      <div class="scene-subsection scene-pose"><h3>Virtual start pose</h3>
+      <div class="scene-subsection scene-pose"><h3>Start pose</h3>
       <div class="triplet">
         <label>X (m)<input id="robot-x" type="number" min="-8.5" max="8.5" step="any"></label>
         <label>Y (m)<input id="robot-y" type="number" min="-4.5" max="4.5" step="any"></label>
-        <label>Yaw (°)<input id="robot-yaw" type="number" min="-180" max="180" step="any"></label>
+        <label>θ (°)<input id="robot-yaw" type="number" min="-180" max="180" step="any"></label>
       </div>
       
       
@@ -42,51 +44,50 @@
       <div class="triplet">
         <label>X (m)<input id="goal-x" type="number" step="any" min="-8.5" max="8.5"></label>
         <label>Y (m)<input id="goal-y" type="number" step="any" min="-4.5" max="4.5"></label>
-        <label>Yaw (°)<input id="goal-yaw" type="number" step="any" min="-360" max="360"></label>
+        <label>θ (°)<input id="goal-yaw" type="number" step="any" min="-360" max="360"></label>
       </div>
       </div><div class="scene-subsection scene-cube"><h3>Static cube</h3>
       <div class="quad">
         <label>X (m)<input id="obstacle-x" type="number" min="-8" max="8" step=".1" value="-1.5"></label>
         <label>Y (m)<input id="obstacle-y" type="number" min="-3.6" max="3.6" step=".1" value="0"></label>
       </div>
-      <div class="field"><label for="box-size">Cube side length <b id="box-size-value">0.55 m</b></label>
+      <div class="field"><label for="box-size">Side (m) <b id="box-size-value">0.55 m</b></label>
         <input type="range" id="box-size" min=".2" max="1.5" step=".05" value=".55"></div>
       <div class="button-row"><button class="btn secondary" id="add-box">Add cube</button></div>
       </div>
      <div class="scene-subsection scene-cylinder">
-       <h3>Moving cylinder · Ø0.48 × 1.74 m</h3>
+       <h3>Moving cylinder <small title="Diameter 0.48 m; height 1.74 m">Ø 0.48 m</small></h3>
        
        <div class="quad">
-         <label>Point A · X (m)<input id="human-ax" type="number" value="-1.5" step=".1"></label>
-         <label>Point A · Y (m)<input id="human-ay" type="number" value="-0.7" step=".1"></label>
-         <label>Point B · X (m)<input id="human-bx" type="number" value="-1.5" step=".1"></label>
-         <label>Point B · Y (m)<input id="human-by" type="number" value="0.7" step=".1"></label>
+         <label>A · X (m)<input id="human-ax" type="number" value="-1.5" step=".1"></label>
+         <label>A · Y (m)<input id="human-ay" type="number" value="-0.7" step=".1"></label>
+         <label>B · X (m)<input id="human-bx" type="number" value="-1.5" step=".1"></label>
+         <label>B · Y (m)<input id="human-by" type="number" value="0.7" step=".1"></label>
        </div>
-       <div class="field"><label for="human-speed">Walking speed <b id="human-speed-value">0.60 m/s</b></label>
+       <div class="field"><label for="human-speed">Speed (m/s) <b id="human-speed-value">0.60 m/s</b></label>
        <input type="range" id="human-speed" min=".1" max="2" step=".05" value=".6"></div>
        <button class="btn secondary" id="add-human">Add cylinder</button>
        
      </div>
    </div>
     <div class="scene-map">
-      <div class="field"><label for="court-pick">Place</label><select id="court-pick">
-        <option value="robot">Virtual start pose</option>
-        <option value="goal">Planner goal</option>
+      <div class="field court-toolbar"><label for="court-pick">Place</label><select id="court-pick">
+        <option value="robot">Start pose</option>
+        <option value="goal">Goal pose</option>
         <option value="box">Cube center</option>
-        <option value="human">Moving cylinder: pick A / B</option>
+        <option value="human">Cylinder A / B</option>
 
       </select></div>
-      <svg id="courtMap" viewBox="0 0 760 430" role="img" tabindex="0"
+      <svg id="courtMap" viewBox="0 0 760 430" preserveAspectRatio="xMidYMid meet" role="img" tabindex="0"
           aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
         <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
       </svg>
-      <p class="fineprint" id="court-coordinates">Court dimensions</p>
-      <p class="fineprint"><strong id="pick-next">Robot pose</strong></p>
+      <div class="court-caption"><span id="court-coordinates">Court dimensions</span><span id="pick-next">Start pose</span></div>
       <div class="legend">
-        <span><i style="background:#f2bf71"></i> Robot</span>
-        <span><i style="background:#5bd7b6"></i> Goal</span>
-        <span><i style="background:#cd9d71"></i> Cube</span>
-        <span><i style="background:#7aabfa"></i> Walking route</span>
+        <span><i style="background:#ffba47"></i> Start</span>
+        <span><i style="background:#47ccff"></i> Goal</span>
+        <span><i style="background:#cc8c4d"></i> Cube</span>
+        <span><i style="background:#599ef2"></i> Cylinder route</span>
       </div>
     </div>
     <div class="scene-subsection scene-obstacle-list">
@@ -95,8 +96,8 @@
        <p class="fineprint" id="move-error"></p>
        <p class="warning fineprint" id="scene-warning"></p>
        <div class="scene-actions">
-         <button class="btn primary" id="scene-save">Save Scene YAML</button>
-         <button class="btn outline" id="scene-load">Load Saved Scene</button>
+         <button class="btn primary" id="scene-save">Save scene</button>
+         <button class="btn outline" id="scene-load">Load scene</button>
        </div>
      </div>
    </div>
@@ -104,20 +105,20 @@
  </section>
 
  <section class="panel" id="planning-panel">
-   <div class="between"><h2>2 · Planner request</h2><span>Virtual start / goal</span></div>
+   <div class="between"><h2>Planner request</h2></div>
    <div class="planner-request-fields">
-     <div class="field"><label for="planner">Global planner</label>
+     <div class="field"><label for="planner">Planner</label>
        <select id="planner">
-        <option value="all">Compare all three planners</option>
-        <option value="NavFnAStar">NavFn — A*</option>
+        <option value="all">All planners</option>
+        <option value="NavFnAStar">NavFn A*</option>
         <option value="SmacLattice">Smac State Lattice</option>
         <option value="ThetaStar">Theta*</option>
        </select></div>
      <div class="field"><label for="timeout">Timeout (sim s)</label><input id="timeout" type="number" step="1" min="3" max="120"></div>
      <div class="field"><label for="planning-mode">Planning mode</label>
        <select id="planning-mode">
-         <option value="single">Single comparison</option>
-         <option value="live" selected>Live replan — all three planners</option>
+         <option value="single">Single</option>
+         <option value="live" selected>Live · all planners</option>
        </select>
      </div>
      <div class="field" id="live-interval-row">
@@ -130,18 +131,17 @@
  </section>
 
  <section class="panel" id="benchmarks">
-   <div class="between"><h2>3 · Planner benchmarks</h2><span id="run-name">No experiment</span></div>
-   <p class="fineprint" id="result-note">No benchmark.</p>
-   <p class="fineprint" id="live-state">Live planning ready.</p>
+   <div class="between"><h2>Results</h2><span id="run-name">No experiment</span></div>
+   <div class="result-status"><span class="fineprint" id="result-note">No run.</span><span class="fineprint" id="live-state">Live mode.</span></div>
    <div class="table-wrap"><table>
-     <thead><tr><th>Planner</th><th>Status</th><th>Nav2 (ms)</th><th>Roundtrip (ms)</th>
-     <th>Sim roundtrip (ms)</th><th>Path (m)</th><th>Clearance (m)</th><th>CPU (ms)</th><th>RSS (MB)</th><th>Δ RSS (MB)</th></tr></thead>
+     <thead><tr><th>Planner</th><th>Status</th><th>Nav2 (ms)</th><th>Wall (ms)</th>
+     <th>Sim (ms)</th><th>Length (m)</th><th>Clearance (m)</th><th>CPU (ms)</th><th>RSS (MB)</th><th>Δ RSS (MB)</th></tr></thead>
      <tbody id="results"></tbody>
    </table></div>
    <p class="fineprint">CPU/RSS: shared planner process.</p>
    <div class="between history-actions">
-     <h3>Recent experiments</h3>
-     <button id="clear-history" class="btn small danger" type="button">Delete all experiments</button>
+     <h3>Saved runs</h3>
+     <button id="clear-history" class="btn small danger" type="button">Delete all runs</button>
    </div>
    
    <div id="history" class="table-wrap">No saved experiments.</div>
@@ -149,7 +149,7 @@
 
  <div class="planner-status-grid compact-grid">
  <section class="panel" id="rviz-panel">
-   <div class="between"><h2>RViz map readiness</h2><span>Actual ROS topic and TF reception</span></div>
+   <div class="between"><h2>RViz</h2></div>
    <div class="metrics readiness">
     <div class="metric"><small>Virtual occupancy</small><strong id="map-state">Waiting</strong><span id="map-meta">Court + virtual obstacles</span></div>
     <div class="metric"><small>/global_costmap/costmap</small><strong id="costmap-state">Waiting</strong><span id="costmap-meta">Live global costmap</span></div>
@@ -172,29 +172,24 @@
  </section>
 
  <section class="panel">
-   <div class="between"><h2>Saved calibration inputs</h2><span>Read-only from other labs</span></div>
+   <div class="between"><h2>Saved calibration</h2><span>Read-only</span></div>
    <div id="calibration-list" class="calibration-list"><p class="muted">Reading lab YAMLs…</p></div>
    <p id="calibration-warning" class="warning fineprint"></p>
  </section>
 
  </div>
  <section class="panel" id="performance-panel">
-   <div class="between"><h2>Performance</h2><span>Wall / sim Hz · host GPU</span></div>
+   <div class="between"><h2>Performance</h2></div>
    <div class="performance-columns"><div class="performance-topics">
    <h3>Topic frequencies</h3>
    <div class="table-wrap"><table class="frequency-table">
-      <thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Last message</th><th>Meaning</th></tr></thead>
+      <thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Age</th><th>Meaning</th></tr></thead>
       <tbody id="topic-rate-rows"><tr><td colspan="5">Start simulation to measure topics.</td></tr></tbody>
    </table></div>
    
    </div><div class="performance-resources">
    <h3>CPU / GPU / RAM</h3>
-   <div class="metrics process-metrics">
-     <div class="metric"><small>Gazebo real-time factor</small><strong id="rtf-value">—</strong><span id="fps-estimate">Virtual scene</span></div>
-     <div class="metric"><small>Lab process CPU</small><strong id="lab-cpu">—</strong><span>% of one logical CPU core, can exceed 100%</span></div>
-     <div class="metric"><small>Lab process RSS</small><strong id="lab-ram">—</strong><span>Sum of process resident memory; shared pages may repeat</span></div>
-     <div class="metric"><small>Whole machine</small><strong id="host-cpu">—</strong><span id="host-ram">Host CPU and RAM</span></div>
-   </div>
+   <div class="host-resource-strip"><span>Host CPU <strong id="host-cpu">—</strong></span><span id="host-ram">Host RAM —</span></div>
    <div class="table-wrap"><table class="frequency-table">
      <thead><tr><th>Lab process</th><th>CPU / 1 core (%)</th><th>RSS (MB)</th><th>PIDs</th></tr></thead>
      <tbody id="process-rows"><tr><td colspan="4">Start simulation to sample processes.</td></tr></tbody>
@@ -207,25 +202,30 @@
    </div></div>
  </section>
  <section class="panel lab-logs">
-   <div class="between"><h2>Runtime logs</h2><span>Diagnose startup and costmap issues</span></div>
-   <details><summary>Gazebo + Nav2 stack</summary><pre id="log">Not started.</pre></details>
-   <details><summary>Planner action</summary><pre id="navTrialLog">No benchmark.</pre></details>
+   <div class="between"><h2>Logs</h2></div>
+   <details><summary>Simulation</summary><pre id="log">Not started.</pre></details>
+   <details><summary>Planner</summary><pre id="navTrialLog">No benchmark.</pre></details>
    <details><summary>Gazebo UI client</summary><pre id="navGuiLog">Closed.</pre></details>
    <details><summary>RViz2</summary><pre id="navRvizLog">Closed.</pre></details>
  </section>
 </div>
 <footer class="actionbar"><div class="action-status"><div id="action-state">Simulation stopped</div><small id="publish-state">Reading production planner…</small></div>
   <div class="actions">
-    <button class="btn outline" id="save">Save Lab YAML</button>
+    <div class="action-group" role="group" aria-label="Configuration">
+    <button class="btn outline" id="save">Save config</button>
     <div class="publish-control"><select id="publish-default" aria-label="Planner to publish"><option value="NavFnAStar">NavFn A*</option><option value="SmacLattice">Smac State Lattice</option><option value="ThetaStar">Theta*</option></select><button class="btn secondary" id="publish-main" type="button">Publish to Main</button></div>
-    <button class="btn secondary" id="start">Start simulation</button>
-    <button class="btn danger" id="stop">Stop</button>
+    </div><div class="action-group" role="group" aria-label="Simulation">
+    <button class="btn secondary" id="start">Start sim</button>
+    <button class="btn danger" id="stop">Stop sim</button>
+    </div><div class="action-group" role="group" aria-label="Viewers">
     <button class="btn outline" id="gui-open">Open Gazebo</button>
-    <button class="btn outline" id="gui-close">Close Gazebo</button>
+    <button class="btn outline" id="gui-close" hidden>Close Gazebo</button>
     <button class="btn outline" id="rviz-open">Open RViz</button>
-    <button class="btn outline" id="rviz-close">Close RViz</button>
+    <button class="btn outline" id="rviz-close" hidden>Close RViz</button>
+    </div><div class="action-group" role="group" aria-label="Planning">
     <button class="btn primary" id="plan">Compare planners</button>
     <button class="btn danger" id="cancel">Cancel</button>
+    </div>
   </div>
 </footer>
 </main></div>
