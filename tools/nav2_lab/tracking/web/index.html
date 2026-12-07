@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SCROBOT | Nav2 Tracker Lab</title>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/tracker/style.css">
-<script defer src="/tracker/chart_scales.js"></script>
+
 <script defer src="/tracker/timeline_geometry.js"></script>
 <script defer src="/tracker/math_formulas.js"></script>
 <script defer src="/tracker/app.js"></script><script defer src="/lab-rtf.js"></script></head>
@@ -431,22 +431,19 @@
     <h3>Errors over time</h3>
     
   </div>
-  <div class="row plot-view-toggles" hidden>
-    <label><input id="plot-absolute" type="checkbox"> Absolute cross-track error</label>
-    <label><input id="plot-live" type="checkbox"> Include unfinalized live trace</label>
-  </div>
+
 </div>
 <div class="experiment-error-grid">
 <div><h3>Longitudinal error eₓ (m)</h3><svg id="plot-ex" class="multi-error-chart" viewBox="0 0 850 260"></svg></div>
 <div><h3>Lateral error eᵧ (m)</h3><svg id="plot-ey" class="multi-error-chart" viewBox="0 0 850 260"></svg></div>
 <div><h3>Heading error eθ (rad)</h3><svg id="plot-etheta" class="multi-error-chart" viewBox="0 0 850 260"></svg></div>
-</div><svg id="error-chart" viewBox="0 0 850 260" hidden><g id="error-grid"></g><g id="error-series"></g></svg>
+</div>
 <div id="plot-legend" class="plot-legend" aria-live="polite">No selected traces.</div>
 <p class="fineprint" id="plot-status">No selected traces.</p>
 <div class="comparison-summary"><div class="common-rmse" id="common-rmse" aria-live="polite">No comparison selected.</div>
 </div>
 
-<p id="trial-details" class="fineprint">No trial.</p></div>
+</div>
 
 <div class="panel">
 <div class="between"><h2>Saved runs</h2>
