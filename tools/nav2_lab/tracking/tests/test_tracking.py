@@ -833,7 +833,10 @@ def test_heading_smc_config_and_tracker_ui_integration():
     mathjs=(HERE/"web/math_formulas.js").read_text()
     runner=(HERE/"runner.py").read_text()
     assert "Predefined discrete path" not in html
-    assert '<h2 id="smc-1s-title">eᵧ 1st order</h2>' in html
+    assert '<h2 id="smc-1s-title">SMC-y1</h2>' in html
+    assert '<h2 id="rpp-title">RPP</h2>' in html
+    assert '<h2 id="smc_ex_1st-title">SMC-x1</h2>' in html
+    assert '<h2 id="smc_ex_2nd-title">SMC-x2</h2>' in html
     assert 'id="rpp-description" type="checkbox" checked' not in html
     assert "'rpp-description').checked=false" in js
     for phase in ("initial","terminal"):
@@ -1322,7 +1325,7 @@ def test_timeline_safety_and_legacy_runs_remain_available(tmp_path):
         service.history_timeline(run_name)
 
 
-def test_timeline_controls_phases_and_halved_axis_label_sizes():
+def test_trajectory_group_inspector_five_twelfths_axis_label_sizes():
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
