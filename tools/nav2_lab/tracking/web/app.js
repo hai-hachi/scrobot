@@ -1136,12 +1136,11 @@ function drawTimeline(){
 async function loadTimeline(name){
   timelineName=name;
   timelineData=null;
-  $('timeline-run').value=name;
   $('timeline-slider').disabled=true;
-  $('timeline-fields').textContent=name?'Loading detailed timeline…':
-    'Select a saved run with detailed telemetry.';
+  $('timeline-fields').textContent=name?'Loading…':'Select a pose–path group.';
   drawTimeline();
-  if(!name){renderSingleRunSeries();return;}
+  renderTrajectoryRunList();
+  if(!name)return;
   try{
     const response=timelineOverlays.get(name)||
       await api('/history/timeline?name='+encodeURIComponent(name));
@@ -1151,39 +1150,54 @@ async function loadTimeline(name){
     $('timeline-slider').min='0';
     $('timeline-slider').max=String(response.frames.length-1);
     $('timeline-slider').value='0';
-    $('timeline-slider').disabled=false;
-    drawTimeline();renderSingleRunSeries();
+    $('timeline-slider').disabled=!response.frames.length;
+    drawTimeline();
+    renderTrajectoryRunList();
   }catch(e){
     if(timelineName===name){
       $('timeline-fields').textContent=e.message;
-      notify('Could not open timeline: '+e.message,true);
+      notify('Could not open trajectory: '+e.message,true);
     }
   }
 }
-async function toggleTimelineOverlay(name,checked){
-  if(!checked){
-    timelineSelected.delete(name);
-    if(name===timelineName){
-      const next=[...timelineSelected][0]||'';
-      await loadTimeline(next);
-    }
-    if(plotRuns.has(name))await selectSavedTrace(name,false);
-    drawTimeline();return;
+function renderTrajectoryRunList(){
+  const list=$('trajectory-run-list');list.replaceChildren();
+  const group=savedBatchGroups.get(activeBatchGroup);
+  const rows=group?.runs||[];
+  $('trajectory-run-count').textContent=rows.length+' runs';
+  if(!rows.length){
+    const empty=document.createElement('p');
+    empty.className='fineprint';
+    empty.textContent='Choose a pose–path group above.';
+    list.append(empty);
+    return;
   }
-  if(timelineSelected.size>=8){notify('Maximum eight trajectories.',true);return;}
-  try{
-    const record=timelineOverlays.get(name)||
-      await api('/history/timeline?name='+encodeURIComponent(name));
-    timelineOverlays.set(name,record);
-    timelineSelected.add(name);
-    if(!plotRuns.has(name))await selectSavedTrace(name,true);
-    if(!timelineName||!timelineSelected.has(timelineName))await loadTimeline(name);
-    for(const label of $('timeline-run-checks').querySelectorAll('label')){
-      const input=label.querySelector('input');
-      if(input?.dataset.runName)input.checked=timelineSelected.has(input.dataset.runName);
-    }
-    drawTimeline();
-  }catch(e){notify('Cannot inspect '+name+': '+e.message,true);}
+  for(const row of rows){
+    const name=row.name,selected=timelineSelected.has(name);
+    const color=groupRunColors.get(name)||'#7a929e';
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='trajectory-run-item';
+    button.disabled=!selected;
+    button.setAttribute('aria-pressed',String(name===timelineName&&selected));
+    button.title=selected?'Focus '+name:'No trajectory telemetry for '+name;
+    const swatch=document.createElement('span');
+    swatch.className='trajectory-run-swatch';
+    swatch.style.backgroundColor=color;
+    const column=document.createElement('span');
+    column.className='trajectory-run-description';
+    const heading=document.createElement('strong');
+    heading.textContent=controllerDisplayName(row.summary?.controller);
+    const caption=document.createElement('small');
+    caption.textContent=compactRunLabel(name,row.summary,row.batch).split(' · ').slice(1).join(' · ');
+    const status=document.createElement('small');
+    status.className='trajectory-run-status';
+    status.textContent=selected?(row.summary?.status||'Saved'):'No telemetry';
+    column.append(heading,caption,status);
+    button.append(swatch,column);
+    button.onclick=()=>loadTimeline(name);
+    list.append(button);
+  }
 }
 async function loadAnalysis(name){
   analysisName=name;analysisData=null;
