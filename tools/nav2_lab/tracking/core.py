@@ -292,6 +292,13 @@ def validate(data):
         if type(value) not in (int,float) or not math.isfinite(value) or not lo<=value<=hi:
             raise ValueError("Invalid "+name)
         return float(value)
+    def smc_number(value,name,allow_zero=False):
+        # Tuning gains are not actuator limits. Only the finite-number
+        # and mathematical sign requirements constrain these coefficients.
+        if (type(value) not in (int,float) or not math.isfinite(value)
+                or value<0 or (value==0 and not allow_zero)):
+            raise ValueError("Invalid "+name)
+        return float(value)
     number(cfg["progress"],0,.75,"start progress")
     number(cfg["lateral_m"],-2,2,"lateral offset")
     number(cfg["heading_deg"],-180,180,"heading error")
@@ -324,12 +331,11 @@ def validate(data):
     for key in ("initial_enabled","terminal_enabled"):
         if type(heading[key]) is not bool:
             raise ValueError("Invalid heading SMC "+key)
-    for key,lo,hi in (
-        ("initial_gain",.05,10.),("terminal_gain",.05,10.),
-        ("initial_boundary_rad",.01,1.57),("terminal_boundary_rad",.01,1.57),
-        ("initial_switch_radps",0.,MAX_ANGULAR_RADPS),
-        ("terminal_switch_radps",0.,MAX_ANGULAR_RADPS)):
-        number(heading[key],lo,hi,"heading SMC "+key)
+    for phase in ("initial","terminal"):
+        for suffix in ("gain","boundary_rad","switch_radps"):
+            key=phase+"_"+suffix
+            smc_number(heading[key],"heading SMC "+key,
+                       allow_zero=suffix=="switch_radps")
 
     rpp=cfg["rpp"]
     for key,lo,hi in (
@@ -370,38 +376,25 @@ def validate(data):
         raise ValueError("RPP rotate to heading and reversing cannot both be enabled")
     if rpp["interpolate_curvature_after_goal"] and not rpp["use_fixed_curvature_lookahead"]:
         raise ValueError("RPP curvature interpolation requires fixed curvature lookahead")
-    for name in ("smc_1s",):
+    smc_coefficients={
+        "smc_1s":("lambda_y","lambda_x","k_s","k_x","eta","phi",
+                  "eta_x","phi_x","singular_guard"),
+        "smc_ey_1st":("lam","k_y","k_s","eta1","phi1","eta2","phi2","singular_guard"),
+        "smc_ex_1st":("lam","k_x","k_s","eta1","phi1","eta2","phi2","singular_guard"),
+        "smc_ex_2nd":("lam","c_x","k_d","k_a","eta1","phi1","eta2","phi2","singular_guard"),
+    }
+    for name,keys in smc_coefficients.items():
         smc=cfg[name]
-        for key,lo,hi in (
-            ("lambda_y",.1,8.),("k_s",.01,8.),("k_x",.01,8.),
-            ("eta",0.,3.),("phi",.02,2.),("eta_x",0.,2.),
-            ("phi_x",.02,2.),("singular_guard",.01,.5),
-            ("max_angular_cmd",.2,MAX_ANGULAR_RADPS),
-            ("max_linear_accel",.1,MAX_LINEAR_ACCEL_MPS2),("max_angular_accel",.1,MAX_ANGULAR_ACCEL_RADPS2),
+        for key in keys:
+            smc_number(smc[key],name+" "+key,
+                       allow_zero=key.startswith("eta") or key=="lambda_x")
+        # Physical command limits remain fixed by migrate(), never tunable.
+        for key,limit in (
+            ("max_angular_cmd",MAX_ANGULAR_RADPS),
+            ("max_linear_accel",MAX_LINEAR_ACCEL_MPS2),
+            ("max_angular_accel",MAX_ANGULAR_ACCEL_RADPS2),
         ):
-            number(smc[key],lo,hi,name+" "+key)
-        if name=="smc_1s":
-            number(smc["lambda_x"],0.,5.,name+" lambda_x")
-        if type(smc["use_saturation"]) is not bool:
-            raise ValueError("Invalid "+name+" saturation checkbox")
-    for name in ("smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
-        smc=cfg[name]
-        for key,lo,hi in (
-            ("lam",.1,8.),
-            ("eta1",0.,3.),("phi1",.02,2.),
-            ("eta2",0.,3.),("phi2",.02,2.),
-            ("singular_guard",.001,.5),
-            ("max_angular_cmd",.2,MAX_ANGULAR_RADPS),
-            ("max_linear_accel",.1,MAX_LINEAR_ACCEL_MPS2),
-            ("max_angular_accel",.1,MAX_ANGULAR_ACCEL_RADPS2),
-        ):
-            number(smc[key],lo,hi,name+" "+key)
-        if name in ("smc_ey_1st","smc_ex_1st"):
-            for key in (("k_y" if name=="smc_ey_1st" else "k_x"),"k_s"):
-                number(smc[key],.01,8.,name+" "+key)
-        else:
-            for key in ("c_x","k_d","k_a"):
-                number(smc[key],.01,8.,name+" "+key)
+            number(smc[key],limit,limit,name+" "+key)
         if type(smc["use_saturation"]) is not bool:
             raise ValueError("Invalid "+name+" saturation checkbox")
     if type(cfg["smc_ey_1st"]["ignore_singularity"]) is not bool:

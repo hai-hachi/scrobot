@@ -1998,3 +1998,45 @@ def test_ii3_has_independent_identity_and_visible_math():
     assert "lateral?e.ex:e.ey" in app
     assert "lateral?'eᵧ (m)':'eₓ (m)'" in app
     assert 'id="smc_ey_1st-ignore_singularity"' in html
+
+
+def test_smc_tuning_accepts_large_gains_and_tiny_positive_coefficients():
+    cfg=defaults()
+    for group in ("smc_1s","smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
+        for key in cfg[group]:
+            if key.startswith("eta"):
+                cfg[group][key]=1234.5
+            elif key.startswith("phi") or key=="singular_guard":
+                cfg[group][key]=1e-10
+            elif key.startswith("k_") or key in ("lambda_x","lambda_y","lam","c_x"):
+                cfg[group][key]=1000.25
+    for phase in ("initial","terminal"):
+        cfg["heading_smc"][phase+"_gain"]=1000.25
+        cfg["heading_smc"][phase+"_boundary_rad"]=1e-10
+        cfg["heading_smc"][phase+"_switch_radps"]=1000.
+    assert validate(cfg)==cfg
+    for group,key in (("smc_1s","lambda_x"),("smc_ey_1st","eta1"),
+                      ("heading_smc","terminal_switch_radps")):
+        cfg[group][key]=0.
+    assert validate(cfg)==cfg
+    for group,key,invalid in (
+        ("smc_1s","lambda_x",-1.),("smc_ey_1st","lam",0.),
+        ("smc_ex_1st","phi1",0.),("smc_ex_2nd","c_x",0.),
+        ("smc_ex_2nd","k_d",float("inf")),("smc_ey_1st","eta1",-1.),
+        ("heading_smc","initial_gain",0.),("heading_smc","terminal_boundary_rad",float("nan")),
+    ):
+        bad=copy.deepcopy(cfg)
+        bad[group][key]=invalid
+        with pytest.raises(ValueError,match="Invalid"):
+            validate(bad)
+
+def test_smc_number_inputs_have_no_arbitrary_upper_bounds():
+    import re
+    html=(HERE/"web/index.html").read_text()
+    inputs=re.findall(r"<input\\b[^>]*>",html)
+    smc_inputs=[tag for tag in inputs if 'type="number"' in tag and
+                re.search(r'id="(?:smc1-|smc_(?:ey_1st|ex_1st|ex_2nd)-|heading-(?:initial|terminal)-)',tag)]
+    assert len(smc_inputs)==40
+    for tag in smc_inputs:
+        assert 'max="' not in tag
+        assert 'min="0"' in tag and 'step="any"' in tag

@@ -178,9 +178,9 @@
       
       <div class="math-eq heading-smc-math" data-formula="heading-smc-initial"></div>
       <div class="heading-smc-fields">
-        <div class="field"><label for="heading-initial-gain">Reaching gain <i>kᵢ</i> (s⁻¹)</label><input type="number" id="heading-initial-gain" min=".05" max="10" step=".1" value="2"></div>
-        <div class="field"><label for="heading-initial-boundary">Boundary layer <i>φᵢ</i> (rad)</label><input type="number" id="heading-initial-boundary" min=".01" max="1.57" step=".01" value=".15"></div>
-        <div class="field"><label for="heading-initial-switch">Switching strength <i>ηᵢ</i> (rad/s)</label><input type="number" id="heading-initial-switch" min="0" max="2.4933" step=".05" value=".20"></div>
+        <div class="field"><label for="heading-initial-gain">Reaching gain <i>kᵢ</i> (s⁻¹)</label><input type="number" id="heading-initial-gain" min="0" step="any" value="2"></div>
+        <div class="field"><label for="heading-initial-boundary">Boundary layer <i>φᵢ</i> (rad)</label><input type="number" id="heading-initial-boundary" min="0" step="any" value=".15"></div>
+        <div class="field"><label for="heading-initial-switch">Switching strength <i>ηᵢ</i> (rad/s)</label><input type="number" id="heading-initial-switch" min="0" step="any" value=".20"></div>
       </div>
     </div>
     <div class="heading-smc-card">
@@ -188,9 +188,9 @@
       
       <div class="math-eq heading-smc-math" data-formula="heading-smc-terminal"></div>
       <div class="heading-smc-fields">
-        <div class="field"><label for="heading-terminal-gain">Reaching gain <i>kₜ</i> (s⁻¹)</label><input type="number" id="heading-terminal-gain" min=".05" max="10" step=".1" value="2"></div>
-        <div class="field"><label for="heading-terminal-boundary">Boundary layer <i>φₜ</i> (rad)</label><input type="number" id="heading-terminal-boundary" min=".01" max="1.57" step=".01" value=".10"></div>
-        <div class="field"><label for="heading-terminal-switch">Switching strength <i>ηₜ</i> (rad/s)</label><input type="number" id="heading-terminal-switch" min="0" max="2.4933" step=".05" value=".20"></div>
+        <div class="field"><label for="heading-terminal-gain">Reaching gain <i>kₜ</i> (s⁻¹)</label><input type="number" id="heading-terminal-gain" min="0" step="any" value="2"></div>
+        <div class="field"><label for="heading-terminal-boundary">Boundary layer <i>φₜ</i> (rad)</label><input type="number" id="heading-terminal-boundary" min="0" step="any" value=".10"></div>
+        <div class="field"><label for="heading-terminal-switch">Switching strength <i>ηₜ</i> (rad/s)</label><input type="number" id="heading-terminal-switch" min="0" step="any" value=".20"></div>
       </div>
     </div>
   </div>
@@ -258,14 +258,14 @@
       <div class="math-eq" data-formula="ey1-v"></div>
     </div>
     <div class="tuning-fields">
-      <div class="field"><label for="smc_ey_1st-lam">Coupling</label><input id="smc_ey_1st-lam" type="number" min="0.1" max="8" step="any" value="2"></div>
-      <div class="field"><label for="smc_ey_1st-k_y">Lateral gain</label><input id="smc_ey_1st-k_y" type="number" min="0.01" max="8" step="any" value="1.2"></div>
-      <div class="field"><label for="smc_ey_1st-k_s">Coupled gain</label><input id="smc_ey_1st-k_s" type="number" min="0.01" max="8" step="any" value="2"></div>
-      <div class="field"><label for="smc_ey_1st-eta1">Switching</label><input id="smc_ey_1st-eta1" type="number" min="0" max="3" step="any" value="0.3"></div>
-      <div class="field"><label for="smc_ey_1st-phi1">Boundary</label><input id="smc_ey_1st-phi1" type="number" min="0.02" max="2" step="any" value="0.2"></div>
-      <div class="field"><label for="smc_ey_1st-eta2">Switching</label><input id="smc_ey_1st-eta2" type="number" min="0" max="3" step="any" value="0.3"></div>
-      <div class="field"><label for="smc_ey_1st-phi2">Boundary</label><input id="smc_ey_1st-phi2" type="number" min="0.02" max="2" step="any" value="0.2"></div>
-      <div class="field"><label for="smc_ey_1st-singular_guard">Guard (m)</label><input id="smc_ey_1st-singular_guard" type="number" min="0.001" max="0.5" step="any" value="0.01"></div>
+      <div class="field"><label for="smc_ey_1st-lam">Coupling</label><input id="smc_ey_1st-lam" type="number" min="0" step="any" value="2"></div>
+      <div class="field"><label for="smc_ey_1st-k_y">Lateral gain</label><input id="smc_ey_1st-k_y" type="number" min="0" step="any" value="1.2"></div>
+      <div class="field"><label for="smc_ey_1st-k_s">Coupled gain</label><input id="smc_ey_1st-k_s" type="number" min="0" step="any" value="2"></div>
+      <div class="field"><label for="smc_ey_1st-eta1">Switching</label><input id="smc_ey_1st-eta1" type="number" min="0" step="any" value="0.3"></div>
+      <div class="field"><label for="smc_ey_1st-phi1">Boundary</label><input id="smc_ey_1st-phi1" type="number" min="0" step="any" value="0.2"></div>
+      <div class="field"><label for="smc_ey_1st-eta2">Switching</label><input id="smc_ey_1st-eta2" type="number" min="0" step="any" value="0.3"></div>
+      <div class="field"><label for="smc_ey_1st-phi2">Boundary</label><input id="smc_ey_1st-phi2" type="number" min="0" step="any" value="0.2"></div>
+      <div class="field"><label for="smc_ey_1st-singular_guard">Guard (m)</label><input id="smc_ey_1st-singular_guard" type="number" min="0" step="any" value="0.01"></div>
       <label class="tuning-check" title="Opt-in signed denominator regularization with physical limits; not the exact inverse law"><input id="smc_ey_1st-ignore_singularity" type="checkbox"> Continue near singularity</label>
       <label class="tuning-check"><input id="smc_ey_1st-use_saturation" type="checkbox"> Saturation</label>
     </div>
@@ -281,14 +281,14 @@
       <div class="math-eq" data-formula="ex-reaching"></div>
     </div>
     <div class="tuning-fields">
-      <div class="field"><label for="smc_ex_1st-lam">Angular surface λ</label><input id="smc_ex_1st-lam" type="number" min="0.1" max="8" step="any" value="2"></div>
-<div class="field"><label for="smc_ex_1st-k_x">Longitudinal gain kₓ</label><input id="smc_ex_1st-k_x" type="number" min="0.01" max="8" step="any" value="1.2"></div>
-<div class="field"><label for="smc_ex_1st-k_s">Angular gain kₛ</label><input id="smc_ex_1st-k_s" type="number" min="0.01" max="8" step="any" value="2"></div>
-<div class="field"><label for="smc_ex_1st-eta1">Switching η₁</label><input id="smc_ex_1st-eta1" type="number" min="0" max="3" step="any" value="0.3"></div>
-<div class="field"><label for="smc_ex_1st-phi1">Boundary φ₁</label><input id="smc_ex_1st-phi1" type="number" min="0.02" max="2" step="any" value="0.2"></div>
-<div class="field"><label for="smc_ex_1st-eta2">Switching η₂</label><input id="smc_ex_1st-eta2" type="number" min="0" max="3" step="any" value="0.3"></div>
-<div class="field"><label for="smc_ex_1st-phi2">Boundary φ₂</label><input id="smc_ex_1st-phi2" type="number" min="0.02" max="2" step="any" value="0.2"></div>
-<div class="field"><label for="smc_ex_1st-singular_guard">Guard δD</label><input id="smc_ex_1st-singular_guard" type="number" min="0.001" max="0.5" step="any" value="0.01"></div>
+      <div class="field"><label for="smc_ex_1st-lam">Angular surface λ</label><input id="smc_ex_1st-lam" type="number" min="0" step="any" value="2"></div>
+<div class="field"><label for="smc_ex_1st-k_x">Longitudinal gain kₓ</label><input id="smc_ex_1st-k_x" type="number" min="0" step="any" value="1.2"></div>
+<div class="field"><label for="smc_ex_1st-k_s">Angular gain kₛ</label><input id="smc_ex_1st-k_s" type="number" min="0" step="any" value="2"></div>
+<div class="field"><label for="smc_ex_1st-eta1">Switching η₁</label><input id="smc_ex_1st-eta1" type="number" min="0" step="any" value="0.3"></div>
+<div class="field"><label for="smc_ex_1st-phi1">Boundary φ₁</label><input id="smc_ex_1st-phi1" type="number" min="0" step="any" value="0.2"></div>
+<div class="field"><label for="smc_ex_1st-eta2">Switching η₂</label><input id="smc_ex_1st-eta2" type="number" min="0" step="any" value="0.3"></div>
+<div class="field"><label for="smc_ex_1st-phi2">Boundary φ₂</label><input id="smc_ex_1st-phi2" type="number" min="0" step="any" value="0.2"></div>
+<div class="field"><label for="smc_ex_1st-singular_guard">Guard δD</label><input id="smc_ex_1st-singular_guard" type="number" min="0" step="any" value="0.01"></div>
 <label class="tuning-check"><input id="smc_ex_1st-use_saturation" type="checkbox"> Saturation</label>
     </div>
     <p class="fineprint tuning-hint">Python II.2: computes v and ω directly. Uses the same carrot, reference curvature, and physical wheel envelope.</p>
@@ -302,15 +302,15 @@
       <div class="math-eq" data-formula="ex-reaching"></div>
     </div>
     <div class="tuning-fields">
-      <div class="field"><label for="smc_ex_2nd-c_x">Surface coefficient cₓ</label><input id="smc_ex_2nd-c_x" type="number" min="0.01" max="8" step="any" value="1"></div>
-<div class="field"><label for="smc_ex_2nd-lam">Angular surface λ</label><input id="smc_ex_2nd-lam" type="number" min="0.1" max="8" step="any" value="2"></div>
-<div class="field"><label for="smc_ex_2nd-k_d">Derivative gain k_d</label><input id="smc_ex_2nd-k_d" type="number" min="0.01" max="8" step="any" value="1.8"></div>
-<div class="field"><label for="smc_ex_2nd-k_a">Angular gain k_a</label><input id="smc_ex_2nd-k_a" type="number" min="0.01" max="8" step="any" value="2"></div>
-<div class="field"><label for="smc_ex_2nd-eta1">Switching η₁</label><input id="smc_ex_2nd-eta1" type="number" min="0" max="3" step="any" value="0.3"></div>
-<div class="field"><label for="smc_ex_2nd-phi1">Boundary φ₁</label><input id="smc_ex_2nd-phi1" type="number" min="0.02" max="2" step="any" value="0.2"></div>
-<div class="field"><label for="smc_ex_2nd-eta2">Switching η₂</label><input id="smc_ex_2nd-eta2" type="number" min="0" max="3" step="any" value="0.3"></div>
-<div class="field"><label for="smc_ex_2nd-phi2">Boundary φ₂</label><input id="smc_ex_2nd-phi2" type="number" min="0.02" max="2" step="any" value="0.2"></div>
-<div class="field"><label for="smc_ex_2nd-singular_guard">Guard δD</label><input id="smc_ex_2nd-singular_guard" type="number" min="0.001" max="0.5" step="any" value="0.01"></div>
+      <div class="field"><label for="smc_ex_2nd-c_x">Surface coefficient cₓ</label><input id="smc_ex_2nd-c_x" type="number" min="0" step="any" value="1"></div>
+<div class="field"><label for="smc_ex_2nd-lam">Angular surface λ</label><input id="smc_ex_2nd-lam" type="number" min="0" step="any" value="2"></div>
+<div class="field"><label for="smc_ex_2nd-k_d">Derivative gain k_d</label><input id="smc_ex_2nd-k_d" type="number" min="0" step="any" value="1.8"></div>
+<div class="field"><label for="smc_ex_2nd-k_a">Angular gain k_a</label><input id="smc_ex_2nd-k_a" type="number" min="0" step="any" value="2"></div>
+<div class="field"><label for="smc_ex_2nd-eta1">Switching η₁</label><input id="smc_ex_2nd-eta1" type="number" min="0" step="any" value="0.3"></div>
+<div class="field"><label for="smc_ex_2nd-phi1">Boundary φ₁</label><input id="smc_ex_2nd-phi1" type="number" min="0" step="any" value="0.2"></div>
+<div class="field"><label for="smc_ex_2nd-eta2">Switching η₂</label><input id="smc_ex_2nd-eta2" type="number" min="0" step="any" value="0.3"></div>
+<div class="field"><label for="smc_ex_2nd-phi2">Boundary φ₂</label><input id="smc_ex_2nd-phi2" type="number" min="0" step="any" value="0.2"></div>
+<div class="field"><label for="smc_ex_2nd-singular_guard">Guard δD</label><input id="smc_ex_2nd-singular_guard" type="number" min="0" step="any" value="0.01"></div>
 <label class="tuning-check"><input id="smc_ex_2nd-use_saturation" type="checkbox"> Saturation</label>
     </div>
     <p class="fineprint tuning-hint">Python I.3: directly computes ω and integrates commanded v̇ using measured robot velocity. Uses the same physical wheel envelope.</p>
@@ -326,15 +326,15 @@
     </div>
     
     <div class="tuning-fields">
-      <div class="field"><label for="smc1-lambda-y">Lateral weight</label><input id="smc1-lambda-y" type="number" min="0.1" max="8" step="0.1" value="2.5"></div>
-      <div class="field"><label for="smc1-lambda-x">Longitudinal coupling</label><input id="smc1-lambda-x" type="number" min="0" max="5" step="0.1" value="0.6"></div>
-      <div class="field"><label for="smc1-k-s">Angular gain</label><input id="smc1-k-s" type="number" min="0.01" max="8" step="0.05" value="1.2"></div>
-      <div class="field"><label for="smc1-k-x">Longitudinal gain</label><input id="smc1-k-x" type="number" min="0.01" max="8" step="0.05" value="0.8"></div>
-      <div class="field"><label for="smc1-eta">Angular switching</label><input id="smc1-eta" type="number" min="0" max="3" step="0.05" value="0.4"></div>
-      <div class="field"><label for="smc1-phi">Angular boundary</label><input id="smc1-phi" type="number" min="0.02" max="2" step="0.02" value="0.3"></div>
-      <div class="field"><label for="smc1-eta-x">Longitudinal switching</label><input id="smc1-eta-x" type="number" min="0" max="2" step="0.05" value="0.25"></div>
-      <div class="field"><label for="smc1-phi-x">Longitudinal boundary (m)</label><input id="smc1-phi-x" type="number" min="0.02" max="2" step="0.02" value="0.3"></div>
-      <div class="field"><label for="smc1-singular-guard">Guard |D|</label><input id="smc1-singular-guard" type="number" min="0.01" max="0.5" step="0.01" value="0.06"></div>
+      <div class="field"><label for="smc1-lambda-y">Lateral weight</label><input id="smc1-lambda-y" type="number" min="0" step="any" value="2.5"></div>
+      <div class="field"><label for="smc1-lambda-x">Longitudinal coupling</label><input id="smc1-lambda-x" type="number" min="0" step="any" value="0.6"></div>
+      <div class="field"><label for="smc1-k-s">Angular gain</label><input id="smc1-k-s" type="number" min="0" step="any" value="1.2"></div>
+      <div class="field"><label for="smc1-k-x">Longitudinal gain</label><input id="smc1-k-x" type="number" min="0" step="any" value="0.8"></div>
+      <div class="field"><label for="smc1-eta">Angular switching</label><input id="smc1-eta" type="number" min="0" step="any" value="0.4"></div>
+      <div class="field"><label for="smc1-phi">Angular boundary</label><input id="smc1-phi" type="number" min="0" step="any" value="0.3"></div>
+      <div class="field"><label for="smc1-eta-x">Longitudinal switching</label><input id="smc1-eta-x" type="number" min="0" step="any" value="0.25"></div>
+      <div class="field"><label for="smc1-phi-x">Longitudinal boundary (m)</label><input id="smc1-phi-x" type="number" min="0" step="any" value="0.3"></div>
+      <div class="field"><label for="smc1-singular-guard">Guard |D|</label><input id="smc1-singular-guard" type="number" min="0" step="any" value="0.06"></div>
       <label class="tuning-check"><input id="smc1-use-saturation" type="checkbox" checked> Saturation</label>
     </div>
     <p class="fineprint tuning-hint">One coupled sliding surface s. R₁ is a separate longitudinal reaching law, not a second coupled surface. v_d and ω_d are full-law requests before goal alignment and actuator limits. Ideal reaching identities assume a true unicycle reference without actuator limiting.</p>
