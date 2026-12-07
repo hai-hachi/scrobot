@@ -308,13 +308,17 @@ The initial heading target is the robot-to-carrot direction at the
 spawned pose (a local path tangent fallback is used if degenerate).
 The terminal heading target is the final path-segment tangent. These
 phases use `/tracker/cmd_vel_raw` and the shared wheel-safe command
-router; there is no bypass to the Gazebo wheel controller. Both run
-outside the accepted FollowPath ground-truth error measurement window:
-initial before dispatch, terminal after a successful action result.
+router; there is no bypass to the Gazebo wheel controller.
+**Both enabled phases are included in the run's recorded GT timeline,
+full-run cross-track and heading error metrics, ISE, settling time and
+total duration.** When initial heading is disabled, measurements still
+start at Nav2 goal acceptance, so startup waiting is excluded.
+The heading phases are tagged in saved timeline frames and recorded
+separately in `summary.json` under `phases` with their sim-time
+durations. Enabled terminal heading runs after successful FollowPath
+completion. RPP never executes these optional SMC heading phases.
 Both phases have a 20 simulated-second timeout and Gazebo clock
-stall watchdog. Failure in a requested heading phase marks the trial
-as an error. The existing Nav2 plugin's own heading behaviors are not
-replaced by these optional phases.
+stall watchdog. Failure marks the whole trial as an error.
 
 The RPP Description checkbox starts **unchecked** on page load.
 The first SMC controller has the user-facing label **e_y 1st order**,
@@ -544,31 +548,42 @@ Cancel, Stop, Open/Close Gazebo, Open/Close RViz; all four log windows are
 at the bottom. Saved settings live in
 `tools/configs/labs/tracking_lab.yaml`.
 
-## Saved-run error chart comparison
+## Saved runs manager and comparison
 
-The **Run & Results** tab now plots **signed cross-track error** against
-**elapsed simulated time** with numeric ticks, labelled axes (seconds and
-metres), a visible zero-error baseline, and a shared automatically adjusted
-scale for every curve. The chart legend identifies the controller, path,
-individual saved run, and its RMSE when available. No per-run normalization
-is performed; overlaying runs with different paths, starting poses, or
-requested speeds displays a comparability warning.
+The third tab contains **Batch experiments**, **Trajectory inspector**,
+and **Full-run comparison**. The collapsible **Saved runs manager** now
+belongs inside Batch experiments instead of occupying an independent
+panel. It groups all saved runs by their persisted batch ID and supports
+deleting individual runs or the entire batch (confirmed, metadata-scoped
+deletion). Runs without batch metadata remain isolated legacy records.
+There are no duplicate Plot/Select/Inspect buttons or repeated RMSE
+columns in the manager; choosing a pose–path group controls the plot
+overlays automatically. Single-run analysis has its own explicit
+run picker for in-depth diagnosis.
 
-The **Saved comparisons** table has a **Plot** checkbox in each row.
-Select up to eight completed runs to overlay their error curves; deselect
-any run to remove it. The **Include current / latest run** toggle keeps the
-live trace visible or hides it; selecting the current run's saved trace
-avoids drawing it twice. **Clear plot selection** removes all overlays
-without deleting any files. Deleting a saved experiment removes its overlay,
-and history refreshes do not erase selected comparison curves.
+The comparison table includes controller, path, starting pose,
+cross-track RMSE/ISE/settling, heading RMSE/ISE/settling, total
+simulated duration and trial status. The heading metrics come from
+the same saved **ground-truth path-tangent heading error** used by
+the Tracker (radians for ISE, degrees for RMSE). Heading settling
+uses the **saved yaw tolerance from that run's configuration**, not
+the current pose–path comparison's XY tolerance. An older run that
+lacks heading GT samples displays a missing value, not an invented
+zero. The total duration includes any enabled initial and terminal
+SMC phases; hovering the duration shows the three phase durations.
+Results for different paths or start poses need task-difficulty
+qualification before ranking controllers.
 
-The read-only endpoint `/api/tracker/history/trace?name=<run-id>`
-loads `series.json` from the managed experiment directory. It verifies
-the run identifier, rejects symlinks/path traversal, bounds payload size
-and downsamples older large series. Only saved runs with finalized traces
-offer an enabled Plot checkbox; initializing runs without `series.json`
-remain listed but cannot be plotted. Saved historical data is not modified,
-and choosing overlays does not launch Gazebo or affect control timing.
+**Nav2 status 6 / error 105:** An aborted FollowPath action with
+`FAILED_TO_MAKE_PROGRESS` means Nav2's progress checker did not
+observe sufficient progress within its movement timeout. SMC often
+rotates in place before moving laterally, so Tracker SMC experiments
+use Jazzy's `PoseProgressChecker`, which accepts either a configured
+linear movement or a 0.12 rad heading change. RPP retains the standard
+`SimpleProgressChecker`. The Shared movement time allowance still
+applies, so a true stall is still reported rather than hidden; the
+runner includes the symbolic error name, Nav2 message, final path
+progress and last wheel-safe command in its failure summary.
 
 ## SMC carrot and control equations
 
@@ -686,7 +701,7 @@ per-bucket positive and negative extrema plus first/last samples.
 Narrow spikes are not dropped by stride sampling. The table continues
 to use the full-resolution integrated RMSE.
 
-### Full-run RMSE, ISE and settling time
+### Full-run position and heading RMSE, ISE and settling time
 
 The combined **Experiments / trajectory / compare** view computes all
 three metrics from the complete saved signed ground-truth cross-track
