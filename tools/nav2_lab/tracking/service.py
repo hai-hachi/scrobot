@@ -40,7 +40,12 @@ HERE=Path(__file__).resolve().parent
 LAUNCH=HERE/"launch/tracking.launch.py"
 RVIZ=HERE/"config/tracking.rviz"
 RUNS=ROOT/"evaluation_results/nav2_lab/tracking"
-RUN_PATTERN=re.compile(r"[0-9]{8}_[0-9]{6}_tracking_[0-9a-f]{5}\Z")
+# Preserve existing run IDs; new IDs start controller -> path -> initial pose.
+RUN_PATTERN=re.compile(
+    r"(?:[0-9]{8}_[0-9]{6}_tracking_[0-9a-f]{5}|"
+    r"(?:rpp|sy1|sx1|sx2)-(?:str|arc|rect|sine)-"
+    r"(?:M|[A-Z]{1,3})-[0-9]{12}-[0-9a-f]{4})\Z"
+)
 
 
 def running(proc):
@@ -270,6 +275,19 @@ class TrackingService:
                 "pose":initial_pose(checked),
                 "controller":checked["controller"]}
 
+    @staticmethod
+    def _run_id(config,batch=None):
+        """Readable safe ID: controller-path-pose-timestamp-suffix."""
+        controller={"RPP":"rpp","SMC_1S":"sy1",
+                    "SMC_EX_1ST":"sx1","SMC_EX_2ND":"sx2"}[config["controller"]]
+        path={"straight":"str","circle":"arc",
+              "right_angles":"rect","curve":"sine"}[config["path"]]
+        pose=(batch["pose"] if batch is not None else "M")
+        if pose=="Current":pose="M"
+        return (f"{controller}-{path}-{pose}-"+
+                datetime.now().strftime("%y%m%d%H%M%S")+"-"+
+                uuid.uuid4().hex[:4])
+
     def _safe_folder(self,name):
         if not isinstance(name,str) or not RUN_PATTERN.fullmatch(name):
             raise ValueError("Invalid experiment ID")
@@ -284,7 +302,11 @@ class TrackingService:
     def _history_rows(self):
         if not self.root.exists():return []
         rows=[]
-        for folder in sorted(self.root.iterdir(),reverse=True):
+        # Controller-first IDs no longer sort chronologically by name.
+        ordered=sorted((p for p in self.root.iterdir()
+                        if p.is_dir() and not p.is_symlink()),
+                       key=lambda p:p.stat().st_mtime,reverse=True)
+        for folder in ordered:
             if not folder.is_dir() or folder.is_symlink() or not RUN_PATTERN.fullmatch(folder.name):
                 continue
             summary=read_json(folder/"summary.json")
@@ -590,8 +612,7 @@ class TrackingService:
             if fatal:
                 raise RuntimeError(fatal)
             self.root.mkdir(parents=True,exist_ok=True)
-            self.run_dir=self.root/(datetime.now().strftime("%Y%m%d_%H%M%S")+
-                              "_tracking_"+uuid.uuid4().hex[:5])
+            self.run_dir=self.root/self._run_id(checked,batch)
             self.run_dir.mkdir()
             if batch is not None:
                 (self.run_dir/"batch_group.json").write_text(
