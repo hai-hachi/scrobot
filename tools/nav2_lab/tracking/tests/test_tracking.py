@@ -687,11 +687,9 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert 'cfg.__batch={id:batchId,pose:item.pose,path:item.path};' in app
     assert '"batch_group.json"' in service
     assert '.setup-grid{\n  display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);' in css
-    for key in ("perf-rtf","perf-cpu","perf-ram","perf-clock",
-                "perf-detail-rtf","perf-detail-cpu","perf-detail-ram",
-                "perf-detail-clock"):
+    for key in ("perf-rtf","perf-cpu","perf-ram","perf-clock"):
         assert 'id="'+key+'"' in html
-    assert "class=\"panel run-diagnostics\" open" in html
+    assert '<details class="panel run-diagnostics"><summary>Diagnostics</summary>' in html
     assert "class=\"tracker-view\" data-view=\"analysis\"" in html
     assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
     assert ".experiment-error-grid svg text" in css
@@ -1195,10 +1193,10 @@ def test_four_visible_controllers_multiselect_logs_and_math_formulas():
         assert 'id="card-'+card+'"' in html
     assert "card.hidden=false;" in js
     assert "check.addEventListener('change'" in js
-    assert 'class="panel lab-logs"' in html
+    assert 'class="lab-logs"' in html
     for field in ("stack-log","run-log","gazebo-log","rviz-log"):
         assert 'id="'+field+'"' in html
-    assert html.index('class="panel lab-logs"')>html.index(
+    assert html.index('class="lab-logs"')>html.index(
         'data-view="analysis"')
     assert "<summary>Mathematical basis</summary>" in html
     assert "grid-template-columns:repeat(3,minmax(0,1fr))" in css
@@ -1246,7 +1244,7 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
 
     assert ".content{max-width:1800px}" in planner_css
     assert "width:100%;max-width:1800px;min-width:0;" in tracker_css
-    assert "class=\"panel controller-collection\"" in tracker_html
+    assert "class=\"controller-collection\"" in tracker_html
     assert "class=\"controller-card-grid\"" in tracker_html
     assert tracker_html.count('class="panel tuning-card controller-card"')==4
     assert tracker_html.index('class="controller-collection-header"') < (
@@ -1261,14 +1259,14 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     assert "pane.className='smc-parameter-pane'" in tracker_js
     assert "pane.append(satBlock)" in tracker_js
     assert "section.append(pane)" in tracker_js
-    assert "class=\"panel lab-logs\"" in tracker_html
+    assert "class=\"lab-logs\"" in tracker_html
     assert "width:100%;max-width:none;margin:16px 0 25px;" in tracker_css
     # The logs must be INSIDE .content so width and spacing rules apply.
-    logs_at=tracker_html.index('<section class="panel lab-logs">')
+    logs_at=tracker_html.index('<details class="lab-logs">')
     footer_at=tracker_html.index('<footer class="actionbar">')
     assert '<\/section>\n<\/div>\n<footer' not in tracker_html
     assert logs_at<footer_at
-    assert tracker_html[logs_at:footer_at].endswith("</section>\n</div>\n")
+    assert tracker_html[logs_at:footer_at].endswith("</details>\n</div></details>\n</div>\n")
 
 
 
@@ -1630,7 +1628,7 @@ def test_tracker_ui_routes_and_controls():
     assert 'id="plot-ey"' in html
     assert 'id="plot-etheta"' in html
     assert 'id="save-settings"' in html
-    assert 'id="gz-open"' in html and 'id="rviz-close"' in html
+    assert 'id="gz-toggle"' in html and 'id="rviz-toggle"' in html
     assert 'id="seed"' in html
     assert 'pointerdown' in script and 'pointermove' in script
     assert '"tracking_world"' in launch
@@ -1835,3 +1833,20 @@ def test_followpath_trial_checks_lifecycle_and_tolerates_one_transient_reject():
     assert 'self.controller_active=False' in code
     assert 'goal_rejections' in code
     assert 'self.output["controller_lifecycle_state"]' in code
+
+
+def test_compact_tracker_layout_keeps_single_run_analysis_and_controls():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    for obsolete in ("preview-button","map-reset-view","perf-detail-rtf",
+                     "gz-open","gz-close","rviz-open","rviz-close","analysis-run"):
+        assert 'id="'+obsolete+'"' not in html
+        assert "'"+obsolete+"'" not in app
+    assert 'id="analysis-selected-label"' in html
+    assert 'id="saved-runs-manager" open' in html
+    assert "select.onclick=()=>loadAnalysis(row.name)" in app
+    assert "open?'/gazebo/close':'/gazebo/open'" in app
+    assert "open?'/rviz/close':'/rviz/open'" in app
+    assert ".analysis-series-grid{grid-template-columns:repeat(3,minmax(0,1fr))" in css
+    assert 'class="between plot-toolbar"' not in html

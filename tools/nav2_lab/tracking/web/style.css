@@ -1086,3 +1086,73 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .common-rmse .comparison-table-scroll+ .fineprint{
   color:var(--muted);margin-top:10px
 }
+
+/* Compact tracker layout: task cards, not nested decorative panels. */
+.shell .tracker-view .panel,.shell .run-diagnostics{
+  padding:12px;border-radius:6px;box-shadow:none;
+}
+.tracker-view>.panel,.tracker-tuning-grid>.heading-smc-panel,
+.tracker-tuning-grid>.controller-collection{margin-bottom:12px}
+.tracker-tuning-grid{gap:12px}
+.tracker-view .between h2,.tracker-tuning-grid .controller-card .tuning-head h2,
+.tracker-tuning-grid #card-rpp .rpp-header h2{font-size:16px;font-weight:700}
+.section-tabs{gap:8px;margin:8px 0 12px}
+.section-tabs .tab{padding:8px 12px;border-radius:6px}
+.setup-pose-panel,.batch-setup,#pose-label,
+#card-shared .shared-quarter,.heading-smc-card,
+.trajectory-runs,.trajectory-plot,
+.tracker-view[data-view="experiments"] .experiment-error-grid>div,
+.analysis-series-grid>div,.common-rmse{
+  border:0;background:transparent;box-shadow:none;padding:0;border-radius:0;
+}
+.pose-presets,.batch-group-section,#card-shared .shared-advanced,
+.tracker-tuning-grid .tuning-hint,.saved-runs-manager{
+  border:0;padding-top:0;margin-top:12px;
+}
+.tracker-tuning-grid>.controller-collection{
+  padding:0;background:transparent;border:0;box-shadow:none;border-radius:0;
+}
+.controller-collection-header{border:0;padding:0;margin-bottom:8px;gap:8px}
+.controller-card-grid>.controller-card{padding:12px;border-radius:6px;box-shadow:none}
+.controller-card-grid .controller-card .smc-equation-guide,
+.controller-card-grid .controller-card .smc-parameter-pane,
+.controller-card-grid #card-rpp .rpp-guide,
+.controller-card-grid #card-rpp .rpp-parameter-pane,
+.controller-card-grid .controller-card .smc-tab-equations,
+#card-shared .shared-math,.heading-smc-math{
+  background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;
+}
+.heading-smc-math{min-height:0;margin:8px 0}
+.heading-smc-fields,.heading-smc-grid,#card-shared .shared-quarter-grid{gap:12px}
+.tracker-view[data-view="experiments"] .experiment-error-grid,
+.analysis-series-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.multi-error-chart,.analysis-series-grid svg,#timeline-map{
+  background:transparent;border:0;border-radius:0;min-height:0;
+}
+.multi-error-chart .tick-label,.analysis-series-grid svg .tick-label{font-size:17px!important}
+.multi-error-chart .axis-label,.analysis-series-grid svg .axis-label{font-size:18px!important}
+.multi-error-chart .empty-chart,.analysis-series-grid svg .empty-chart{font-size:19px!important}
+.comparison-summary{margin:8px 0 0}
+.batch-group-card,.trajectory-run-item,.saved-batch-entry{border-radius:6px;box-shadow:none}
+.saved-batch-entry{background:transparent;border:0;border-radius:0}
+.saved-batch-entry[open]>summary{border:0;background:transparent}
+.saved-batch-entry>summary{padding:6px 0}
+.saved-batch-list{gap:4px}
+.saved-manager-toolbar{justify-content:flex-end;padding:4px 0}
+.saved-batch-table th,.saved-batch-table td{padding:6px 8px}
+.saved-runs-manager+.analysis-series-grid{margin-top:12px}
+.run-diagnostics .diagnostics-content{margin-top:8px}
+.run-diagnostics .lab-logs{margin:12px 0 0;padding:0}
+.run-diagnostics .lab-logs details{margin:8px 0}
+.run-diagnostics .lab-logs pre{max-height:275px;overflow:auto}
+.tracker-live-metrics{gap:8px}
+.tracker-live-metrics .metric{padding:8px 12px;border-radius:6px;box-shadow:none}
+.shell .actionbar .actions{gap:6px}
+.shell .actionbar .btn,.shell .actionbar select{padding:7px 10px;border-radius:6px}
+.shell .actionbar [aria-pressed="true"]{color:#a9ffed;background:#153b3c;border-color:#258679}
+@media(max-width:1200px){
+  .tracker-view[data-view="experiments"] .experiment-error-grid,.analysis-series-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:750px){
+  .tracker-view[data-view="experiments"] .experiment-error-grid,.analysis-series-grid{grid-template-columns:minmax(0,1fr)}
+}

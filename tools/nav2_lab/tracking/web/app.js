@@ -110,20 +110,26 @@ function setButtons(){
     'save-settings':!trial&&!batchRunning,'load-settings':!trial&&!batchRunning,
     'reset-shared':!trial,'reset-rpp':!trial,'reset-smc_1s':!trial,
     'reset-smc_ex_1st':!trial,'reset-smc_ex_2nd':!trial,
-    'preview-button':!trial,'new-seed':!trial,
+    'new-seed':!trial,
     'start':!stack&&!trial&&!batchRunning,
     'run':!trial&&!batchRunning&&!lastStatus?.controller_error&&
           batchEntries().length>0&&batchControllers().length>0,
     'cancel':trial||batchRunning,
     'stop':stack&&!batchRunning,'reset':!trial&&!batchRunning,
-    'gz-open':stack&&!lastStatus?.gazebo_gui?.running,
-    'gz-close':stack&&Boolean(lastStatus?.gazebo_gui?.running),
-    'rviz-open':stack&&!lastStatus?.rviz_running,
-    'rviz-close':stack&&Boolean(lastStatus?.rviz_running),
+    'gz-toggle':stack,
+    'rviz-toggle':stack,
     'publish-main':!trial&&!batchRunning,
     'clear-history':!trial&&!batchRunning,
   };
   for(const [id,available] of Object.entries(controls))$(id).disabled=busy||!available;
+  for(const [id,label,open] of [
+    ['gz-toggle','Gazebo',Boolean(lastStatus?.gazebo_gui?.running)],
+    ['rviz-toggle','RViz',Boolean(lastStatus?.rviz_running)]
+  ]){
+    const button=$(id);
+    button.setAttribute('aria-pressed',String(open));
+    button.title=(open?'Close ':'Open ')+label;
+  }
   // Keep RPP inputs read-only during an active trial to avoid changing
   // the visible experimental tuning without applying it to Nav2.
   if($('rpp-tuning-sections')?.children.length)updateRppEditor();
@@ -913,8 +919,8 @@ function renderChart(skipComparison=false){
   const cautions=[];
   if(paths.size>1)cautions.push('different paths');
   if(poses.size>1)cautions.push('different start poses');
-  $('plot-status').textContent=plotRuns.size+' runs'+
-    (cautions.length?' · '+cautions.join(', '):'');
+  $('plot-status').hidden=!cautions.length;
+  $('plot-status').textContent=cautions.length?cautions.join(' · '):'';
   renderErrorOverlays();
   if(!skipComparison)refreshCommonComparison();
 }
@@ -1183,8 +1189,13 @@ function renderTrajectoryRunList(){
 async function loadAnalysis(name){
   const generation=++analysisSeq;
   analysisName=name;analysisData=null;
-  for(const button of document.querySelectorAll('.saved-run-select'))
-    button.setAttribute('aria-pressed',String(button.dataset.run===name));
+  let label=name||'Select a run';
+  for(const button of document.querySelectorAll('.saved-run-select')){
+    const selected=button.dataset.run===name;
+    button.setAttribute('aria-pressed',String(selected));
+    if(selected)label=button.textContent;
+  }
+  $('analysis-selected-label').textContent=label;
   renderSingleRunSeries();
   if(!name)return;
   try{
@@ -1259,8 +1270,6 @@ function showStatus(s){
   const health=s.health||{};
   $('perf-rtf').textContent=fmt(health.rtf,3)+'×';
   $('perf-clock').textContent=fmt(health.simulation_time_s,1)+' s';
-  $('perf-detail-rtf').textContent=$('perf-rtf').textContent;
-  $('perf-detail-clock').textContent=$('perf-clock').textContent;
   const current=s.summary?.status==='success'||s.summary?.status==='error'||
     s.summary?.status==='cancelled'?s.summary:s.live||s.summary;
   live=s.live||null;
@@ -1269,8 +1278,6 @@ function showStatus(s){
   const resources=s.resources||{};
   $('perf-cpu').textContent=fmt(resources?.totals?.cpu_percent_one_core,1)+'%';
   $('perf-ram').textContent=fmt(resources?.totals?.rss_mb,1)+' MB';
-  $('perf-detail-cpu').textContent=$('perf-cpu').textContent;
-  $('perf-detail-ram').textContent=$('perf-ram').textContent;
   const tbody=$('topic-body');tbody.replaceChildren();
   for(const [topic,label]of Object.entries(TOPICS)){
     const record=health.topics?.[topic]||{};
@@ -1596,7 +1603,6 @@ for(const id of [
 $('desired-speed').addEventListener('input',()=>{updateTurningAllowance();updateRppEditor();});
 $('carrot-radius').addEventListener('input',updateRppEditor);
 $('new-seed').onclick=()=>{}; // compatibility only, no random pose UI.
-$('preview-button').onclick=()=>{lastPreviewKey='';guardedPreview();};
 // Browser-local named presets. No simulator respawn or controller restart.
 const POSE_STORAGE_KEY='scrobot-tracker-initial-poses-v1';
 let posePresets={};
@@ -1831,7 +1837,6 @@ for(const button of document.querySelectorAll('[data-map-tool]'))
 $('map-zoom-in').onclick=()=>changeMapScale(1.25);
 $('map-zoom-out').onclick=()=>changeMapScale(1/1.25);
 $('map-autoscale').onclick=autoscaleMap;
-$('map-reset-view').onclick=()=>{mapAutoFit=true;setMapTool('place');draw();};
 setMapTool('place');
 $('tracker-map').addEventListener('wheel',ev=>{
   ev.preventDefault();
@@ -1958,14 +1963,16 @@ $('cancel').onclick=()=>operate(async()=>{
 $('stop').onclick=()=>operate(async()=>{
   await api('/stop',{});notify('Tracker simulation stopped.');
 });
-for(const [id,path,message]of [
-  ['gz-open','/gazebo/open','Opening Gazebo UI.'],
-  ['gz-close','/gazebo/close','Gazebo UI closed.'],
-  ['rviz-open','/rviz/open','Opening RViz with odom fixed frame.'],
-  ['rviz-close','/rviz/close','RViz closed.']
-]){
-  $(id).onclick=()=>operate(async()=>{await api(path,{});notify(message);});
-}
+$('gz-toggle').onclick=()=>operate(async()=>{
+  const open=Boolean(lastStatus?.gazebo_gui?.running);
+  await api(open?'/gazebo/close':'/gazebo/open',{});
+  notify(open?'Gazebo closed.':'Opening Gazebo.');
+});
+$('rviz-toggle').onclick=()=>operate(async()=>{
+  const open=Boolean(lastStatus?.rviz_running);
+  await api(open?'/rviz/close':'/rviz/open',{});
+  notify(open?'RViz closed.':'Opening RViz.');
+});
 // Shared goal XY tolerance also sets the convergence zone.
 $('goal-xy').addEventListener('input',()=>{
   comparisonKey=null;comparisonRequest++;
