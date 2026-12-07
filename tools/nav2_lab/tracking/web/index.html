@@ -189,12 +189,7 @@
     </div>
   </section>
 
-<div class="convergence-tuning"><div class="between convergence-label">
-<label for="convergence-tolerance"><strong>Convergence tolerance zone</strong> · |eᵧ| ≤ ε</label>
-<strong id="convergence-value">±0.05 m</strong></div>
-<input id="convergence-tolerance" type="range" min="0.01" max="0.50" step="0.01" value="0.05">
-<div class="between convergence-scale"><span>0.01 m · strict</span><span>0.50 m · loose</span></div>
-<p class="fineprint">Settling for ≥ 1.0 simulated second with no later exit.</p></div>  <section class="panel heading-smc-panel" id="heading-smc-panel">
+  <section class="panel heading-smc-panel" id="heading-smc-panel">
   <div class="between"><h2>Heading SMC controllers</h2><span>In-place heading alignment · wheel-safe command router</span></div>
   <div class="heading-smc-grid">
     <div class="heading-smc-card">
@@ -225,11 +220,11 @@
       <h2>Controllers</h2>
       <div class="tracker-run-selector">
 
-  <div class="tracker-controller-toggles" role="radiogroup" aria-label="Select controller to run">
-    <label><input type="radio" name="controller-run-radio" value="RPP" checked> RPP</label>
-    <label><input type="radio" name="controller-run-radio" value="SMC_1S"> eᵧ 1st</label>
-    <label><input type="radio" name="controller-run-radio" value="SMC_EX_1ST"> eₓ 1st</label>
-    <label><input type="radio" name="controller-run-radio" value="SMC_EX_2ND"> eₓ 2nd</label>
+  <div class="tracker-controller-toggles" role="group" aria-label="Controllers for experiments">
+    <label><input type="checkbox" class="controller-run-check" value="RPP" checked> RPP</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_1S"> eᵧ 1st</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_EX_1ST"> eₓ 1st</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_EX_2ND"> eₓ 2nd</label>
   </div>
   <select id="controller-select" class="controller-native-select" aria-label="Selected controller" hidden>
     <option value="RPP">RPP</option><option value="SMC_1S">SMC eᵧ 1st</option>
@@ -238,13 +233,6 @@
   </select>
 </div>
     </div>
-    <div class="batch-controllers"><strong>Controllers to include in batch</strong>
-<div class="batch-controller-options">
-<label><input class="batch-controller" type="checkbox" value="RPP" checked> RPP</label>
-<label><input class="batch-controller" type="checkbox" value="SMC_1S" checked> eᵧ 1st</label>
-<label><input class="batch-controller" type="checkbox" value="SMC_EX_1ST" checked> eₓ 1st</label>
-<label><input class="batch-controller" type="checkbox" value="SMC_EX_2ND" checked> eₓ 2nd</label>
-</div><small id="batch-controller-count" class="fineprint">4 selected</small></div>
 <div class="controller-card-grid">
   <section class="panel tuning-card controller-card" id="card-rpp" aria-labelledby="rpp-title">
     <div class="between tuning-head rpp-header">
@@ -407,16 +395,20 @@
 
 <section class="tracker-view" data-view="experiments" hidden>
 <div class="panel batch-experiments">
-<div class="between"><h2>Batch experiments</h2><span>Each trial starts with a fresh robot/world state</span></div>
+<div class="between"><h2>Batch experiments</h2><span id="batch-selection-summary">0 runs selected</span></div>
 <div class="batch-control-bar"><button class="btn primary" id="batch-start" type="button">Run selected combinations</button>
 <button class="btn danger" id="batch-stop" type="button" disabled>Cancel batch</button>
-<strong id="batch-progress" aria-live="polite">Select pose × path in Setup and controllers in Controllers.</strong></div>
-<div id="batch-results" class="batch-results"></div></div>
+<strong id="batch-progress" aria-live="polite">Ready</strong></div>
+<div id="batch-results" class="batch-results"></div>
+<div class="batch-group-section">
+  <div class="between"><h3>Pose × path groups</h3><small id="batch-group-count">No saved groups</small></div>
+  <div id="batch-group-browser" class="batch-group-browser" role="group" aria-label="Experiment groups"></div>
+</div></div>
 
 
 
 <div class="panel">
-  <div class="between"><h2>Trajectory inspector</h2><span>Overlay saved trajectories · equal X/Y scale</span></div>
+  <div class="between"><h2>Trajectory inspector</h2><span id="inspected-group-label">Select a group</span></div>
 <div id="timeline-run-checks" class="run-multi-picker" aria-label="Saved trajectories to overlay"></div>
   <label class="field">Focused run <select id="timeline-run"><option value="">Choose a recorded experiment…</option></select></label>
   <div class="timeline-control">
@@ -433,10 +425,10 @@
 
 
 <div class="panel">
-  <div class="between"><h2>Tracking comparison</h2><span>Ground truth · ROS simulated time</span></div>
+  <div class="between"><h2>Group comparison</h2><span>RMSE · ISE · Settling</span></div>
   <div class="between plot-toolbar">
   <div>
-    <h3>Tracking errors over time · selected saved runs</h3>
+    <h3>Errors over time</h3>
     
   </div>
   <div class="row plot-view-toggles" hidden>
@@ -453,11 +445,11 @@
 <p class="fineprint" id="plot-status">No selected traces.</p>
 <div class="comparison-summary"><div class="common-rmse" id="common-rmse" aria-live="polite">No comparison selected.</div>
 </div>
-<p class="fineprint" id="rmse-method-note">Full-run RMSE and ISE use time-weighted ground-truth cross-track error over each run’s own observed duration. No common-time truncation.</p>
+
 <p id="trial-details" class="fineprint">No trial.</p></div>
 
 <div class="panel">
-<div class="between"><h2>Saved comparisons</h2>
+<div class="between"><h2>Saved runs</h2>
 <div class="plot-actions">
   <button id="clear-plot" class="btn outline small" type="button">Clear plot selection</button>
   <button id="clear-history" class="btn small danger">Delete all experiments</button>
@@ -483,14 +475,7 @@
 <div><h3>Singularity denominator D, ±δᴅ guard</h3><svg id="analysis-singularity" viewBox="0 0 850 260"></svg></div>
 <div><h3>Surface rates ds₁/dt, ds₂/dt</h3><svg id="analysis-rates" viewBox="0 0 850 260"></svg></div>
 </div>
-  <p class="fineprint">Measured trajectories · dashed curves: ideal reaching law.</p>
-  <div class="phase-grid">
-    <div><h3>Coupled surface portrait · e<sub>y</sub> vs e<sub>θ</sub></h3><svg id="phase-ey" viewBox="0 0 320 220" aria-label="Heading and lateral-error phase portrait"></svg></div>
-    <div><h3>Body position errors · e<sub>x</sub> vs e<sub>y</sub></h3><svg id="phase-exey" viewBox="0 0 320 220" aria-label="Longitudinal and lateral error trajectory"></svg></div>
-    <div><h3>Angular surface · s vs observed ds/dt</h3><svg id="phase-s" viewBox="0 0 320 220" aria-label="Angular sliding surface phase portrait"></svg></div>
-    <div><h3>Longitudinal reaching phase plane · e<sub>x</sub> or s<sub>1</sub> (I.3)</h3><svg id="phase-ex" viewBox="0 0 320 220" aria-label="Longitudinal error phase portrait"></svg></div>
-    <div><h3>Boundary-layer saturation · sat(z)</h3><svg id="sat-plot" viewBox="0 0 320 220" aria-label="Continuous saturation reaching law"></svg></div>
-  </div>
+
 </div>
 
 </section>
