@@ -919,14 +919,20 @@ function renderMultiLineChart(graph,series,yLabel,guideLines=[],options={}){
 }
 function renderErrorOverlays(){
   for(const [key,label] of [
-    ['ex','eₓ (m)'],['ey','eᵧ (m)'],['etheta','eθ (rad)']]){
+    ['cross-track','Cross-track error (m)'],['ex','eₓ (m)'],
+    ['ey','eᵧ (m)'],['etheta','eθ (rad)']]){
+    // Cross-track points are the independent GT signed path error stream
+    // used by full-run RMSE/ISE, not the carrot-relative e_y telemetry.
     const series=[...plotRuns.values()].map(run=>({
       color:run.color,name:compactRunLabel(run.name,run),
-      points:(run.errors||[]).map(p=>({t:p.t,y:p[key]}))
+      points:key==='cross-track'?
+        (run.points||[]).map(p=>({t:p.t,y:p.e})):
+        (run.errors||[]).map(p=>({t:p.t,y:p[key]}))
     }));
-    const epsilon=key==='ey'?num('goal-xy'):null;
+    const epsilon=key==='cross-track'?num('goal-xy'):null;
     renderMultiLineChart($('plot-'+key),series,label,
-      epsilon===null?[]:[-epsilon,epsilon]);
+      epsilon===null?[]:[-epsilon,epsilon],
+      {empty:key==='cross-track'?'No saved cross-track samples selected':undefined});
   }
 }
 function renderChart(skipComparison=false){

@@ -673,7 +673,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert 'Ground-truth tracking metrics' not in html
     for key in ("batch-matrix-body","batch-progress",
                 "trajectory-run-list","trajectory-run-count",
-                "plot-ex","plot-ey","plot-etheta",
+                "plot-cross-track","plot-ex","plot-ey","plot-etheta",
                 "analysis-ex","analysis-ey","analysis-etheta",
                 "analysis-surfaces","analysis-singularity",
                 "analysis-rates","publish-controller","publish-main"):
@@ -1598,7 +1598,7 @@ def test_plot_comparison_route_controls_and_saved_chart_bindings():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
     server=(HERE.parent/"planning/web_server.py").read_text()
-    for name in ("plot-ex","plot-ey","plot-etheta",
+    for name in ("plot-cross-track","plot-ex","plot-ey","plot-etheta",
                  "plot-status","saved-batch-list","saved-runs-manager",
                  "saved-manager-count","clear-history"):
         assert 'id="'+name+'"' in html
@@ -2080,3 +2080,13 @@ def test_partial_timeline_is_inspectable_without_completed_trace(tmp_path):
     assert "trace?.errors?.length?trace.errors:(trajectory?.frames||[])" in app
     assert "run.points?.length>=2" in app
     assert "No recorded trajectory samples in this group" in app
+
+
+def test_comparison_cross_track_uses_saved_ground_truth_error_not_carrot_error():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    assert 'id="plot-cross-track"' in html
+    assert "['cross-track','Cross-track error (m)']" in app
+    assert "(run.points||[]).map(p=>({t:p.t,y:p.e}))" in app
+    assert "(run.errors||[]).map(p=>({t:p.t,y:p[key]}))" in app
+    assert "key==='cross-track'?num('goal-xy'):null" in app
