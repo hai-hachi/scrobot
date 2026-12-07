@@ -134,10 +134,22 @@ def generate(settings,dirpath):
           **{k:(v if type(v) is bool else float(v))
              for k,v in smc.items()},
         }
-    params["progress_checker"]["required_movement_radius"]=float(
-        shared["progress_radius_m"])
-    params["progress_checker"]["movement_time_allowance"]=float(
+    # SMC may intentionally rotate to reduce lateral/heading error before
+    # translating. Nav2's SimpleProgressChecker only accepts XY displacement
+    # and can abort a moving (rotating) robot with error 105.
+    # PoseProgressChecker accepts either translation OR rotation; it still
+    # enforces the configured movement_time_allowance against true stalls.
+    progress=params["progress_checker"]
+    progress["plugin"]=("nav2_controller::SimpleProgressChecker"
+                        if settings["controller"]=="RPP"
+                        else "nav2_controller::PoseProgressChecker")
+    progress["required_movement_radius"]=float(shared["progress_radius_m"])
+    progress["movement_time_allowance"]=float(
         shared["progress_timeout_sim_s"])
+    if settings["controller"]!="RPP":
+        progress["required_movement_angle"]=0.12
+    else:
+        progress.pop("required_movement_angle",None)
     params["goal_checker"]["xy_goal_tolerance"]=float(
         shared["goal_xy_tolerance_m"])
     params["goal_checker"]["yaw_goal_tolerance"]=math.radians(
