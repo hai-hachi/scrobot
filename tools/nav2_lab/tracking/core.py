@@ -480,7 +480,8 @@ def integrate_squared_error(points,cutoff=None,max_interval_s=.6):
 
 
 def convergence_time(points,tolerance_m=.05,cutoff=None,
-                     minimum_settle_s=1.0,max_interval_s=.6):
+                     minimum_settle_s=1.0,max_interval_s=.6,
+                     maximum_tolerance=.50):
     """First entry into |cross-track error| <= tolerance that persists to end.
 
     Uses the *full signed* ground-truth samples and ROS simulated time.
@@ -491,8 +492,9 @@ def convergence_time(points,tolerance_m=.05,cutoff=None,
     to avoid calling a last-sample crossing "converged".
     """
     if (type(tolerance_m) not in (int,float) or
-            not math.isfinite(tolerance_m) or not .01<=tolerance_m<=.50):
-        raise ValueError("Convergence tolerance must be 0.01-0.50 m")
+            not math.isfinite(tolerance_m) or
+            not .01<=tolerance_m<=maximum_tolerance):
+        raise ValueError("Convergence tolerance out of range")
     if (type(minimum_settle_s) not in (int,float) or
             not math.isfinite(minimum_settle_s) or minimum_settle_s<=0):
         raise ValueError("Invalid convergence settling duration")
