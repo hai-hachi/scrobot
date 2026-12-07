@@ -370,7 +370,7 @@ public:
     // The Tracker applies the same forward-only and goal-heading policy to
     // all SMC variants, after the unmodified mathematical law output.
     v=std::max(0.,v);
-     v=std::clamp(v,0.,wheel_max_mps_*speed_ratio_);
+    v=std::clamp(v,0.,wheel_max_mps_*speed_ratio_);
     omega=std::clamp(omega,-max_angular_,max_angular_);
 
     // SMC-specific rate preferences happen AFTER the full-law requests.

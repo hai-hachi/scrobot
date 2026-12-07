@@ -304,21 +304,29 @@ LaTeX/MathML equation displays. A heading controller commands zero
 linear velocity and angular rate
 `omega = k * wrap(theta_target - theta) + eta * sat(e_theta/phi)`.
 
-The initial heading target is the robot-to-carrot direction at the
-spawned pose (a local path tangent fallback is used if degenerate).
-The terminal heading target is the final path-segment tangent. These
-phases use `/tracker/cmd_vel_raw` and the shared wheel-safe command
-router; there is no bypass to the Gazebo wheel controller.
-**Both enabled phases are included in the run's recorded GT timeline,
-full-run cross-track and heading error metrics, ISE, settling time and
-total duration.** When initial heading is disabled, measurements still
-start at Nav2 goal acceptance, so startup waiting is excluded.
-The heading phases are tagged in saved timeline frames and recorded
-separately in `summary.json` under `phases` with their sim-time
-durations. Enabled terminal heading runs after successful FollowPath
-completion. RPP never executes these optional SMC heading phases.
-Both phases have a 20 simulated-second timeout and Gazebo clock
-stall watchdog. Failure marks the whole trial as an error.
+Both heading states are inside the main C++ SMC controller at the same
+25 simulated-Hz control rate, with one FollowPath action for the entire
+experiment. The initial target is the bearing of the current carrot.
+Switch immediately to path tracking once the absolute bearing error
+is within the independently tunable initial handoff tolerance
+(default 15 degrees). No angular-speed settling or fixed hold is required.
+At the shared XY tolerance, terminal SMC replaces endpoint proportional
+alignment when enabled; Nav2 completes using the shared yaw tolerance.
+The non-stateful goal checker rechecks XY, so tracking can resume if
+remaining forward motion leaves the goal region. When terminal SMC
+is disabled, the existing proportional endpoint fallback is retained.
+RPP is unchanged.
+
+All three states share the same wheel-safe acceleration and velocity
+pipeline, retaining previous command history at transitions.
+**The full recorded GT timeline, cross-track and heading metrics,
+ISE, settling and total duration include the enabled heading phases.**
+Measurements start at action acceptance. The C++ diagnostic stream
+includes active phase, tolerance and simulation timestamp. Phase
+durations are recorded separately in summary.json; the main tracking
+duration excludes the optional heading phases. The shared action timeout
+and progress checker apply to the entire run. These heading parameters
+are lab-only and are not published to the production FollowPath config.
 
 The RPP Description checkbox starts **unchecked** on page load.
 The first SMC controller has the user-facing label **e_y 1st order**,

@@ -2132,3 +2132,39 @@ def test_integrated_heading_smc_configuration_and_handoff(tmp_path):
     assert "def heading_phase(" not in runner
     assert "self.sync_smc_phase(self.latest_smc_diag)" in runner
     assert "self.close_control_phase(self.output["+'"follow_path_end_sim_s"'+ "],success=True)" in runner
+
+
+def test_integrated_heading_phase_telemetry_state_transitions():
+    # Exercise the real runner methods without importing ROS.
+    import ast
+    from types import SimpleNamespace
+    tree=ast.parse((HERE/"runner.py").read_text())
+    names={"close_control_phase","sync_smc_phase"}
+    methods=[node for node in ast.walk(tree) if isinstance(node,ast.FunctionDef)
+             and node.name in names]
+    ns={"atomic_json":lambda *args:None}
+    exec(compile(ast.Module(body=methods,type_ignores=[]),"<heading phases>","exec"),ns)
+    fake=SimpleNamespace(
+        current_phase="follow_path",phase_started=0.,phase_elapsed_base=0.,
+        tracking_elapsed=0.,dir=Path("."),
+        config={"heading_smc":{"initial_enabled":True,"terminal_enabled":True}},
+        output={"start_sim_s":0.,"status":"running",
+                "phases":{p+"_heading":{"status":"pending","duration_sim_s":0.}
+                          for p in ("initial","terminal")}})
+    fake.close_control_phase=lambda *args,**kw:ns["close_control_phase"](fake,*args,**kw)
+    fake.clock=lambda:100.
+    def emit(phase,stamp):
+        d=[0.]*23
+        d[20:23]=[phase,.2,stamp]
+        ns["sync_smc_phase"](fake,d)
+    emit(1,0.)
+    emit(0,1.)
+    emit(2,4.)
+    emit(0,4.5)  # Drift outside XY: resume tracking.
+    emit(2,5.)
+    fake.close_control_phase(6.,success=True)
+    assert fake.output["phases"]["initial_heading"]["status"]=="success"
+    assert fake.output["phases"]["initial_heading"]["duration_sim_s"]==1.
+    assert fake.output["phases"]["terminal_heading"]["status"]=="success"
+    assert fake.output["phases"]["terminal_heading"]["duration_sim_s"]==1.5
+    assert fake.tracking_elapsed==3.5

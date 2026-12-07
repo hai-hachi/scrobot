@@ -197,7 +197,12 @@ class Trial(Node):
         if phase is None:return
         stamp=max(self.output["start_sim_s"],min(self.clock(),d[22]))
         if self.phase_started is not None:stamp=max(stamp,self.phase_started)
-        if phase!=self.current_phase or self.phase_started is None:
+        initial=self.output["phases"]["initial_heading"]
+        skipped_initial=phase!="initial_heading" and initial["status"]=="pending"
+        if skipped_initial:
+            initial["status"]="skipped"
+        changed=phase!=self.current_phase or self.phase_started is None
+        if changed:
             self.close_control_phase(stamp,next_phase=phase)
             self.current_phase=phase
             self.phase_started=stamp
@@ -206,16 +211,14 @@ class Trial(Node):
                 self.phase_elapsed_base=record["duration_sim_s"]
                 record.setdefault("start_sim_s",round(stamp,5))
                 record["status"]="running"
-            else:
-                initial=self.output["phases"]["initial_heading"]
-                if initial["status"]=="pending":initial["status"]="skipped"
             self.output["status"]=phase if phase!="follow_path" else "running"
-            atomic_json(self.dir/"summary.json",self.output)
         if phase in self.output["phases"]:
             record=self.output["phases"][phase]
             record.update({"duration_sim_s":round(self.phase_elapsed_base+max(0.,stamp-self.phase_started),5),
                            "heading_error_rad":round(d[7],5),"target_yaw_rad":d[2],
                            "tolerance_rad":d[21]})
+        if changed or skipped_initial:
+            atomic_json(self.dir/"summary.json",self.output)
 
     def on_rpp_carrot(self,msg):
         self.latest_rpp_carrot={
