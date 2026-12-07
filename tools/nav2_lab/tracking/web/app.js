@@ -1479,10 +1479,99 @@ function addRow(body,values){
   for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
   body.append(tr);return tr;
 }
+let savedBatchGroups=new Map();
+let activeBatchGroup='';
+function savedGroupKey(row){
+  const metadata=row.batch;
+  if(metadata?.id&&metadata?.pose&&metadata?.path)
+    return metadata.id+'|'+metadata.pose+'|'+metadata.path;
+  const summary=row.summary||{},p=summary.start_pose||{};
+  const pose=[p.x,p.y,p.yaw_deg].map(v=>Number.isFinite(v)?Number(v).toFixed(3):'?').join(',');
+  return 'older|'+pose+'|'+(summary.path||'unknown');
+}
+function savedGroupLabel(group){
+  return group.pose+' · '+(BATCH_PATHS.find(x=>x[0]===group.path)?.[1]||group.path);
+}
+function renderBatchGroups(rows){
+  const groups=new Map();
+  for(const row of rows){
+    const key=savedGroupKey(row);
+    if(!groups.has(key)){
+      const batch=row.batch||{};
+      groups.set(key,{key,id:batch.id||'Older runs',
+        pose:batch.pose||'Pose '+(row.summary?.start_pose?
+          Object.values(row.summary.start_pose).map(v=>fmt(v,2)).join('/'):'?'),
+        path:batch.path||row.summary?.path||'unknown',runs:[]});
+    }
+    groups.get(key).runs.push(row);
+  }
+  savedBatchGroups=groups;
+  if(!groups.has(activeBatchGroup))
+    activeBatchGroup=groups.keys().next().value||'';
+  const browser=$('batch-group-browser');
+  browser.replaceChildren();
+  $('batch-group-count').textContent=groups.size+' groups';
+  $('inspected-group-label').textContent=groups.has(activeBatchGroup)?
+    savedGroupLabel(groups.get(activeBatchGroup)):'Select a group';
+  for(const group of groups.values()){
+    const button=document.createElement('button');
+    button.type='button';button.className='batch-group-card';
+    button.classList.toggle('is-selected',group.key===activeBatchGroup);
+    button.setAttribute('aria-pressed',String(group.key===activeBatchGroup));
+    const title=document.createElement('strong');
+    title.textContent=savedGroupLabel(group);
+    const count=document.createElement('span');
+    const complete=group.runs.filter(x=>x.summary?.status==='success').length;
+    count.textContent=group.runs.length+' runs · '+complete+' completed';
+    const controllers=document.createElement('small');
+    controllers.textContent=[...new Set(group.runs.map(
+      r=>controllerDisplayName(r.summary?.controller||'Unknown')))].join(' · ');
+    const batch=document.createElement('small');
+    batch.textContent=group.id;
+    button.append(title,count,controllers,batch);
+    button.onclick=()=>inspectBatchGroup(group.key);
+    browser.append(button);
+  }
+}
+async function inspectBatchGroup(key){
+  const group=savedBatchGroups.get(key);
+  if(!group)return;
+  activeBatchGroup=key;
+  plotRuns.clear();pendingPlotRuns.clear();
+  timelineSelected.clear();timelineName='';
+  timelineData=null;
+  syncPlotCheckboxes();
+  // Each sub-batch has one trial per controller, limited to the
+  // existing eight-overlaid-trajectory safety/performance bound.
+  const selected=group.runs.filter(r=>r.has_trace||r.has_timeline).slice(0,8);
+  for(const row of selected){
+    if(row.has_trace)await selectSavedTrace(row.name,true);
+    if(row.has_timeline){
+      try{
+        const data=timelineOverlays.get(row.name)||
+          await api('/history/timeline?name='+encodeURIComponent(row.name));
+        timelineOverlays.set(row.name,data);
+        timelineSelected.add(row.name);
+      }catch(e){notify(row.name+': '+e.message,true);}
+    }
+  }
+  const first=group.runs.find(r=>timelineSelected.has(r.name));
+  if(first)await loadTimeline(first.name);
+  else await loadTimeline('');
+  await history();
+  renderChart();
+  $('batch-progress').textContent='Inspecting '+savedGroupLabel(group)+
+    ' · '+group.runs.length+' runs';
+  $('timeline-map').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
 async function history(){
   const rows=await api('/history');
+  renderBatchGroups(rows);
+  const visible=activeBatchGroup?
+    rows.filter(row=>savedGroupKey(row)===activeBatchGroup):rows;
   const table=$('history-body');table.replaceChildren();
-  for(const item of rows){
+  for(const item of visible){
     const data=item.summary||{},result=data.results||{};
     const tr=addRow(table,[item.name,data.path||'—',controllerDisplayName(data.controller||'—'),
       data.seed??'—',data.status||'—',fmt(result.cross_track_rmse_m,4),
@@ -1531,7 +1620,7 @@ async function history(){
     };
     td.append(b);tr.append(td);
   }
-  if(!rows.length){
+  if(!visible.length){
     const tr=document.createElement('tr'),td=document.createElement('td');
     td.colSpan=11;td.textContent='No saved tracking runs yet.';
     tr.append(td);table.append(tr);
@@ -1743,6 +1832,8 @@ async function runBatch(){
     notify('Select pose–path cells and at least one controller.',true);return;
   }
   const original=readForm();
+  const batchId='batch_'+Date.now().toString(36)+'_'+
+    Math.floor(Math.random()*1679616).toString(36);
   const planned=entries.flatMap(e=>controllers.map(controller=>({
     ...e,controller,poseValue:e.pose==='Current'?
       structuredClone(original.pose):structuredClone(posePresets[e.pose])
@@ -1768,6 +1859,7 @@ async function runBatch(){
         cfg.controller=item.controller;
         cfg.path=item.path;cfg.spawn_mode='manual';
         cfg.pose=structuredClone(item.poseValue);
+        cfg.__batch={id:batchId,pose:item.pose,path:item.path};
         if(!cfg.pose)throw new Error('Saved pose '+item.pose+' was removed');
         const launched=await api('/run',cfg);
         const runId=launched.run_name;
