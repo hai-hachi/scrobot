@@ -302,7 +302,8 @@ class TrackingService:
         return rows
 
     def history(self):
-        return self._history_rows()[:50]
+        # A 200-trial batch must remain inspectable after a page reload.
+        return self._history_rows()[:250]
 
     def _full_error_series(self,folder):
         """Safe, validated, chronological error stream, full resolution."""
