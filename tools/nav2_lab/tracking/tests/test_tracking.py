@@ -692,7 +692,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert '<details class="panel run-diagnostics"><summary>Diagnostics</summary>' in html
     assert "class=\"tracker-view\" data-view=\"analysis\"" in html
     assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
-    assert ".experiment-error-grid svg text" in css
+    assert ".experiment-error-grid svg text" not in css
     assert "const planned=entries.flatMap" in app
     assert "async function runBatch()" in app
     assert "function renderTrajectoryRunList()" in app
@@ -1884,7 +1884,7 @@ def test_phase_portraits_use_saved_manifolds_and_zero_reference():
     assert "plots[4][3]=[-guard,guard]" in app
     assert "plots[5][2].push" in app
     assert "renderPhasePortraits(analysisData)" in app
-    assert "font-size:6px!important" in css
+    assert "tickfont:{size:9}" in app
 
 
 def test_goal_stop_respects_active_checker_and_heading_phases_are_visible():
@@ -1926,3 +1926,21 @@ def test_tracker_uses_local_plotly_for_every_plot():
     assert "function refreshManifolds(graph,state)" in app
     assert "displayModeBar:true,scrollZoom:true" in app
     assert "type:'scatter'" in app and "scattergl" not in app
+
+
+def test_plotly_layout_full_width_free_zoom_and_square_phase_grid():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    assert html.count('class="tracker-plot tracker-phase-plot"')==3
+    assert 'class="analysis-phase-grid"' in html
+    assert ".analysis-phase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))" in css
+    assert "aspect-ratio:1/1" in css
+    assert ".analysis-series-grid svg{" not in css
+    assert ".analysis-series-grid svg text" not in css
+    assert "xaxis.scaleanchor=false;yaxis.scaleanchor=false" in app
+    assert "xaxis.fixedrange=false;yaxis.fixedrange=false" in app
+    assert "xaxis.constrain='range';yaxis.constrain='range'" in app
+    assert "hoverlabel:{bgcolor:'#172b3b'" in app
+    assert "new ResizeObserver(" in app
+    assert ".modebar-btn svg{display:block;width:18px;height:18px" in css

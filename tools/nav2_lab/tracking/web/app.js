@@ -780,12 +780,23 @@ function plotLayout(xLabel,yLabel,xy=false){
     showline:true,linecolor:'#516b7b',automargin:true,showspikes:true,
     spikecolor:'#849daa',spikethickness:1,spikemode:'across',spikesnap:'cursor',autorange:true});
   const xaxis=axis(xLabel),yaxis=axis(yLabel);
-  if(xy){yaxis.scaleanchor='x';yaxis.scaleratio=1;xaxis.constrain='domain';yaxis.constrain='domain';}
-  return {autosize:true,margin:{l:56,r:20,t:45,b:48},
+  if(xy){
+    yaxis.scaleanchor='x';yaxis.scaleratio=1;
+    // Expand data ranges instead of shrinking the plot into a letterbox.
+    xaxis.constrain='range';yaxis.constrain='range';
+  }else{
+    // Time and phase-plane axes have different units. Native box zoom
+    // must not impose an aspect ratio or freeze either axis.
+    xaxis.scaleanchor=false;yaxis.scaleanchor=false;
+    xaxis.fixedrange=false;yaxis.fixedrange=false;
+    xaxis.constrain='range';yaxis.constrain='range';
+  }
+  return {autosize:true,margin:{l:48,r:12,t:42,b:36},
     paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#101b26',
     font:{family:'system-ui, sans-serif',size:10,color:'#c9dbe5'},xaxis,yaxis,
     hovermode:xy?'closest':'x unified',dragmode:'zoom',
-    legend:{orientation:'h',x:0,y:1.04,yanchor:'bottom',font:{size:10}},showlegend:true};
+    hoverlabel:{bgcolor:'#172b3b',bordercolor:'#587184',font:{color:'#edf6fc',size:11}},
+    legend:{orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:10}},showlegend:true};
 }
 function visiblePlot(graph){return !graph.closest('.tracker-view[hidden]');}
 function linked(group){return group&&Boolean($(group==='comparison'?'link-comparison-time':'link-analysis-time')?.checked);}
@@ -829,6 +840,22 @@ function renderPlot(graph,data,layout,options={}){
   if(!P){graph.textContent='Local Plotly bundle unavailable. Pull and restart Nav2 Lab.';return;}
   const state=plotState(graph.id);
   layout.uirevision=String(state.revision);
+  // Observe the actual container, not just browser-window resize. Grid
+  // changes, tab switches and sidebar changes must refit Plotly's canvas.
+  if(!state.resizeObserver&&typeof ResizeObserver!=='undefined'){
+    state.resizeObserver=new ResizeObserver(()=>{
+      if(!visiblePlot(graph)||!graph._fullLayout||state.resizeQueued)return;
+      state.resizeQueued=true;
+      requestAnimationFrame(()=>{
+        state.resizeQueued=false;
+        if(!visiblePlot(graph)||!graph._fullLayout)return;
+        const w=graph.clientWidth,h=graph.clientHeight;
+        if(w>0&&h>0&&(w!==Math.round(graph._fullLayout.width)||h!==Math.round(graph._fullLayout.height)))
+          Promise.resolve(P.Plots.resize(graph)).catch(()=>{});
+      });
+    });
+    state.resizeObserver.observe(graph);
+  }
   if(options.timeGroup)timeGroups.set(graph.id,options.timeGroup);
   const range=linked(options.timeGroup)&&syncedRanges.get(options.timeGroup);
   if(range)layout.xaxis={...layout.xaxis,range:range.slice(),autorange:false};
@@ -867,6 +894,12 @@ function renderMultiLineChart(graph,series,yLabel,guideLines=[],options={}){
   const all=valid.flatMap(l=>l.points).filter(p=>Number.isFinite(p.y));
   const xLabel=options.xLabel||'Time (s)',layout=plotLayout(xLabel,yLabel);
   layout.hovermode=options.phase?'closest':'x unified';
+  if(options.phase){
+    // Square drawing area inside the square container: both axes remain
+    // independently scalable because their physical units differ.
+    layout.margin={l:48,r:12,t:36,b:24};
+    layout.legend={orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:9}};
+  }
   const shapes=[],slopes=[],xmax=Math.max(.01,...all.map(p=>Math.abs(p.t)));
   const initialX=options.phase?[-1.1*xmax,1.1*xmax]:[0,Math.max(1,xmax)];
   const guideStyle=boundary=>({color:boundary?'#f3c779':'#65d9c9',width:1,dash:boundary?'dot':'dash'});

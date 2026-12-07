@@ -824,13 +824,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   background:#101b26
 }
 .experiment-error-grid h3,.analysis-series-grid h3{font-size:12px;margin:0 0 8px}
-.multi-error-chart,.analysis-series-grid svg{
-  display:block;width:100%;height:auto;aspect-ratio:850/260;
-  min-height:160px;border:1px solid #334c5e;border-radius:7px;background:#0d1b28
-}
-.experiment-error-grid svg text,.analysis-series-grid svg text,
-.phase-grid svg text{fill:#ffffff!important}
-.phase-grid .tick-label,.phase-grid .axis-label{fill:#ffffff!important}
+/* Plotly owns its internal SVG geometry and text colors. */
 .comparison-summary{margin:16px 0}
 #card-shared+.convergence-tuning{grid-column:1/-1}
 .tracker-tuning-grid>.convergence-tuning{
@@ -858,10 +852,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .analysis-error-split>div{min-width:0}
 .analysis-error-split small{display:block;color:var(--muted);
   margin:4px 0 7px;font-size:11px}
-.analysis-error-split svg{display:block;width:100%;height:auto;
-  aspect-ratio:850/260;border:1px solid #334c5e;
-  background:#0d1b28;border-radius:7px}
-.analysis-error-split svg text{fill:#ffffff!important}
+/* Legacy SVG chart rules removed after migration to Plotly. */
 
 /* Tracker Setup: court exactly 65% of the available two-column width. */
 .setup-grid{
@@ -995,12 +986,6 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 #timeline-map .tick-label{font-size:4.166667px!important}
 #timeline-map .axis-label{font-size:5px!important}
 #timeline-map .map-tag{font-size:4.583333px!important}
-.multi-error-chart .tick-label,
-.analysis-series-grid svg .tick-label{font-size:4.583333px!important}
-.multi-error-chart .axis-label,
-.analysis-series-grid svg .axis-label{font-size:5px!important}
-.multi-error-chart .empty-chart,
-.analysis-series-grid svg .empty-chart{font-size:5.416667px!important}
 @media(max-width:1050px){
   .trajectory-layout{grid-template-columns:minmax(0,1fr)}
   .trajectory-run-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
@@ -1126,12 +1111,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .heading-smc-fields,.heading-smc-grid,#card-shared .shared-quarter-grid{gap:12px}
 .tracker-view[data-view="experiments"] .experiment-error-grid,
 .analysis-series-grid{grid-template-columns:minmax(0,1fr);gap:16px;margin:12px 0}
-.multi-error-chart,.analysis-series-grid svg,#timeline-map{
-  background:transparent;border:0;border-radius:0;min-height:0;
-}
-.multi-error-chart .tick-label,.analysis-series-grid svg .tick-label{font-size:17px!important}
-.multi-error-chart .axis-label,.analysis-series-grid svg .axis-label{font-size:18px!important}
-.multi-error-chart .empty-chart,.analysis-series-grid svg .empty-chart{font-size:19px!important}
+#timeline-map{background:transparent;border:0;border-radius:0;min-height:0;}
 .comparison-summary{margin:8px 0 0}
 .batch-group-card,.trajectory-run-item,.saved-batch-entry{border-radius:6px;box-shadow:none}
 .saved-batch-entry{background:transparent;border:0;border-radius:0}
@@ -1159,9 +1139,6 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .interactive-plot{touch-action:none;cursor:grab;user-select:none}
 .interactive-plot.is-panning{cursor:grabbing}
 .interactive-plot:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
-.multi-error-chart .tick-label,.analysis-series-grid svg .tick-label{font-size:6px!important}
-.multi-error-chart .axis-label,.analysis-series-grid svg .axis-label{font-size:7px!important}
-.multi-error-chart .empty-chart,.analysis-series-grid svg .empty-chart{font-size:8px!important}
 /* Native details markers are replaced consistently, including flex summaries. */
 .shell main details>summary{list-style:none;cursor:pointer}
 .shell main details>summary::-webkit-details-marker{display:none}
@@ -1186,7 +1163,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .phase-legend i.phase-boundary{border-color:#f3c779}
 
 /* Local Plotly charts; compact typography is specified in Plotly layout. */
-.tracker-view .tracker-plot{display:block;width:100%;min-width:0;height:clamp(250px,28vw,410px);max-height:none;aspect-ratio:auto;background:transparent;border:0;border-radius:0;touch-action:auto}
+.tracker-view .tracker-plot{display:block;position:relative;width:100%;min-width:0;height:clamp(260px,28vw,410px);max-height:none;aspect-ratio:auto;background:transparent;border:0;border-radius:0;touch-action:auto}
 .tracker-view #tracker-map.tracker-plot,.tracker-view #timeline-map.tracker-plot{height:clamp(300px,35vw,510px);min-height:300px;aspect-ratio:auto;cursor:default;background:transparent;border:0}
 .tracker-view .tracker-plot .modebar{z-index:2}
 .tracker-view .tracker-plot .modebar-btn path{fill:#9db4c2}
@@ -1196,3 +1173,20 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .plot-link{display:flex;align-items:center;gap:6px;margin:8px 0}
 .plot-link input{width:14px;height:14px;accent-color:var(--accent)}
 .experiment-error-grid,.analysis-series-grid{grid-template-columns:minmax(0,1fr)}
+
+/* Plotly containers fill their grid cells; never style Plotly's nested SVGs
+   with the old custom-chart viewBox or blanket text-color rules. */
+.tracker-view .tracker-plot .plot-container,
+.tracker-view .tracker-plot .svg-container{width:100%;height:100%}
+.tracker-view .tracker-plot .modebar{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.tracker-view .tracker-plot .modebar-group{display:flex;align-items:center;padding-left:3px}
+.tracker-view .tracker-plot .modebar-btn{display:flex;align-items:center;justify-content:center;width:23px;height:24px;padding:2px;font-size:16px;line-height:1}
+.tracker-view .tracker-plot .modebar-btn svg{display:block;width:18px;height:18px;min-height:0;max-height:none;aspect-ratio:auto;background:none;border:0}
+.analysis-phase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;align-items:start;margin:12px 0 4px}
+.analysis-phase-grid .phase-plot-cell{display:grid;grid-template-rows:auto minmax(2.8em,auto) auto;min-width:0}
+.analysis-phase-grid h3{font-size:11px;margin:0 0 5px}
+.analysis-phase-grid .fineprint{font-size:10px;margin:0 0 4px}
+.tracker-view .tracker-plot.tracker-phase-plot{width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:1/1}
+@media(max-width:720px){
+  .analysis-phase-grid{grid-template-columns:minmax(0,1fr)}
+}

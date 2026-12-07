@@ -444,11 +444,14 @@
 <div><h3>Singularity (D)</h3><div id="analysis-singularity" class="tracker-plot" role="region" aria-label="analysis-singularity"></div></div>
 <div><h3>Surface rates (ds/dt)</h3><div id="analysis-rates" class="tracker-plot" role="region" aria-label="analysis-rates"></div></div>
 <div><h3>Heading SMC progress</h3><p class="fineprint" id="analysis-heading-phase-label">Select a saved run</p><div id="analysis-heading-phase-error" class="tracker-plot" role="region" aria-label="analysis-heading-phase-error"></div></div>
-<div><h3>Heading SMC phase portrait</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
-<div><h3>Angular phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-angular-label">Select a saved run</p><div id="analysis-phase-angular" class="tracker-plot" role="region" aria-label="analysis-phase-angular"></div></div>
-<div><h3>Longitudinal phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-longitudinal-label">Select a saved run</p><div id="analysis-phase-longitudinal" class="tracker-plot" role="region" aria-label="analysis-phase-longitudinal"></div>
-<div class="phase-legend" id="analysis-phase-legend" hidden><span><i class="phase-manifold"></i> Sliding manifold / reaching target</span><span><i class="phase-boundary"></i> Saturation boundary (if enabled)</span><span>○ Start · ● End</span></div></div>
 </div>
+<div class="analysis-phase-grid">
+<div class="phase-plot-cell"><h3>Heading SMC phase portrait</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
+<div class="phase-plot-cell"><h3>Angular phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-angular-label">Select a saved run</p><div id="analysis-phase-angular" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-angular"></div></div>
+<div class="phase-plot-cell"><h3>Longitudinal phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-longitudinal-label">Select a saved run</p><div id="analysis-phase-longitudinal" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-longitudinal"></div>
+</div>
+</div>
+<div class="phase-legend" id="analysis-phase-legend" hidden><span><i class="phase-manifold"></i> Sliding manifold / reaching target</span><span><i class="phase-boundary"></i> Saturation boundary (if enabled)</span><span>○ Start · ● End</span></div>
 </div>
 </section>
 
