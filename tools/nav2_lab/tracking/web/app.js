@@ -15,7 +15,7 @@ let lastHistoryRefresh=0,lastPreviewKey='',initializing=true,drag=null,previewSe
 let shownControllerError=null;
 let shownFallbackDomain=null;
 const plotRuns=new Map();
-const pendingPlotRuns=new Set();
+
 const MAX_PLOT_RUNS=8;
 let comparisonKey=null,comparisonRequest=0;
 let convergenceRefreshTimer=null;
@@ -122,7 +122,6 @@ function setButtons(){
     'rviz-close':stack&&Boolean(lastStatus?.rviz_running),
     'publish-main':!trial&&!batchRunning,
     'clear-history':!trial&&!batchRunning,
-    'clear-plot':plotRuns.size>0||pendingPlotRuns.size>0
   };
   for(const [id,available] of Object.entries(controls))$(id).disabled=busy||!available;
   // Keep RPP inputs read-only during an active trial to avoid changing
@@ -906,27 +905,16 @@ function renderErrorOverlays(){
   }
 }
 function renderChart(skipComparison=false){
-  const legend=$('plot-legend');legend.replaceChildren();
   const paths=new Set(),poses=new Set();
-  for(const [name,run] of plotRuns){
-    paths.add(run.path);
+  for(const run of plotRuns.values()){
+    if(run.path)paths.add(run.path);
     if(run.start_pose)poses.add(JSON.stringify(run.start_pose));
-    const item=document.createElement('span');
-    item.className='plot-legend-item';
-    const swatch=document.createElement('span');
-    swatch.className='plot-legend-swatch';
-    swatch.style.borderColor=run.color;
-    const label=document.createElement('span');
-    label.className='plot-legend-name';
-    label.textContent=compactRunLabel(name,run);
-    item.append(swatch,label);legend.append(item);
   }
-  if(!plotRuns.size)legend.textContent='Select a pose–path group to inspect.';
   const cautions=[];
   if(paths.size>1)cautions.push('different paths');
   if(poses.size>1)cautions.push('different start poses');
-  $('plot-status').textContent=plotRuns.size+' run(s)'+
-    (cautions.length?' · '+cautions.join(' / '):'');
+  $('plot-status').textContent=plotRuns.size+' runs'+
+    (cautions.length?' · '+cautions.join(', '):'');
   renderErrorOverlays();
   if(!skipComparison)refreshCommonComparison();
 }
@@ -939,101 +927,94 @@ async function refreshCommonComparison(){
   const request=++comparisonRequest;
   const view=$('common-rmse');view.replaceChildren();
   if(!selected.length){
-    view.textContent='Select saved runs below to compare RMSE, ISE and settling time.';
+    view.textContent='Choose a pose–path group above.';
     return;
   }
-  view.textContent='Computing independent full-run metrics…';
+  view.textContent='Calculating full-run metrics…';
   try{
     const query=selected.map(n=>'name='+encodeURIComponent(n)).join('&')+
       '&tolerance_m='+encodeURIComponent(tolerance.toFixed(2));
     const response=await api('/history/comparison?'+query);
     if(request!==comparisonRequest)return;
     view.replaceChildren();
-    const title=document.createElement('strong');
-    title.textContent='Full-run comparison · RMSE / ISE / settling time';
-    view.append(title);
-    const desc=document.createElement('p');desc.className='fineprint';
-    desc.textContent='Each trial uses its OWN full simulated duration. ISE = ∫e⊥²dt (m²·s), using signed ground-truth cross-track error; '+
-      'RMSE = √(ISE/observed time). Settling is the first sustained entry into ±'+
-      tolerance.toFixed(2)+' m with no later exit (≥1 sim-s).';
-    view.append(desc);
-    const header=document.createElement('div');
-    header.className='comparison-metric-row comparison-head';
-    for(const label of ['Run','RMSE (m)','ISE (m²·s)','Settling (sim-s)']){
-      const cell=document.createElement('span');cell.textContent=label;header.append(cell);
+    const scroll=document.createElement('div');
+    scroll.className='comparison-table-scroll';
+    const table=document.createElement('table');
+    table.className='comparison-table';
+    const head=document.createElement('thead');
+    const top=document.createElement('tr');
+    const column=(text,span=1,rowSpan=1)=>{
+      const th=document.createElement('th');
+      th.textContent=text;th.colSpan=span;th.rowSpan=rowSpan;top.append(th);
+    };
+    column('Controller',1,2);column('Path',1,2);column('Pose',1,2);
+    column('Cross-track',3,1);column('Heading',3,1);
+    column('Duration',1,2);column('Status',1,2);
+    head.append(top);
+    const units=document.createElement('tr');
+    for(const title of [
+      'RMSE (m)','ISE (m²·s)','Settle (s)',
+      'RMSE (°)','ISE (rad²·s)','Settle (s)']){
+      const th=document.createElement('th');th.textContent=title;units.append(th);
     }
-    view.append(header);
+    head.append(units);table.append(head);
+    const body=document.createElement('tbody');
     for(const metric of response.runs){
-      const row=document.createElement('div');row.className='comparison-metric-row';
-      const rec=plotRuns.get(metric.name);
-      const label=document.createElement('span');
-      label.className='comparison-name';
-      label.textContent=compactRunLabel(metric.name,metric);
-      const rmse=document.createElement('strong');
-      rmse.textContent=fmt(metric.rmse_m,5);
-      const ise=document.createElement('strong');ise.textContent=fmt(metric.ise_m2_s,5);
-      const settle=document.createElement('strong');
-      settle.textContent=metric.settling_sim_s==null?
-        'Not settled':fmt(metric.settling_sim_s,2)+' s';
-      row.append(label,rmse,ise,settle);
-      if(rec)row.style.borderLeft='3px solid '+rec.color;
-      view.append(row);
+      const row=document.createElement('tr');
+      const color=groupRunColors.get(metric.name)||plotRuns.get(metric.name)?.color;
+      if(color)row.style.borderLeft='3px solid '+color;
+      const label=controllerDisplayName(metric.controller);
+      const pose=metric.initial_pose_label||
+        (metric.start_pose?[
+          fmt(metric.start_pose.x,2),fmt(metric.start_pose.y,2),
+          fmt(metric.start_pose.yaw_deg,1)+'°'].join('/'):'—');
+      const recordedHeading=Number.isFinite(metric.heading_rmse_deg);
+      const formatSettle=(value,hasData=true)=>!hasData?'—':
+        value==null?'Not settled':fmt(value,2);
+      const values=[
+        label,SHORT_PATHS[metric.path]||metric.path||'—',pose,
+        fmt(metric.rmse_m,4),fmt(metric.ise_m2_s,5),
+        formatSettle(metric.settling_sim_s),
+        fmt(metric.heading_rmse_deg,3),
+        fmt(metric.heading_ise_rad2_s,5),
+        formatSettle(metric.heading_settling_sim_s,recordedHeading),
+        fmt(metric.duration_sim_s,2)+' s',
+        metric.status||'—',
+      ];
+      for(const [index,value] of values.entries()){
+        const td=document.createElement('td');
+        td.textContent=value;
+        if(index===9){
+          td.title='Initial '+fmt(metric.initial_heading_sim_s,2)+' s · '+
+            'FollowPath '+fmt(metric.follow_path_sim_s,2)+' s · '+
+            'Terminal '+fmt(metric.terminal_heading_sim_s,2)+' s';
+        }
+        row.append(td);
+      }
+      row.title=compactRunLabel(metric.name,metric,
+        {pose:metric.initial_pose_label});
+      body.append(row);
     }
+    table.append(body);scroll.append(table);view.append(scroll);
+    const note=document.createElement('p');note.className='fineprint';
+    note.textContent='RMSE/ISE use full simulated run samples, including enabled '+
+      'SMC heading phases. Cross-track settling uses Shared XY tolerance ±'+
+      tolerance.toFixed(2)+' m. Heading settling uses each saved run’s '+
+      'heading tolerance and path-tangent error; missing legacy heading '+
+      'samples display —.';
+    view.append(note);
     if(!response.same_path||!response.same_start_pose){
-      const p=document.createElement('p');p.className='fineprint';
-      p.textContent='Caution: paths or initial poses differ. Metrics use each run’s own trajectory '+
-        'and are not normalized for path length, so compare task difficulty as well as magnitude.';
-      view.append(p);
+      const caution=document.createElement('p');
+      caution.className='fineprint';
+      caution.textContent='Runs have different paths or initial poses; '+
+        'compare task difficulty as well as raw errors.';
+      view.append(caution);
     }
   }catch(e){
-    if(request===comparisonRequest)view.textContent='Comparison unavailable: '+e.message;
+    if(request===comparisonRequest)
+      view.textContent='Comparison unavailable: '+e.message;
   }
 }
-function nextPlotColor(){
-  const used=new Set([...plotRuns.values()].map(run=>run.color));
-  return PLOT_PALETTE.find(color=>!used.has(color))||PLOT_PALETTE[0];
-}
-function syncPlotCheckboxes(){
-  const reached=plotRuns.size+pendingPlotRuns.size>=MAX_PLOT_RUNS;
-  for(const checkbox of document.querySelectorAll('.plot-checkbox')){
-    const name=checkbox.dataset.plotName;
-    checkbox.checked=plotRuns.has(name)||pendingPlotRuns.has(name);
-    checkbox.disabled=!checkbox.dataset.hasTrace||
-      pendingPlotRuns.has(name)||(reached&&!checkbox.checked);
-    checkbox.closest('tr')?.classList.toggle('plot-selected',checkbox.checked);
-  }
-  $('clear-plot').disabled=busy||(!plotRuns.size&&!pendingPlotRuns.size);
-}
-async function selectSavedTrace(name,checked){
-  if(!checked){
-    pendingPlotRuns.delete(name);
-    plotRuns.delete(name);
-    syncPlotCheckboxes();renderChart();
-    return;
-  }
-  if(plotRuns.has(name)||pendingPlotRuns.has(name))return;
-  if(plotRuns.size+pendingPlotRuns.size>=MAX_PLOT_RUNS){
-    notify('Only '+MAX_PLOT_RUNS+' comparison runs can be plotted at once.',true);
-    syncPlotCheckboxes();
-    return;
-  }
-  pendingPlotRuns.add(name);
-  syncPlotCheckboxes();
-  try{
-    const trace=await api('/history/trace?name='+encodeURIComponent(name));
-    if(!pendingPlotRuns.has(name))return; // cleared during an in-flight fetch
-    if(!Array.isArray(trace.points)||trace.points.length<2)
-      throw new Error('Saved experiment has no usable trace samples');
-    plotRuns.set(name,{...trace,color:nextPlotColor()});
-  }catch(e){
-    notify('Could not load '+name+': '+e.message,true);
-  }finally{
-    pendingPlotRuns.delete(name);
-    syncPlotCheckboxes();
-    renderChart();
-  }
-}
-
 function drawTimeline(){
   const grid=$('timeline-grid'),pathGroup=$('timeline-path'),
     traceGroup=$('timeline-trace'),markerGroup=$('timeline-carrot');
@@ -1336,7 +1317,7 @@ function renderBatchGroups(rows){
     activeBatchGroup='';
     groupRunColors.clear();
     timelineSelected.clear();
-    plotRuns.clear();pendingPlotRuns.clear();
+    plotRuns.clear();
     timelineData=null;timelineName='';
   }
   const browser=$('batch-group-browser');
@@ -1370,7 +1351,7 @@ async function inspectBatchGroup(key){
   const generation=++inspectionSeq;
   activeBatchGroup=key;
   timelineSelected.clear();groupRunColors.clear();
-  plotRuns.clear();pendingPlotRuns.clear();
+  plotRuns.clear();
   timelineName='';timelineData=null;
   for(const [index,row] of group.runs.entries())
     groupRunColors.set(row.name,PLOT_PALETTE[index%PLOT_PALETTE.length]);
@@ -1402,7 +1383,7 @@ async function inspectBatchGroup(key){
       timelineSelected.add(row.name);
     }
   }
-  syncPlotCheckboxes();
+  
   const first=group.runs.find(row=>timelineSelected.has(row.name));
   if(first)await loadTimeline(first.name);
   else await loadTimeline('');
@@ -1465,7 +1446,7 @@ async function history(){
       if(!confirm('Permanently delete tracking experiment '+item.name+'?'))return;
       operate(async()=>{
         await api('/history/delete',{name:item.name,confirm:true});
-        plotRuns.delete(item.name);pendingPlotRuns.delete(item.name);
+        plotRuns.delete(item.name);
         timelineSelected.delete(item.name);
         timelineOverlays.delete(item.name);
         groupRunColors.delete(item.name);
@@ -1484,7 +1465,7 @@ async function history(){
     td.colSpan=11;td.textContent='No saved tracking runs yet.';
     tr.append(td);table.append(tr);
   }
-  syncPlotCheckboxes();
+  
   const analysisPicker=$('analysis-run');
   const priorAnalysis=analysisName;
   analysisPicker.replaceChildren();
@@ -1951,15 +1932,11 @@ $('goal-xy').addEventListener('change',()=>{
 });
 $('analysis-run').onchange=()=>loadAnalysis($('analysis-run').value);
 $('timeline-slider').oninput=drawTimeline;
-$('clear-plot').onclick=()=>{
-  plotRuns.clear();pendingPlotRuns.clear();
-  syncPlotCheckboxes();renderChart();
-};
 $('clear-history').onclick=()=>{
   if(!confirm('Permanently delete ALL saved Tracker Lab experiments?'))return;
   operate(async()=>{const r=await api('/history/clear',{confirm:true});
     ++inspectionSeq;
-    plotRuns.clear();pendingPlotRuns.clear();
+    plotRuns.clear();
     timelineSelected.clear();groupRunColors.clear();timelineOverlays.clear();
     activeBatchGroup='';
     await loadTimeline('');
