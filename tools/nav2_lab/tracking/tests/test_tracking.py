@@ -1476,7 +1476,9 @@ def test_tracker_ui_routes_and_controls():
     assert '"/api/tracker/status"' in server
     assert '"/api/tracker/run"' in server
     assert 'id="tracker-map"' in html
-    assert 'id="error-chart"' in html
+    assert 'id="plot-ex"' in html
+    assert 'id="plot-ey"' in html
+    assert 'id="plot-etheta"' in html
     assert 'id="save-settings"' in html
     assert 'id="gz-open"' in html and 'id="rviz-close"' in html
     assert 'id="seed"' in html
