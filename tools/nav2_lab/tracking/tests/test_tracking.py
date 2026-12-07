@@ -629,6 +629,35 @@ def test_batch_group_metadata_survives_saved_history_reload(tmp_path):
     # No result data or legacy telemetry is invented by the history listing.
     assert all(r["has_trace"] is False for r in history)
 
+def test_concise_controller_path_pose_run_ids_keep_legacy_compatibility(tmp_path):
+    from tracking.service import RUN_PATTERN
+    service=TrackingService(run_root=tmp_path)
+    cases=[
+        ("RPP","straight","M","rpp-str-M-"),
+        ("SMC_1S","circle","A","sy1-arc-A-"),
+        ("SMC_EX_1ST","right_angles","B","sx1-rect-B-"),
+        ("SMC_EX_2ND","curve","Current","sx2-sine-M-"),
+    ]
+    for controller,path,pose,prefix in cases:
+        config={"controller":controller,"path":path}
+        name=service._run_id(config,{"pose":pose})
+        assert name.startswith(prefix)
+        assert RUN_PATTERN.fullmatch(name)
+        folder=tmp_path/name
+        folder.mkdir()
+        (folder/"summary.json").write_text(json.dumps({
+            "controller":controller,"path":path,
+            "start_pose":{"x":0.,"y":0.,"yaw_deg":0.},
+        }))
+        assert service._safe_folder(name)==folder
+    old="20261118_113400_tracking_ab123"
+    assert RUN_PATTERN.fullmatch(old)
+    for malicious in ("../../etc/passwd","rpp-str-A-200000000000-../../",
+                      "rpp-str-A-1234-abcde"):
+        assert not RUN_PATTERN.fullmatch(malicious)
+    assert len(service.history())==4
+
+
 def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
@@ -642,8 +671,8 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert 'data-view="inspect"' not in html
     assert 'data-view="compare"' not in html
     assert 'Ground-truth tracking metrics' not in html
-    for key in ("batch-matrix-body","batch-start","batch-stop",
-                "analysis-run","timeline-run-checks",
+    for key in ("batch-matrix-body","batch-progress",
+                "analysis-run","trajectory-run-list","trajectory-run-count",
                 "plot-ex","plot-ey","plot-etheta",
                 "analysis-ex","analysis-ey","analysis-etheta",
                 "analysis-surfaces","analysis-singularity",
@@ -668,7 +697,19 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert ".experiment-error-grid svg text" in css
     assert "const planned=entries.flatMap" in app
     assert "async function runBatch()" in app
-    assert "async function toggleTimelineOverlay" in app
+    assert "function renderTrajectoryRunList()" in app
+    assert "async function inspectBatchGroup(key)" in app
+    assert "const selectedData=selected.map(id=>timelineOverlays.get(id));" in app
+    assert "stroke:color,'stroke-width':2.5" in app
+    assert 'id="timeline-run-checks"' not in html
+    assert 'id="timeline-run"' not in html
+    assert 'id="run"' in html
+    assert 'id="batch-start"' not in html
+    assert 'id="batch-stop"' not in html
+    assert "$('run').onclick=launchBatch;" in app
+    assert "if(batchRunning)batchCancel=true;" in app
+    assert 'minmax(0,1fr) minmax(0,3fr)' in css
+    assert '#timeline-map .tick-label{font-size:4.166667px' in css
     assert "function renderErrorOverlays()" in app
     assert "function renderSingleRunSeries()" in app
     assert "def publish_controller(self,body):" in service
@@ -1286,7 +1327,7 @@ def test_timeline_controls_phases_and_halved_axis_label_sizes():
     js=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
     server=(HERE.parent/"planning/web_server.py").read_text()
-    for item in ("timeline-run","timeline-slider","timeline-map",
+    for item in ("trajectory-run-list","timeline-slider","timeline-map",
                  "analysis-ex","analysis-ey","analysis-etheta",
                  "analysis-surfaces","analysis-singularity","analysis-rates",
                  "timeline-fields"):
@@ -1296,11 +1337,12 @@ def test_timeline_controls_phases_and_halved_axis_label_sizes():
     assert '"/api/tracker/history/timeline"' in server
     assert "history_timeline" in server
     assert "renderSingleRunSeries()" in js
-    assert "toggleTimelineOverlay(item.name,true)" in js
-    assert "toggleTimelineOverlay(name,true)" in js
+    assert "await inspectBatchGroup(savedGroupKey(item));" in js
+    assert "button.onclick=()=>loadTimeline(name);" in js
+    assert "renderTrajectoryRunList();" in js
     assert "plot-status" in js
-    assert ".tick-label{font-size:5.5px}" in css
-    assert ".axis-label{font-size:6px}" in css
+    assert "#timeline-map .tick-label{font-size:4.166667px" in css
+    assert "#timeline-map .axis-label{font-size:5px" in css
 
 
 def test_physical_speed_limits_shown_read_only_and_via_backend():
