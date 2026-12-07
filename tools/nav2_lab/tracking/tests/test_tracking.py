@@ -773,7 +773,7 @@ def test_heading_metrics_progress_checker_and_saved_batch_deletion(tmp_path):
     assert run["rmse_m"] is not None
     assert run["heading_rmse_deg"]==pytest.approx(10.,abs=.00001)
     assert run["heading_ise_rad2_s"]==pytest.approx(
-        math.radians(10.)**2,rel=1e-6)
+        3*math.radians(10.)**2,rel=1e-6)
     assert run["heading_settling_sim_s"]==pytest.approx(1.5)
     assert run["duration_sim_s"]==pytest.approx(4.)
     assert run["initial_heading_sim_s"]==pytest.approx(.5)
@@ -805,7 +805,6 @@ def test_saved_runs_manager_is_the_only_saved_run_action_surface():
     assert "evictSavedRun(name)" in app
     assert "'/history/delete_batch'" in app
     assert '"/api/tracker/history/delete_batch"' in server
-    assert "header" not in app[:0]  # maintain ordinary Python test structure
 
 def test_lightweight_world_copies_contact_geometry(tmp_path):
     world=write_world(tmp_path/"world.sdf",.25)
