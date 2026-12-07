@@ -517,6 +517,7 @@ class TrackingService:
             frames=read_json(path)
             if not isinstance(frames,list):
                 raise ValueError("Malformed tracking timeline")
+            summary=read_json(folder/"summary.json") or {}
             data=[]
             for frame in frames:
                 if not isinstance(frame,dict) or not isinstance(frame.get("ref"),dict):
@@ -525,14 +526,15 @@ class TrackingService:
                 if type(time_value) not in (int,float) or not math.isfinite(time_value) or time_value<0:
                     continue
                 data.append(frame)
-            if len(data)<2:
-                raise ValueError("Saved run has no usable timeline frames")
+            # An early-aborted trial may have just one real pose sample.
+            # It is inspectable, but does not establish tracking metrics.
+            if not data:
+                raise ValueError(summary.get("error") or "Saved run has no usable timeline frames")
             if len(data)>2500:
                 last=data[-1]
                 stride=math.ceil((len(data)-1)/2499)
                 data=data[::stride]
                 if data[-1]["t"]!=last["t"]:data.append(last)
-            summary=read_json(folder/"summary.json") or {}
             config=read_json(folder/"config_snapshot.json") or {}
             reference=read_json(folder/"reference.json") or {}
             return {"name":name,"controller":summary.get("controller"),

@@ -2058,3 +2058,25 @@ def test_retired_legacy_is_not_a_runnable_tracker_controller(tmp_path):
     assert "SMC_1S" not in params
     html=(HERE/"web/index.html").read_text()
     assert 'value="SMC_1S"' not in html and 'id="card-smc_1s"' not in html
+
+
+def test_partial_timeline_is_inspectable_without_completed_trace(tmp_path):
+    service=TrackingService(run_root=tmp_path)
+    name="ey1-str-A-261207120001-abcd"
+    folder=tmp_path/name
+    folder.mkdir()
+    (folder/"summary.json").write_text(json.dumps({
+        "controller":"SMC_EY_1ST","status":"error","error":"Test early abort"
+    }))
+    frame={"t":0.1,"x":0.,"y":0.,"yaw":0.,
+           "ref":{"x":.6,"y":0.},"errors":{"ex":.6,"ey":0.,"etheta":0.}}
+    (folder/"timeline.json").write_text(json.dumps([frame]))
+    assert service.history_timeline(name)["frames"]==[frame]
+    assert service.history()[0]["has_trace"] is False
+    (folder/"timeline.json").write_text("[]")
+    with pytest.raises(ValueError,match="Test early abort"):
+        service.history_timeline(name)
+    app=(HERE/"web/app.js").read_text()
+    assert "trace?.errors?.length?trace.errors:(trajectory?.frames||[])" in app
+    assert "run.points?.length>=2" in app
+    assert "No recorded trajectory samples in this group" in app

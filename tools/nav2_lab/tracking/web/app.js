@@ -23,6 +23,7 @@ const PLOT_PALETTE=['#55C9F6','#B89BFF','#50DDB9','#FF86A2',
 const LIVE_PLOT_COLOR='#F4BB66';
 const timelineOverlays=new Map();
 const timelineSelected=new Set();
+const timelineFailures=new Map();
 const groupRunColors=new Map();
 let inspectionSeq=0;
 let analysisData=null,analysisName='',analysisSeq=0;
@@ -904,7 +905,7 @@ function renderMultiLineChart(graph,series,yLabel,guideLines=[],options={}){
   const traces=[];
   for(const [i,line] of valid.entries()){
     const color=line.color||'#55C9F6',name=line.name||yLabel,uid=graph.id+'-'+i+'-'+name;
-    traces.push({type:'scatter',mode:'lines',uid,name,legendgroup:uid,
+    traces.push({type:'scatter',mode:line.points.filter(p=>Number.isFinite(p.y)).length===1?'markers':'lines',uid,name,legendgroup:uid,
       x:line.points.map(p=>p.t),y:line.points.map(p=>p.y),connectgaps:false,
       line:{color,width:1.2},hovertemplate:xLabel+' %{x:.4g}<br>'+yLabel+' %{y:.4g}<extra>%{fullData.name}</extra>'});
     if(options.phase){
@@ -943,7 +944,7 @@ function renderChart(skipComparison=false){
   if(!skipComparison)refreshCommonComparison();
 }
 async function refreshCommonComparison(){
-  const selected=[...plotRuns.keys()].sort();
+  const selected=[...plotRuns].filter(([,run])=>run.points?.length>=2).map(([name])=>name).sort();
   const tolerance=num('goal-xy');
   const key=JSON.stringify([selected,tolerance]);
   if(comparisonKey===key)return;
@@ -1039,7 +1040,13 @@ async function refreshCommonComparison(){
 function drawTimeline(){
   const graph=$('timeline-map'),layout=plotLayout('X (m)','Y (m)',true),traces=[];
   const selected=[...timelineSelected].filter(id=>timelineOverlays.get(id)?.frames?.length);
-  if(!selected.length){$('timeline-time').textContent='— s';renderPlot(graph,traces,layout);return;}
+  if(!selected.length){
+    $('timeline-time').textContent='— s';
+    layout.annotations=[{xref:'paper',yref:'paper',x:.5,y:.5,
+      text:activeBatchGroup?'No recorded trajectory samples in this group':'Select a saved pose–path group',
+      showarrow:false,font:{size:11,color:'#9bb7c7'}}];
+    renderPlot(graph,traces,layout);return;
+  }
   const focus=selected.includes(timelineName)?timelineName:selected[0],focusData=timelineOverlays.get(focus),frames=focusData.frames;
   const index=Math.min(Math.max(0,Number($('timeline-slider').value)||0),frames.length-1);
   const frame=frames[index],currentTime=frame.t;
@@ -1055,7 +1062,7 @@ function drawTimeline(){
   for(const name of selected){
     const data=timelineOverlays.get(name),color=groupRunColors.get(name)||plotRuns.get(name)?.color||'#55C9F6';
     const prior=data.frames.filter(f=>f.t<=currentTime),label=compactRunLabel(name,{controller:data.controller}),isFocus=name===focus;
-    traces.push({type:'scatter',mode:'lines',uid:name+'-track',name:label,legendgroup:name,
+    traces.push({type:'scatter',mode:prior.length===1?'markers':'lines',uid:name+'-track',name:label,legendgroup:name,
       x:prior.map(f=>f.x),y:prior.map(f=>f.y),customdata:prior.map(f=>f.t),
       line:{color,width:isFocus?1.55:1.15},hovertemplate:'t %{customdata:.2f} s<br>X %{x:.3f} m<br>Y %{y:.3f} m<extra>%{fullData.name}</extra>'});
     const current=prior.at(-1),ref=current?.ref||{},robot=current?[current.x,current.y]:[null,null];
@@ -1130,7 +1137,11 @@ function renderTrajectoryRunList(){
     button.className='trajectory-run-item';
     button.disabled=!selected;
     button.setAttribute('aria-pressed',String(name===timelineName&&selected));
-    button.title=selected?'Focus '+name:'No trajectory telemetry for '+name;
+    const failure=timelineFailures.get(name);
+    const reason=row.summary?.error||failure||
+      (row.summary?.status==='running'?'Run in progress':
+       row.has_timeline?'Timeline not loaded or empty':'No recorded trajectory samples');
+    button.title=selected?'Focus '+name:reason;
     const swatch=document.createElement('span');
     swatch.className='trajectory-run-swatch';
     swatch.style.backgroundColor=color;
@@ -1142,7 +1153,10 @@ function renderTrajectoryRunList(){
     caption.textContent=compactRunLabel(name,row.summary,row.batch).split(' · ').slice(1).join(' · ');
     const status=document.createElement('small');
     status.className='trajectory-run-status';
-    status.textContent=selected?(row.summary?.status||'Saved'):'No trajectory';
+    status.textContent=selected?(row.summary?.status||'Saved'):
+      row.summary?.error?'Failed · '+row.summary.error:
+      failure?'Timeline unavailable · '+failure:
+      row.has_timeline?'Timeline not loaded':'No recorded samples';
     column.append(heading,caption,status);
     button.append(swatch,column);
     button.onclick=()=>loadTimeline(name);
@@ -1435,7 +1449,7 @@ async function inspectBatchGroup(key){
   const generation=++inspectionSeq;
   resetPlotViews('plot-');resetPlotViews('timeline-map');
   activeBatchGroup=key;
-  timelineSelected.clear();groupRunColors.clear();
+  timelineSelected.clear();groupRunColors.clear();timelineFailures.clear();
   plotRuns.clear();
   timelineName='';timelineData=null;
   for(const [index,row] of group.runs.entries())
@@ -1447,7 +1461,7 @@ async function inspectBatchGroup(key){
   // Fetch independently so a missing legacy trace cannot block other runs.
   const selected=group.runs.filter(row=>row.has_trace||row.has_timeline).slice(0,8);
   const results=await Promise.all(selected.map(async row=>{
-    let trace=null,trajectory=null;
+    let trace=null,trajectory=null,timelineError=null;
     if(row.has_trace){
       try{trace=await api('/history/trace?name='+encodeURIComponent(row.name));}
       catch(e){notify(compactRunLabel(row.name,row.summary,row.batch)+': '+e.message,true);}
@@ -1455,30 +1469,42 @@ async function inspectBatchGroup(key){
     if(row.has_timeline){
       try{trajectory=timelineOverlays.get(row.name)||
         await api('/history/timeline?name='+encodeURIComponent(row.name));}
-      catch(e){notify(compactRunLabel(row.name,row.summary,row.batch)+': '+e.message,true);}
+      catch(e){timelineError=e.message;}
     }
-    return {row,trace,trajectory};
+    return {row,trace,trajectory,timelineError};
   }));
   if(generation!==inspectionSeq)return;
-  for(const {row,trace,trajectory} of results){
-    if(trace?.points?.length>=2)plotRuns.set(row.name,{
-      ...trace,color:groupRunColors.get(row.name)});
+  for(const {row,trace,trajectory,timelineError} of results){
+    // Body-frame errors can be inspected even if the independent full-rate
+    // cross-track file is missing, or the trial stopped after one sample.
+    const errors=trace?.errors?.length?trace.errors:(trajectory?.frames||[])
+      .filter(f=>Number.isFinite(f.t)&&f.errors)
+      .map(f=>({t:f.t,...f.errors,phase:f.phase}));
+    if(trace?.points?.length>=2||errors.length)plotRuns.set(row.name,{
+      name:row.name,controller:row.summary?.controller,path:row.summary?.path,
+      start_pose:row.summary?.start_pose,...trace,errors,color:groupRunColors.get(row.name)});
     if(trajectory?.frames?.length){
       timelineOverlays.set(row.name,trajectory);
       timelineSelected.add(row.name);
-    }
+    }else if(timelineError)timelineFailures.set(row.name,timelineError);
   }
   
   const first=group.runs.find(row=>timelineSelected.has(row.name));
   if(first)await loadTimeline(first.name);
-  else await loadTimeline('');
+  else {
+    await loadTimeline('');
+    const reason=group.runs.find(row=>row.summary?.error)?.summary.error||
+      [...timelineFailures.values()][0]||'No recorded trajectory samples in this group.';
+    $('timeline-fields').textContent=reason;
+  }
   if(generation!==inspectionSeq)return;
   renderTrajectoryRunList();
   await history();
   if(generation!==inspectionSeq)return;
   renderChart();
-  $('batch-progress').textContent=savedGroupLabel(group)+' · '+
-    group.runs.length+' runs';
+  if(!batchRunning&&(!$('batch-progress').textContent.startsWith('Batch finished')&&
+      !$('batch-progress').textContent.startsWith('Batch cancelled')))
+    $('batch-progress').textContent=savedGroupLabel(group)+' · '+group.runs.length+' runs';
   if(group.runs.length>8)notify('Only the first eight runs can be overlaid.',true);
   $('timeline-map').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
@@ -1867,7 +1893,13 @@ async function runBatch(){
       '/'+planned.length+' successful';
   }finally{
     batchRunning=false;setButtons();
-    renderBatchMatrix();await history();renderChart();
+    renderBatchMatrix();await history();
+    // Automatically inspect the first recorded group of this batch so a
+    // completed trial does not leave the plots on an empty/older selection.
+    const completed=[...savedBatchGroups.values()].filter(g=>g.id===batchId);
+    const group=completed.find(g=>g.runs.some(row=>row.summary?.status==='success'&&(row.has_trace||row.has_timeline)))||
+      completed.find(g=>g.runs.some(row=>row.has_timeline||row.has_trace))||completed[0];
+    if(group)await inspectBatchGroup(group.key);else renderChart();
   }
 }
 function launchBatch(){
