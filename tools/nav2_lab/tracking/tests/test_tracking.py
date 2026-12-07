@@ -552,15 +552,16 @@ def test_three_metrics_same_run_and_tolerance_changes_only_convergence(tmp_path)
         service.history_comparison([first,second],.6)
 
 
-def test_convergence_slider_and_all_three_metrics_in_results_interface():
+def test_shared_xy_goal_tolerance_controls_comparison_settling():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
     server=(HERE.parent/"planning/web_server.py").read_text()
-    assert 'id="convergence-tolerance"' in html
-    assert 'id="convergence-value"' in html
-    assert 'type="range" min="0.01" max="0.50" step="0.01"' in html
-    assert "1.0 simulated second" in html
+    assert 'id="convergence-tolerance"' not in html
+    assert 'id="convergence-value"' not in html
+    assert 'id="goal-xy"' in html
+    assert "num('goal-xy')" in app
+    assert "$('goal-xy').addEventListener('change'" in app
     assert "Full-run comparison · RMSE / ISE / settling time" in app
     assert "ISE (m²·s)" in app
     assert "Settling (sim-s)" in app
@@ -571,7 +572,7 @@ def test_convergence_slider_and_all_three_metrics_in_results_interface():
     assert "setTimeout(refreshCommonComparison,140)" in app
     assert "convergence_time" in (HERE/"core.py").read_text()
     assert "float(tolerance[0])" in server
-    assert ".convergence-tuning" in css
+    assert ".comparison-summary" in css
     assert ".comparison-metric-row" in css
 
 
@@ -619,7 +620,15 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
                 "analysis-surfaces","analysis-singularity",
                 "analysis-rates","publish-controller","publish-main"):
         assert 'id="'+key+'"' in html
-    assert html.count('class="batch-controller"')==4
+    assert html.count('class="controller-run-check"')==4
+    assert "Controllers to include in batch" not in html
+    assert 'id="batch-group-browser"' in html
+    assert 'id="convergence-tolerance"' not in html
+    assert 'id="phase-ey"' not in html
+    assert "renderBatchGroups(rows)" in app
+    assert 'cfg.__batch={id:batchId,pose:item.pose,path:item.path};' in app
+    assert '"batch_group.json"' in service
+    assert '.setup-grid{\n  display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);' in css
     for key in ("perf-rtf","perf-cpu","perf-ram","perf-clock",
                 "perf-detail-rtf","perf-detail-cpu","perf-detail-ram",
                 "perf-detail-clock"):
@@ -627,7 +636,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     assert "class=\"panel run-diagnostics\" open" in html
     assert "class=\"tracker-view\" data-view=\"analysis\"" in html
     assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
-    assert ".phase-grid svg text{fill:#ffffff" in css
+    assert ".experiment-error-grid svg text" in css
     assert "const planned=entries.flatMap" in app
     assert "async function runBatch()" in app
     assert "async function toggleTimelineOverlay" in app
@@ -977,8 +986,8 @@ def test_tuning_ui_has_four_cards_and_source_math():
     assert 'data-formula="smc1-omega"' in html
     assert 'data-formula="ex-omega"' in html
     assert 'data-formula="ex2-v"' in html
-    assert 'name="controller-run-radio" value="SMC_EX_1ST"' in html
-    assert 'name="controller-run-radio" value="SMC_EX_2ND"' in html
+    assert 'class="controller-run-check" value="SMC_EX_1ST"' in html
+    assert 'class="controller-run-check" value="SMC_EX_2ND"' in html
     assert 'id="rpp-groups"' in html
     assert 'id="rpp-description"' in html
     assert 'id="rpp-tuning-sections"' in html
@@ -998,17 +1007,17 @@ def test_tuning_ui_has_four_cards_and_source_math():
 
 
 
-def test_four_visible_controllers_radio_selector_logs_and_math_formulas():
+def test_four_visible_controllers_multiselect_logs_and_math_formulas():
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
     equations=(HERE/"web/math_formulas.js").read_text()
     for mode in ("RPP","SMC_1S","SMC_EX_1ST","SMC_EX_2ND"):
-        assert 'name="controller-run-radio" value="'+mode+'"' in html
+        assert 'class="controller-run-check" value="'+mode+'"' in html
     for card in ("rpp","smc_1s","smc_ex_1st","smc_ex_2nd"):
         assert 'id="card-'+card+'"' in html
     assert "card.hidden=false;" in js
-    assert "radio.addEventListener('change'" in js
+    assert "check.addEventListener('change'" in js
     assert 'class="panel lab-logs"' in html
     for field in ("stack-log","run-log","gazebo-log","rviz-log"):
         assert 'id="'+field+'"' in html
@@ -1249,13 +1258,17 @@ def test_timeline_controls_phases_and_halved_axis_label_sizes():
     css=(HERE/"web/style.css").read_text()
     server=(HERE.parent/"planning/web_server.py").read_text()
     for item in ("timeline-run","timeline-slider","timeline-map",
-                 "phase-ey","phase-exey","phase-s","phase-ex","sat-plot","timeline-fields"):
+                 "analysis-ex","analysis-ey","analysis-etheta",
+                 "analysis-surfaces","analysis-singularity","analysis-rates",
+                 "timeline-fields"):
         assert 'id="'+item+'"' in html
+    for item in ("phase-ey","phase-exey","phase-s","phase-ex","sat-plot"):
+        assert 'id="'+item+'"' not in html
     assert '"/api/tracker/history/timeline"' in server
     assert "history_timeline" in server
-    assert "renderPhasePortraits()" in js
-    assert "loadTimeline(item.name)" in js
-    assert "loadTimeline($('timeline-run').value)" in js
+    assert "renderSingleRunSeries()" in js
+    assert "toggleTimelineOverlay(item.name,true)" in js
+    assert "toggleTimelineOverlay(name,true)" in js
     assert "plot-status" in js
     assert ".tick-label{font-size:5.5px}" in css
     assert ".axis-label{font-size:6px}" in css
