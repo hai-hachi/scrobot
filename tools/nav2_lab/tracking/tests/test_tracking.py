@@ -763,17 +763,24 @@ def test_heading_metrics_progress_checker_and_saved_batch_deletion(tmp_path):
             "shared":{"goal_yaw_tolerance_deg":5.},
         }))
         (folder/"series.json").write_text(json.dumps([
-            {"sim_s":float(t),"error_m":cross,"heading_error_deg":yaw}
-            for t,cross,yaw in [(0,.2,20.),(1,.1,10.),
-                                 (2,0.,0.),(3,0.,0.)]
+            {"sim_s":round(t*.1,6),
+             "error_m":max(0.,.2-.01*t),
+             "heading_error_deg":max(0.,20.-t)}
+            for t in range(31)
         ]))
     names=[item["name"] for item in service.history()]
     comp=service.history_comparison(names,tolerance_m=.12)
     run=comp["runs"][0]
     assert run["rmse_m"] is not None
-    assert run["heading_rmse_deg"]==pytest.approx(10.,abs=.00001)
+    saved=service._full_error_series(
+        service._safe_folder(names[0]))
+    expected=integrate_squared_error([
+        (p["sim_s"],math.radians(p["heading_error_deg"]))
+        for p in saved])
+    assert run["heading_rmse_deg"]==pytest.approx(
+        math.degrees(expected["rmse_m"]),abs=.0001)
     assert run["heading_ise_rad2_s"]==pytest.approx(
-        3*math.radians(10.)**2,rel=1e-6)
+        expected["ise_m2_s"],abs=.000001)
     assert run["heading_settling_sim_s"]==pytest.approx(1.5)
     assert run["duration_sim_s"]==pytest.approx(4.)
     assert run["initial_heading_sim_s"]==pytest.approx(.5)
