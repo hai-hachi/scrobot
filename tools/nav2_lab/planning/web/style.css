@@ -355,3 +355,11 @@ body.planner-lab:has(#scene-panel) .actionbar{background:var(--side);box-shadow:
   .planner-lab #scene-panel .scene-controls{grid-template-columns:minmax(0,1fr)}
   .planner-lab #scene-panel .scene-controls>.scene-subsection:nth-child(2){border-top:1px solid var(--line);padding-top:12px}
 }
+
+.planner-lab #benchmarks table{min-width:790px}
+.planner-lab #benchmarks th:nth-child(n+3){text-align:right}
+.planner-lab .scene-subsection h3 small{font-size:10px;color:var(--muted);font-weight:500}
+.planner-lab .action-status small{font-size:10px}
+.planner-lab .readiness .metric span{display:block;line-height:1.4}
+.planner-lab .metrics.planner-live-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:720px){.planner-lab .metrics.planner-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

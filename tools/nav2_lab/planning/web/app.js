@@ -433,6 +433,7 @@ function renderProcessResources(resources,health,inputs,appliedRtfCap){
   processRows.replaceChildren();
   const rtf=health?.real_time_factor;
   $('rtf-value').textContent=typeof rtf==='number'?fmt(rtf,3)+'×':'—';
+  $('rtf-value').title='Applied RTF cap: '+(appliedRtfCap??'—')+'×';
   $('perf-clock').textContent=Number.isFinite(health?.sim_time_s)?fmt(health.sim_time_s,1)+' s':'—';
   $('lab-cpu').textContent=typeof resources?.totals?.cpu_percent_one_core==='number'?
     fmt(resources.totals.cpu_percent_one_core,1)+'%':'—';
@@ -507,7 +508,7 @@ function renderResults(summary){
   $('result-note').textContent=summary?
     'Status '+summary.status+' · map frame '+(summary.map_frame||'—')+
     (summary.costmap_consistent===false?' · costmap changed between planners':''):
-    'No benchmark.';
+    'No run.';
   $('live-state').textContent=summary?.mode==='live'?
     'Live cycle '+(summary.cycle||0)+' · completed '+(summary.completed_cycles||0)+
     ' · last cycle '+fmt(summary.last_cycle_wall_s,2)+' wall s · refresh requested '+
@@ -571,7 +572,7 @@ async function refresh(){
     $('navTrialLog').textContent=status.trial_log||'No trial output.';
     $('navGuiLog').textContent=status.gui_log||'Gazebo UI not opened.';
     $('navRvizLog').textContent=status.rviz_log||'RViz not opened.';
-    $('run-name').textContent=status.run_name||'No experiment';
+    $('run-name').textContent=status.run_name||'No run';
     updateMapStatus(status.map_status);
     renderRates(status.map_status?.topic_hz);
     renderProcessResources(status.process_resources,status.map_status,calibration,status.applied_max_rtf);

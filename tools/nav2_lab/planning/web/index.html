@@ -18,7 +18,7 @@
 <div class="metrics planner-live-metrics">
   <div class="metric"><small title="Sim seconds per wall second">RTF</small><strong id="rtf-value">—</strong></div>
   <div class="metric"><small title="Percent of one logical core">CPU</small><strong id="lab-cpu">—</strong></div>
-  <div class="metric"><small title="Summed RAM (MB)">RAM</small><strong id="lab-ram">—</strong></div>
+  <div class="metric"><small title="Summed RSS (MB)">RAM</small><strong id="lab-ram">—</strong></div>
   <div class="metric"><small title="Simulated seconds">Sim time</small><strong id="perf-clock">—</strong></div>
 </div>
 <div class="section-tabs" role="tablist" aria-label="Planner Lab sections">
@@ -43,14 +43,14 @@
       <div class="triplet">
         <label>X (m)<input id="goal-x" type="number" step="any" min="-8.5" max="8.5"></label>
         <label>Y (m)<input id="goal-y" type="number" step="any" min="-4.5" max="4.5"></label>
-        <label>Yaw (°)<input id="goal-yaw" type="number" step="any" min="-360" max="360"></label>
+        <label>θ (°)<input id="goal-yaw" type="number" step="any" min="-360" max="360"></label>
       </div>
       </div><div class="scene-subsection scene-cube"><h3>Cube</h3>
       <div class="quad">
         <label>X (m)<input id="obstacle-x" type="number" min="-8" max="8" step=".1" value="-1.5"></label>
         <label>Y (m)<input id="obstacle-y" type="number" min="-3.6" max="3.6" step=".1" value="0"></label>
       </div>
-      <div class="field"><label for="box-size">Cube side length <b id="box-size-value">0.55 m</b></label>
+      <div class="field"><label for="box-size">Side length <b id="box-size-value">0.55 m</b></label>
         <input type="range" id="box-size" min=".2" max="1.5" step=".05" value=".55"></div>
       <div class="button-row"><button class="btn secondary" id="add-box">Add cube</button></div>
       </div>
@@ -71,7 +71,7 @@
    </div>
     <div class="scene-map">
       <div class="field"><label for="court-pick">Place</label><select id="court-pick">
-        <option value="robot">Virtual start pose</option>
+        <option value="robot">Start pose</option>
         <option value="goal">Goal pose</option>
         <option value="box">Cube center</option>
         <option value="human">Cylinder · A / B</option>
@@ -96,8 +96,8 @@
        <p class="fineprint" id="move-error"></p>
        <p class="warning fineprint" id="scene-warning"></p>
        <div class="scene-actions">
-         <button class="btn primary" id="scene-save">Save scene</button>
-         <button class="btn outline" id="scene-load">Load scene</button>
+         <button class="btn primary" id="scene-save" title="Save start pose and obstacles to scene YAML">Save scene</button>
+         <button class="btn outline" id="scene-load" title="Load saved scene YAML">Load scene</button>
        </div>
      </div>
    </div>
@@ -133,15 +133,15 @@
 </section>
 <section class="planner-view" id="planner-experiments" data-view="experiments" role="tabpanel" hidden>
  <section class="panel" id="benchmarks">
-   <div class="between"><h2>Comparison</h2><span id="run-name">No experiment</span></div>
+   <div class="between"><h2>Comparison</h2><span id="run-name">No run</span></div>
    <p class="fineprint" id="result-note">No run.</p>
    <p class="fineprint" id="live-state">Ready.</p>
    <div class="table-wrap"><table>
-     <thead><tr><th>Planner</th><th>Status</th><th>Nav2 (ms)</th><th>Wall (ms)</th>
-     <th>Sim (ms)</th><th>Length (m)</th><th>Clearance (m)</th><th>CPU (ms)</th><th>RAM (MB)</th><th>Δ RAM (MB)</th></tr></thead>
+     <thead><tr><th>Planner</th><th>Status</th><th>Nav2 (ms)</th><th title="Action roundtrip in wall time">Wall (ms)</th>
+     <th title="Action roundtrip in simulated time">Sim (ms)</th><th>Length (m)</th><th>Clearance (m)</th><th>CPU (ms)</th><th>RAM (MB)</th><th>Δ RAM (MB)</th></tr></thead>
      <tbody id="results"></tbody>
    </table></div>
-   <p class="fineprint">CPU/RSS: shared planner process.</p>
+   <p class="fineprint">CPU/RAM: shared planner process. RAM is RSS.</p>
  </section>
  <section class="panel">
    <details class="saved-runs-manager" open>
@@ -219,7 +219,7 @@
   <div class="actions">
     <div class="publish-control"><select id="publish-default" aria-label="Planner to publish"><option value="NavFnAStar">NavFn A*</option><option value="SmacLattice">SMAC Lattice</option><option value="ThetaStar">Theta*</option></select><button class="btn secondary" id="publish-main" type="button" title="Publish selected planner to main navigation">Publish</button></div>
     <button class="btn outline" id="save" title="Save planner settings to lab YAML">Save YAML</button>
-    <button class="btn secondary" id="load-settings" title="Load saved planner settings (not scene obstacles)">Load YAML</button>
+    <button class="btn secondary" id="load-settings" title="Load saved planner settings and goal (scene obstacles are separate)">Load YAML</button>
     <button class="btn secondary" id="start">Start</button>
     <button class="btn primary" id="plan">Run</button>
     <button class="btn danger" id="cancel">Cancel</button>

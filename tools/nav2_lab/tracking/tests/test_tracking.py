@@ -2276,8 +2276,11 @@ def test_tracker_visual_system_and_controller_identity():
     assert "groupRunColors.set(row.name,controllerColor(row.summary?.controller,index))" in app
     assert "markController(cell(controllerDisplayName(run.controller)" in app
     assert "markController(cell(controllerDisplayName(row.controller)" in app
-    assert "--tracker-control-height:34px" in css
-    assert "--tracker-radius:6px" in css
+    shared_css=(HERE.parent/"planning"/"web"/"style.css").read_text()
+    assert "--tracker-control-height:var(--lab-control-height)" in css
+    assert "--tracker-radius:var(--lab-radius)" in css
+    assert "--lab-control-height:34px" in shared_css
+    assert "--lab-radius:6px" in shared_css
     assert ".tracker-lab .comparison-table td.batch-metric-best" in css
     assert 'height:clamp(260px,28vw,410px)' in css
     assert 'aspect-ratio:1/1' in css

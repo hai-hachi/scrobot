@@ -67,8 +67,9 @@ def test_monitor_separates_costmap_full_and_update_events():
 def test_simulation_rate_labels_and_planning_roundtrip():
     html=(ROOT/"web/index.html").read_text()
     js=(ROOT/"web/app.js").read_text()
-    assert 'Live refresh interval (simulated seconds)' in html
-    assert 'Planning timeout (simulated seconds)' in html
-    assert 'Sim roundtrip (ms)' in html
+    assert 'Interval (sim s)' in html
+    assert 'Timeout (sim s)' in html
+    assert 'Action roundtrip in simulated time' in html
+    assert '>Sim (ms)</th>' in html
     assert 'planning_sim_s*1000' in js
     assert 'appliedRtfCap' in js
