@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const SVG_NS='http://www.w3.org/2000/svg';
 let saved=null,scene=null,status=null,calibration=null,busy=false;
 let productionPlannerStatus=null;
-const PUBLISH_PLANNERS={NavFnAStar:'NavFn — A*',SmacLattice:'Smac State Lattice',ThetaStar:'Theta*'};
+const PUBLISH_PLANNERS={NavFnAStar:'NavFn A*',SmacLattice:'SMAC Lattice',ThetaStar:'Theta*'};
 let venue={x:21,y:12},historyReady=false;
 
 async function api(route,body){
@@ -76,13 +76,11 @@ function setButtons(){
   const liveTrial=running&&status?.trial_mode==='live';
   const buttons={
     start:!live,stop:live,plan:live&&!running,cancel:running,save:true,
+    'load-settings':!running,
     'publish-main':Boolean(productionPlannerStatus)&&Object.hasOwn(PUBLISH_PLANNERS,$('publish-default').value),
     'clear-history':!running,
     'scene-save':!running||liveTrial,'scene-load':!running||liveTrial,
-    'gui-open':live&&!status?.gazebo_gui?.running,
-    'gui-close':live&&Boolean(status?.gazebo_gui?.running),
-    'rviz-open':live&&!status?.rviz_running,
-    'rviz-close':live&&status?.rviz_running,
+    'gz-toggle':live,'rviz-toggle':live,
     'add-box':!running||liveTrial,'add-human':!running||liveTrial,
     'clear-obstacles':!running||liveTrial
   };
@@ -92,9 +90,14 @@ function setButtons(){
   $('planner').disabled=busy||running||$('planning-mode').value==='live';
   $('live-interval').disabled=busy||running||$('planning-mode').value!=='live';
   $('publish-default').disabled=busy||!productionPlannerStatus;
-  $('plan').textContent=$('planning-mode').value==='live'?
-    'Start live replanning':'Compare planners';
-  $('cancel').textContent=liveTrial?'Stop live planning':'Cancel';
+  $('plan').textContent=$('planning-mode').value==='live'?'Run live':'Run';
+  $('cancel').textContent='Cancel';
+  for(const [id,open,label] of [
+    ['gz-toggle',Boolean(status?.gazebo_gui?.running),'Gazebo'],
+    ['rviz-toggle',Boolean(status?.rviz_running),'RViz']]){
+    $(id).setAttribute('aria-pressed',String(open));
+    $(id).title=(open?'Close ':'Open ')+label;
+  }
 }
 function renderProductionPlanners(data,initializeSelection=false){
   productionPlannerStatus=data;
@@ -127,31 +130,31 @@ function plotCircle(g,x,y,r,fill,stroke='#f7f7f7'){
 }
 function plotLabel(g,x,y,text,color='#c9dce8'){
   const [px,py]=worldToPixel(x,y);
-  g.append(tag('text',{x:px+9,y:py-9,fill:color,'font-size':13,
+  g.append(tag('text',{x:px+9,y:py-9,fill:color,'font-size':10,
                        'font-weight':600},text));
 }
 function createCourt(){
   const g=$('courtSurface');g.replaceChildren();
-  g.append(tag('rect',{x:40,y:45,width:680,height:340,rx:7,fill:'#1d3a35',
-                       stroke:'#6b9a88','stroke-width':2}));
+  g.append(tag('rect',{x:40,y:45,width:680,height:340,rx:7,fill:'#152b36',
+                       stroke:'#456477','stroke-width':2}));
   const [left,top]=worldToPixel(-7.7,3.6);
   const width=15.4*680/venue.x,height=7.2*340/venue.y;
-  g.append(tag('rect',{x:left,y:top,width,height,fill:'#24584a',stroke:'#c7e0d1',
+  g.append(tag('rect',{x:left,y:top,width,height,fill:'#203e46',stroke:'#9bb7c7',
                        'stroke-width':2}));
   // Standard official court and service lines, selector only (not Nav2 map).
   for(const y of [-3.05,0,3.05]){
     const a=worldToPixel(-7.7,y),b=worldToPixel(7.7,y);
     g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-                         stroke:'#b1e0cc','stroke-opacity':.65,'stroke-width':1}));
+                         stroke:'#9bb7c7','stroke-opacity':.65,'stroke-width':1}));
   }
   for(const x of [-7.7,-5.94,-1.98,0,1.98,5.94,7.7]){
     const a=worldToPixel(x,-3.6),b=worldToPixel(x,3.6);
     g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-                         stroke:'#9dcbb8','stroke-opacity':.42,'stroke-width':1}));
+                         stroke:'#91a6b5','stroke-opacity':.42,'stroke-width':1}));
   }
   for(const y of [-3.05,3.05])plotCircle(g,0,y,4,'#f1b77b','#815730');
   const [a,b]=worldToPixel(-venue.x/2,-venue.y/2);
-  g.append(tag('text',{x:47,y:38,fill:'#a2cbbd','font-size':12},
+  g.append(tag('text',{x:47,y:38,fill:'#a6b6c4','font-size':10},
                'Court-fixed map coordinates (+Y up)'));
 }
 function showScene(){
@@ -175,7 +178,7 @@ function showScene(){
         stroke:'#7aabfa','stroke-width':3,'stroke-dasharray':'8 5'}));
       plotCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
       plotCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
-      plotLabel(obstacles,item.point_a.x,item.point_a.y,'Human '+(index+1));
+      plotLabel(obstacles,item.point_a.x,item.point_a.y,'Cylinder '+(index+1));
     }
   }
   // Show editable robot pose instead of an unrelated imaginary start position.
@@ -184,13 +187,13 @@ function showScene(){
     const [x,y]=plotCircle(draft,robot.x,robot.y,8,'#f2bf71');
     const yaw=robot.yaw_deg*Math.PI/180;
     draft.append(tag('line',{x1:x,y1:y,x2:x+22*Math.cos(yaw),
-      y2:y-22*Math.sin(yaw),stroke:'#f5cb82','stroke-width':4,'stroke-linecap':'round'}));
+      y2:y-22*Math.sin(yaw),stroke:'#f5cb82','stroke-width':2.5,'stroke-linecap':'round'}));
     plotLabel(draft,robot.x,robot.y,'Robot');
   }
   const [gx,gy]=plotCircle(draft,n('goal-x'),n('goal-y'),7,'#5bd7b6');
   const goalYaw=n('goal-yaw')*Math.PI/180;
   draft.append(tag('line',{x1:gx,y1:gy,x2:gx+22*Math.cos(goalYaw),
-    y2:gy-22*Math.sin(goalYaw),stroke:'#5bd7b6','stroke-width':4,
+    y2:gy-22*Math.sin(goalYaw),stroke:'#5bd7b6','stroke-width':2.5,
     'stroke-linecap':'round'}));
   plotLabel(draft,n('goal-x'),n('goal-y'),'Goal');
   const [cx,cy]=worldToPixel(n('obstacle-x'),n('obstacle-y'));
@@ -318,12 +321,12 @@ for(const [slider,label]of [['box-size','box-size-value'],['human-speed','human-
 function renderObstacles(items){
   const list=$('obstacle-list');list.replaceChildren();
   if(!items?.length){const p=document.createElement('p');
-    p.className='muted';p.textContent='No obstacles yet. Add a cube or walking human.';list.append(p);return;}
+    p.className='muted';p.textContent='No obstacles.';list.append(p);return;}
   items.forEach((o,i)=>{
     const row=document.createElement('div');row.className='obstacle-row';
     const info=document.createElement('div');
     const title=document.createElement('strong');
-    title.textContent=o.kind==='box'?'Cube '+(i+1):'Human '+(i+1);
+    title.textContent=o.kind==='box'?'Cube '+(i+1):'Cylinder '+(i+1);
     const detail=document.createElement('small');
     detail.textContent=o.kind==='box'?
       '('+fmt(o.x)+', '+fmt(o.y)+') · '+fmt(o.size)+' m cube':
@@ -365,8 +368,6 @@ function renderCalibration(data){
     if(data.sources[key].source!=='saved_lab_yaml')badge.classList.add('fallback');
     row.append(name,badge);block.append(row);
   }
-  $('depth-mode').textContent='Virtual';
-  $('depth-rate').textContent='Full scene occupancy';
   venue={x:15.4+2*data.lighting.venue.clearance_x,
          y:7.2+2*data.lighting.venue.clearance_y};
   $('court-coordinates').textContent='Venue '+fmt(venue.x,2)+' × '+fmt(venue.y,2)+
@@ -413,13 +414,12 @@ function renderRates(rateData){
   for(const [topic,meaning]of Object.entries(TOPIC_LABELS)){
     const record=rateData?.[topic];
     const tr=document.createElement('tr');
-    const values=[topic,
+    const values=[topic+' · '+meaning,
       record?.latched?(record.received?'Event':'—'):
         (record?.wall_hz==null?'—':fmt(record.wall_hz,1)),
       record?.latched?(record.received?'Event':'—'):
         (record?.sim_hz==null?'—':fmt(record.sim_hz,1)),
-      record?.age_s==null?'No data':fmt(record.age_s,1)+' s ago',
-      meaning];
+      record?.age_s==null?'—':fmt(record.age_s,1)];
     values.forEach((v,i)=>{
       const td=document.createElement('td');td.textContent=v;
       if(i===1)td.className=record?.received?'pass':'error';
@@ -432,8 +432,8 @@ function renderProcessResources(resources,health,inputs,appliedRtfCap){
   const processRows=$('process-rows');
   processRows.replaceChildren();
   const rtf=health?.real_time_factor;
-  $('rtf-value').textContent=typeof rtf==='number'?fmt(rtf,2)+'×':'—';
-  $('fps-estimate').textContent='Applied cap: '+(appliedRtfCap??'—')+'×';
+  $('rtf-value').textContent=typeof rtf==='number'?fmt(rtf,3)+'×':'—';
+  $('perf-clock').textContent=Number.isFinite(health?.sim_time_s)?fmt(health.sim_time_s,1)+' s':'—';
   $('lab-cpu').textContent=typeof resources?.totals?.cpu_percent_one_core==='number'?
     fmt(resources.totals.cpu_percent_one_core,1)+'%':'—';
   $('lab-ram').textContent=typeof resources?.totals?.rss_mb==='number'?
@@ -490,7 +490,7 @@ function renderResults(summary){
   const rows=$('results');rows.replaceChildren();
   for(const [name,result]of Object.entries(summary?.results||{})){
     const row=document.createElement('tr');
-    const values=[name,result.status,
+    const values=[PUBLISH_PLANNERS[name]||name,result.status,
       fmt(typeof result.planning_nav2_s==='number'?result.planning_nav2_s*1000:NaN,1),
       fmt(typeof result.planning_wall_s==='number'?result.planning_wall_s*1000:NaN,1),
       fmt(typeof result.planning_sim_s==='number'?result.planning_sim_s*1000:NaN,1),
@@ -523,9 +523,9 @@ async function refreshHistory(){
   try{
     const records=await api('/api/history');
     const area=$('history');area.replaceChildren();
-    if(!records.length){area.textContent='No saved experiments yet.';return;}
+    if(!records.length){area.textContent='No saved runs.';return;}
     const table=document.createElement('table'),header=document.createElement('tr');
-    ['Run','Status','Plans passed','Planning time (ms)','Delete'].forEach(v=>{
+    ['Run','Status','Success','Nav2 (ms)','Action'].forEach(v=>{
       const th=document.createElement('th');th.textContent=v;header.append(th);
     });table.append(header);
     for(const row of records){
@@ -563,8 +563,8 @@ async function refresh(){
     $('stack-dot').classList.toggle('on',status.stack_running);
     $('stack-state').textContent=status.stack_running?'Simulation running':'Simulation stopped';
     $('action-state').textContent=status.trial_running?
-      (status.trial_mode==='live'?'Live virtual replanning':'Planning…'):
-      status.stack_running?'Virtual scene active':'Simulation stopped';
+      (status.trial_mode==='live'?'Live replanning':'Planning…'):
+      status.stack_running?'Planner ready':'Planner stopped';
     $('scene-warning').textContent='';
     $('move-error').textContent=status.moving_obstacle_error||'';
     $('log').textContent=status.stack_log||'No stack output.';
@@ -591,7 +591,13 @@ $('clear-history').onclick=()=>{
   });
 };
 $('save').onclick=()=>operation(async()=>{
-  await savePlan();notify('Saved Nav2 planner settings to shared lab YAML.');
+  await savePlan();notify('Planner YAML saved.');
+});
+$('load-settings').onclick=()=>operation(async()=>{
+  populatePlan(await api('/api/config'));
+  if($('planning-mode').value==='live')$('planner').value='all';
+  await syncPoses();showScene();
+  notify('Planner YAML loaded.');
 });
 $('publish-default').onchange=setButtons;
 $('publish-main').onclick=()=>{
@@ -667,15 +673,34 @@ $('plan').onclick=()=>operation(async()=>{
   const mode=$('planning-mode').value;
   const interval_s=Number($('live-interval').value);
   await api('/api/plan',{mode,interval_s});
+  activatePlannerView('experiments');
   notify(mode==='live'?
     'Live replanning started.':
     'Single comparison started.');
 });
 $('cancel').onclick=()=>operation(async()=>{await api('/api/cancel',{});notify('Cancel requested.');});
-$('gui-open').onclick=()=>operation(async()=>{await api('/api/gazebo-gui/open',{});notify('Opening Gazebo GUI.');});
-$('gui-close').onclick=()=>operation(async()=>{await api('/api/gazebo-gui/close',{});notify('Closed Gazebo GUI.');});
-$('rviz-open').onclick=()=>operation(async()=>{await api('/api/rviz/open',{});notify('RViz opening with court-fixed map frame.');});
-$('rviz-close').onclick=()=>operation(async()=>{await api('/api/rviz/close',{});notify('RViz closed.');});
+$('gz-toggle').onclick=()=>operation(async()=>{
+  const open=Boolean(status?.gazebo_gui?.running);
+  await api(open?'/api/gazebo-gui/close':'/api/gazebo-gui/open',{});
+  notify(open?'Gazebo closed.':'Opening Gazebo.');
+});
+$('rviz-toggle').onclick=()=>operation(async()=>{
+  const open=Boolean(status?.rviz_running);
+  await api(open?'/api/rviz/close':'/api/rviz/open',{});
+  notify(open?'RViz closed.':'Opening RViz.');
+});
+function activatePlannerView(view){
+  for(const tab of document.querySelectorAll('.section-tabs [data-view]')){
+    const selected=tab.dataset.view===view;
+    tab.classList.toggle('active',selected);
+    tab.setAttribute('aria-selected',String(selected));
+  }
+  for(const section of document.querySelectorAll('.planner-view'))
+    section.hidden=section.dataset.view!==view;
+  if(view==='setup')showScene();
+}
+for(const tab of document.querySelectorAll('.section-tabs [data-view]'))
+  tab.onclick=()=>activatePlannerView(tab.dataset.view);
 const plannerFooter=document.querySelector('.actionbar');
 function measureFooter(){document.body.style.setProperty('--planner-footer-height',plannerFooter.offsetHeight+'px');}
 measureFooter();

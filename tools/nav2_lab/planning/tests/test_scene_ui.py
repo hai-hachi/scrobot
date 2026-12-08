@@ -177,7 +177,8 @@ def test_court_painted_lines_reuse_fixed_sdf_box_dimensions():
 def test_width_aware_scene_and_monitor_layout():
     assert PAGE.index('class="scene-controls"') < PAGE.index('id="robot-x"') < PAGE.index('id="goal-x"') < PAGE.index('id="obstacle-x"') < PAGE.index('id="human-ax"') < PAGE.index('id="courtMap"') < PAGE.index('id="obstacle-list"')
     css=(ROOT/"web"/"style.css").read_text()
-    assert "grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr)" in css
+    assert 'grid-template-areas:"map controls" "obstacles controls"' in css
+    assert 'grid-template-areas:"map" "controls" "obstacles"' in css
     assert PAGE.index('id="scene-panel"') < PAGE.index('id="planning-panel"') < PAGE.index('id="benchmarks"')
     assert PAGE.index('id="rviz-panel"') < PAGE.index('id="calibration-list"') < PAGE.index('id="performance-panel"')
     assert 'class="performance-columns"' in PAGE
@@ -185,3 +186,25 @@ def test_width_aware_scene_and_monitor_layout():
     assert 'id="gpu-rows"' in PAGE
     assert 'id="publish-default"' in PAGE.split('<footer class="actionbar">')[1]
     assert 'id="publish-main"' in PAGE.split('<footer class="actionbar">')[1]
+
+
+def test_planner_matches_compact_tracker_ui():
+    css=(ROOT/"web"/"style.css").read_text()
+    tracker=(ROOT.parent/"tracking"/"web"/"style.css").read_text()
+    assert '<body class="planner-lab">' in PAGE
+    assert 'class="section-tabs"' in PAGE
+    assert 'id="planner-experiments" data-view="experiments" role="tabpanel" hidden' in PAGE
+    assert 'class="panel run-diagnostics"><summary>Diagnostics' in PAGE
+    for ident in ("rtf-value","lab-cpu","lab-ram","perf-clock",
+                  "gz-toggle","rviz-toggle","save","load-settings","publish-main"):
+        assert 'id="'+ident+'"' in PAGE
+    for retired in ("gui-open","gui-close","rviz-open","rviz-close","depth-mode","depth-rate"):
+        assert 'id="'+retired+'"' not in PAGE
+    for token in ("radius","space","control-height","label","heading","selected","ok"):
+        assert "--lab-"+token+":" in css
+        assert "--tracker-"+token+":var(--lab-"+token+")" in tracker
+    assert "activatePlannerView('experiments')" in SCRIPT
+    assert "open?'/api/gazebo-gui/close':'/api/gazebo-gui/open'" in SCRIPT
+    assert "open?'/api/rviz/close':'/api/rviz/open'" in SCRIPT
+    assert "populatePlan(await api('/api/config'))" in SCRIPT
+    assert "health?.sim_time_s" in SCRIPT

@@ -1196,21 +1196,21 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
    only the compact Tracker density is specialized here. Keep plot sizes,
    spatial aspect ratios, tab structure and functional controls unchanged. */
 .tracker-lab{
-  --tracker-inset:#101d2a;
-  --tracker-field:var(--sub);
-  --tracker-selected:#153b3c;
-  --tracker-selected-text:#a9ffed;
-  --tracker-selected-border:#258679;
-  --tracker-ok:#91efb5;
-  --tracker-warn:#f3c779;
-  --tracker-error:#ff9aa0;
-  --tracker-ok-fill:rgba(62,188,131,.18);
-  --tracker-radius:6px;
-  --tracker-space:12px;
-  --tracker-control-height:34px;
-  --tracker-label:11px;
-  --tracker-heading:16px;
-  --tracker-subheading:12px;
+  --tracker-inset:var(--lab-inset);
+  --tracker-field:var(--lab-field);
+  --tracker-selected:var(--lab-selected);
+  --tracker-selected-text:var(--lab-selected-text);
+  --tracker-selected-border:var(--lab-selected-border);
+  --tracker-ok:var(--lab-ok);
+  --tracker-warn:var(--lab-warn);
+  --tracker-error:var(--lab-error);
+  --tracker-ok-fill:var(--lab-ok-fill);
+  --tracker-radius:var(--lab-radius);
+  --tracker-space:var(--lab-space);
+  --tracker-control-height:var(--lab-control-height);
+  --tracker-label:var(--lab-label);
+  --tracker-heading:var(--lab-heading);
+  --tracker-subheading:var(--lab-subheading);
   background:var(--bg);
   font-size:13px;
 }
