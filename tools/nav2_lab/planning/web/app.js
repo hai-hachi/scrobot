@@ -88,6 +88,7 @@ function setButtons(){
   for(const id of ['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw','court-pick'])$(id).disabled=busy||(running&&!liveTrial);
   $('planning-mode').disabled=busy||running;
   $('planner').disabled=busy||running||$('planning-mode').value==='live';
+  $('planner').title=$('planning-mode').value==='live'?'Live mode compares all three planners. Select Single to choose one planner.':'';
   $('live-interval').disabled=busy||running||$('planning-mode').value!=='live';
   $('publish-default').disabled=busy||!productionPlannerStatus;
   $('plan').textContent=$('planning-mode').value==='live'?'Run live':'Run';
@@ -507,8 +508,10 @@ function renderResults(summary){
   }
   $('result-note').textContent=summary?
     'Status '+summary.status+' · map frame '+(summary.map_frame||'—')+
-    (summary.costmap_consistent===false?' · costmap changed between planners':''):
+    (summary.costmap_consistent===false?' · costmap changed between planners':'')+
+    (summary.error?' · '+summary.error:''):
     'No run.';
+  $('result-note').classList.toggle('warning',summary?.status==='error');
   $('live-state').textContent=summary?.mode==='live'?
     'Live cycle '+(summary.cycle||0)+' · completed '+(summary.completed_cycles||0)+
     ' · last cycle '+fmt(summary.last_cycle_wall_s,2)+' wall s · refresh requested '+

@@ -208,3 +208,11 @@ def test_planner_matches_compact_tracker_ui():
     assert "open?'/api/rviz/close':'/api/rviz/open'" in SCRIPT
     assert "populatePlan(await api('/api/config'))" in SCRIPT
     assert "health?.sim_time_s" in SCRIPT
+
+
+def test_virtual_live_runner_has_no_removed_camera_counter():
+    runner=(ROOT/"runner.py").read_text()
+    assert "node.scan_count" not in runner
+    assert "camera_scan_messages_seen" not in runner
+    assert "traceback.print_exc()" in runner
+    assert "summary.error?' · '+summary.error" in SCRIPT

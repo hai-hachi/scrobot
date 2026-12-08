@@ -6,6 +6,7 @@ import json
 import math
 import signal
 import time
+import traceback
 from pathlib import Path
 from copy import deepcopy
 
@@ -300,6 +301,7 @@ def run(config,run_dir,cache,planner_pid=None,scene_file=None,map_status=None):
     except Exception as exc:
         output["status"]="cancelled" if STOP else "error"
         output["error"]=str(exc)
+        if not STOP:traceback.print_exc()
     finally:
         output["ended_wall_time"]=time.time()
         write_summary(summary,output)
@@ -338,7 +340,6 @@ def run_live(config, run_dir, cache, interval_s, planner_pid=None,scene_file=Non
         node.ready()
         if node.map.header.frame_id!="map":
             raise RuntimeError("Static map is not in court-fixed map frame")
-        output["camera_scan_messages_seen"]=node.scan_count
         output["map_frame"]=node.map.header.frame_id
         output["map_dimensions"]=[node.map.info.width,node.map.info.height]
         output["status"]="running"
@@ -400,7 +401,9 @@ def run_live(config, run_dir, cache, interval_s, planner_pid=None,scene_file=Non
         output["status"]="stopped"
     except Exception as exc:
         output["status"]="stopped" if STOP else "error"
-        if not STOP:output["error"]=str(exc)
+        if not STOP:
+            output["error"]=str(exc)
+            traceback.print_exc()
     finally:
         output["ended_wall_time"]=time.time()
         write_summary(summary,output)
