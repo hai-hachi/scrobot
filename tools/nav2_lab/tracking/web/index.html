@@ -7,7 +7,7 @@
 <script defer src="/tracker/timeline_geometry.js"></script>
 <script defer src="/tracker/math_formulas.js"></script>
 <script defer src="/tracker/app.js"></script><script defer src="/lab-rtf.js"></script></head>
-<body><div class="shell">
+<body class="tracker-lab"><div class="shell">
 <aside class="sidebar">
 <header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
 <div class="label-upper">NAV2 LAB · TRACKER</div>
@@ -27,7 +27,7 @@
 <div class="metric"><small title="Sim seconds per wall second">RTF</small><strong id="perf-rtf">—</strong></div>
 <div class="metric"><small title="Percent of one logical core">CPU</small><strong id="perf-cpu">—</strong></div>
 <div class="metric"><small title="Summed RSS (MB)">RAM</small><strong id="perf-ram">—</strong></div>
-<div class="metric"><small title="Simulated seconds">SIM TIME</small><strong id="perf-clock">—</strong></div>
+<div class="metric"><small title="Simulated seconds">Sim time</small><strong id="perf-clock">—</strong></div>
 </div>
 <div class="section-tabs" role="tablist" aria-label="Tracker Lab sections">
 <button class="tab active" data-view="setup" type="button">Setup</button>
@@ -56,7 +56,7 @@
     <div id="tracker-map" class="tracker-plot tracker-xy-plot" role="region" aria-label="Setup map"></div>
   </div>
   <div class="setup-pose-panel">
-    <h3 title="Set X/Y/θ directly or click and drag on the map to set position and heading.">Start pose</h3>
+    <h3 title="Set X/Y/θ directly or click and drag on the map to set position and heading.">Initial pose</h3>
     
     <input id="spawn-mode" type="hidden" value="manual">
     <div id="relative-fields" hidden>
@@ -221,13 +221,13 @@
       <div><h2 id="rpp-title">RPP</h2></div>
       <div class="rpp-header-actions">
         <label class="tuning-check"><input id="rpp-description" type="checkbox"> Description</label>
-        <button class="btn outline small" type="button" id="reset-rpp">Reset all params</button>
+        <button class="btn outline small" type="button" id="reset-rpp">Reset</button>
       </div>
     </div>
     <nav id="rpp-groups" class="rpp-groups" aria-label="RPP tuning parameter groups"></nav>
     <div class="rpp-equation-top">
       <aside class="rpp-guide" aria-label="RPP tuning equations and live explanations">
-        <h3>How it works</h3>
+        <h3>Control law</h3>
         <div id="rpp-group-equation" class="rpp-equation" aria-live="polite"></div>
         <p class="rpp-desc" id="rpp-group-note"></p>
         <div class="rpp-live-example" id="rpp-live-example"></div>
@@ -382,7 +382,7 @@
 <div class="batch-control-bar"><strong id="batch-progress" aria-live="polite">Ready</strong></div>
 <div id="batch-results" class="batch-results"></div>
 <div class="batch-group-section">
-  <div class="between"><h3>Groups</h3><small id="batch-group-count">No saved groups</small></div>
+  <div class="between"><h3>Pose–path groups</h3><small id="batch-group-count">No saved groups</small></div>
   <div id="batch-group-browser" class="batch-group-browser" role="group" aria-label="Experiment groups"></div>
 </div>
 </div>
@@ -418,7 +418,7 @@
 </div>
 
 <div class="panel">
-  <div class="between"><h2>Comparison</h2><span id="plot-status" class="fineprint" hidden></span></div>
+  <div class="between"><h2>Run comparison</h2><span id="plot-status" class="fineprint" hidden></span></div>
 <label class="plot-link"><input type="checkbox" id="link-comparison-time" checked> Link time axes</label>
 <p class="fineprint">Shaded regions: current Shared position and heading tolerances (component-wise guides).</p>
 <div class="experiment-error-grid">
@@ -439,7 +439,7 @@
 <div class="panel">
   <div class="between"><h2>Run analysis</h2><span id="analysis-selected-label" aria-live="polite">Select a run</span></div>
 <details class="saved-runs-manager" id="saved-runs-manager" open>
-  <summary>Saved runs <span id="saved-manager-count">0 runs</span></summary>
+  <summary>Saved runs manager <span id="saved-manager-count">0 runs</span></summary>
   <div class="saved-manager-toolbar">
     <button id="clear-history" class="btn small danger" type="button">Delete all</button>
   </div>
@@ -453,7 +453,7 @@
 <div><h3>Sliding surfaces (s₁, s₂)</h3><div id="analysis-surfaces" class="tracker-plot" role="region" aria-label="analysis-surfaces"></div></div>
 <div><h3>Singularity (D)</h3><div id="analysis-singularity" class="tracker-plot" role="region" aria-label="analysis-singularity"></div></div>
 <div><h3>Surface rates (ds/dt)</h3><div id="analysis-rates" class="tracker-plot" role="region" aria-label="analysis-rates"></div></div>
-<div><h3>Heading SMC progress</h3><p class="fineprint" id="analysis-heading-phase-label">Select a saved run</p><div id="analysis-heading-phase-error" class="tracker-plot" role="region" aria-label="analysis-heading-phase-error"></div></div>
+<div><h3>Heading SMC error</h3><p class="fineprint" id="analysis-heading-phase-label">Select a saved run</p><div id="analysis-heading-phase-error" class="tracker-plot" role="region" aria-label="analysis-heading-phase-error"></div></div>
 </div>
 <div class="analysis-phase-grid">
 <div class="phase-plot-cell"><h3>Heading SMC phase portrait</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
@@ -490,7 +490,7 @@
 <select id="publish-controller" aria-label="Controller to publish">
 <option value="RPP">RPP</option><option value="SMC_EY_1ST">SMC-y1</option>
 <option value="SMC_EX_1ST">SMC-x1</option><option value="SMC_EX_2ND">SMC-x2</option>
-</select><button id="publish-main" class="btn secondary" type="button">Publish</button></div>
+</select><button id="publish-main" class="btn secondary" type="button" title="Publish selected controller to main navigation">Publish</button></div>
 <button class="btn outline" id="save-settings">Save YAML</button>
 <button class="btn secondary" id="load-settings">Load YAML</button>
 <button class="btn outline" id="reset">Respawn</button>

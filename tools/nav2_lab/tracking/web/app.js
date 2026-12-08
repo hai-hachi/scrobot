@@ -20,6 +20,21 @@ let comparisonKey=null,comparisonRequest=0;
 let convergenceRefreshTimer=null;
 const PLOT_PALETTE=['#55C9F6','#B89BFF','#50DDB9','#FF86A2',
   '#E8D46C','#8CACFF','#DE96CE','#82E3E6'];
+// Identity colors follow the controller, not saved-run order.
+const CONTROLLER_COLORS={RPP:'#55C9F6',SMC_EY_1ST:'#F4BB66',
+  SMC_EX_1ST:'#B89BFF',SMC_EX_2ND:'#50DDB9'};
+function controllerColor(controller,index=0){
+  return CONTROLLER_COLORS[controller]||PLOT_PALETTE[index%PLOT_PALETTE.length];
+}
+function markController(cell,controller){
+  cell.classList.add('controller-key');
+  cell.style.setProperty('--controller-color',controllerColor(controller));
+  return cell;
+}
+function markRunStatus(cell,status){
+  if(['success','error','cancelled'].includes(status))cell.classList.add('run-status-'+status);
+  return cell;
+}
 const LIVE_PLOT_COLOR='#F4BB66';
 const timelineOverlays=new Map();
 const timelineSelected=new Set();
@@ -761,7 +776,7 @@ function resetPlotViews(prefix){
 }
 function plotLayout(xLabel,yLabel,xy=false){
   const axis=title=>({title:{text:title,font:{size:10}},tickfont:{size:9},
-    gridcolor:'#263b4a',zeroline:true,zerolinecolor:'#91a6b5',zerolinewidth:1,
+    gridcolor:'#344457',zeroline:true,zerolinecolor:'#91a6b5',zerolinewidth:1,
     showline:true,linecolor:'#516b7b',automargin:true,showspikes:true,
     spikecolor:'#849daa',spikethickness:1,spikemode:'across',spikesnap:'cursor',autorange:true});
   const xaxis=axis(xLabel),yaxis=axis(yLabel);
@@ -777,10 +792,10 @@ function plotLayout(xLabel,yLabel,xy=false){
     xaxis.constrain='range';yaxis.constrain='range';
   }
   return {autosize:true,margin:{l:48,r:12,t:42,b:36},
-    paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#101b26',
-    font:{family:'system-ui, sans-serif',size:10,color:'#c9dbe5'},xaxis,yaxis,
+    paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#101d2a',
+    font:{family:'Inter, system-ui, sans-serif',size:10,color:'#edf5fa'},xaxis,yaxis,
     hovermode:xy?'closest':'x unified',dragmode:'zoom',
-    hoverlabel:{bgcolor:'#172b3b',bordercolor:'#587184',font:{color:'#edf6fc',size:11}},
+    hoverlabel:{bgcolor:'#1f2d3c',bordercolor:'#344457',font:{color:'#edf5fa',size:11}},
     legend:{orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:10}},showlegend:true};
 }
 function visiblePlot(graph){return !graph.closest('.tracker-view[hidden]');}
@@ -1027,7 +1042,9 @@ async function refreshCommonComparison(){
       for(const [index,value] of values.entries()){
         const td=document.createElement('td');
         td.textContent=value;
-         row.append(td);
+        if(index===0)markController(td,metric.controller);
+        if(index===values.length-1)markRunStatus(td,metric.status);
+        row.append(td);
       }
       row.title=compactRunLabel(metric.name,metric,
         {pose:metric.initial_pose_label});
@@ -1147,7 +1164,7 @@ function renderTrajectoryRunList(){
   }
   for(const row of rows){
     const name=row.name,selected=timelineSelected.has(name);
-    const color=groupRunColors.get(name)||'#7a929e';
+    const color=groupRunColors.get(name)||controllerColor(row.summary?.controller);
     const button=document.createElement('button');
     button.type='button';
     button.className='trajectory-run-item';
@@ -1169,6 +1186,7 @@ function renderTrajectoryRunList(){
     caption.textContent=compactRunLabel(name,row.summary,row.batch).split(' · ').slice(1).join(' · ');
     const status=document.createElement('small');
     status.className='trajectory-run-status';
+    markRunStatus(status,row.summary?.status);
     status.textContent=selected?(row.summary?.status||'Saved'):
       row.summary?.error?'Failed · '+row.summary.error:
       failure?'Timeline unavailable · '+failure:
@@ -1497,7 +1515,7 @@ function renderBatchTally(groups){
     };
     const leading=row.rank===1&&row.score>0;
     cell(row.score>0?String(row.rank):'—',leading?'batch-metric-best':'');
-    cell(controllerDisplayName(row.controller),'batch-tally-controller');
+    markController(cell(controllerDisplayName(row.controller),'batch-tally-controller'),row.controller);
     const completed=cell(row.successfulCases+'/'+groups.length,'batch-tally-success');
     completed.title=row.successful+'/'+row.attempted+' successful runs; tested in '+row.cases+'/'+groups.length+' cases';
     for(const [key] of BATCH_METRICS)cell(String(row.wins[key]),'batch-tally-count');
@@ -1548,7 +1566,7 @@ function renderBatchPerformance(data){
         pose.rowSpan=runs.length;path.rowSpan=runs.length;
         if(group.start_pose)pose.title=JSON.stringify(group.start_pose);
       }
-      cell(controllerDisplayName(run.controller),'batch-performance-controller');
+      markController(cell(controllerDisplayName(run.controller),'batch-performance-controller'),run.controller);
       for(const [key,,digits] of BATCH_METRICS){
         const value=run[key],heading=key.startsWith('heading_');
         const hasData=Number.isFinite(heading?run.heading_rmse_deg:run.rmse_m);
@@ -1560,7 +1578,7 @@ function renderBatchPerformance(data){
           td.classList.add('batch-metric-best');td.title='Lowest successful value in this pose–path group';
         }
       }
-      const status=cell(run.status||'—','batch-performance-status');
+      const status=markRunStatus(cell(run.status||'—','batch-performance-status'),run.status);
       if(run.status==='error'||run.status==='cancelled')status.classList.add('batch-metric-failed');
       tr.title=run.error||run.metrics_error||run.name;
       body.append(tr);
@@ -1674,7 +1692,7 @@ async function inspectBatchGroup(key){
   plotRuns.clear();
   timelineName='';timelineData=null;
   for(const [index,row] of group.runs.entries())
-    groupRunColors.set(row.name,PLOT_PALETTE[index%PLOT_PALETTE.length]);
+    groupRunColors.set(row.name,controllerColor(row.summary?.controller,index));
   renderChart(true);
   renderTrajectoryRunList();
   $('timeline-fields').textContent='Loading '+savedGroupLabel(group)+'…';
@@ -1811,13 +1829,15 @@ function renderSavedRunsManager(rows){
       select.setAttribute('aria-pressed',String(row.name===analysisName));
       select.onclick=()=>loadAnalysis(row.name);
       runCell.append(select);tr.append(runCell);
-      for(const value of [
+      for(const [index,value] of [
         controllerDisplayName(data.controller),
         SHORT_PATHS[data.path]||data.path||'—',
         pose,data.status||'—',
         fmt(data.total_duration_sim_s??result.elapsed_sim_s??result.duration_sim_s,2)+' s'
-      ]){
+      ].entries()){
         const td=document.createElement('td');td.textContent=value;
+        if(index===0)markController(td,data.controller);
+        if(index===3)markRunStatus(td,data.status);
         tr.append(td);
       }
       const action=document.createElement('td');
@@ -2092,6 +2112,7 @@ async function runBatch(){
               line.textContent=label+' · '+summary.status+
                 (timings.length?' · '+timings.join(' · '):'')+
                 (summary.error?' · '+summary.error:'');
+              line.dataset.runStatus=summary.status;
               batchItems.push({item,runId,status:summary.status});
               break;
             }
@@ -2103,7 +2124,8 @@ async function runBatch(){
             throw new Error('Simulation stopped before trial completed');
         }
       }catch(error){
-        line.textContent=label+' · ERROR: '+error.message;
+        line.textContent=label+' · error · '+error.message;
+        line.dataset.runStatus='error';
         batchItems.push({item,status:'error',error:error.message});
         // Start each next run from an isolated fresh world, including after a failure.
       }

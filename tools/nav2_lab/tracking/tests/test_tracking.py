@@ -2264,3 +2264,20 @@ def test_batch_tally_uses_detail_winners_and_case_denominator():
     assert "maximum=groups.length*BATCH_METRICS.length" in app
     assert "row.successfulCases+'/'+groups.length" in app
     assert "rows.findIndex(r=>r.score===row.score)+1" in app
+
+
+def test_tracker_visual_system_and_controller_identity():
+    app=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    html=(HERE/"web/index.html").read_text()
+    assert '<body class="tracker-lab">' in html
+    assert "Saved runs manager" in html
+    assert "const CONTROLLER_COLORS=" in app
+    assert "groupRunColors.set(row.name,controllerColor(row.summary?.controller,index))" in app
+    assert "markController(cell(controllerDisplayName(run.controller)" in app
+    assert "markController(cell(controllerDisplayName(row.controller)" in app
+    assert "--tracker-control-height:34px" in css
+    assert "--tracker-radius:6px" in css
+    assert ".tracker-lab .comparison-table td.batch-metric-best" in css
+    assert 'height:clamp(260px,28vw,410px)' in css
+    assert 'aspect-ratio:1/1' in css

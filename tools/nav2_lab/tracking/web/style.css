@@ -1192,22 +1192,194 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 }
 
 
-/* Batch-wide metric comparison: a single table, separated by pose/path. */
-#batch-performance-panel .between{flex-wrap:wrap;gap:8px}
-#batch-performance-select{max-width:100%;min-width:210px}
-.batch-performance-table{min-width:820px}
-.batch-performance-table tbody+tbody tr:first-child td{border-top:2px solid #466476}
-.batch-performance-table td.batch-performance-group{background:#142a38;font-weight:600;vertical-align:middle;text-align:left}
-.batch-performance-table td.batch-performance-controller,.batch-performance-table td.batch-performance-status{text-align:left}
-.batch-performance-table td.batch-performance-metric{text-align:right}
-.batch-performance-table td.batch-metric-best{background:rgba(62,188,131,.18);color:#91efb5;font-weight:700}
-.batch-performance-table td.batch-metric-failed{color:#ff9aa0}
-
-/* Compact batch leaderboard, using the same winner color as detail rows. */
-.batch-tally{margin:12px 0 18px}
-.batch-tally h3{margin:0 0 6px;font-size:12px}
-.batch-tally-table{min-width:760px}
-.batch-tally-table td.batch-tally-controller,.batch-tally-table td.batch-tally-success{text-align:left}
-.batch-tally-table td.batch-tally-count,.batch-tally-table td.batch-tally-total{text-align:right}
-.batch-tally-table td.batch-tally-total{font-weight:600}
-.batch-tally-table td.batch-metric-best{background:rgba(62,188,131,.18);color:#91efb5;font-weight:700}
+/* Tracker component design system. Shared Planner/Lab palette is inherited;
+   only the compact Tracker density is specialized here. Keep plot sizes,
+   spatial aspect ratios, tab structure and functional controls unchanged. */
+.tracker-lab{
+  --tracker-inset:#101d2a;
+  --tracker-field:var(--sub);
+  --tracker-selected:#153b3c;
+  --tracker-selected-text:#a9ffed;
+  --tracker-selected-border:#258679;
+  --tracker-ok:#91efb5;
+  --tracker-warn:#f3c779;
+  --tracker-error:#ff9aa0;
+  --tracker-ok-fill:rgba(62,188,131,.18);
+  --tracker-radius:6px;
+  --tracker-space:12px;
+  --tracker-control-height:34px;
+  --tracker-label:11px;
+  --tracker-heading:16px;
+  --tracker-subheading:12px;
+  background:var(--bg);
+  font-size:13px;
+}
+.tracker-lab .shell main .content{padding-top:18px}
+.tracker-lab .hero{margin:0 0 12px}
+.tracker-lab .hero h1{font-size:25px;line-height:1.25;margin:0}
+.tracker-lab .tracker-live-metrics{margin-bottom:12px;gap:8px}
+.tracker-lab .tracker-live-metrics .metric{
+  min-height:0;padding:9px 12px;background:var(--sub);
+  border-radius:var(--tracker-radius);box-shadow:none
+}
+.tracker-lab .tracker-live-metrics .metric small{font-size:var(--tracker-label);letter-spacing:0}
+.tracker-lab .tracker-live-metrics .metric strong{
+  font-size:20px;line-height:1.25;margin:4px 0 0;
+  font-variant-numeric:tabular-nums
+}
+.tracker-lab .shell .tracker-view .panel,.tracker-lab .shell .run-diagnostics{
+  min-width:0;border:1px solid var(--line);background:var(--panel);
+  border-radius:var(--tracker-radius);padding:var(--tracker-space);box-shadow:none
+}
+.tracker-lab .tracker-view>.panel,.tracker-lab .run-diagnostics{margin-bottom:var(--tracker-space)}
+.tracker-lab .tracker-view .panel>.between,.tracker-lab .tracker-view .panel>.tuning-head{
+  min-height:30px;align-items:center;gap:8px;padding-bottom:8px;
+  margin:0 0 10px;border-bottom:1px solid var(--line)
+}
+.tracker-lab .tracker-view .panel>.between h2,
+.tracker-lab .tracker-view .panel>.tuning-head h2,
+.tracker-lab .controller-collection-header h2{
+  font-size:var(--tracker-heading);line-height:1.3;font-weight:700;margin:0
+}
+.tracker-lab .tracker-view h3,.tracker-lab .run-diagnostics h3{
+  font-size:var(--tracker-subheading);font-weight:650;line-height:1.4;
+  margin:0 0 8px;color:var(--text)
+}
+.tracker-lab .tracker-view .fineprint,.tracker-lab .run-diagnostics .fineprint,
+.tracker-lab .tracker-view .between small,.tracker-lab .tracker-view .between span{
+  font-size:var(--tracker-label);color:var(--muted);line-height:1.5
+}
+.tracker-lab .tracker-view .fineprint{margin:8px 0}
+.tracker-lab .tracker-view .field,.tracker-lab .tracker-view .triplet{min-width:0}
+.tracker-lab .tracker-view .field label,.tracker-lab .tracker-view .triplet label,
+.tracker-lab .tracker-view .controller-card-grid .smc-tuning-params .field label,
+.tracker-lab .tracker-view #card-rpp .rpp-key,
+.tracker-lab .tracker-view #card-shared .shared-inputs .field label,
+.tracker-lab .tracker-view .heading-smc-fields .field label{
+  font-size:var(--tracker-label);font-weight:550;color:var(--muted);
+  line-height:1.4;margin-bottom:5px;min-height:0
+}
+.tracker-lab .tracker-view .field input:not([type="checkbox"]):not([type="range"]),
+.tracker-lab .tracker-view .field select,.tracker-lab .tracker-view .triplet input,
+.tracker-lab .tracker-view .controller-card-grid #card-rpp input.rpp-number,
+.tracker-lab .tracker-view .controller-card-grid .smc-tuning-params .field input:not([type="checkbox"]),
+.tracker-lab #batch-performance-select,.tracker-lab .publish-tracker-control select{
+  height:var(--tracker-control-height);min-width:0;padding:6px 9px;
+  color:var(--text);background:var(--tracker-field);
+  border:1px solid var(--line);border-radius:var(--tracker-radius);
+  font:inherit;font-size:12px;font-variant-numeric:tabular-nums
+}
+.tracker-lab input[type="checkbox"],.tracker-lab input[type="range"]{accent-color:var(--accent)}
+.tracker-lab :is(button,select,input,summary):focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px
+}
+.tracker-lab .tracker-view :is(input,select):disabled{cursor:not-allowed}
+.tracker-lab .tracker-view .btn,.tracker-lab .actionbar .btn{
+  min-height:30px;padding:6px 10px;border-radius:var(--tracker-radius);
+  font-size:11px;font-weight:650;box-shadow:none
+}
+.tracker-lab .section-tabs .tab,.tracker-lab .controller-card-grid .smc-tab-button,
+.tracker-lab .controller-card-grid #card-rpp .rpp-group-button,
+.tracker-lab .controller-collection .tracker-controller-toggles label{
+  min-height:34px;padding:7px 9px;font-size:11px;font-weight:650;
+  border-radius:var(--tracker-radius);background:var(--sub);
+  border-color:var(--line);color:var(--text);box-shadow:none
+}
+.tracker-lab .section-tabs .tab.active,
+.tracker-lab .controller-card-grid .smc-tab-button.is-selected,
+.tracker-lab .controller-card-grid #card-rpp .rpp-group-button.is-selected,
+.tracker-lab .controller-collection .tracker-controller-toggles label.is-selected,
+.tracker-lab .batch-group-card.is-selected,
+.tracker-lab .trajectory-run-item[aria-pressed="true"],
+.tracker-lab .saved-run-select[aria-pressed="true"],
+.tracker-lab .actionbar [aria-pressed="true"]{
+  background:var(--tracker-selected);color:var(--tracker-selected-text);
+  border-color:var(--tracker-selected-border);box-shadow:none
+}
+.tracker-lab .controller-card-grid>.controller-card.is-active{
+  border-color:var(--tracker-selected-border);box-shadow:none
+}
+.tracker-lab .controller-card-grid .controller-card .smc-tab-equations,
+.tracker-lab .controller-card-grid #card-rpp .rpp-guide,
+.tracker-lab .heading-smc-math,#card-shared .shared-math{
+  color:var(--text)
+}
+.tracker-lab .heading-smc-grid{gap:var(--tracker-space)}
+.tracker-lab .heading-smc-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tracker-lab .heading-smc-card+.heading-smc-card{border-left:1px solid var(--line);padding-left:12px}
+.tracker-lab .heading-smc-head .tuning-check{font-size:11px}
+.tracker-lab .batch-group-card,.tracker-lab .trajectory-run-item{
+  background:var(--tracker-inset);border:1px solid var(--line);
+  border-radius:var(--tracker-radius);padding:9px;gap:5px;box-shadow:none
+}
+.tracker-lab .batch-group-card:hover,.tracker-lab .trajectory-run-item:hover:not(:disabled){
+  border-color:var(--accent);background:var(--sub)
+}
+.tracker-lab .batch-group-card strong,.tracker-lab .trajectory-run-description strong{font-size:12px}
+.tracker-lab .batch-group-card span,.tracker-lab .batch-group-card small,
+.tracker-lab .trajectory-run-description small{font-size:11px;line-height:1.4;color:var(--muted)}
+.tracker-lab .batch-result-row{padding:6px 8px;line-height:1.5}
+.tracker-lab .batch-result-row[data-run-status]{border-left:2px solid transparent}
+.tracker-lab .batch-result-row[data-run-status="success"]{border-left-color:var(--tracker-ok)}
+.tracker-lab .batch-result-row[data-run-status="error"]{border-left-color:var(--tracker-error)}
+.tracker-lab .batch-result-row[data-run-status="cancelled"]{border-left-color:var(--tracker-warn)}
+.tracker-lab .run-status-success{color:var(--tracker-ok)!important}
+.tracker-lab .run-status-error,.tracker-lab .batch-metric-failed{color:var(--tracker-error)!important}
+.tracker-lab .run-status-cancelled{color:var(--tracker-warn)!important}
+.tracker-lab .controller-key{white-space:nowrap}
+.tracker-lab .controller-key::before{
+  content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+  margin-right:6px;vertical-align:1px;background:var(--controller-color,var(--muted))
+}
+.tracker-lab .comparison-table-scroll,.tracker-lab .table-wrap,.tracker-lab .batch-matrix-scroll{
+  max-width:100%;overflow-x:auto
+}
+.tracker-lab .comparison-table,.tracker-lab .saved-batch-table,
+.tracker-lab .batch-matrix,.tracker-lab .run-diagnostics table{
+  font-size:11px;font-variant-numeric:tabular-nums
+}
+.tracker-lab .comparison-table th,.tracker-lab .comparison-table td,
+.tracker-lab .saved-batch-table th,.tracker-lab .saved-batch-table td,
+.tracker-lab .batch-matrix th,.tracker-lab .batch-matrix td,
+.tracker-lab .run-diagnostics th,.tracker-lab .run-diagnostics td{
+  padding:7px 8px;border-color:var(--line);font-size:11px;line-height:1.4
+}
+.tracker-lab .comparison-table th,.tracker-lab .saved-batch-table th,
+.tracker-lab .batch-matrix th,.tracker-lab .run-diagnostics th{
+  background:var(--sub);color:var(--muted);font-weight:650
+}
+.tracker-lab .comparison-table tbody tr:hover{background:var(--tracker-inset)}
+.tracker-lab #batch-performance-panel .between{flex-wrap:wrap;gap:8px}
+.tracker-lab #batch-performance-select{max-width:100%;width:auto;min-width:min(210px,100%)}
+.tracker-lab .batch-performance-table{min-width:820px}
+.tracker-lab .batch-performance-table tbody+tbody tr:first-child td{border-top:2px solid var(--line)}
+.tracker-lab .batch-performance-table td.batch-performance-group{
+  background:var(--tracker-inset);font-weight:650;vertical-align:middle;text-align:left
+}
+.tracker-lab .batch-performance-table td.batch-performance-controller,
+.tracker-lab .batch-performance-table td.batch-performance-status,
+.tracker-lab .batch-tally-table td.batch-tally-controller,
+.tracker-lab .batch-tally-table td.batch-tally-success{text-align:left}
+.tracker-lab .batch-performance-table td.batch-performance-metric,
+.tracker-lab .batch-tally-table td.batch-tally-count,
+.tracker-lab .batch-tally-table td.batch-tally-total{text-align:right}
+.tracker-lab .comparison-table td.batch-metric-best{
+  background:var(--tracker-ok-fill);color:var(--tracker-ok);font-weight:700
+}
+.tracker-lab .batch-tally{margin:12px 0 16px}
+.tracker-lab .batch-tally-table{min-width:760px}
+.tracker-lab .batch-tally-table td.batch-tally-total{font-weight:650}
+.tracker-lab .saved-runs-manager>summary,.tracker-lab .run-diagnostics>summary{
+  font-size:var(--tracker-subheading);font-weight:650
+}
+.tracker-lab .saved-batch-entry>summary{border-bottom:1px solid var(--line);padding:7px 0}
+.tracker-lab .run-diagnostics .lab-logs details{border:0;border-bottom:1px solid var(--line);padding:6px 0}
+.tracker-lab .run-diagnostics pre{background:var(--tracker-inset);border-color:var(--line);border-radius:var(--tracker-radius)}
+.tracker-lab .shell .actionbar{background:var(--side);box-shadow:none}
+@media(max-width:750px){
+  .tracker-lab .heading-smc-card+.heading-smc-card{border-left:0;border-top:1px solid var(--line);padding:12px 0 0}
+  .tracker-lab .tracker-view .panel>.between{flex-wrap:wrap}
+}
+@media(max-width:420px){
+  .tracker-lab .heading-smc-fields{grid-template-columns:minmax(0,1fr)}
+}
