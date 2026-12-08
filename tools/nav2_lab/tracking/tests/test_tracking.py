@@ -2281,3 +2281,15 @@ def test_tracker_visual_system_and_controller_identity():
     assert ".tracker-lab .comparison-table td.batch-metric-best" in css
     assert 'height:clamp(260px,28vw,410px)' in css
     assert 'aspect-ratio:1/1' in css
+
+
+def test_compact_tracker_naming():
+    app=(HERE/"web/app.js").read_text()
+    html=(HERE/"web/index.html").read_text()
+    assert "function compactRunLabel(name,summary={},batch=null,withId=false)" in app
+    assert "function shortPose(pose)" in app
+    assert "['Run','Status','Time (s)','']" in app
+    assert "compactRunLabel(row.name,data,row.batch,true)" in app
+    assert "['straight','Str'],['circle','Arc']" in app
+    assert '>Shared</h2>' in html
+    assert "Saved runs manager" in html

@@ -19,7 +19,7 @@
 <main>
 <div class="content">
 <section class="hero">
-  <h1>Nav2 <em>Tracker Lab</em></h1>
+  <h1>Nav2 <em>Tracker</em></h1>
   
 </section>
 <div id="notice" class="notice" hidden role="alert"></div>
@@ -43,10 +43,10 @@
   <div class="setup-path-panel">
     <div class="field"><label for="path-kind">Path</label>
       <select id="path-kind">
-        <option value="straight">Straight · (0,0) → (8,0)</option>
-        <option value="circle">Open circle · 300° · radius 2 m</option>
-        <option value="right_angles">Rectilinear · four 90° corners</option>
-        <option value="curve">Sine · 8 m</option>
+        <option value="straight" title="Straight · (0,0) → (8,0)">Str</option>
+        <option value="circle" title="Open circle · 300° · radius 2 m">Arc</option>
+        <option value="right_angles" title="Rectilinear · four 90° corners">Rect</option>
+        <option value="curve" title="Sine · 8 m">Sine</option>
       </select>
     </div>
     <div class="setup-plot-toolbar" role="toolbar" aria-label="Setup plot tools">
@@ -56,7 +56,7 @@
     <div id="tracker-map" class="tracker-plot tracker-xy-plot" role="region" aria-label="Setup map"></div>
   </div>
   <div class="setup-pose-panel">
-    <h3 title="Set X/Y/θ directly or click and drag on the map to set position and heading.">Initial pose</h3>
+    <h3 title="Set X/Y/θ directly or click and drag on the map to set position and heading.">Pose</h3>
     
     <input id="spawn-mode" type="hidden" value="manual">
     <div id="relative-fields" hidden>
@@ -78,7 +78,7 @@
       </div>
     </div>
     <div class="pose-presets">
-      <h3 title="Presets A, B, C… are saved in this browser and can be loaded without restarting the simulation.">Saved poses</h3>
+      <h3 title="Presets A, B, C… are saved in this browser and can be loaded without restarting the simulation.">Presets</h3>
       <div class="field"><label for="pose-preset">Pose</label><select id="pose-preset">
         <option value="">No saved poses</option>
       </select></div>
@@ -89,10 +89,10 @@
       </div>
       
     </div>
-    <div class="batch-setup"><div class="between"><h3 title="Each checked cell runs every checked controller. Rows A, B, C… use saved initial poses; Current uses the manually entered pose.">Experiment matrix</h3></div>
+    <div class="batch-setup"><div class="between"><h3 title="Each checked cell runs every checked controller. Rows A, B, C… use saved initial poses; Current uses the manually entered pose.">Matrix</h3></div>
     <div class="batch-matrix-scroll"><table class="batch-matrix"><thead><tr id="batch-matrix-head"></tr></thead><tbody id="batch-matrix-body"></tbody></table></div>
     <div class="batch-matrix-actions"><button id="batch-all" class="btn outline small" type="button">Select all</button>
-    <button id="batch-none" class="btn outline small" type="button">Clear</button><span id="batch-matrix-count" class="fineprint">0 combinations selected</span></div>
+    <button id="batch-none" class="btn outline small" type="button">Clear</button><span id="batch-matrix-count" class="fineprint">0 cases</span></div>
     </div>
     <p class="fineprint" id="pose-label">Previewing starting pose…</p>
   </div>
@@ -103,7 +103,7 @@
 
 <div class="tracker-tuning-grid">
   <section class="panel tuning-card tuning-shared" id="card-shared" aria-labelledby="shared-title">
-    <div class="between tuning-head"><h2 id="shared-title">Shared parameters</h2>
+    <div class="between tuning-head"><h2 id="shared-title">Shared</h2>
       <button class="btn outline small" type="button" id="reset-shared">Reset</button></div>
     <div class="shared-quarter-grid">
       <div class="shared-quarter shared-inputs">
@@ -131,7 +131,7 @@
         <input id="curvature-window" type="hidden" value=".14">
       </div>
       <div class="shared-quarter shared-robot">
-        <h3>Robot geometry</h3>
+        <h3>Geometry</h3>
         <div class="physical-limit-grid">
           <div><small>Wheel diameter <span class="shared-symbol">d</span></small><strong id="physical-wheel-diameter">0.100 m</strong></div>
           <div><small>Maximum wheel speed <span class="shared-symbol">n<sub>max</sub></span></small><strong id="physical-max-rpm">100 RPM</strong></div>
@@ -141,7 +141,7 @@
         <p class="fineprint" id="physics-source">Fixed wheel geometry and motor limits from the Mobility Lab / URDF.</p>
       </div>
       <div class="shared-quarter shared-velocity">
-        <h3 title="Proportional speed scaling preserves the requested turning curvature.">Velocity limits</h3>
+        <h3 title="Proportional speed scaling preserves the requested turning curvature.">Speed limits</h3>
         <div class="math-eq shared-math" data-formula="shared-vel-envelope"></div>
         <div class="math-eq shared-math" data-formula="shared-vel-scale"></div>
         <div class="math-eq shared-math" data-formula="shared-vel-remap"></div>
@@ -178,10 +178,10 @@
       
       <div class="math-eq heading-smc-math" data-formula="heading-smc-initial"></div>
       <div class="heading-smc-fields">
-        <div class="field"><label for="heading-initial-tolerance">Handoff tolerance (deg)</label><input type="number" id="heading-initial-tolerance" min="0" max="180" step="any" value="15"></div>
-        <div class="field"><label for="heading-initial-gain">Reaching gain <i>kᵢ</i> (s⁻¹)</label><input type="number" id="heading-initial-gain" min="0" step="any" value="2"></div>
-        <div class="field"><label for="heading-initial-boundary">Boundary layer <i>φᵢ</i> (rad)</label><input type="number" id="heading-initial-boundary" min="0" step="any" value=".15"></div>
-        <div class="field"><label for="heading-initial-switch">Switching strength <i>ηᵢ</i> (rad/s)</label><input type="number" id="heading-initial-switch" min="0" step="any" value=".20"></div>
+        <div class="field"><label for="heading-initial-tolerance">Handoff (°)</label><input type="number" id="heading-initial-tolerance" min="0" max="180" step="any" value="15"></div>
+        <div class="field"><label for="heading-initial-gain">Gain <i>kᵢ</i> (s⁻¹)</label><input type="number" id="heading-initial-gain" min="0" step="any" value="2"></div>
+        <div class="field"><label for="heading-initial-boundary">Boundary <i>φᵢ</i> (rad)</label><input type="number" id="heading-initial-boundary" min="0" step="any" value=".15"></div>
+        <div class="field"><label for="heading-initial-switch">Switching <i>ηᵢ</i> (rad/s)</label><input type="number" id="heading-initial-switch" min="0" step="any" value=".20"></div>
       </div>
     </div>
     <div class="heading-smc-card">
@@ -189,9 +189,9 @@
       
       <div class="math-eq heading-smc-math" data-formula="heading-smc-terminal"></div>
       <div class="heading-smc-fields">
-        <div class="field"><label for="heading-terminal-gain">Reaching gain <i>kₜ</i> (s⁻¹)</label><input type="number" id="heading-terminal-gain" min="0" step="any" value="2"></div>
-        <div class="field"><label for="heading-terminal-boundary">Boundary layer <i>φₜ</i> (rad)</label><input type="number" id="heading-terminal-boundary" min="0" step="any" value=".10"></div>
-        <div class="field"><label for="heading-terminal-switch">Switching strength <i>ηₜ</i> (rad/s)</label><input type="number" id="heading-terminal-switch" min="0" step="any" value=".20"></div>
+        <div class="field"><label for="heading-terminal-gain">Gain <i>kₜ</i> (s⁻¹)</label><input type="number" id="heading-terminal-gain" min="0" step="any" value="2"></div>
+        <div class="field"><label for="heading-terminal-boundary">Boundary <i>φₜ</i> (rad)</label><input type="number" id="heading-terminal-boundary" min="0" step="any" value=".10"></div>
+        <div class="field"><label for="heading-terminal-switch">Switching <i>ηₜ</i> (rad/s)</label><input type="number" id="heading-terminal-switch" min="0" step="any" value=".20"></div>
       </div>
     </div>
   </div>
@@ -266,7 +266,7 @@
       <div class="field"><label for="smc_ey_1st-eta2">Switching</label><input id="smc_ey_1st-eta2" type="number" min="0" step="any" value="0.3"></div>
       <div class="field"><label for="smc_ey_1st-phi2">Boundary</label><input id="smc_ey_1st-phi2" type="number" min="0" step="any" value="0.2"></div>
       <div class="field"><label for="smc_ey_1st-singular_guard">Guard (m)</label><input id="smc_ey_1st-singular_guard" type="number" min="0" step="any" value="0.01"></div>
-      <label class="tuning-check" title="Opt-in signed denominator regularization with physical limits; not the exact inverse law"><input id="smc_ey_1st-ignore_singularity" type="checkbox"> Continue near singularity</label>
+      <label class="tuning-check" title="Opt-in signed denominator regularization with physical limits; not the exact inverse law"><input id="smc_ey_1st-ignore_singularity" type="checkbox"> Regularize D</label>
       <label class="tuning-check"><input id="smc_ey_1st-use_saturation" type="checkbox"> Saturation</label>
     </div>
     <p class="fineprint tuning-hint">Python II.3. Singular at eₓ = 0; continuation is optional and not the exact inverse law. Goal alignment bypasses inversion only inside the goal stopping radius.</p>
@@ -322,7 +322,7 @@
   </section>
 </div>
 <details class="panel equation-guide">
-  <summary>Mathematical basis</summary>
+  <summary>Math</summary>
   <div class="math-basis-groups">
     <section class="math-basis-group" aria-label="Mathematical basis group 1">
   <p class="math-group-title">Robot-frame errors relative to the carrot</p>
@@ -382,7 +382,7 @@
 <div class="batch-control-bar"><strong id="batch-progress" aria-live="polite">Ready</strong></div>
 <div id="batch-results" class="batch-results"></div>
 <div class="batch-group-section">
-  <div class="between"><h3>Pose–path groups</h3><small id="batch-group-count">No saved groups</small></div>
+  <div class="between"><h3>Groups</h3><small id="batch-group-count">0 groups</small></div>
   <div id="batch-group-browser" class="batch-group-browser" role="group" aria-label="Experiment groups"></div>
 </div>
 </div>
@@ -418,8 +418,8 @@
 </div>
 
 <div class="panel">
-  <div class="between"><h2>Run comparison</h2><span id="plot-status" class="fineprint" hidden></span></div>
-<label class="plot-link"><input type="checkbox" id="link-comparison-time" checked> Link time axes</label>
+  <div class="between"><h2>Comparison</h2><span id="plot-status" class="fineprint" hidden></span></div>
+<label class="plot-link"><input type="checkbox" id="link-comparison-time" checked> Link time</label>
 <p class="fineprint">Shaded regions: current Shared position and heading tolerances (component-wise guides).</p>
 <div class="experiment-error-grid">
 <div><h3>Cross-track error (m)</h3><div id="plot-cross-track" class="tracker-plot" role="region" aria-label="Signed ground-truth cross-track error"></div></div>
@@ -437,7 +437,7 @@
 
 <section class="tracker-view" data-view="analysis" hidden>
 <div class="panel">
-  <div class="between"><h2>Run analysis</h2><span id="analysis-selected-label" aria-live="polite">Select a run</span></div>
+  <div class="between"><h2>Analysis</h2><span id="analysis-selected-label" aria-live="polite">Select a run</span></div>
 <details class="saved-runs-manager" id="saved-runs-manager" open>
   <summary>Saved runs manager <span id="saved-manager-count">0 runs</span></summary>
   <div class="saved-manager-toolbar">
@@ -445,20 +445,20 @@
   </div>
   <div id="saved-batch-list" class="saved-batch-list"></div>
 </details>
-<label class="plot-link"><input type="checkbox" id="link-analysis-time" checked> Link time axes</label>
+<label class="plot-link"><input type="checkbox" id="link-analysis-time" checked> Link time</label>
 <div class="analysis-series-grid">
 <div><h3>eₓ (m)</h3><div id="analysis-ex" class="tracker-plot" role="region" aria-label="analysis-ex"></div></div>
 <div><h3>eᵧ (m)</h3><div id="analysis-ey" class="tracker-plot" role="region" aria-label="analysis-ey"></div></div>
 <div><h3>eθ (rad)</h3><div id="analysis-etheta" class="tracker-plot" role="region" aria-label="analysis-etheta"></div></div>
-<div><h3>Sliding surfaces (s₁, s₂)</h3><div id="analysis-surfaces" class="tracker-plot" role="region" aria-label="analysis-surfaces"></div></div>
-<div><h3>Singularity (D)</h3><div id="analysis-singularity" class="tracker-plot" role="region" aria-label="analysis-singularity"></div></div>
+<div><h3>Surfaces (s₁, s₂)</h3><div id="analysis-surfaces" class="tracker-plot" role="region" aria-label="analysis-surfaces"></div></div>
+<div><h3>Denominator (D)</h3><div id="analysis-singularity" class="tracker-plot" role="region" aria-label="analysis-singularity"></div></div>
 <div><h3>Surface rates (ds/dt)</h3><div id="analysis-rates" class="tracker-plot" role="region" aria-label="analysis-rates"></div></div>
 <div><h3>Heading SMC error</h3><p class="fineprint" id="analysis-heading-phase-label">Select a saved run</p><div id="analysis-heading-phase-error" class="tracker-plot" role="region" aria-label="analysis-heading-phase-error"></div></div>
 </div>
 <div class="analysis-phase-grid">
-<div class="phase-plot-cell"><h3>Heading SMC phase portrait</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
-<div class="phase-plot-cell"><h3>Angular phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-angular-label">Select a saved run</p><div id="analysis-phase-angular" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-angular"></div></div>
-<div class="phase-plot-cell"><h3 id="analysis-phase-longitudinal-title">Longitudinal phase portrait</h3><p class="fineprint phase-description" id="analysis-phase-longitudinal-label">Select a saved run</p><div id="analysis-phase-longitudinal" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-longitudinal"></div>
+<div class="phase-plot-cell"><h3>Heading phase</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
+<div class="phase-plot-cell"><h3>Angular phase</h3><p class="fineprint phase-description" id="analysis-phase-angular-label">Select a saved run</p><div id="analysis-phase-angular" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-angular"></div></div>
+<div class="phase-plot-cell"><h3 id="analysis-phase-longitudinal-title">Longitudinal phase</h3><p class="fineprint phase-description" id="analysis-phase-longitudinal-label">Select a saved run</p><div id="analysis-phase-longitudinal" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-longitudinal"></div>
 </div>
 </div>
 <div class="phase-legend" id="analysis-phase-legend" hidden><span><i class="phase-manifold"></i> Sliding manifold / reaching target</span><span><i class="phase-boundary"></i> Saturation boundary (if enabled)</span><span>○ Start · ● End</span></div>
@@ -467,18 +467,18 @@
 
 <details class="panel run-diagnostics"><summary>Diagnostics</summary><div class="diagnostics-content">
 <div class="tracker-performance-grid compact-grid"><div><h3>Topic rates</h3><div class="table-wrap"><table>
-<thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Last message</th></tr></thead>
+<thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Age (s)</th></tr></thead>
 <tbody id="topic-body"><tr><td colspan="4">Start Gazebo to measure timing.</td></tr></tbody></table></div>
 </div><div><h3>Processes</h3>
 <div class="table-wrap"><table>
-<thead><tr><th>Process</th><th>CPU / core (%)</th><th>RSS MB</th><th>PIDs</th></tr></thead>
+<thead><tr><th>Process</th><th>CPU (%)</th><th>RAM (MB)</th><th>PIDs</th></tr></thead>
 <tbody id="resources-body"><tr><td colspan="4">No processes sampled.</td></tr></tbody></table></div>
 </div></div>
 <p class="fineprint">The installed ROS-clock Nav2 Jazzy controller overlay is required; startup refuses an unpatched wall-time controller. Ground truth, wheel odometry and safe command rates are shown in both time domains.</p>
 <details class="lab-logs">
 <summary>Logs</summary>
-<details><summary>Simulation stack</summary><pre id="stack-log">Not started.</pre></details>
-<details><summary>FollowPath action</summary><pre id="run-log">No run.</pre></details>
+<details><summary>Stack</summary><pre id="stack-log">Not started.</pre></details>
+<details><summary>FollowPath</summary><pre id="run-log">No run.</pre></details>
 <details><summary>Gazebo</summary><pre id="gazebo-log">Closed.</pre></details>
 <details><summary>RViz</summary><pre id="rviz-log">Closed.</pre></details>
 </details>

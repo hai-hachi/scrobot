@@ -1383,3 +1383,6 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 @media(max-width:420px){
   .tracker-lab .heading-smc-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Saved manager displays the compact run name once, not duplicate identity columns. */
+.tracker-lab .saved-batch-table{min-width:420px}

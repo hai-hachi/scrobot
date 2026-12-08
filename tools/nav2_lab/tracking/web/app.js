@@ -462,7 +462,8 @@ function buildSmcTabs(){
       const button=document.createElement('button');
       button.type='button';
       button.className='btn outline smc-tab-button'+(tab==='single'?' is-selected':'');
-      button.textContent=name==='smc_ey_1st'?(tab==='single'?'Lateral':'Coupled'):(tab==='single'?'Single':'Coupled');
+      button.textContent=tab==='single'?'s₁':'s₂';
+      button.title=tab==='single'?(name==='smc_ey_1st'?'Lateral surface':'Longitudinal surface'):'Coupled surface';
       button.setAttribute('aria-pressed',String(tab==='single'));
       button.dataset.smcTab=name+'-'+tab;
       nav.append(button);
@@ -481,13 +482,13 @@ function buildSmcTabs(){
       const guide=document.createElement('aside');
       guide.className='smc-equation-guide';
       const title=document.createElement('h3');
-      title.textContent='How it works';
+      title.textContent='Control law';
       guide.append(title,equations);
       section.append(guide);
       const pane=document.createElement('div');
       pane.className='smc-parameter-pane';
       const paneTitle=document.createElement('h3');
-      paneTitle.textContent=tab==='single'?(name==='smc_ey_1st'?'Lateral parameters':'Single parameters'):'Coupled parameters';
+      paneTitle.textContent='Parameters';
       pane.append(paneTitle);
       const regular=document.createElement('div');
       regular.className='smc-tuning-params';
@@ -1005,8 +1006,8 @@ async function refreshCommonComparison(){
     };
     column('Controller',1,2);column('Path',1,2);column('Pose',1,2);
     column('Cross-track',3,1);column('Heading',3,1);
-    column('Initial (s)',1,2);column('Tracking (s)',1,2);
-    column('Terminal (s)',1,2);column('Total (s)',1,2);column('Status',1,2);
+    column('Init (s)',1,2);column('Track (s)',1,2);
+    column('Term (s)',1,2);column('Total (s)',1,2);column('Status',1,2);
     head.append(top);
     const units=document.createElement('tr');
     for(const title of [
@@ -1118,7 +1119,7 @@ function drawTimeline(){
   renderPlot(graph,traces,layout);
   $('timeline-time').textContent=fmt(currentTime,2)+' s';
   const e=frame.errors||{},surface=frame.surfaces||{};
-  const phaseLabel={initial_heading:'Initial SMC',follow_path:'Tracking',terminal_heading:'Terminal SMC',dispatching:'Dispatch',complete:'Complete'};
+  const phaseLabel={initial_heading:'Init',follow_path:'Tracking',terminal_heading:'Term',dispatching:'Dispatch',complete:'Complete'};
   $('timeline-fields').textContent=controllerDisplayName(focusData.controller)+' · '+(phaseLabel[frame.phase]||'Tracking')+' · '+
     'eₓ '+fmt(e.ex,3)+' m · eᵧ '+fmt(e.ey,3)+' m · eθ '+fmt(e.etheta,3)+' rad · '+
     's₁ '+fmt(surface.s1,3)+' · s₂ '+fmt(surface.s2,3)+' · D '+fmt(surface.D,3)+' · v '+fmt(frame.v,3)+' m/s · ω '+fmt(frame.w,3)+' rad/s';
@@ -1183,7 +1184,7 @@ function renderTrajectoryRunList(){
     const heading=document.createElement('strong');
     heading.textContent=controllerDisplayName(row.summary?.controller);
     const caption=document.createElement('small');
-    caption.textContent=compactRunLabel(name,row.summary,row.batch).split(' · ').slice(1).join(' · ');
+    caption.textContent=compactRunLabel(name,row.summary,row.batch,true).split(' · ').slice(1).join(' · ');
     const status=document.createElement('small');
     status.className='trajectory-run-status';
     markRunStatus(status,row.summary?.status);
@@ -1286,7 +1287,7 @@ function renderPhasePortraits(data){
     [{color:'#F4BB66',points:longitudinal}],lateral?'ėᵧ (m/s)':'ėₓ (m/s)',[],
     {phase:true,xLabel:lateral?'eᵧ (m)':'eₓ (m)',manifolds:longitudinalGuides});
   $('analysis-phase-legend').hidden=!mode;
-  $('analysis-phase-longitudinal-title').textContent=lateral?'Lateral phase portrait':'Longitudinal phase portrait';
+  $('analysis-phase-longitudinal-title').textContent=lateral?'Lateral phase':'Longitudinal phase';
 }
 function renderHeadingPhases(data){
   const frames=data?.frames||[], phases=data?.phases||{};
@@ -1358,7 +1359,7 @@ function phaseProgress(stat){
     summary.follow_path_start_sim_s!=null?'follow_path':summary.status;
   const phase=live.phases?.[stage]||summary.phases?.[stage];
   if(stage==='initial_heading'||stage==='terminal_heading'){
-    const label=stage==='initial_heading'?'Initial SMC':'Terminal SMC';
+    const label=stage==='initial_heading'?'Init':'Term';
     return label+(phase? ' · '+fmt(phase.duration_sim_s,2)+' s · eθ '+fmt(phase.heading_error_rad,3)+' rad':'');
   }
   return stage==='follow_path'?'Tracking':stage==='dispatching'?'Dispatching':'Starting';
@@ -1442,7 +1443,7 @@ function refreshPerformanceOptions(){
     select.replaceChildren();
     for(const [id,rows] of batches){
       const option=document.createElement('option');option.value=id;
-      option.textContent=id+' · '+rows.length+' runs';select.append(option);
+      option.textContent=shortBatch(id)+' · '+rows.length+' runs';option.title=id;select.append(option);
     }
     if(!batches.size){
       const option=document.createElement('option');option.value='';option.textContent='No saved batches';select.append(option);
@@ -1493,7 +1494,7 @@ function batchMetricTally(groups){
 function renderBatchTally(groups){
   const rows=batchMetricTally(groups);
   const section=document.createElement('section');section.className='batch-tally';
-  const title=document.createElement('h3');title.textContent='Controller tally';section.append(title);
+  const title=document.createElement('h3');title.textContent='Tally';section.append(title);
   const scroll=document.createElement('div');scroll.className='comparison-table-scroll';
   const table=document.createElement('table');table.className='comparison-table batch-tally-table';
   const head=document.createElement('thead'),top=document.createElement('tr'),sub=document.createElement('tr');
@@ -1501,7 +1502,7 @@ function renderBatchTally(groups){
     const th=document.createElement('th');th.textContent=label;th.colSpan=span;th.rowSpan=rows;top.append(th);
   };
   column('Rank',1,2);column('Controller',1,2);column('Success',1,2);
-  column('Cross-track wins',3);column('Heading wins',3);column('Total',1,2);
+  column('CT wins',3);column('Heading wins',3);column('Score',1,2);
   for(const label of ['RMSE','ISE','Settle','RMSE','ISE','Settle']){
     const th=document.createElement('th');th.textContent=label;sub.append(th);
   }
@@ -1536,7 +1537,7 @@ function renderBatchPerformance(data){
     BATCH_PATHS.findIndex(p=>p[0]===a.path)-BATCH_PATHS.findIndex(p=>p[0]===b.path));
   const all=groups.flatMap(g=>g.runs);
   const summary=document.createElement('p');summary.className='fineprint';
-  summary.textContent=groups.length+' pose–path groups · '+all.filter(r=>r.status==='success').length+
+  summary.textContent=groups.length+' cases · '+all.filter(r=>r.status==='success').length+
     '/'+all.length+' successful';
   view.append(summary,renderBatchTally(groups));
   const scroll=document.createElement('div');scroll.className='comparison-table-scroll';
@@ -1561,7 +1562,7 @@ function renderBatchPerformance(data){
         if(cls)td.className=cls;tr.append(td);return td;
       };
       if(index===0){
-        const pose=cell(group.pose||'—','batch-performance-group');
+        const pose=cell(group.pose?shortPose(group.pose):'—','batch-performance-group');
         const path=cell(SHORT_PATHS[group.path]||group.path||'—','batch-performance-group');
         pose.rowSpan=runs.length;path.rowSpan=runs.length;
         if(group.start_pose)pose.title=JSON.stringify(group.start_pose);
@@ -1629,8 +1630,10 @@ function savedGroupKey(row){
   const pose=[p.x,p.y,p.yaw_deg].map(v=>Number.isFinite(v)?Number(v).toFixed(3):'?').join(',');
   return 'older|'+pose+'|'+(summary.path||'unknown');
 }
+function shortPose(pose){return pose==='Current'?'M':(pose||'M');}
+function shortBatch(id){return id==='Older runs'?'Legacy':String(id||'').replace(/^batch_/,'');}
 function savedGroupLabel(group){
-  return group.pose+' · '+(BATCH_PATHS.find(x=>x[0]===group.path)?.[1]||group.path);
+  return (SHORT_PATHS[group.path]||group.path)+' · '+shortPose(group.pose);
 }
 function renderBatchGroups(rows){
   const groups=new Map();
@@ -1668,12 +1671,12 @@ function renderBatchGroups(rows){
     title.textContent=savedGroupLabel(group);
     const count=document.createElement('span');
     const complete=group.runs.filter(x=>x.summary?.status==='success').length;
-    count.textContent=group.runs.length+' runs · '+complete+' completed';
+    count.textContent=complete+'/'+group.runs.length+' success';
     const controllers=document.createElement('small');
     controllers.textContent=[...new Set(group.runs.map(
       r=>controllerDisplayName(r.summary?.controller||'Unknown')))].join(' · ');
     const batch=document.createElement('small');
-    batch.textContent=group.id;
+    batch.textContent=shortBatch(group.id);batch.title=group.id;
     button.append(title,count,controllers,batch);
     button.onclick=()=>inspectBatchGroup(group.key);
     browser.append(button);
@@ -1774,7 +1777,7 @@ function renderSavedRunsManager(rows){
     const batchTitle=document.createElement('strong');
     const realBatch=!batch.id.startsWith('legacy:');
     batchTitle.textContent=realBatch?
-      'Batch '+batch.id.replace(/^batch_/,''):
+      'Batch '+shortBatch(batch.id):
       'Older run · '+compactRunLabel(batch.rows[0].name,
                                      batch.rows[0].summary,batch.rows[0].batch);
     const count=document.createElement('span');
@@ -1807,7 +1810,7 @@ function renderSavedRunsManager(rows){
     const table=document.createElement('table');
     table.className='saved-batch-table';
     const head=document.createElement('thead'),headRow=document.createElement('tr');
-    for(const text of ['Run','Controller','Path','Pose','Status','Duration','']){
+    for(const text of ['Run','Status','Time (s)','']){
       const th=document.createElement('th');th.textContent=text;headRow.append(th);
     }
     head.append(headRow);table.append(head);
@@ -1815,29 +1818,22 @@ function renderSavedRunsManager(rows){
     for(const row of batch.rows){
       const data=row.summary||{},result=data.results||{};
       const tr=document.createElement('tr');
-      const pose=row.batch?.pose||(
-        data.start_pose?[
-          fmt(data.start_pose.x,2),fmt(data.start_pose.y,2),
-          fmt(data.start_pose.yaw_deg,1)+'°'].join('/'):'—');
       const runCell=document.createElement('td');
       const select=document.createElement('button');
       select.type='button';select.className='saved-run-select';
       select.dataset.run=row.name;
-      select.textContent=compactRunLabel(row.name,data,row.batch);
+      select.textContent=compactRunLabel(row.name,data,row.batch,true);markController(select,data.controller);
       select.disabled=!row.has_timeline;
       select.title=row.has_timeline?'Inspect '+row.name:'No saved timeline telemetry';
       select.setAttribute('aria-pressed',String(row.name===analysisName));
       select.onclick=()=>loadAnalysis(row.name);
       runCell.append(select);tr.append(runCell);
       for(const [index,value] of [
-        controllerDisplayName(data.controller),
-        SHORT_PATHS[data.path]||data.path||'—',
-        pose,data.status||'—',
-        fmt(data.total_duration_sim_s??result.elapsed_sim_s??result.duration_sim_s,2)+' s'
+        data.status||'—',
+        fmt(data.total_duration_sim_s??result.elapsed_sim_s??result.duration_sim_s,2)
       ].entries()){
         const td=document.createElement('td');td.textContent=value;
-        if(index===0)markController(td,data.controller);
-        if(index===3)markRunStatus(td,data.status);
+        if(index===0)markRunStatus(td,data.status);
         tr.append(td);
       }
       const action=document.createElement('td');
@@ -1890,19 +1886,19 @@ const SHORT_PATHS={straight:'Str',circle:'Arc',right_angles:'Rect',curve:'Sine'}
 function controllerDisplayName(name){
   return CONTROLLER_LABELS[name]||name||'—';
 }
-function compactRunLabel(name,summary={},batch=null){
+function compactRunLabel(name,summary={},batch=null,withId=false){
   const match=String(name||'').match(
     /^(rpp|sy1|ey1|sx1|sx2)-(str|arc|rect|sine)-(M|[A-Z]{1,3})-([0-9]{12})-([0-9a-f]{4})$/);
   if(match){
     const controller={rpp:'RPP',sy1:'SMC-1s (Legacy)',ey1:'SMC-y1',sx1:'SMC-x1',sx2:'SMC-x2'}[match[1]];
     const path={str:'Str',arc:'Arc',rect:'Rect',sine:'Sine'}[match[2]];
-    return controller+' · '+path+' · '+match[3]+' · '+match[5];
+    return controller+' · '+path+' · '+match[3]+(withId?' · '+match[5]:'');
   }
   if(!name)return '—';
   const controller=controllerDisplayName(summary.controller||'Run');
   const path=SHORT_PATHS[summary.path]||summary.path||'?';
-  const pose=batch?.pose||'M';
-  return controller+' · '+path+' · '+pose+' · '+String(name).slice(-5);
+  const pose=shortPose(batch?.pose);
+  return controller+' · '+path+' · '+pose+(withId?' · '+String(name).slice(-5):'');
 }
 function activate(view){
   for(const b of document.querySelectorAll('.section-tabs [data-view]'))
@@ -1988,8 +1984,8 @@ function refreshPosePresets(selection=''){
   renderBatchMatrix();
 }
 const BATCH_PATHS=[
-  ['straight','Straight'],['circle','Open circle'],
-  ['right_angles','Rectilinear'],['curve','Sine']
+  ['straight','Str'],['circle','Arc'],
+  ['right_angles','Rect'],['curve','Sine']
 ];
 let batchSelected=new Set(['Current|straight']);
 let batchRunning=false,batchCancel=false,batchItems=[];
@@ -2012,7 +2008,7 @@ function renderBatchMatrix(){
   const corner=document.createElement('th');
   corner.textContent='Pose \\ Path';head.append(corner);
   for(const [id,label] of BATCH_PATHS){
-    const th=document.createElement('th');th.textContent=label;head.append(th);
+    const th=document.createElement('th');th.textContent=label;th.title={straight:'Straight',circle:'Open circle',right_angles:'Rectilinear',curve:'Sine'}[id]||id;head.append(th);
   }
   const poses=[['Current',{x:num('pose-x'),y:num('pose-y'),yaw_deg:num('pose-yaw')}],
     ...Object.entries(posePresets).sort((a,b)=>a[0].length-b[0].length||
@@ -2021,8 +2017,8 @@ function renderBatchMatrix(){
   batchSelected=new Set([...batchSelected].filter(key=>allowed.has(key)));
   for(const [name,pose] of poses){
     const tr=document.createElement('tr'),th=document.createElement('th');
-    th.textContent=name;
-    th.title='('+fmt(pose.x,2)+', '+fmt(pose.y,2)+', '+fmt(pose.yaw_deg,1)+'°)';
+    th.textContent=shortPose(name);
+    th.title=(name==='Current'?'Manual pose · ':'')+'('+fmt(pose.x,2)+', '+fmt(pose.y,2)+', '+fmt(pose.yaw_deg,1)+'°)';
     tr.append(th);
     for(const [path] of BATCH_PATHS){
       const td=document.createElement('td'),box=document.createElement('input');
@@ -2041,7 +2037,7 @@ function renderBatchMatrix(){
   updateBatchSelectionCount();
 }
 function updateBatchSelectionCount(){
-  $('batch-matrix-count').textContent=batchEntries().length+' combinations selected';
+  $('batch-matrix-count').textContent=batchEntries().length+' cases';
   $('batch-selection-summary').textContent=
     (batchEntries().length*batchControllers().length)+' planned runs';
   $('run').disabled=busy||batchRunning||Boolean(lastStatus?.trial_running)||
@@ -2077,7 +2073,7 @@ async function runBatch(){
       if(batchCancel)break;
       const item=planned[i];
       const label=(i+1)+'/'+planned.length+' · '+controllerDisplayName(item.controller)+
-        ' · '+(SHORT_PATHS[item.path]||item.path)+' · '+item.pose;
+        ' · '+(SHORT_PATHS[item.path]||item.path)+' · '+shortPose(item.pose);
       $('batch-progress').textContent=label;
       const line=document.createElement('div');
       line.className='batch-result-row';line.textContent=label+' · starting…';
@@ -2106,7 +2102,7 @@ async function runBatch(){
             if(summary.status==='success'||summary.status==='error'||
                summary.status==='cancelled'){
               const phases=summary.phases||{};
-              const timings=[['initial_heading','Initial'],['terminal_heading','Terminal']]
+              const timings=[['initial_heading','Init'],['terminal_heading','Term']]
                 .filter(([key])=>phases[key]?.enabled)
                 .map(([key,title])=>title+' '+phases[key].status+' '+fmt(phases[key].duration_sim_s,2)+' s');
               line.textContent=label+' · '+summary.status+
