@@ -195,7 +195,7 @@
       </div>
     </div>
   </div>
-  <p class="fineprint">SMC only: one 25 Hz FollowPath loop, with braking-aware handoff inside the initial heading tolerance (no stationary hold). Terminal SMC takes over inside the Shared position tolerance and uses the Shared heading tolerance for completion. Both phases command v = 0 through the shared wheel limiter and are included in full-run RMSE. RPP retains its native behavior.</p>
+  <p class="fineprint">SMC only: one 25 Hz FollowPath loop, with immediate initial handoff inside the heading tolerance (no braking gate or hold). Initial SMC uses its reaching law and physical limits only; terminal braking assistance is unchanged. Terminal SMC takes over inside the Shared position tolerance and uses the Shared heading tolerance for completion. Both phases command v = 0 through the shared wheel limiter and are included in full-run RMSE. RPP retains its native behavior.</p>
 </section>
 <section class="controller-collection" aria-label="Controller selection and parameters">
     <div class="controller-collection-header">

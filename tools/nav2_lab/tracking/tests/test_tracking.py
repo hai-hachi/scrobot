@@ -2125,7 +2125,7 @@ def test_integrated_heading_smc_configuration_and_handoff(tmp_path):
     cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
     runner=(HERE/"runner.py").read_text()
     assert "const double bearing_error=wrap(bearing-theta)" in cpp
-    assert "headingHandoffReady(bearing_error,actual_w,last_w_" in cpp
+    assert "initialHeadingHandoffReady(bearing_error,initial_tol_)" in cpp
     assert "phase=terminal_enabled_?2:3" in cpp
     assert "if(phase==0 && ex_second_)" in cpp
     assert "if(phase==0 && ey_first_" in cpp
@@ -2171,7 +2171,7 @@ def test_integrated_heading_phase_telemetry_state_transitions():
     assert fake.tracking_elapsed==3.5
 
 
-def test_heading_braking_helpers_follow_carrot_bearing_and_allow_moving_handoff(tmp_path):
+def test_heading_handoff_is_angle_only_and_terminal_braking_is_retained(tmp_path):
     # Compile the actual standard-library-only helpers, no ROS required.
     import shutil
     import subprocess
@@ -2188,13 +2188,14 @@ int main() {
     assert(std::abs(headingStoppingAngle(w,a,T)-.1)<1e-10);
     assert(std::abs(headingSpeedLimit(-.1,a,T)-w)<1e-10);
     assert(headingSpeedLimit(0.,a,T)==0.);
-    assert(headingHandoffReady(.15,.8,.8,tol,a,T));
-    assert(headingHandoffReady(-.15,-.8,-.8,tol,a,T));
-    assert(!headingHandoffReady(.30,0.,0.,tol,a,T));
-    assert(!headingHandoffReady(.01,2.49,2.49,tol,a,T));
-    assert(!headingHandoffReady(.01,0.,2.49,tol,a,T));
-    assert(!headingHandoffReady(.25,-.8,-.8,tol,a,T));
-    assert(headingHandoffReady(.0,0.,0.,tol,a,T));
+    assert(initialHeadingHandoffReady(.15,tol));
+    assert(initialHeadingHandoffReady(-.15,tol));
+    assert(!initialHeadingHandoffReady(.30,tol));
+    assert(!initialHeadingHandoffReady(-.30,tol));
+    assert(initialHeadingHandoffReady(.01,tol));
+    assert(initialHeadingHandoffReady(tol,tol));
+    assert(initialHeadingHandoffReady(-tol,tol));
+    assert(initialHeadingHandoffReady(0.,tol));
 }
 """)
     exe=tmp_path/"heading_braking"
@@ -2203,6 +2204,13 @@ int main() {
     assert "std::atan2(bearing_dy,bearing_dx):ref.yaw" in cpp
     assert "ref.yaw=bearing;" in cpp
     assert "headingSpeedLimit(etheta,accel_angular_,heading_period)" in cpp
+    cap=cpp[cpp.index("double heading_speed_cap=0.;"):cpp.index("// The Tracker applies")]
+    assert "if(phase==2)" in cap
+    assert "phase==1" not in cap
+    assert "omega=initial_gain_*etheta+initial_eta_*sat(etheta/initial_phi_)" in cpp
+    assert "omega=std::clamp(omega,-max_angular_,max_angular_)" in cpp
+    assert "last_w_-accel_angular_*dt" in cpp
+    assert "headingHandoffReady(" not in cpp
 
 
 def test_batch_performance_groups_and_highlights_only_successful_runs(tmp_path):

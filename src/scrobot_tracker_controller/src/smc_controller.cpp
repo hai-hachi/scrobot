@@ -37,8 +37,7 @@ constexpr double kMaxWheelMps=kWheelRpmMps<kWheelRatedMps?
 constexpr double kEps=1e-9;
 double wrap(double a) {return std::atan2(std::sin(a),std::cos(a));}
 double sat(double x) {return std::clamp(x,-1.0,1.0);}
-// Acceleration-limited heading assistance. Account for one control
-// interval before braking, followed by constant angular deceleration.
+// Braking estimate for diagnostics and terminal heading only.
 double headingStoppingAngle(double omega,double accel,double period)
 {
   return omega*period+omega*std::abs(omega)/(2.*accel);
@@ -50,14 +49,10 @@ double headingSpeedLimit(double error,double accel,double period)
   return 2.*accel*distance/
     (std::sqrt(accel*accel*period*period+2.*accel*distance)+accel*period);
 }
-bool headingHandoffReady(double error,double measured_w,double commanded_w,
-                         double tolerance,double accel,double period)
+bool initialHeadingHandoffReady(double error,double tolerance)
 {
-  // No dwell or zero-speed condition. Check both odometry and the last
-  // acceleration-limited command, since motor response may lag either.
-  return std::abs(error)<=tolerance &&
-    std::abs(error-headingStoppingAngle(measured_w,accel,period))<=tolerance &&
-    std::abs(error-headingStoppingAngle(commanded_w,accel,period))<=tolerance;
+  // Angle-only handoff: no speed gate, braking prediction or dwell.
+  return std::abs(error)<=tolerance;
 }
 double yawOf(const geometry_msgs::msg::Quaternion &q)
 {
@@ -309,8 +304,7 @@ public:
       ref.yaw=yawOf(plan_.poses.back().pose.orientation);
       heading_tolerance=terminal_tol_;
     } else if(!initial_done_) {
-      if(headingHandoffReady(bearing_error,actual_w,last_w_,
-                             initial_tol_,accel_angular_,heading_period)) {
+      if(initialHeadingHandoffReady(bearing_error,initial_tol_)) {
         // Continue directly to the main law in THIS cycle. Preserve
         // last_v_, last_w_ and time; the physical limiter smooths handoff.
         initial_done_=true;
@@ -401,9 +395,9 @@ public:
     }
     const double desired_v=v,desired_w=omega;
     double heading_speed_cap=0.;
-    if(phase==1 || phase==2) {
-      // RPP-like angular braking envelope, before the existing shared
-      // acceleration limiter. The SMC reaching law itself is unchanged.
+    if(phase==2) {
+      // Terminal braking remains unchanged. Initial heading uses its
+      // reaching law directly, with the shared physical limits below.
       heading_speed_cap=std::min(max_angular_,
         headingSpeedLimit(etheta,accel_angular_,heading_period));
       omega=std::clamp(omega,-heading_speed_cap,heading_speed_cap);
