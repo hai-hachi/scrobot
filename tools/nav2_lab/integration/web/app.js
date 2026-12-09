@@ -30,16 +30,36 @@ function tag(type,attributes={},text){
 }
 const px=(x,y)=>[380+680*x/21,215-340*y/12];
 const world=(x,y)=>[+(21*(x-380)/680).toFixed(2),+(12*(215-y)/340).toFixed(2)];
-function addCircle(group,x,y,r,fill){
- const [cx,cy]=px(x,y);group.append(tag('circle',{cx,cy,r,fill,stroke:'#e2e8f0','stroke-width':1}));return [cx,cy];
+function addCircle(group,x,y,r,fill,stroke='#f7f7f7'){
+ const [cx,cy]=px(x,y);group.append(tag('circle',{cx,cy,r,fill,stroke,'stroke-width':1.3}));return [cx,cy];
+}
+function plotLabel(group,x,y,text,color='#c9dce8'){
+ const [pxx,pyy]=px(x,y);
+ group.append(tag('text',{x:pxx+9,y:pyy-9,fill:color,'font-size':10,'font-weight':600},text));
 }
 function drawCourt(){
- const group=$('courtSurface');group.replaceChildren();
- group.append(tag('rect',{x:40,y:45,width:680,height:340,rx:7,fill:'#152b36',stroke:'#456477','stroke-width':2}));
- const [x,y]=px(-7.7,3.6);
- group.append(tag('rect',{x,y,width:15.4*680/21,height:7.2*340/12,fill:'#203e46',stroke:'#9bb7c7','stroke-width':2}));
- for(const cy of [-3.05,0,3.05]){const [x1,y1]=px(-7.7,cy),[x2,y2]=px(7.7,cy);group.append(tag('line',{x1,y1,x2,y2,stroke:'#9bb7c7','stroke-opacity':.65}));}
- for(const cx of [-7.7,-5.94,-1.98,0,1.98,5.94,7.7]){const [x1,y1]=px(cx,-3.6),[x2,y2]=px(cx,3.6);group.append(tag('line',{x1,y1,x2,y2,stroke:'#91a6b5','stroke-opacity':.42}));}
+  const g=$('courtSurface');g.replaceChildren();
+  g.append(tag('rect',{x:40,y:45,width:680,height:340,rx:7,fill:'#152b36',
+                       stroke:'#456477','stroke-width':2}));
+  const [left,top]=px(-7.7,3.6);
+  const width=15.4*680/21,height=7.2*340/12;
+  g.append(tag('rect',{x:left,y:top,width,height,fill:'#203e46',stroke:'#9bb7c7',
+                       'stroke-width':2}));
+  // Standard official court and service lines, selector only (not Nav2 map).
+  for(const y of [-3.05,0,3.05]){
+    const a=px(-7.7,y),b=px(7.7,y);
+    g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
+                         stroke:'#9bb7c7','stroke-opacity':.65,'stroke-width':1}));
+  }
+  for(const x of [-7.7,-5.94,-1.98,0,1.98,5.94,7.7]){
+    const a=px(x,-3.6),b=px(x,3.6);
+    g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
+                         stroke:'#91a6b5','stroke-opacity':.42,'stroke-width':1}));
+  }
+  for(const y of [-3.05,3.05])addCircle(g,0,y,4,'#f1b77b','#815730');
+  const [a,b]=px(-21/2,-12/2);
+  g.append(tag('text',{x:47,y:38,fill:'#a6b6c4','font-size':10},
+               'Court-fixed map coordinates (+Y up)'));
 }
 function readPose(prefix){return{x:n(prefix+'-x'),y:n(prefix+'-y'),yaw_deg:n(prefix+'-yaw')};}
 function drawPose(group,pose,color,title){
@@ -50,30 +70,47 @@ function drawPose(group,pose,color,title){
 }
 function draw(){
  if(!settings)return;
- drawCourt();const g=$('courtObstacles'),draft=$('courtDraft');g.replaceChildren();draft.replaceChildren();
- for(const [i,o] of settings.cases[selected].entries()){
-  if(o.kind==='box'){
-   const [x,y]=px(o.x,o.y);g.append(tag('rect',{x:x-o.size*680/42,y:y-o.size*340/24,width:o.size*680/21,height:o.size*340/12,fill:'#ba8154',stroke:'#f6d1a3','stroke-width':2}));
+ drawCourt();
+ const obstacles=$('courtObstacles'),draft=$('courtDraft');
+ obstacles.replaceChildren();draft.replaceChildren();
+ for(const [index,item] of settings.cases[selected].entries()){
+  if(item.kind==='box'){
+   const [pxx,pyy]=px(item.x,item.y);
+   obstacles.append(tag('rect',{x:pxx-item.size*680/21/2,y:pyy-item.size*340/12/2,
+    width:item.size*680/21,height:item.size*340/12,fill:'#ba8154',
+    stroke:'#f6d1a3','stroke-width':2}));
+   plotLabel(obstacles,item.x,item.y,'Cube '+(index+1));
   }else{
-   const [x1,y1]=px(o.point_a.x,o.point_a.y),[x2,y2]=px(o.point_b.x,o.point_b.y);
-   g.append(tag('line',{x1,y1,x2,y2,stroke:'#7aabfa','stroke-width':3,'stroke-dasharray':'8 5'}));
-   addCircle(g,o.point_a.x,o.point_a.y,5,'#7aabfa');addCircle(g,o.point_b.x,o.point_b.y,5,'#7aabfa');
+   const [ax,ay]=px(item.point_a.x,item.point_a.y),[bx,by]=px(item.point_b.x,item.point_b.y);
+   obstacles.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:'#7aabfa',
+    'stroke-width':3,'stroke-dasharray':'8 5'}));
+   addCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
+   addCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
+   plotLabel(obstacles,item.point_a.x,item.point_a.y,'Cylinder '+(index+1));
   }
  }
  const robot=readPose('robot'),goal=readPose('goal');
- if(Object.values(robot).every(Number.isFinite))drawPose(draft,robot,'#f2bf71','Start');
+ if(Object.values(robot).every(Number.isFinite))drawPose(draft,robot,'#f2bf71','Robot');
  if(Object.values(goal).every(Number.isFinite))drawPose(draft,goal,'#5bd7b6','Goal');
  if(selected!=='empty'){
   const [cx,cy]=px(n('obstacle-x'),n('obstacle-y')),size=n('box-size');
-  if(Number.isFinite(cx+cy+size))draft.append(tag('rect',{x:cx-size*680/42,y:cy-size*340/24,width:size*680/21,height:size*340/12,fill:'none',stroke:'#f0c19b','stroke-dasharray':'4 4'}));
+  if(Number.isFinite(cx+cy+size))draft.append(tag('rect',{
+   x:cx-size*680/21/2,y:cy-size*340/12/2,width:size*680/21,height:size*340/12,
+   fill:'none',stroke:'#f0c19b','stroke-width':1.5,'stroke-dasharray':'4 4'}));
  }
  if(selected==='dynamic'){
-  const [x1,y1]=px(n('human-ax'),n('human-ay')),[x2,y2]=px(n('human-bx'),n('human-by'));
-  if(Number.isFinite(x1+y1+x2+y2)){
-   draft.append(tag('line',{x1,y1,x2,y2,stroke:'#9ac0f8','stroke-width':1.5,'stroke-dasharray':'5 6'}));
-   addCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');addCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
+  const [ax,ay]=px(n('human-ax'),n('human-ay')),
+        [bx,by]=px(n('human-bx'),n('human-by'));
+  if(Number.isFinite(ax+ay+bx+by)){
+   draft.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,
+    stroke:'#9ac0f8','stroke-width':1.5,'stroke-dasharray':'5 6'}));
+   addCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
+   addCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
   }
  }
+ $('court-coordinates').textContent='Venue 21.00 × 12.00 m · '+$('court-pick').selectedOptions[0].text;
+ $('box-size-value').textContent=n('box-size').toFixed(2)+' m';
+ $('human-speed-value').textContent=n('human-speed').toFixed(2)+' m/s';
  renderObstacles();
 }
 function renderObstacles(){
@@ -102,12 +139,27 @@ function fill(){
  setCaseUI();draw();
 }
 function setCaseUI(){
- $('cube-editor').hidden=selected==='empty';
- $('cylinder-editor').hidden=selected!=='dynamic';
- $('court-pick').querySelector('option[value="box"]').disabled=selected==='empty';
- $('court-pick').querySelector('option[value="human"]').disabled=selected!=='dynamic';
+ const cube=document.querySelector('#scene-panel .scene-cube');
+ const cylinder=document.querySelector('#scene-panel .scene-cylinder');
+ const cubeActive=selected!=='empty',cylinderActive=selected==='dynamic';
+ for(const [element,active] of [[cube,cubeActive],[cylinder,cylinderActive]]){
+  if(!element)continue;
+  element.hidden=false;
+  element.classList.toggle('scene-disabled',!active);
+  for(const input of element.querySelectorAll('input,button'))input.disabled=!active;
+ }
+ $('court-pick').querySelector('option[value="box"]').disabled=!cubeActive;
+ $('court-pick').querySelector('option[value="human"]').disabled=!cylinderActive;
  if($('court-pick').selectedOptions[0].disabled)$('court-pick').value='robot';
- $('pick-next').textContent='Place '+$('court-pick').selectedOptions[0].text+' · drag poses to orient';
+ const hint=$('court-pick').value==='human'
+  ?'Next cylinder point: '+(nextPoint==='a'?'A':'B')+' · click to place'
+  :'Place '+$('court-pick').selectedOptions[0].text+' · click to place, drag pose to orient';
+ $('pick-next').textContent=hint;
+ $('scene-warning').textContent=selected==='empty'
+  ?'Empty case: obstacle placement is disabled.'
+  :selected==='static'
+  ?'Static case: add cubes; moving cylinders are disabled.'
+  :'Dynamic case: cubes and moving cylinders are enabled.';
 }
 function syncDisturbance(){
  const enabled=$('disturbance-enabled').checked;
@@ -145,7 +197,7 @@ $('courtMap').addEventListener('pointerdown',event=>{
  const pos=coordinate(event);if(!pos)return;
  const mode=$('court-pick').value;event.preventDefault();
  place(mode,...pos);
- if(mode==='robot'||mode==='goal'){drag={pointerId:event.pointerId,mode,x:pos[0],y:pos[1]};$('courtMap').setPointerCapture(event.pointerId);}
+ if(mode==='robot'||mode==='goal'){drag={pointerId:event.pointerId,mode,x:pos[0],y:pos[1]};$('courtMap').setPointerCapture(event.pointerId);} else setCaseUI();
 });
 $('courtMap').addEventListener('pointermove',event=>{
  if(!drag||event.pointerId!==drag.pointerId)return;
@@ -171,7 +223,7 @@ $('courtMap').addEventListener('keydown',event=>{
  place(mode,+(n(ids[0])+dx).toFixed(2),+(n(ids[1])+dy).toFixed(2));
 });
 $('court-pick').addEventListener('change',()=>{nextPoint='a';setCaseUI();});
-$('environment').addEventListener('change',event=>{collect();selected=event.target.value;setCaseUI();draw();});
+$('environment').addEventListener('change',event=>{collect();selected=event.target.value;nextPoint='a';setCaseUI();draw();});
 for(const id of ['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw',
  'obstacle-x','obstacle-y','box-size','human-ax','human-ay','human-bx','human-by','human-speed',
  'controller-b','delay-s','duration-s','force-n','direction-deg','torque-nm']){
@@ -189,6 +241,7 @@ $('add-human').addEventListener('click',()=>{
  point_b:{x:n('human-bx'),y:n('human-by')},speed_mps:n('human-speed')});markDirty();draw();
 });
 $('clear-obstacles').addEventListener('click',()=>{settings.cases[selected]=[];markDirty();draw();});
+$('load-settings').addEventListener('click',()=>{$('reload-environment').click();});
 async function save(){
  if(requestBusy)return;requestBusy=true;
  try{const result=await api('/api/integration/save',collect());settings=result.settings;dirty=false;
