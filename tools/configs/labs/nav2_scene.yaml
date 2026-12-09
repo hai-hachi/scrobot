@@ -3,19 +3,19 @@ schema_version: 1
 lab: nav2_scene
 settings:
   robot:
-    x: -3.97
-    y: -0.87
-    yaw_deg: -171.2
+    x: -4.12
+    y: -1.41
+    yaw_deg: -159.7
   obstacles:
   - kind: box
-    x: -2.93
-    y: -1.47
-    size: 0.55
+    x: 1.4
+    y: 1.31
+    size: 1.0
   - kind: human
     point_a:
-      x: -3.24
-      y: 1.96
+      x: -2.49
+      y: 1.6
     point_b:
-      x: -2.07
-      y: -2.17
-    speed_mps: 0.2
+      x: 0.05
+      y: -1.85
+    speed_mps: 1.3
