@@ -18,9 +18,11 @@ def distance_to_goal(x,y,goal):
 
 
 class ActivePathMetrics:
-    def __init__(self,goal,xy_tolerance):
+    def __init__(self,goal,xy_tolerance,start_pose=None):
         self.goal=goal
         self.xy_tolerance=xy_tolerance
+        self.start_pose=start_pose
+        self.translated=start_pose is None
         self.path=None
         self.version=0
         self.path_history=[]
@@ -59,7 +61,11 @@ class ActivePathMetrics:
         # During terminal alignment the path tangent is deliberately not
         # the objective. The Tracker SMC diagnostics reports phase 1/2.
         near_goal=distance_to_goal(x,y,self.goal)<=self.xy_tolerance
-        main=heading_phase not in (1,2) and not near_goal
+        if self.start_pose is not None and not self.translated:
+            self.translated=(math.hypot(x-self.start_pose["x"],
+                                        y-self.start_pose["y"])>=0.04)
+        # Exclude initial in-place alignment for RPP and SMC equally.
+        main=heading_phase not in (1,2) and not near_goal and self.translated
         if self.previous is not None:
             dt=t-self.previous["t"]
             if 0<dt<.6:
