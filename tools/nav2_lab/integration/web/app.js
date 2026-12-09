@@ -298,8 +298,10 @@ async function refreshResults(){
    for(const controller of ['RPP','SMC']){
     const entry=group.runs[controller];if(!entry)continue;
     const tr=document.createElement('tr');
-    for(const value of [group.case,PLANNERS[group.planner],controller,entry.status||'unknown']){
-     const td=document.createElement('td');td.textContent=value;tr.append(td);
+    for(const [index,value] of [group.case,PLANNERS[group.planner],controller,entry.status||'unknown'].entries()){
+     const td=document.createElement('td');td.textContent=value;
+     if(index===3&&group.wins[controller]?.includes('status'))td.className='best';
+     tr.append(td);
     }
     for(const key of data.metrics){
      const td=document.createElement('td');td.textContent=metricValue(entry[key],key);
