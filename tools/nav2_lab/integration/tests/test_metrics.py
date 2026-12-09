@@ -54,3 +54,18 @@ def test_no_path_is_not_zero_quality():
     m=ActivePathMetrics({"x":1,"y":0,"yaw_deg":0},0.12)
     assert m.summary()["crosstrack_rmse_m"] is None
     assert m.summary()["distance_m"] is None
+
+
+
+def test_rpp_and_smc_initial_turn_not_counted_as_tracking():
+    start={"x":0.,"y":0.,"yaw_deg":0.}
+    goal={"x":3.,"y":0.,"yaw_deg":0.}
+    m=ActivePathMetrics(goal,0.1,start_pose=start)
+    m.accept_path([(0.,0.),(3.,0.)],0.)
+    m.add(0.1,0.,0.,math.pi/2,heading_phase=0)
+    m.add(0.3,0.,0.,math.pi/4,heading_phase=0)
+    assert m.summary()["heading_rmse_rad"] is None
+    m.add(0.5,0.06,0.,0.,heading_phase=0)
+    m.add(0.7,0.20,0.,0.,heading_phase=0)
+    assert m.summary()["heading_rmse_rad"] is not None
+    assert m.summary()["distance_m"]>0.15
