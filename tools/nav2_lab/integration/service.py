@@ -96,8 +96,8 @@ def validate_settings(value):
 def scorecard(rows):
     """Pair only matching planner/case/run keys. Lower metrics win.
 
-    Do not compare a successful controller against a failed/unfinished one,
-    or silently equate data measured against different reference paths.
+    Navigation success beats failure. Numeric metrics are compared only
+    between two successful runs against their respective active paths.
     """
     table = {}
     totals = {"RPP": 0, "SMC": 0}
@@ -114,17 +114,26 @@ def scorecard(rows):
     for (case, planner, run_key), pair in sorted(table.items()):
         wins = {"RPP": [], "SMC": []}
         a, b = pair.get("RPP"), pair.get("SMC")
-        if a and b and a.get("status") == b.get("status") == "success":
-            for metric in METRICS:
-                av, bv = a.get(metric), b.get(metric)
-                if any(isinstance(v, bool) or not isinstance(v, (int, float))
-                       or not math.isfinite(v) or v < 0 for v in (av, bv)):
-                    continue
-                if abs(av-bv) <= max(1e-9, 1e-6*max(av, bv)):
-                    continue
-                winner = "RPP" if av < bv else "SMC"
-                wins[winner].append(metric)
-                totals[winner] += 1
+        if a and b:
+            a_success=a.get("status")=="success"
+            b_success=b.get("status")=="success"
+            if a_success != b_success:
+                # A successful navigation wins over an aborted/failed run
+                # regardless of partial tracking RMSE or elapsed time.
+                winner="RPP" if a_success else "SMC"
+                wins[winner].append("status")
+                totals[winner]+=1
+            elif a_success and b_success:
+                for metric in METRICS:
+                    av, bv = a.get(metric), b.get(metric)
+                    if any(isinstance(v, bool) or not isinstance(v, (int, float))
+                           or not math.isfinite(v) or v < 0 for v in (av, bv)):
+                        continue
+                    if abs(av-bv) <= max(1e-9, 1e-6*max(av, bv)):
+                        continue
+                    winner = "RPP" if av < bv else "SMC"
+                    wins[winner].append(metric)
+                    totals[winner] += 1
         groups.append({"case":case, "planner":planner, "run_key":run_key,
                        "runs":pair, "wins":wins})
     return {"groups": groups, "total_wins": totals, "metrics": METRICS}
