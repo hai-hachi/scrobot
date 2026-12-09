@@ -1,0 +1,129 @@
+"""Generate a single physical Planner + Tracker stack from existing lab owners.
+
+No production YAML is overwritten. The SDF contains real collision geometry
+for all configured scene objects, with the same animated cylinder plug-in as
+the Planner Lab. The matching virtual occupancy is supplied to both costmaps.
+"""
+from copy import deepcopy
+from pathlib import Path
+import json
+import math
+import xml.etree.ElementTree as ET
+
+import yaml
+
+from integration.service import validate_settings, PLANNERS
+from planning.calibration import build_world, load_inputs
+from planning.core import nav2_params as planner_nav2_params
+from planning.map_builder import write_court_map
+from planning.scene_grid import obstacle_positions
+from tracking.configuration import generate as tracking_generate
+from tracking.core import validate as tracker_validate
+from shared.sim_speed import cap_world
+
+ROOT = Path(__file__).resolve().parents[3]
+PRODUCTION_NAV2 = ROOT / "src/scrobot_navigation/config/nav2_params.yaml"
+
+
+def world_with_wrench(world_path):
+    """Load Gazebo Harmonic's persistent world-frame wrench system once."""
+    document = ET.parse(world_path)
+    world = document.getroot().find("world")
+    if world is None or world.get("name") != "badminton_court":
+        raise ValueError("Unexpected court world")
+    if not any("ApplyLinkWrench" in (node.get("name") or "")
+               for node in world.findall("plugin")):
+        ET.SubElement(world, "plugin", {
+            "filename": "gz-sim-apply-link-wrench-system",
+            "name": "gz::sim::systems::ApplyLinkWrench",
+        })
+    ET.indent(document, space="  ")
+    document.write(world_path, encoding="utf-8", xml_declaration=True)
+
+
+def generate(settings, case, tracker, output, max_rtf):
+    """Freeze all calibration and experiment inputs for a reproducible run."""
+    checked = validate_settings(settings)
+    tracker = tracker_validate(tracker)
+    if case not in checked["cases"]:
+        raise ValueError("Unknown environment case")
+    if not 0.1 <= max_rtf <= 1.0:
+        raise ValueError("RTF must be between 0.1 and 1.0")
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    scene = {"robot": checked["start"], "obstacles": checked["cases"][case]}
+    inputs = load_inputs()
+    world = build_world(inputs, output, scene=scene)
+    world_path = Path(world["world_path"])
+    cap_world(world_path,world_path,max_rtf)
+    world_with_wrench(world_path)
+    map_yaml, geometry = write_court_map(
+        world_path, world["landmarks_path"], output/"static_map", .05)
+    planner_cfg = {
+        "planning": {
+            "start": checked["start"], "goal": checked["goal"],
+            "planner": "all", "timeout_s": 45.0,
+            "resolution_m": .05, "depth_obstacles": False,
+        },
+        "simulation": {
+            "ros_domain_id": 78,
+            "start_x": checked["start"]["x"], "start_y": checked["start"]["y"],
+            "start_yaw": math.radians(checked["start"]["yaw_deg"]),
+        },
+    }
+    generated = planner_nav2_params(
+        yaml.safe_load(PRODUCTION_NAV2.read_text()), planner_cfg,
+        map_yaml, geometry)
+    controller = tracking_generate(tracker, output)
+    tracking_yaml = yaml.safe_load(Path(controller["nav2_params"]).read_text())
+    generated.update(tracking_yaml)
+    # Controller and Planner must see the SAME evolving scene grid.
+    # Do not let the Tracker Lab's empty local obstacle layer silently
+    # ignore cubes or moving cylinders during integrated navigation.
+    local = generated["local_costmap"]["local_costmap"]["ros__parameters"]
+    local.update({
+        "use_sim_time": True, "global_frame": "map",
+        "robot_base_frame": "base_footprint",
+        "rolling_window": False, "width": int(math.ceil(geometry["floor_width_m"])),
+        "height": int(math.ceil(geometry["floor_height_m"])),
+        "origin_x": -geometry["floor_width_m"]/2,
+        "origin_y": -geometry["floor_height_m"]/2,
+        "resolution": .05,
+        "track_unknown_space": False,
+        "plugins": ["static_layer", "inflation_layer"],
+        "always_send_full_costmap": True,
+        "update_frequency": 10.0, "publish_frequency": 5.0,
+    })
+    local["static_layer"] = {
+        "plugin": "nav2_costmap_2d::StaticLayer",
+        "enabled": True, "map_topic": "/nav2_lab/scene_map",
+        "map_subscribe_transient_local": True,
+        "subscribe_to_updates": False,
+        "footprint_clearing_enabled": False,
+    }
+    params_path = output/"integration_nav2.yaml"
+    params_path.write_text(yaml.safe_dump(generated, sort_keys=False))
+    # Moving obstacles start at this same simulated epoch for both paired runs.
+    pose_snapshot = {
+        "robot": checked["start"], "goal": checked["goal"],
+        "obstacles": checked["cases"][case],
+        "epochs": [0.0] * len(checked["cases"][case]),
+        "revision": 0, "obstacle_revision": 0,
+    }
+    pose_file = output/"pose_display.json"
+    pose_file.write_text(json.dumps(pose_snapshot))
+    (output/"calibration_snapshot.yaml").write_text(
+        yaml.safe_dump(inputs, sort_keys=False))
+    return {
+        "world": str(world_path), "nav2_params": str(params_path),
+        "controller_params": controller["controller_params"],
+        "map_status_file": str(output/"map_status.json"),
+        "monitor_file": str(output/"monitor.json"),
+        "pose_file": str(pose_file),
+        "tag_resource_dir": world["tag_resource_dir"],
+        "inputs": inputs,
+        "motor": controller["inputs"]["mobility"]["motor"],
+        "physics": controller["inputs"]["mobility"]["physics"],
+        "odom": controller["inputs"]["odometry"],
+        "rtf": max_rtf,
+    }
