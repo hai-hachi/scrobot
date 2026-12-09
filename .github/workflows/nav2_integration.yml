@@ -1,0 +1,27 @@
+name: Nav2 Integration Lab regression
+on:
+  push:
+    paths:
+      - 'tools/nav2_lab/integration/**'
+      - 'tools/nav2_lab/planning/web_server.py'
+      - '.github/workflows/nav2_integration.yml'
+  pull_request:
+    paths:
+      - 'tools/nav2_lab/integration/**'
+      - 'tools/nav2_lab/planning/web_server.py'
+      - '.github/workflows/nav2_integration.yml'
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml pytest
+      - name: Compile integration Python
+        run: python -m compileall -q tools/nav2_lab/integration tools/nav2_lab/planning/web_server.py
+      - name: Check integration browser JavaScript
+        run: node --check tools/nav2_lab/integration/web/app.js
+      - name: Test configuration, metrics, scorecard and layout
+        run: python -m pytest -q tools/nav2_lab/integration/tests
