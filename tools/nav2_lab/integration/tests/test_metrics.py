@@ -16,7 +16,7 @@ def test_active_path_errors_use_current_reference_and_preserve_prior_ise():
     assert before["replans"]==0
     assert before["crosstrack_rmse_m"]==0.2
     assert math.isclose(before["crosstrack_ise_m2s"],0.008)
-    m.accept_path([(1.0,0.2),(4.0,0.2)],2.0)
+    m.accept_path([(1.0,0.2),(4.0,0.2)],0.4)
     m.add(0.5,2.0,0.2,0.0)
     after=m.summary()
     assert after["replans"]==1
