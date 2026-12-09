@@ -142,6 +142,7 @@ from datetime import datetime
 
 from planning.calibration import saved_summary
 from planning.process_metrics import ProcessSampler
+from planning.gpu_metrics import GPUSampler
 from tracking.service import (
     running, interrupt, read_json, preflight as tracker_preflight,
     choose_tracking_domain, cleanup_owned_session,
@@ -198,6 +199,7 @@ class IntegrationService:
         self.batch_planner=None
         self.batch_controller=None
         self.sampler=ProcessSampler(psutil,interval_s=1.5)
+        self.gpu=GPUSampler(interval_s=2.0)
 
     def config(self):
         with self.lock:
@@ -536,6 +538,7 @@ class IntegrationService:
                 "gazebo_partition":self.partition if active else None,
                 "applied_max_rtf":self.applied_rtf,
                 "monitor":monitor,"map_status":map_health,
+                "gpu_resources":self.gpu.sample(),
                 "live":live,"summary":summary,
                 "calibration":self.calibration,
                 "resources":self.sampler.sample(
