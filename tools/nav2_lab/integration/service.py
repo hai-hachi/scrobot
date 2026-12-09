@@ -131,6 +131,7 @@ def scorecard(rows):
 
 
 
+import re
 import signal
 import shutil
 import subprocess
@@ -553,13 +554,70 @@ class IntegrationService:
                 "gazebo_log":log_tail(self.gui.log_path) if self.gui else "",
             }
 
-    def results(self):
+    def _rows(self):
         rows=[]
         if self.results_path.exists():
-            for file in sorted(self.results_path.glob("*.json"))[:500]:
+            for file in sorted(self.results_path.glob("*.json"))[:1000]:
                 if file.is_symlink() or file.stat().st_size>200_000:continue
                 try:
                     record=json.loads(file.read_text(encoding="utf-8"))
                     if isinstance(record,dict):rows.append(record)
                 except (ValueError,UnicodeError,OSError):continue
-        return {**scorecard(rows),"runs":len(rows)}
+        return rows
+
+    def results(self,batch_id=None):
+        rows=self._rows()
+        batches=sorted({r.get("batch_id") for r in rows
+                        if isinstance(r.get("batch_id"),str)})
+        if batch_id is not None:
+            if batch_id not in batches:
+                raise ValueError("Unknown saved batch")
+            selected=batch_id
+        else:
+            selected=self.batch_id if self.batch_id in batches else (
+                batches[-1] if batches else None)
+        filtered=[r for r in rows if r.get("batch_id")==selected]
+        return {**scorecard(filtered),
+                "batches":list(reversed(batches)),
+                "selected_batch":selected,
+                "total_saved":len(rows),
+                "runs":len(filtered)}
+
+    def trace(self,name):
+        if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,120}",name):
+            raise ValueError("Invalid run name")
+        folder=self.results_path/name
+        if not folder.is_dir() or folder.is_symlink():
+            raise FileNotFoundError("Run not found")
+        def limited(filename,limit=8000000):
+            source=folder/filename
+            if source.is_symlink() or not source.is_file() or source.stat().st_size>limit:
+                raise FileNotFoundError("Run trace missing or too large")
+            return json.loads(source.read_text(encoding="utf-8"))
+        series=limited("series.json")
+        history=limited("path_history.json")
+        summary=limited("summary.json")
+        if not isinstance(series,list) or not isinstance(history,list):
+            raise ValueError("Invalid saved trace")
+        step=max(1,math.ceil(len(series)/1500))
+        return {"name":name,"summary":summary,
+                "series":series[::step]+([series[-1]] if series and
+                    (len(series)-1)%step!=0 else []),
+                "paths":history[:120]}
+
+    def delete_batch(self,body):
+        if not isinstance(body,dict) or set(body)!={"batch_id"}:
+            raise ValueError("Batch ID required")
+        batch=body["batch_id"]
+        if not isinstance(batch,str) or not re.fullmatch(r"[0-9]{8}_[0-9]{6}_[a-f0-9]{4}",batch):
+            raise ValueError("Invalid batch ID")
+        with self.lock:
+            if self.batch_running and batch==self.batch_id:
+                raise RuntimeError("Cannot delete an active batch")
+            items=[p for p in self.results_path.glob(batch+"_*.json")
+                   if p.is_file() and not p.is_symlink()]
+            folders=[p for p in self.results_path.glob(batch+"_*")
+                     if p.is_dir() and not p.is_symlink()]
+            for path in items:path.unlink()
+            for path in folders:shutil.rmtree(path)
+        return {"deleted":len(items),"batch_id":batch}
