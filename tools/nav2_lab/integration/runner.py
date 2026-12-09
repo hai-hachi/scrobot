@@ -69,6 +69,30 @@ def path_points(path):
     return [(p.pose.position.x,p.pose.position.y) for p in path.poses]
 
 
+def serialized_path(path):
+    return [{"x":float(p.pose.position.x),"y":float(p.pose.position.y),
+             "yaw":float(yaw(p.pose.orientation))} for p in path.poses]
+
+
+def path_from_snapshot(snapshot,stamp):
+    if not isinstance(snapshot,list) or len(snapshot)<2:
+        raise ValueError("Shared initial path requires two or more poses")
+    path=NavPath()
+    path.header.frame_id="map"
+    path.header.stamp=stamp
+    for sample in snapshot:
+        if not isinstance(sample,dict) or set(sample)!={"x","y","yaw"}:
+            raise ValueError("Invalid shared initial path waypoint")
+        values=[sample["x"],sample["y"],sample["yaw"]]
+        if not all(type(v) in (int,float) and math.isfinite(v) for v in values):
+            raise ValueError("Non-finite shared initial path waypoint")
+        path.poses.append(pose_stamped(*values,stamp))
+    if not any(math.dist(a,b)>1e-6 for a,b in
+               zip(path_points(path),path_points(path)[1:])):
+        raise ValueError("Shared initial path has no nonzero segment")
+    return path
+
+
 def wrench_message(force_n,angle_deg,torque_nm):
     angle=math.radians(angle_deg)
     fx=force_n*math.cos(angle)
@@ -324,7 +348,16 @@ class Trial(Node):
                    self.planner_state=="active" and self.controller_state=="active" and
                    self.planner.server_is_ready() and self.controller.server_is_ready(),
                    timeout_wall=180.)
-        first=self.plan()
+        saved=self.job.get("initial_path_file")
+        if saved:
+            first=path_from_snapshot(
+                json.loads(Path(saved).read_text(encoding="utf-8")),
+                self.get_clock().now().to_msg())
+            self.record["initial_path_source"]="paired_RPP"
+        else:
+            first=self.plan()
+            self.record["initial_path_source"]="Nav2_compute_path"
+        atomic_json(self.output/"initial_path.json",serialized_path(first))
         self.record["initial_path_length_m"]=sum(
             math.dist(a,b) for a,b in zip(path_points(first),path_points(first)[1:]))
         self.follow(first)
