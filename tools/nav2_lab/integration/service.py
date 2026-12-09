@@ -161,7 +161,7 @@ except ImportError:
 LAB=Path(__file__).resolve().parents[1]
 HERE=Path(__file__).resolve().parent
 LAUNCH=HERE/"launch/integration.launch.py"
-RVIZ=LAB/"planning/config/planning.rviz"
+RVIZ=HERE/"config/integration.rviz"
 
 class IntegrationService:
     """Owns one isolated Gazebo stack and sequential 18-run batch worker.
