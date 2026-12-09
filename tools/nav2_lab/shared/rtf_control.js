@@ -1,5 +1,5 @@
 'use strict';
-/* Single Nav2 RTF control shared by Planner and Tracker, independent of
+/* Single Nav2 RTF control shared by Planner, Tracker and Integration, independent of
    which tab currently owns a Gazebo process. Never scales ROS simulated Hz. */
 (function() {
   const api = '/api/sim-speed';
@@ -21,7 +21,7 @@
     section.className = 'panel lab-rtf-panel';
     section.innerHTML =
       '<div class="between"><h2>Gazebo speed cap</h2>' +
-      '<span>Shared · Planner + Tracker</span></div>' +
+      '<span>Shared · Planner + Tracker + Integration</span></div>' +
       '<div class="lab-rtf-row">' +
       '<label for="lab-rtf-slider" class="lab-rtf-label">Maximum real-time factor</label>' +
       '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="0.25" ' +
@@ -51,9 +51,9 @@
         equivalent;
 
       if (current) {
-        const states = ['planner', 'tracker'].map((tab) => {
+        const states = ['planner', 'tracker', 'integration'].map((tab) => {
           const applied = current.applied?.[tab];
-          const title = tab === 'planner' ? 'Planner' : 'Tracker';
+          const title = tab === 'planner' ? 'Planner' : (tab === 'tracker' ? 'Tracker' : 'Integration');
           if (typeof applied !== 'number') return title + ': stopped';
           const needsRestart =
             Math.abs(applied - current.max_rtf) > 1e-6;
@@ -106,7 +106,7 @@
         dirty = false;
         slider.value = String(saved);
         lastMessage = 'Saved ' + label(saved) +
-          ' for both Nav2 tabs. A running simulation with a different ' +
+          ' for all three Nav2 labs. A running simulation with a different ' +
           'applied cap needs its own restart. ';
         show();
       } catch (error) {
@@ -118,7 +118,7 @@
       }
     });
 
-    // Two browser tabs can be open at once. Refresh without overriding
+    // Multiple Nav2 browser tabs can be open at once. Refresh without overriding
     // an unsaved local slider edit.
     window.addEventListener('focus', refresh);
     setInterval(() => {
