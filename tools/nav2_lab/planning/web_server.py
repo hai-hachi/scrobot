@@ -593,7 +593,10 @@ class Handler(BaseHTTPRequestHandler):
             else None)
         tracker_applied = (
             self.tracking.applied_rtf if running(self.tracking.stack) else None)
-        applied = {"planner": planner_applied, "tracker": tracker_applied}
+        integration_applied = (self.integration.applied_rtf
+                               if running(self.integration.stack) else None)
+        applied = {"planner": planner_applied, "tracker": tracker_applied,
+                   "integration": integration_applied}
         return {
             "max_rtf": saved,
             "applied": applied,
@@ -602,7 +605,7 @@ class Handler(BaseHTTPRequestHandler):
                 for name, value in applied.items()
             },
             "note": (
-                "Planner and Tracker share the saved Gazebo RTF cap. "
+                "Planner, Tracker and Integration share the saved Gazebo RTF cap. "
                 "Each running simulation keeps its launch-time cap until "
                 "that tab's simulator is restarted. ROS simulated-Hz targets "
                 "and production calibration remain unchanged."
@@ -630,6 +633,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path=="/api/integration/config":return self.json_reply(self.integration.config())
             if path=="/api/integration/results":return self.json_reply(self.integration.results())
+            if path=="/api/integration/status":return self.json_reply(self.integration.status())
             if path=="/api/tracker/config":return self.json_reply(self.tracking.config())
             if path=="/api/tracker/defaults":return self.json_reply(self.tracking.defaults())
             if path=="/api/tracker/physical-limits":return self.json_reply(self.tracking.physical_limits())
@@ -755,6 +759,15 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         mapping={
             "/api/integration/save":lambda x:self.integration.save(x),
+            "/api/integration/start":lambda x:self.integration.start(x),
+            "/api/integration/reset":lambda x:self.integration.reset(x),
+            "/api/integration/run":lambda x:self.integration.run(x),
+            "/api/integration/abort":lambda x:self.integration.abort(),
+            "/api/integration/stop":lambda x:self.integration.stop(),
+            "/api/integration/gazebo/open":lambda x:self.integration.open_gui(),
+            "/api/integration/gazebo/close":lambda x:self.integration.close_gui(),
+            "/api/integration/rviz/open":lambda x:self.integration.open_rviz(),
+            "/api/integration/rviz/close":lambda x:self.integration.close_rviz(),
             "/api/tracker/save":lambda x:{"settings":self.tracking.save(x)},
             "/api/tracker/publish":lambda x:self.tracking.publish_controller(x),
             "/api/tracker/preview":lambda x:self.tracking.preview(x),
@@ -828,6 +841,7 @@ def main():
     finally:
         Handler.service.stop()
         Handler.tracking.stop()
+        Handler.integration.stop()
         server.server_close()
 
 
