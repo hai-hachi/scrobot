@@ -23,33 +23,83 @@
 <div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong></div>
 </div>
 <div class="section-tabs"><button class="tab active" type="button" data-panel="setup">Setup</button><button class="tab" type="button" data-panel="experiments">Experiments</button></div>
-<div id="setup-panel" class="view">
-<section class="panel"><div class="between"><h2>Environment</h2><span>One start and goal · all 18 runs</span></div>
+<div id="setup-panel" class="view planner-view">
+<section class="panel" id="scene-panel"><div class="between"><h2>Environment</h2><span>One start and goal · all 18 runs</span></div>
 <div class="field"><label for="environment">Case</label><select id="environment"><option value="empty">Empty</option><option value="static">Static</option><option value="dynamic">Dynamic</option></select></div>
 <div class="scene-layout">
-<div class="scene-controls">
-<div class="scene-subsection"><h3>Start pose</h3><div class="triplet">
-<label>X (m)<input type="number" id="robot-x" step="0.1"></label><label>Y (m)<input type="number" id="robot-y" step="0.1"></label><label>θ (°)<input type="number" id="robot-yaw" step="1"></label></div></div>
-<div class="scene-subsection"><h3>Goal pose</h3><div class="triplet">
-<label>X (m)<input type="number" id="goal-x" step="0.1"></label><label>Y (m)<input type="number" id="goal-y" step="0.1"></label><label>θ (°)<input type="number" id="goal-yaw" step="1"></label></div></div>
-<div class="scene-subsection" id="cube-editor"><h3>Cube</h3>
-<div class="triplet"><label>X (m)<input type="number" id="obstacle-x" value="-1" step="0.1"></label><label>Y (m)<input type="number" id="obstacle-y" value="0" step="0.1"></label><label>Size (m)<input type="number" id="box-size" value="0.55" min="0.2" max="1.5" step="0.05"></label></div>
-<div class="button-row"><button type="button" class="btn secondary" id="add-box">Add cube</button></div></div>
-<div class="scene-subsection" id="cylinder-editor"><h3>Moving cylinder</h3>
-<div class="quad"><label>A · X (m)<input type="number" id="human-ax" value="-1" step="0.1"></label><label>A · Y (m)<input type="number" id="human-ay" value="-1" step="0.1"></label><label>B · X (m)<input type="number" id="human-bx" value="-1" step="0.1"></label><label>B · Y (m)<input type="number" id="human-by" value="1" step="0.1"></label></div>
-<div class="field"><label for="human-speed">Speed (m/s)</label><input type="number" id="human-speed" value="0.6" min="0.1" max="2" step="0.05"></div>
-<button type="button" class="btn secondary" id="add-human">Add cylinder</button></div>
-</div>
-<div class="scene-map">
-<div class="field"><label for="court-pick">Place on court</label><select id="court-pick">
-<option value="robot">Start pose</option><option value="goal">Goal pose</option><option value="box">Cube center</option><option value="human">Cylinder A / B</option></select></div>
-<svg id="courtMap" viewBox="0 0 760 430" tabindex="0" role="img" aria-label="Badminton court environment editor: click to place, drag start or goal to change heading">
-<g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g></svg>
-<p class="fineprint" id="pick-next">Click to place, drag to set heading.</p>
-<div class="legend"><span><i style="background:#f2bf71"></i> Robot</span><span><i style="background:#5bd7b6"></i> Goal</span><span><i style="background:#cd9d71"></i> Cube</span><span><i style="background:#7aabfa"></i> Cylinder route</span></div>
-</div>
-<div class="scene-subsection scene-obstacle-list"><div class="between"><h3>Obstacles</h3><button id="clear-obstacles" class="btn danger small" type="button">Clear</button></div><div id="obstacle-list" class="obstacle-list"></div></div></div>
-<div class="scene-actions"><button class="btn primary" id="save-environment" type="button">Save environment YAML</button><button class="btn outline" id="reload-environment" type="button">Reload YAML</button><span class="fineprint" id="environment-status">Unsaved changes are local to this page.</span></div>
+   <div class="scene-controls">
+      <div class="scene-subsection scene-pose"><h3>Start pose</h3>
+      <div class="triplet">
+        <label>X (m)<input id="robot-x" type="number" min="-8.5" max="8.5" step="any"></label>
+        <label>Y (m)<input id="robot-y" type="number" min="-4.5" max="4.5" step="any"></label>
+        <label>θ (°)<input id="robot-yaw" type="number" min="-180" max="180" step="any"></label>
+      </div>
+      
+      
+      </div><div class="scene-subsection scene-pose"><h3>Goal pose</h3>
+      <div class="triplet">
+        <label>X (m)<input id="goal-x" type="number" step="any" min="-8.5" max="8.5"></label>
+        <label>Y (m)<input id="goal-y" type="number" step="any" min="-4.5" max="4.5"></label>
+        <label>θ (°)<input id="goal-yaw" type="number" step="any" min="-360" max="360"></label>
+      </div>
+      </div><div class="scene-subsection scene-cube"><h3>Cube</h3>
+      <div class="quad">
+        <label>X (m)<input id="obstacle-x" type="number" min="-8" max="8" step=".1" value="-1.5"></label>
+        <label>Y (m)<input id="obstacle-y" type="number" min="-3.6" max="3.6" step=".1" value="0"></label>
+      </div>
+      <div class="field"><label for="box-size">Side length <b id="box-size-value">0.55 m</b></label>
+        <input type="range" id="box-size" min=".2" max="1.5" step=".05" value=".55"></div>
+      <div class="button-row"><button class="btn secondary" id="add-box">Add cube</button></div>
+      </div>
+     <div class="scene-subsection scene-cylinder">
+       <h3>Cylinder <small>Ø0.48 × 1.74 m</small></h3>
+       
+       <div class="quad">
+         <label>Point A · X (m)<input id="human-ax" type="number" value="-1.5" step=".1"></label>
+         <label>Point A · Y (m)<input id="human-ay" type="number" value="-0.7" step=".1"></label>
+         <label>Point B · X (m)<input id="human-bx" type="number" value="-1.5" step=".1"></label>
+         <label>Point B · Y (m)<input id="human-by" type="number" value="0.7" step=".1"></label>
+       </div>
+       <div class="field"><label for="human-speed">Speed <b id="human-speed-value">0.60 m/s</b></label>
+       <input type="range" id="human-speed" min=".1" max="2" step=".05" value=".6"></div>
+       <button class="btn secondary" id="add-human">Add cylinder</button>
+       
+     </div>
+   </div>
+    <div class="scene-map">
+      <div class="field"><label for="court-pick">Place</label><select id="court-pick">
+        <option value="robot">Start pose</option>
+        <option value="goal">Goal pose</option>
+        <option value="box">Cube center</option>
+        <option value="human">Cylinder · A / B</option>
+
+      </select></div>
+      <svg id="courtMap" viewBox="0 0 760 430" role="img" tabindex="0"
+          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
+        <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
+      </svg>
+      <p class="fineprint" id="court-coordinates">Court dimensions</p>
+      <p class="fineprint" id="pick-next">Click to place · drag to set heading</p>
+      <div class="legend">
+        <span><i style="background:#f2bf71"></i> Robot</span>
+        <span><i style="background:#5bd7b6"></i> Goal</span>
+        <span><i style="background:#cd9d71"></i> Cube</span>
+        <span><i style="background:#7aabfa"></i> Cylinder route</span>
+      </div>
+    </div>
+    <div class="scene-subsection scene-obstacle-list">
+       <div class="between"><h3>Obstacles</h3><button id="clear-obstacles" class="btn small danger">Clear all</button></div>
+       <div id="obstacle-list" class="obstacle-list"><p class="muted">No obstacles.</p></div>
+       <p class="fineprint" id="move-error"></p>
+       <p class="warning fineprint" id="scene-warning"></p><p class="fineprint" id="environment-status">Unsaved changes are local to this page.</p>
+       <div class="scene-actions">
+         <button class="btn primary" id="save-environment" title="Save all three environment cases and the shared poses">Save environment</button>
+         <button class="btn outline" id="reload-environment" title="Reload saved integration YAML">Load environment</button>
+       </div>
+     </div>
+   </div>
+
+
 </section>
 <div class="grid">
 <section class="panel"><div class="between"><h2>Controllers</h2><span>Tracker Lab parameters</span></div>
