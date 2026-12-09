@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""Real physical Nav2 planner/controller trial in Gazebo.
+
+Every run uses one planner and one controller, with the same spawn, goal,
+calibration, physical wheel envelope and case geometry. Dynamic cases replan
+while moving; the last accepted FollowPath path becomes the error reference.
+"""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent))
+from integration.metrics import ActivePathMetrics, distance_to_goal
+from integration.service import PLANNERS, SMC
+from tracking.core import wrap
+from tracking.health import controller_failure
+
+import rclpy
+from action_msgs.msg import GoalStatus
+from geometry_msgs.msg import PoseStamped, TwistStamped
+from nav_msgs.msg import Odometry, Path as NavPath
+from std_msgs.msg import Float64MultiArray
+from lifecycle_msgs.srv import GetState
+from lifecycle_msgs.msg import State
+from nav2_msgs.action import ComputePathToPose, FollowPath
+from rclpy.action import ActionClient
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from rclpy.qos import qos_profile_sensor_data
+
+
+STOP=False
+def stop_signal(*_):
+    global STOP
+    STOP=True
+
+
+def atomic_json(path,document):
+    target=Path(path)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    temp=target.with_suffix(".tmp")
+    temp.write_text(json.dumps(document,indent=2))
+    os.replace(temp,target)
+
+
+def yaw(q):
+    return math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+
+
+def pose_stamped(x,y,heading,stamp):
+    p=PoseStamped()
+    p.header.frame_id="map"
+    p.header.stamp=stamp
+    p.pose.position.x=float(x)
+    p.pose.position.y=float(y)
+    p.pose.orientation.z=math.sin(heading/2)
+    p.pose.orientation.w=math.cos(heading/2)
+    return p
+
+
+def path_points(path):
+    return [(p.pose.position.x,p.pose.position.y) for p in path.poses]
+
+
+def wrench_message(force_n,angle_deg,torque_nm):
+    angle=math.radians(angle_deg)
+    fx=force_n*math.cos(angle)
+    fy=force_n*math.sin(angle)
+    return ('entity: {name: "scrobot", type: MODEL}, '
+            'wrench: {force: {x: %.9g, y: %.9g, z: 0}, '
+            'torque: {x: 0, y: 0, z: %.9g}}' % (fx,fy,torque_nm))
+
+
+class Trial(Node):
+    def __init__(self,job,output,stack_log=None):
+        super().__init__("nav2_integration_trial",
+            parameter_overrides=[Parameter("use_sim_time",Parameter.Type.BOOL,True)],
+            automatically_declare_parameters_from_overrides=True)
+        self.job=job
+        self.output=Path(output)
+        self.stack_log=Path(stack_log) if stack_log else None
+        self.planner=ActionClient(self,ComputePathToPose,"/compute_path_to_pose")
+        self.controller=ActionClient(self,FollowPath,"/follow_path")
+        self.planner_state="unavailable"
+        self.controller_state="unavailable"
+        self.planner_lifecycle=self.create_client(GetState,"/planner_server/get_state")
+        self.controller_lifecycle=self.create_client(GetState,"/controller_server/get_state")
+        self.lifecycle_pending={}
+        self.create_timer(.4,self.poll_lifecycle)
+        self.paths=self.create_publisher(NavPath,"/nav2_lab/integration/active_path",10)
+        self.cmd=self.create_publisher(TwistStamped,"/tracker/cmd_vel_raw",10)
+        self.create_subscription(Odometry,"/evaluation/ground_truth_odom",
+                                 self.on_gt,qos_profile_sensor_data)
+        self.create_subscription(Float64MultiArray,"/tracker/smc_diagnostics",
+                                 self.on_smc_diag,10)
+        self.gt_count=0
+        self.latest_gt=None
+        self.latest_gt_wall=0.
+        self.phase=0
+        self.phase_wall=0.
+        self.metrics=ActivePathMetrics(job["goal"],job["shared"]["goal_xy_tolerance_m"])
+        self.active=False
+        self.result_handle=None
+        self.result_future=None
+        self.start_sim=None
+        self.last_clock=None
+        self.last_clock_wall=time.monotonic()
+        self.last_write_wall=0.
+        self.freeze_replans=False
+        self.next_replan=None
+        self.wrench_applied=False
+        self.wrench_cleared=False
+        self.wrench_event=None
+        self.events=[]
+        self.record={
+            "run_key":job["run_key"],"case":job["case"],
+            "planner":job["planner"],"controller":job["controller_label"],
+            "controller_id":job["controller_id"],
+            "batch_id":job["batch_id"],
+            "status":"initializing",
+            "disturbance":job["disturbance"],
+            "rtf_cap":job["rtf_cap"],
+            "start":job["start"],"goal":job["goal"],
+            "replan_interval_s":job["replan_interval_s"],
+            "replanning_frozen":False,
+            "error":None,
+        }
+
+    def clock(self):
+        return self.get_clock().now().nanoseconds*1e-9
+
+    def on_gt(self,msg):
+        self.gt_count+=1
+        p=msg.pose.pose
+        t=msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
+        if t<=0:t=self.clock()
+        self.latest_gt={"x":p.position.x,"y":p.position.y,"yaw":yaw(p.orientation),
+                        "stamp":t}
+        self.latest_gt_wall=time.monotonic()
+        if self.active and self.metrics.path:
+            self.metrics.add(t,p.position.x,p.position.y,self.latest_gt["yaw"],
+                             self.phase if self.job["controller_id"]!="RPP" else 0)
+
+    def on_smc_diag(self,msg):
+        if len(msg.data)>=21 and self.job["controller_id"]!="RPP":
+            self.phase=int(msg.data[20])
+            self.phase_wall=time.monotonic()
+
+    def poll_lifecycle(self):
+        for name,client in (("planner",self.planner_lifecycle),
+                            ("controller",self.controller_lifecycle)):
+            if not client.service_is_ready():continue
+            future=self.lifecycle_pending.get(name)
+            if future is not None:
+                if future.done():
+                    try:
+                        state=future.result().current_state
+                        setattr(self,name+"_state",state.label.lower())
+                    except Exception:
+                        setattr(self,name+"_state","unavailable")
+                    self.lifecycle_pending[name]=None
+                continue
+            self.lifecycle_pending[name]=client.call_async(GetState.Request())
+
+    def check(self,started_wall,started_sim=None,timeout_sim=None):
+        if STOP:raise RuntimeError("Integration run cancelled")
+        now=time.monotonic()
+        if self.stack_log and now-self.last_write_wall>=.5:
+            error=controller_failure(self.stack_log)
+            if error:raise RuntimeError(error)
+        if now-started_wall>max(150.,3*(timeout_sim or 30.)/max(.10,self.job["rtf_cap"])):
+            raise RuntimeError("Integration wall-clock watchdog exceeded")
+        t=self.clock()
+        if self.last_clock is not None and t>self.last_clock+1e-6:
+            self.last_clock_wall=now
+        if self.last_clock is not None and t<self.last_clock-.01:
+            raise RuntimeError("Gazebo simulation clock reset during navigation")
+        self.last_clock=t
+        if t>0 and now-self.last_clock_wall>12.:
+            raise RuntimeError("Gazebo /clock stalled")
+        if started_sim is not None and timeout_sim is not None and t-started_sim>timeout_sim:
+            raise RuntimeError("Integration simulated-time deadline exceeded")
+
+    def until(self,predicate,timeout_wall=150.,timeout_sim=None):
+        start_wall=time.monotonic()
+        start_sim=self.clock()
+        while not predicate():
+            self.check(start_wall,start_sim,timeout_sim)
+            if time.monotonic()-start_wall>timeout_wall and timeout_sim is None:
+                raise RuntimeError("Navigation startup timed out")
+            rclpy.spin_once(self,timeout_sec=.05)
+            self.write_progress()
+
+    def live(self):
+        metrics=self.metrics.summary(
+            max(0.,self.clock()-self.start_sim) if self.start_sim is not None else None)
+        return {**self.record,**metrics,"sim_time_s":self.clock(),
+                "ground_truth_samples":self.gt_count,
+                "planner_state":self.planner_state,
+                "controller_state":self.controller_state,
+                "events":self.events[-25:]}
+
+    def write_progress(self,force=False):
+        now=time.monotonic()
+        if not force and now-self.last_write_wall<.35:return
+        self.last_write_wall=now
+        atomic_json(self.output/"live.json",self.live())
+
+    def plan(self,start=None):
+        p=self.latest_gt if start is None else start
+        if p is None:raise RuntimeError("No Gazebo ground-truth start pose")
+        stamp=self.get_clock().now().to_msg()
+        request=ComputePathToPose.Goal()
+        request.start=pose_stamped(p["x"],p["y"],p["yaw"],stamp)
+        goal=self.job["goal"]
+        request.goal=pose_stamped(goal["x"],goal["y"],
+                                  math.radians(goal["yaw_deg"]),stamp)
+        request.planner_id=self.job["planner"]
+        request.use_start=True
+        pending=self.planner.send_goal_async(request)
+        self.until(pending.done,timeout_sim=8.)
+        handle=pending.result()
+        if handle is None or not handle.accepted:
+            raise RuntimeError("Planner rejected "+self.job["planner"])
+        result_future=handle.get_result_async()
+        self.until(result_future.done,timeout_sim=30.)
+        result=result_future.result()
+        if result is None or result.status!=GoalStatus.STATUS_SUCCEEDED:
+            raise RuntimeError("Planner failed (status %s)" %
+                               (result.status if result else "unknown"))
+        path=result.result.path
+        if len(path.poses)<2:
+            raise RuntimeError("Planner returned fewer than two poses")
+        # All controllers receive the same requested terminal heading;
+        # the geometric final segment tangent remains independent.
+        final=path.poses[-1].pose.orientation
+        terminal=math.radians(goal["yaw_deg"])
+        final.z=math.sin(terminal/2)
+        final.w=math.cos(terminal/2)
+        final.x=final.y=0.
+        return path
+
+    def follow(self,path):
+        goal=FollowPath.Goal()
+        goal.path=path
+        goal.controller_id=self.job["controller_id"]
+        goal.goal_checker_id="goal_checker"
+        goal.progress_checker_id="progress_checker"
+        pending=self.controller.send_goal_async(goal)
+        self.until(pending.done,timeout_sim=8.)
+        handle=pending.result()
+        if handle is None or not handle.accepted:
+            raise RuntimeError("FollowPath rejected controller "+goal.controller_id)
+        # The previous goal was preempted, not an additional successful run.
+        self.result_handle=handle
+        self.result_future=handle.get_result_async()
+        self.metrics.accept_path(path_points(path),self.clock())
+        self.paths.publish(path)
+        self.events.append({"event":"path_accepted","sim_s":self.clock(),
+                            "version":self.metrics.version})
+
+    def publish_wrench(self,clear=False):
+        world="/world/badminton_court/wrench"
+        if clear:
+            command=["gz","topic","-t",world+"/clear","-m","gz.msgs.Entity",
+                     "-p",'name: "scrobot", type: MODEL']
+        else:
+            d=self.job["disturbance"]
+            command=["gz","topic","-t",world+"/persistent",
+                     "-m","gz.msgs.EntityWrench",
+                     "-p",wrench_message(d["force_n"],d["direction_deg"],d["torque_nm"])]
+        proc=subprocess.run(command,capture_output=True,text=True,timeout=7,
+                            check=False)
+        if proc.returncode:
+            raise RuntimeError("Gazebo wrench publish failed: "+
+                               (proc.stderr or proc.stdout)[-500:])
+
+    def disturbance_tick(self):
+        d=self.job["disturbance"]
+        if not d["enabled"] or self.start_sim is None:return
+        elapsed=self.clock()-self.start_sim
+        if not self.wrench_applied and elapsed>=d["delay_s"]:
+            self.publish_wrench()
+            self.wrench_applied=True
+            self.wrench_event=self.clock()
+            self.events.append({"event":"wrench_start","sim_s":self.wrench_event})
+        if self.wrench_applied and not self.wrench_cleared and (
+                elapsed>=d["delay_s"]+d["duration_s"]):
+            self.publish_wrench(clear=True)
+            self.wrench_cleared=True
+            self.events.append({"event":"wrench_clear","sim_s":self.clock()})
+
+    def navigate(self):
+        # Controller service readiness alone is insufficient: require ACTIVE
+        # lifecycle, actual ground truth, and both Nav2 action servers.
+        self.until(lambda:
+                   self.gt_count>=4 and self.latest_gt is not None and
+                   self.planner_state=="active" and self.controller_state=="active" and
+                   self.planner.server_is_ready() and self.controller.server_is_ready(),
+                   timeout_wall=180.)
+        first=self.plan()
+        self.record["initial_path_length_m"]=sum(
+            math.dist(a,b) for a,b in zip(path_points(first),path_points(first)[1:]))
+        self.follow(first)
+        self.start_sim=self.clock()
+        self.active=True
+        self.record["status"]="running"
+        self.next_replan=self.start_sim+self.job["replan_interval_s"]
+        self.write_progress(True)
+        max_sim=float(self.job["shared"]["max_sim_duration_s"])
+        wall_start=time.monotonic()
+        while True:
+            self.check(wall_start,self.start_sim,max_sim)
+            rclpy.spin_once(self,timeout_sec=.05)
+            self.disturbance_tick()
+            self.write_progress()
+            if self.result_future is not None and self.result_future.done():
+                result=self.result_future.result()
+                outcome=getattr(result,"result",None) if result else None
+                self.record["follow_path_status"]=result.status if result else None
+                self.record["follow_path_error_code"]=getattr(outcome,"error_code",None)
+                self.record["follow_path_error_msg"]=getattr(outcome,"error_msg","") or ""
+                if result and result.status==GoalStatus.STATUS_SUCCEEDED:
+                    self.record["status"]="success"
+                    return
+                raise RuntimeError(
+                    "FollowPath failed (status %s, error %s): %s" %
+                    (self.record["follow_path_status"],
+                     self.record["follow_path_error_code"],
+                     self.record["follow_path_error_msg"]))
+            if not self.latest_gt:continue
+            xy=distance_to_goal(self.latest_gt["x"],self.latest_gt["y"],self.job["goal"])
+            if xy<=self.job["shared"]["goal_xy_tolerance_m"]:
+                if not self.freeze_replans:
+                    self.freeze_replans=True
+                    self.events.append({"event":"replanning_frozen",
+                                        "sim_s":self.clock(),"goal_distance_m":xy})
+                self.record["replanning_frozen"]=True
+            if (self.job["case"]=="dynamic" and not self.freeze_replans and
+                    self.clock()>=self.next_replan):
+                self.next_replan=self.clock()+self.job["replan_interval_s"]
+                try:
+                    new_path=self.plan()
+                    # A planning request may cross into the goal tolerance.
+                    if self.latest_gt and distance_to_goal(
+                            self.latest_gt["x"],self.latest_gt["y"],self.job["goal"]
+                        )<=self.job["shared"]["goal_xy_tolerance_m"]:
+                        self.freeze_replans=True
+                        self.record["replanning_frozen"]=True
+                        continue
+                    if self.result_future is not None and self.result_future.done():
+                        # Do not preempt an already-completed FollowPath goal.
+                        continue
+                    self.follow(new_path)
+                except RuntimeError as exc:
+                    self.events.append({"event":"replan_failed","sim_s":self.clock(),
+                                        "reason":str(exc)})
+                    # The old accepted FollowPath remains active.
+                    # A genuine global planner failure need not abort tracking.
+
+    def execute(self):
+        try:
+            self.navigate()
+        except Exception as exc:
+            self.record["status"]="cancelled" if STOP else "error"
+            self.record["error"]=str(exc)
+        finally:
+            self.active=False
+            if self.wrench_applied and not self.wrench_cleared:
+                try:self.publish_wrench(clear=True);self.wrench_cleared=True
+                except Exception as exc:
+                    self.events.append({"event":"wrench_clear_failed",
+                                        "reason":str(exc)})
+                    if self.record["status"]=="success":
+                        self.record["status"]="error";self.record["error"]=str(exc)
+            if self.record["status"]!="success" and self.result_handle is not None:
+                try:
+                    cancel=self.result_handle.cancel_goal_async()
+                    deadline=time.monotonic()+2.
+                    while not cancel.done() and time.monotonic()<deadline:
+                        rclpy.spin_once(self,timeout_sec=.05)
+                except Exception:pass
+            zero=TwistStamped()
+            zero.header.stamp=self.get_clock().now().to_msg()
+            self.cmd.publish(zero)
+            for _ in range(3):rclpy.spin_once(self,timeout_sec=.03)
+            elapsed=(max(0.,self.clock()-self.start_sim)
+                     if self.start_sim is not None else None)
+            self.record.update(self.metrics.summary(elapsed))
+            self.record["events"]=self.events
+            self.record["ground_truth_samples"]=self.gt_count
+            self.record["finished_wall_s"]=time.time()
+            if self.record["status"]=="success" and self.metrics.tracking_duration<=0:
+                self.record["status"]="error"
+                self.record["error"]="No valid active-path tracking samples"
+            atomic_json(self.output/"series.json",self.metrics.series)
+            atomic_json(self.output/"path_history.json",self.metrics.path_history)
+            atomic_json(self.output/"summary.json",self.record)
+            self.write_progress(True)
+        return self.record["status"]=="success"
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--job",required=True,type=Path)
+    parser.add_argument("--output",required=True,type=Path)
+    parser.add_argument("--stack-log",type=Path)
+    args=parser.parse_args()
+    signal.signal(signal.SIGINT,stop_signal)
+    signal.signal(signal.SIGTERM,stop_signal)
+    job=json.loads(args.job.read_text())
+    rclpy.init()
+    node=Trial(job,args.output,args.stack_log)
+    try:
+        status=node.execute()
+        return 0 if status else 1
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__=="__main__":
+    raise SystemExit(main())
