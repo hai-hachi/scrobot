@@ -1,40 +1,44 @@
-/* Integration Lab: inherit Planner spacing, type scale, panels and palette. */
-.integration-lab .scene-layout{display:grid;grid-template-columns:minmax(290px,.9fr) minmax(370px,1.35fr);gap:14px;align-items:start}
-.integration-lab .scene-controls{display:grid;gap:11px}
-.integration-lab .scene-subsection{background:#0f1e2b;border:1px solid var(--line);padding:12px;border-radius:7px;min-width:0}
-.integration-lab .scene-subsection h3{margin:0 0 12px;font-size:12px}
-.integration-lab .scene-map{background:#0f1e2b;border:1px solid var(--line);border-radius:7px;padding:12px;min-width:0}
-.integration-lab #courtMap{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair}
-.integration-lab #courtMap:focus{outline:1px solid var(--blue)}
-.integration-lab .scene-obstacle-list{grid-column:1 / -1}
-.integration-lab .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.integration-lab .quad label,.integration-lab .controller-entry label{font-size:11px;color:#c6d7e3;font-weight:650}
-.integration-lab .quad input,.integration-lab .controller-entry select{display:block;width:100%;margin-top:8px;padding:10px 11px;border:1px solid #385267;border-radius:6px;background:#0c1927;color:var(--text);font:inherit}
-.integration-lab .scene-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:15px}
-.integration-lab .button-row{margin-top:12px}
-.integration-lab .controller-rows{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.integration-lab .controller-entry{background:#0f1e2b;border:1px solid var(--line);padding:12px;border-radius:7px}
-.integration-lab .controller-entry small{display:block;color:var(--muted);margin-bottom:8px}
+/* Integration Lab inherits Planner Lab layout, typography, panel density and action bar. */
+.integration-lab .view[hidden],.integration-lab #notice[hidden]{display:none}
+.integration-lab .section-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.integration-lab .section-tabs .tab{display:block;width:100%;min-width:0;padding:7px 9px;margin:0;min-height:34px;text-align:center}
+.integration-lab #scene-panel .scene-controls>.scene-subsection[hidden]{display:block}
+.integration-lab #scene-panel .scene-controls>.scene-subsection .field{margin:8px 0}
+.integration-lab #scene-panel .scene-controls .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.integration-lab #scene-panel .scene-controls .quad label{display:block;font-size:var(--lab-label);font-weight:550;color:var(--muted)}
+.integration-lab #scene-panel .scene-controls .quad input{display:block;width:100%;margin-top:5px;height:var(--lab-control-height);padding:6px 8px;color:var(--text);background:var(--lab-field);border:1px solid var(--line);border-radius:var(--lab-radius);font-size:12px}
+.integration-lab #scene-panel .scene-controls .scene-disabled{opacity:.53}
+.integration-lab #scene-panel .scene-controls .scene-disabled .btn{pointer-events:none}
+.integration-lab #scene-panel .scene-controls .scene-disabled :is(input,button){cursor:not-allowed}
+.integration-lab #scene-panel .scene-map .field{margin-top:0}
+.integration-lab #scene-panel #courtMap{width:100%;max-width:none;touch-action:none;cursor:crosshair}
+.integration-lab #scene-panel #courtMap:focus-visible{outline:2px solid var(--accent)}
+.integration-lab #scene-panel .scene-obstacle-list #environment-status{margin:8px 0}
+.integration-lab .controller-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.integration-lab .controller-entry{background:var(--lab-inset);border:1px solid var(--line);border-radius:var(--lab-radius);padding:12px}
+.integration-lab .controller-entry small{display:block;color:var(--muted);margin-bottom:8px;font-size:11px}
 .integration-lab .controller-entry strong{font-size:16px}
+.integration-lab .controller-entry label{font-size:11px;color:var(--muted);font-weight:550}
+.integration-lab .controller-entry select{display:block;width:100%;margin-top:8px;padding:6px 9px;min-height:34px;border:1px solid var(--line);border-radius:var(--lab-radius);background:var(--lab-field);color:var(--text)}
 .integration-lab .toggle-label{font-size:11px;color:var(--text);display:flex;gap:6px;align-items:center}
 .integration-lab .toggle-label input{accent-color:var(--accent)}
-.integration-lab #disturbance-fields:has(input:disabled){opacity:.45}
-.integration-lab .force-summary{align-self:end;padding:10px;background:#0c1927;border:1px solid #385267;border-radius:6px}
+.integration-lab #disturbance-fields:has(input:disabled){opacity:.5}
+.integration-lab .force-summary{align-self:end;padding:9px;background:var(--lab-inset);border:1px solid var(--line);border-radius:var(--lab-radius)}
 .integration-lab .force-summary small{display:block;color:var(--muted);font-size:10px}
 .integration-lab .force-summary strong{font-size:11px}
-.integration-lab .section-tabs{display:flex;gap:8px;margin:4px 0 15px}
-.integration-lab .section-tabs .tab{display:inline-block;width:auto;padding:10px 15px;border:1px solid var(--line);border-radius:6px;margin:0}
-.integration-lab .section-tabs .tab.active{background:#1b3641;color:var(--accent)}
 .integration-lab .score-tally{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
 .integration-lab .score-tally .metric{min-height:76px}
 .integration-lab .best{color:var(--accent);font-weight:800;background:#193d35}
-.integration-lab .empty-value{color:var(--muted)}
 .integration-lab table{min-width:1150px}
-.integration-lab td,.integration-lab th{padding:9px 7px}
-.integration-lab .view[hidden]{display:none}
-.integration-lab #notice[hidden]{display:none}
-.integration-lab .run-diagnostics{margin-top:13px}
-.integration-lab .run-diagnostics summary{cursor:pointer;font-size:13px;font-weight:650}
-.integration-lab .run-diagnostics .diagnostics-content{padding-top:14px}
-@media(max-width:1100px){.integration-lab .scene-layout{grid-template-columns:1fr}.integration-lab .scene-obstacle-list{grid-column:auto}}
-@media(max-width:650px){.integration-lab .controller-rows{grid-template-columns:1fr}.integration-lab .triplet{grid-template-columns:repeat(2,minmax(0,1fr))}.integration-lab .score-tally{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.integration-lab .run-diagnostics table{min-width:0}
+.integration-lab .run-diagnostics :is(td,th){white-space:normal;overflow-wrap:anywhere}
+.integration-lab .run-diagnostics .diagnostics-content{margin-top:10px}
+.integration-lab .run-diagnostics .lab-logs{margin-top:12px}
+.integration-lab .run-diagnostics .lab-logs details{border:0;border-bottom:1px solid var(--line);padding:6px 0}
+.integration-lab .run-diagnostics .lab-logs pre{max-height:275px;overflow:auto}
+.integration-lab .action-status{flex:0 1 185px;min-width:120px}
+.integration-lab .actionbar .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;gap:6px}
+.integration-lab .actionbar .btn{min-height:30px;padding:6px 10px;border-radius:var(--lab-radius);font-size:11px}
+.integration-lab .planner-view .panel>.between{min-height:30px;align-items:center;gap:8px;padding-bottom:8px;margin:0 0 10px;border-bottom:1px solid var(--line)}
+@media(max-width:750px){.integration-lab .actionbar .actions{justify-content:flex-start}}
+@media(max-width:480px){.integration-lab .controller-rows{grid-template-columns:1fr}.integration-lab .score-tally{grid-template-columns:repeat(3,minmax(0,1fr))}}
