@@ -435,6 +435,7 @@ class IntegrationService:
         for name in METRICS:
             summary.setdefault(name,None)
         summary["batch_id"]=batch_id
+        summary["run_name"]=run_dir.name
         summary["run_key"]=job["run_key"]
         summary["case"]=case
         summary["planner"]=planner
@@ -467,6 +468,7 @@ class IntegrationService:
                                       "case":case,"planner":planner,
                                       "controller":"RPP" if controller=="RPP" else "SMC",
                                       "status":"error","error":str(exc),
+                                      "run_name":self.run_dir.name,
                                     }
                                     p.write_text(json.dumps(fail,indent=2))
                         finally:
