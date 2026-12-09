@@ -42,3 +42,19 @@
 .integration-lab .planner-view .panel>.between{min-height:30px;align-items:center;gap:8px;padding-bottom:8px;margin:0 0 10px;border-bottom:1px solid var(--line)}
 @media(max-width:750px){.integration-lab .actionbar .actions{justify-content:flex-start}}
 @media(max-width:480px){.integration-lab .controller-rows{grid-template-columns:1fr}.integration-lab .score-tally{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Saved batch comparison and path inspector share Planner/Tracker visual tokens. */
+.integration-lab .batch-select-row,.integration-lab .batch-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.integration-lab .batch-select-row label{font-size:11px;color:var(--muted)}
+.integration-lab #batch-select{height:34px;min-width:190px;max-width:100%;padding:6px 8px;color:var(--text);background:var(--lab-field);border:1px solid var(--line);border-radius:var(--lab-radius)}
+.integration-lab .saved-results-table{min-width:750px}
+.integration-lab #trace-inspector{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.integration-lab #trace-inspector[hidden]{display:none}
+.integration-lab .trace-head{margin-bottom:12px}
+.integration-lab .trace-head h3{margin:0}
+.integration-lab .trace-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.integration-lab .trace-layout>div{min-width:0;padding:11px;background:var(--lab-inset);border:1px solid var(--line);border-radius:var(--lab-radius)}
+.integration-lab .trace-layout svg{display:block;max-width:100%;width:100%;height:auto;border:1px solid var(--line);background:#0b1927;border-radius:4px}
+.integration-lab .trace-layout h3{margin:0 0 8px;font-size:12px}
+.integration-lab .score-tally .metric strong{font-variant-numeric:tabular-nums}
+@media(max-width:850px){.integration-lab .trace-layout{grid-template-columns:1fr}}
