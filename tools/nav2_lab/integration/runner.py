@@ -134,7 +134,8 @@ class Trial(Node):
         self.latest_gt_wall=0.
         self.phase=0
         self.phase_wall=0.
-        self.metrics=ActivePathMetrics(job["goal"],job["shared"]["goal_xy_tolerance_m"])
+        self.metrics=ActivePathMetrics(job["goal"],job["shared"]["goal_xy_tolerance_m"],
+                                       start_pose=job["start"])
         self.active=False
         self.result_handle=None
         self.result_future=None
