@@ -10,14 +10,14 @@ from integration.metrics import ActivePathMetrics
 def test_active_path_errors_use_current_reference_and_preserve_prior_ise():
     m=ActivePathMetrics({"x":4.0,"y":0.0,"yaw_deg":0.0},0.1)
     m.accept_path([(0,0),(4,0)],0.0)
-    m.add(1.0,0.0,0.2,0.0)
-    m.add(2.0,1.0,0.2,0.0)
+    m.add(0.1,0.0,0.2,0.0)
+    m.add(0.3,1.0,0.2,0.0)
     before=m.summary()
     assert before["replans"]==0
     assert before["crosstrack_rmse_m"]==0.2
-    assert math.isclose(before["crosstrack_ise_m2s"],0.04)
+    assert math.isclose(before["crosstrack_ise_m2s"],0.008)
     m.accept_path([(1.0,0.2),(4.0,0.2)],2.0)
-    m.add(3.0,2.0,0.2,0.0)
+    m.add(0.5,2.0,0.2,0.0)
     after=m.summary()
     assert after["replans"]==1
     assert after["crosstrack_ise_m2s"]>=before["crosstrack_ise_m2s"]
@@ -27,11 +27,11 @@ def test_active_path_errors_use_current_reference_and_preserve_prior_ise():
 def test_heading_only_goal_alignment_is_excluded_from_path_rmse():
     m=ActivePathMetrics({"x":1.0,"y":0.0,"yaw_deg":0.0},0.12)
     m.accept_path([(0,0),(1,0)],0)
-    m.add(1,0,0.1,0.0)
-    m.add(2,0.4,0.1,0.0)
+    m.add(0.1,0,0.1,0.0)
+    m.add(0.3,0.4,0.1,0.0)
     pre=m.summary()
-    m.add(3,0.95,0.0,math.pi)
-    m.add(4,1.0,0.0,0.0)
+    m.add(0.5,0.95,0.0,math.pi)
+    m.add(0.7,1.0,0.0,0.0)
     final=m.summary(3)
     assert final["replans"]==0
     assert math.isclose(final["crosstrack_ise_m2s"],pre["crosstrack_ise_m2s"])
@@ -42,11 +42,11 @@ def test_heading_only_goal_alignment_is_excluded_from_path_rmse():
 def test_smc_heading_phase_is_not_scored_as_tracking():
     m=ActivePathMetrics({"x":3,"y":0,"yaw_deg":0},0.1)
     m.accept_path([(0,0),(3,0)],0)
-    m.add(1,0.1,0.4,math.pi/2,heading_phase=1)
-    m.add(2,0.2,0.3,math.pi/2,heading_phase=1)
+    m.add(0.1,0.1,0.4,math.pi/2,heading_phase=1)
+    m.add(0.3,0.2,0.3,math.pi/2,heading_phase=1)
     assert m.summary()["crosstrack_rmse_m"] is None
-    m.add(3,0.3,0.2,0,heading_phase=0)
-    m.add(4,0.4,0.1,0,heading_phase=0)
+    m.add(0.5,0.3,0.2,0,heading_phase=0)
+    m.add(0.7,0.4,0.1,0,heading_phase=0)
     assert m.summary()["crosstrack_rmse_m"] is not None
 
 
