@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT | Nav2 Integration Lab</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/integration/style.css">
+<script defer src="/integration/app.js"></script>
+<script defer src="/lab-rtf.js"></script>
+</head>
+<body class="planner-lab integration-lab"><div class="shell">
+<aside class="sidebar"><header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
+<div class="label-upper">NAV2 LAB · INTEGRATION</div>
+<nav><a class="tab" href="/">▦ &nbsp; Planner</a><a class="tab" href="/tracker">◎ &nbsp; Tracker</a><a class="tab active" href="/integration">◇ &nbsp; Integration</a></nav>
+<div class="sidebar-bottom"><span class="dot"></span> <b>Integration setup</b><p>Configuration and scorecard. Physical navigation runner not connected yet.</p></div>
+</aside>
+<main><div class="content">
+<section class="hero"><h1>Nav2 <em>Integration</em></h1></section>
+<div id="notice" class="notice" hidden role="alert"></div>
+<div class="metrics planner-live-metrics">
+<div class="metric"><small>RTF</small><strong id="perf-rtf">—</strong></div>
+<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong></div>
+<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong></div>
+<div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong></div>
+</div>
+<div class="section-tabs"><button class="tab active" type="button" data-panel="setup">Setup</button><button class="tab" type="button" data-panel="experiments">Experiments</button></div>
+<div id="setup-panel" class="view">
+<section class="panel"><div class="between"><h2>Environment</h2><span>One start and goal · all 18 runs</span></div>
+<div class="field"><label for="environment">Case</label><select id="environment"><option value="empty">Empty</option><option value="static">Static</option><option value="dynamic">Dynamic</option></select></div>
+<div class="scene-layout">
+<div class="scene-controls">
+<div class="scene-subsection"><h3>Start pose</h3><div class="triplet">
+<label>X (m)<input type="number" id="robot-x" step="0.1"></label><label>Y (m)<input type="number" id="robot-y" step="0.1"></label><label>θ (°)<input type="number" id="robot-yaw" step="1"></label></div></div>
+<div class="scene-subsection"><h3>Goal pose</h3><div class="triplet">
+<label>X (m)<input type="number" id="goal-x" step="0.1"></label><label>Y (m)<input type="number" id="goal-y" step="0.1"></label><label>θ (°)<input type="number" id="goal-yaw" step="1"></label></div></div>
+<div class="scene-subsection" id="cube-editor"><h3>Cube</h3>
+<div class="triplet"><label>X (m)<input type="number" id="obstacle-x" value="-1" step="0.1"></label><label>Y (m)<input type="number" id="obstacle-y" value="0" step="0.1"></label><label>Size (m)<input type="number" id="box-size" value="0.55" min="0.2" max="1.5" step="0.05"></label></div>
+<div class="button-row"><button type="button" class="btn secondary" id="add-box">Add cube</button></div></div>
+<div class="scene-subsection" id="cylinder-editor"><h3>Moving cylinder</h3>
+<div class="quad"><label>A · X (m)<input type="number" id="human-ax" value="-1" step="0.1"></label><label>A · Y (m)<input type="number" id="human-ay" value="-1" step="0.1"></label><label>B · X (m)<input type="number" id="human-bx" value="-1" step="0.1"></label><label>B · Y (m)<input type="number" id="human-by" value="1" step="0.1"></label></div>
+<div class="field"><label for="human-speed">Speed (m/s)</label><input type="number" id="human-speed" value="0.6" min="0.1" max="2" step="0.05"></div>
+<button type="button" class="btn secondary" id="add-human">Add cylinder</button></div>
+</div>
+<div class="scene-map">
+<div class="field"><label for="court-pick">Place on court</label><select id="court-pick">
+<option value="robot">Start pose</option><option value="goal">Goal pose</option><option value="box">Cube center</option><option value="human">Cylinder A / B</option></select></div>
+<svg id="courtMap" viewBox="0 0 760 430" tabindex="0" role="img" aria-label="Badminton court environment editor: click to place, drag start or goal to change heading">
+<g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g></svg>
+<p class="fineprint" id="pick-next">Click to place, drag to set heading.</p>
+<div class="legend"><span><i style="background:#f2bf71"></i> Robot</span><span><i style="background:#5bd7b6"></i> Goal</span><span><i style="background:#cd9d71"></i> Cube</span><span><i style="background:#7aabfa"></i> Cylinder route</span></div>
+</div>
+<div class="scene-subsection scene-obstacle-list"><div class="between"><h3>Obstacles</h3><button id="clear-obstacles" class="btn danger small" type="button">Clear</button></div><div id="obstacle-list" class="obstacle-list"></div></div></div>
+<div class="scene-actions"><button class="btn primary" id="save-environment" type="button">Save environment YAML</button><button class="btn outline" id="reload-environment" type="button">Reload YAML</button><span class="fineprint" id="environment-status">Unsaved changes are local to this page.</span></div>
+</section>
+<div class="grid">
+<section class="panel"><div class="between"><h2>Controllers</h2><span>Tracker Lab parameters</span></div>
+<div class="controller-rows"><div class="controller-entry"><small>Controller A · fixed</small><strong>RPP</strong></div>
+<div class="controller-entry"><label for="controller-b">Controller B · SMC</label><select id="controller-b"><option value="SMC_EY_1ST">SMC-y1</option><option value="SMC_EX_1ST">SMC-x1</option><option value="SMC_EX_2ND">SMC-x2</option></select></div></div>
+<p class="fineprint" id="tracker-parameters">Checking Tracker Lab YAML…</p>
+<p class="fineprint">Both controllers use the current Tracker Lab tuning. Changes to the selected SMC are made in the Tracker tab.</p></section>
+<section class="panel"><div class="between"><h2>Disturbance</h2><label class="toggle-label"><input id="disturbance-enabled" type="checkbox"> Enable</label></div>
+<p class="fineprint">Single setting for the batch; not a second experiment dimension. External planar force in the world frame and yaw torque.</p>
+<div id="disturbance-fields">
+<div class="triplet"><label>Delay (sim s)<input id="delay-s" type="number" min="0" max="120" step="0.5"></label>
+<label>Duration (sim s)<input id="duration-s" type="number" min="0.05" max="10" step="0.05"></label>
+<label>Force |F| (N)<input id="force-n" type="number" min="0" max="200" step="0.5"></label></div>
+<div class="triplet"><label>Force direction (°)<input id="direction-deg" type="number" min="-180" max="180" step="5"></label>
+<label>Yaw torque T (N·m)<input id="torque-nm" type="number" min="-50" max="50" step="0.1"></label>
+<div class="force-summary"><small>Force components</small><strong id="force-components">—</strong></div></div>
+</div></section></div>
+</div>
+<div id="experiments-panel" class="view" hidden>
+<section class="panel"><div class="between"><h2>Batch comparison</h2><span>3 planners × 3 cases × 2 controllers · 18 runs</span></div>
+<p class="fineprint">Each controller uses the active path when calculating tracking error. Replanning stops inside goal position tolerance. Tracking-only RMSE / ISE exclude initial and terminal heading alignment.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Cross RMSE</th><th>Cross ISE</th><th>Heading RMSE</th><th>Heading ISE</th><th>Travel</th><th>Time</th><th>Replans</th><th>Final pos</th><th>Final yaw</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="12">No runs recorded.</td></tr></tbody></table></div>
+<h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong></div></div>
+<p class="fineprint">Best valid numeric value is highlighted per matched planner / case / run. Ties receive no point. Failed runs cannot win a metric.</p></section>
+<section class="panel"><div class="between"><h2>Saved runs manager</h2><button id="refresh-results" class="btn outline small" type="button">Refresh</button></div><p class="fineprint" id="results-state">No physical integration runs recorded yet.</p></section>
+</div>
+<details class="panel run-diagnostics"><summary>Performance</summary><div class="diagnostics-content"><h3>Simulation resources</h3><p id="performance-state" class="fineprint">No Integration Lab simulator is running. Planner / Tracker processes are not treated as integration results.</p></div></details>
+<details class="panel run-diagnostics"><summary>Logs</summary><pre id="integration-log">Integration Lab setup ready. Navigation runner and force application not connected.</pre></details>
+</div>
+<footer class="actionbar"><div id="action-state">Integration setup · not running</div>
+<div class="actions"><button id="save-settings" class="btn outline" type="button">Save YAML</button>
+<button id="start" class="btn secondary" type="button" disabled title="Integrated Nav2 / Gazebo runner not yet implemented">Start</button>
+<button id="run" class="btn primary" type="button" disabled title="Integrated Nav2 / Gazebo runner not yet implemented">Run batch</button>
+<button id="cancel" class="btn danger" type="button" disabled>Cancel</button>
+<button id="stop" class="btn danger" type="button" disabled>Stop</button>
+<button id="gz-toggle" class="btn outline" type="button" disabled>Gazebo</button>
+<button id="rviz-toggle" class="btn outline" type="button" disabled>RViz</button></div></footer>
+</main></div></body></html>
