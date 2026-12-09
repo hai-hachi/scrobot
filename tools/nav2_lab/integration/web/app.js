@@ -278,7 +278,7 @@ async function refreshResults(){
   for(const controller of ['RPP','SMC']){
    const entry=group.runs[controller];if(!entry)continue;
    const tr=document.createElement('tr');
-   for(const value of [group.case,PLANNERS[group.planner],controller]){
+   for(const value of [group.case,PLANNERS[group.planner],controller,entry.status||'unknown']){
     const td=document.createElement('td');td.textContent=value;tr.append(td);
    }
    for(const key of data.metrics){
@@ -290,7 +290,7 @@ async function refreshResults(){
   }
  }
  if(!tbody.children.length){const row=document.createElement('tr');const td=document.createElement('td');
- td.colSpan=12;td.textContent='No integration runs recorded. Setup is ready; the physical runner is not connected.';
+ td.colSpan=13;td.textContent='No saved integration runs. Start a batch to populate the scorecard.';
  row.append(td);tbody.append(row);}
  $('rpp-wins').textContent=data.total_wins.RPP;
  $('smc-wins').textContent=data.total_wins.SMC;
@@ -299,6 +299,161 @@ async function refreshResults(){
  }catch(e){$('results-state').textContent='Could not load scorecard: '+e.message;}
 }
 $('refresh-results').addEventListener('click',refreshResults);
+
+let runtimeStatus=null,remoteBusy=false,lastDone=-1,lastBatchId=null,refreshingStatus=false;
+function addCells(tr,values){
+ for(const value of values){const cell=document.createElement('td');cell.textContent=value;tr.append(cell);}
+}
+function displayLog(id,value,empty){
+ const el=$(id);if(el)el.textContent=value||empty;
+}
+function displayStatus(data){
+ runtimeStatus=data;
+ const active=Boolean(data.stack_running),batch=Boolean(data.batch_running),
+       busy=remoteBusy||batch,trial=Boolean(data.trial_running);
+ $('action-state').textContent=batch
+  ?'Batch '+data.batch_done+'/'+data.batch_total+' · '+(data.batch_case||'Preparing')+
+    ' · '+(PLANNERS[data.batch_planner]||data.batch_planner||'')+
+    ' · '+(data.batch_controller||'')
+  :trial?'Integration trial running':active?'Integration simulator running':'Integration stopped';
+ $('publish-state').textContent=data.batch_id
+   ?'Batch '+data.batch_id+(data.last_error?' · '+data.last_error:'')
+   :'RPP vs '+$('controller-b').selectedOptions[0].text+' · 18 runs';
+ const modes={
+  start:!active&&!batch,
+  reset:!batch,run:!batch,cancel:batch||trial,
+  stop:active||batch,
+  'gz-toggle':active,'rviz-toggle':active,
+  'load-settings':!batch,'save-settings':!batch,
+  'save-environment':!batch,'reload-environment':!batch,
+ };
+ for(const [id,enabled]of Object.entries(modes)){
+  const button=$(id);if(button)button.disabled=remoteBusy||!enabled;
+ }
+ const gz=Boolean(data.gazebo_gui?.running),rviz=Boolean(data.rviz_running);
+ for(const [id,on]of [['gz-toggle',gz],['rviz-toggle',rviz]]){
+  $(id).setAttribute('aria-pressed',String(on));
+  $(id).title=(on?'Close ':'Open ')+(id==='gz-toggle'?'Gazebo':'RViz');
+ }
+ const meter=data.monitor||{},map=data.map_status||{},res=data.resources||{};
+ const fmt=(x,d=1)=>typeof x==='number'&&Number.isFinite(x)?x.toFixed(d):'—';
+ $('perf-rtf').textContent=meter.rtf==null?'—':fmt(meter.rtf,3)+'×';
+ $('perf-clock').textContent=meter.simulation_time_s==null?'—':fmt(meter.simulation_time_s,1)+' s';
+ $('perf-cpu').textContent=res.totals?.cpu_percent_one_core==null?'—':fmt(res.totals.cpu_percent_one_core)+'%';
+ $('perf-ram').textContent=res.totals?.rss_mb==null?'—':fmt(res.totals.rss_mb)+' MB';
+ $('map-state').textContent=map.static_map?.received?'Ready':'Waiting';
+ $('costmap-state').textContent=map.global_costmap?.received?'Ready':'Waiting';
+ $('tf-state').textContent=map.tf?.map_to_base_footprint?'Ready':'Waiting';
+ $('map-meta').textContent=map.static_map?.occupied_cells==null?'Integration scene':map.static_map.occupied_cells+' occupied cells';
+ $('costmap-meta').textContent=map.global_costmap?.occupied_cells==null
+  ?'Waiting for Nav2 global costmap':map.global_costmap.occupied_cells+' occupied cells';
+ $('map-hint').textContent=map.hint||'Waiting for integrated Nav2 and Gazebo.';
+ $('domain').textContent=data.ros_domain_id??'—';
+ $('connection').textContent=active?'Live Gazebo / Nav2':'Simulation stopped';
+ if(data.calibration){
+  const container=$('calibration-list');container.replaceChildren();
+  for(const [name,source]of Object.entries(data.calibration.sources||{})){
+   const el=document.createElement('div');el.className='calibration-row';
+   const label=document.createElement('strong');label.textContent=name;
+   const desc=document.createElement('small');desc.textContent=source.source+
+     ' · '+(source.path||'');
+   el.append(label,desc);container.append(el);
+  }
+  $('calibration-warning').textContent=(data.calibration.warnings||[]).join(' · ');
+ }
+ const topicRows=$('topic-rate-rows');topicRows.replaceChildren();
+ const source={...(map.topic_hz||{})};
+ for(const [topic,value]of Object.entries(meter.topics||{})){
+  source[topic]={wall_hz:value.wall_hz,sim_hz:value.sim_hz,
+                 age_s:value.last_age_s,received:value.received};
+ }
+ if(!Object.keys(source).length){
+  const tr=document.createElement('tr');const td=document.createElement('td');
+  td.colSpan=4;td.textContent='Start Gazebo to measure topics.';tr.append(td);topicRows.append(tr);
+ }else for(const [topic,info]of Object.entries(source)){
+  const tr=document.createElement('tr');
+  addCells(tr,[topic,info.latched?(info.received?'Event':'—'):fmt(info.wall_hz),
+    info.latched?(info.received?'Event':'—'):fmt(info.sim_hz),fmt(info.age_s)]);
+  topicRows.append(tr);
+ }
+ $('host-cpu').textContent=fmt(res.system?.cpu_percent)+'%';
+ $('host-ram').textContent=res.system?.ram_percent==null?'RAM unavailable':
+  'RAM '+fmt(res.system.ram_percent)+'%';
+ const processRows=$('process-rows');processRows.replaceChildren();
+ if(!res.processes?.length){
+  const tr=document.createElement('tr'),td=document.createElement('td');
+  td.colSpan=4;td.textContent='No integration processes measured.';
+  tr.append(td);processRows.append(tr);
+ }else for(const p of res.processes){
+  const tr=document.createElement('tr');
+  addCells(tr,[p.name,fmt(p.cpu_percent),fmt(p.rss_mb),(p.pids||[]).join(', ')]);
+  processRows.append(tr);
+ }
+ const gpuRows=$('gpu-rows');gpuRows.replaceChildren();
+ const devices=data.gpu_resources?.devices||[];
+ if(!devices.length){
+  const tr=document.createElement('tr'),td=document.createElement('td');
+  td.colSpan=4;td.textContent='No GPU telemetry available';tr.append(td);gpuRows.append(tr);
+ }else for(const device of devices){
+  const tr=document.createElement('tr');
+  addCells(tr,[device.name,fmt(device.utilization_percent),
+    fmt(device.memory_used_mib)+' / '+fmt(device.memory_total_mib),device.source]);
+  gpuRows.append(tr);
+ }
+ $('resource-note').textContent=data.gpu_resources?.note||
+  'GPU counters unavailable; CPU/RAM are per-process samples.';
+ displayLog('stack-log',data.stack_log,'Not started.');
+ displayLog('run-log',data.trial_log,'No trial.');
+ displayLog('gazebo-log',data.gazebo_log,'Closed.');
+ displayLog('rviz-log',data.rviz_log,'Closed.');
+ const live=data.live;
+ if(live){
+  const desc='Current: '+(live.status||'unknown')+' · '+
+   (live.case||'')+' / '+(PLANNERS[live.planner]||'')+' / '+
+   (live.controller_id||'')+' · Cross RMSE '+fmt(live.crosstrack_rmse_m,3)+
+   ' m · Heading RMSE '+fmt((live.heading_rmse_rad??NaN)*180/Math.PI,2)+
+   '° · Replans '+(live.replans??0);
+  $('results-state').textContent=desc;
+ }
+ if(data.last_error&&lastBatchId!==data.batch_id){
+  log('Batch issue: '+data.last_error);
+  lastBatchId=data.batch_id;
+ }
+ if(data.batch_done!==lastDone){
+  lastDone=data.batch_done;
+  if(lastDone>0)refreshResults();
+ }
+}
+async function refreshStatus(){
+ if(refreshingStatus)return;
+ refreshingStatus=true;
+ try{const state=await api('/api/integration/status');displayStatus(state);}
+ catch(error){$('action-state').textContent='Server disconnected: '+error.message;}
+ finally{refreshingStatus=false;}
+}
+async function command(route,body){
+ if(remoteBusy)return;
+ remoteBusy=true;
+ try{
+  const value=await api('/api/integration/'+route,body||{});
+  if(value&&value.stack_running!==undefined)displayStatus(value);
+  await refreshStatus();
+  if(route==='run'){notice('Batch started. 18 runs · 3 planners × 3 cases × 2 controllers.');
+     await refreshResults();}
+  else if(route==='start')notice('Integration simulator started.');
+  else if(route==='abort')notice('Batch cancellation requested.');
+  else if(route==='stop')notice('Integration simulation stopped.');
+ }catch(error){notice(error.message,true);log(route+' failed: '+error.message);}
+ finally{remoteBusy=false;refreshStatus();}
+}
+$('start').addEventListener('click',()=>command('start',{settings:collect(),case:selected}));
+$('reset').addEventListener('click',()=>command('reset',{settings:collect(),case:selected}));
+$('run').addEventListener('click',()=>command('run',{settings:collect()}));
+$('cancel').addEventListener('click',()=>command('abort'));
+$('stop').addEventListener('click',()=>command('stop'));
+$('gz-toggle').addEventListener('click',()=>command(runtimeStatus?.gazebo_gui?.running?'gazebo/close':'gazebo/open'));
+$('rviz-toggle').addEventListener('click',()=>command(runtimeStatus?.rviz_running?'rviz/close':'rviz/open'));
+
 async function init(){
  try{
  const [integration,tracker]=await Promise.all([api('/api/integration/config'),api('/api/tracker/config')]);
@@ -307,6 +462,8 @@ async function init(){
  $('tracker-parameters').textContent='Tracker YAML loaded · RPP, SMC gains, heading phases, physical limits and goal tolerances are owned by Tracker Lab. Controller B: '+$('controller-b').selectedOptions[0].text;
  log('Integration configuration loaded; Tracker Lab parameters available.');
  await refreshResults();
+ await refreshStatus();
+ setInterval(refreshStatus,1200);
  }catch(e){notice('Startup: '+e.message,true);log('Startup failed: '+e.message);}
 }
 init();
