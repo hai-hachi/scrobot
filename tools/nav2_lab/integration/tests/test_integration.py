@@ -66,7 +66,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(result["total_wins"]["RPP"],0)
         b["status"]="failure"
         result=scorecard([a,b])
-        self.assertEqual(result["total_wins"],{"RPP":0,"SMC":0})
+        self.assertEqual(result["total_wins"],{"RPP":1,"SMC":0})
+        self.assertEqual(result["groups"][0]["wins"]["RPP"],["status"])
 
     def test_success_beats_failure_before_partial_tracking_metrics(self):
         base={"case":"dynamic","planner":"ThetaStar","run_key":"batch-b"}
