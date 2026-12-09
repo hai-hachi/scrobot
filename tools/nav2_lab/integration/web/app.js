@@ -559,7 +559,9 @@ async function command(route,body){
   const value=await api('/api/integration/'+route,body||{});
   if(value&&value.stack_running!==undefined)displayStatus(value);
   await refreshStatus();
-  if(route==='run'){notice('Batch started. 18 runs · 3 planners × 3 cases × 2 controllers.');
+  if(route==='run'){resultBatch=null;lastDone=-1;
+     $('trace-inspector').hidden=true;
+     notice('Batch started. 18 runs · 3 planners × 3 cases × 2 controllers.');
      await refreshResults();}
   else if(route==='start')notice('Integration simulator started.');
   else if(route==='abort')notice('Batch cancellation requested.');
