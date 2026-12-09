@@ -2,9 +2,11 @@
 import copy
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 
-from tools.nav2_lab.integration.service import (
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from integration.service import (
     DEFAULT, IntegrationService, validate_settings, scorecard, METRICS
 )
 
