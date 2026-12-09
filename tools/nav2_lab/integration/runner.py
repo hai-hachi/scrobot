@@ -240,6 +240,9 @@ class Trial(Node):
             if time.monotonic()-start_wall>timeout_wall and timeout_sim is None:
                 raise RuntimeError("Navigation startup timed out")
             rclpy.spin_once(self,timeout_sec=.05)
+            # A long replanning action must not delay the scheduled force.
+            if self.active and self.start_sim is not None:
+                self.disturbance_tick()
             self.write_progress()
 
     def live(self):
