@@ -269,34 +269,153 @@ function metricValue(value,metric){
  if(typeof value!=='number'||!Number.isFinite(value))return '—';
  const [,,digits]=UNITS[metric];return ((metric==='heading_rmse_rad'||metric==='final_heading_rad')?value*180/Math.PI:value).toFixed(digits);
 }
+let resultBatch=null;
 async function refreshResults(){
  try{
- const data=await api('/api/integration/results');const tbody=$('scorecard-rows');tbody.replaceChildren();
- let paired=0;
- for(const group of data.groups){
-  const complete=Boolean(group.runs.RPP&&group.runs.SMC);if(complete)paired++;
-  for(const controller of ['RPP','SMC']){
-   const entry=group.runs[controller];if(!entry)continue;
-   const tr=document.createElement('tr');
-   for(const value of [group.case,PLANNERS[group.planner],controller,entry.status||'unknown']){
-    const td=document.createElement('td');td.textContent=value;tr.append(td);
-   }
-   for(const key of data.metrics){
-    const td=document.createElement('td');td.textContent=metricValue(entry[key],key);
-    if(group.wins[controller]?.includes(key))td.className='best';
-    tr.append(td);
-   }
-   tbody.append(tr);
+  const url='/api/integration/results'+(resultBatch?'?batch='+encodeURIComponent(resultBatch):'');
+  let data=await api(url);
+  if(resultBatch && !data.batches.includes(resultBatch)){
+   resultBatch=null;data=await api('/api/integration/results');
   }
- }
- if(!tbody.children.length){const row=document.createElement('tr');const td=document.createElement('td');
- td.colSpan=13;td.textContent='No saved integration runs. Start a batch to populate the scorecard.';
- row.append(td);tbody.append(row);}
- $('rpp-wins').textContent=data.total_wins.RPP;
- $('smc-wins').textContent=data.total_wins.SMC;
- $('paired-cases').textContent=paired;
- $('results-state').textContent=data.groups.length+' grouped saved results · '+paired+' paired comparisons.';
+  const picker=$('batch-select');const before=picker.value;
+  picker.replaceChildren();
+  if(!data.batches.length){
+   const option=document.createElement('option');option.value='';
+   option.textContent='No saved batches';picker.append(option);
+  }else for(const batch of data.batches){
+   const option=document.createElement('option');option.value=batch;option.textContent=batch;
+   picker.append(option);
+  }
+  resultBatch=data.selected_batch;
+  picker.value=resultBatch||'';
+  picker.disabled=!data.batches.length;
+  $('delete-batch').disabled=!resultBatch||Boolean(runtimeStatus?.batch_running);
+  const tbody=$('scorecard-rows'),saved=$('saved-run-rows');
+  tbody.replaceChildren();saved.replaceChildren();
+  let paired=0;
+  for(const group of data.groups){
+   const complete=Boolean(group.runs.RPP&&group.runs.SMC);if(complete)paired++;
+   for(const controller of ['RPP','SMC']){
+    const entry=group.runs[controller];if(!entry)continue;
+    const tr=document.createElement('tr');
+    for(const value of [group.case,PLANNERS[group.planner],controller,entry.status||'unknown']){
+     const td=document.createElement('td');td.textContent=value;tr.append(td);
+    }
+    for(const key of data.metrics){
+     const td=document.createElement('td');td.textContent=metricValue(entry[key],key);
+     if(group.wins[controller]?.includes(key))td.className='best';
+     tr.append(td);
+    }
+    tbody.append(tr);
+    const row=document.createElement('tr');
+    addCells(row,[group.case,PLANNERS[group.planner],controller,entry.status||'unknown',
+      metricValue(entry.completion_s,'completion_s'),entry.replans??'—']);
+    const cell=document.createElement('td');
+    const inspect=document.createElement('button');
+    inspect.className='btn outline small';inspect.textContent='Inspect';
+    inspect.disabled=typeof entry.run_name!=='string';
+    inspect.addEventListener('click',()=>inspectRun(entry.run_name));
+    cell.append(inspect);row.append(cell);saved.append(row);
+   }
+  }
+  if(!tbody.children.length){
+   const row=document.createElement('tr'),td=document.createElement('td');
+   td.colSpan=13;td.textContent='No saved runs in selected batch.';
+   row.append(td);tbody.append(row);
+  }
+  if(!saved.children.length){
+   const row=document.createElement('tr'),td=document.createElement('td');
+   td.colSpan=7;td.textContent='No saved runs.';row.append(td);saved.append(row);
+  }
+  $('rpp-wins').textContent=data.total_wins.RPP;
+  $('smc-wins').textContent=data.total_wins.SMC;
+  $('paired-cases').textContent=paired;
+  $('results-state').textContent=data.runs+' saved runs in batch · '+
+    paired+' RPP/SMC pairs · '+data.total_saved+' total saved runs.';
  }catch(e){$('results-state').textContent='Could not load scorecard: '+e.message;}
+}
+$('batch-select').addEventListener('change',()=>{
+ resultBatch=$('batch-select').value||null;
+ $('trace-inspector').hidden=true;
+ refreshResults();
+});
+$('delete-batch').addEventListener('click',async()=>{
+ if(!resultBatch||runtimeStatus?.batch_running)return;
+ if(!confirm('Permanently delete all saved Integration runs in batch '+resultBatch+'?'))return;
+ try{
+  const deleted=await api('/api/integration/history/delete_batch',{batch_id:resultBatch});
+  resultBatch=null;$('trace-inspector').hidden=true;
+  notice('Deleted '+deleted.deleted+' run summaries and their traces.');
+  refreshResults();
+ }catch(e){notice(e.message,true);}
+});
+function linePath(values){
+ return values.map((p,i)=>(i===0?'M':'L')+p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' ');
+}
+function drawGrid(g,width,height){
+ g.replaceChildren();
+ for(let i=0;i<=6;i++){
+  const x=16+i*(width-32)/6,y=10+i*(height-28)/6;
+  g.append(tag('line',{x1:x,y1:10,x2:x,y2:height-18,
+    stroke:'#304457','stroke-width':.6}));
+  g.append(tag('line',{x1:16,y1:y,x2:width-16,y2:y,
+    stroke:'#304457','stroke-width':.6}));
+ }
+}
+function drawTraceMap(trace){
+ const svg=$('trace-map');drawGrid(svg,360,230);
+ const all=[...(trace.series||[]).map(p=>[p.x,p.y])];
+ for(const path of trace.paths||[])all.push(...path.points);
+ if(!all.length)return;
+ const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
+ const minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+ const scale=Math.min(315/Math.max(1,maxx-minx),190/Math.max(1,maxy-miny));
+ const cx=(minx+maxx)/2,cy=(miny+maxy)/2;
+ const map=p=>[180+(p[0]-cx)*scale,110-(p[1]-cy)*scale];
+ const first=trace.paths?.[0],latest=trace.paths?.at(-1);
+ if(first?.points?.length>1)svg.append(tag('path',{d:linePath(first.points.map(map)),
+    fill:'none',stroke:'#38bdf8','stroke-width':2,'stroke-dasharray':'5 3'}));
+ if(latest&&latest!==first&&latest.points?.length>1)svg.append(tag('path',{
+    d:linePath(latest.points.map(map)),fill:'none',stroke:'#2dd4bf',
+    'stroke-width':2,'stroke-dasharray':'4 3'}));
+ if(trace.series?.length>1)svg.append(tag('path',{
+    d:linePath(trace.series.map(p=>map([p.x,p.y]))),
+    fill:'none',stroke:'#f59e0b','stroke-width':2.1}));
+ const legend=tag('text',{x:18,y:223,fill:'#93aabf','font-size':9},
+   'Plan 1 · cyan   Latest · teal   Actual · amber');
+ svg.append(legend);
+}
+function drawTraceError(trace){
+ const svg=$('trace-errors');drawGrid(svg,360,230);
+ const series=trace.series||[];
+ if(series.length<2)return;
+ const tmax=Math.max(.01,series.at(-1).t);
+ for(const [field,color,ycenter,band,unit]of [
+  ['crosstrack_m','#38bdf8',64,43,'Cross-track (m)'],
+  ['heading_rad','#f59e0b',163,43,'Heading (deg)']]){
+  const values=series.map(p=>field==='heading_rad'?p[field]*180/Math.PI:p[field]);
+  const max=Math.max(.01,...values.map(Math.abs));
+  const coords=series.map((p,i)=>[20+320*p.t/tmax,ycenter-values[i]*band/max]);
+  svg.append(tag('line',{x1:16,y1:ycenter,x2:344,y2:ycenter,
+    stroke:'#64748b','stroke-dasharray':'3 3'}));
+  svg.append(tag('path',{d:linePath(coords),stroke:color,fill:'none','stroke-width':1.7}));
+  svg.append(tag('text',{x:20,y:ycenter-band-3,fill:color,'font-size':9},
+    unit+' · ±'+max.toFixed(2)));
+ }
+ svg.append(tag('text',{x:316,y:222,fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
+}
+async function inspectRun(name){
+ try{
+  const data=await api('/api/integration/trace?name='+encodeURIComponent(name));
+  $('trace-inspector').hidden=false;
+  $('trace-name').textContent=name;
+  drawTraceMap(data);
+  drawTraceError(data);
+  $('trace-meta').textContent='Status: '+(data.summary.status||'unknown')+
+    ' · '+(data.series?.length||0)+' sampled points · '+
+    (data.paths?.length||0)+' accepted path versions · '+
+    'active-path tracking errors in simulation time.';
+ }catch(e){notice('Inspect failed: '+e.message,true);}
 }
 $('refresh-results').addEventListener('click',refreshResults);
 
