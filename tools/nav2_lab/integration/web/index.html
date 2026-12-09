@@ -126,11 +126,59 @@
 <p class="fineprint">Best valid numeric value is highlighted per matched planner / case / run. Ties receive no point. Failed runs cannot win a metric.</p></section>
 <section class="panel"><div class="between"><h2>Saved runs manager</h2><button id="refresh-results" class="btn outline small" type="button">Refresh</button></div><p class="fineprint" id="results-state">No physical integration runs recorded yet.</p></section>
 </div>
-<details class="panel run-diagnostics"><summary>Performance</summary><div class="diagnostics-content"><h3>Simulation resources</h3><p id="performance-state" class="fineprint">No Integration Lab simulator is running. Planner / Tracker processes are not treated as integration results.</p></div></details>
-<details class="panel run-diagnostics"><summary>Logs</summary><pre id="integration-log">Integration Lab setup ready. Navigation runner and force application not connected.</pre></details>
+<details class="panel run-diagnostics"><summary>Diagnostics</summary>
+<div class="diagnostics-content">
+ <div class="planner-status-grid compact-grid">
+  <section class="panel" id="rviz-panel">
+   <div class="between"><h2>Map readiness</h2><span>ROS topics / TF</span></div>
+   <div class="metrics readiness">
+    <div class="metric"><small>Occupancy</small><strong id="map-state">—</strong><span id="map-meta">Integration scene</span></div>
+    <div class="metric"><small>/global_costmap/costmap</small><strong id="costmap-state">—</strong><span id="costmap-meta">No active integration Nav2 stack</span></div>
+    <div class="metric"><small>map → odom → robot</small><strong id="tf-state">—</strong><span>Integration TF</span></div>
+   </div>
+   <p class="fineprint" id="map-hint">No integrated simulator running; readiness unavailable.</p>
+   <div class="legend"><span><i style="background:#52a2ef"></i> NavFn A*</span><span><i style="background:#36d69a"></i> SMAC Lattice</span><span><i style="background:#c387f0"></i> Theta*</span></div>
+  </section>
+  <section class="panel">
+   <div class="between"><h2>Calibration</h2><span>Read-only · other labs</span></div>
+   <div id="calibration-list" class="calibration-list"><p class="muted">No integrated calibration snapshot yet.</p></div>
+   <p id="calibration-warning" class="warning fineprint"></p>
+  </section>
+ </div>
+ <section id="performance-panel">
+  <div class="performance-columns">
+   <div class="performance-topics"><h3>Topic rates</h3><div class="table-wrap"><table class="frequency-table">
+    <thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Age (s)</th></tr></thead>
+    <tbody id="topic-rate-rows"><tr><td colspan="4">Start the integration simulator to measure topics.</td></tr></tbody>
+   </table></div></div>
+   <div class="performance-resources"><h3>Processes</h3>
+    <p class="fineprint">Host CPU <strong id="host-cpu">—</strong> · <span id="host-ram">RAM —</span></p>
+    <div class="table-wrap"><table class="frequency-table">
+     <thead><tr><th>Process</th><th>CPU / core (%)</th><th>RAM (MB)</th><th>PIDs</th></tr></thead>
+     <tbody id="process-rows"><tr><td colspan="4">No integration processes sampled.</td></tr></tbody>
+    </table></div>
+    <h3>GPU devices</h3><div class="table-wrap"><table class="frequency-table gpu-table">
+     <thead><tr><th>Device</th><th>GPU (%)</th><th>VRAM used / total (MiB)</th><th>Source</th></tr></thead>
+     <tbody id="gpu-rows"><tr><td colspan="4">No GPU telemetry.</td></tr></tbody>
+    </table></div>
+    <p class="fineprint" id="resource-note">CPU/RAM: lab processes. GPU: whole device. No integration telemetry yet.</p>
+   </div>
+  </div>
+ </section>
+ <p class="fineprint">ROS domain <span id="domain">—</span> · <span id="connection">Integration runner not connected</span></p>
+ <details class="lab-logs"><summary>Logs</summary>
+  <details><summary>Stack</summary><pre id="stack-log">Not started.</pre></details>
+  <details><summary>FollowPath</summary><pre id="run-log">No run.</pre></details>
+  <details><summary>Gazebo</summary><pre id="gazebo-log">Closed.</pre></details>
+  <details><summary>RViz</summary><pre id="rviz-log">Closed.</pre></details>
+  <details><summary>Lab</summary><pre id="integration-log">Integration Lab setup ready. Navigation runner and force application not connected.</pre></details>
+ </details>
+</div></details>
 </div>
-<footer class="actionbar"><div id="action-state">Integration setup · not running</div>
+<footer class="actionbar"><div class="action-status"><div id="action-state">Integration setup · not running</div><small id="publish-state">RPP vs SMC · 18 runs</small></div>
 <div class="actions"><button id="save-settings" class="btn outline" type="button">Save YAML</button>
+<button id="load-settings" class="btn secondary" type="button">Load YAML</button>
+<button id="reset" class="btn outline" type="button" disabled title="Integration runner not yet implemented">Respawn</button>
 <button id="start" class="btn secondary" type="button" disabled title="Integrated Nav2 / Gazebo runner not yet implemented">Start</button>
 <button id="run" class="btn primary" type="button" disabled title="Integrated Nav2 / Gazebo runner not yet implemented">Run batch</button>
 <button id="cancel" class="btn danger" type="button" disabled>Cancel</button>
