@@ -593,8 +593,10 @@ class Handler(BaseHTTPRequestHandler):
             else None)
         tracker_applied = (
             self.tracking.applied_rtf if running(self.tracking.stack) else None)
-        integration_applied = (self.integration.applied_rtf
-                               if running(self.integration.stack) else None)
+        integration = getattr(self, "integration", None)
+        integration_applied = (integration.applied_rtf
+                               if integration is not None and running(integration.stack)
+                               else None)
         applied = {"planner": planner_applied, "tracker": tracker_applied,
                    "integration": integration_applied}
         return {
