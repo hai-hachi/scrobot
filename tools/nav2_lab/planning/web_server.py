@@ -28,6 +28,7 @@ from planning.history_store import (list_runs as saved_runs,
 from planning.process_metrics import ProcessSampler
 from planning.gpu_metrics import GPUSampler
 from tracking.service import TrackingService
+from integration.service import IntegrationService
 from planning.publish import (production_status as read_production_planners,
                               publish as write_production_planners)
 from planning.scene import load_scene, save_scene, validate_scene, SCENE_PATH
@@ -581,6 +582,7 @@ class Service:
 class Handler(BaseHTTPRequestHandler):
     service=None
     tracking=None
+    integration=None
 
     def shared_speed_status(self):
         """One saved speed cap; each tab reports its own applied world cap."""
@@ -626,6 +628,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         try:
+            if path=="/api/integration/config":return self.json_reply(self.integration.config())
+            if path=="/api/integration/results":return self.json_reply(self.integration.results())
             if path=="/api/tracker/config":return self.json_reply(self.tracking.config())
             if path=="/api/tracker/defaults":return self.json_reply(self.tracking.defaults())
             if path=="/api/tracker/physical-limits":return self.json_reply(self.tracking.physical_limits())
@@ -698,6 +702,22 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            integration_file={"/integration":"index.html",
+                              "/integration/":"index.html",
+                              "/integration/index.html":"index.html",
+                              "/integration/app.js":"app.js",
+                              "/integration/style.css":"style.css"}.get(path)
+            if integration_file:
+                body=(HERE.parent/"integration"/"web"/integration_file).read_bytes()
+                mime={"html":"text/html","js":"application/javascript",
+                      "css":"text/css"}[integration_file.split(".")[-1]]
+                self.send_response(200)
+                self.send_header("Content-Type",mime+"; charset=utf-8")
+                self.send_header("Cache-Control","no-store")
+                self.send_header("Content-Length",str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             tracker_file={"/tracker":"index.html","/tracker/":"index.html",
                           "/tracker/index.html":"index.html",
                           "/tracker/app.js":"app.js",
@@ -734,6 +754,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path=urlparse(self.path).path
         mapping={
+            "/api/integration/save":lambda x:self.integration.save(x),
             "/api/tracker/save":lambda x:{"settings":self.tracking.save(x)},
             "/api/tracker/publish":lambda x:self.tracking.publish_controller(x),
             "/api/tracker/preview":lambda x:self.tracking.preview(x),
@@ -798,6 +819,7 @@ def main():
     a=p.parse_args()
     Handler.service=Service()
     Handler.tracking=TrackingService()
+    Handler.integration=IntegrationService()
     server=ThreadingHTTPServer(("127.0.0.1",a.port),Handler)
     print(f"SCROBOT Nav2 Path Planning Lab: http://127.0.0.1:{a.port}",flush=True)
     if not a.no_browser:webbrowser.open_new_tab(f"http://127.0.0.1:{a.port}")
