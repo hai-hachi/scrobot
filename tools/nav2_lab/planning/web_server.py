@@ -634,7 +634,14 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         try:
             if path=="/api/integration/config":return self.json_reply(self.integration.config())
-            if path=="/api/integration/results":return self.json_reply(self.integration.results())
+            if path=="/api/integration/results":
+                batch=parse_qs(urlparse(self.path).query).get("batch",[])
+                if len(batch)>1:return self.json_reply({"error":"One batch ID required"},400)
+                return self.json_reply(self.integration.results(batch[0] if batch else None))
+            if path=="/api/integration/trace":
+                names=parse_qs(urlparse(self.path).query).get("name",[])
+                if len(names)!=1:return self.json_reply({"error":"One run name required"},400)
+                return self.json_reply(self.integration.trace(names[0]))
             if path=="/api/integration/status":return self.json_reply(self.integration.status())
             if path=="/api/tracker/config":return self.json_reply(self.tracking.config())
             if path=="/api/tracker/defaults":return self.json_reply(self.tracking.defaults())
@@ -766,6 +773,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/integration/run":lambda x:self.integration.run(x),
             "/api/integration/abort":lambda x:self.integration.abort(),
             "/api/integration/stop":lambda x:self.integration.stop(),
+            "/api/integration/history/delete_batch":lambda x:self.integration.delete_batch(x),
             "/api/integration/gazebo/open":lambda x:self.integration.open_gui(),
             "/api/integration/gazebo/close":lambda x:self.integration.close_gui(),
             "/api/integration/rviz/open":lambda x:self.integration.open_rviz(),
