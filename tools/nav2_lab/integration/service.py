@@ -375,7 +375,7 @@ class IntegrationService:
             self.worker.start()
             return self.status()
 
-    def _run_one(self,settings,tracker,case,planner,controller,batch_id):
+    def _run_one(self,settings,tracker,case,planner,controller,batch_id,paired_initial_path=None):
         with self.lock:
             self._stop_stack()
             self.batch_case=case
@@ -397,6 +397,7 @@ class IntegrationService:
                 "shared":tracker["shared"],
                 "replan_interval_s":2.0,
                 "rtf_cap":self.applied_rtf,
+                "initial_path_file":str(paired_initial_path) if paired_initial_path else None,
             }
             job_path=run_dir/"job.json"
             job_path.write_text(json.dumps(job,indent=2))
@@ -450,27 +451,46 @@ class IntegrationService:
         try:
             for case in CASES:
                 for planner in PLANNERS:
+                    # The first (RPP) planning result is frozen and replayed
+                    # for SMC. The pair must not silently compare different
+                    # initial paths when planning fails.
+                    initial_path=None
                     for controller in ("RPP",settings["controller_b"]):
                         if self.abort_event.is_set():return
+                        label="RPP" if controller=="RPP" else "SMC"
+                        stem=batch_id+"_"+case+"_"+planner+"_"+label.lower()
                         try:
-                            self._run_one(settings,tracker,case,planner,controller,batch_id)
+                            if label=="SMC" and initial_path is None:
+                                raise RuntimeError(
+                                    "Paired initial path unavailable: RPP did not produce "
+                                    "a valid initial path; SMC skipped to preserve fairness")
+                            summary=self._run_one(
+                                settings,tracker,case,planner,controller,batch_id,
+                                paired_initial_path=initial_path if label=="SMC" else None)
+                            if label=="RPP":
+                                candidate=self.results_path/stem/"initial_path.json"
+                                if candidate.is_file():
+                                    initial_path=candidate
                         except Exception as exc:
                             with self.lock:self.last_error=str(exc)
-                            # Keep failure visible rather than showing false
-                            # zero-valued metrics or silently skipping a pair.
-                            if self.run_dir is not None:
-                                name=self.run_dir.name+".json"
-                                p=self.results_path/name
-                                if not p.exists():
-                                    fail={
-                                      "batch_id":batch_id,
-                                      "run_key":batch_id+"_"+case+"_"+planner,
-                                      "case":case,"planner":planner,
-                                      "controller":"RPP" if controller=="RPP" else "SMC",
-                                      "status":"error","error":str(exc),
-                                      "run_name":self.run_dir.name,
-                                    }
-                                    p.write_text(json.dumps(fail,indent=2))
+                            # A failed stack launch can leave run_dir pointing
+                            # to the previous trial. Use the intended pair key.
+                            file=self.results_path/(stem+".json")
+                            if not file.exists():
+                                failure={
+                                    "batch_id":batch_id,
+                                    "run_key":batch_id+"_"+case+"_"+planner,
+                                    "run_name":stem,
+                                    "case":case,
+                                    "planner":planner,
+                                    "controller":label,
+                                    "status":"cancelled" if self.abort_event.is_set() else "error",
+                                    "error":str(exc),
+                                }
+                                for key in METRICS:failure[key]=None
+                                temp=file.with_suffix(".tmp")
+                                temp.write_text(json.dumps(failure,indent=2))
+                                os.replace(temp,file)
                         finally:
                             with self.lock:self.batch_done+=1
         finally:
