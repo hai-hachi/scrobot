@@ -68,8 +68,12 @@ class ActivePathMetrics:
         main=heading_phase not in (1,2) and not near_goal and self.translated
         if self.previous is not None:
             dt=t-self.previous["t"]
-            if 0<dt<.6:
+            # Travel distance uses all monotonic GT samples, even where
+            # missing updates make the interval unsuitable for integrating
+            # squared error. Sim/teleport resets are excluded upstream.
+            if dt>0:
                 self.distance+=math.hypot(x-self.previous["x"],y-self.previous["y"])
+            if 0<dt<.6:
                 if main and self.previous["main"]:
                     # An accepted path switch cannot retroactively change
                     # the preceding segment's reference error. Keep the
