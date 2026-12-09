@@ -95,6 +95,11 @@ class Trial(Node):
         self.lifecycle_pending={}
         self.create_timer(.4,self.poll_lifecycle)
         self.paths=self.create_publisher(NavPath,"/nav2_lab/integration/active_path",10)
+        self.trail_pub=self.create_publisher(NavPath,"/nav2_lab/integration/trajectory",10)
+        self.trail=NavPath()
+        self.trail.header.frame_id="map"
+        self.last_trail_sample=None
+        self.create_timer(.5,self.publish_trail)
         self.cmd=self.create_publisher(TwistStamped,"/tracker/cmd_vel_raw",10)
         self.create_subscription(Odometry,"/evaluation/ground_truth_odom",
                                  self.on_gt,qos_profile_sensor_data)
@@ -147,6 +152,20 @@ class Trial(Node):
         if self.active and self.metrics.path:
             self.metrics.add(t,p.position.x,p.position.y,self.latest_gt["yaw"],
                              self.phase if self.job["controller_id"]!="RPP" else 0)
+            if self.last_trail_sample is None or t-self.last_trail_sample>=.10:
+                pt=PoseStamped()
+                pt.header.frame_id="map"
+                pt.header.stamp=msg.header.stamp
+                pt.pose=msg.pose.pose
+                self.trail.poses.append(pt)
+                self.last_trail_sample=t
+                if len(self.trail.poses)>2500:
+                    self.trail.poses=self.trail.poses[::2]
+
+    def publish_trail(self):
+        if self.trail.poses:
+            self.trail.header.stamp=self.get_clock().now().to_msg()
+            self.trail_pub.publish(self.trail)
 
     def on_smc_diag(self,msg):
         if len(msg.data)>=21 and self.job["controller_id"]!="RPP":
