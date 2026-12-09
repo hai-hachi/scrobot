@@ -68,6 +68,16 @@ class IntegrationTests(unittest.TestCase):
         result=scorecard([a,b])
         self.assertEqual(result["total_wins"],{"RPP":0,"SMC":0})
 
+    def test_success_beats_failure_before_partial_tracking_metrics(self):
+        base={"case":"dynamic","planner":"ThetaStar","run_key":"batch-b"}
+        success={**base,"controller":"RPP","status":"success",
+                 **{key:2.0 for key in METRICS}}
+        failed={**base,"controller":"SMC","status":"error",
+                **{key:0.01 for key in METRICS}}
+        result=scorecard([success,failed])
+        self.assertEqual(result["total_wins"],{"RPP":1,"SMC":0})
+        self.assertEqual(result["groups"][0]["wins"]["RPP"],["status"])
+
     def test_missing_runs_do_not_create_scores(self):
         self.assertEqual(scorecard([])["groups"], [])
         self.assertEqual(scorecard([])["total_wins"],{"RPP":0,"SMC":0})
