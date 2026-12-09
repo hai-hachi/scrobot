@@ -52,3 +52,21 @@ Regression tests (once dependencies are available):
 ```bash
 python3 -m unittest discover -s tools/nav2_lab/integration/tests
 ```
+
+## UI parity
+
+The environment panel now copies the Planner Lab's four placement controls
+(start pose, goal pose, cube, moving cylinder), interactive court rendering,
+slider inputs, map/controls/obstacles spacing and responsive layout. The two
+obstacle controls remain visible but are disabled when the chosen case does
+not support that type. Diagnostics combines Planner-style map readiness,
+calibration, topic/process/GPU panels with Tracker-style nested runtime logs.
+The bottom action bar uses the same fixed placement and action grouping as
+the Planner and Tracker tabs. These are UI structures and placeholders until
+physical integration telemetry is implemented.
+
+Run UI structure checks with:
+
+```bash
+python3 -m unittest discover -s tools/nav2_lab/integration/tests
+```
