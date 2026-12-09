@@ -1,9 +1,4 @@
-"""Nav2 Integration Lab configuration and paired-run scorecard.
-
-This module deliberately does not start a Gazebo or Nav2 stack. Planning-only
-and tracking-only stacks cannot be combined by calling both start endpoints:
-the physical integration runner is a separate phase of work.
-"""
+"""Physical Nav2 Integration Lab: saved scenes, paired scorecard, batch lifecycle."""
 from copy import deepcopy
 from pathlib import Path
 from threading import RLock
@@ -30,8 +25,8 @@ METRICS = (
     "final_position_m", "final_heading_rad",
 )
 DEFAULT = {
-    "start": {"x": 0.0, "y": 0.0, "yaw_deg": 0.0},
-    "goal": {"x": -2.0, "y": 0.0, "yaw_deg": 0.0},
+    "start": {"x": 3.0, "y": 0.0, "yaw_deg": 0.0},
+    "goal": {"x": 1.0, "y": 0.0, "yaw_deg": 0.0},
     "cases": {"empty": [], "static": [], "dynamic": []},
     "controller_b": "SMC_EX_2ND",
     "disturbance": {
@@ -135,52 +130,433 @@ def scorecard(rows):
     return {"groups": groups, "total_wins": totals, "metrics": METRICS}
 
 
+
+import signal
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import uuid
+from datetime import datetime
+
+from planning.calibration import saved_summary
+from planning.process_metrics import ProcessSampler
+from tracking.service import (
+    running, interrupt, read_json, preflight as tracker_preflight,
+    choose_tracking_domain, cleanup_owned_session,
+)
+from tracking.physical_limits import capabilities
+from shared.sim_speed import get as read_speed
+from shared.lab_ui import GazeboGUI, log_tail
+from shared.lab_configs import read as read_lab
+
+try:
+    import psutil
+except ImportError:
+    psutil=None
+
+LAB=Path(__file__).resolve().parents[1]
+HERE=Path(__file__).resolve().parent
+LAUNCH=HERE/"launch/integration.launch.py"
+RVIZ=LAB/"planning/config/planning.rviz"
+
 class IntegrationService:
-    def __init__(self, settings_path=SETTINGS, results_path=RESULTS):
-        self.path = Path(settings_path)
-        self.results_path = Path(results_path)
-        self.lock = RLock()
+    """Owns one isolated Gazebo stack and sequential 18-run batch worker.
+
+    Each experiment tears down and reconstructs Gazebo + ROS to eliminate
+    wheel state, previous goal handles and accumulated motor response.
+    This does not create a background ChatGPT task: the worker lives only
+    inside the local running laboratory server.
+    """
+    def __init__(self,settings_path=SETTINGS,results_path=RESULTS):
+        self.path=Path(settings_path)
+        self.results_path=Path(results_path)
+        self.lock=RLock()
+        self.stack=None
+        self.trial=None
+        self.worker=None
+        self.abort_event=threading.Event()
+        self.rviz=None
+        self.gui=None
+        self.env=None
+        self.partition=None
+        self.domain_id=None
+        self.active_dir=None
+        self.run_dir=None
+        self.stack_log=None
+        self.run_log=None
+        self.profiles=None
+        self.applied_rtf=None
+        self.calibration=None
+        self.last_error=None
+        self.batch_id=None
+        self.batch_running=False
+        self.batch_done=0
+        self.batch_total=18
+        self.batch_case=None
+        self.batch_planner=None
+        self.batch_controller=None
+        self.sampler=ProcessSampler(psutil,interval_s=1.5)
 
     def config(self):
         with self.lock:
             if not self.path.exists():
-                return {"settings": deepcopy(DEFAULT), "saved": False}
-            data = yaml.safe_load(self.path.read_text(encoding="utf-8"))
-            if (not isinstance(data, dict) or data.get("lab") != "nav2_integration"
-                    or data.get("schema_version") != 1):
+                return {"settings":deepcopy(DEFAULT),"saved":False}
+            data=yaml.safe_load(self.path.read_text(encoding="utf-8"))
+            if (not isinstance(data,dict) or data.get("lab")!="nav2_integration"
+                    or data.get("schema_version")!=1):
                 raise ValueError("Invalid integration YAML")
-            return {"settings": validate_settings(data.get("settings")), "saved": True}
+            return {"settings":validate_settings(data.get("settings")),"saved":True}
 
-    def save(self, value):
-        checked = validate_settings(value)
+    def save(self,value):
+        checked=validate_settings(value)
         with self.lock:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            doc = {"schema_version":1, "lab":"nav2_integration", "settings":checked}
-            with tempfile.NamedTemporaryFile("w", dir=self.path.parent,
-                    prefix=".nav2_integration_", suffix=".tmp",
-                    delete=False, encoding="utf-8") as handle:
-                tmp = Path(handle.name)
-                yaml.safe_dump(doc, handle, sort_keys=False)
+            if self.batch_running:
+                raise RuntimeError("Cannot change integration settings during batch")
+            self.path.parent.mkdir(parents=True,exist_ok=True)
+            doc={"schema_version":1,"lab":"nav2_integration","settings":checked}
+            with tempfile.NamedTemporaryFile("w",dir=self.path.parent,
+                    prefix=".nav2_integration_",suffix=".tmp",
+                    delete=False,encoding="utf-8") as handle:
+                tmp=Path(handle.name)
+                yaml.safe_dump(doc,handle,sort_keys=False)
                 handle.flush()
                 os.fsync(handle.fileno())
-            try:
-                os.replace(tmp, self.path)
-            finally:
-                tmp.unlink(missing_ok=True)
-        return {"settings": checked, "saved": True}
+            try:os.replace(tmp,self.path)
+            finally:tmp.unlink(missing_ok=True)
+        return {"settings":checked,"saved":True}
+
+    def _preflight(self,env):
+        tracker_preflight(env)
+        for pkg in ("nav2_planner","nav2_map_server","nav2_navfn_planner",
+                    "nav2_smac_planner","nav2_theta_star_planner"):
+            result=subprocess.run(["ros2","pkg","prefix",pkg],env=env,
+                                  capture_output=True,text=True,timeout=10)
+            if result.returncode:
+                raise RuntimeError("Missing ROS package "+pkg)
+        from planning.core import lattice_filepath
+        if not Path(lattice_filepath()).is_file():
+            raise RuntimeError("Missing Smac lattice primitives")
+
+    def _start_stack(self,settings,case,tracker,controller):
+        """Call only with lock held. No mixing with another lab's domain."""
+        if running(self.stack):
+            raise RuntimeError("Integration simulation already running")
+        from integration.runtime import generate
+        self.env=os.environ.copy()
+        self._preflight(self.env)
+        self.domain_id,occupied=choose_tracking_domain(self.env)
+        self.partition="scrobot_integration_"+str(self.domain_id)+"_"+uuid.uuid4().hex[:8]
+        self.env["ROS_DOMAIN_ID"]=str(self.domain_id)
+        self.env["GZ_PARTITION"]=self.partition
+        self.applied_rtf=read_speed("nav2")
+        self.results_path.mkdir(parents=True,exist_ok=True)
+        self.active_dir=self.results_path/("_active_"+uuid.uuid4().hex[:8])
+        self.active_dir.mkdir()
+        selected=deepcopy(tracker)
+        selected["controller"]=controller
+        self.profiles=generate(settings,case,selected,self.active_dir,self.applied_rtf)
+        self.calibration=saved_summary(self.profiles["inputs"])
+        physics=self.profiles["physics"]
+        motor=self.profiles["motor"]
+        self.env["GZ_SIM_RESOURCE_PATH"]=(
+            self.profiles["tag_resource_dir"]+
+            os.pathsep+self.env.get("GZ_SIM_RESOURCE_PATH",""))
+        from tracking.physical_limits import capabilities as wheel_capabilities
+        caps=wheel_capabilities()
+        command=["ros2","launch",str(LAUNCH)]
+        values={
+            "world":self.profiles["world"],
+            "nav2_params":self.profiles["nav2_params"],
+            "controller_params":self.profiles["controller_params"],
+            "pose_file":self.profiles["pose_file"],
+            "map_status_file":self.profiles["map_status_file"],
+            "monitor_file":self.profiles["monitor_file"],
+            "robot_x":settings["start"]["x"],
+            "robot_y":settings["start"]["y"],
+            "robot_yaw":math.radians(settings["start"]["yaw_deg"]),
+            "ground_truth_rate_hz":self.profiles["odom"]["ground_truth_hz"],
+            "enable_motor_response":"true" if motor["model"]=="first_order" else "false",
+            "motor_max_rpm":caps["wheel_max_rpm"],
+            "motor_accel_rpmps":caps["wheel_max_rpm_per_s"],
+            **{key:motor[key] for key in (
+                "tau_left","tau_right","gain_left","gain_right")},
+            **physics,
+        }
+        command.extend(f"{name}:={value}" for name,value in values.items())
+        self.gui=GazeboGUI(self.active_dir/"gazebo_gui.log",env=self.env,cwd=ROOT)
+        self.stack_log=self.active_dir/"stack.log"
+        with self.stack_log.open("w") as log:
+            self.stack=subprocess.Popen(command,env=self.env,cwd=ROOT,
+                stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+        return self.status()
+
+    def _stop_stack(self):
+        interrupt(self.trial)
+        if running(self.trial):
+            try:self.trial.wait(timeout=6)
+            except subprocess.TimeoutExpired:
+                interrupt(self.trial,signal.SIGTERM)
+                try:self.trial.wait(timeout=3)
+                except subprocess.TimeoutExpired:interrupt(self.trial,signal.SIGKILL)
+        interrupt(self.rviz)
+        if self.gui:self.gui.close()
+        interrupt(self.stack)
+        if running(self.stack):
+            try:self.stack.wait(timeout=12)
+            except subprocess.TimeoutExpired:
+                interrupt(self.stack,signal.SIGTERM)
+                try:self.stack.wait(timeout=4)
+                except subprocess.TimeoutExpired:interrupt(self.stack,signal.SIGKILL)
+        cleanup_owned_session(self.partition,self.domain_id)
+        self.stack=None
+        self.trial=None
+        self.rviz=None
+        self.gui=None
+        self.partition=None
+        self.domain_id=None
+        self.applied_rtf=None
+        self.sampler.reset()
+
+    def start(self,body):
+        if not isinstance(body,dict) or set(body)-{"settings","case"}:
+            raise ValueError("Expected settings and selected case")
+        settings=validate_settings(body.get("settings",self.config()["settings"]))
+        case=body.get("case","empty")
+        if case not in CASES:raise ValueError("Unknown case")
+        with self.lock:
+            if self.batch_running:
+                raise RuntimeError("Batch is running")
+            if running(self.stack):
+                raise RuntimeError("Integration simulator already running")
+            tracker=read_lab("tracking")
+            if tracker is None:
+                from tracking.core import defaults
+                tracker=defaults()
+            self.last_error=None
+            self._start_stack(settings,case,tracker,"RPP")
+            return self.status()
+
+    def reset(self,body):
+        with self.lock:
+            if self.batch_running:raise RuntimeError("Batch is running")
+            self._stop_stack()
+        return self.start(body)
+
+    def run(self,body):
+        if not isinstance(body,dict) or set(body)!={"settings"}:
+            raise ValueError("Batch requires current integration settings")
+        settings=validate_settings(body["settings"])
+        with self.lock:
+            if self.batch_running:
+                raise RuntimeError("Integration batch already running")
+            if running(self.trial):
+                raise RuntimeError("Stop the current run first")
+            tracker=read_lab("tracking")
+            if tracker is None:
+                from tracking.core import defaults
+                tracker=defaults()
+            from tracking.core import validate as validate_tracker
+            tracker=validate_tracker(tracker)
+            self.abort_event.clear()
+            self.batch_id=datetime.now().strftime("%Y%m%d_%H%M%S")+"_"+uuid.uuid4().hex[:4]
+            self.batch_done=0
+            self.batch_total=len(CASES)*len(PLANNERS)*2
+            self.batch_case=self.batch_planner=self.batch_controller=None
+            self.last_error=None
+            self.batch_running=True
+            self.worker=threading.Thread(
+                target=self._batch_worker,args=(deepcopy(settings),deepcopy(tracker),self.batch_id),
+                name="integration_lab_batch",daemon=True)
+            self.worker.start()
+            return self.status()
+
+    def _run_one(self,settings,tracker,case,planner,controller,batch_id):
+        with self.lock:
+            self._stop_stack()
+            self.batch_case=case
+            self.batch_planner=planner
+            self.batch_controller=controller
+            self._start_stack(settings,case,tracker,controller)
+            run_dir=self.results_path/(
+                batch_id+"_"+case+"_"+planner+"_"+("rpp" if controller=="RPP" else "smc"))
+            run_dir.mkdir(parents=True,exist_ok=False)
+            self.run_dir=run_dir
+            job={
+                "run_key":batch_id+"_"+case+"_"+planner,
+                "case":case,"planner":planner,
+                "controller_id":controller,
+                "controller_label":"RPP" if controller=="RPP" else "SMC",
+                "batch_id":batch_id,
+                "start":settings["start"],"goal":settings["goal"],
+                "disturbance":settings["disturbance"],
+                "shared":tracker["shared"],
+                "replan_interval_s":2.0,
+                "rtf_cap":self.applied_rtf,
+            }
+            job_path=run_dir/"job.json"
+            job_path.write_text(json.dumps(job,indent=2))
+            (run_dir/"integration_settings.json").write_text(
+                json.dumps(settings,indent=2))
+            (run_dir/"tracker_settings.json").write_text(
+                json.dumps(tracker,indent=2))
+            shutil.copyfile(self.profiles["nav2_params"],run_dir/"nav2_params.yaml")
+            shutil.copyfile(self.active_dir/"calibration_snapshot.yaml",
+                            run_dir/"calibration_snapshot.yaml")
+            self.run_log=run_dir/"trial.log"
+            command=[sys.executable,str(HERE/"runner.py"),
+                     "--job",str(job_path),"--output",str(run_dir),
+                     "--stack-log",str(self.stack_log)]
+            with self.run_log.open("w") as log:
+                self.trial=subprocess.Popen(command,env=self.env,cwd=LAB,
+                    stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+        max_wall=max(210.,3*tracker["shared"]["max_sim_duration_s"]/
+                     max(.1,self.applied_rtf))
+        begin=time.monotonic()
+        while running(self.trial):
+            if self.abort_event.wait(.2):
+                interrupt(self.trial)
+            if time.monotonic()-begin>max_wall:
+                interrupt(self.trial,signal.SIGTERM)
+                break
+        if self.trial:
+            try:self.trial.wait(timeout=6)
+            except subprocess.TimeoutExpired:
+                interrupt(self.trial,signal.SIGKILL)
+        summary=read_json(run_dir/"summary.json")
+        if summary is None:
+            summary={**job,"controller":job["controller_label"],
+                     "status":"cancelled" if self.abort_event.is_set() else "error",
+                     "error":"No trial summary; inspect trial log"}
+        for name in METRICS:
+            summary.setdefault(name,None)
+        summary["batch_id"]=batch_id
+        summary["run_key"]=job["run_key"]
+        summary["case"]=case
+        summary["planner"]=planner
+        summary["controller"]=job["controller_label"]
+        atomic_file=self.results_path/(run_dir.name+".json")
+        temp=atomic_file.with_suffix(".tmp")
+        temp.write_text(json.dumps(summary,indent=2))
+        os.replace(temp,atomic_file)
+        return summary
+
+    def _batch_worker(self,settings,tracker,batch_id):
+        try:
+            for case in CASES:
+                for planner in PLANNERS:
+                    for controller in ("RPP",settings["controller_b"]):
+                        if self.abort_event.is_set():return
+                        try:
+                            self._run_one(settings,tracker,case,planner,controller,batch_id)
+                        except Exception as exc:
+                            with self.lock:self.last_error=str(exc)
+                            # Keep failure visible rather than showing false
+                            # zero-valued metrics or silently skipping a pair.
+                            if self.run_dir is not None:
+                                name=self.run_dir.name+".json"
+                                p=self.results_path/name
+                                if not p.exists():
+                                    fail={
+                                      "batch_id":batch_id,
+                                      "run_key":batch_id+"_"+case+"_"+planner,
+                                      "case":case,"planner":planner,
+                                      "controller":"RPP" if controller=="RPP" else "SMC",
+                                      "status":"error","error":str(exc),
+                                    }
+                                    p.write_text(json.dumps(fail,indent=2))
+                        finally:
+                            with self.lock:self.batch_done+=1
+        finally:
+            with self.lock:
+                self._stop_stack()
+                self.batch_running=False
+                self.batch_case=self.batch_planner=self.batch_controller=None
+
+    def abort(self):
+        with self.lock:
+            self.abort_event.set()
+            interrupt(self.trial)
+            return self.status()
+
+    def stop(self):
+        self.abort_event.set()
+        with self.lock:
+            self._stop_stack()
+            return self.status()
+
+    def open_gui(self):
+        with self.lock:
+            if not running(self.stack):
+                raise RuntimeError("Start Integration simulator first")
+            self.gui.open()
+            return self.status()
+
+    def close_gui(self):
+        with self.lock:
+            if self.gui:self.gui.close()
+            return self.status()
+
+    def open_rviz(self):
+        with self.lock:
+            if not running(self.stack):raise RuntimeError("Start simulation first")
+            if running(self.rviz):return self.status()
+            log=self.active_dir/"rviz.log"
+            with log.open("w") as f:
+                self.rviz=subprocess.Popen(
+                    ["rviz2","-d",str(RVIZ),"--ros-args","-p","use_sim_time:=true"],
+                    env=self.env,cwd=ROOT,stdout=f,stderr=subprocess.STDOUT,
+                    start_new_session=True)
+            return self.status()
+
+    def close_rviz(self):
+        with self.lock:
+            interrupt(self.rviz)
+            return self.status()
+
+    def status(self):
+        with self.lock:
+            active=running(self.stack)
+            monitor=(read_json(self.active_dir/"monitor.json")
+                     if active and self.active_dir else None)
+            map_health=(read_json(self.active_dir/"map_status.json")
+                        if active and self.active_dir else None)
+            live=read_json(self.run_dir/"live.json") if self.run_dir else None
+            summary=read_json(self.run_dir/"summary.json") if self.run_dir else None
+            return {
+                "stack_running":active,"trial_running":running(self.trial),
+                "batch_running":self.batch_running,"batch_id":self.batch_id,
+                "batch_done":self.batch_done,"batch_total":self.batch_total,
+                "batch_case":self.batch_case,"batch_planner":self.batch_planner,
+                "batch_controller":self.batch_controller,
+                "last_error":self.last_error,
+                "run_name":self.run_dir.name if self.run_dir else None,
+                "ros_domain_id":self.domain_id if active else None,
+                "gazebo_partition":self.partition if active else None,
+                "applied_max_rtf":self.applied_rtf,
+                "monitor":monitor,"map_status":map_health,
+                "live":live,"summary":summary,
+                "calibration":self.calibration,
+                "resources":self.sampler.sample(
+                    self.stack.pid if active else None,
+                    self.rviz.pid if running(self.rviz) else None),
+                "gazebo_gui":self.gui.status() if self.gui else {"running":False},
+                "rviz_running":running(self.rviz),
+                "stack_log":log_tail(self.stack_log),
+                "trial_log":log_tail(self.run_log),
+                "rviz_log":log_tail(self.active_dir/"rviz.log")
+                    if self.active_dir else "",
+                "gazebo_log":log_tail(self.gui.log_path) if self.gui else "",
+            }
 
     def results(self):
-        # Runs will be produced by a dedicated physical integration runner.
-        # Missing results are intentionally represented as missing, not zeros.
-        rows = []
+        rows=[]
         if self.results_path.exists():
             for file in sorted(self.results_path.glob("*.json"))[:500]:
-                if file.is_symlink() or file.stat().st_size > 200_000:
-                    continue
+                if file.is_symlink() or file.stat().st_size>200_000:continue
                 try:
-                    record = json.loads(file.read_text(encoding="utf-8"))
-                    if isinstance(record, dict):
-                        rows.append(record)
-                except (ValueError, UnicodeError, OSError):
-                    continue
-        return scorecard(rows)
+                    record=json.loads(file.read_text(encoding="utf-8"))
+                    if isinstance(record,dict):rows.append(record)
+                except (ValueError,UnicodeError,OSError):continue
+        return {**scorecard(rows),"runs":len(rows)}
