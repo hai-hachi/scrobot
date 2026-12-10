@@ -5,8 +5,13 @@ const CASES = ['empty','static','dynamic'];
 const PLANNERS = {NavFnAStar:'NavFn A*',SmacLattice:'SMAC Lattice',ThetaStar:'Theta*'};
 const LABELS = {RPP:'RPP',SMC:'SMC'};
 const UNITS = {
+ goal_position_rmse_m:['Goal position RMSE','m',3],
+ goal_position_ise_m2s:['Goal position ISE','m²·s',3],
+ goal_heading_rmse_rad:['Goal heading RMSE','°',2],
+ goal_heading_ise_rad2s:['Goal heading ISE','rad²·s',3],
  final_position_m:['Final position','m',3],final_heading_rad:['Final heading','°',2],
- distance_m:['Travel','m',2],completion_s:['Time','s',2],replans:['Replans','',0]
+ distance_m:['Travel','m',2],completion_s:['Time','s',2],replans:['Replans','',0],
+ initial_heading_s:['Initial align','s',2],terminal_heading_s:['Terminal align','s',2]
 };
 let settings=null, selected='empty', dirty=false, nextPoint='a', drag=null, requestBusy=false;
 const n=id=>Number($(id).value);
@@ -314,7 +319,7 @@ function showFailure(panel,source,reason,detail,entry){
 }
 function metricValue(value,metric){
  if(typeof value!=='number'||!Number.isFinite(value))return '—';
- const [,,digits]=UNITS[metric];return (metric==='final_heading_rad'?value*180/Math.PI:value).toFixed(digits);
+ const [,,digits]=UNITS[metric];return ((metric==='final_heading_rad'||metric==='goal_heading_rmse_rad')?value*180/Math.PI:value).toFixed(digits);
 }
 let resultBatch=null;
 async function refreshResults(){
@@ -360,7 +365,9 @@ async function refreshResults(){
     const row=document.createElement('tr');
     addCells(row,[group.case,PLANNERS[group.planner],controller,outcomeLabel(entry)]);
     addFailureColumns(row,entry);
-    addCells(row,[metricValue(entry.final_position_m,'final_position_m'),
+    addCells(row,[metricValue(entry.goal_position_rmse_m,'goal_position_rmse_m'),
+      metricValue(entry.goal_heading_rmse_rad,'goal_heading_rmse_rad'),
+      metricValue(entry.final_position_m,'final_position_m'),
       metricValue(entry.final_heading_rad,'final_heading_rad'),
       metricValue(entry.completion_s??entry.elapsed_s,'completion_s'),entry.replans??'—']);
     const cell=document.createElement('td');
@@ -373,12 +380,12 @@ async function refreshResults(){
   }
   if(!tbody.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=11;td.textContent='No saved runs in selected batch.';
+   td.colSpan=17;td.textContent='No saved runs in selected batch.';
    row.append(td);tbody.append(row);
   }
   if(!saved.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=11;td.textContent='No saved runs.';row.append(td);saved.append(row);
+   td.colSpan=13;td.textContent='No saved runs.';row.append(td);saved.append(row);
   }
   $('rpp-wins').textContent=data.total_wins.RPP;
   $('smc-wins').textContent=data.total_wins.SMC;
@@ -625,8 +632,10 @@ function displayStatus(data){
  if(live){
   const desc='Current: '+outcomeLabel(live)+' · '+
    (live.case||'')+' / '+(PLANNERS[live.planner]||'')+' / '+
-   (live.controller_id||'')+' · Final position error '+fmt(live.final_position_m,3)+
-   ' m · Final heading error '+fmt((live.final_heading_rad??NaN)*180/Math.PI,2)+
+   (live.controller_id||'')+' · Goal pos RMSE '+fmt(live.goal_position_rmse_m,3)+
+   ' m · Goal yaw RMSE '+fmt((live.goal_heading_rmse_rad??NaN)*180/Math.PI,2)+
+   '° · Final pos '+fmt(live.final_position_m,3)+
+   ' m · Final yaw '+fmt((live.final_heading_rad??NaN)*180/Math.PI,2)+
    '° · Replans '+(live.replans??0);
   $('results-state').textContent=desc;
  }
