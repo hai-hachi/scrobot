@@ -1995,9 +1995,8 @@ def test_ii3_lateral_first_order_matches_reaching_identities():
         assert dy==pytest.approx(-out["gx"])
         assert dth+p["lam"]*dx==pytest.approx(-out["q"])
     singular={**e,"ex":0.}
-    with pytest.raises(ArithmeticError,match="D=e_x"):
-        full_control(singular,ref,cfg,"SMC_EY_1ST")
-    p["ignore_singularity"]=True
+    # The guard is mandatory, including on the zero-denominator surface.
+    assert p["ignore_singularity"] is True
     out=full_control(singular,ref,cfg,"SMC_EY_1ST")
     assert out["regularized"] and out["D"]==0.
     assert math.isfinite(out["desired_w"])
@@ -2144,7 +2143,8 @@ def test_integrated_heading_smc_configuration_and_handoff(tmp_path):
     assert "initialHeadingHandoffReady(bearing_error,initial_tol_)" in cpp
     assert "phase=terminal_enabled_?2:3" in cpp
     assert "if(phase==0 && ex_second_)" in cpp
-    assert "if(phase==0 && ey_first_" in cpp
+    assert "const bool near=std::abs(D)<singular_guard_" in cpp
+    assert "denominator=std::copysign(singular_guard_" in cpp
     assert "static_cast<double>(phase),heading_tolerance,now.seconds()" in cpp
     assert "def heading_phase(" not in runner
     assert "self.sync_smc_phase(self.latest_smc_diag)" in runner
