@@ -5,6 +5,7 @@
 // Nav2 + physical wheel speed limiting invalidate ideal reaching identities.
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -352,6 +353,8 @@ public:
       last_d_=D;
     }
 
+    // All full SMC inversions use the guarded denominator; physical
+    // wheel/acceleration clamps below remain active separately.
     // The two Python ex controllers share the angular inversion.
     // Legacy one-surface remains independent and unchanged.
     const double dex=ref.vr*std::cos(etheta)-actual_v+actual_w*ey;
@@ -582,7 +585,6 @@ private:
   bool one_surface_=true,ey_first_=false,ex_first_=false,ex_second_=false,use_saturation_=true;
   // Lifetime counters are monotonic for this controller instance.
   std::uint64_t singularity_events_=0,singularity_clamps_=0,singularity_crossings_=0;
-  bool singularity_encountered_=false;
   bool initial_enabled_=false,terminal_enabled_=false,initial_done_=true;
   int previous_phase_=0;
   double initial_tol_{15.*kPi/180.},terminal_tol_{9.17*kPi/180.};
