@@ -480,6 +480,11 @@ function displayStatus(data){
  const fmt=(x,d=1)=>typeof x==='number'&&Number.isFinite(x)?x.toFixed(d):'—';
  $('perf-rtf').textContent=meter.rtf==null?'—':fmt(meter.rtf,3)+'×';
  $('perf-clock').textContent=meter.simulation_time_s==null?'—':fmt(meter.simulation_time_s,1)+' s';
+ const goalStatus=data.live||data.summary||{};
+ $('perf-final-pos').textContent=goalStatus.final_position_m==null
+   ?'—':fmt(goalStatus.final_position_m,3)+' m';
+ $('perf-final-heading').textContent=goalStatus.final_heading_rad==null
+   ?'—':fmt(goalStatus.final_heading_rad*180/Math.PI,2)+'°';
  $('perf-cpu').textContent=res.totals?.cpu_percent_one_core==null?'—':fmt(res.totals.cpu_percent_one_core)+'%';
  $('perf-ram').textContent=res.totals?.rss_mb==null?'—':fmt(res.totals.rss_mb)+' MB';
  $('map-state').textContent=map.static_map?.received?'Ready':'Waiting';
