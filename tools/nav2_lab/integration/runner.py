@@ -18,7 +18,7 @@ import time
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from integration.metrics import GoalPoseMetrics, distance_to_goal, within_goal_tolerance
-from integration.runtime import CONVERGENCE_POSITION_M, CONVERGENCE_HEADING_DEG
+
 from integration.service import PLANNERS, SMC
 from tracking.core import wrap
 from tracking.health import controller_failure
@@ -161,8 +161,7 @@ class Trial(Node):
             "replan_interval_s":job["replan_interval_s"],
             "replanning_frozen":False,
             "convergence_target":{"position_m":0.0,"heading_deg":0.0},
-            "completion_tolerance":{"position_m":CONVERGENCE_POSITION_M,
-                                    "heading_deg":CONVERGENCE_HEADING_DEG},
+            "completion_tolerance":dict(job["completion_tolerance"]),
             "error":None,
         }
 
@@ -389,11 +388,13 @@ class Trial(Node):
                     pose=self.latest_gt
                     if pose is None or not within_goal_tolerance(
                             pose["x"],pose["y"],pose["yaw"],self.job["goal"],
-                            CONVERGENCE_POSITION_M,
-                            math.radians(CONVERGENCE_HEADING_DEG)):
+                            self.job["completion_tolerance"]["position_m"],
+                            math.radians(self.job["completion_tolerance"]["heading_deg"])):
                         raise RuntimeError(
                             "Nav2 reported success outside measured ground-truth "
-                            "final pose tolerances (2 cm, 1 degree)")
+                            "final pose tolerances (%.3f m, %.2f deg)" % (
+                                self.job["completion_tolerance"]["position_m"],
+                                self.job["completion_tolerance"]["heading_deg"]))
                     self.record["status"]="success"
                     return
                 raise RuntimeError(
@@ -403,7 +404,7 @@ class Trial(Node):
                      self.record["follow_path_error_msg"]))
             if not self.latest_gt:continue
             xy=distance_to_goal(self.latest_gt["x"],self.latest_gt["y"],self.job["goal"])
-            if xy<=self.job["shared"]["goal_xy_tolerance_m"]:
+            if xy<=self.job["completion_tolerance"]["position_m"]:
                 if not self.freeze_replans:
                     self.freeze_replans=True
                     self.events.append({"event":"replanning_frozen",
@@ -417,7 +418,7 @@ class Trial(Node):
                     # A planning request may cross into the goal tolerance.
                     if self.latest_gt and distance_to_goal(
                             self.latest_gt["x"],self.latest_gt["y"],self.job["goal"]
-                        )<=self.job["shared"]["goal_xy_tolerance_m"]:
+                        )<=self.job["completion_tolerance"]["position_m"]:
                         self.freeze_replans=True
                         self.record["replanning_frozen"]=True
                         continue
