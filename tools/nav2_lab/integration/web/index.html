@@ -116,8 +116,9 @@
 </div>
 <p class="fineprint">Both controllers target zero error. Inside both tolerances: success. If the robot remains nearly motionless outside tolerance for the specified simulated-time window: failed.</p>
 </div>
-<p class="fineprint" id="tracker-parameters">Checking Tracker Lab YAML…</p>
-<p class="fineprint">Both controllers use the current Tracker Lab tuning. Changes to the selected SMC are made in the Tracker tab.</p></section>
+<p class="fineprint" id="tracker-parameters">Checking saved Tracker Lab YAML…</p>
+<div class="tracker-sync-panel"><small>Heading controller source · Tracker Lab</small><div id="tracker-heading-modes">Waiting for Tracker parameters…</div><small id="tracker-sync-note">Save YAML in Tracker Lab after changing gains or heading settings. A batch snapshots those values when it starts.</small></div>
+<p class="fineprint">Integration inherits RPP and SMC gains, velocity limits, and initial/terminal heading controls from the saved Tracker Lab configuration. Integration only overrides completion acceptance tolerances.</p></section>
 <section class="panel"><div class="between"><h2>Disturbance</h2><label class="toggle-label"><input id="disturbance-enabled" type="checkbox"> Enable</label></div>
 <p class="fineprint">Single setting for the batch; not a second experiment dimension. External planar force in the world frame and yaw torque.</p>
 <div id="disturbance-fields">
@@ -131,18 +132,18 @@
 </div>
 <div id="experiments-panel" class="view" hidden>
 <section class="panel"><div class="between"><h2>Batch comparison</h2><div class="batch-select-row"><label for="batch-select">Batch</label><select id="batch-select" aria-label="Select saved integration batch"><option value="">No saved batches</option></select><span class="fineprint">18 runs / batch</span></div></div>
-<p class="fineprint"><span id="completion-summary">Both controllers target zero error; completion is evaluated against the selected position and heading tolerances.</span> Replanning stops inside the position tolerance; final errors use Gazebo ground truth.</p>
+<p class="fineprint"><span id="completion-summary">Both controllers target zero error; completion is evaluated against the selected position and heading tolerances.</span> RMSE/ISE use the fixed goal pose, not the path or carrot, over the full run including initial and terminal heading. Heading durations use common ground-truth windows.</p>
 <div id="run-error-panel" class="run-error-panel" hidden role="status">
   <strong id="run-error-heading">Latest run diagnostic</strong>
   <div id="run-error-reason"></div>
   <pre id="run-error-detail"></pre>
  </div>
- <div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Travel (m)</th><th>Time (s)</th><th>Replans</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="11">No runs recorded.</td></tr></tbody></table></div>
+ <div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Goal pos RMSE (m)</th><th>Goal pos ISE (m²·s)</th><th>Goal yaw RMSE (°)</th><th>Goal yaw ISE (rad²·s)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Travel (m)</th><th>Time (s)</th><th>Replans</th><th>Initial align (s)</th><th>Terminal align (s)</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="17">No runs recorded.</td></tr></tbody></table></div>
 <h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong></div></div>
-<p class="fineprint">Best valid numeric value is highlighted per matched planner / case / run. Ties receive no point. Failed runs cannot win a metric.</p></section>
+<p class="fineprint">Lower valid metrics are highlighted within each planner/case pair. Initial align: before moving 4 cm from start. Terminal align: after first entering XY goal tolerance. These ground-truth windows include both controllers, with no SMC-only scoring advantage.</p></section>
 <section class="panel"><div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><button id="refresh-results" class="btn outline small" type="button">Refresh</button><button id="delete-batch" class="btn danger small" type="button">Delete batch</button></div></div>
 <p class="fineprint" id="results-state">No saved runs yet.</p>
-<div class="table-wrap"><table class="saved-results-table"><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Time (s)</th><th>Replans</th><th>Inspect</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="11">No saved runs.</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="saved-results-table"><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Goal pos RMSE (m)</th><th>Goal yaw RMSE (°)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Time (s)</th><th>Replans</th><th>Inspect</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="13">No saved runs.</td></tr></tbody></table></div>
 <div id="trace-inspector" hidden>
  <div class="between trace-head"><h3>Run inspector</h3><span id="trace-name">Select a run</span></div>
  <div id="trace-failure-panel" class="trace-failure-panel" hidden>
