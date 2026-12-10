@@ -24,6 +24,37 @@ from shared.sim_speed import cap_world
 ROOT = Path(__file__).resolve().parents[3]
 PRODUCTION_NAV2 = ROOT / "src/scrobot_navigation/config/nav2_params.yaml"
 
+# The actual control target remains (x, y, yaw) = goal exactly.
+# Tolerances only determine when Nav2 may declare completion; exact zero
+# is not physically achievable with sensor sampling and finite motors.
+CONVERGENCE_POSITION_M = 0.02
+CONVERGENCE_HEADING_DEG = 1.0
+
+
+def configure_goal_convergence(params):
+    """Tight goal checking for both controllers, keeping Tracker gains.
+
+    Do not latch the XY success during heading alignment: if rotating
+    drifts out of the XY tolerance, the controller must correct again.
+    """
+    values=params["controller_server"]["ros__parameters"]
+    checker=values["goal_checker"]
+    checker["xy_goal_tolerance"]=CONVERGENCE_POSITION_M
+    checker["yaw_goal_tolerance"]=math.radians(CONVERGENCE_HEADING_DEG)
+    checker["stateful"]=False
+    rpp=values["RPP"]
+    rpp["use_rotate_to_heading"]=True
+    rpp["allow_reversing"]=False
+    rpp["min_approach_linear_velocity"]=min(
+        float(rpp["min_approach_linear_velocity"]),0.02)
+    # Every selected SMC retains the Tracker gains, reaching law, and
+    # boundary layer, but terminal orientation correction is required here.
+    for mode in ("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
+        values[mode]["heading_terminal_enabled"]=True
+        values[mode]["heading_terminal_tolerance_rad"]=math.radians(
+            CONVERGENCE_HEADING_DEG)
+    return params
+
 
 def world_with_wrench(world_path):
     """Load Gazebo Harmonic's persistent world-frame wrench system once."""
@@ -77,6 +108,7 @@ def generate(settings, case, tracker, output, max_rtf):
     controller = tracking_generate(tracker, output)
     tracking_yaml = yaml.safe_load(Path(controller["nav2_params"]).read_text())
     generated.update(tracking_yaml)
+    configure_goal_convergence(generated)
     # Controller and Planner must see the SAME evolving scene grid.
     # Do not let the Tracker Lab's empty local obstacle layer silently
     # ignore cubes or moving cylinders during integrated navigation.
