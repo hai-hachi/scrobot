@@ -484,6 +484,25 @@ function drawTraceError(trace){
  }
  svg.append(tag('text',{x:312,y:222,fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
 }
+function describeHeadingStages(summary){
+ const profile=summary?.heading_controller_profile||{};
+ const phases=summary?.smc_phase_durations_s||{};
+ const initial=metricValue(summary?.initial_heading_s,'initial_heading_s');
+ const terminal=metricValue(summary?.terminal_heading_s,'terminal_heading_s');
+ const controller=summary?.controller_id;
+ const configured=controller==='RPP'
+   ?'RPP native rotate-to-heading '+(profile.rpp_rotate_to_heading?'ON':'OFF')
+   :'SMC initial '+(profile.smc_initial_enabled?'ON':'OFF')+
+     ', terminal '+(profile.smc_terminal_enabled?'ON':'OFF');
+ const observed=controller==='RPP'?'RPP has no SMC phase diagnostic':
+   (summary?.smc_diag_samples
+     ?'SMC reported initial '+Number(phases.initial_heading||0).toFixed(2)+
+      ' s, terminal '+Number(phases.terminal_heading||0).toFixed(2)+
+      ' s, legacy endpoint '+Number(phases.legacy_terminal||0).toFixed(2)+' s'
+     :'SMC phase diagnostic unavailable');
+ return configured+' · Common GT initial '+initial+
+   ' s / terminal '+terminal+' s · '+observed;
+}
 async function inspectRun(name,entry=null){
  $('trace-inspector').hidden=false;
  $('trace-name').textContent=name;
@@ -492,6 +511,7 @@ async function inspectRun(name,entry=null){
  showFailure('trace-failure-panel','trace-error-source',
    'trace-error-reason','trace-error-detail',entry);
  $('trace-meta').textContent='Loading saved run details…';
+ $('trace-phase-meta').textContent='';
  try{
   const data=await api('/api/integration/trace?name='+encodeURIComponent(name));
   graphs.hidden=false;
@@ -503,11 +523,14 @@ async function inspectRun(name,entry=null){
     ' · '+(data.series?.length||0)+' sampled points · '+
     (data.paths?.length||0)+' accepted path versions · '+
     'fixed-goal errors in simulation time.';
+  $('trace-phase-meta').textContent=describeHeadingStages(data.summary);
  }catch(e){
   // Startup failures may have no trace folder. Preserve their saved error
   // cause rather than making the Inspect button useless.
   $('trace-meta').textContent='No trajectory available for this run. '+
     (entry?.error||e.message);
+  $('trace-phase-meta').textContent=entry?.heading_controller_profile?
+    describeHeadingStages(entry):'';
  }
 }
 $('refresh-results').addEventListener('click',refreshResults);
