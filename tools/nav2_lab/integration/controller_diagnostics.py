@@ -23,12 +23,18 @@ def controller_error_lines(path, from_byte=0, max_bytes=1048576):
         size=source.stat().st_size
         start=max(int(from_byte), max(0,size-max_bytes))
         with source.open("rb") as handle:
+            if start:
+                handle.seek(start-1)
+                preceding=handle.read(1)
+            else:
+                preceding=b"\n"
             handle.seek(start)
             raw=handle.read(max_bytes)
     except (OSError,TypeError,ValueError):
         return []
-    if start>0 and raw:
-        # The seek may land mid-line; do not mistake a partial line for a log.
+    if start>0 and preceding!=b"\n" and raw:
+        # The seek may land mid-line. Preserve first full line when
+        # the trial began exactly after a newline.
         split=raw.find(b"\n")
         raw=raw[split+1:] if split!=-1 else b""
     lines=[]
