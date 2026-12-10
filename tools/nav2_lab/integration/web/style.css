@@ -105,3 +105,11 @@
 .integration-lab #tracker-heading-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:7px 0}
 .integration-lab #tracker-heading-modes>div{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 @media(max-width:620px){.integration-lab #tracker-heading-modes{grid-template-columns:1fr}}
+
+/* Full-run goal-error and two heading-window comparison needs readable columns. */
+.integration-lab #scorecard-rows{font-variant-numeric:tabular-nums}
+.integration-lab #scorecard-rows td{white-space:nowrap}
+.integration-lab #scorecard-rows .failure-cell{white-space:normal}
+.integration-lab #scorecard-rows:where(tbody){min-width:0}
+.integration-lab .table-wrap:has(#scorecard-rows) table{min-width:1760px}
+.integration-lab .saved-results-table{min-width:1320px}
