@@ -150,6 +150,8 @@ class Trial(Node):
         self.phase_wall=0.
         self.phase_sim=None
         self.smc_diag_samples=0
+        self.singularity_baseline=None
+        self.singularity_counts={"events":0,"clamps":0,"crossings":0}
         self.metrics=GoalPoseMetrics(
             job["goal"],start=job["start"],
             xy_tolerance_m=job["completion_tolerance"]["position_m"])
@@ -252,6 +254,17 @@ class Trial(Node):
             self.phase_sim=float(msg.data[22])
             self.phase_wall=time.monotonic()
             self.smc_diag_samples+=1
+            if len(msg.data)>=31:
+                counts=tuple(max(0,int(v)) for v in msg.data[28:31])
+                if self.singularity_baseline is None:
+                    self.singularity_baseline=counts
+                # A new trial can attach after the controller has already
+                # run: subtract the first observed lifetime counters.
+                self.singularity_counts={
+                    key:max(0,value-base)
+                    for key,value,base in zip(
+                        ("events","clamps","crossings"),
+                        counts,self.singularity_baseline)}
 
     def poll_lifecycle(self):
         for name,client in (("planner",self.planner_lifecycle),
@@ -311,6 +324,10 @@ class Trial(Node):
                 "controller_state":self.controller_state,
                 "smc_phase":self.phase if self.job["controller_id"]!="RPP" else None,
                 "smc_diag_samples":self.smc_diag_samples,
+                "singularity_encountered":self.singularity_counts["events"]>0,
+                "singularity_events":self.singularity_counts["events"],
+                "singularity_clamps":self.singularity_counts["clamps"],
+                "singularity_crossings":self.singularity_counts["crossings"],
                 "steady_state":self.steady_failure,
                 "events":self.events[-25:]}
 
@@ -579,6 +596,10 @@ class Trial(Node):
             self.record["events"]=self.events
             self.record["ground_truth_samples"]=self.gt_count
             self.record["smc_diag_samples"]=self.smc_diag_samples
+            self.record["singularity_encountered"]=self.singularity_counts["events"]>0
+            self.record["singularity_events"]=self.singularity_counts["events"]
+            self.record["singularity_clamps"]=self.singularity_counts["clamps"]
+            self.record["singularity_crossings"]=self.singularity_counts["crossings"]
             self.record["finished_wall_s"]=time.time()
             if self.record["status"]=="success" and self.metrics.samples<2:
                 self.record["status"]="error"
