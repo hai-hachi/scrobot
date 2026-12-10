@@ -19,8 +19,11 @@ PLANNERS = ("NavFnAStar", "SmacLattice", "ThetaStar")
 CASES = ("empty", "static", "dynamic")
 SMC = tuple(c for c in CONTROLLERS if c.startswith("SMC_"))
 METRICS = (
+    "goal_position_rmse_m", "goal_position_ise_m2s",
+    "goal_heading_rmse_rad", "goal_heading_ise_rad2s",
     "final_position_m", "final_heading_rad",
     "distance_m", "completion_s", "replans",
+    "initial_heading_s", "terminal_heading_s",
 )
 DEFAULT = {
     "start": {"x": 3.0, "y": 0.0, "yaw_deg": 0.0},
@@ -135,7 +138,7 @@ def scorecard(rows):
             b_success=b.get("status")=="success"
             if a_success != b_success:
                 # A successful navigation wins over an aborted/failed run
-                # regardless of partial tracking RMSE or elapsed time.
+                # regardless of partial goal errors or elapsed time.
                 winner="RPP" if a_success else "SMC"
                 wins[winner].append("status")
                 totals[winner]+=1
@@ -421,6 +424,15 @@ class IntegrationService:
                 "start":settings["start"],"goal":settings["goal"],
                 "disturbance":settings["disturbance"],
                 "shared":tracker["shared"],
+                "heading_controller_profile":{
+                    "rpp_rotate_to_heading":tracker["rpp"]["use_rotate_to_heading"],
+                    "rpp_rotate_to_heading_min_angle_rad":tracker["rpp"]["rotate_to_heading_min_angle"],
+                    "smc_initial_enabled":tracker["heading_smc"]["initial_enabled"],
+                    "smc_terminal_enabled":tracker["heading_smc"]["terminal_enabled"],
+                    "smc_initial_gain":tracker["heading_smc"]["initial_gain"],
+                    "smc_terminal_gain":tracker["heading_smc"]["terminal_gain"],
+                    "smc_initial_tolerance_deg":tracker["heading_smc"]["initial_tolerance_deg"],
+                },
                 "completion_tolerance":settings["completion_tolerance"],
                 "steady_state_timeout_s":settings["steady_state_timeout_s"],
                 "replan_interval_s":2.0,
@@ -618,8 +630,10 @@ class IntegrationService:
                 try:
                     record=json.loads(file.read_text(encoding="utf-8"))
                     if isinstance(record,dict):
-                        # Keep old experiment files untouched, but do not
-                        # resurrect retired RMSE/ISE keys in the new UI API.
+                        # Historic path-relative errors are not comparable
+                        # with newly computed fixed-goal RMSE/ISE. Leave the
+                        # archived source files unchanged, but suppress their
+                        # path-error keys in current batch comparisons.
                         rows.append({key:value for key,value in record.items()
                             if key not in (
                                 "crosstrack_rmse_m","crosstrack_ise_m2s",
