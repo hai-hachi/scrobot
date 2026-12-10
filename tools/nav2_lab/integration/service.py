@@ -180,7 +180,7 @@ from tracking.service import (
 from tracking.physical_limits import capabilities
 from shared.sim_speed import get as read_speed
 from shared.lab_ui import GazeboGUI, log_tail
-from shared.lab_configs import read as read_lab
+from shared.lab_configs import read as read_lab, path_for
 
 try:
     import psutil
@@ -230,6 +230,33 @@ class IntegrationService:
         self.batch_controller=None
         self.sampler=ProcessSampler(psutil,interval_s=1.5)
         self.gpu=GPUSampler(interval_s=2.0)
+
+    def _tracker_snapshot(self):
+        """Read the same saved Tracker YAML that Tracker Lab itself uses.
+
+        Read at Start and at every batch start. A running batch retains
+        a frozen configuration for reproducible paired comparisons.
+        """
+        from tracking.core import defaults, validate
+        saved=read_lab("tracking")
+        return validate(saved if saved is not None else defaults())
+
+    def tracker_profile(self):
+        """Read-only preview of the exact Tracker source used by Integration."""
+        from tracking.core import defaults, validate
+        saved=read_lab("tracking")
+        value=validate(saved if saved is not None else defaults())
+        return {
+            "saved":saved is not None,
+            "source":str(path_for("tracking")) if saved is not None else "Tracker Lab defaults",
+            "shared":value["shared"],
+            "rpp":value["rpp"],
+            "heading_smc":value["heading_smc"],
+            "smc_ey_1st":value["smc_ey_1st"],
+            "smc_ex_1st":value["smc_ex_1st"],
+            "smc_ex_2nd":value["smc_ex_2nd"],
+            "batch_running":self.batch_running,
+        }
 
     def config(self):
         with self.lock:
@@ -362,10 +389,7 @@ class IntegrationService:
                 raise RuntimeError("Batch is running")
             if running(self.stack):
                 raise RuntimeError("Integration simulator already running")
-            tracker=read_lab("tracking")
-            if tracker is None:
-                from tracking.core import defaults
-                tracker=defaults()
+            tracker=self._tracker_snapshot()
             self.last_error=None
             self._start_stack(settings,case,tracker,"RPP")
             return self.status()
@@ -385,12 +409,7 @@ class IntegrationService:
                 raise RuntimeError("Integration batch already running")
             if running(self.trial):
                 raise RuntimeError("Stop the current run first")
-            tracker=read_lab("tracking")
-            if tracker is None:
-                from tracking.core import defaults
-                tracker=defaults()
-            from tracking.core import validate as validate_tracker
-            tracker=validate_tracker(tracker)
+            tracker=self._tracker_snapshot()
             self.abort_event.clear()
             self.batch_id=datetime.now().strftime("%Y%m%d_%H%M%S")+"_"+uuid.uuid4().hex[:4]
             self.batch_done=0
