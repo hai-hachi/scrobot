@@ -95,6 +95,29 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn('Failed · steady state', app)
 
 
+    def test_run_failure_source_and_reason_visible_everywhere(self):
+        page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
+        app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
+        for label in ('<th>Error by</th>', '<th>Reason</th>'):
+            self.assertEqual(page.count(label), 2)
+        for name in (
+            "run-error-panel", "run-error-heading", "run-error-reason",
+            "run-error-detail", "trace-failure-panel", "trace-error-source",
+            "trace-error-reason", "trace-error-detail",
+        ):
+            self.assertIn('id="' + name + '"', page)
+        self.assertIn("function failureInfo(entry)", app)
+        self.assertIn("addFailureColumns(tr,entry)", app)
+        self.assertIn("addFailureColumns(row,entry)", app)
+        self.assertIn("entry.failure_source", app)
+        self.assertIn("entry.failure_detail", app)
+        self.assertIn("entry.follow_path_error_code", app)
+        self.assertIn("showFailure('run-error-panel'", app)
+        self.assertIn("showFailure('trace-failure-panel'", app)
+        self.assertIn("td.colSpan=11", app)
+        self.assertIn('colspan="11"', page)
+
+
     def test_goal_convergence_readouts_replace_path_integral_metrics(self):
         page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
         app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
