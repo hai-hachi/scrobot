@@ -94,3 +94,14 @@
 }
 .integration-lab #scorecard-rows .failure-cell,
 .integration-lab #saved-run-rows .failure-cell{font-size:11px}
+
+/* Tracker is the single controller tuning source: compact read-only provenance. */
+.integration-lab .tracker-sync-panel{
+ margin-top:8px;padding:10px 12px;background:var(--lab-inset);
+ border:1px solid var(--line);border-radius:var(--lab-radius);
+ font-size:11px;line-height:1.5
+}
+.integration-lab .tracker-sync-panel>small{color:var(--muted);font-size:10px}
+.integration-lab #tracker-heading-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:7px 0}
+.integration-lab #tracker-heading-modes>div{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.integration-lab #tracker-heading-modes{grid-template-columns:1fr}}
