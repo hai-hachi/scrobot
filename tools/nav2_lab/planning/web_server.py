@@ -634,6 +634,7 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         try:
             if path=="/api/integration/config":return self.json_reply(self.integration.config())
+            if path=="/api/integration/tracker":return self.json_reply(self.integration.tracker_profile())
             if path=="/api/integration/results":
                 batch=parse_qs(urlparse(self.path).query).get("batch",[])
                 if len(batch)>1:return self.json_reply({"error":"One batch ID required"},400)
