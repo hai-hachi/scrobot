@@ -20,6 +20,7 @@ sys.path.insert(0,str(HERE.parent))
 from integration.metrics import GoalPoseMetrics, distance_to_goal, within_goal_tolerance
 from integration.convergence import SteadyStateMonitor
 from integration.failure import classify_failure
+from integration.controller_diagnostics import describe_follow_path
 
 from integration.service import PLANNERS, SMC
 from tracking.core import wrap
@@ -121,6 +122,8 @@ class Trial(Node):
         self.job=job
         self.output=Path(output)
         self.stack_log=Path(stack_log) if stack_log else None
+        self.controller_log_start=(self.stack_log.stat().st_size
+             if self.stack_log is not None and self.stack_log.is_file() else 0)
         self.planner=ActionClient(self,ComputePathToPose,"/compute_path_to_pose")
         self.controller=ActionClient(self,FollowPath,"/follow_path")
         self.planner_state="unavailable"
@@ -445,6 +448,10 @@ class Trial(Node):
                 self.record["follow_path_status"]=result.status if result else None
                 self.record["follow_path_error_code"]=getattr(outcome,"error_code",None)
                 self.record["follow_path_error_msg"]=getattr(outcome,"error_msg","") or ""
+                self.record.update(describe_follow_path(
+                    self.record["follow_path_error_code"],
+                    self.record["follow_path_error_msg"],
+                    self.stack_log,self.controller_log_start))
                 if result and result.status==GoalStatus.STATUS_SUCCEEDED:
                     pose=self.latest_gt
                     if pose is None or not within_goal_tolerance(
@@ -522,6 +529,22 @@ class Trial(Node):
                 exc, stage=self.execution_stage, cancelled=STOP,
                 nav2_status=self.record.get("follow_path_status"),
                 nav2_error_code=self.record.get("follow_path_error_code")))
+            if not STOP and self.record.get("follow_path_error_code")==100:
+                # Jazzy returns UNKNOWN=100 for generic C++ exceptions
+                # without putting e.what() in the FollowPath result.
+                # Enrich the saved diagnosis from THIS trial's Nav2 log.
+                cause=describe_follow_path(100,
+                    self.record.get("follow_path_error_msg",""),
+                    self.stack_log,self.controller_log_start)
+                self.record.update(cause)
+                if cause.get("controller_log_excerpt"):
+                    self.record["failure_detail"]=(
+                        str(exc)+"\nUnderlying controller_server ERROR log:\n"+
+                        cause["controller_log_excerpt"])
+                else:
+                    self.record["failure_detail"]=(
+                        str(exc)+"\nNav2 UNKNOWN=100; no controller_server ERROR "
+                        "line captured for this run. Inspect stack.log.")
         finally:
             self.active=False
             if self.wrench_applied and not self.wrench_cleared:
