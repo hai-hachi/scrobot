@@ -151,43 +151,38 @@ class IntegrationTests(unittest.TestCase):
 
 
 class GoalConvergenceTests(unittest.TestCase):
-    def test_both_controllers_keep_zero_reference_with_tight_stop_threshold(self):
-        from integration.runtime import (
-            configure_goal_convergence, CONVERGENCE_POSITION_M,
-            CONVERGENCE_HEADING_DEG,
-        )
+    def test_acceptance_tolerance_only_overrides_goal_checker(self):
+        from integration.runtime import configure_goal_convergence
+        modes=("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND")
         cfg={"controller_server":{"ros__parameters":{
             "goal_checker":{"xy_goal_tolerance":.12,
                             "yaw_goal_tolerance":.16,"stateful":True},
             "RPP":{"use_rotate_to_heading":False,
-                   "allow_reversing":False,
+                   "allow_reversing":True,
+                   "rotate_to_heading_angular_vel":1.35,
                    "min_approach_linear_velocity":.10},
-            **{mode:{"heading_terminal_enabled":False,
+            **{mode:{"heading_initial_enabled":True,
+                      "heading_initial_gain":1.7,
+                      "heading_terminal_enabled":False,
                       "heading_terminal_gain":2.3,
                       "heading_terminal_tolerance_rad":.16}
-               for mode in ("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND")},
+               for mode in modes},
         }}}
+        before=copy.deepcopy(cfg["controller_server"]["ros__parameters"])
         configure_goal_convergence(cfg)
         values=cfg["controller_server"]["ros__parameters"]
         goal=values["goal_checker"]
         self.assertAlmostEqual(goal["xy_goal_tolerance"],.02)
         self.assertAlmostEqual(goal["yaw_goal_tolerance"],math.radians(1.))
         self.assertFalse(goal["stateful"])
-        self.assertTrue(values["RPP"]["use_rotate_to_heading"])
-        self.assertLessEqual(values["RPP"]["min_approach_linear_velocity"],.02)
-        for mode in ("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
-            self.assertTrue(values[mode]["heading_terminal_enabled"])
-            self.assertAlmostEqual(values[mode]["heading_terminal_gain"],2.3)
-            self.assertAlmostEqual(values[mode]["heading_terminal_tolerance_rad"],
-                                   math.radians(1.))
-
-        configure_goal_convergence(cfg,{"position_m":0.05,"heading_deg":4.0})
-        self.assertAlmostEqual(goal["xy_goal_tolerance"],0.05)
-        self.assertAlmostEqual(goal["yaw_goal_tolerance"],math.radians(4.0))
-        for mode in ("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
-            self.assertAlmostEqual(values[mode]["heading_terminal_tolerance_rad"],
-                                   math.radians(4.0))
-        self.assertAlmostEqual(values["SMC_EX_2ND"]["heading_terminal_gain"],2.3)
+        # Tracker values, including disabled terminal heading mode, win.
+        for mode in ("RPP",)+modes:
+            self.assertEqual(values[mode],before[mode])
+        configure_goal_convergence(cfg,{"position_m":.05,"heading_deg":4.})
+        self.assertAlmostEqual(goal["xy_goal_tolerance"],.05)
+        self.assertAlmostEqual(goal["yaw_goal_tolerance"],math.radians(4.))
+        for mode in ("RPP",)+modes:
+            self.assertEqual(values[mode],before[mode])
 
 if __name__ == "__main__":
     unittest.main()
