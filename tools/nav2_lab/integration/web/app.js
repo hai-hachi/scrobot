@@ -5,10 +5,8 @@ const CASES = ['empty','static','dynamic'];
 const PLANNERS = {NavFnAStar:'NavFn A*',SmacLattice:'SMAC Lattice',ThetaStar:'Theta*'};
 const LABELS = {RPP:'RPP',SMC:'SMC'};
 const UNITS = {
- crosstrack_rmse_m:['Cross RMSE','m',3],crosstrack_ise_m2s:['Cross ISE','m²·s',4],
- heading_rmse_rad:['Heading RMSE','°',2],heading_ise_rad2s:['Heading ISE','rad²·s',4],
- distance_m:['Travel','m',2],completion_s:['Time','s',2],replans:['Replans','',0],
- final_position_m:['Final pos','m',3],final_heading_rad:['Final yaw','°',2]
+ final_position_m:['Final position','m',3],final_heading_rad:['Final heading','°',2],
+ distance_m:['Travel','m',2],completion_s:['Time','s',2],replans:['Replans','',0]
 };
 let settings=null, selected='empty', dirty=false, nextPoint='a', drag=null, requestBusy=false;
 const n=id=>Number($(id).value);
@@ -267,7 +265,7 @@ for(const button of document.querySelectorAll('.section-tabs button')){
 }
 function metricValue(value,metric){
  if(typeof value!=='number'||!Number.isFinite(value))return '—';
- const [,,digits]=UNITS[metric];return ((metric==='heading_rmse_rad'||metric==='final_heading_rad')?value*180/Math.PI:value).toFixed(digits);
+ const [,,digits]=UNITS[metric];return (metric==='final_heading_rad'?value*180/Math.PI:value).toFixed(digits);
 }
 let resultBatch=null;
 async function refreshResults(){
@@ -311,6 +309,8 @@ async function refreshResults(){
     tbody.append(tr);
     const row=document.createElement('tr');
     addCells(row,[group.case,PLANNERS[group.planner],controller,entry.status||'unknown',
+      metricValue(entry.final_position_m,'final_position_m'),
+      metricValue(entry.final_heading_rad,'final_heading_rad'),
       metricValue(entry.completion_s,'completion_s'),entry.replans??'—']);
     const cell=document.createElement('td');
     const inspect=document.createElement('button');
@@ -322,12 +322,12 @@ async function refreshResults(){
   }
   if(!tbody.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=13;td.textContent='No saved runs in selected batch.';
+   td.colSpan=9;td.textContent='No saved runs in selected batch.';
    row.append(td);tbody.append(row);
   }
   if(!saved.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=7;td.textContent='No saved runs.';row.append(td);saved.append(row);
+   td.colSpan=9;td.textContent='No saved runs.';row.append(td);saved.append(row);
   }
   $('rpp-wins').textContent=data.total_wins.RPP;
   $('smc-wins').textContent=data.total_wins.SMC;
@@ -391,20 +391,40 @@ function drawTraceError(trace){
  const svg=$('trace-errors');drawGrid(svg,360,230);
  const series=trace.series||[];
  if(series.length<2)return;
+ const goal=trace.summary?.goal;
  const tmax=Math.max(.01,series.at(-1).t);
- for(const [field,color,ycenter,band,unit]of [
-  ['crosstrack_m','#38bdf8',64,43,'Cross-track (m)'],
-  ['heading_rad','#f59e0b',163,43,'Heading (deg)']]){
-  const values=series.map(p=>field==='heading_rad'?p[field]*180/Math.PI:p[field]);
-  const max=Math.max(.01,...values.map(Math.abs));
-  const coords=series.map((p,i)=>[20+320*p.t/tmax,ycenter-values[i]*band/max]);
-  svg.append(tag('line',{x1:16,y1:ycenter,x2:344,y2:ycenter,
-    stroke:'#64748b','stroke-dasharray':'3 3'}));
-  svg.append(tag('path',{d:linePath(coords),stroke:color,fill:'none','stroke-width':1.7}));
-  svg.append(tag('text',{x:20,y:ycenter-band-3,fill:color,'font-size':9},
-    unit+' · ±'+max.toFixed(2)));
+ const err=(p,field)=>{
+  if(Number.isFinite(p[field]))return p[field];
+  if(!goal)return null;
+  if(field==='goal_position_error_m')return Math.hypot(p.x-goal.x,p.y-goal.y);
+  const delta=p.yaw-goal.yaw_deg*Math.PI/180;
+  return Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
+ };
+ for(const [field,color,yzero,unit]of [
+  ['goal_position_error_m','#38bdf8',95,'Position error (m)'],
+  ['goal_heading_error_rad','#f59e0b',191,'Heading error (deg)']]){
+  const values=series.map(p=>err(p,field))
+     .map(v=>v==null?null:(field==='goal_heading_error_rad'?v*180/Math.PI:v));
+  const finite=values.filter(v=>Number.isFinite(v));
+  if(!finite.length)continue;
+  const max=Math.max(field==='goal_heading_error_rad'?1:.02,...finite);
+  svg.append(tag('line',{x1:16,y1:yzero,x2:344,y2:yzero,
+    stroke:'#a9c7d6','stroke-dasharray':'3 3'}));
+  let current=[];
+  const flush=()=>{
+   if(current.length>1)svg.append(tag('path',{
+    d:linePath(current),stroke:color,fill:'none','stroke-width':1.8}));
+   current=[];
+  };
+  series.forEach((p,i)=>{
+   if(!Number.isFinite(values[i])){flush();return;}
+   current.push([20+320*p.t/tmax,yzero-59*values[i]/max]);
+  });
+  flush();
+  svg.append(tag('text',{x:20,y:yzero-65,fill:color,'font-size':9},
+    unit+' · goal = 0'));
  }
- svg.append(tag('text',{x:316,y:222,fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
+ svg.append(tag('text',{x:312,y:222,fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
 }
 async function inspectRun(name){
  try{
@@ -416,7 +436,7 @@ async function inspectRun(name){
   $('trace-meta').textContent='Status: '+(data.summary.status||'unknown')+
     ' · '+(data.series?.length||0)+' sampled points · '+
     (data.paths?.length||0)+' accepted path versions · '+
-    'active-path tracking errors in simulation time.';
+    'fixed-goal position/heading errors aiming for zero in simulation time.';
  }catch(e){notice('Inspect failed: '+e.message,true);}
 }
 $('refresh-results').addEventListener('click',refreshResults);
@@ -531,8 +551,8 @@ function displayStatus(data){
  if(live){
   const desc='Current: '+(live.status||'unknown')+' · '+
    (live.case||'')+' / '+(PLANNERS[live.planner]||'')+' / '+
-   (live.controller_id||'')+' · Cross RMSE '+fmt(live.crosstrack_rmse_m,3)+
-   ' m · Heading RMSE '+fmt((live.heading_rmse_rad??NaN)*180/Math.PI,2)+
+   (live.controller_id||'')+' · Final position error '+fmt(live.final_position_m,3)+
+   ' m · Final heading error '+fmt((live.final_heading_rad??NaN)*180/Math.PI,2)+
    '° · Replans '+(live.replans??0);
   $('results-state').textContent=desc;
  }
