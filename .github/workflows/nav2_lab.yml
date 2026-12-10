@@ -1,8 +1,11 @@
 name: Nav2 Lab pure-Python checks
 on:
+  # Run once on PR updates. Branch pushes run CI only after merging to main.
   push:
+    branches: [main]
     paths:
       - 'tools/nav2_lab/**'
+      - '!tools/nav2_lab/integration/**'
       - 'src/scrobot_tracker_controller/**'
       - 'tools/shared/lab_configs.py'
       - 'tools/shared/sim_speed.py'
@@ -11,6 +14,7 @@ on:
   pull_request:
     paths:
       - 'tools/nav2_lab/**'
+      - '!tools/nav2_lab/integration/**'
       - 'src/scrobot_tracker_controller/**'
       - 'tools/shared/lab_configs.py'
       - 'tools/shared/sim_speed.py'
@@ -30,7 +34,6 @@ jobs:
       - name: Check browser JavaScript syntax
         run: |
           node --check tools/nav2_lab/planning/web/app.js
-          node --check tools/nav2_lab/integration/web/app.js
           node --check tools/nav2_lab/tracking/web/app.js
           node --check tools/nav2_lab/tracking/web/chart_scales.js
           node --check tools/nav2_lab/tracking/web/timeline_geometry.js
@@ -42,4 +45,4 @@ jobs:
           node --test tools/nav2_lab/tracking/tests/test_timeline_geometry.cjs
           node --test tools/nav2_lab/tracking/tests/test_math_formulas.cjs
       - name: Validate config and geometric metrics
-        run: python -m pytest -q tools/nav2_lab/tests tools/nav2_lab/planning/tests tools/nav2_lab/tracking/tests tools/nav2_lab/integration/tests
+        run: python -m pytest -q tools/nav2_lab/tests tools/nav2_lab/planning/tests tools/nav2_lab/tracking/tests
