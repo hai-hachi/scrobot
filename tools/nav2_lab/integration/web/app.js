@@ -328,7 +328,7 @@ async function refreshResults(){
     addCells(row,[group.case,PLANNERS[group.planner],controller,outcomeLabel(entry),
       metricValue(entry.final_position_m,'final_position_m'),
       metricValue(entry.final_heading_rad,'final_heading_rad'),
-      metricValue(entry.completion_s,'completion_s'),entry.replans??'—']);
+      metricValue(entry.completion_s??entry.elapsed_s,'completion_s'),entry.replans??'—']);
     const cell=document.createElement('td');
     const inspect=document.createElement('button');
     inspect.className='btn outline small';inspect.textContent='Inspect';
@@ -450,7 +450,7 @@ async function inspectRun(name){
   $('trace-name').textContent=name;
   drawTraceMap(data);
   drawTraceError(data);
-  $('trace-meta').textContent='Status: '+(data.summary.status||'unknown')+
+  $('trace-meta').textContent='Status: '+outcomeLabel(data.summary)+
     ' · '+(data.series?.length||0)+' sampled points · '+
     (data.paths?.length||0)+' accepted path versions · '+
     'fixed-goal position/heading errors aiming for zero in simulation time.';
