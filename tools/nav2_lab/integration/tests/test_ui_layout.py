@@ -114,8 +114,10 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn("entry.follow_path_error_code", app)
         self.assertIn("showFailure('run-error-panel'", app)
         self.assertIn("showFailure('trace-failure-panel'", app)
-        self.assertIn("td.colSpan=11", app)
-        self.assertIn('colspan="11"', page)
+        self.assertIn("td.colSpan=17", app)
+        self.assertIn("td.colSpan=13", app)
+        self.assertIn('colspan="17"', page)
+        self.assertIn('colspan="13"', page)
 
 
     def test_goal_relative_integral_metrics_and_heading_phase_comparison(self):
