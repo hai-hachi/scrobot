@@ -145,7 +145,9 @@ class Trial(Node):
         self.latest_gt_wall=0.
         self.phase=0
         self.phase_wall=0.
-        self.metrics=GoalPoseMetrics(job["goal"])
+        self.metrics=GoalPoseMetrics(
+            job["goal"],start=job["start"],
+            xy_tolerance_m=job["completion_tolerance"]["position_m"])
         self.steady_monitor=SteadyStateMonitor(
             job["goal"],job["completion_tolerance"],job["steady_state_timeout_s"])
         self.steady_failure=None
@@ -176,6 +178,7 @@ class Trial(Node):
             "replanning_frozen":False,
             "convergence_target":{"position_m":0.0,"heading_deg":0.0},
             "completion_tolerance":dict(job["completion_tolerance"]),
+            "heading_controller_profile":job.get("heading_controller_profile",{}),
             "steady_state_timeout_s":job["steady_state_timeout_s"],
             "failure_reason":None,
             "completion_reason":None,
@@ -198,7 +201,9 @@ class Trial(Node):
                         "stamp":t}
         self.latest_gt_wall=time.monotonic()
         if self.active and self.metrics.path:
-            self.metrics.add(t,p.position.x,p.position.y,self.latest_gt["yaw"])
+            self.metrics.add(
+                t,p.position.x,p.position.y,self.latest_gt["yaw"],
+                phase=(self.phase if self.job["controller_id"]!="RPP" else None))
             failure=self.steady_monitor.add(
                 t,p.position.x,p.position.y,self.latest_gt["yaw"])
             if failure is not None:self.steady_failure=failure
