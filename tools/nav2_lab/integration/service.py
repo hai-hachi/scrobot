@@ -19,10 +19,8 @@ PLANNERS = ("NavFnAStar", "SmacLattice", "ThetaStar")
 CASES = ("empty", "static", "dynamic")
 SMC = tuple(c for c in CONTROLLERS if c.startswith("SMC_"))
 METRICS = (
-    "crosstrack_rmse_m", "crosstrack_ise_m2s",
-    "heading_rmse_rad", "heading_ise_rad2s",
-    "distance_m", "completion_s", "replans",
     "final_position_m", "final_heading_rad",
+    "distance_m", "completion_s", "replans",
 )
 DEFAULT = {
     "start": {"x": 3.0, "y": 0.0, "yaw_deg": 0.0},
