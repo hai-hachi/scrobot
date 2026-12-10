@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 import yaml
 
-from integration.service import validate_settings, PLANNERS
+from integration.service import validate_settings, PLANNERS, DEFAULT
 from planning.calibration import build_world, load_inputs
 from planning.core import nav2_params as planner_nav2_params
 from planning.map_builder import write_court_map
@@ -27,20 +27,23 @@ PRODUCTION_NAV2 = ROOT / "src/scrobot_navigation/config/nav2_params.yaml"
 # The actual control target remains (x, y, yaw) = goal exactly.
 # Tolerances only determine when Nav2 may declare completion; exact zero
 # is not physically achievable with sensor sampling and finite motors.
-CONVERGENCE_POSITION_M = 0.02
-CONVERGENCE_HEADING_DEG = 1.0
+CONVERGENCE_POSITION_M = DEFAULT["completion_tolerance"]["position_m"]
+CONVERGENCE_HEADING_DEG = DEFAULT["completion_tolerance"]["heading_deg"]
 
 
-def configure_goal_convergence(params):
+def configure_goal_convergence(params, completion_tolerance=None):
     """Tight goal checking for both controllers, keeping Tracker gains.
 
     Do not latch the XY success during heading alignment: if rotating
     drifts out of the XY tolerance, the controller must correct again.
     """
+    tolerance = completion_tolerance if completion_tolerance is not None else DEFAULT["completion_tolerance"]
+    position_m = tolerance["position_m"]
+    heading_rad = math.radians(tolerance["heading_deg"])
     values=params["controller_server"]["ros__parameters"]
     checker=values["goal_checker"]
-    checker["xy_goal_tolerance"]=CONVERGENCE_POSITION_M
-    checker["yaw_goal_tolerance"]=math.radians(CONVERGENCE_HEADING_DEG)
+    checker["xy_goal_tolerance"]=position_m
+    checker["yaw_goal_tolerance"]=heading_rad
     checker["stateful"]=False
     rpp=values["RPP"]
     rpp["use_rotate_to_heading"]=True
@@ -51,8 +54,7 @@ def configure_goal_convergence(params):
     # boundary layer, but terminal orientation correction is required here.
     for mode in ("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
         values[mode]["heading_terminal_enabled"]=True
-        values[mode]["heading_terminal_tolerance_rad"]=math.radians(
-            CONVERGENCE_HEADING_DEG)
+        values[mode]["heading_terminal_tolerance_rad"]=heading_rad
     return params
 
 
@@ -108,7 +110,7 @@ def generate(settings, case, tracker, output, max_rtf):
     controller = tracking_generate(tracker, output)
     tracking_yaml = yaml.safe_load(Path(controller["nav2_params"]).read_text())
     generated.update(tracking_yaml)
-    configure_goal_convergence(generated)
+    configure_goal_convergence(generated, checked["completion_tolerance"])
     # Controller and Planner must see the SAME evolving scene grid.
     # Do not let the Tracker Lab's empty local obstacle layer silently
     # ignore cubes or moving cylinders during integrated navigation.
