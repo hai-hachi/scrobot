@@ -167,6 +167,7 @@ import uuid
 from datetime import datetime
 
 from planning.calibration import saved_summary
+from integration.failure import classify_failure
 from planning.process_metrics import ProcessSampler
 from planning.gpu_metrics import GPUSampler
 from tracking.service import (
@@ -457,9 +458,12 @@ class IntegrationService:
                 interrupt(self.trial,signal.SIGKILL)
         summary=read_json(run_dir/"summary.json")
         if summary is None:
+            message="No trial summary; inspect trial log"
             summary={**job,"controller":job["controller_label"],
                      "status":"cancelled" if self.abort_event.is_set() else "error",
-                     "error":"No trial summary; inspect trial log"}
+                     "error":message,
+                     **classify_failure(message,stage="runtime",
+                                        cancelled=self.abort_event.is_set())}
         for name in METRICS:
             summary.setdefault(name,None)
         summary["batch_id"]=batch_id
@@ -513,6 +517,9 @@ class IntegrationService:
                                     "controller":label,
                                     "status":"cancelled" if self.abort_event.is_set() else "error",
                                     "error":str(exc),
+                                    **classify_failure(
+                                        str(exc),stage="simulation_start",
+                                        cancelled=self.abort_event.is_set()),
                                 }
                                 for key in METRICS:failure[key]=None
                                 temp=file.with_suffix(".tmp")
