@@ -205,6 +205,32 @@ and error code where available. Successful runs have no failure reason.
 Older saved runs still display their original error text even when
 they lack the new structured fields.
 
+### Always-on SMC singularity guard and run outcome
+
+The three full-SMC modes (SMC-y1, SMC-x1, SMC-x2) now always use
+sign-preserving denominator regularization. For a raw denominator
+`D` (SMC-y1: `e_x`; SMC-x1/x2: `1+lambda*e_x`), the inverse uses
+`copysign(singular_guard, D)` when `abs(D)<singular_guard`.
+The controller **does not abort solely because of a near-zero
+denominator or a sign crossing**. Wheel speed and acceleration limits
+remain enforced. This is a numerical continuation, not proof of
+Lyapunov stability or guaranteed convergence.
+
+Each SMC plugin publishes cumulative guard event, denominator clamp,
+and sign-crossing counts in the appended diagnostic fields (indices
+28, 29, 30); existing diagnostic fields retain their indices. Integration
+stores `singularity_encountered`, `singularity_events`,
+`singularity_clamps`, and `singularity_crossings` in the run summary,
+whether the trial succeeds, fails steady-state, or aborts for another
+reason. The scorecard and Saved Runs Manager display **Singularity**
+independently of **Status**. Inspect shows the detailed counts.
+RPP has no SMC denominator, so its Singularity cell is N/A. Historical
+runs without the new telemetry show unavailable rather than zero.
+
+The Tracker Lab's old `ignore_singularity` opt-in is now a
+read-only always-on guard indicator; legacy saved YAML is migrated
+to mandatory regularization.
+
 ### FollowPath status 6 / error 100
 
 Nav2 action status **6** means ABORTED, and FollowPath error code
