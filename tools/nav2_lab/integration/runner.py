@@ -17,7 +17,8 @@ import time
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
-from integration.metrics import ActivePathMetrics, distance_to_goal
+from integration.metrics import GoalPoseMetrics, distance_to_goal, within_goal_tolerance
+from integration.runtime import CONVERGENCE_POSITION_M, CONVERGENCE_HEADING_DEG
 from integration.service import PLANNERS, SMC
 from tracking.core import wrap
 from tracking.health import controller_failure
@@ -134,8 +135,7 @@ class Trial(Node):
         self.latest_gt_wall=0.
         self.phase=0
         self.phase_wall=0.
-        self.metrics=ActivePathMetrics(job["goal"],job["shared"]["goal_xy_tolerance_m"],
-                                       start_pose=job["start"])
+        self.metrics=GoalPoseMetrics(job["goal"])
         self.active=False
         self.result_handle=None
         self.result_future=None
@@ -160,6 +160,9 @@ class Trial(Node):
             "start":job["start"],"goal":job["goal"],
             "replan_interval_s":job["replan_interval_s"],
             "replanning_frozen":False,
+            "convergence_target":{"position_m":0.0,"heading_deg":0.0},
+            "completion_tolerance":{"position_m":CONVERGENCE_POSITION_M,
+                                    "heading_deg":CONVERGENCE_HEADING_DEG},
             "error":None,
         }
 
@@ -175,8 +178,7 @@ class Trial(Node):
                         "stamp":t}
         self.latest_gt_wall=time.monotonic()
         if self.active and self.metrics.path:
-            self.metrics.add(t,p.position.x,p.position.y,self.latest_gt["yaw"],
-                             self.phase if self.job["controller_id"]!="RPP" else 0)
+            self.metrics.add(t,p.position.x,p.position.y,self.latest_gt["yaw"])
             if self.last_trail_sample is None or t-self.last_trail_sample>=.10:
                 pt=PoseStamped()
                 pt.header.frame_id="map"
@@ -384,6 +386,14 @@ class Trial(Node):
                 self.record["follow_path_error_code"]=getattr(outcome,"error_code",None)
                 self.record["follow_path_error_msg"]=getattr(outcome,"error_msg","") or ""
                 if result and result.status==GoalStatus.STATUS_SUCCEEDED:
+                    pose=self.latest_gt
+                    if pose is None or not within_goal_tolerance(
+                            pose["x"],pose["y"],pose["yaw"],self.job["goal"],
+                            CONVERGENCE_POSITION_M,
+                            math.radians(CONVERGENCE_HEADING_DEG)):
+                        raise RuntimeError(
+                            "Nav2 reported success outside measured ground-truth "
+                            "final pose tolerances (2 cm, 1 degree)")
                     self.record["status"]="success"
                     return
                 raise RuntimeError(
@@ -453,9 +463,9 @@ class Trial(Node):
             self.record["events"]=self.events
             self.record["ground_truth_samples"]=self.gt_count
             self.record["finished_wall_s"]=time.time()
-            if self.record["status"]=="success" and self.metrics.tracking_duration<=0:
+            if self.record["status"]=="success" and self.metrics.samples<2:
                 self.record["status"]="error"
-                self.record["error"]="No valid active-path tracking samples"
+                self.record["error"]="No valid ground-truth position samples"
             atomic_json(self.output/"series.json",self.metrics.series)
             atomic_json(self.output/"path_history.json",self.metrics.path_history)
             atomic_json(self.output/"summary.json",self.record)
