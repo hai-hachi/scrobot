@@ -73,15 +73,19 @@ Both controllers aim to reach the exact requested goal pose:
 `e_position = hypot(x - x_goal, y - y_goal) -> 0 m`, and
 `e_heading = abs(wrap(yaw - yaw_goal)) -> 0 deg`.
 
-The Integration Lab tightens the actual Nav2 goal checker to **0.02 m and
-1 degree**, disables XY latching, and forces RPP's rotate-to-heading
-capability on. For all SMC variants, terminal-heading mode is enabled
+The Integration Lab provides two editable **Completion tolerance** inputs in
+the Controllers panel: position in metres (default **0.02 m**) and heading
+in degrees (default **1°**). The position range is 0.005–0.30 m and the
+heading range is 0.1–30°. Values are saved in
+`tools/configs/labs/nav2_integration.yaml`; older YAML files without the
+fields load the defaults. The selected values configure the actual Nav2
+goal checker, disable XY latching, and keep RPP's rotate-to-heading capability on. For all SMC variants, terminal-heading mode is enabled
 while keeping the corresponding Tracker Lab terminal controller gains
 and reaching-law parameters. RPP's minimum approach speed is reduced
 to 0.02 m/s for precision near the target. These overrides affect the
 Integration Lab only; Tracker Lab tuning and production files are unchanged.
 
-The target is zero. The 2-cm / 1-degree values are practical *completion
+The target is zero. The selected tolerance values are practical *completion
 thresholds*, not a substitute target. ROS / Gazebo feedback is sampled
 at finite intervals, so exact numerical zero cannot be guaranteed.
 A run can only score a successful completion if Nav2 reports success
@@ -89,9 +93,9 @@ A run can only score a successful completion if Nav2 reports success
 thresholds. If either remains outside, the run is reported as error,
 not an artificial success.
 
-Replanning still stops permanently once the robot enters the Tracker
-Lab's configured XY goal tolerance zone, allowing the final controller
-to finish without new path interruptions.
+Replanning still stops permanently once the robot enters the **selected
+position completion tolerance**, allowing the final controller to finish
+without new path interruptions.
 
 Removed RMSE / ISE from all new Integration Lab metrics and comparisons.
 The scorecard now compares **five** lower-is-better quantities within
