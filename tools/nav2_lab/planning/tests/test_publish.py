@@ -53,9 +53,13 @@ def test_render_preserves_nonplanner_source_bytes(choices,default):
 
 def test_production_legacy_gridbased_is_detected():
     data=production_status(PRODUCTION)
-    assert data["default"]=="NavFnAStar"
-    assert "NavFnAStar" in data["selected"]
+    params=yaml.safe_load(PRODUCTION.read_text())["planner_server"]["ros__parameters"]
+    # GridBased is the BT-facing ID; its actual algorithm is configurable.
     assert "GridBased" in data["plugin_ids"]
+    assert data["plugin_ids"]==params["planner_plugins"]
+    assert data["default"] in PLANNERS
+    assert data["default"] in data["selected"]
+    assert params["GridBased"]["plugin"]==PLANNERS[data["default"]]
     assert len(data["sha256"])==64
 
 
