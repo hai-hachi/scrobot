@@ -58,3 +58,9 @@
 .integration-lab .trace-layout h3{margin:0 0 8px;font-size:12px}
 .integration-lab .score-tally .metric strong{font-variant-numeric:tabular-nums}
 @media(max-width:850px){.integration-lab .trace-layout{grid-template-columns:1fr}}
+
+.integration-lab .planner-live-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}
+.integration-lab .planner-live-metrics .metric{min-width:0}
+.integration-lab .planner-live-metrics .metric strong{font-variant-numeric:tabular-nums}
+@media(max-width:1150px){.integration-lab .planner-live-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.integration-lab .planner-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
