@@ -88,10 +88,32 @@ Integration Lab only; Tracker Lab tuning and production files are unchanged.
 The target is zero. The selected tolerance values are practical *completion
 thresholds*, not a substitute target. ROS / Gazebo feedback is sampled
 at finite intervals, so exact numerical zero cannot be guaranteed.
-A run can only score a successful completion if Nav2 reports success
-**and** the latest independent Gazebo ground-truth pose satisfies both
-thresholds. If either remains outside, the run is reported as error,
-not an artificial success.
+
+**Completion cutoff:** as soon as the *Gazebo ground-truth pose* is within
+BOTH the selected position and heading tolerances, the run is **success**.
+An active `FollowPath` goal is cancelled and zero wheel command published,
+so we do not need to wait for the action server to notice the tolerance.
+
+**Steady-state failure cutoff:** an independent input, **Steady-state
+timeout (sim s)**, defaults to **5.0 s** and accepts **1–60 simulated
+seconds**. While outside either completion tolerance, the runner checks
+whether the robot's ground-truth position remained within **1 cm** and
+heading within **0.5°** over the ENTIRE rolling interval. If both are
+effectively unchanged for the selected duration, the controller is stopped
+and the result is marked `failed` with reason `steady_state_timeout`.
+A moving or rotating robot cannot falsely satisfy this stopped-pose test,
+even if it later returns to its starting pose. Missing GT updates reset
+the candidate window. If one error is within tolerance but the other
+is not (e.g. terminal heading correction), the test still applies.
+This is not a 5-second limit on the full run: motion or genuine
+recovery continues normally. The existing navigation maximum duration,
+Nav2 failures and safety monitoring remain separate cutoffs.
+
+Both thresholds and the timeout are saved in the Integration Lab YAML
+and frozen in each run snapshot. Previous saved YAML without the timeout
+loads the 5-second default. The UI and saved records show a distinct
+`Failed · steady state` result, final position/heading errors, and the
+measured stopped-pose spread.
 
 Replanning still stops permanently once the robot enters the **selected
 position completion tolerance**, allowing the final controller to finish
