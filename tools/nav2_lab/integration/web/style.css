@@ -68,7 +68,10 @@
 /* Controller completion tolerance matches the other compact lab inputs. */
 .integration-lab .completion-controls{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
 .integration-lab .completion-controls h3{font-size:12px;margin:0 0 9px}
-.integration-lab .completion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.integration-lab .completion-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .integration-lab .completion-grid label{color:var(--muted);font-size:11px;font-weight:550}
 .integration-lab .completion-grid input{display:block;width:100%;min-width:0;margin-top:6px;height:var(--lab-control-height);padding:6px 9px;color:var(--text);background:var(--lab-field);border:1px solid var(--line);border-radius:var(--lab-radius);font-size:12px}
 .integration-lab .completion-controls .fineprint{margin:8px 0 0}
+
+@media(max-width:1100px){.integration-lab .completion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.integration-lab .completion-grid{grid-template-columns:1fr}}
