@@ -28,6 +28,7 @@ DEFAULT = {
     "cases": {"empty": [], "static": [], "dynamic": []},
     "controller_b": "SMC_EX_2ND",
     "completion_tolerance": {"position_m": 0.02, "heading_deg": 1.0},
+    "steady_state_timeout_s": 5.0,
     "disturbance": {
         "enabled": False, "delay_s": 3.0, "duration_s": 0.5,
         "force_n": 5.0, "direction_deg": 90.0, "torque_nm": 0.0,
@@ -54,7 +55,8 @@ def pose(value, name):
 
 
 def validate_settings(value):
-    if not isinstance(value, dict) or (set(value) - {"completion_tolerance"}) != (set(DEFAULT) - {"completion_tolerance"}):
+    optional = {"completion_tolerance", "steady_state_timeout_s"}
+    if not isinstance(value, dict) or (set(value) - optional) != (set(DEFAULT) - optional):
         raise ValueError("Integration settings fields do not match schema")
     # Existing v1 YAML files have no completion-tolerance section.
     raw_tolerance = value.get("completion_tolerance", DEFAULT["completion_tolerance"])
@@ -66,6 +68,9 @@ def validate_settings(value):
         "heading_deg": finite_number(raw_tolerance["heading_deg"],
                                      "completion_tolerance.heading_deg", 0.1, 30.0),
     }
+    steady_timeout = finite_number(
+        value.get("steady_state_timeout_s", DEFAULT["steady_state_timeout_s"]),
+        "steady_state_timeout_s", 1.0, 60.0)
     start = pose(value["start"], "start")
     goal = pose(value["goal"], "goal")
     if math.hypot(start["x"]-goal["x"], start["y"]-goal["y"]) < 0.2:
@@ -100,6 +105,7 @@ def validate_settings(value):
     }
     return {"start": start, "goal": goal, "cases": checked,
             "controller_b": controller, "completion_tolerance": tolerance,
+            "steady_state_timeout_s": steady_timeout,
             "disturbance": disturbance}
 
 
@@ -415,6 +421,7 @@ class IntegrationService:
                 "disturbance":settings["disturbance"],
                 "shared":tracker["shared"],
                 "completion_tolerance":settings["completion_tolerance"],
+                "steady_state_timeout_s":settings["steady_state_timeout_s"],
                 "replan_interval_s":2.0,
                 "rtf_cap":self.applied_rtf,
                 "initial_path_file":str(paired_initial_path) if paired_initial_path else None,
