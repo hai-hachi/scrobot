@@ -280,6 +280,38 @@ function outcomeLabel(entry){
    return 'Failed · steady state';
  return entry.status||'unknown';
 }
+function failureInfo(entry){
+ if(!entry||!['error','failed','cancelled','failure'].includes(entry.status))return null;
+ const source=entry.failure_source||(entry.status==='cancelled'?'User':'Unknown source');
+ const reason=entry.failure_label||(entry.failure_reason==='steady_state_timeout'
+    ?'Steady state outside tolerance'
+    :entry.error?'Reported error':'No cause reported');
+ const raw=entry.failure_detail||entry.error||entry.follow_path_error_msg||
+   'No diagnostic message was saved.';
+ const codes=[];
+ if(entry.follow_path_status!=null)codes.push('Nav2 action status: '+entry.follow_path_status);
+ if(entry.follow_path_error_code!=null)codes.push('Nav2 FollowPath error code: '+entry.follow_path_error_code);
+ if(entry.follow_path_error_msg&&entry.follow_path_error_msg!==raw)
+  codes.push('Nav2 message: '+entry.follow_path_error_msg);
+ return {source,reason,detail:[raw,...codes].join('\n')};
+}
+function addFailureColumns(row,entry){
+ const info=failureInfo(entry);
+ for(const value of [info?.source||'—',info?.reason||'—']){
+  const cell=document.createElement('td');
+  cell.textContent=value;
+  if(info){cell.title=info.detail;cell.className='failure-cell';}
+  row.append(cell);
+ }
+}
+function showFailure(panel,source,reason,detail,entry){
+ const info=failureInfo(entry);
+ $(panel).hidden=!info;
+ if(!info)return;
+ $(source).textContent='Error by: '+info.source;
+ $(reason).textContent='Reason: '+info.reason;
+ $(detail).textContent=info.detail;
+}
 function metricValue(value,metric){
  if(typeof value!=='number'||!Number.isFinite(value))return '—';
  const [,,digits]=UNITS[metric];return (metric==='final_heading_rad'?value*180/Math.PI:value).toFixed(digits);
@@ -318,6 +350,7 @@ async function refreshResults(){
      if(index===3&&group.wins[controller]?.includes('status'))td.className='best';
      tr.append(td);
     }
+    addFailureColumns(tr,entry);
     for(const key of data.metrics){
      const td=document.createElement('td');td.textContent=metricValue(entry[key],key);
      if(group.wins[controller]?.includes(key))td.className='best';
@@ -325,26 +358,27 @@ async function refreshResults(){
     }
     tbody.append(tr);
     const row=document.createElement('tr');
-    addCells(row,[group.case,PLANNERS[group.planner],controller,outcomeLabel(entry),
-      metricValue(entry.final_position_m,'final_position_m'),
+    addCells(row,[group.case,PLANNERS[group.planner],controller,outcomeLabel(entry)]);
+    addFailureColumns(row,entry);
+    addCells(row,[metricValue(entry.final_position_m,'final_position_m'),
       metricValue(entry.final_heading_rad,'final_heading_rad'),
       metricValue(entry.completion_s??entry.elapsed_s,'completion_s'),entry.replans??'—']);
     const cell=document.createElement('td');
     const inspect=document.createElement('button');
     inspect.className='btn outline small';inspect.textContent='Inspect';
     inspect.disabled=typeof entry.run_name!=='string';
-    inspect.addEventListener('click',()=>inspectRun(entry.run_name));
+    inspect.addEventListener('click',()=>inspectRun(entry.run_name,entry));
     cell.append(inspect);row.append(cell);saved.append(row);
    }
   }
   if(!tbody.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=9;td.textContent='No saved runs in selected batch.';
+   td.colSpan=11;td.textContent='No saved runs in selected batch.';
    row.append(td);tbody.append(row);
   }
   if(!saved.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=9;td.textContent='No saved runs.';row.append(td);saved.append(row);
+   td.colSpan=11;td.textContent='No saved runs.';row.append(td);saved.append(row);
   }
   $('rpp-wins').textContent=data.total_wins.RPP;
   $('smc-wins').textContent=data.total_wins.SMC;
@@ -443,18 +477,31 @@ function drawTraceError(trace){
  }
  svg.append(tag('text',{x:312,y:222,fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
 }
-async function inspectRun(name){
+async function inspectRun(name,entry=null){
+ $('trace-inspector').hidden=false;
+ $('trace-name').textContent=name;
+ const graphs=$('trace-inspector').querySelector('.trace-layout');
+ graphs.hidden=true;
+ showFailure('trace-failure-panel','trace-error-source',
+   'trace-error-reason','trace-error-detail',entry);
+ $('trace-meta').textContent='Loading saved run details…';
  try{
   const data=await api('/api/integration/trace?name='+encodeURIComponent(name));
-  $('trace-inspector').hidden=false;
-  $('trace-name').textContent=name;
+  graphs.hidden=false;
   drawTraceMap(data);
   drawTraceError(data);
+  showFailure('trace-failure-panel','trace-error-source',
+    'trace-error-reason','trace-error-detail',data.summary||entry);
   $('trace-meta').textContent='Status: '+outcomeLabel(data.summary)+
     ' · '+(data.series?.length||0)+' sampled points · '+
     (data.paths?.length||0)+' accepted path versions · '+
-    'fixed-goal position/heading errors aiming for zero in simulation time.';
- }catch(e){notice('Inspect failed: '+e.message,true);}
+    'fixed-goal errors in simulation time.';
+ }catch(e){
+  // Startup failures may have no trace folder. Preserve their saved error
+  // cause rather than making the Inspect button useless.
+  $('trace-meta').textContent='No trajectory available for this run. '+
+    (entry?.error||e.message);
+ }
 }
 $('refresh-results').addEventListener('click',refreshResults);
 
@@ -570,6 +617,11 @@ function displayStatus(data){
  displayLog('gazebo-log',data.gazebo_log,'Closed.');
  displayLog('rviz-log',data.rviz_log,'Closed.');
  const live=data.live;
+ showFailure('run-error-panel','run-error-heading',
+   'run-error-reason','run-error-detail',
+   (live&&['error','failed','cancelled','failure'].includes(live.status))?live:
+   (data.summary&&['error','failed','cancelled','failure'].includes(data.summary.status)
+      ?data.summary:null));
  if(live){
   const desc='Current: '+outcomeLabel(live)+' · '+
    (live.case||'')+' / '+(PLANNERS[live.planner]||'')+' / '+
