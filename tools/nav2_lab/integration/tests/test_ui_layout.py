@@ -114,10 +114,10 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn("entry.follow_path_error_code", app)
         self.assertIn("showFailure('run-error-panel'", app)
         self.assertIn("showFailure('trace-failure-panel'", app)
-        self.assertIn("td.colSpan=17", app)
-        self.assertIn("td.colSpan=13", app)
-        self.assertIn('colspan="17"', page)
-        self.assertIn('colspan="13"', page)
+        self.assertIn("td.colSpan=18", app)
+        self.assertIn("td.colSpan=14", app)
+        self.assertIn('colspan="18"', page)
+        self.assertIn('colspan="14"', page)
 
 
     def test_goal_relative_integral_metrics_and_heading_phase_comparison(self):
@@ -143,6 +143,10 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn("summary?.smc_phase_durations_s",app)
         self.assertIn("/api/integration/tracker",app)
         self.assertIn("setInterval(refreshTrackerProfile,3000)",app)
+        self.assertEqual(page.count("<th>Singularity</th>"),2)
+        self.assertIn("function singularityLabel(entry)",app)
+        self.assertIn("summary?.singularity_clamps",app)
+        self.assertIn("summary?.singularity_crossings",app)
 
 
 if __name__ == "__main__":
