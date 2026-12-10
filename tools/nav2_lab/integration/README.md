@@ -48,11 +48,25 @@ Planner Lab's click-to-place / drag-to-orient controls. The initial start
 and goal are identical in all saved cases.
 
 Controller A is always RPP; Controller B is any one of SMC-y1, SMC-x1,
-SMC-x2. All base gains, wheel limits and progress settings come from the
-current Tracker Lab settings at batch start. The Integration Lab locally
-applies tighter terminal tolerances and activates the SMC terminal-heading
-controller; it does not overwrite Tracker settings. Integration YAML saves
-only the SMC selection.
+SMC-x2. The Integration Lab uses **the saved Tracker Lab YAML as its single
+source of truth** for RPP parameters, all SMC gains, motor limits, shared
+speeds, and both optional heading controllers. Press **Save YAML** in the
+Tracker tab after changing its parameters. Integration displays the saved
+source, RPP rotate-to-heading status, SMC initial/terminal status and gains,
+and the selected SMC coefficients; this preview reloads every three seconds.
+
+When **Run batch** is pressed, Integration reads Tracker YAML again and
+freezes a validated copy for all 18 experiments so the RPP/SMC comparisons
+remain reproducible. The complete Tracker snapshot and generated Nav2
+controller YAML are saved with each run. RPP's native rotate-to-heading
+setting and SMC's `heading_initial_enabled` and
+`heading_terminal_enabled` are **not forced on or silently retuned**.
+They follow exactly what was saved in Tracker; disabled modes remain
+disabled, which the Integration UI makes explicit.
+
+The only Integration-specific override is the Nav2 goal checker's position
+and yaw completion tolerances (and non-latching position acceptance).
+Tracker Lab tuning and production settings are never overwritten.
 
 The disturbance is a **single optional batch-wide toggle** (not an
 additional 18-run dimension). It applies a world-frame planar force
@@ -79,11 +93,10 @@ in degrees (default **1°**). The position range is 0.005–0.30 m and the
 heading range is 0.1–30°. Values are saved in
 `tools/configs/labs/nav2_integration.yaml`; older YAML files without the
 fields load the defaults. The selected values configure the actual Nav2
-goal checker, disable XY latching, and keep RPP's rotate-to-heading capability on. For all SMC variants, terminal-heading mode is enabled
-while keeping the corresponding Tracker Lab terminal controller gains
-and reaching-law parameters. RPP's minimum approach speed is reduced
-to 0.02 m/s for precision near the target. These overrides affect the
-Integration Lab only; Tracker Lab tuning and production files are unchanged.
+goal checker and disable XY latching. RPP rotation-to-heading,
+approach speed, and SMC initial/terminal heading enable flags, gains,
+saturation terms, and phase tolerances follow the saved Tracker Lab YAML.
+Completion tolerance is an acceptance rule, not an extra controller gain.
 
 The target is zero. The selected tolerance values are practical *completion
 thresholds*, not a substitute target. ROS / Gazebo feedback is sampled
@@ -119,23 +132,49 @@ Replanning still stops permanently once the robot enters the **selected
 position completion tolerance**, allowing the final controller to finish
 without new path interruptions.
 
-Removed RMSE / ISE from all new Integration Lab metrics and comparisons.
-The scorecard now compares **five** lower-is-better quantities within
-each matched planner / environment / batch pair:
+## Full-run goal-relative RMSE and ISE
 
-- final position error relative to the goal (m);
-- final heading error relative to the goal (degrees);
-- physical ground-truth travelled distance (m);
-- total completion time (simulated seconds);
-- replans, excluding the initial plan.
+Integration uses the **fixed requested goal**, not the planned path, PP carrot
+or instantaneous reference tangent:
 
-The complete ground-truth trajectory contains per-sample position and
-heading errors to the *fixed goal pose*, rather than errors to the
-latest active path. Replan versions are retained only to replay the
-current/original planned trajectory. Results also contain success/error
-status and the full saved paths. Successful navigation wins over a
-failed run before comparing numerical metrics. Ties receive no score.
-The batch picker prevents mixing different experiments.
+- Position error: `e_p(t) = hypot(x(t)-x_goal, y(t)-y_goal)` in metres.
+- Heading error: `e_h(t) = abs(wrap(yaw(t)-yaw_goal))` in radians.
+- ISE: trapezoidal integral of the squared corresponding error against
+  **ROS simulation time**; position ISE is m²·s, heading ISE is rad²·s.
+- RMSE: `sqrt(ISE / observed_error_duration_s)`, time-weighted using
+  those exact same samples. Long missing-ground-truth intervals are not
+  extrapolated, and missing metrics remain unavailable rather than zero.
+
+**All phases are included**, from the first accepted FollowPath trial sample
+through completion or failure. This includes the initial in-place heading
+correction, main motion, terminal position/heading alignment, and path
+replanning. Replanning never resets the integrated error or changes the goal
+reference. For reproducibility, the complete goal-relative GT error series
+and phase labels are saved.
+
+The scorecard now compares **11 lower-is-better quantities** for each
+matched planner/environment pair: goal position RMSE, goal position ISE,
+goal heading RMSE, goal heading ISE, final position error, final heading
+error, travelled distance, successful completion time, replans,
+initial-heading alignment duration, and terminal-heading alignment duration.
+Successful runs outrank unsuccessful ones; numeric values are compared only
+when both runs succeed.
+
+Heading-window durations are independently derived from **ground truth** for
+both controller types, not from an SMC-only diagnostic: the initial window
+is before the robot first translates 0.04 m from its spawn, and the terminal
+window is after it first enters the position completion tolerance. Both
+windows remain part of RMSE/ISE; these durations are included in the score.
+The exact SMC internal phases are additionally recorded using the plugin's
+diagnostic codes: 1 initial heading, 0 main control, 2 terminal heading,
+and 3 legacy endpoint rotation if terminal SMC is disabled. RPP's own
+rotate-to-heading is used according to Tracker settings, but has no
+SMC-style phase diagnostic; ground-truth windows provide the common
+RPP-versus-SMC timing comparison.
+
+The batch picker prevents mixing distinct saved experiments. Historical
+path-relative RMSE/ISE cannot be mixed with goal-relative scores; missing
+fields in older saved runs appear as unavailable.
 
 Results are saved in
 `evaluation_results/nav2_lab/integration/`, including JSON summaries,
