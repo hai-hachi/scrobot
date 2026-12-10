@@ -27,6 +27,7 @@ DEFAULT = {
     "goal": {"x": 1.0, "y": 0.0, "yaw_deg": 0.0},
     "cases": {"empty": [], "static": [], "dynamic": []},
     "controller_b": "SMC_EX_2ND",
+    "completion_tolerance": {"position_m": 0.02, "heading_deg": 1.0},
     "disturbance": {
         "enabled": False, "delay_s": 3.0, "duration_s": 0.5,
         "force_n": 5.0, "direction_deg": 90.0, "torque_nm": 0.0,
@@ -53,8 +54,18 @@ def pose(value, name):
 
 
 def validate_settings(value):
-    if not isinstance(value, dict) or set(value) != set(DEFAULT):
+    if not isinstance(value, dict) or (set(value) - {"completion_tolerance"}) != (set(DEFAULT) - {"completion_tolerance"}):
         raise ValueError("Integration settings fields do not match schema")
+    # Existing v1 YAML files have no completion-tolerance section.
+    raw_tolerance = value.get("completion_tolerance", DEFAULT["completion_tolerance"])
+    if not isinstance(raw_tolerance, dict) or set(raw_tolerance) != set(DEFAULT["completion_tolerance"]):
+        raise ValueError("Completion tolerance requires position_m and heading_deg")
+    tolerance = {
+        "position_m": finite_number(raw_tolerance["position_m"],
+                                    "completion_tolerance.position_m", 0.005, 0.30),
+        "heading_deg": finite_number(raw_tolerance["heading_deg"],
+                                     "completion_tolerance.heading_deg", 0.1, 30.0),
+    }
     start = pose(value["start"], "start")
     goal = pose(value["goal"], "goal")
     if math.hypot(start["x"]-goal["x"], start["y"]-goal["y"]) < 0.2:
@@ -88,7 +99,8 @@ def validate_settings(value):
         "torque_nm": finite_number(d["torque_nm"], "torque_nm", -50, 50),
     }
     return {"start": start, "goal": goal, "cases": checked,
-            "controller_b": controller, "disturbance": disturbance}
+            "controller_b": controller, "completion_tolerance": tolerance,
+            "disturbance": disturbance}
 
 
 def scorecard(rows):
@@ -402,6 +414,7 @@ class IntegrationService:
                 "start":settings["start"],"goal":settings["goal"],
                 "disturbance":settings["disturbance"],
                 "shared":tracker["shared"],
+                "completion_tolerance":settings["completion_tolerance"],
                 "replan_interval_s":2.0,
                 "rtf_cap":self.applied_rtf,
                 "initial_path_file":str(paired_initial_path) if paired_initial_path else None,
