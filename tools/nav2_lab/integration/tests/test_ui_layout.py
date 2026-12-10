@@ -138,6 +138,9 @@ class IntegrationLayoutTests(unittest.TestCase):
         for retired in ("Cross RMSE","Cross ISE"):
             self.assertNotIn(retired,page)
         self.assertIn("tracker-heading-modes",page)
+        self.assertIn('id="trace-phase-meta"',page)
+        self.assertIn("function describeHeadingStages(summary)",app)
+        self.assertIn("summary?.smc_phase_durations_s",app)
         self.assertIn("/api/integration/tracker",app)
         self.assertIn("setInterval(refreshTrackerProfile,3000)",app)
 
