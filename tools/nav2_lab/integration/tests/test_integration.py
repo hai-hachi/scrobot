@@ -19,6 +19,42 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(value["controller_b"], "SMC_EX_2ND")
         self.assertNotEqual(value["start"]["x"], value["goal"]["x"])
 
+    def test_completion_tolerance_defaults_and_validation(self):
+        defaults=validate_settings(copy.deepcopy(DEFAULT))
+        self.assertEqual(defaults["completion_tolerance"],
+                         {"position_m":0.02,"heading_deg":1.0})
+        updated=copy.deepcopy(DEFAULT)
+        updated["completion_tolerance"]={"position_m":0.05,"heading_deg":2.5}
+        self.assertEqual(validate_settings(updated)["completion_tolerance"],
+                         {"position_m":0.05,"heading_deg":2.5})
+        for bad in (0.0,-0.1,float("nan"),0.4):
+            updated["completion_tolerance"]["position_m"]=bad
+            with self.assertRaises(ValueError):
+                validate_settings(updated)
+        updated["completion_tolerance"]["position_m"]=0.02
+        for bad in (0.0,-1.0,float("nan"),45.0):
+            updated["completion_tolerance"]["heading_deg"]=bad
+            with self.assertRaises(ValueError):
+                validate_settings(updated)
+
+    def test_old_yaml_without_tolerance_loads_with_defaults(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            service=IntegrationService(
+                settings_path=Path(tmp)/"integration.yaml",
+                results_path=Path(tmp)/"results")
+            old=copy.deepcopy(DEFAULT)
+            old.pop("completion_tolerance")
+            import yaml
+            service.path.write_text(yaml.safe_dump({
+                "schema_version":1,"lab":"nav2_integration","settings":old}))
+            read=service.config()["settings"]
+            self.assertEqual(read["completion_tolerance"],
+                             {"position_m":0.02,"heading_deg":1.0})
+            read["completion_tolerance"]={"position_m":0.04,"heading_deg":3.0}
+            service.save(read)
+            self.assertEqual(service.config()["settings"]["completion_tolerance"],
+                             {"position_m":0.04,"heading_deg":3.0})
+
     def test_persist_all_three_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             service = IntegrationService(
@@ -117,6 +153,14 @@ class GoalConvergenceTests(unittest.TestCase):
             self.assertAlmostEqual(values[mode]["heading_terminal_gain"],2.3)
             self.assertAlmostEqual(values[mode]["heading_terminal_tolerance_rad"],
                                    math.radians(1.))
+
+        configure_goal_convergence(cfg,{"position_m":0.05,"heading_deg":4.0})
+        self.assertAlmostEqual(goal["xy_goal_tolerance"],0.05)
+        self.assertAlmostEqual(goal["yaw_goal_tolerance"],math.radians(4.0))
+        for mode in ("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
+            self.assertAlmostEqual(values[mode]["heading_terminal_tolerance_rad"],
+                                   math.radians(4.0))
+        self.assertAlmostEqual(values["SMC_EX_2ND"]["heading_terminal_gain"],2.3)
 
 if __name__ == "__main__":
     unittest.main()
