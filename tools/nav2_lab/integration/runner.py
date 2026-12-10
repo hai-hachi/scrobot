@@ -518,7 +518,9 @@ class Trial(Node):
             for _ in range(3):rclpy.spin_once(self,timeout_sec=.03)
             elapsed=(max(0.,self.clock()-self.start_sim)
                      if self.start_sim is not None else None)
-            self.record.update(self.metrics.summary(elapsed))
+            self.record.update(self.metrics.summary(
+                elapsed if self.record["status"]=="success" else None))
+            self.record["elapsed_s"]=elapsed
             self.record["events"]=self.events
             self.record["ground_truth_samples"]=self.gt_count
             self.record["finished_wall_s"]=time.time()
