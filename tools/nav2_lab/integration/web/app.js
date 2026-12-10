@@ -295,7 +295,8 @@ function failureInfo(entry){
    'No diagnostic message was saved.';
  const codes=[];
  if(entry.follow_path_status!=null)codes.push('Nav2 action status: '+entry.follow_path_status);
- if(entry.follow_path_error_code!=null)codes.push('Nav2 FollowPath error code: '+entry.follow_path_error_code);
+ if(entry.follow_path_error_code!=null)codes.push('Nav2 FollowPath error code: '+
+   entry.follow_path_error_code+(entry.follow_path_error_name?' ('+entry.follow_path_error_name+')':''));
  if(entry.follow_path_error_msg&&entry.follow_path_error_msg!==raw)
   codes.push('Nav2 message: '+entry.follow_path_error_msg);
  return {source,reason,detail:[raw,...codes].join('\n')};
