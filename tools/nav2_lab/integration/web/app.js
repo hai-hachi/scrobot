@@ -680,16 +680,58 @@ $('stop').addEventListener('click',()=>command('stop'));
 $('gz-toggle').addEventListener('click',()=>command(runtimeStatus?.gazebo_gui?.running?'gazebo/close':'gazebo/open'));
 $('rviz-toggle').addEventListener('click',()=>command(runtimeStatus?.rviz_running?'rviz/close':'rviz/open'));
 
+let trackerProfile=null,loadingTrackerProfile=false,trackerSignature='';
+function renderTrackerProfile(profile){
+ trackerProfile=profile;
+ const head=profile.heading_smc||{},rpp=profile.rpp||{},shared=profile.shared||{};
+ const mode=$('controller-b').value.toLowerCase(),smc=profile[mode]||{};
+ const source=profile.saved?'Saved Tracker YAML':'Tracker Lab defaults (no YAML saved)';
+ $('tracker-parameters').textContent=source+' · Integration reads these settings at every batch start. '+(profile.saved?'Save in Tracker Lab to update.':'Save YAML in Tracker Lab to make new tuning available.');
+ const summary=[
+  'RPP turn-to-heading '+(rpp.use_rotate_to_heading?'ON':'OFF')+
+    ' · min approach '+Number(rpp.min_approach_linear_velocity??0).toFixed(2)+' m/s',
+  'SMC initial '+(head.initial_enabled?'ON':'OFF')+
+    ' · gain '+Number(head.initial_gain??0).toFixed(2)+
+    ' · handoff '+Number(head.initial_tolerance_deg??0).toFixed(1)+'°',
+  'SMC terminal '+(head.terminal_enabled?'ON':'OFF')+
+    ' · gain '+Number(head.terminal_gain??0).toFixed(2),
+  $('controller-b').selectedOptions[0]?.text+' · '+Object.entries(smc)
+    .filter(([key,value])=>typeof value==='number'&&['lam','k_y','k_x','k_s','c_x','k_d','k_a'].includes(key))
+    .map(([key,value])=>key+'='+Number(value).toFixed(2)).join(' · '),
+  'Shared speed '+Number(shared.desired_speed_mps??0).toFixed(2)+' m/s',
+ ];
+ $('tracker-heading-modes').replaceChildren();
+ for(const item of summary){
+  const el=document.createElement('div');el.textContent=item;
+  $('tracker-heading-modes').append(el);
+ }
+ $('tracker-sync-note').textContent=profile.batch_running?
+   'Batch in progress: parameters are frozen from the saved Tracker YAML at batch start.':
+   'Tracker YAML is read again when you press Start or Run batch; changes after saving are included in the next experiment.';
+}
+async function refreshTrackerProfile(){
+ if(loadingTrackerProfile)return;
+ loadingTrackerProfile=true;
+ try{
+  const profile=await api('/api/integration/tracker');
+  const key=JSON.stringify(profile);
+  if(key!==trackerSignature){trackerSignature=key;renderTrackerProfile(profile);}
+ }catch(error){
+  $('tracker-parameters').textContent='Tracker configuration unavailable: '+error.message;
+ }finally{loadingTrackerProfile=false;}
+}
+$('controller-b').addEventListener('change',()=>{if(trackerProfile)renderTrackerProfile(trackerProfile);});
 async function init(){
  try{
- const [integration,tracker]=await Promise.all([api('/api/integration/config'),api('/api/tracker/config')]);
+ const integration=await api('/api/integration/config');
  settings=integration.settings;fill();dirty=false;
  $('environment-status').textContent=integration.saved?'Saved integration YAML loaded':'Default environment; save to persist all three cases';
- $('tracker-parameters').textContent='Tracker YAML loaded · RPP, SMC gains, heading phases, physical limits and goal tolerances are owned by Tracker Lab. Controller B: '+$('controller-b').selectedOptions[0].text;
- log('Integration configuration loaded; Tracker Lab parameters available.');
+ await refreshTrackerProfile();
+ log('Integration configuration loaded; saved Tracker controller parameters linked.');
  await refreshResults();
  await refreshStatus();
  setInterval(refreshStatus,1200);
+ setInterval(refreshTrackerProfile,3000);
  }catch(e){notice('Startup: '+e.message,true);log('Startup failed: '+e.message);}
 }
 init();
