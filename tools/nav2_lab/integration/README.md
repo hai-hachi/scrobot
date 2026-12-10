@@ -142,6 +142,30 @@ Results are saved in
 event logs, the ground-truth goal-error time series, accepted path history,
 controller and calibration snapshots, and the original paired path.
 
+## Failure reason and source
+
+The scorecard and Saved Runs Manager show **Status**, **Error by** (the
+reporting subsystem), and **Reason** (a short cause) next to the final
+position/heading errors. The live experiment view shows the last failure's
+original diagnostic message. Selecting **Inspect** opens the full message,
+Nav2 FollowPath action status, and Nav2 error code when available. If a
+trial failed before recording a trajectory, its saved error remains
+inspectable instead of displaying a misleading empty plot.
+
+Failure categories distinguish: out-of-tolerance steady-state timeout,
+Nav2 planner/FollowPath errors, overall simulated-time or wall-clock
+timeouts, Gazebo clock problems, disturbance force/torque delivery,
+goal-pose validation, missing ground-truth feedback, initial-path pairing,
+simulator startup, user cancellation, and unclassified runtime errors.
+The original exception text is always retained for diagnosis; a
+generic failure is never automatically labelled as a collision.
+
+Run results save `failure_reason` (machine-readable), `failure_source`,
+`failure_label`, `failure_detail`, and the existing Nav2 action status
+and error code where available. Successful runs have no failure reason.
+Older saved runs still display their original error text even when
+they lack the new structured fields.
+
 ## Controls and diagnostics
 
 `Start` launches a physical Integration simulator for the selected
