@@ -1,6 +1,8 @@
 name: Nav2 Integration Lab regression
 on:
+  # Run once on PR updates. Branch pushes run CI only after merging to main.
   push:
+    branches: [main]
     paths:
       - 'tools/nav2_lab/integration/**'
       - 'tools/nav2_lab/planning/web_server.py'
