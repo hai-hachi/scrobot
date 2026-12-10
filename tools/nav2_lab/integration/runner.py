@@ -18,6 +18,7 @@ import time
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from integration.metrics import GoalPoseMetrics, distance_to_goal, within_goal_tolerance
+from integration.convergence import SteadyStateMonitor
 
 from integration.service import PLANNERS, SMC
 from tracking.core import wrap
@@ -35,6 +36,14 @@ from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
+
+
+class GoalToleranceReached(Exception):
+    """The physical goal pose is inside both completion tolerances."""
+
+
+class SteadyStateFailure(RuntimeError):
+    """The robot stopped moving before satisfying both tolerances."""
 
 
 STOP=False
@@ -136,6 +145,9 @@ class Trial(Node):
         self.phase=0
         self.phase_wall=0.
         self.metrics=GoalPoseMetrics(job["goal"])
+        self.steady_monitor=SteadyStateMonitor(
+            job["goal"],job["completion_tolerance"],job["steady_state_timeout_s"])
+        self.steady_failure=None
         self.active=False
         self.result_handle=None
         self.result_future=None
@@ -162,6 +174,9 @@ class Trial(Node):
             "replanning_frozen":False,
             "convergence_target":{"position_m":0.0,"heading_deg":0.0},
             "completion_tolerance":dict(job["completion_tolerance"]),
+            "steady_state_timeout_s":job["steady_state_timeout_s"],
+            "failure_reason":None,
+            "completion_reason":None,
             "error":None,
         }
 
@@ -178,6 +193,9 @@ class Trial(Node):
         self.latest_gt_wall=time.monotonic()
         if self.active and self.metrics.path:
             self.metrics.add(t,p.position.x,p.position.y,self.latest_gt["yaw"])
+            failure=self.steady_monitor.add(
+                t,p.position.x,p.position.y,self.latest_gt["yaw"])
+            if failure is not None:self.steady_failure=failure
             if self.last_trail_sample is None or t-self.last_trail_sample>=.10:
                 pt=PoseStamped()
                 pt.header.frame_id="map"
@@ -187,6 +205,23 @@ class Trial(Node):
                 self.last_trail_sample=t
                 if len(self.trail.poses)>2500:
                     self.trail.poses=self.trail.poses[::2]
+
+    def within_completion(self):
+        pose=self.latest_gt
+        return bool(self.active and self.metrics.samples and pose and
+            within_goal_tolerance(
+                pose["x"],pose["y"],pose["yaw"],self.job["goal"],
+                self.job["completion_tolerance"]["position_m"],
+                math.radians(self.job["completion_tolerance"]["heading_deg"])))
+
+    def check_early_cutoff(self):
+        if self.within_completion():
+            raise GoalToleranceReached()
+        if self.steady_failure is not None:
+            raise SteadyStateFailure(
+                "Robot remained in steady state outside completion tolerances "
+                "for %.2f simulated seconds" %
+                self.job["steady_state_timeout_s"])
 
     def publish_trail(self):
         if self.trail.poses:
@@ -241,6 +276,7 @@ class Trial(Node):
             if time.monotonic()-start_wall>timeout_wall and timeout_sim is None:
                 raise RuntimeError("Navigation startup timed out")
             rclpy.spin_once(self,timeout_sec=.05)
+            if self.active:self.check_early_cutoff()
             # A long replanning action must not delay the scheduled force.
             if self.active and self.start_sim is not None:
                 self.disturbance_tick()
@@ -253,6 +289,7 @@ class Trial(Node):
                 "ground_truth_samples":self.gt_count,
                 "planner_state":self.planner_state,
                 "controller_state":self.controller_state,
+                "steady_state":self.steady_failure,
                 "events":self.events[-25:]}
 
     def write_progress(self,force=False):
@@ -377,6 +414,7 @@ class Trial(Node):
             self.check(wall_start,self.start_sim,max_sim)
             rclpy.spin_once(self,timeout_sec=.05)
             self.disturbance_tick()
+            self.check_early_cutoff()
             self.write_progress()
             if self.result_future is not None and self.result_future.done():
                 result=self.result_future.result()
@@ -426,6 +464,10 @@ class Trial(Node):
                         # Do not preempt an already-completed FollowPath goal.
                         continue
                     self.follow(new_path)
+                except SteadyStateFailure:
+                    raise
+                except GoalToleranceReached:
+                    raise
                 except RuntimeError as exc:
                     self.events.append({"event":"replan_failed","sim_s":self.clock(),
                                         "reason":str(exc)})
@@ -435,6 +477,19 @@ class Trial(Node):
     def execute(self):
         try:
             self.navigate()
+        except GoalToleranceReached:
+            self.record["status"]="success"
+            self.record["completion_reason"]="goal_tolerance"
+            self.events.append({"event":"goal_tolerance_reached",
+                                "sim_s":self.clock()})
+        except SteadyStateFailure as exc:
+            self.record["status"]="failed"
+            self.record["failure_reason"]="steady_state_timeout"
+            self.record["error"]=str(exc)
+            self.record["steady_state_diagnostics"]=self.steady_failure
+            self.events.append({"event":"steady_state_failed",
+                                "sim_s":self.clock(),
+                                "details":self.steady_failure})
         except Exception as exc:
             self.record["status"]="cancelled" if STOP else "error"
             self.record["error"]=str(exc)
@@ -447,7 +502,10 @@ class Trial(Node):
                                         "reason":str(exc)})
                     if self.record["status"]=="success":
                         self.record["status"]="error";self.record["error"]=str(exc)
-            if self.record["status"]!="success" and self.result_handle is not None:
+            if (self.result_handle is not None and
+                (self.record["status"]!="success" or
+                 (self.result_future is not None and
+                  not self.result_future.done()))):
                 try:
                     cancel=self.result_handle.cancel_goal_async()
                     deadline=time.monotonic()+2.
