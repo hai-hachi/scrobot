@@ -82,5 +82,22 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn('src="/lab-rtf.js"', html)
 
 
+    def test_goal_convergence_readouts_replace_path_integral_metrics(self):
+        page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
+        app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
+        for field in ("perf-final-pos", "perf-final-heading"):
+            self.assertIn('id="' + field + '"', page)
+            self.assertIn("$('" + field + "')", app)
+        self.assertIn("Final pos (m)", page)
+        self.assertIn("Final heading (°)", page)
+        self.assertIn("Goal 0 m", page)
+        self.assertIn("Goal 0°", page)
+        for retired in ("Cross RMSE", "Cross ISE", "Heading RMSE", "Heading ISE"):
+            self.assertNotIn(retired, page)
+            self.assertNotIn(retired, app)
+        self.assertIn("goal_position_error_m", app)
+        self.assertIn("goal_heading_error_rad", app)
+
+
 if __name__ == "__main__":
     unittest.main()
