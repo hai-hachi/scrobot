@@ -205,6 +205,40 @@ and error code where available. Successful runs have no failure reason.
 Older saved runs still display their original error text even when
 they lack the new structured fields.
 
+### FollowPath status 6 / error 100
+
+Nav2 action status **6** means ABORTED, and FollowPath error code
+**100** means UNKNOWN (the Jazzy controller server caught a generic
+`ControllerException` or `std::exception`). The action may contain
+no explanatory `error_msg`, but the controller_server logs the original
+exception text. Error 100 alone is **not** proof of a collision, sensor
+issue, or a particular controller bug.
+
+On an UNKNOWN=100 failure, the runner now extracts only
+`controller_server` ERROR/FATAL messages produced since that trial
+started, and saves them as `controller_log_evidence` and
+`controller_log_excerpt` inside the run summary. The live and Inspect
+diagnostics display these errors. Explicit messages identifying the SMC
+singular denominator or a missing goal/progress checker are reflected in
+`failure_reason`, `failure_source`, and `failure_label`. Otherwise
+the cause is kept as UNKNOWN and no diagnosis is invented.
+
+For a previous run made before these diagnostics were added, inspect
+the corresponding stack log on the SCROBOT workstation:
+
+```bash
+grep -hE '\[controller_server[^]]*\].*\[(ERROR|FATAL)\]' \
+  evaluation_results/nav2_lab/integration/_active_*/stack.log | tail -n 30
+```
+
+When using an SMC variant with the goal behind the robot, one possible
+source is a runtime singularity. The C++ plugin intentionally throws
+at `D=e_x` (SMC-y1) or `D=1+lambda_y*e_x` (SMC-x1/x2) near its
+singular surfaces. Enabling **Initial heading SMC** in Tracker Lab,
+saving that YAML, and then restarting Integration can prevent a direct
+backward-carrot approach from entering such regions; it is not guaranteed
+to resolve every error 100. Verify the captured stack message first.
+
 ## Controls and diagnostics
 
 `Start` launches a physical Integration simulator for the selected
