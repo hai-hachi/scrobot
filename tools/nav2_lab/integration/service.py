@@ -590,7 +590,13 @@ class IntegrationService:
                 if file.is_symlink() or file.stat().st_size>200_000:continue
                 try:
                     record=json.loads(file.read_text(encoding="utf-8"))
-                    if isinstance(record,dict):rows.append(record)
+                    if isinstance(record,dict):
+                        # Keep old experiment files untouched, but do not
+                        # resurrect retired RMSE/ISE keys in the new UI API.
+                        rows.append({key:value for key,value in record.items()
+                            if key not in (
+                                "crosstrack_rmse_m","crosstrack_ise_m2s",
+                                "heading_rmse_rad","heading_ise_rad2s")})
                 except (ValueError,UnicodeError,OSError):continue
         return rows
 
