@@ -346,7 +346,6 @@ public:
       regularized=near || crossing;
       if(regularized) {
         ++singularity_events_;
-        singularity_encountered_=true;
         if(near) ++singularity_clamps_;
         if(crossing) ++singularity_crossings_;
       }
