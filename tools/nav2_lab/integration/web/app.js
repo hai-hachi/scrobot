@@ -132,6 +132,7 @@ function fill(){
  $('controller-b').value=settings.controller_b;
  $('completion-position').value=settings.completion_tolerance.position_m;
  $('completion-heading').value=settings.completion_tolerance.heading_deg;
+ $('steady-timeout').value=settings.steady_state_timeout_s;
  syncCompletionSummary();
  const d=settings.disturbance;
  $('disturbance-enabled').checked=d.enabled;
@@ -165,7 +166,8 @@ function setCaseUI(){
 function syncCompletionSummary(){
  $('completion-summary').textContent='Both controllers target 0 m and 0°; completion requires ≤'+
    $('completion-position').value+' m position and ≤'+$('completion-heading').value+
-   '° heading error.';
+   '° heading error. Steady outside tolerance for '+$('steady-timeout').value+
+   ' simulated seconds: failed.';
 }
 function syncDisturbance(){
  const enabled=$('disturbance-enabled').checked;
@@ -177,6 +179,7 @@ function collect(){
  settings.start=readPose('robot');settings.goal=readPose('goal');
  settings.controller_b=$('controller-b').value;
  settings.completion_tolerance={position_m:n('completion-position'),heading_deg:n('completion-heading')};
+ settings.steady_state_timeout_s=n('steady-timeout');
  settings.disturbance={enabled:$('disturbance-enabled').checked,delay_s:n('delay-s'),
   duration_s:n('duration-s'),force_n:n('force-n'),direction_deg:n('direction-deg'),torque_nm:n('torque-nm')};
  return settings;
@@ -233,7 +236,7 @@ $('court-pick').addEventListener('change',()=>{nextPoint='a';setCaseUI();});
 $('environment').addEventListener('change',event=>{collect();selected=event.target.value;nextPoint='a';setCaseUI();draw();});
 for(const id of ['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw',
  'obstacle-x','obstacle-y','box-size','human-ax','human-ay','human-bx','human-by','human-speed',
- 'controller-b','completion-position','completion-heading','delay-s','duration-s','force-n','direction-deg','torque-nm']){
+ 'controller-b','completion-position','completion-heading','steady-timeout','delay-s','duration-s','force-n','direction-deg','torque-nm']){
  $(id).addEventListener('input',()=>{collect();markDirty();syncDisturbance();syncCompletionSummary();draw();});
 }
 $('disturbance-enabled').addEventListener('change',()=>{collect();markDirty();syncDisturbance();});
@@ -272,6 +275,11 @@ for(const button of document.querySelectorAll('.section-tabs button')){
  if(name==='experiments')refreshResults();
  });
 }
+function outcomeLabel(entry){
+ if(entry.status==='failed'&&entry.failure_reason==='steady_state_timeout')
+   return 'Failed · steady state';
+ return entry.status||'unknown';
+}
 function metricValue(value,metric){
  if(typeof value!=='number'||!Number.isFinite(value))return '—';
  const [,,digits]=UNITS[metric];return (metric==='final_heading_rad'?value*180/Math.PI:value).toFixed(digits);
@@ -305,7 +313,7 @@ async function refreshResults(){
    for(const controller of ['RPP','SMC']){
     const entry=group.runs[controller];if(!entry)continue;
     const tr=document.createElement('tr');
-    for(const [index,value] of [group.case,PLANNERS[group.planner],controller,entry.status||'unknown'].entries()){
+    for(const [index,value] of [group.case,PLANNERS[group.planner],controller,outcomeLabel(entry)].entries()){
      const td=document.createElement('td');td.textContent=value;
      if(index===3&&group.wins[controller]?.includes('status'))td.className='best';
      tr.append(td);
@@ -317,7 +325,7 @@ async function refreshResults(){
     }
     tbody.append(tr);
     const row=document.createElement('tr');
-    addCells(row,[group.case,PLANNERS[group.planner],controller,entry.status||'unknown',
+    addCells(row,[group.case,PLANNERS[group.planner],controller,outcomeLabel(entry),
       metricValue(entry.final_position_m,'final_position_m'),
       metricValue(entry.final_heading_rad,'final_heading_rad'),
       metricValue(entry.completion_s,'completion_s'),entry.replans??'—']);
@@ -563,7 +571,7 @@ function displayStatus(data){
  displayLog('rviz-log',data.rviz_log,'Closed.');
  const live=data.live;
  if(live){
-  const desc='Current: '+(live.status||'unknown')+' · '+
+  const desc='Current: '+outcomeLabel(live)+' · '+
    (live.case||'')+' / '+(PLANNERS[live.planner]||'')+' / '+
    (live.controller_id||'')+' · Final position error '+fmt(live.final_position_m,3)+
    ' m · Final heading error '+fmt((live.final_heading_rad??NaN)*180/Math.PI,2)+
