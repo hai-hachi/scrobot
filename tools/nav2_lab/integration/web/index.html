@@ -120,20 +120,20 @@
 </div>
 <div id="experiments-panel" class="view" hidden>
 <section class="panel"><div class="between"><h2>Batch comparison</h2><div class="batch-select-row"><label for="batch-select">Batch</label><select id="batch-select" aria-label="Select saved integration batch"><option value="">No saved batches</option></select><span class="fineprint">18 runs / batch</span></div></div>
-<p class="fineprint">Each controller uses the active path when calculating tracking error. Replanning stops inside goal position tolerance. Tracking-only RMSE / ISE exclude initial and terminal heading alignment.</p>
-<div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Cross RMSE</th><th>Cross ISE</th><th>Heading RMSE</th><th>Heading ISE</th><th>Travel</th><th>Time</th><th>Replans</th><th>Final pos</th><th>Final yaw</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="13">No runs recorded.</td></tr></tbody></table></div>
+<p class="fineprint">Both controllers target 0 m position error and 0° heading error. Nav2 completes at ≤0.02 m and ≤1°. Replanning stops in the goal tolerance zone; final errors are measured from Gazebo ground truth.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Travel (m)</th><th>Time (s)</th><th>Replans</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="9">No runs recorded.</td></tr></tbody></table></div>
 <h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong></div></div>
 <p class="fineprint">Best valid numeric value is highlighted per matched planner / case / run. Ties receive no point. Failed runs cannot win a metric.</p></section>
 <section class="panel"><div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><button id="refresh-results" class="btn outline small" type="button">Refresh</button><button id="delete-batch" class="btn danger small" type="button">Delete batch</button></div></div>
 <p class="fineprint" id="results-state">No saved runs yet.</p>
-<div class="table-wrap"><table class="saved-results-table"><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Time (s)</th><th>Replans</th><th>Inspect</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="7">No saved runs.</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="saved-results-table"><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Time (s)</th><th>Replans</th><th>Inspect</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="9">No saved runs.</td></tr></tbody></table></div>
 <div id="trace-inspector" hidden>
  <div class="between trace-head"><h3>Run inspector</h3><span id="trace-name">Select a run</span></div>
  <div class="trace-layout">
   <div><h3>Planned paths and actual trajectory</h3><svg id="trace-map" viewBox="0 0 360 230" role="img" aria-label="Saved planned path versions and robot trajectory"></svg></div>
-  <div><h3>Active-path cross-track and heading</h3><svg id="trace-errors" viewBox="0 0 360 230" role="img" aria-label="Time series of cross-track and heading errors"></svg></div>
+  <div><h3>Goal position and heading errors</h3><svg id="trace-errors" viewBox="0 0 360 230" role="img" aria-label="Time series of position and heading errors relative to the goal"></svg></div>
  </div>
- <p class="fineprint" id="trace-meta">Original path, latest active path and real ground-truth trajectory.</p>
+ <p class="fineprint" id="trace-meta">Original path, latest active path and ground-truth trajectory; goal errors aim for zero.</p>
 </div></section>
 </div>
 <details class="panel run-diagnostics"><summary>Diagnostics</summary>
