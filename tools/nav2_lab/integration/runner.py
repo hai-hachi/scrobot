@@ -143,8 +143,10 @@ class Trial(Node):
         self.gt_count=0
         self.latest_gt=None
         self.latest_gt_wall=0.
-        self.phase=0
+        self.phase=None
         self.phase_wall=0.
+        self.phase_sim=None
+        self.smc_diag_samples=0
         self.metrics=GoalPoseMetrics(
             job["goal"],start=job["start"],
             xy_tolerance_m=job["completion_tolerance"]["position_m"])
@@ -203,7 +205,9 @@ class Trial(Node):
         if self.active and self.metrics.path:
             self.metrics.add(
                 t,p.position.x,p.position.y,self.latest_gt["yaw"],
-                phase=(self.phase if self.job["controller_id"]!="RPP" else None))
+                phase=(self.phase if self.job["controller_id"]!="RPP"
+                    and self.phase_sim is not None
+                    and abs(t-self.phase_sim)<=0.25 else None))
             failure=self.steady_monitor.add(
                 t,p.position.x,p.position.y,self.latest_gt["yaw"])
             if failure is not None:self.steady_failure=failure
@@ -240,9 +244,11 @@ class Trial(Node):
             self.trail_pub.publish(self.trail)
 
     def on_smc_diag(self,msg):
-        if len(msg.data)>=21 and self.job["controller_id"]!="RPP":
+        if len(msg.data)>=23 and self.job["controller_id"]!="RPP":
             self.phase=int(msg.data[20])
+            self.phase_sim=float(msg.data[22])
             self.phase_wall=time.monotonic()
+            self.smc_diag_samples+=1
 
     def poll_lifecycle(self):
         for name,client in (("planner",self.planner_lifecycle),
@@ -300,6 +306,8 @@ class Trial(Node):
                 "ground_truth_samples":self.gt_count,
                 "planner_state":self.planner_state,
                 "controller_state":self.controller_state,
+                "smc_phase":self.phase if self.job["controller_id"]!="RPP" else None,
+                "smc_diag_samples":self.smc_diag_samples,
                 "steady_state":self.steady_failure,
                 "events":self.events[-25:]}
 
@@ -547,6 +555,7 @@ class Trial(Node):
             self.record["elapsed_s"]=elapsed
             self.record["events"]=self.events
             self.record["ground_truth_samples"]=self.gt_count
+            self.record["smc_diag_samples"]=self.smc_diag_samples
             self.record["finished_wall_s"]=time.time()
             if self.record["status"]=="success" and self.metrics.samples<2:
                 self.record["status"]="error"
