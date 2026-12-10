@@ -266,7 +266,7 @@
       <div class="field"><label for="smc_ey_1st-eta2">Switching</label><input id="smc_ey_1st-eta2" type="number" min="0" step="any" value="0.3"></div>
       <div class="field"><label for="smc_ey_1st-phi2">Boundary</label><input id="smc_ey_1st-phi2" type="number" min="0" step="any" value="0.2"></div>
       <div class="field"><label for="smc_ey_1st-singular_guard">Guard (m)</label><input id="smc_ey_1st-singular_guard" type="number" min="0" step="any" value="0.01"></div>
-      <label class="tuning-check" title="Opt-in signed denominator regularization with physical limits; not the exact inverse law"><input id="smc_ey_1st-ignore_singularity" type="checkbox"> Regularize D</label>
+      <label class="tuning-check" title="Always-on signed denominator regularization. Events are recorded in each run."><input id="smc_ey_1st-ignore_singularity" type="checkbox" checked disabled> Guard D (always on)</label>
       <label class="tuning-check"><input id="smc_ey_1st-use_saturation" type="checkbox"> Saturation</label>
     </div>
     <p class="fineprint tuning-hint">Python II.3. Singular at eₓ = 0; continuation is optional and not the exact inverse law. Goal alignment bypasses inversion only inside the goal stopping radius.</p>
