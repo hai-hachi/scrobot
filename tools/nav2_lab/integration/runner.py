@@ -19,6 +19,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from integration.metrics import GoalPoseMetrics, distance_to_goal, within_goal_tolerance
 from integration.convergence import SteadyStateMonitor
+from integration.failure import classify_failure
 
 from integration.service import PLANNERS, SMC
 from tracking.core import wrap
@@ -148,6 +149,7 @@ class Trial(Node):
         self.steady_monitor=SteadyStateMonitor(
             job["goal"],job["completion_tolerance"],job["steady_state_timeout_s"])
         self.steady_failure=None
+        self.execution_stage="startup"
         self.active=False
         self.result_handle=None
         self.result_future=None
@@ -177,6 +179,10 @@ class Trial(Node):
             "steady_state_timeout_s":job["steady_state_timeout_s"],
             "failure_reason":None,
             "completion_reason":None,
+            "failure_reason":None,
+            "failure_source":None,
+            "failure_label":None,
+            "failure_detail":None,
             "error":None,
         }
 
@@ -299,6 +305,7 @@ class Trial(Node):
         atomic_json(self.output/"live.json",self.live())
 
     def plan(self,start=None):
+        self.execution_stage="replanning" if self.active else "planning"
         p=self.latest_gt if start is None else start
         if p is None:raise RuntimeError("No Gazebo ground-truth start pose")
         stamp=self.get_clock().now().to_msg()
@@ -333,6 +340,7 @@ class Trial(Node):
         return path
 
     def follow(self,path):
+        self.execution_stage="follow_path"
         goal=FollowPath.Goal()
         goal.path=path
         goal.controller_id=self.job["controller_id"]
@@ -350,6 +358,7 @@ class Trial(Node):
         self.paths.publish(path)
         self.events.append({"event":"path_accepted","sim_s":self.clock(),
                             "version":self.metrics.version})
+        self.execution_stage="navigation"
 
     def publish_wrench(self,clear=False):
         world="/world/badminton_court/wrench"
@@ -406,6 +415,7 @@ class Trial(Node):
         self.start_sim=self.clock()
         self.active=True
         self.record["status"]="running"
+        self.execution_stage="navigation"
         self.next_replan=self.start_sim+self.job["replan_interval_s"]
         self.write_progress(True)
         max_sim=float(self.job["shared"]["max_sim_duration_s"])
@@ -434,6 +444,7 @@ class Trial(Node):
                                 self.job["completion_tolerance"]["position_m"],
                                 self.job["completion_tolerance"]["heading_deg"]))
                     self.record["status"]="success"
+                    self.record["completion_reason"]="nav2_goal_validated"
                     return
                 raise RuntimeError(
                     "FollowPath failed (status %s, error %s): %s" %
@@ -486,6 +497,7 @@ class Trial(Node):
             self.record["status"]="failed"
             self.record["failure_reason"]="steady_state_timeout"
             self.record["error"]=str(exc)
+            self.record.update(classify_failure(str(exc),stage="navigation"))
             self.record["steady_state_diagnostics"]=self.steady_failure
             self.events.append({"event":"steady_state_failed",
                                 "sim_s":self.clock(),
@@ -493,6 +505,10 @@ class Trial(Node):
         except Exception as exc:
             self.record["status"]="cancelled" if STOP else "error"
             self.record["error"]=str(exc)
+            self.record.update(classify_failure(
+                exc, stage=self.execution_stage, cancelled=STOP,
+                nav2_status=self.record.get("follow_path_status"),
+                nav2_error_code=self.record.get("follow_path_error_code")))
         finally:
             self.active=False
             if self.wrench_applied and not self.wrench_cleared:
@@ -501,7 +517,10 @@ class Trial(Node):
                     self.events.append({"event":"wrench_clear_failed",
                                         "reason":str(exc)})
                     if self.record["status"]=="success":
-                        self.record["status"]="error";self.record["error"]=str(exc)
+                        self.record["status"]="error"
+                        self.record["error"]="Gazebo wrench clear failed: "+str(exc)
+                        self.record.update(classify_failure(
+                            self.record["error"],stage="navigation"))
             if (self.result_handle is not None and
                 (self.record["status"]!="success" or
                  (self.result_future is not None and
@@ -527,6 +546,8 @@ class Trial(Node):
             if self.record["status"]=="success" and self.metrics.samples<2:
                 self.record["status"]="error"
                 self.record["error"]="No valid ground-truth position samples"
+                self.record.update(classify_failure(
+                    self.record["error"],stage="navigation"))
             atomic_json(self.output/"series.json",self.metrics.series)
             atomic_json(self.output/"path_history.json",self.metrics.path_history)
             atomic_json(self.output/"summary.json",self.record)
