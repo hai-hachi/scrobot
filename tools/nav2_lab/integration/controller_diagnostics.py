@@ -48,8 +48,9 @@ def explain_controller_errors(lines):
     """Classify only explicit log signatures, not speculative causes."""
     if not lines:
         return {}
-    last=lines[-1]
-    text="\n".join(lines).lower()
+    # The last controller_server error is closest to the action abort.
+    # Earlier errors from a retried control cycle cannot override it.
+    text=lines[-1].lower()
     if "smc ii.3 singular denominator" in text:
         return {"reason":"smc_singularity",
                 "source":"SMC controller",
