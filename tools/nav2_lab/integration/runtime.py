@@ -32,10 +32,10 @@ CONVERGENCE_HEADING_DEG = DEFAULT["completion_tolerance"]["heading_deg"]
 
 
 def configure_goal_convergence(params, completion_tolerance=None):
-    """Tight goal checking for both controllers, keeping Tracker gains.
+    """Apply Integration completion acceptance without changing Tracker tuning.
 
-    Do not latch the XY success during heading alignment: if rotating
-    drifts out of the XY tolerance, the controller must correct again.
+    The Tracker YAML is authoritative for RPP and all three SMC modes,
+    including their optional initial/terminal heading controllers.
     """
     tolerance = completion_tolerance if completion_tolerance is not None else DEFAULT["completion_tolerance"]
     position_m = tolerance["position_m"]
@@ -45,16 +45,12 @@ def configure_goal_convergence(params, completion_tolerance=None):
     checker["xy_goal_tolerance"]=position_m
     checker["yaw_goal_tolerance"]=heading_rad
     checker["stateful"]=False
-    rpp=values["RPP"]
-    rpp["use_rotate_to_heading"]=True
-    rpp["allow_reversing"]=False
-    rpp["min_approach_linear_velocity"]=min(
-        float(rpp["min_approach_linear_velocity"]),0.02)
-    # Every selected SMC retains the Tracker gains, reaching law, and
-    # boundary layer, but terminal orientation correction is required here.
-    for mode in ("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND"):
-        values[mode]["heading_terminal_enabled"]=True
-        values[mode]["heading_terminal_tolerance_rad"]=heading_rad
+    # All RPP and SMC tuning (including rotate-to-heading, SMC initial
+    # and terminal phase enable toggles, gains and phase tolerances) is
+    # taken verbatim from the freshly saved Tracker Lab configuration.
+    # Integration owns only its separate goal-checker acceptance criteria.
+    # Silently forcing RPP or SMC heading options on would invalidate
+    # the parameter comparison requested by the user.
     return params
 
 
