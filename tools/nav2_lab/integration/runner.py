@@ -150,7 +150,6 @@ class Trial(Node):
         self.phase_wall=0.
         self.phase_sim=None
         self.smc_diag_samples=0
-        self.singularity_baseline=None
         self.singularity_counts={"events":0,"clamps":0,"crossings":0}
         self.metrics=GoalPoseMetrics(
             job["goal"],start=job["start"],
@@ -256,15 +255,11 @@ class Trial(Node):
             self.smc_diag_samples+=1
             if len(msg.data)>=31:
                 counts=tuple(max(0,int(v)) for v in msg.data[28:31])
-                if self.singularity_baseline is None:
-                    self.singularity_baseline=counts
-                # A new trial can attach after the controller has already
-                # run: subtract the first observed lifetime counters.
-                self.singularity_counts={
-                    key:max(0,value-base)
-                    for key,value,base in zip(
-                        ("events","clamps","crossings"),
-                        counts,self.singularity_baseline)}
+                # Each Integration trial launches a fresh controller
+                # process; count the FIRST diagnostic too, since a guard
+                # may already have activated before the first callback.
+                self.singularity_counts=dict(zip(
+                    ("events","clamps","crossings"),counts))
 
     def poll_lifecycle(self):
         for name,client in (("planner",self.planner_lifecycle),
