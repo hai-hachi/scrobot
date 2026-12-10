@@ -85,12 +85,14 @@ class IntegrationLayoutTests(unittest.TestCase):
     def test_completion_tolerance_inputs_are_wired_to_yaml_and_scorecard(self):
         page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
         app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
-        for name in ("completion-position", "completion-heading"):
+        for name in ("completion-position", "completion-heading", "steady-timeout"):
             self.assertIn('id="' + name + '"', page)
             self.assertIn("$('" + name + "')", app)
         self.assertIn('id="completion-summary"', page)
         self.assertIn('settings.completion_tolerance=', app)
         self.assertIn('syncCompletionSummary()', app)
+        self.assertIn('settings.steady_state_timeout_s=', app)
+        self.assertIn('Failed · steady state', app)
 
 
     def test_goal_convergence_readouts_replace_path_integral_metrics(self):
