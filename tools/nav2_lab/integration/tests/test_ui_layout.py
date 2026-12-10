@@ -118,21 +118,26 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn('colspan="11"', page)
 
 
-    def test_goal_convergence_readouts_replace_path_integral_metrics(self):
+    def test_goal_relative_integral_metrics_and_heading_phase_comparison(self):
         page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
         app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
-        for field in ("perf-final-pos", "perf-final-heading"):
-            self.assertIn('id="' + field + '"', page)
-            self.assertIn("$('" + field + "')", app)
-        self.assertIn("Final pos (m)", page)
-        self.assertIn("Final heading (°)", page)
-        self.assertIn("Goal 0 m", page)
-        self.assertIn("Goal 0°", page)
-        for retired in ("Cross RMSE", "Cross ISE", "Heading RMSE", "Heading ISE"):
-            self.assertNotIn(retired, page)
-            self.assertNotIn(retired, app)
-        self.assertIn("goal_position_error_m", app)
-        self.assertIn("goal_heading_error_rad", app)
+        for field in ("perf-final-pos","perf-final-heading"):
+            self.assertIn('id="' + field + '"',page)
+            self.assertIn("$('" + field + "')",app)
+        for label in ("Goal pos RMSE (m)","Goal pos ISE (m²·s)",
+                      "Goal yaw RMSE (°)","Goal yaw ISE (rad²·s)",
+                      "Initial align (s)","Terminal align (s)"):
+            self.assertIn(label,page)
+        for metric in ("goal_position_rmse_m","goal_position_ise_m2s",
+                       "goal_heading_rmse_rad","goal_heading_ise_rad2s",
+                       "initial_heading_s","terminal_heading_s"):
+            self.assertIn(metric,app)
+        self.assertIn("fixed goal pose, not the path or carrot",page)
+        for retired in ("Cross RMSE","Cross ISE"):
+            self.assertNotIn(retired,page)
+        self.assertIn("tracker-heading-modes",page)
+        self.assertIn("/api/integration/tracker",app)
+        self.assertIn("setInterval(refreshTrackerProfile,3000)",app)
 
 
 if __name__ == "__main__":
