@@ -48,9 +48,11 @@ Planner Lab's click-to-place / drag-to-orient controls. The initial start
 and goal are identical in all saved cases.
 
 Controller A is always RPP; Controller B is any one of SMC-y1, SMC-x1,
-SMC-x2. All gains, initial/terminal SMC heading phases, wheel limits,
-goal tolerances and progress settings come from the current Tracker Lab
-settings at batch start. Integration YAML saves only the SMC selection.
+SMC-x2. All base gains, wheel limits and progress settings come from the
+current Tracker Lab settings at batch start. The Integration Lab locally
+applies tighter terminal tolerances and activates the SMC terminal-heading
+controller; it does not overwrite Tracker settings. Integration YAML saves
+only the SMC selection.
 
 The disturbance is a **single optional batch-wide toggle** (not an
 additional 18-run dimension). It applies a world-frame planar force
@@ -65,36 +67,53 @@ The saved shared RTF cap (normally **0.25**) applies to Planner,
 Tracker and Integration independently on their next Gazebo start.
 Reported topic rates distinguish simulated Hz from wall Hz.
 
-## Metrics and scorecard
+## Zero-error target and scorecard
 
-Cross-track and heading RMSE / ISE use the **currently accepted active
-path** and GT robot pose projected onto its closest segment. Accepted
-replanning switches reference for new samples without resetting old
-accumulated ISE. Integrals are trapezoidal in ROS simulation time.
+Both controllers aim to reach the exact requested goal pose:
+`e_position = hypot(x - x_goal, y - y_goal) -> 0 m`, and
+`e_heading = abs(wrap(yaw - yaw_goal)) -> 0 deg`.
 
-The tracking-only error integral excludes initial turn-in-place for
-both RPP and SMC; SMC diagnostic initial/terminal heading phases; and
-the terminal XY goal tolerance region for both controllers.
-Distance travelled and completion time include the entire run.
+The Integration Lab tightens the actual Nav2 goal checker to **0.02 m and
+1 degree**, disables XY latching, and forces RPP's rotate-to-heading
+capability on. For all SMC variants, terminal-heading mode is enabled
+while keeping the corresponding Tracker Lab terminal controller gains
+and reaching-law parameters. RPP's minimum approach speed is reduced
+to 0.02 m/s for precision near the target. These overrides affect the
+Integration Lab only; Tracker Lab tuning and production files are unchanged.
 
-The table compares the following **nine** lower-is-better quantities
-within each matched planner / environment / batch pair:
+The target is zero. The 2-cm / 1-degree values are practical *completion
+thresholds*, not a substitute target. ROS / Gazebo feedback is sampled
+at finite intervals, so exact numerical zero cannot be guaranteed.
+A run can only score a successful completion if Nav2 reports success
+**and** the latest independent Gazebo ground-truth pose satisfies both
+thresholds. If either remains outside, the run is reported as error,
+not an artificial success.
 
-- cross-track RMSE (m), cross-track ISE (m² s);
-- heading RMSE (rad shown in degrees), heading ISE (rad² s);
-- ground-truth travelled distance (m), action completion time (sim s);
-- accepted-path replans excluding the first plan;
-- final position error (m), final yaw error (rad shown in degrees).
+Replanning still stops permanently once the robot enters the Tracker
+Lab's configured XY goal tolerance zone, allowing the final controller
+to finish without new path interruptions.
 
-Failed/unfinished runs remain in the scorecard but get no metric wins.
-Ties count neither way. Results include status, errors and saved paths.
-The batch picker prevents mixing experiments from different runs.
-Saved runs can be inspected (trajectory, first/latest path, error plots)
-or deleted by batch.
+Removed RMSE / ISE from all new Integration Lab metrics and comparisons.
+The scorecard now compares **five** lower-is-better quantities within
+each matched planner / environment / batch pair:
+
+- final position error relative to the goal (m);
+- final heading error relative to the goal (degrees);
+- physical ground-truth travelled distance (m);
+- total completion time (simulated seconds);
+- replans, excluding the initial plan.
+
+The complete ground-truth trajectory contains per-sample position and
+heading errors to the *fixed goal pose*, rather than errors to the
+latest active path. Replan versions are retained only to replay the
+current/original planned trajectory. Results also contain success/error
+status and the full saved paths. Successful navigation wins over a
+failed run before comparing numerical metrics. Ties receive no score.
+The batch picker prevents mixing different experiments.
 
 Results are saved in
 `evaluation_results/nav2_lab/integration/`, including JSON summaries,
-event logs, sampled GT error series, accepted path history, individual
+event logs, the ground-truth goal-error time series, accepted path history,
 controller and calibration snapshots, and the original paired path.
 
 ## Controls and diagnostics
@@ -118,7 +137,7 @@ node --check tools/nav2_lab/integration/web/app.js
 python3 -m pytest -q tools/nav2_lab/integration/tests
 ```
 
-These checks cover config/scene validation, active-path error metrics,
+These checks cover config/scene validation, goal-pose errors and convergence,
 scorecards and static UI shape. **They do not exercise Gazebo or Nav2.**
 Before trusting the experimental scores, perform a real ROS 2 Jazzy +
 Gazebo Harmonic end-to-end run on the configured machine, in particular:
