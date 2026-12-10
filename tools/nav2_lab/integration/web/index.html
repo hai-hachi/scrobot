@@ -11,7 +11,7 @@
 <aside class="sidebar"><header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
 <div class="label-upper">NAV2 LAB · INTEGRATION</div>
 <nav><a class="tab" href="/">▦ &nbsp; Planner</a><a class="tab" href="/tracker">◎ &nbsp; Tracker</a><a class="tab active" href="/integration">◇ &nbsp; Integration</a></nav>
-<div class="sidebar-bottom"><span class="dot"></span> <b>Integration setup</b><p>Configuration and scorecard. Physical navigation runner not connected yet.</p></div>
+<div class="sidebar-bottom"><span class="dot"></span> <b>Integration setup</b><p>Gazebo navigation · zero-pose convergence · RPP vs SMC.</p></div>
 </aside>
 <main><div class="content">
 <section class="hero"><h1>Nav2 <em>Integration</em></h1></section>
@@ -21,6 +21,8 @@
 <div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong></div>
 <div class="metric"><small>RAM</small><strong id="perf-ram">—</strong></div>
 <div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong></div>
+<div class="metric"><small>Position error</small><strong id="perf-final-pos">—</strong><span>Goal 0 m</span></div>
+<div class="metric"><small>Heading error</small><strong id="perf-final-heading">—</strong><span>Goal 0°</span></div>
 </div>
 <div class="section-tabs"><button class="tab active" type="button" data-panel="setup">Setup</button><button class="tab" type="button" data-panel="experiments">Experiments</button></div>
 <div id="setup-panel" class="view planner-view">
