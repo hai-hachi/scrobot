@@ -562,14 +562,19 @@ def test_shared_xy_goal_tolerance_controls_comparison_settling():
     assert 'id="goal-xy"' in html
     assert "num('goal-xy')" in app
     assert "$('goal-xy').addEventListener('change'" in app
-    assert "Cross-track" in app and "Heading" in app and "Duration" in app
+    assert "column('Cross-track',3,1)" in app
+    assert "column('Heading',3,1)" in app
+    assert "column('Total (s)',1,2)" in app
     assert "ISE (m²·s)" in app
     assert "'Settle (s)'" in app
     assert 'settling_sim_s' in app
     assert "tolerance_m=" in app
     assert "if(!skipComparison)refreshCommonComparison();" in app
-    assert "epsilon===null?[]:[-epsilon,epsilon]" in app
-    assert "setTimeout(refreshCommonComparison,140)" in app
+    # The current comparison requests a tolerance-specific backend summary,
+    # and the chart overlay uses the shared XY tolerance directly.
+    assert "const tolerance=num('goal-xy');" in app
+    assert "'&tolerance_m='+encodeURIComponent(tolerance.toFixed(2))" in app
+    assert "const band=sharedErrorTolerance(key)" in app
     assert "convergence_time" in (HERE/"core.py").read_text()
     assert "float(tolerance[0])" in server
     assert ".comparison-summary" in css
@@ -1199,7 +1204,8 @@ def test_four_visible_controllers_multiselect_logs_and_math_formulas():
         assert 'id="'+field+'"' in html
     assert html.index('class="lab-logs"')>html.index(
         'data-view="analysis"')
-    assert "<summary>Mathematical basis</summary>" in html
+    assert "<summary>Math</summary>" in html
+    assert 'aria-label="Mathematical basis group 1"' in html
     assert "grid-template-columns:repeat(3,minmax(0,1fr))" in css
     for key in ("shared-vel-envelope","shared-vel-scale",
                 "shared-vel-remap","shared-acc-envelope",
@@ -1445,7 +1451,8 @@ def test_trajectory_group_inspector_five_twelfths_axis_label_sizes():
     assert '"/api/tracker/history/timeline"' in server
     assert "history_timeline" in server
     assert "renderSingleRunSeries()" in js
-    assert "await inspectBatchGroup(savedGroupKey(item));" in js
+    assert "button.onclick=()=>inspectBatchGroup(group.key);" in js
+    assert "async function inspectBatchGroup(key)" in js
     assert "button.onclick=()=>loadTimeline(name);" in js
     assert "renderTrajectoryRunList();" in js
     assert "plot-status" in js
@@ -1529,9 +1536,17 @@ def test_complete_math_rendering_and_tunable_parameter_binding():
     assert "el.dataset.latex=formula.tex" in math
 
 
-def test_tracker_backend_is_isolated_and_safe(tmp_path):
+def test_tracker_backend_is_isolated_and_safe(tmp_path,monkeypatch):
+    # A committed or user-saved Tracking YAML must not change the default
+    # backend test. Exercise saved-config loading separately and explicitly.
+    monkeypatch.setattr("tracking.service.read_lab",lambda lab:None)
     service=TrackingService(run_root=tmp_path)
     assert service.config()["path"]=="straight"
+    saved=defaults()
+    saved["path"]="curve"
+    monkeypatch.setattr("tracking.service.read_lab",lambda lab:saved)
+    assert service.config()["path"]=="curve"
+    assert service.defaults()["path"]=="straight"
     cfg=defaults()
     preview=service.preview(cfg)
     assert preview["pose"]["y"]==.4
@@ -1610,7 +1625,8 @@ def test_plot_comparison_route_controls_and_saved_chart_bindings():
     assert "renderSavedRunsManager(rows)" in app
     assert "plotRuns.set(row.name,{" in app
     assert 'id="timeline-slider"' in html
-    assert "Settling" in app
+    assert "'Settle (s)'" in app
+    assert "settling_sim_s" in app
     assert "renderChart()" in app
     assert "renderMultiLineChart($('plot-'+key)" in app
     assert "plotRuns.delete(name)" in app
@@ -1944,7 +1960,7 @@ def test_plotly_layout_full_width_free_zoom_and_square_phase_grid():
     assert "xaxis.scaleanchor=false;yaxis.scaleanchor=false" in app
     assert "xaxis.fixedrange=false;yaxis.fixedrange=false" in app
     assert "xaxis.constrain='range';yaxis.constrain='range'" in app
-    assert "hoverlabel:{bgcolor:'#172b3b'" in app
+    assert "hoverlabel:{bgcolor:'#1f2d3c'" in app
     assert "new ResizeObserver(" in app
     assert ".modebar-btn svg{display:block;width:18px;height:18px" in css
 
@@ -2035,7 +2051,7 @@ def test_smc_tuning_accepts_large_gains_and_tiny_positive_coefficients():
 def test_smc_number_inputs_have_no_arbitrary_upper_bounds():
     import re
     html=(HERE/"web/index.html").read_text()
-    inputs=re.findall(r"<input\\b[^>]*>",html)
+    inputs=re.findall(r"<input\b[^>]*>",html)
     smc_inputs=[tag for tag in inputs if 'type="number"' in tag and
                 re.search(r'id="(?:smc1-|smc_(?:ey_1st|ex_1st|ex_2nd)-|heading-(?:initial|terminal)-)',tag)]
     # The handoff angle is a geometric threshold (0..180 degrees),
