@@ -130,6 +130,9 @@ function fill(){
   for(const [key,suffix] of [['x','x'],['y','y'],['yaw_deg','yaw']])$(prefix+'-'+suffix).value=pose[key];
  }
  $('controller-b').value=settings.controller_b;
+ $('completion-position').value=settings.completion_tolerance.position_m;
+ $('completion-heading').value=settings.completion_tolerance.heading_deg;
+ syncCompletionSummary();
  const d=settings.disturbance;
  $('disturbance-enabled').checked=d.enabled;
  for(const [field,id] of [['delay_s','delay-s'],['duration_s','duration-s'],['force_n','force-n'],['direction_deg','direction-deg'],['torque_nm','torque-nm']])$(id).value=d[field];
@@ -159,6 +162,11 @@ function setCaseUI(){
   ?'Static case: add cubes; moving cylinders are disabled.'
   :'Dynamic case: cubes and moving cylinders are enabled.';
 }
+function syncCompletionSummary(){
+ $('completion-summary').textContent='Both controllers target 0 m and 0°; completion requires ≤'+
+   $('completion-position').value+' m position and ≤'+$('completion-heading').value+
+   '° heading error.';
+}
 function syncDisturbance(){
  const enabled=$('disturbance-enabled').checked;
  for(const id of ['delay-s','duration-s','force-n','direction-deg','torque-nm'])$(id).disabled=!enabled;
@@ -168,6 +176,7 @@ function syncDisturbance(){
 function collect(){
  settings.start=readPose('robot');settings.goal=readPose('goal');
  settings.controller_b=$('controller-b').value;
+ settings.completion_tolerance={position_m:n('completion-position'),heading_deg:n('completion-heading')};
  settings.disturbance={enabled:$('disturbance-enabled').checked,delay_s:n('delay-s'),
   duration_s:n('duration-s'),force_n:n('force-n'),direction_deg:n('direction-deg'),torque_nm:n('torque-nm')};
  return settings;
@@ -224,8 +233,8 @@ $('court-pick').addEventListener('change',()=>{nextPoint='a';setCaseUI();});
 $('environment').addEventListener('change',event=>{collect();selected=event.target.value;nextPoint='a';setCaseUI();draw();});
 for(const id of ['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw',
  'obstacle-x','obstacle-y','box-size','human-ax','human-ay','human-bx','human-by','human-speed',
- 'controller-b','delay-s','duration-s','force-n','direction-deg','torque-nm']){
- $(id).addEventListener('input',()=>{collect();markDirty();syncDisturbance();draw();});
+ 'controller-b','completion-position','completion-heading','delay-s','duration-s','force-n','direction-deg','torque-nm']){
+ $(id).addEventListener('input',()=>{collect();markDirty();syncDisturbance();syncCompletionSummary();draw();});
 }
 $('disturbance-enabled').addEventListener('change',()=>{collect();markDirty();syncDisturbance();});
 $('add-box').addEventListener('click',()=>{
