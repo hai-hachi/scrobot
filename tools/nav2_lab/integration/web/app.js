@@ -619,9 +619,9 @@ function displayStatus(data){
  const live=data.live;
  showFailure('run-error-panel','run-error-heading',
    'run-error-reason','run-error-detail',
-   (live&&['error','failed','cancelled','failure'].includes(live.status))?live:
-   (data.summary&&['error','failed','cancelled','failure'].includes(data.summary.status)
-      ?data.summary:null));
+   live ? (['error','failed','cancelled','failure'].includes(live.status)?live:null)
+        : (data.summary&&['error','failed','cancelled','failure'].includes(data.summary.status)
+           ?data.summary:null));
  if(live){
   const desc='Current: '+outcomeLabel(live)+' · '+
    (live.case||'')+' / '+(PLANNERS[live.planner]||'')+' / '+
