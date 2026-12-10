@@ -196,7 +196,7 @@ def defaults():
         "smc_ey_1st":{
             "lam":2.0,"k_y":1.2,"k_s":2.0,
             "eta1":.3,"phi1":.2,"eta2":.3,"phi2":.2,
-            "use_saturation":False,"singular_guard":.01,"ignore_singularity":False,
+            "use_saturation":False,"singular_guard":.01,"ignore_singularity":True,
             "max_angular_cmd":MAX_ANGULAR_RADPS,"max_linear_accel":MAX_LINEAR_ACCEL_MPS2,
             "max_angular_accel":MAX_ANGULAR_ACCEL_RADPS2,
         },
@@ -266,6 +266,9 @@ def migrate(data):
         cfg["controller"]="SMC_EX_1ST"
     for key in ("smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
         cfg.setdefault(key,deepcopy(baseline[key]))
+    # Singularity denominator regularization is mandatory. Accept the
+    # legacy opt-in key in old YAML but force it on in active configs.
+    cfg["smc_ey_1st"]["ignore_singularity"]=True
     # No independent SMC actuator-limit tuning. Old saved YAML values
     # are accepted but replaced by physical wheel/acceleration limits.
     for name in ("smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
