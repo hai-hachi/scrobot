@@ -55,6 +55,33 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(service.config()["settings"]["completion_tolerance"],
                              {"position_m":0.04,"heading_deg":3.0})
 
+    def test_steady_state_timeout_defaults_validates_and_roundtrips(self):
+        defaults=validate_settings(copy.deepcopy(DEFAULT))
+        self.assertEqual(defaults["steady_state_timeout_s"],5.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            service=IntegrationService(
+                settings_path=Path(tmp)/"integration.yaml",
+                results_path=Path(tmp)/"results")
+            changed=copy.deepcopy(DEFAULT)
+            changed["steady_state_timeout_s"]=9.5
+            service.save(changed)
+            self.assertEqual(service.config()["settings"]["steady_state_timeout_s"],9.5)
+        for bad in (0,-1,0.5,61,True,float("nan"),float("inf"),"5"):
+            bad_settings=copy.deepcopy(DEFAULT)
+            bad_settings["steady_state_timeout_s"]=bad
+            with self.assertRaises(ValueError):
+                validate_settings(bad_settings)
+
+    def test_previously_saved_yaml_without_steady_state_timeout_loads(self):
+        old=copy.deepcopy(DEFAULT)
+        old.pop("steady_state_timeout_s")
+        self.assertEqual(validate_settings(old)["steady_state_timeout_s"],5.0)
+        old.pop("completion_tolerance")
+        checked=validate_settings(old)
+        self.assertEqual(checked["steady_state_timeout_s"],5.0)
+        self.assertEqual(checked["completion_tolerance"],
+                         {"position_m":0.02,"heading_deg":1.0})
+
     def test_persist_all_three_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             service = IntegrationService(
