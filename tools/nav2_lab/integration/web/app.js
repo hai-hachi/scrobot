@@ -318,6 +318,11 @@ function showFailure(panel,source,reason,detail,entry){
  $(reason).textContent='Reason: '+info.reason;
  $(detail).textContent=info.detail;
 }
+function singularityLabel(entry){
+ if(entry.controller_id==='RPP')return 'N/A';
+ if(entry.singularity_events==null)return '—';
+ return entry.singularity_events>0?'Yes · '+entry.singularity_events:'No · 0';
+}
 function metricValue(value,metric){
  if(typeof value!=='number'||!Number.isFinite(value))return '—';
  const [,,digits]=UNITS[metric];return ((metric==='final_heading_rad'||metric==='goal_heading_rmse_rad')?value*180/Math.PI:value).toFixed(digits);
@@ -357,6 +362,7 @@ async function refreshResults(){
      tr.append(td);
     }
     addFailureColumns(tr,entry);
+    addCells(tr,[singularityLabel(entry)]);
     for(const key of data.metrics){
      const td=document.createElement('td');td.textContent=metricValue(entry[key],key);
      if(group.wins[controller]?.includes(key))td.className='best';
@@ -366,6 +372,7 @@ async function refreshResults(){
     const row=document.createElement('tr');
     addCells(row,[group.case,PLANNERS[group.planner],controller,outcomeLabel(entry)]);
     addFailureColumns(row,entry);
+    addCells(row,[singularityLabel(entry)]);
     addCells(row,[metricValue(entry.goal_position_rmse_m,'goal_position_rmse_m'),
       metricValue(entry.goal_heading_rmse_rad,'goal_heading_rmse_rad'),
       metricValue(entry.final_position_m,'final_position_m'),
@@ -381,12 +388,12 @@ async function refreshResults(){
   }
   if(!tbody.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=17;td.textContent='No saved runs in selected batch.';
+   td.colSpan=18;td.textContent='No saved runs in selected batch.';
    row.append(td);tbody.append(row);
   }
   if(!saved.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=13;td.textContent='No saved runs.';row.append(td);saved.append(row);
+   td.colSpan=14;td.textContent='No saved runs.';row.append(td);saved.append(row);
   }
   $('rpp-wins').textContent=data.total_wins.RPP;
   $('smc-wins').textContent=data.total_wins.SMC;
@@ -501,7 +508,11 @@ function describeHeadingStages(summary){
       ' s, terminal '+Number(phases.terminal_heading||0).toFixed(2)+
       ' s, legacy endpoint '+Number(phases.legacy_terminal||0).toFixed(2)+' s'
      :'SMC phase diagnostic unavailable');
- return configured+' · Common GT initial '+initial+
+ const singularity=controller==='RPP'?'No SMC singularity denominator':
+   'Singularity guard '+singularityLabel(summary)+
+   ' · clamps '+(summary?.singularity_clamps??'—')+
+   ' · sign crossings '+(summary?.singularity_crossings??'—');
+ return configured+' · '+singularity+' · Common GT initial '+initial+
    ' s / terminal '+terminal+' s · '+observed;
 }
 async function inspectRun(name,entry=null){
