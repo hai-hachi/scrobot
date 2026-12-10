@@ -75,3 +75,22 @@
 
 @media(max-width:1100px){.integration-lab .completion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.integration-lab .completion-grid{grid-template-columns:1fr}}
+
+/* Keep error provenance visible without changing shared laboratory hierarchy. */
+.integration-lab .failure-cell{color:#e8b18c;min-width:110px;max-width:245px;overflow-wrap:anywhere}
+.integration-lab .run-error-panel,.integration-lab .trace-failure-panel{
+ border:1px solid #775348;background:#251f25;border-radius:var(--lab-radius);
+ padding:10px 12px;margin:8px 0 12px;font-size:11px
+}
+.integration-lab .run-error-panel[hidden],.integration-lab .trace-failure-panel[hidden],
+.integration-lab .trace-layout[hidden]{display:none}
+.integration-lab .run-error-panel strong,.integration-lab .trace-failure-panel strong{
+ display:block;font-size:12px;color:#fac4a4;margin-bottom:4px
+}
+.integration-lab :is(.run-error-panel,.trace-failure-panel) pre{
+ margin:6px 0 0;padding:8px;border:1px solid #54434b;border-radius:4px;
+ background:#1b1a23;color:#dbd9e2;white-space:pre-wrap;overflow-wrap:anywhere;
+ max-height:220px;overflow:auto;font-size:11px
+}
+.integration-lab #scorecard-rows .failure-cell,
+.integration-lab #saved-run-rows .failure-cell{font-size:11px}
