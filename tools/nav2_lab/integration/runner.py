@@ -143,6 +143,11 @@ class Trial(Node):
                                  self.on_gt,qos_profile_sensor_data)
         self.create_subscription(Float64MultiArray,"/tracker/smc_diagnostics",
                                  self.on_smc_diag,10)
+        self.create_subscription(TwistStamped,"/tracker/cmd_vel_raw",
+                                 self.on_cmd,10)
+        self.latest_command=None
+        self.latest_smc_request=None
+        self.velocity_series=[]
         self.gt_count=0
         self.latest_gt=None
         self.latest_gt_wall=0.
@@ -198,6 +203,13 @@ class Trial(Node):
     def clock(self):
         return self.get_clock().now().nanoseconds*1e-9
 
+    def on_cmd(self,msg):
+        stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
+        if stamp<=0:stamp=self.clock()
+        if self.active:
+            self.latest_command={"t":stamp,"v":msg.twist.linear.x,
+                                 "w":msg.twist.angular.z}
+
     def on_gt(self,msg):
         self.gt_count+=1
         p=msg.pose.pose
@@ -207,6 +219,26 @@ class Trial(Node):
                         "stamp":t}
         self.latest_gt_wall=time.monotonic()
         if self.active and self.metrics.path:
+            cmd=self.latest_command
+            requested=self.latest_smc_request
+            if self.metrics.start_t is None:
+                relative_t=0.0
+            else:
+                relative_t=t-self.metrics.start_t
+            sample={"t":round(relative_t,5),
+                    "actual_v":round(msg.twist.twist.linear.x,6),
+                    "actual_w":round(msg.twist.twist.angular.z,6),
+                    "cmd_v":None,"cmd_w":None,
+                    "smc_requested_v":None,"smc_requested_w":None}
+            # Do not interpolate across missing commands or report a stale
+            # command as current; missing values render as gaps in the plot.
+            if cmd is not None and 0<=t-cmd["t"]<=0.3:
+                sample["cmd_v"]=round(cmd["v"],6)
+                sample["cmd_w"]=round(cmd["w"],6)
+            if requested is not None and 0<=t-requested["t"]<=0.3:
+                sample["smc_requested_v"]=round(requested["v"],6)
+                sample["smc_requested_w"]=round(requested["w"],6)
+            self.velocity_series.append(sample)
             self.metrics.add(
                 t,p.position.x,p.position.y,self.latest_gt["yaw"],
                 phase=(self.phase if self.job["controller_id"]!="RPP"
@@ -253,6 +285,10 @@ class Trial(Node):
             self.phase_sim=float(msg.data[22])
             self.phase_wall=time.monotonic()
             self.smc_diag_samples+=1
+            if len(msg.data)>=17:
+                self.latest_smc_request={
+                    "t":self.phase_sim,"v":float(msg.data[15]),
+                    "w":float(msg.data[16])}
             if len(msg.data)>=31:
                 counts=tuple(max(0,int(v)) for v in msg.data[28:31])
                 # Each Integration trial launches a fresh controller
@@ -602,6 +638,7 @@ class Trial(Node):
                 self.record.update(classify_failure(
                     self.record["error"],stage="navigation"))
             atomic_json(self.output/"series.json",self.metrics.series)
+            atomic_json(self.output/"velocity_series.json",self.velocity_series)
             atomic_json(self.output/"path_history.json",self.metrics.path_history)
             atomic_json(self.output/"summary.json",self.record)
             self.write_progress(True)
