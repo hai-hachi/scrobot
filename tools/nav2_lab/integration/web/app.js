@@ -492,6 +492,48 @@ function drawTraceError(trace){
  }
  svg.append(tag('text',{x:312,y:222,fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
 }
+function drawVelocityPlot(id,series,suffix){
+ const svg=$(id);drawGrid(svg,360,230);
+ const valid=(series||[]).filter(p=>Number.isFinite(p.t));
+ if(!valid.length){
+  svg.append(tag('text',{x:180,y:115,'text-anchor':'middle',
+    fill:'#94a3b8','font-size':11},'No velocity telemetry saved'));
+  return;
+ }
+ const fields=[
+  ['cmd_'+suffix,'#38bdf8',''],
+  ['actual_'+suffix,'#f59e0b',''],
+  ['smc_requested_'+suffix,'#2dd4bf','5 3']
+ ];
+ const values=fields.flatMap(([field])=>valid.map(p=>p[field]))
+   .filter(v=>Number.isFinite(v));
+ if(!values.length)return;
+ const low=Math.min(0,...values),high=Math.max(0,...values);
+ const pad=Math.max(.05,(high-low)*.12),min=low-pad,max=high+pad;
+ const tmax=Math.max(.01,valid.at(-1).t);
+ const px=t=>16+328*t/tmax;
+ const py=v=>202-190*(v-min)/(max-min);
+ const zero=py(0);
+ svg.append(tag('line',{x1:16,y1:zero,x2:344,y2:zero,
+   stroke:'#64748b','stroke-width':.8}));
+ for(const [field,color,dash] of fields){
+  let segments=[],current=[];
+  for(const p of valid){
+   if(Number.isFinite(p[field]))current.push([px(p.t),py(p[field])]);
+   else if(current.length){segments.push(current);current=[];}
+  }
+  if(current.length)segments.push(current);
+  for(const points of segments)if(points.length>1)
+   svg.append(tag('path',{d:linePath(points),fill:'none',stroke:color,
+     'stroke-width':1.7,...(dash?{'stroke-dasharray':dash}:{})}));
+ }
+ svg.append(tag('text',{x:18,y:13,fill:'#94a3b8','font-size':9},
+   max.toFixed(2)));
+ svg.append(tag('text',{x:18,y:213,fill:'#94a3b8','font-size':9},
+   min.toFixed(2)));
+ svg.append(tag('text',{x:343,y:222,'text-anchor':'end',
+   fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
+}
 function describeHeadingStages(summary){
  const profile=summary?.heading_controller_profile||{};
  const phases=summary?.smc_phase_durations_s||{};
@@ -529,6 +571,8 @@ async function inspectRun(name,entry=null){
   graphs.hidden=false;
   drawTraceMap(data);
   drawTraceError(data);
+  drawVelocityPlot('trace-v',data.velocity,'v');
+  drawVelocityPlot('trace-w',data.velocity,'w');
   showFailure('trace-failure-panel','trace-error-source',
     'trace-error-reason','trace-error-detail',data.summary||entry);
   $('trace-meta').textContent='Status: '+outcomeLabel(data.summary)+
