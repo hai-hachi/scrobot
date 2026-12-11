@@ -154,7 +154,10 @@
  <div class="trace-layout">
   <div><h3>Planned paths and actual trajectory</h3><svg id="trace-map" viewBox="0 0 360 230" role="img" aria-label="Saved planned path versions and robot trajectory"></svg></div>
   <div><h3>Goal position and heading errors</h3><svg id="trace-errors" viewBox="0 0 360 230" role="img" aria-label="Time series of position and heading errors relative to the goal"></svg></div>
+  <div><h3>Linear velocity v (m/s)</h3><svg id="trace-v" viewBox="0 0 360 230" role="img" aria-label="Commanded and actual linear velocity over simulation time"></svg></div>
+  <div><h3>Angular velocity ω (rad/s)</h3><svg id="trace-w" viewBox="0 0 360 230" role="img" aria-label="Commanded and actual angular velocity over simulation time"></svg></div>
  </div>
+ <p class="fineprint">Velocity plots: cyan = command to wheel router, amber = measured ground-truth twist, teal dashed = SMC request before physical limits. Gaps indicate unavailable or stale commands. Historical runs may have no velocity telemetry.</p>
  <p class="fineprint" id="trace-meta">Original path, latest active path and ground-truth trajectory; goal errors aim for zero.</p>
  <p class="fineprint" id="trace-phase-meta">Initial and terminal heading stage measurements appear here after inspecting a run.</p>
 </div></section>
