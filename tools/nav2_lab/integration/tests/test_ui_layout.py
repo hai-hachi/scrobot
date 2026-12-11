@@ -123,8 +123,8 @@ class IntegrationLayoutTests(unittest.TestCase):
     def test_velocity_command_and_ground_truth_inspector(self):
         page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
         app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
-        runner = (INTEGRATION.parent / "integration" / "runner.py").read_text(encoding="utf-8")
-        service = (INTEGRATION.parent / "integration" / "service.py").read_text(encoding="utf-8")
+        runner = (INTEGRATION.parent / "runner.py").read_text(encoding="utf-8")
+        service = (INTEGRATION.parent / "service.py").read_text(encoding="utf-8")
         for element in ('trace-v', 'trace-w'):
             self.assertIn('id="' + element + '"', page)
             self.assertIn("drawVelocityPlot('" + element + "'", app)
