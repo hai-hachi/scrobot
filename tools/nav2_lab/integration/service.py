@@ -690,14 +690,21 @@ class IntegrationService:
                 raise FileNotFoundError("Run trace missing or too large")
             return json.loads(source.read_text(encoding="utf-8"))
         series=limited("series.json")
+        # Historical trials predate velocity telemetry.
+        try:
+            velocity=limited("velocity_series.json")
+        except FileNotFoundError:
+            velocity=[]
         history=limited("path_history.json")
         summary=limited("summary.json")
-        if not isinstance(series,list) or not isinstance(history,list):
+        if not isinstance(series,list) or not isinstance(history,list) or not isinstance(velocity,list):
             raise ValueError("Invalid saved trace")
         step=max(1,math.ceil(len(series)/1500))
         return {"name":name,"summary":summary,
                 "series":series[::step]+([series[-1]] if series and
                     (len(series)-1)%step!=0 else []),
+                "velocity":velocity[::max(1,math.ceil(len(velocity)/1500))]+
+                    ([velocity[-1]] if velocity and (len(velocity)-1)%max(1,math.ceil(len(velocity)/1500))!=0 else []),
                 "paths":history[:120]}
 
     def delete_batch(self,body):
