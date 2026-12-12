@@ -24,14 +24,14 @@ settings:
     start_yaw: -2.988003679414292
     use_magnetometer: false
   planning:
-    planner: SmacLattice
-    depth_obstacles: true
+    planner: all
+    depth_obstacles: false
     resolution_m: 0.05
     timeout_s: 25
     start:
-      x: -3.97
-      y: -0.87
-      yaw_deg: -171.2
+      x: -4.12
+      y: -1.41
+      yaw_deg: -159.7
     goal:
       x: 3.07
       y: 1.02
