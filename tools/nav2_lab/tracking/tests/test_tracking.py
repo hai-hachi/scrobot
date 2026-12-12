@@ -2459,7 +2459,9 @@ def test_analysis_velocity_plots_use_safe_command_and_ground_truth():
     assert "velocitySeries('cmd_w','w')" in app
     assert "velocitySeries('actual_v')" in app
     assert "velocitySeries('actual_w')" in app
-    assert "Actual ground-truth velocities were not saved in this older run" in app
+    assert "estimated from saved ground-truth poses" in app
+    assert "Actual · pose estimate" in app
+    assert "const estimatedVelocity=(angular)=>" in app
     assert "plots[6][3]=[-guard,guard]" in app
     assert "plots[7][2].push" in app
 
