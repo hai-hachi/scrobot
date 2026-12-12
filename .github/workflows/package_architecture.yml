@@ -10,6 +10,11 @@ on:
       - "tools/**"
       - "docs/real_comparison/**"
       - ".github/workflows/package_architecture.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "tools/**"
+      - ".github/workflows/package_architecture.yml"
   workflow_dispatch:
 
 jobs:
