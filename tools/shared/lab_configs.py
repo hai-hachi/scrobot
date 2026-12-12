@@ -88,9 +88,13 @@ def save(lab, settings, path=None, validator=None):
     dest = Path(path) if path is not None else path_for(lab)
     dest.parent.mkdir(parents=True, exist_ok=True)
     doc = {"schema_version": 1, "lab": lab, "settings": clean}
+    no_publish = {"nav2_integration", "tracking", "mesh", "performance", "yolo"}
+    note = ("# Experiment-only settings; no automatic production publication.\n"
+            if lab in no_publish else
+            "# Use the separate Publish button to transfer to production.\n")
     serialized = (
-        f"# Saved {lab.capitalize()} Lab settings, not main simulation params.\n"
-        "# Use the separate Publish button to transfer to production.\n"
+        f"# Saved {lab.replace('_', ' ').title()} Lab settings, not main simulation params.\n"
+        + note
         + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True)
     )
     temp = None

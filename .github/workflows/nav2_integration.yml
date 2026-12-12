@@ -6,6 +6,8 @@ on:
     paths:
       - 'tools/nav2_lab/integration/**'
       - 'tools/nav2_lab/planning/web_server.py'
+      - 'tools/shared/**'
+      - 'tools/test_lab_cleanup.py'
       - '.github/workflows/nav2_integration.yml'
   pull_request:
     paths:
@@ -26,4 +28,4 @@ jobs:
       - name: Check integration browser JavaScript
         run: node --check tools/nav2_lab/integration/web/app.js
       - name: Test configuration, metrics, scorecard and layout
-        run: python -m pytest -q tools/nav2_lab/integration/tests
+        run: python -m pytest -q tools/nav2_lab/integration/tests tools/test_lab_cleanup.py
