@@ -1386,3 +1386,11 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 
 /* Saved manager displays the compact run name once, not duplicate identity columns. */
 .tracker-lab .saved-batch-table{min-width:420px}
+
+/* Five active controller choices/cards at wide widths. */
+.tracker-lab .controller-collection .tracker-controller-toggles{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tracker-lab .controller-card-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1600px){.tracker-lab .controller-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1050px){.tracker-lab .controller-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:750px){.tracker-lab .controller-collection .tracker-controller-toggles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.tracker-lab .controller-card-grid{grid-template-columns:minmax(0,1fr)}}

@@ -836,3 +836,8 @@ new motor rating does not modify that real-hardware protection. A separate
 hardware calibration/review is required before changing the real driver's
 limit to 100 RPM.
 
+
+
+### SMC-y2 (Python I.4)
+
+The fifth Tracker controller, `SMC_EY_2ND` (`SMC-y2`), is the second-order lateral-error law from `hai-hachi/smc` `smc_lab/study.py` controller I.4, not a retuning of II.3. Its surfaces are `s1 = dey + c_y*ey` and `s2 = etheta + lam*ex`, with `dey = vR*sin(etheta) - w*ex`. The controller computes `F_y = vR*wR*cos(etheta) - 2*vR*w*cos(etheta) + w*v - w*w*ey`, then `wdot_cmd = (F_y + c_y*dey + R1(s1)) / D` with a signed, mandatory guard `D=e_x`. It integrates `omega_cmd += wdot_cmd*dt` at the controller period and bounds the angular integrator to rated wheel-speed limits. Longitudinal velocity is direct: `v_cmd = vR*cos(etheta) + wR/lam + (ey - 1/lam)*omega_cmd + R2(s2)/lam`. Here `R1=k_d*s1 + sat_enabled*eta1*sat(s1/phi1)`, and `R2=k_a*s2 + sat_enabled*eta2*sat(s2/phi2)`. The integrator resets on a new path and initializes from measured angular velocity when returning from a heading phase; the existing wheel velocity/acceleration limits apply afterward. These limits and the robot-dependent moving carrot mean ideal sliding identities are diagnostic, not guaranteed under saturation or at `e_x=0`. The tuning card and phase portrait show the lateral derivative recorded by the plugin; the controller participates in batch and saved-run comparisons with prefix `ey2`.
