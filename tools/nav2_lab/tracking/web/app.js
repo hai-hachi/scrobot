@@ -1344,22 +1344,40 @@ function renderSingleRunSeries(){
     return {t:f.t,y:v&&typeof v==='object'?v[key]:
       legacyKey?f[legacyKey]:undefined};
   }).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y));
-  const hasActual=frames.some(f=>Number.isFinite(f.velocity?.actual_v)||
-                                  Number.isFinite(f.velocity?.actual_w));
+  // Older timelines contain GT poses, but not GT twist. Recover an
+  // explicitly labelled pose-difference estimate rather than hiding Actual.
+  // Do not confuse this estimate with a directly measured odometry twist.
+  const estimatedVelocity=(angular)=>frames.slice(1).map((f,i)=>{
+    const prev=frames[i],dt=f.t-prev.t;
+    if(!Number.isFinite(dt)||dt<=1e-5||dt>1||
+       ![f.x,f.y,f.yaw,prev.x,prev.y,prev.yaw].every(Number.isFinite))
+      return null;
+    const dyaw=Math.atan2(Math.sin(f.yaw-prev.yaw),Math.cos(f.yaw-prev.yaw));
+    const heading=prev.yaw+dyaw/2;
+    const dx=f.x-prev.x,dy=f.y-prev.y;
+    return {t:(f.t+prev.t)/2,y:angular?dyaw/dt:
+      (dx*Math.cos(heading)+dy*Math.sin(heading))/dt};
+  }).filter(Boolean);
+  const directV=velocitySeries('actual_v'),directW=velocitySeries('actual_w');
+  const estimatedV=directV.length?[]:estimatedVelocity(false);
+  const estimatedW=directW.length?[]:estimatedVelocity(true);
+  const hasActual=directV.length>0||directW.length>0;
+  const hasEstimate=estimatedV.length>0||estimatedW.length>0;
   $('analysis-velocity-label').textContent=!frames.length?
     'Wheel-safe command / independent Gazebo ground truth · timeline sampled at 10 sim-Hz':
     hasActual?'Commanded: wheel-safe output · Actual: ground-truth odometry · sampled at 10 sim-Hz':
-    'Actual ground-truth velocities were not saved in this older run. Rerun to compare; commanded data remain available.';
+    hasEstimate?'Commanded: wheel-safe output · Actual: estimated from saved ground-truth poses (older run; finite differences)':
+    'Actual velocity unavailable: no recorded ground-truth twist or enough pose samples.';
   const plots=[
     ['analysis-ex','eₓ (m)',[{color:'#55C9F6',points:series('ex')}],sharedErrorTolerance('ex')],
     ['analysis-ey','eᵧ (m)',[{color:'#F4BB66',points:series('ey')}],sharedErrorTolerance('ey')],
     ['analysis-etheta','eθ (rad)',[{color:'#BB99F7',points:series('etheta')}],sharedErrorTolerance('etheta')],
     ['analysis-linear-velocity','v (m/s)',[
       {color:'#55C9F6',name:'Commanded · safe',points:velocitySeries('cmd_v','v')},
-      {color:'#F4BB66',name:'Actual · GT',points:velocitySeries('actual_v')}],[]],
+      {color:'#F4BB66',name:directV.length?'Actual · GT':'Actual · pose estimate',points:directV.length?directV:estimatedV}],[]],
     ['analysis-angular-velocity','ω (rad/s)',[
       {color:'#55C9F6',name:'Commanded · safe',points:velocitySeries('cmd_w','w')},
-      {color:'#F4BB66',name:'Actual · GT',points:velocitySeries('actual_w')}],[]],
+      {color:'#F4BB66',name:directW.length?'Actual · GT':'Actual · pose estimate',points:directW.length?directW:estimatedW}],[]],
     ['analysis-surfaces','s₁ / s₂',[
       {color:'#55C9F6',name:'s₁',points:series('s1','surfaces')},
       {color:'#F4BB66',name:'s₂',points:series('s2','surfaces')}],[]],
