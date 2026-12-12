@@ -22,7 +22,7 @@ const PLOT_PALETTE=['#55C9F6','#B89BFF','#50DDB9','#FF86A2',
   '#E8D46C','#8CACFF','#DE96CE','#82E3E6'];
 // Identity colors follow the controller, not saved-run order.
 const CONTROLLER_COLORS={RPP:'#55C9F6',SMC_EY_1ST:'#F4BB66',
-  SMC_EX_1ST:'#B89BFF',SMC_EX_2ND:'#50DDB9'};
+  SMC_EY_2ND:'#FF86A2',SMC_EX_1ST:'#B89BFF',SMC_EX_2ND:'#50DDB9'};
 function controllerColor(controller,index=0){
   return CONTROLLER_COLORS[controller]||PLOT_PALETTE[index%PLOT_PALETTE.length];
 }
@@ -124,7 +124,8 @@ function setButtons(){
   const controls={
     'save-settings':!trial&&!batchRunning,'load-settings':!trial&&!batchRunning,
     'reset-shared':!trial,'reset-rpp':!trial,
-    'reset-smc_ey_1st':!trial,'reset-smc_ex_1st':!trial,'reset-smc_ex_2nd':!trial,
+    'reset-smc_ey_1st':!trial,'reset-smc_ey_2nd':!trial,
+    'reset-smc_ex_1st':!trial,'reset-smc_ex_2nd':!trial,
     'new-seed':!trial,
     'start':!stack&&!trial&&!batchRunning,
     'run':!trial&&!batchRunning&&!lastStatus?.controller_error&&
@@ -405,6 +406,16 @@ const SMC_TABS={
     symbols:{k_y:'kᵧ',eta1:'η₁',phi1:'φ₁',lam:'λ',k_s:'kₛ',
       singular_guard:'δ_D',ignore_singularity:'',eta2:'η₂',phi2:'φ₂'}
   },
+  smc_ey_2nd:{
+    id:'smc_ey_2nd',
+    single:['c_y','k_d','eta1','phi1'],
+    coupled:['lam','k_a','singular_guard','eta2','phi2'],
+    saturation:{single:['eta1','phi1'],coupled:['eta2','phi2']},
+    math:{single:['ey2-single','ey2-dey','ey2-fy','ey2-wdot'],
+      coupled:['ey2-coupled','ey2-s2-rate','ey2-guard','ey2-v']},
+    symbols:{c_y:'cᵧ',k_d:'k_d',eta1:'η₁',phi1:'φ₁',lam:'λ',
+      k_a:'kₐ',singular_guard:'δ_D',eta2:'η₂',phi2:'φ₂'}
+  },
   smc_ex_1st:{
     id:'smc_ex_1st',
     single:['k_x','eta1','phi1'],
@@ -463,7 +474,7 @@ function buildSmcTabs(){
       button.type='button';
       button.className='btn outline smc-tab-button'+(tab==='single'?' is-selected':'');
       button.textContent=tab==='single'?'s₁':'s₂';
-      button.title=tab==='single'?(name==='smc_ey_1st'?'Lateral surface':'Longitudinal surface'):'Coupled surface';
+      button.title=tab==='single'?(name.startsWith('smc_ey_')?'Lateral surface':'Longitudinal surface'):'Coupled surface';
       button.setAttribute('aria-pressed',String(tab==='single'));
       button.dataset.smcTab=name+'-'+tab;
       nav.append(button);
@@ -561,6 +572,7 @@ const physicalSMCLimits=()=>({
 });
 const exControllerKeys={
   smc_ey_1st:['lam','k_y','k_s','eta1','phi1','eta2','phi2','singular_guard'],
+  smc_ey_2nd:['c_y','lam','k_d','k_a','eta1','phi1','eta2','phi2','singular_guard'],
   smc_ex_1st:['lam','k_x','k_s','eta1','phi1','eta2','phi2',
     'singular_guard'],
   smc_ex_2nd:['c_x','lam','k_d','k_a','eta1','phi1','eta2','phi2',
@@ -615,6 +627,7 @@ function readForm(){
     },
     rpp:readRppForm(),
     smc_ey_1st:readExSMC('smc_ey_1st'),
+    smc_ey_2nd:readExSMC('smc_ey_2nd'),
     smc_ex_1st:readExSMC('smc_ex_1st'),
     smc_ex_2nd:readExSMC('smc_ex_2nd')
   };
@@ -654,6 +667,7 @@ function setForm(x){
   updateHeadingSmc();
   setRppForm(rpp);
   setExSMC('smc_ey_1st',x.smc_ey_1st);
+  setExSMC('smc_ey_2nd',x.smc_ey_2nd);
   setExSMC('smc_ex_1st',x.smc_ex_1st);
   setExSMC('smc_ex_2nd',x.smc_ex_2nd);
   updateSmcSaturation();
@@ -687,7 +701,7 @@ for(const phase of ['initial','terminal']){
 }
 function highlightActiveController(){
   const selected=$('controller-select').value;
-  for(const name of ['rpp','smc_ey_1st','smc_ex_1st','smc_ex_2nd']){
+  for(const name of ['rpp','smc_ey_1st','smc_ey_2nd','smc_ex_1st','smc_ex_2nd']){
     const card=$('card-'+name);
     card.hidden=false;
     card.classList.toggle('is-active',selected.toLowerCase()===name);
@@ -1225,7 +1239,7 @@ function renderPhasePortraits(data){
   const cfg=data?.config?.[mode?.toLowerCase()]||{};
   const frames=(data?.frames||[]).filter(f=>!f.phase||f.phase==='follow_path');
   const legacy=mode==='SMC_1S',first=mode==='SMC_EX_1ST',second=mode==='SMC_EX_2ND';
-  const lateral=mode==='SMC_EY_1ST';
+  const lateralSecond=mode==='SMC_EY_2ND',lateral=mode==='SMC_EY_1ST'||lateralSecond;
   const smc=legacy||lateral||first||second;
   const lam=legacy?cfg.lambda_y:cfg.lam;
   const corrected=legacy&&Number.isFinite(cfg.lambda_x);
@@ -1249,20 +1263,21 @@ function renderPhasePortraits(data){
     angularLabel,[],{phase:true,xLabel:lateral?'eₓ (m)':'eᵧ (m)',manifolds:angularGuides});
   const longitudinal=[];
   const longitudinalGuides=[];
-  const secondKnown=second&&Number.isFinite(cfg.c_x);
-  // x2 s1 is recorded by the controller. Recover its exact derivative
-  // term rather than differentiating a moving/discontinuous PP carrot.
+  const secondKnown=(second&&Number.isFinite(cfg.c_x))||
+    (lateralSecond&&Number.isFinite(cfg.c_y));
+  // Second-order s1 uses the exact derivative recorded by the plugin.
   if(secondKnown){
+    const c=second?cfg.c_x:cfg.c_y;
     for(const f of frames){
-      const ex=f.errors?.ex,s1=f.surfaces?.s1;
-      if(Number.isFinite(ex)&&Number.isFinite(s1))
-        longitudinal.push({t:ex,y:s1-cfg.c_x*ex});
+      const e=second?f.errors?.ex:f.errors?.ey,s1=f.surfaces?.s1;
+      if(Number.isFinite(e)&&Number.isFinite(s1))
+        longitudinal.push({t:e,y:s1-c*e});
     }
-    longitudinalGuides.push({slope:-cfg.c_x});
+    longitudinalGuides.push({slope:-c});
     if(cfg.use_saturation&&Number.isFinite(cfg.phi1)&&cfg.phi1>0)
-      for(const sign of [-1,1])longitudinalGuides.push({slope:-cfg.c_x,
+      for(const sign of [-1,1])longitudinalGuides.push({slope:-c,
         intercept:sign*cfg.phi1,boundary:true});
-  }else if(!second){
+  }else if(!second&&!lateralSecond){
     for(let i=1;i<frames.length;i++){
       const a=frames[i-1],b=frames[i],dt=b.t-a.t;
       const ex=lateral?a.errors?.ey:a.errors?.ex,next=lateral?b.errors?.ey:b.errors?.ex;
@@ -1277,8 +1292,9 @@ function renderPhasePortraits(data){
     }
   }
   $('analysis-phase-longitudinal-label').textContent=secondKnown?
-    's₁ = ėₓ + cₓeₓ = 0 · controller derivative':
-    second?'Saved cₓ or controller telemetry unavailable':
+    (second?'s₁ = ėₓ + cₓeₓ = 0 · controller derivative':
+            's₁ = ėᵧ + cᵧeᵧ = 0 · controller derivative'):
+    second||lateralSecond?'Saved coefficient or controller telemetry unavailable':
     legacy?'Longitudinal reaching target eₓ = 0 · sampled derivative':
     lateral?'s₁ = eᵧ = 0 · sampled derivative':
     first?'s₁ = eₓ = 0 · sampled derivative':
@@ -1327,7 +1343,7 @@ function renderSingleRunSeries(){
     ['analysis-surfaces','s₁ / s₂',[
       {color:'#55C9F6',name:'s₁',points:series('s1','surfaces')},
       {color:'#F4BB66',name:'s₂',points:series('s2','surfaces')}],[]],
-    ['analysis-singularity',analysisData?.controller==='SMC_EY_1ST'?'D = eₓ (m)':'D',[
+    ['analysis-singularity',['SMC_EY_1ST','SMC_EY_2ND'].includes(analysisData?.controller)?'D = eₓ (m)':'D',[
       {color:'#F4BB66',points:series('D','surfaces')}],[]],
     ['analysis-rates','ds/dt',[],[]],
   ];
@@ -1531,7 +1547,7 @@ function renderBatchTally(groups){
 }
 function renderBatchPerformance(data){
   const view=$('batch-performance');view.replaceChildren();
-  const order=['RPP','SMC_EY_1ST','SMC_EX_1ST','SMC_EX_2ND'];
+  const order=['RPP','SMC_EY_1ST','SMC_EY_2ND','SMC_EX_1ST','SMC_EX_2ND'];
   const groups=data.groups.slice().sort((a,b)=>
     String(a.pose).localeCompare(String(b.pose),undefined,{numeric:true})||
     BATCH_PATHS.findIndex(p=>p[0]===a.path)-BATCH_PATHS.findIndex(p=>p[0]===b.path));
@@ -1879,7 +1895,7 @@ async function refresh(){
   showStatus(data);
 }
 const CONTROLLER_LABELS={
-  RPP:'RPP',SMC_1S:'SMC-1s (Legacy)',SMC_EY_1ST:'SMC-y1',SMC_EX_1ST:'SMC-x1',
+  RPP:'RPP',SMC_1S:'SMC-1s (Legacy)',SMC_EY_1ST:'SMC-y1',SMC_EY_2ND:'SMC-y2',SMC_EX_1ST:'SMC-x1',
   SMC_EX_2ND:'SMC-x2',SMC_2S:'SMC-2s (old)'
 };
 const SHORT_PATHS={straight:'Str',circle:'Arc',right_angles:'Rect',curve:'Sine'};
@@ -1888,9 +1904,9 @@ function controllerDisplayName(name){
 }
 function compactRunLabel(name,summary={},batch=null,withId=false){
   const match=String(name||'').match(
-    /^(rpp|sy1|ey1|sx1|sx2)-(str|arc|rect|sine)-(M|[A-Z]{1,3})-([0-9]{12})-([0-9a-f]{4})$/);
+    /^(rpp|sy1|ey1|ey2|sx1|sx2)-(str|arc|rect|sine)-(M|[A-Z]{1,3})-([0-9]{12})-([0-9a-f]{4})$/);
   if(match){
-    const controller={rpp:'RPP',sy1:'SMC-1s (Legacy)',ey1:'SMC-y1',sx1:'SMC-x1',sx2:'SMC-x2'}[match[1]];
+    const controller={rpp:'RPP',sy1:'SMC-1s (Legacy)',ey1:'SMC-y1',ey2:'SMC-y2',sx1:'SMC-x1',sx2:'SMC-x2'}[match[1]];
     const path={str:'Str',arc:'Arc',rect:'Rect',sine:'Sine'}[match[2]];
     return controller+' · '+path+' · '+match[3]+(withId?' · '+match[5]:'');
   }
@@ -2227,7 +2243,7 @@ for(const group of ['comparison','analysis']){
     if(group==='comparison')renderChart(true);else renderSingleRunSeries();
   };
 }
-for(const name of ['shared','rpp','smc_ey_1st','smc_ex_1st','smc_ex_2nd']){
+for(const name of ['shared','rpp','smc_ey_1st','smc_ey_2nd','smc_ex_1st','smc_ex_2nd']){
   $('reset-'+name).onclick=()=>{
     if(!defaultSettings){notify('Tracker defaults have not loaded.',true);return;}
     const current=readForm();
