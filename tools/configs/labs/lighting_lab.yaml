@@ -1,0 +1,45 @@
+# SCROBOT lighting-lab calibration defaults (not production ROS params).
+# Updated only via the dashboard's Update lab config YAML button.
+# Changes are loaded when the Lighting Lab is next started.
+lights:
+  rows: 2
+  cols: 3
+  reach_x: 7.0
+  reach_y: 5.0
+  height: 12.0
+  kind: spot
+  hsv:
+  - 55.0
+  - 3.0
+  - 95.0
+  intensity: 3.0
+  range: 20.0
+  constant: 0.2
+  linear: 0.25
+  quadratic: 0.001
+  inner: 0.05
+  outer: 2.0
+  falloff: 1.0
+  shadows: true
+  shadow_count: 6
+  specular: 0.2
+colors:
+  floor:
+  - 215
+  - 85
+  - 40
+  walls:
+  - 215
+  - 10
+  - 5
+  court:
+  - 148
+  - 95
+  - 20
+  poles:
+  - 55
+  - 90
+  - 80
+venue:
+  clearance_x: 2.8
+  clearance_y: 2.4

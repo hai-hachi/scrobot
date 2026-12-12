@@ -31,8 +31,23 @@ def generate_launch_description():
     z = LaunchConfiguration('z')
     yaw = LaunchConfiguration('yaw')
     enable_magnetometer = LaunchConfiguration('enable_magnetometer')
+    imu_rate_hz = LaunchConfiguration('imu_rate_hz')
+    magnetometer_rate_hz = LaunchConfiguration('magnetometer_rate_hz')
+    ground_truth_rate_hz = LaunchConfiguration('ground_truth_rate_hz')
+    enable_depth_camera = LaunchConfiguration('enable_depth_camera')
+    color_width = LaunchConfiguration('color_width')
+    color_height = LaunchConfiguration('color_height')
+    color_fps = LaunchConfiguration('color_fps')
+    depth_width = LaunchConfiguration('depth_width')
+    depth_height = LaunchConfiguration('depth_height')
+    depth_fps = LaunchConfiguration('depth_fps')
+    robot_visual_mode = LaunchConfiguration('robot_visual_mode')
+    wheel_joint_damping = LaunchConfiguration('wheel_joint_damping')
+    wheel_collision_width = LaunchConfiguration('wheel_collision_width')
     drive_contact_mu = LaunchConfiguration('drive_contact_mu')
     caster_contact_mu = LaunchConfiguration('caster_contact_mu')
+    drive_slip1 = LaunchConfiguration('drive_slip1')
+    drive_slip2 = LaunchConfiguration('drive_slip2')
     controller_params = LaunchConfiguration('controller_params')
 
     # ==========================================================
@@ -62,13 +77,33 @@ def generate_launch_description():
             FindExecutable(name='xacro'),
             ' ',
             xacro_file,
-            ' wheel_collision_width:=0.001',
+            ' wheel_collision_width:=',
+            wheel_collision_width,
+            ' wheel_joint_damping:=',
+            wheel_joint_damping,
             ' enable_magnetometer:=',
             enable_magnetometer,
+            ' imu_rate_hz:=', imu_rate_hz,
+            ' magnetometer_rate_hz:=', magnetometer_rate_hz,
+            ' ground_truth_rate_hz:=', ground_truth_rate_hz,
+            ' enable_depth_camera:=',
+            enable_depth_camera,
+            ' color_width:=', color_width,
+            ' color_height:=', color_height,
+            ' color_fps:=', color_fps,
+            ' depth_width:=', depth_width,
+            ' depth_height:=', depth_height,
+            ' depth_fps:=', depth_fps,
+            ' robot_visual_mode:=',
+            robot_visual_mode,
             ' drive_contact_mu:=',
             drive_contact_mu,
             ' caster_contact_mu:=',
             caster_contact_mu,
+            ' drive_slip1:=',
+            drive_slip1,
+            ' drive_slip2:=',
+            drive_slip2,
             ' controller_params:=',
             controller_params,
         ]),
@@ -156,11 +191,39 @@ def generate_launch_description():
             description='Initial robot yaw [rad].',
         ),
 
+        DeclareLaunchArgument('imu_rate_hz', default_value='100.0',
+                              description='Simulated D435i IMU samples/second.'),
+        DeclareLaunchArgument('magnetometer_rate_hz', default_value='100.0',
+                              description='Simulated 5883L measurements/second.'),
+        DeclareLaunchArgument('ground_truth_rate_hz', default_value='100.0',
+                              description='Independent Gazebo odometry samples/second.'),
         DeclareLaunchArgument(
             'enable_magnetometer',
             default_value='true',
             choices=['true', 'false'],
             description='Enable the simulated 5883L magnetometer and its TF frame.',
+        ),
+        DeclareLaunchArgument('color_width', default_value='1280'),
+        DeclareLaunchArgument('color_height', default_value='720'),
+        DeclareLaunchArgument('color_fps', default_value='15'),
+        DeclareLaunchArgument('depth_width', default_value='848'),
+        DeclareLaunchArgument('depth_height', default_value='480'),
+        DeclareLaunchArgument('depth_fps', default_value='15'),
+        DeclareLaunchArgument(
+            'enable_depth_camera', default_value='true', choices=['true', 'false'],
+            description='Enable the real-resolution Gazebo depth sensor.',
+        ),
+        DeclareLaunchArgument(
+            'robot_visual_mode', default_value='full', choices=['full', 'simple', 'none'],
+            description='Visual rendering only: full / simple / none; joints and collisions stay.',
+        ),
+        DeclareLaunchArgument(
+            'wheel_joint_damping', default_value='0.0',
+            description='Wheel bearing viscous damping N*m*s/rad (lab calibrates, zero baseline).',
+        ),
+        DeclareLaunchArgument(
+            'wheel_collision_width', default_value='0.001',
+            description='Simulated wheel collision width [m]; production narrow contact 0.001 m.',
         ),
         DeclareLaunchArgument(
             'drive_contact_mu',
@@ -177,6 +240,10 @@ def generate_launch_description():
                 'Gazebo passive-caster contact friction coefficient.'
             ),
         ),
+        DeclareLaunchArgument('drive_slip1', default_value='0.0',
+                              description='Drive tire rolling-direction force-dependent slip.'),
+        DeclareLaunchArgument('drive_slip2', default_value='0.0',
+                              description='Drive tire lateral force-dependent slip.'),
         DeclareLaunchArgument(
             'controller_params',
             default_value=PathJoinSubstitution([

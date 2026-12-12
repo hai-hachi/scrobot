@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCROBOT · Lighting Lab</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0c1119;--panel:#141d29;--raised:#1b2735;--line:#29384a;--fg:#e6edf7;--mute:#93a4b8;--primary:#4ae0b0;--blue:#75abff;--yellow:#f7c36a;--red:#f1848b}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.48 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input,select{font:inherit}button{cursor:pointer}
+    header{padding:18px 25px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;justify-content:space-between;background:#101824;position:sticky;top:0;z-index:4}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:36px;height:36px;display:grid;place-items:center;background:#123f38;color:var(--primary);font-size:23px;font-weight:800;border:1px solid #206e5e;border-radius:9px}
+    h1{font-size:19px;margin:0;letter-spacing:.01em}h2{font-size:14px;letter-spacing:.015em;margin:0}h3{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.13em;color:var(--mute)}
+    .sub{font-size:11px;letter-spacing:.13em;color:var(--mute);text-transform:uppercase}
+    #conn{font-weight:650;padding:7px 12px;border:1px solid var(--line);border-radius:20px;color:var(--yellow);background:#261f16}
+    main{max-width:1830px;margin:0 auto;padding:19px 23px 50px}
+    .metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:17px}
+    .metric{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:12px 16px}
+    .metric small{display:block;color:var(--mute);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+    .metric b{font-size:23px;font-weight:670;letter-spacing:-.03em;display:block;margin:1px 0}
+    .metric em{font-size:10px;color:var(--mute);font-style:normal}
+    .views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+    .card{border:1px solid var(--line);background:var(--panel);border-radius:11px;overflow:hidden}
+    .cardhead{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:9px;border-bottom:1px solid var(--line)}
+    .cardhead .kicker{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--primary)}
+    .cardhead h2{font-size:14px}
+    .feed{position:relative;aspect-ratio:16/9;background:#060a10;overflow:hidden}
+    .feed img{width:100%;height:100%;object-fit:contain;display:block}
+    .feed .placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#627589;pointer-events:none;text-align:center;background:radial-gradient(circle at 50% 50%,#1d2a39,#080d14)}
+    .feed.has-frame .placeholder{display:none}
+    .feed .viewtag{position:absolute;bottom:8px;left:9px;border-radius:4px;padding:4px 7px;font-size:10px;color:#dce7f2;background:#080f19c9;pointer-events:none}
+    .feed.free{cursor:grab}.feed.free:active{cursor:grabbing}
+    .underfeed{min-height:42px;padding:9px 13px;color:var(--mute);display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:11px}
+    .underfeed strong{color:var(--fg)}
+    .pill{font-size:11px;color:var(--primary);border:1px solid #285c50;border-radius:5px;background:#152d2a;padding:3px 7px}
+    .panelgrid{display:grid;grid-template-columns:1.15fr 1fr .92fr;gap:13px;margin-top:16px;align-items:start}
+    .panel{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:17px 17px 15px;min-width:0}
+    .paneltitle{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-bottom:14px;margin-bottom:9px;border-bottom:1px solid var(--line)}
+    .paneltitle small{color:var(--mute)}
+    .fields{display:grid;grid-template-columns:1fr 1fr;column-gap:15px;row-gap:10px}
+    label{display:block;color:#c8d5e3;font-size:11px;font-weight:500}
+    .f span,.hrow span{color:var(--mute);font-size:10px}
+    input[type=range]{width:100%;accent-color:var(--primary);height:5px;cursor:pointer;margin-top:7px}
+    input[type=number],input[type=text],select{width:100%;border:1px solid #3a4a60;background:#111a25;color:var(--fg);border-radius:6px;padding:7px 8px;outline:none}
+    input:focus,select:focus{border-color:#69c5b5}
+    .value{float:right;color:var(--primary);font-weight:650;font-variant-numeric:tabular-nums}
+    .toggle{display:flex;align-items:center;gap:9px;margin:8px 0}
+    .toggle input{accent-color:var(--primary)}
+    .buttonrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:15px}
+    button{border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--fg);padding:8px 11px;font-weight:600}
+    button:hover{background:#293a4c;border-color:#456479}
+    button.primary{background:#15594d;border-color:#247966;color:#b8ffea}
+    button.primary:hover{background:#1d7565}
+    button:disabled{opacity:.5;cursor:wait}
+    .helper{font-size:11px;color:var(--mute);margin:8px 0 0}
+    .divider{border-top:1px solid var(--line);margin:14px 0}
+    .swatch{width:29px;height:29px;border-radius:6px;border:1px solid #ffffff38;flex-shrink:0}
+    .colorhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 3px}
+    .colorhead strong{font-size:12px}
+    .colorhead em{font-style:normal;font-size:10px;color:var(--mute)}
+    .triple{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .triple .f label{font-size:10px;color:var(--mute)}
+    .triple input{margin-top:5px}
+    .map{width:100%;border-radius:7px;display:block;cursor:crosshair;background:#0c151b;border:1px solid #3c4d5d;margin:9px 0}
+    .coord{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .coord label{font-size:10px;color:var(--mute)}
+    .coord input{margin-top:3px}
+    .secondary-head{font-size:12px;font-weight:700;margin:12px 0 7px}
+    .wasd{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px}
+    .wasd button{padding:6px}
+    .status{margin-top:15px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+    #toast{font-size:12px;color:var(--mute);max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .warning{color:var(--yellow)!important}
+    .error{color:var(--red)!important}
+    .note{color:var(--mute);font-size:11px;margin-top:12px;line-height:1.7}
+    .scope{font-size:10px;border:1px solid #42506b;border-radius:5px;padding:4px 8px;color:var(--mute)}
+    .grid-head{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .statuskey{color:var(--mute);font-size:11px}
+    .statusvalue{justify-self:end;font-variant-numeric:tabular-nums;font-size:11px}
+    @media(max-width:1350px){.panelgrid{grid-template-columns:1fr 1fr}.panelgrid>.panel:last-child{grid-column:1/-1}.views{gap:7px}}
+    @media(max-width:850px){main{padding:12px}.views,.panelgrid{grid-template-columns:1fr}.panelgrid>.panel:last-child{grid-column:auto}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:12px}.sub{display:none}}
+    .lablog{white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;background:#0b151e;border:1px solid var(--line);border-radius:7px;padding:12px;font-size:11px;color:var(--mute)}
+    details{margin:10px 0}summary{cursor:pointer;color:var(--fg);font-size:12px}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">S</div>
+    <div><h1>SCROBOT <span style="color:var(--primary)">Lighting Lab</span></h1>
+      <div class="sub">REAL-COMPARISON / GAZEBO HARMONIC · SENSOR CALIBRATION</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="scope">LOCAL · 127.0.0.1</span>
+    <button id="toggleGazeboGui" onclick="toggleGazeboGui()" type="button">Open Gazebo UI</button>
+    <span id="conn">Starting Gazebo…</span>
+  </div>
+</header>
+<main>
+  <section class="metrics">
+    <div class="metric"><small>Real-time factor</small><b id="m-rtf">—</b><em>Measured RTF · compare with selected speed cap</em></div>
+    <div class="metric"><small>Robot RGB rate</small><b id="m-robot-fps">—</b><em>Frames per second received</em></div>
+    <div class="metric"><small>Robot exposure proxy</small><b id="m-bright">—</b><em>Mean image brightness, not lux</em></div>
+    <div class="metric"><small>Active lights</small><b id="m-lights">8</b><em id="m-shadow-summary">2 shadow-casting · 6 fill lights</em></div>
+    <div class="metric"><small>CPU load · 1 min</small><b id="m-cpu">—</b><em id="m-cores">Host system average</em></div>
+    <div class="metric"><small>NVIDIA GPU load</small><b id="m-gpu">—</b><em id="m-gpu-mem">nvidia-smi if available</em></div>
+  </section>
+
+  <section class="views">
+    <article class="card">
+      <div class="cardhead"><div><div class="kicker">01 / SENSOR POV</div><h2>SCROBOT · D435i RGB</h2></div><span class="pill" id="v-robot">Waiting</span></div>
+      <div class="feed" id="feed-robot">
+        <div class="placeholder">Waiting for Gazebo robot RGB<br>/camera/color</div>
+        <img id="img-robot" alt="Live simulated D435i RGB camera">
+        <div class="viewtag">REAL SENSOR FOV · 1280 × 720 / 15 Hz input</div>
+      </div>
+      <div class="underfeed"><span>Click the court map to reposition</span><button onclick="captureFrame('robot')">Save frame</button><strong id="v-robot-exp">—</strong></div>
+    </article>
+    <article class="card">
+      <div class="cardhead"><div><div class="kicker">02 / COURT OVERVIEW</div><h2>Broadcast · Elevated End Court</h2></div><span class="pill" id="v-overhead">Waiting</span></div>
+      <div class="feed" id="feed-overhead">
+        <div class="placeholder">Waiting for Gazebo broadcast camera<br>/lighting_lab/overhead</div>
+        <img id="img-overhead" alt="Live elevated broadcast view of the whole court">
+        <div class="viewtag">FIXED VIEW · (10.5, 0, 9.5) m</div>
+      </div>
+      <div class="underfeed"><span>Reference view for shadow coverage</span><button onclick="captureFrame('overhead')">Save frame</button><strong id="v-overhead-exp">—</strong></div>
+    </article>
+    <article class="card">
+      <div class="cardhead"><div><div class="kicker">03 / FREE FLY CAMERA</div><h2>Interactive · Movable Inspector</h2></div><span class="pill" id="v-free">Waiting</span></div>
+      <div class="feed free" id="feed-free" title="Matches the Gazebo desktop orbit camera">
+        <div class="placeholder">Waiting for Gazebo free camera<br>/lighting_lab/free</div>
+        <img id="img-free" alt="Live freely positioned Gazebo inspection camera">
+        <div class="viewtag">SYNC WITH GAZEBO GUI ORBIT</div>
+      </div>
+      <div class="underfeed"><span>Copy or follow the Gazebo GUI orbit view</span><button onclick="captureFrame('free')">Save frame</button><strong id="v-free-exp">—</strong></div>
+    </article>
+  </section>
+
+  <section class="panelgrid">
+    <article class="panel">
+      <div class="paneltitle"><h2>Light array</h2><small>Center aligned to court</small></div>
+      <div class="fields" id="lightfields"></div>
+      <div class="divider"></div>
+      <label class="toggle"><input type="checkbox" id="light-shadows" checked> Allow selected lights to cast shadows</label>
+      <p class="helper">The shadow-count slider selects spatially distributed shadow casters. Remaining lights still illuminate normally. Set shadow count to 0 for none, or uncheck this option to disable all.</p>
+      <label style="margin-top:8px">Light type
+        <select id="light-kind"><option value="spot">Spot (focused)</option><option value="point">Point (omnidirectional)</option></select>
+      </label>
+      <div class="colorhead"><strong>Light color · HSV</strong><span class="swatch" id="sw-light"></span></div>
+      <div class="triple" id="light-hsv"></div>
+      <p class="helper">X/Y reach is measured from court center to the outermost light positions (± reach). HSV sets light color; intensity independently controls Gazebo output (not calibrated lux). Spotlights aim straight down; the illuminated footprint additionally depends on the cone angle and attenuation.</p>
+      <label class="toggle"><input type="checkbox" id="show-light-frames" checked onchange="toggleLightFrames()"> Show light XYZ frames in Gazebo GUI</label>
+      <p class="helper" id="light-frame-status">Waiting for Gazebo GUI marker service…</p>
+      <p class="helper" id="light-y-layout">Applied light Y positions: waiting for Gazebo</p>
+      <div class="buttonrow">
+        <button class="primary" id="apply-lights" onclick="applyLights()">Apply lighting to Gazebo</button>
+        <label class="toggle" style="margin:0"><input id="auto-light" type="checkbox"> Auto on release</label>
+      </div>
+      <div class="divider"></div>
+      <h3>Preview performance</h3>
+      <label>Dashboard preview quality
+        <select id="preview-mode" onchange="setPreviewMode()">
+          <option value="fast" selected>Fast · smaller JPEG / lower update rate</option>
+          <option value="accurate">Accurate · larger JPEG / higher update rate</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="shadow-preview" onchange="setPreviewMode()"> Temporarily disable light shadows</label>
+      <p class="helper">Fast/accurate changes browser preview processing only, not Gazebo sensor resolution or render workload. Shadow-free preview changes the live Gazebo lights temporarily. Turn it off before saving screenshots or comparing realism; the calibration YAML and shadow slider remain unchanged.</p>
+      <p class="helper" id="light-update-timing">Last lighting update: waiting</p>
+      <p class="helper" id="material-update-timing">Last material update: waiting</p>
+    </article>
+
+    <article class="panel">
+      <div class="paneltitle"><h2>Materials and geometry</h2><small>HSV / geometry updates</small></div>
+      <div id="materials"></div>
+      <div class="divider"></div>
+      <p class="helper">These HSV controls change only visual colors. Net pole diameter stays fixed at the original 50 mm.</p>
+      <div class="buttonrow">
+        <button class="primary" id="apply-material" onclick="applyMaterials()">Apply material colors</button>
+        <label class="toggle" style="margin:0"><input id="auto-material" type="checkbox"> Auto on release</label>
+      </div>
+      <div class="divider"></div>
+      <h3>Venue floor clearance · per side</h3>
+      <div class="fields" id="venuefields" style="margin-top:10px"></div>
+      <p class="helper" id="venue-size">Venue floor size: 20.0 × 12.0 m</p>
+      <p class="helper">Clearance is measured from the 15.4 × 7.2 m court mat edge to each floor edge. The collision floor and perimeter walls resize together. Applying these values restarts Gazebo safely; respawn shuttles afterward.</p>
+      <div class="buttonrow"><button class="primary" id="apply-venue" onclick="applyVenue()">Apply venue · restart Gazebo</button></div>
+    </article>
+
+    <article class="panel">
+      <div class="paneltitle"><h2>Camera positioning</h2><small>Gazebo set_pose</small></div>
+      <h3>Robot camera position</h3>
+      <svg id="courtmap" class="map" viewBox="0 0 360 170" role="img" aria-label="Clickable badminton court: pick robot location">
+        <rect width="360" height="170" fill="#0e1921"/>
+        <rect x="25" y="16" width="310" height="138" rx="1" fill="#1a5446" stroke="#d9e6e4" stroke-width="2"/>
+        <rect x="46" y="25" width="268" height="120" fill="none" stroke="#cedfda" stroke-width="1"/>
+        <path d="M180 16V154M114 16V154M246 16V154M25 85H335" stroke="#dae6e3" stroke-width="1.2" fill="none"/>
+        <path d="M180 16V154" stroke="#d8d0aa" stroke-width="2.5"/>
+        <circle cx="226" cy="16" r="3" fill="#f8bf6a"/>
+        <circle cx="226" cy="154" r="3" fill="#f8bf6a"/>
+        <circle id="robotdot" cx="226" cy="16" r="7" fill="#4ae0b0" stroke="#101820" stroke-width="2"/>
+        <path id="robothdg" d="M226 16l14 0" stroke="#4ae0b0" stroke-width="3"/>
+        <text x="12" y="12" fill="#859aab" font-size="10">−6.7m</text>
+        <text x="292" y="12" fill="#859aab" font-size="10">+6.7m</text>
+        <text x="136" y="165" fill="#9daeb8" font-size="9">CLICK TO POSITION</text>
+      </svg>
+      <div class="coord">
+        <label>X (m)<input type="number" id="robot-x" min="-7" max="7" step=".1" value="2"></label>
+        <label>Y (m)<input type="number" id="robot-y" min="-3.5" max="3.5" step=".1" value="3.05"></label>
+        <label>Yaw (°)<input type="number" id="robot-yaw" min="-360" max="360" step="5" value="180"></label>
+      </div>
+      <div class="buttonrow"><button class="primary" id="move-robot" onclick="applyRobot()">Move robot</button></div>
+      <div class="divider"></div>
+      <h3>Sync with Gazebo GUI orbit camera</h3>
+      <div class="buttonrow">
+        <button id="copy-orbit" onclick="copyOrbitView()">Copy current orbit view</button>
+        <label class="toggle" style="margin:0"><input type="checkbox" id="follow-orbit" onchange="toggleOrbitFollow()"> Follow orbit live</label>
+      </div>
+      <p class="helper" id="orbit-state">Listening to Gazebo /gui/camera/pose. Orbit the desktop Gazebo camera, then copy or follow that view. Manual free-camera pose controls are intentionally hidden.</p>
+    </article>
+  </section>
+
+  <section class="panelgrid" style="grid-template-columns:1fr 1fr">
+    <article class="panel">
+      <div class="paneltitle"><h2>Shuttle distribution</h2><small>Canonical production shuttle geometry</small></div>
+      <div class="fields">
+        <label>Shuttle count<input id="shuttle-count" type="number" min="1" max="100" value="20"></label>
+        <label>Random seed<input id="shuttle-seed" type="number" min="0" max="2147483647" value="20261003"></label>
+      </div>
+      <label style="margin-top:10px">Distribution
+        <select id="shuttle-density">
+          <option value="uniform">Uniform across court</option>
+          <option value="center">Center-biased</option>
+          <option value="net">Near the net</option>
+        </select>
+      </label>
+      <div class="buttonrow">
+        <button class="primary" id="spawn-btn" onclick="spawnShuttles()">Replace shuttle layout</button>
+        <button onclick="newSeed()">New random seed</button>
+      </div>
+      <p class="helper">Spawns shuttles using the existing scrobot_simulation command. Each replacement removes the previous lab batch. Fixed seeds reproduce the same distribution.</p>
+    </article>
+    <article class="panel">
+      <div class="paneltitle"><h2>Performance and presets</h2><small>Live simulation measurements</small></div>
+      <div class="grid-head">
+        <span class="statuskey">Sim time</span><span class="statusvalue" id="detail-time">—</span>
+        <span class="statuskey">Paused</span><span class="statusvalue" id="detail-paused">—</span>
+        <span class="statuskey">Overhead / free FPS</span><span class="statusvalue" id="detail-fps">—</span>
+        <span class="statuskey">Robot overexposure (pixels ≥ 248)</span><span class="statusvalue" id="detail-high">—</span>
+        <span class="statuskey">Robot underexposure (pixels ≤ 12)</span><span class="statusvalue" id="detail-low">—</span>
+        <span class="statuskey">Last Gazebo stats age</span><span class="statusvalue" id="detail-age">—</span>
+        <span class="statuskey">Robot sensor / dashboard preview rate</span><span class="statusvalue" id="detail-robot-rates">—</span>
+        <span class="statuskey">Robot image JPEG processing</span><span class="statusvalue" id="detail-image-cost">—</span>
+        <span class="statuskey">Robot preview frame age</span><span class="statusvalue" id="detail-robot-age">—</span>
+      </div>
+      <div class="divider"></div>
+      <label>Real-time factor history (last 60 samples)</label>
+      <canvas id="rtf-trend" width="640" height="90" style="width:100%;height:75px;background:#0b151e;border:1px solid var(--line);border-radius:7px;margin:7px 0"></canvas>
+      <p class="helper" id="diagnosis">Waiting for camera histogram and simulation statistics…</p>
+      <div class="divider"></div>
+      <h3>Actual Gazebo rendering budget</h3>
+      <div class="fields">
+        <label>Inspection camera sensors
+          <select id="inspection-profile">
+            <option value="lean">Lean · 640×360 @ 4 Hz each</option>
+            <option value="full">Full · 960×540 / 800×450 @ 8 Hz</option>
+          </select>
+        </label>
+        <label>Robot visual geometry
+          <select id="robot-visual-mode">
+            <option value="simple">Simple · low-poly body proxy</option>
+            <option value="none">None · no robot visuals</option>
+            <option value="full">Full · original STL meshes</option>
+          </select>
+        </label>
+      </div>
+      <label class="toggle"><input id="enable-depth-camera" type="checkbox"> Render D435i depth sensor (848×480 @ 15 Hz)</label>
+      <div class="buttonrow"><button id="apply-render-budget" class="primary" onclick="applyRenderBudget()">Apply render budget · restart Gazebo</button></div>
+      <p class="helper" id="render-budget-status">Lean inspection cameras, simple robot proxy, depth off by default. D435i RGB stays at 1280×720 @ 15 Hz. Changing actual sensor rates or visual geometry needs a lab restart; shuttles will be cleared.</p>
+      <p class="helper">The desktop Gazebo GUI frame rate cannot be read reliably from these sensors. Compare GUI responsiveness separately from real-time factor (RTF), raw camera FPS and preview FPS.</p>
+      <div class="buttonrow"><button id="download-benchmark" onclick="downloadBenchmark()">Download performance samples (JSON)</button></div>
+      <div class="fields" style="margin-top:12px">
+        <label>Calibration preset name<input id="preset-name" type="text" maxlength="60" value="lighting_baseline"></label>
+        <div class="buttonrow" style="align-items:end;margin:0"><button class="primary" onclick="savePreset()">Save JSON preset</button></div>
+      </div>
+      <div class="divider"></div>
+      <div class="buttonrow">
+        <button class="primary" id="update-lab-config" onclick="updateLabConfig()">Update lab config YAML</button>
+        <button id="publish-simulation" onclick="publishSimulation()">Apply saved YAML to main simulation</button>
+      </div>
+      <p class="helper">First save the current light, material and venue sliders to <code>src/scrobot_simulation/config/lighting_lab.yaml</code>. Camera Lab and AprilTags Lab automatically read this saved YAML at their next scene start, even before production publication. Then apply the saved YAML to the normal <code>badminton_court.sdf</code>. The second action modifies the Git-tracked production SDF on disk; restart the normal Gazebo simulation to use it. Pending sliders not saved to YAML are not published.</p>
+      <p class="note">Brightness and clipping are image-based proxies, NOT calibrated lux. Compare the same robot pose, camera settings and shuttle layout before choosing an illumination profile. RTF and FPS indicate computational cost, not illumination quality.</p>
+    </article>
+  </section>
+<div class="status"><span id="toast">Open Gazebo camera feeds and adjust calibration sliders. No mission is started.</span><span class="scope" id="worldlabel">WORLD: badminton_court</span></div>
+ <section class="panel" style="margin-top:16px">
+   <div class="paneltitle"><h2>Runtime logs</h2><small>Most recent process output · opt-in Gazebo desktop</small></div>
+   <details><summary>Gazebo server / ROS launch</summary><pre id="labGazeboLog" class="lablog">No Gazebo log yet.</pre></details>
+   <details><summary>Gazebo GUI client</summary><pre id="labGuiLog" class="lablog">GUI closed.</pre></details>
+ </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let gazeboGuiLive = false;
+async function toggleGazeboGui(){
+ const path = gazeboGuiLive ? "/api/gazebo-gui/close" : "/api/gazebo-gui/open";
+ await action(path,{}, "toggleGazeboGui");
+}
+const lightSpecs = [
+  ["rows","Rows",1,8,1,""],["cols","Columns",1,12,1,""],
+  ["reach_x","X reach from center",0,10,.25,"m"],["reach_y","Y reach from center",0,8,.25,"m"],
+  ["height","Height",2,13,.5,"m"],
+  ["shadow_count","Shadow-casting lights",0,32,1,""],
+  ["intensity","Intensity",0,4,.05,"×"],
+  ["range","Range",2,40,1,"m"],["specular","Specular ratio",0,1,.05,""],
+  ["constant","Attenuation const",.01,2,.01,""],
+  ["linear","Attenuation linear",0,1,.005,""],
+  ["quadratic","Attenuation quadratic",0,.15,.001,""],
+  ["inner","Spot inner angle",.05,2.5,.05,"rad"],
+  ["outer","Spot outer angle",.10,3,.05,"rad"],
+  ["falloff","Spot falloff",0,2,.05,""]
+];
+const defaults={
+ lights:{rows:2,cols:4,reach_x:4.5,reach_y:4.6,height:7,kind:"spot",
+ hsv:[55,3,95],intensity:1,range:18,
+ constant:.45,linear:.015,quadratic:.001,inner:.7,outer:1.2,falloff:.8,shadows:true,shadow_count:2,
+ specular:.2},
+ colors:{floor:[210,12,8],walls:[240,7,15],court:[147,84,35],poles:[0,0,15]},
+ venue:{clearance_x:2.3,clearance_y:2.4}
+};
+function slider(id,label,min,max,step,value,unit){
+  const box=document.createElement("div"); box.className="f";
+  const lbl=document.createElement("label");lbl.htmlFor=id;lbl.textContent=label+" ";
+  const valueDisplay=document.createElement("span");valueDisplay.className="value";valueDisplay.id=id+"-val";
+  lbl.appendChild(valueDisplay);
+  const input=document.createElement("input");input.type="range";input.id=id;input.min=min;
+  input.max=max;input.step=step;input.value=value;
+  input.addEventListener("input",()=>{
+    valueDisplay.textContent=input.value+(unit?" "+unit:"");
+    updateSwatches();
+  });
+  // Initialize the label directly: dispatching an input event here would
+  // reference HSV controls that have not been created yet.
+  valueDisplay.textContent=input.value+(unit?" "+unit:"");
+  box.appendChild(lbl);box.appendChild(input);return box;
+}
+function hsvGroup(name,target,value){
+ const root=$(target);
+ [["h","H",0,360,1,"°"],["s","S",0,100,1,"%"],["v","V",0,100,1,"%"]]
+ .forEach((a,i)=>{
+  const el=slider(name+"-"+a[0],a[1],a[2],a[3],a[4],value[i],a[5]);
+  root.appendChild(el);
+ });
+}
+for(const spec of lightSpecs){
+ $("lightfields").appendChild(slider("li-"+spec[0],...spec.slice(1,5),
+ defaults.lights[spec[0]],spec[5]));
+}
+hsvGroup("light","light-hsv",defaults.lights.hsv);
+for(const name of ["floor","walls","court","poles"]){
+ const head=document.createElement("div");head.className="colorhead";
+ const title=document.createElement("strong");title.textContent=({floor:"Venue floor",walls:"Boundary walls",court:"Badminton mat",poles:"Net poles"})[name];
+ const sw=document.createElement("div");sw.className="swatch";sw.id="sw-"+name;
+ head.appendChild(title);head.appendChild(sw);$("materials").appendChild(head);
+ const area=document.createElement("div");area.className="triple";area.id="hsv-"+name;
+ $("materials").appendChild(area);hsvGroup(name,"hsv-"+name,defaults.colors[name]);
+}
+for(const [key,title] of [["clearance_x","X clearance"],["clearance_y","Y clearance"]]){
+ const control=slider("venue-"+key,title,.25,8,.05,defaults.venue[key],"m");
+ $("venuefields").appendChild(control);
+ control.addEventListener("input",updateVenueSize);
+}
+function updateVenueSize(){
+ const lx=(15.4+2*Number($("venue-clearance_x").value)).toFixed(2);
+ const ly=(7.2+2*Number($("venue-clearance_y").value)).toFixed(2);
+ $("venue-size").textContent="Venue floor: "+lx+" × "+ly+" m (incl. clearances)";
+}
+updateVenueSize();
+const n=id=>Number($(id).value);
+const hsv=name=>["h","s","v"].map(k=>n(name+"-"+k));
+function hsvCss(v){
+ const h=v[0],s=v[1]/100,val=v[2]/100;
+ const light=val*(1-s/2);
+ const sat=(light===0||light===1)?0:(val-light)/Math.min(light,1-light);
+ return "hsl("+h+" "+(sat*100).toFixed(2)+"% "+(light*100).toFixed(2)+"%)";
+}
+function updateSwatches(){
+ $("sw-light").style.background=hsvCss(hsv("light"));
+ for(const key of ["floor","walls","court","poles"]){
+  const v=hsv(key);$("sw-"+key).style.background=hsvCss(v);
+ }
+}
+updateSwatches();
+function lightPayload(){
+ const o={};for(const item of lightSpecs)o[item[0]]=n("li-"+item[0]);
+ o.hsv=hsv("light");o.kind=$("light-kind").value;o.shadows=$("light-shadows").checked;return o;
+}
+function materialsPayload(){
+ return {floor:hsv("floor"),walls:hsv("walls"),court:hsv("court"),poles:hsv("poles")};
+}
+function toast(message,bad){
+ $("toast").textContent=message;$("toast").className=bad?"error":"";
+}
+async function action(path,data,button){
+ const b=button?$(button):null;
+ if(b)b.disabled=true;
+ toast("Applying to Gazebo…");
+ try{
+  const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+  const json=await response.json();
+  if(!response.ok || !json.ok)throw new Error(json.error || "Gazebo rejected command");
+  toast(json.message||"Applied");return true;
+ }catch(e){toast(e.message,true);return false;}
+ finally{if(b)b.disabled=false;}
+}
+// Coalesce rapid slider events: a single active request, one latest pending
+// snapshot per action. Older queued values are replaced, never piled up.
+const channels={lights:{busy:false,pending:null},materials:{busy:false,pending:null}};
+function queueApply(kind, payload){
+ const channel=channels[kind];
+ channel.pending=JSON.parse(JSON.stringify(payload));
+ if(channel.busy)return;
+ channel.busy=true;
+ void (async()=>{
+  try{
+   while(channel.pending!==null){
+    const snapshot=channel.pending;
+    channel.pending=null;
+    await action(kind==="lights"?"/api/lights":"/api/materials",
+                 snapshot,kind==="lights"?"apply-lights":"apply-material");
+   }
+  }finally{channel.busy=false;}
+ })();
+}
+function applyLights(){queueApply("lights",lightPayload());}
+function applyMaterials(){queueApply("materials",materialsPayload());}
+async function toggleLightFrames(){
+ const show=$("show-light-frames").checked;
+ const ok=await action("/api/light_frames",{show},null);
+ if(!ok && lastStatus?.light_frames){
+  $("show-light-frames").checked=lastStatus.light_frames.requested;
+ }
+}
+async function applyRenderBudget(){
+ if(!confirm("Changing actual Gazebo inspection sensor rates, robot meshes, or depth rendering restarts the lighting experiment. Current shuttles will be removed. Continue?"))return;
+ const ok=await action("/api/render_budget",{
+  inspection_profile:$("inspection-profile").value,
+  robot_visual_mode:$("robot-visual-mode").value,
+  depth_camera:$("enable-depth-camera").checked
+ },"apply-render-budget");
+ if(ok){
+  for(const key of ["robot","overhead","free"])$("feed-"+key).classList.remove("has-frame");
+  toast("Gazebo restarted with the new rendering budget; re-spawn shuttles if needed.");
+ }
+}
+async function setPreviewMode(){
+ const mode=$("preview-mode").value, shadow_free=$("shadow-preview").checked;
+ if(mode==="accurate" && shadow_free){
+  $("shadow-preview").checked=false;
+ }
+ const ok=await action("/api/preview",{
+  mode,shadow_free:$("shadow-preview").checked
+ },null);
+ if(!ok && lastStatus?.preview){
+  $("preview-mode").value=lastStatus.preview.mode;
+  $("shadow-preview").checked=lastStatus.preview.shadow_free;
+ }
+}
+const venuePayload=()=>({clearance_x:n("venue-clearance_x"),clearance_y:n("venue-clearance_y")});
+async function applyVenue(){
+ if(!confirm("Updating venue floor collision and walls restarts the calibration Gazebo world. Current shuttles will be cleared. Continue?"))return;
+ const ok=await action("/api/venue",venuePayload(),"apply-venue");
+ if(ok){
+  for(const key of ["robot","overhead","free"])$("feed-"+key).classList.remove("has-frame");
+  toast("Venue rebuilt. Gazebo is restarting; re-spawn shuttles once ready.");
+ }
+}
+const applyTimers={lights:null,materials:null};
+function autoApply(section,actionFn){
+ const kind=(section.id==="lightfields"||section.id==="light-hsv")?"lights":"materials";
+ section.addEventListener("change",()=>{
+  const enabled=kind==="lights"?$("auto-light").checked:$("auto-material").checked;
+  if(!enabled)return;
+  clearTimeout(applyTimers[kind]);
+  applyTimers[kind]=setTimeout(actionFn,350);
+ });
+}
+autoApply($("lightfields"),applyLights);
+autoApply($("light-hsv"),applyLights);
+autoApply($("materials"),applyMaterials);
+$("light-kind").addEventListener("change",()=>{if($("auto-light").checked)applyLights();});
+$("light-shadows").addEventListener("change",()=>{if($("auto-light").checked)applyLights();});
+// Venue clearances are deliberately applied by explicit Gazebo restart only.
+const robotData=()=>({x:n("robot-x"),y:n("robot-y"),yaw:n("robot-yaw")});
+async function applyRobot(){await action("/api/robot",robotData(),"move-robot");updateRobotDot();}
+async function copyOrbitView(){
+ await action("/api/orbit",{follow:$("follow-orbit").checked,copy_now:true},"copy-orbit");
+}
+async function toggleOrbitFollow(){
+ const follow=$("follow-orbit").checked;
+ const ok=await action("/api/orbit",{follow,copy_now:follow},null);
+ if(!ok)$("follow-orbit").checked=false;
+}
+async function updateLabConfig(){
+ await action("/api/config",{
+  lights:lightPayload(),colors:materialsPayload(),venue:venuePayload()
+ },"update-lab-config");
+}
+async function publishSimulation(){
+ if(!confirm("Apply the SAVED lighting_lab.yaml calibration to the normal badminton_court.sdf? This edits the Git-tracked production world on disk; pending unsaved sliders are not included. Restart normal Gazebo afterwards. Continue?"))return;
+ await action("/api/publish",{},"publish-simulation");
+}
+function updateRobotDot(){
+ const x=n("robot-x"),y=n("robot-y"),yaw=n("robot-yaw")*Math.PI/180;
+ const cx=180 + x*(310/13.4),cy=85-y*(138/6.1);
+ $("robotdot").setAttribute("cx",cx);$("robotdot").setAttribute("cy",cy);
+ $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+15*Math.cos(yaw))+" "+(cy-15*Math.sin(yaw)));
+}
+$("courtmap").addEventListener("click",evt=>{
+ const rect=$("courtmap").getBoundingClientRect();
+ const sx=(evt.clientX-rect.left)/rect.width*360;
+ const sy=(evt.clientY-rect.top)/rect.height*170;
+ $("robot-x").value=Math.max(-6.7,Math.min(6.7,(sx-180)/(310/13.4))).toFixed(2);
+ $("robot-y").value=Math.max(-3.05,Math.min(3.05,(85-sy)/(138/6.1))).toFixed(2);
+ updateRobotDot();
+});
+for(const id of ["robot-x","robot-y","robot-yaw"])$(id).addEventListener("change",updateRobotDot);
+updateRobotDot();
+async function spawnShuttles(){
+ await action("/api/shuttles",{count:n("shuttle-count"),seed:n("shuttle-seed"),density:$("shuttle-density").value},"spawn-btn");
+}
+function newSeed(){$("shuttle-seed").value=Math.floor(Math.random()*2147483647);}
+function captureFrame(key){
+ const img=$("img-"+key);
+ if(!img.complete||!img.naturalWidth){toast("No "+key+" camera frame available",true);return;}
+ const canvas=document.createElement("canvas");
+ canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+ canvas.getContext("2d").drawImage(img,0,0);
+ const a=document.createElement("a");
+ a.download="scrobot_"+key+"_"+new Date().toISOString().replace(/[:.]/g,"-")+".png";
+ a.href=canvas.toDataURL("image/png");a.click();
+ toast("Saved "+key+" frame in browser downloads");
+}
+const rtfHistory=[];
+function drawRtfTrend(){
+ const c=$("rtf-trend"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);
+ ctx.strokeStyle="#33475a";ctx.lineWidth=1;
+ for(const v of [.5,1.0]){
+  const y=h-v/1.5*h;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+ }
+ if(!rtfHistory.length)return;
+ ctx.strokeStyle="#4ae0b0";ctx.lineWidth=3;ctx.beginPath();
+ rtfHistory.forEach((v,i)=>{const x=i/59*w,y=h-Math.max(0,Math.min(1.5,v))/1.5*h;
+  if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+ });
+ ctx.stroke();
+}
+async function savePreset(){await action("/api/preset",{name:$("preset-name").value},null);}
+const performanceSamples=[];
+function downloadBenchmark(){
+ if(!performanceSamples.length){toast("No performance samples recorded yet",true);return;}
+ const payload={
+  recorded_utc:new Date().toISOString(),
+  purpose:"SCROBOT Gazebo Lighting Lab rendering/sensor performance samples",
+  note:"RTF and camera FPS are measured; GPU load is device-wide. Gazebo desktop GUI FPS is not measured.",
+  sample_interval_seconds:1.1,
+  light_configuration:lastStatus?.settings?.lights,
+  render_budget:lastStatus?.render_budget,
+  samples:performanceSamples,
+ };
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="scrobot_lighting_benchmark_"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
+ link.click();URL.revokeObjectURL(url);
+ toast("Downloaded "+performanceSamples.length+" performance samples");
+}
+let lastStatus=null;
+let statusBusy=false;
+async function getStatus(){
+ if(statusBusy)return;
+ statusBusy=true;
+ try{
+  const response=await fetch("/api/status",{cache:"no-store"});
+  if(!response.ok)throw Error("No backend");
+  const s=await response.json();lastStatus=s;
+  performanceSamples.push({
+   time_utc:s.status_utc, rtf:s.sim.rtf, stats_age_s:s.sim.stats_age_s,
+   rgb:s.feeds.robot, overhead:s.feeds.overhead, free:s.feeds.free,
+   gpu:s.gpu, cpu_load_1m:s.load_1m, shadow_lights:s.shadow_lights,
+   active_lights:s.lights, render_budget:s.render_budget,
+   light_command:s.updates?.lights, material_command:s.updates?.materials
+  });
+  if(performanceSamples.length>120)performanceSamples.shift();
+  if(!controlsHydrated && s.settings){
+   syncControls(s.settings);
+   controlsHydrated=true;
+  }
+  const rtf=s.sim.rtf,rtfGood=rtf!==undefined&&rtf>=0.85*(s.rtf_cap??1);
+  if(rtf!==undefined){
+   rtfHistory.push(rtf);if(rtfHistory.length>60)rtfHistory.shift();drawRtfTrend();
+  }
+  $("m-rtf").textContent=rtf===undefined?"—":rtf.toFixed(2)+"×";
+  $("m-rtf").style.color=rtf===undefined?"":(rtfGood?"var(--primary)":"var(--yellow)");
+  $("m-lights").textContent=s.lights;
+  $("m-shadow-summary").textContent=s.shadow_lights+" shadow-casting · "+
+   Math.max(0,s.lights-s.shadow_lights)+" fill lights";
+  $("m-robot-fps").textContent=s.feeds.robot.sim_fps==null?
+     (s.feeds.robot.wall_fps||0).toFixed(1)+" wall Hz":
+     s.feeds.robot.sim_fps.toFixed(1)+" sim Hz";
+  $("m-cpu").textContent=s.load_1m.toFixed(1);
+  $("m-cores").textContent="System load / "+s.cpu_cores+" CPU threads";
+  $("m-gpu").textContent=s.gpu?s.gpu.utilization_percent.toFixed(0)+"%":"—";
+  $("m-gpu-mem").textContent=s.gpu?(s.gpu.memory_used_mib+" / "+s.gpu.memory_total_mib+" MiB"):"NVIDIA data unavailable";
+  const exp=s.feeds.robot.exposure;
+  $("m-bright").textContent=exp?exp.mean+"%":"—";
+  $("detail-time").textContent=s.sim.sim_seconds===undefined?"—":s.sim.sim_seconds+" s";
+  $("detail-paused").textContent=s.sim.paused===undefined?"—":(s.sim.paused?"Yes":"No");
+  $("detail-fps").textContent=[s.feeds.overhead,s.feeds.free].map(f=>
+     f.sim_fps==null?(f.wall_fps+" wall Hz"):
+       (f.sim_fps+" sim / "+f.wall_fps+" wall Hz")).join(" · ");
+  $("detail-age").textContent=s.sim.stats_age_s===null?"—":s.sim.stats_age_s+" s";
+  $("detail-high").textContent=exp?exp.clipped_bright+"%":"—";
+  $("detail-low").textContent=exp?exp.clipped_dark+"%":"—";
+  const rgb=s.feeds.robot;
+  $("detail-robot-rates").textContent=(rgb.sim_fps==null?"—":rgb.sim_fps)+
+     " sim Hz / "+rgb.wall_fps+" wall Hz / "+rgb.preview_fps+" preview wall Hz";
+  $("detail-image-cost").textContent=rgb.jpeg_encode_ms===null?"—":
+   rgb.jpeg_encode_ms+" ms · "+rgb.jpeg_kib+" KiB";
+  $("detail-robot-age").textContent=rgb.age_s===null?"—":rgb.age_s+" s";
+  if(s.render_budget){
+   const b=s.render_budget;
+   if(document.activeElement!==$("inspection-profile"))$("inspection-profile").value=b.inspection_profile;
+   if(document.activeElement!==$("robot-visual-mode"))$("robot-visual-mode").value=b.robot_visual_mode;
+   if(document.activeElement!==$("enable-depth-camera"))$("enable-depth-camera").checked=b.depth_camera;
+   $("render-budget-status").textContent="Running: "+b.inspection_profile+
+    " inspection sensors · robot visuals "+b.robot_visual_mode+
+    " · depth "+(b.depth_camera?"on":"off")+
+    " · robot RGB remains 1280×720 at 15 Hz";
+  }
+  if(s.preview){
+   // Do not overwrite an actively changed selector while the request runs.
+   if(document.activeElement!==$("preview-mode"))$("preview-mode").value=s.preview.mode;
+   if(document.activeElement!==$("shadow-preview"))$("shadow-preview").checked=s.preview.shadow_free;
+  }
+  for(const [kind,id] of [["lights","light-update-timing"],["materials","material-update-timing"]]){
+   const m=s.updates?.[kind];
+   $(id).textContent=!m?"Last "+kind+" update: waiting":
+      kind+" update: "+m.total_ms+" ms · "+m.calls+" commands · "+
+      "max call "+m.max_call_ms+" ms"+
+      (m.skipped?" · no changes":"")+(m.error?" · ERROR: "+m.error:"");
+  }
+  if(s.light_extent){
+   const e=s.light_extent;
+   const x=(e.min_x.toFixed(2)+" … "+e.max_x.toFixed(2));
+   const y=(e.min_y.toFixed(2)+" … "+e.max_y.toFixed(2));
+   $("light-y-layout").textContent="Applied frame positions: X "+x+" m · Y "+y+
+    " m · Z "+e.height.toFixed(2)+" m · "+e.count+" lights"+
+    (!e.y_reach_active?" · Y reach inactive with 1 row (Y=0)":"")+
+    (!e.x_reach_active?" · X reach inactive with 1 column (X=0)":"");
+  }
+  if(s.light_frames){
+   const f=s.light_frames;
+   $("show-light-frames").checked=f.requested;
+   $("light-frame-status").textContent=f.error?"Frame overlay: "+f.error:
+    f.pending?"Frame overlay: updating Gazebo GUI…":
+    f.requested?(f.active?"XYZ frames and floor projection markers visible in Gazebo GUI":
+                 "Waiting for Gazebo GUI marker service"):
+    "XYZ frames hidden";
+  }
+  const gui=s.gui_camera;
+  if(gui){
+   $("orbit-state").textContent=gui.available?
+    "Gazebo orbit pose available · age "+gui.age_s+" s"+
+    (gui.following?" · following live":" · copy to align the free-camera view"):
+    "No /gui/camera/pose yet. Ensure Gazebo GUI is open and Camera Tracking plugin is loaded.";
+   $("follow-orbit").checked=gui.following;
+
+  }
+  gazeboGuiLive=!!s.gazebo_gui?.running;
+  $("toggleGazeboGui").textContent=gazeboGuiLive?"Close Gazebo UI":"Open Gazebo UI";
+  $("toggleGazeboGui").disabled=s.gazebo_alive===false;
+  $("labGazeboLog").textContent=s.logs?.gazebo||"No Gazebo log yet.";
+  $("labGuiLog").textContent=s.logs?.gazebo_gui||"Gazebo GUI has not been opened.";
+  const active=s.gazebo_alive!==false && s.sim.stats_age_s!==null&&s.sim.stats_age_s<5;
+  $("conn").textContent=s.gazebo_alive===false?"Gazebo exited":(active?"● Gazebo live":"◌ Connecting…");
+  $("conn").style.color=active?"var(--primary)":"var(--yellow)";
+  $("diagnosis").textContent=!exp?"Awaiting robot camera image to estimate clipping.":
+    exp.clipped_bright>10?"High clipped-highlight fraction: reduce intensity or change light angle.":
+    exp.clipped_dark>30?"Many dark pixels: inspect shadow coverage and exposure settings.":
+    rtf!==undefined&&rtf<.85*(s.rtf_cap??1)?"Measured RTF below the requested cap; inspect lighting, camera rendering and shadows.":
+    "Balanced image clipping proxy. Verify visual appearance and compare at a fixed robot pose.";
+  for(const key of ["robot","overhead","free"]){
+   const f=s.feeds[key];$("v-"+key).textContent=f.fps?f.fps+" Hz":"Waiting";
+   $("v-"+key+"-exp").textContent=f.exposure?("B "+f.exposure.mean+"% / dark "+f.exposure.clipped_dark+"%"):"—";
+  }
+  if(s.errors&&s.errors.length && s.errors.join("|")!==(window.lastErr||"")){
+   window.lastErr=s.errors.join("|");toast(s.errors[s.errors.length-1],true);
+  }
+ }catch(e){$("conn").textContent="Disconnected";}
+ finally{statusBusy=false;}
+}
+let controlsHydrated=false;
+function syncControls(settings){
+ if(!settings)return;
+ const setValue=(id,value)=>{
+  const element=$(id);
+  if(!element || value===undefined || value===null)return;
+  element.value=String(value);
+  element.dispatchEvent(new Event("input"));
+ };
+ if(settings.lights){
+  const lights=settings.lights;
+  for(const spec of lightSpecs)setValue("li-"+spec[0],lights[spec[0]]);
+  if(lights.hsv)for(let k=0;k<3;k++)setValue("light-"+["h","s","v"][k],lights.hsv[k]);
+   if(lights.kind)$("light-kind").value=lights.kind;
+  if(typeof lights.shadows==="boolean")$("light-shadows").checked=lights.shadows;
+ }
+ if(settings.colors){
+  const colors=settings.colors;
+  for(const name of ["floor","walls","court","poles"]){
+   if(colors[name]){
+    for(let k=0;k<3;k++)setValue(name+"-"+["h","s","v"][k],colors[name][k]);
+   }
+  }
+  }
+ if(settings.venue){
+  setValue("venue-clearance_x",settings.venue.clearance_x);
+  setValue("venue-clearance_y",settings.venue.clearance_y);
+  updateVenueSize();
+ }
+ if(settings.robot){
+  for(const k of ["x","y","yaw"])setValue("robot-"+k,settings.robot[k]);
+  updateRobotDot();
+ }
+ if(settings.shuttles){
+  setValue("shuttle-count",settings.shuttles.count);
+  setValue("shuttle-seed",settings.shuttles.seed);
+  if(settings.shuttles.density)$("shuttle-density").value=settings.shuttles.density;
+ }
+ updateSwatches();
+}
+const activeImages={},frameBusy={robot:false,overhead:false,free:false};
+async function updateFeed(key){
+ if(frameBusy[key])return;
+ frameBusy[key]=true;
+ try{
+  const response=await fetch("/frame/"+key+"?t="+Date.now(),{cache:"no-store"});
+  if(!response.ok)return;
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob);
+  const img=$("img-"+key);
+  const previous=activeImages[key];
+  img.onload=()=>{if(previous)URL.revokeObjectURL(previous);};
+  img.src=url;
+  activeImages[key]=url;
+  $("feed-"+key).classList.add("has-frame");
+ }catch(e){}
+ finally{frameBusy[key]=false;}
+}
+setInterval(getStatus,1100);
+setInterval(()=>{
+ const minInterval=$("preview-mode").value==="fast"?600:380;
+ const now=Date.now();
+ if(!window.lastPreviewTick||now-window.lastPreviewTick>=minInterval){
+  window.lastPreviewTick=now;
+  for(const key of ["robot","overhead","free"])updateFeed(key);
+ }
+},190);
+getStatus();
+
+/* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
+(function(){
+  async function initRtfControl(){
+    if(typeof document.querySelector!=="function")return;
+    const main=document.querySelector("main");
+    if(!main || document.getElementById("lab-rtf-control"))return;
+    const box=document.createElement("section");
+    box.id="lab-rtf-control";
+    box.style.cssText="grid-column:1/-1;max-width:100%;background:var(--panel,#142331);border:1px solid var(--line,var(--border,#344457));border-radius:11px;padding:13px 17px;margin:10px 0 16px;color:inherit";
+    box.innerHTML='<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
+      '<strong style="min-width:150px">Gazebo speed cap</strong>'+
+      '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="1.00" aria-label="Maximum Gazebo real-time factor" style="flex:1;min-width:135px;accent-color:var(--mint,var(--teal,var(--accent,#34c8b2)))">'+
+      '<strong id="lab-rtf-value" style="min-width:54px;font-variant-numeric:tabular-nums">1.00×</strong>'+
+      '<button type="button" id="lab-rtf-save">Save RTF cap</button></div>'+
+      '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>';
+    main.insertBefore(box,main.firstChild);
+    const slider=box.querySelector("#lab-rtf-slider");
+    const value=box.querySelector("#lab-rtf-value");
+    const note=box.querySelector("#lab-rtf-note");
+    const btn=box.querySelector("#lab-rtf-save");
+    const show=()=>{
+      const cap=Number(slider.value);
+      value.textContent=cap.toFixed(2)+"×";
+      note.textContent="At this cap, 30 simulated Hz corresponds to up to "+
+        (30*cap).toFixed(2)+" wall Hz and 100 simulated Hz to up to "+
+        (100*cap).toFixed(2)+" wall Hz. Actual wall rates depend on measured RTF. Restart Gazebo after saving.";
+    };
+    slider.addEventListener("input",show);
+    try{
+      const r=await fetch("/api/sim-speed",{cache:"no-store"});
+      if(!r.ok)throw new Error("RTF settings HTTP "+r.status);
+      const info=await r.json();
+      slider.value=String(info.max_rtf);
+      show();
+    }catch(e){note.textContent="Unable to load RTF cap: "+e.message;}
+    btn.addEventListener("click",async()=>{
+      btn.disabled=true;
+      try{
+        const r=await fetch("/api/sim-speed",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({max_rtf:Number(slider.value)})
+        });
+        const result=await r.json();
+        if(!r.ok || result.error)throw new Error(result.error||"HTTP "+r.status);
+        note.textContent="Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
+          "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.";
+      }catch(e){note.textContent="Unable to save RTF cap: "+e.message;}
+      finally{btn.disabled=false;}
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initRtfControl);
+  else initRtfControl();
+})();
+</script>
+</body>
+</html>

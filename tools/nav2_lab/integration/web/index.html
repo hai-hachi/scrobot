@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT | Nav2 Integration Lab</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/integration/style.css">
+<script defer src="/integration/app.js"></script>
+<script defer src="/lab-rtf.js"></script>
+</head>
+<body class="planner-lab integration-lab"><div class="shell">
+<aside class="sidebar"><header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
+<div class="label-upper">NAV2 LAB · INTEGRATION</div>
+<nav><a class="tab" href="/">▦ &nbsp; Planner</a><a class="tab" href="/tracker">◎ &nbsp; Tracker</a><a class="tab active" href="/integration">◇ &nbsp; Integration</a></nav>
+<div class="sidebar-bottom"><span class="dot"></span> <b>Integration setup</b><p>Gazebo navigation · zero-pose convergence · RPP vs SMC.</p></div>
+</aside>
+<main><div class="content">
+<section class="hero"><h1>Nav2 <em>Integration</em></h1></section>
+<div id="notice" class="notice" hidden role="alert"></div>
+<div class="metrics planner-live-metrics">
+<div class="metric"><small>RTF</small><strong id="perf-rtf">—</strong></div>
+<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong></div>
+<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong></div>
+<div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong></div>
+<div class="metric"><small>Position error</small><strong id="perf-final-pos">—</strong><span>Goal 0 m</span></div>
+<div class="metric"><small>Heading error</small><strong id="perf-final-heading">—</strong><span>Goal 0°</span></div>
+</div>
+<div class="section-tabs"><button class="tab active" type="button" data-panel="setup">Setup</button><button class="tab" type="button" data-panel="experiments">Experiments</button></div>
+<div id="setup-panel" class="view planner-view">
+<section class="panel" id="scene-panel"><div class="between"><h2>Environment</h2><span>One start and goal · all 18 runs</span></div>
+<div class="field"><label for="environment">Case</label><select id="environment"><option value="empty">Empty</option><option value="static">Static</option><option value="dynamic">Dynamic</option></select></div>
+<div class="scene-layout">
+   <div class="scene-controls">
+      <div class="scene-subsection scene-pose"><h3>Start pose</h3>
+      <div class="triplet">
+        <label>X (m)<input id="robot-x" type="number" min="-8.5" max="8.5" step="any"></label>
+        <label>Y (m)<input id="robot-y" type="number" min="-4.5" max="4.5" step="any"></label>
+        <label>θ (°)<input id="robot-yaw" type="number" min="-180" max="180" step="any"></label>
+      </div>
+      
+      
+      </div><div class="scene-subsection scene-pose"><h3>Goal pose</h3>
+      <div class="triplet">
+        <label>X (m)<input id="goal-x" type="number" step="any" min="-8.5" max="8.5"></label>
+        <label>Y (m)<input id="goal-y" type="number" step="any" min="-4.5" max="4.5"></label>
+        <label>θ (°)<input id="goal-yaw" type="number" step="any" min="-360" max="360"></label>
+      </div>
+      </div><div class="scene-subsection scene-cube"><h3>Cube</h3>
+      <div class="quad">
+        <label>X (m)<input id="obstacle-x" type="number" min="-8" max="8" step=".1" value="-1.5"></label>
+        <label>Y (m)<input id="obstacle-y" type="number" min="-3.6" max="3.6" step=".1" value="0"></label>
+      </div>
+      <div class="field"><label for="box-size">Side length <b id="box-size-value">0.55 m</b></label>
+        <input type="range" id="box-size" min=".2" max="1.5" step=".05" value=".55"></div>
+      <div class="button-row"><button class="btn secondary" id="add-box">Add cube</button></div>
+      </div>
+     <div class="scene-subsection scene-cylinder">
+       <h3>Cylinder <small>Ø0.48 × 1.74 m</small></h3>
+       
+       <div class="quad">
+         <label>Point A · X (m)<input id="human-ax" type="number" value="-1.5" step=".1"></label>
+         <label>Point A · Y (m)<input id="human-ay" type="number" value="-0.7" step=".1"></label>
+         <label>Point B · X (m)<input id="human-bx" type="number" value="-1.5" step=".1"></label>
+         <label>Point B · Y (m)<input id="human-by" type="number" value="0.7" step=".1"></label>
+       </div>
+       <div class="field"><label for="human-speed">Speed <b id="human-speed-value">0.60 m/s</b></label>
+       <input type="range" id="human-speed" min=".1" max="2" step=".05" value=".6"></div>
+       <button class="btn secondary" id="add-human">Add cylinder</button>
+       
+     </div>
+   </div>
+    <div class="scene-map">
+      <div class="field"><label for="court-pick">Place</label><select id="court-pick">
+        <option value="robot">Start pose</option>
+        <option value="goal">Goal pose</option>
+        <option value="box">Cube center</option>
+        <option value="human">Cylinder · A / B</option>
+
+      </select></div>
+      <svg id="courtMap" viewBox="0 0 760 430" role="img" tabindex="0"
+          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
+        <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
+      </svg>
+      <p class="fineprint" id="court-coordinates">Court dimensions</p>
+      <p class="fineprint" id="pick-next">Click to place · drag to set heading</p>
+      <div class="legend">
+        <span><i style="background:#f2bf71"></i> Robot</span>
+        <span><i style="background:#5bd7b6"></i> Goal</span>
+        <span><i style="background:#cd9d71"></i> Cube</span>
+        <span><i style="background:#7aabfa"></i> Cylinder route</span>
+      </div>
+    </div>
+    <div class="scene-subsection scene-obstacle-list">
+       <div class="between"><h3>Obstacles</h3><button id="clear-obstacles" class="btn small danger">Clear all</button></div>
+       <div id="obstacle-list" class="obstacle-list"><p class="muted">No obstacles.</p></div>
+       <p class="fineprint" id="move-error"></p>
+       <p class="warning fineprint" id="scene-warning"></p><p class="fineprint" id="environment-status">Unsaved changes are local to this page.</p>
+       <div class="scene-actions">
+         <button class="btn primary" id="save-environment" title="Save all three environment cases and the shared poses">Save environment</button>
+         <button class="btn outline" id="reload-environment" title="Reload saved integration YAML">Load environment</button>
+       </div>
+     </div>
+   </div>
+
+
+</section>
+<div class="grid">
+<section class="panel"><div class="between"><h2>Controllers</h2><span>Tracker Lab parameters</span></div>
+<div class="controller-rows"><div class="controller-entry"><small>Controller A · fixed</small><strong>RPP</strong></div>
+<div class="controller-entry"><label for="controller-b">Controller B · SMC</label><select id="controller-b"><option value="SMC_EY_1ST">SMC-y1</option><option value="SMC_EX_1ST">SMC-x1</option><option value="SMC_EX_2ND">SMC-x2</option></select></div></div>
+<div class="completion-controls">
+<h3>Completion tolerance</h3>
+<div class="completion-grid">
+<label for="completion-position">Position (m)<input id="completion-position" type="number" min="0.005" max="0.30" step="0.005" value="0.02"></label>
+<label for="completion-heading">Heading (°)<input id="completion-heading" type="number" min="0.1" max="30" step="0.1" value="1"></label>
+<label for="steady-timeout">Steady-state timeout (sim s)<input id="steady-timeout" type="number" min="1" max="60" step="0.5" value="5"></label>
+</div>
+<p class="fineprint">Both controllers target zero error. Inside both tolerances: success. If the robot remains nearly motionless outside tolerance for the specified simulated-time window: failed.</p>
+</div>
+<p class="fineprint" id="tracker-parameters">Checking saved Tracker Lab YAML…</p>
+<div class="tracker-sync-panel"><small>Heading controller source · Tracker Lab</small><div id="tracker-heading-modes">Waiting for Tracker parameters…</div><small id="tracker-sync-note">Save YAML in Tracker Lab after changing gains or heading settings. A batch snapshots those values when it starts.</small></div>
+<p class="fineprint">Integration inherits RPP and SMC gains, velocity limits, and initial/terminal heading controls from the saved Tracker Lab configuration. Integration only overrides completion acceptance tolerances.</p></section>
+<section class="panel"><div class="between"><h2>Disturbance</h2><label class="toggle-label"><input id="disturbance-enabled" type="checkbox"> Enable</label></div>
+<p class="fineprint">Single setting for the batch; not a second experiment dimension. External planar force in the world frame and yaw torque.</p>
+<div id="disturbance-fields">
+<div class="triplet"><label>Delay (sim s)<input id="delay-s" type="number" min="0" max="120" step="0.5"></label>
+<label>Duration (sim s)<input id="duration-s" type="number" min="0.05" max="10" step="0.05"></label>
+<label>Force |F| (N)<input id="force-n" type="number" min="0" max="200" step="0.5"></label></div>
+<div class="triplet"><label>Force direction (°)<input id="direction-deg" type="number" min="-180" max="180" step="5"></label>
+<label>Yaw torque T (N·m)<input id="torque-nm" type="number" min="-50" max="50" step="0.1"></label>
+<div class="force-summary"><small>Force components</small><strong id="force-components">—</strong></div></div>
+</div></section></div>
+</div>
+<div id="experiments-panel" class="view" hidden>
+<section class="panel"><div class="between"><h2>Batch comparison</h2><div class="batch-select-row"><label for="batch-select">Batch</label><select id="batch-select" aria-label="Select saved integration batch"><option value="">No saved batches</option></select><span class="fineprint">18 runs / batch</span></div></div>
+<p class="fineprint"><span id="completion-summary">Both controllers target zero error; completion is evaluated against the selected position and heading tolerances.</span> RMSE/ISE use the fixed goal pose, not the path or carrot, over the full run including initial and terminal heading. Heading durations use common ground-truth windows.</p>
+<div id="run-error-panel" class="run-error-panel" hidden role="status">
+  <strong id="run-error-heading">Latest run diagnostic</strong>
+  <div id="run-error-reason"></div>
+  <pre id="run-error-detail"></pre>
+ </div>
+ <div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Singularity</th><th>Goal pos RMSE (m)</th><th>Goal pos ISE (m²·s)</th><th>Goal yaw RMSE (°)</th><th>Goal yaw ISE (rad²·s)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Travel (m)</th><th>Time (s)</th><th>Replans</th><th>Initial align (s)</th><th>Terminal align (s)</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="18">No runs recorded.</td></tr></tbody></table></div>
+<h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong></div></div>
+<p class="fineprint">Singularity reports guard interventions for SMC independently of success/failure; RPP has no SMC denominator. Lower valid metrics are highlighted within each planner/case pair. Initial align: before moving 4 cm from start. Terminal align: after first entering XY goal tolerance. These ground-truth windows include both controllers, with no SMC-only scoring advantage.</p></section>
+<section class="panel"><div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><button id="refresh-results" class="btn outline small" type="button">Refresh</button><button id="delete-batch" class="btn danger small" type="button">Delete batch</button></div></div>
+<p class="fineprint" id="results-state">No saved runs yet.</p>
+<div class="table-wrap"><table class="saved-results-table"><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Singularity</th><th>Goal pos RMSE (m)</th><th>Goal yaw RMSE (°)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Time (s)</th><th>Replans</th><th>Inspect</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="14">No saved runs.</td></tr></tbody></table></div>
+<div id="trace-inspector" hidden>
+ <div class="between trace-head"><h3>Run inspector</h3><span id="trace-name">Select a run</span></div>
+ <div id="trace-failure-panel" class="trace-failure-panel" hidden>
+  <strong id="trace-error-source">Error source</strong>
+  <div id="trace-error-reason"></div>
+  <pre id="trace-error-detail"></pre>
+ </div>
+ <div class="trace-layout">
+  <div><h3>Planned paths and actual trajectory</h3><svg id="trace-map" viewBox="0 0 360 230" role="img" aria-label="Saved planned path versions and robot trajectory"></svg></div>
+  <div><h3>Goal position and heading errors</h3><svg id="trace-errors" viewBox="0 0 360 230" role="img" aria-label="Time series of position and heading errors relative to the goal"></svg></div>
+  <div><h3>Linear velocity v (m/s)</h3><svg id="trace-v" viewBox="0 0 360 230" role="img" aria-label="Commanded and actual linear velocity over simulation time"></svg></div>
+  <div><h3>Angular velocity ω (rad/s)</h3><svg id="trace-w" viewBox="0 0 360 230" role="img" aria-label="Commanded and actual angular velocity over simulation time"></svg></div>
+ </div>
+ <p class="fineprint">Velocity plots: cyan = command to wheel router, amber = measured ground-truth twist, teal dashed = SMC request before physical limits. Gaps indicate unavailable or stale commands. Historical runs may have no velocity telemetry.</p>
+ <p class="fineprint" id="trace-meta">Original path, latest active path and ground-truth trajectory; goal errors aim for zero.</p>
+ <p class="fineprint" id="trace-phase-meta">Initial and terminal heading stage measurements appear here after inspecting a run.</p>
+</div></section>
+</div>
+<details class="panel run-diagnostics"><summary>Diagnostics</summary>
+<div class="diagnostics-content">
+ <div class="planner-status-grid compact-grid">
+  <section class="panel" id="rviz-panel">
+   <div class="between"><h2>Map readiness</h2><span>ROS topics / TF</span></div>
+   <div class="metrics readiness">
+    <div class="metric"><small>Occupancy</small><strong id="map-state">—</strong><span id="map-meta">Integration scene</span></div>
+    <div class="metric"><small>/global_costmap/costmap</small><strong id="costmap-state">—</strong><span id="costmap-meta">Waiting for costmap</span></div>
+    <div class="metric"><small>map → odom → robot</small><strong id="tf-state">—</strong><span>Integration TF</span></div>
+   </div>
+   <p class="fineprint" id="map-hint">Start the integration simulator to check map and TF.</p>
+   <div class="legend"><span><i style="background:#52a2ef"></i> NavFn A*</span><span><i style="background:#36d69a"></i> SMAC Lattice</span><span><i style="background:#c387f0"></i> Theta*</span></div>
+  </section>
+  <section class="panel">
+   <div class="between"><h2>Calibration</h2><span>Read-only · other labs</span></div>
+   <div id="calibration-list" class="calibration-list"><p class="muted">Calibration is loaded at simulation start.</p></div>
+   <p id="calibration-warning" class="warning fineprint"></p>
+  </section>
+ </div>
+ <section id="performance-panel">
+  <div class="performance-columns">
+   <div class="performance-topics"><h3>Topic rates</h3><div class="table-wrap"><table class="frequency-table">
+    <thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Age (s)</th></tr></thead>
+    <tbody id="topic-rate-rows"><tr><td colspan="4">Start the integration simulator to measure topics.</td></tr></tbody>
+   </table></div></div>
+   <div class="performance-resources"><h3>Processes</h3>
+    <p class="fineprint">Host CPU <strong id="host-cpu">—</strong> · <span id="host-ram">RAM —</span></p>
+    <div class="table-wrap"><table class="frequency-table">
+     <thead><tr><th>Process</th><th>CPU / core (%)</th><th>RAM (MB)</th><th>PIDs</th></tr></thead>
+     <tbody id="process-rows"><tr><td colspan="4">Start simulator to sample processes.</td></tr></tbody>
+    </table></div>
+    <h3>GPU devices</h3><div class="table-wrap"><table class="frequency-table gpu-table">
+     <thead><tr><th>Device</th><th>GPU (%)</th><th>VRAM used / total (MiB)</th><th>Source</th></tr></thead>
+     <tbody id="gpu-rows"><tr><td colspan="4">No GPU telemetry.</td></tr></tbody>
+    </table></div>
+    <p class="fineprint" id="resource-note">CPU/RAM: lab processes. GPU: whole device. Awaiting integration telemetry.</p>
+   </div>
+  </div>
+ </section>
+ <p class="fineprint">ROS domain <span id="domain">—</span> · <span id="connection">Awaiting integration stack</span></p>
+ <details class="lab-logs"><summary>Logs</summary>
+  <details><summary>Stack</summary><pre id="stack-log">Not started.</pre></details>
+  <details><summary>FollowPath</summary><pre id="run-log">No run.</pre></details>
+  <details><summary>Gazebo</summary><pre id="gazebo-log">Closed.</pre></details>
+  <details><summary>RViz</summary><pre id="rviz-log">Closed.</pre></details>
+  <details><summary>Lab</summary><pre id="integration-log">Integration Lab ready.</pre></details>
+ </details>
+</div></details>
+</div>
+<footer class="actionbar"><div class="action-status"><div id="action-state">Integration setup · not running</div><small id="publish-state">RPP vs SMC · 18 runs</small></div>
+<div class="actions"><button id="save-settings" class="btn outline" type="button">Save YAML</button>
+<button id="load-settings" class="btn secondary" type="button">Load YAML</button>
+<button id="reset" class="btn outline" type="button">Respawn</button>
+<button id="start" class="btn secondary" type="button">Start</button>
+<button id="run" class="btn primary" type="button">Run batch</button>
+<button id="cancel" class="btn danger" type="button">Cancel</button>
+<button id="stop" class="btn danger" type="button">Stop</button>
+<button id="gz-toggle" class="btn outline" type="button" aria-pressed="false">Gazebo</button>
+<button id="rviz-toggle" class="btn outline" type="button" aria-pressed="false">RViz</button></div></footer>
+</main></div></body></html>

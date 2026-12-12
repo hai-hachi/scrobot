@@ -60,6 +60,8 @@ diff_drive_controller:
     # Publishing
     # ==========================================
 
+    # Publish wheel encoder-based odometry at the 100 Hz controller / STM32
+    # feedback cadence. This does NOT change the firmware PID frequency.
     publish_rate: 100.0
 
     velocity_rolling_window_size: 10
@@ -78,12 +80,14 @@ diff_drive_controller:
     # Velocity limits
     # ==========================================
 
+    # Body-axis backup limits only. The true two-wheel envelope is
+    # |v| + (0.420/2)*|yaw_rate| <= 0.50 m/s, and is NOT enforced by
+    # separate linear/angular limits. The wheel_speed_limiter enforces both
+    # wheel RPM constraints before collision_monitor. Match smoother caps.
     linear.x.has_velocity_limits: true
-    # Straight-line kinematic cap from 100 RPM, r=0.050 m.
-    # Combined (v, omega) feasibility is enforced downstream by the
-    # shared wheel_speed_limiter before collision_monitor.
-    linear.x.max_velocity: 0.5235987756
-    linear.x.min_velocity: -0.5235987756
+    linear.x.max_velocity: 0.50
+    linear.x.min_velocity: -0.50
+
     angular.z.has_velocity_limits: true
-    angular.z.max_velocity: 2.4933275029
-    angular.z.min_velocity: -2.4933275029
+    angular.z.max_velocity: 2.30
+    angular.z.min_velocity: -2.30

@@ -89,7 +89,11 @@
     </plugin>
 
     <!--
-      Badminton venue lighting approximation.
+      Badminton venue lighting approximation; HSV and intensity calibrated
+      from src/scrobot_simulation/config/lighting_lab.yaml default values.
+      Published lighting: 2x3 spotlights, intensity 2.5, with the two
+      central fixtures casting shadows; all fixtures point downward.
+      The normal camera/robot sensor stack is not changed by this setting.
       BWF guidance calls for even court lighting at a minimum 1000 lux for
       high-level sanctioned play and recommends side-positioned luminaires
       rather than fixtures directly above the playing area. Gazebo light power
@@ -102,59 +106,124 @@
       <shadows>true</shadows>
     </scene>
 
-    <light type="spot" name="court_light_left_1">
-      <pose>-4.5 4.6 7.0 0 0 0</pose>
-      <diffuse>0.95 0.95 0.92 1</diffuse>
-      <specular>0.20 0.20 0.20 1</specular>
-      <direction>0 -0.55 -0.84</direction>
-      <attenuation><range>18</range><constant>0.45</constant><linear>0.015</linear><quadratic>0.001</quadratic></attenuation>
-      <spot><inner_angle>0.70</inner_angle><outer_angle>1.20</outer_angle><falloff>0.80</falloff></spot>
+    <light type="spot" name="court_light_00_00">
+      <pose>-7.0000 -5.0000 12.0000 0 0 0</pose>
+      <diffuse>0.95000 0.94763 0.92150 1.00000</diffuse>
+      <specular>0.19000 0.18953 0.18430 1.00000</specular>
+      <intensity>3.0</intensity>
       <cast_shadows>true</cast_shadows>
+      <direction>0.00000 0.00000 -1.00000</direction>
+      <attenuation>
+        <range>20.0</range>
+        <constant>0.2</constant>
+        <linear>0.25</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <spot>
+        <inner_angle>0.05</inner_angle>
+        <outer_angle>2.0</outer_angle>
+        <falloff>1.0</falloff>
+      </spot>
     </light>
-    <light type="spot" name="court_light_left_2">
-      <pose>0 4.6 7.0 0 0 0</pose>
-      <diffuse>0.95 0.95 0.92 1</diffuse>
-      <specular>0.20 0.20 0.20 1</specular>
-      <direction>0 -0.55 -0.84</direction>
-      <attenuation><range>18</range><constant>0.45</constant><linear>0.015</linear><quadratic>0.001</quadratic></attenuation>
-      <spot><inner_angle>0.70</inner_angle><outer_angle>1.20</outer_angle><falloff>0.80</falloff></spot>
+
+    <light type="spot" name="court_light_00_01">
+      <pose>0.0000 -5.0000 12.0000 0 0 0</pose>
+      <diffuse>0.95000 0.94763 0.92150 1.00000</diffuse>
+      <specular>0.19000 0.18953 0.18430 1.00000</specular>
+      <intensity>3.0</intensity>
       <cast_shadows>true</cast_shadows>
+      <direction>0.00000 0.00000 -1.00000</direction>
+      <attenuation>
+        <range>20.0</range>
+        <constant>0.2</constant>
+        <linear>0.25</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <spot>
+        <inner_angle>0.05</inner_angle>
+        <outer_angle>2.0</outer_angle>
+        <falloff>1.0</falloff>
+      </spot>
     </light>
-    <light type="spot" name="court_light_left_3">
-      <pose>4.5 4.6 7.0 0 0 0</pose>
-      <diffuse>0.95 0.95 0.92 1</diffuse>
-      <specular>0.20 0.20 0.20 1</specular>
-      <direction>0 -0.55 -0.84</direction>
-      <attenuation><range>18</range><constant>0.45</constant><linear>0.015</linear><quadratic>0.001</quadratic></attenuation>
-      <spot><inner_angle>0.70</inner_angle><outer_angle>1.20</outer_angle><falloff>0.80</falloff></spot>
+
+    <light type="spot" name="court_light_00_02">
+      <pose>7.0000 -5.0000 12.0000 0 0 0</pose>
+      <diffuse>0.95000 0.94763 0.92150 1.00000</diffuse>
+      <specular>0.19000 0.18953 0.18430 1.00000</specular>
+      <intensity>3.0</intensity>
       <cast_shadows>true</cast_shadows>
+      <direction>0.00000 0.00000 -1.00000</direction>
+      <attenuation>
+        <range>20.0</range>
+        <constant>0.2</constant>
+        <linear>0.25</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <spot>
+        <inner_angle>0.05</inner_angle>
+        <outer_angle>2.0</outer_angle>
+        <falloff>1.0</falloff>
+      </spot>
     </light>
-    <light type="spot" name="court_light_right_1">
-      <pose>-4.5 -4.6 7.0 0 0 0</pose>
-      <diffuse>0.95 0.95 0.92 1</diffuse>
-      <specular>0.20 0.20 0.20 1</specular>
-      <direction>0 0.55 -0.84</direction>
-      <attenuation><range>18</range><constant>0.45</constant><linear>0.015</linear><quadratic>0.001</quadratic></attenuation>
-      <spot><inner_angle>0.70</inner_angle><outer_angle>1.20</outer_angle><falloff>0.80</falloff></spot>
+
+    <light type="spot" name="court_light_01_00">
+      <pose>-7.0000 5.0000 12.0000 0 0 0</pose>
+      <diffuse>0.95000 0.94763 0.92150 1.00000</diffuse>
+      <specular>0.19000 0.18953 0.18430 1.00000</specular>
+      <intensity>3.0</intensity>
       <cast_shadows>true</cast_shadows>
+      <direction>0.00000 0.00000 -1.00000</direction>
+      <attenuation>
+        <range>20.0</range>
+        <constant>0.2</constant>
+        <linear>0.25</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <spot>
+        <inner_angle>0.05</inner_angle>
+        <outer_angle>2.0</outer_angle>
+        <falloff>1.0</falloff>
+      </spot>
     </light>
-    <light type="spot" name="court_light_right_2">
-      <pose>0 -4.6 7.0 0 0 0</pose>
-      <diffuse>0.95 0.95 0.92 1</diffuse>
-      <specular>0.20 0.20 0.20 1</specular>
-      <direction>0 0.55 -0.84</direction>
-      <attenuation><range>18</range><constant>0.45</constant><linear>0.015</linear><quadratic>0.001</quadratic></attenuation>
-      <spot><inner_angle>0.70</inner_angle><outer_angle>1.20</outer_angle><falloff>0.80</falloff></spot>
+
+    <light type="spot" name="court_light_01_01">
+      <pose>0.0000 5.0000 12.0000 0 0 0</pose>
+      <diffuse>0.95000 0.94763 0.92150 1.00000</diffuse>
+      <specular>0.19000 0.18953 0.18430 1.00000</specular>
+      <intensity>3.0</intensity>
       <cast_shadows>true</cast_shadows>
+      <direction>0.00000 0.00000 -1.00000</direction>
+      <attenuation>
+        <range>20.0</range>
+        <constant>0.2</constant>
+        <linear>0.25</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <spot>
+        <inner_angle>0.05</inner_angle>
+        <outer_angle>2.0</outer_angle>
+        <falloff>1.0</falloff>
+      </spot>
     </light>
-    <light type="spot" name="court_light_right_3">
-      <pose>4.5 -4.6 7.0 0 0 0</pose>
-      <diffuse>0.95 0.95 0.92 1</diffuse>
-      <specular>0.20 0.20 0.20 1</specular>
-      <direction>0 0.55 -0.84</direction>
-      <attenuation><range>18</range><constant>0.45</constant><linear>0.015</linear><quadratic>0.001</quadratic></attenuation>
-      <spot><inner_angle>0.70</inner_angle><outer_angle>1.20</outer_angle><falloff>0.80</falloff></spot>
+
+    <light type="spot" name="court_light_01_02">
+      <pose>7.0000 5.0000 12.0000 0 0 0</pose>
+      <diffuse>0.95000 0.94763 0.92150 1.00000</diffuse>
+      <specular>0.19000 0.18953 0.18430 1.00000</specular>
+      <intensity>3.0</intensity>
       <cast_shadows>true</cast_shadows>
+      <direction>0.00000 0.00000 -1.00000</direction>
+      <attenuation>
+        <range>20.0</range>
+        <constant>0.2</constant>
+        <linear>0.25</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <spot>
+        <inner_angle>0.05</inner_angle>
+        <outer_angle>2.0</outer_angle>
+        <falloff>1.0</falloff>
+      </spot>
     </light>
 
     <!--
@@ -168,7 +237,7 @@
       <static>true</static>
       <link name="floor_link">
         <collision name="floor_collision">
-          <geometry><box><size>20.0 12.0 0.02</size></box></geometry>
+          <geometry><box><size>21.0000 12.0000 0.0200</size></box></geometry>
           <surface>
             <friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction>
           </surface>
@@ -178,11 +247,11 @@
           <!-- Keep the dark venue surface 2 mm below the court-mat surface.
                This removes coplanar black/green z-fighting in Ogre2. -->
           <pose>0 0 -0.001 0 0 0</pose>
-          <geometry><box><size>20.0 12.0 0.018</size></box></geometry>
+          <geometry><box><size>21.0000 12.0000 0.0180</size></box></geometry>
           <material>
-            <ambient>0.055 0.060 0.065 1</ambient>
-            <diffuse>0.075 0.080 0.085 1</diffuse>
-            <specular>0.02 0.02 0.02 1</specular>
+            <ambient>0.04800 0.16133 0.32000 1.00000</ambient>
+            <diffuse>0.06000 0.20167 0.40000 1.00000</diffuse>
+            <specular>0 0 0 1</specular>
           </material>
         </visual>
 
@@ -192,9 +261,9 @@
           <pose>0 0 0.009 0 0 0</pose>
           <geometry><box><size>15.4 7.2 0.002</size></box></geometry>
           <material>
-            <ambient>0.045 0.265 0.145 1</ambient>
-            <diffuse>0.055 0.345 0.185 1</diffuse>
-            <specular>0.015 0.015 0.015 1</specular>
+            <ambient>0.00800 0.16000 0.07893 1.00000</ambient>
+            <diffuse>0.01000 0.20000 0.09867 1.00000</diffuse>
+            <specular>0 0 0 1</specular>
           </material>
         </visual>
       </link>
@@ -212,54 +281,58 @@
       <link name="boundary_link">
 
         <collision name="wall_x_positive_collision">
-          <pose>9.95 0 0.20 0 0 0</pose>
-          <geometry><box><size>0.10 12.0 0.40</size></box></geometry>
+          <pose>10.4500 0 0.20 0 0 0</pose>
+          <geometry><box><size>0.1000 12.0000 0.40</size></box></geometry>
         </collision>
         <visual name="wall_x_positive_visual">
-          <pose>9.95 0 0.20 0 0 0</pose>
-          <geometry><box><size>0.10 12.0 0.40</size></box></geometry>
+          <pose>10.4500 0 0.20 0 0 0</pose>
+          <geometry><box><size>0.1000 12.0000 0.40</size></box></geometry>
           <material>
-            <ambient>0.10 0.10 0.11 1</ambient>
-            <diffuse>0.14 0.14 0.15 1</diffuse>
+            <ambient>0.03600 0.03767 0.04000 1.00000</ambient>
+            <diffuse>0.04500 0.04708 0.05000 1.00000</diffuse>
+            <specular>0 0 0 1</specular>
           </material>
         </visual>
 
         <collision name="wall_x_negative_collision">
-          <pose>-9.95 0 0.20 0 0 0</pose>
-          <geometry><box><size>0.10 12.0 0.40</size></box></geometry>
+          <pose>-10.4500 0 0.20 0 0 0</pose>
+          <geometry><box><size>0.1000 12.0000 0.40</size></box></geometry>
         </collision>
         <visual name="wall_x_negative_visual">
-          <pose>-9.95 0 0.20 0 0 0</pose>
-          <geometry><box><size>0.10 12.0 0.40</size></box></geometry>
+          <pose>-10.4500 0 0.20 0 0 0</pose>
+          <geometry><box><size>0.1000 12.0000 0.40</size></box></geometry>
           <material>
-            <ambient>0.10 0.10 0.11 1</ambient>
-            <diffuse>0.14 0.14 0.15 1</diffuse>
+            <ambient>0.03600 0.03767 0.04000 1.00000</ambient>
+            <diffuse>0.04500 0.04708 0.05000 1.00000</diffuse>
+            <specular>0 0 0 1</specular>
           </material>
         </visual>
 
         <collision name="wall_y_positive_collision">
-          <pose>0 5.95 0.20 0 0 0</pose>
-          <geometry><box><size>19.8 0.10 0.40</size></box></geometry>
+          <pose>0 5.9500 0.20 0 0 0</pose>
+          <geometry><box><size>20.8000 0.1000 0.40</size></box></geometry>
         </collision>
         <visual name="wall_y_positive_visual">
-          <pose>0 5.95 0.20 0 0 0</pose>
-          <geometry><box><size>19.8 0.10 0.40</size></box></geometry>
+          <pose>0 5.9500 0.20 0 0 0</pose>
+          <geometry><box><size>20.8000 0.1000 0.40</size></box></geometry>
           <material>
-            <ambient>0.10 0.10 0.11 1</ambient>
-            <diffuse>0.14 0.14 0.15 1</diffuse>
+            <ambient>0.03600 0.03767 0.04000 1.00000</ambient>
+            <diffuse>0.04500 0.04708 0.05000 1.00000</diffuse>
+            <specular>0 0 0 1</specular>
           </material>
         </visual>
 
         <collision name="wall_y_negative_collision">
-          <pose>0 -5.95 0.20 0 0 0</pose>
-          <geometry><box><size>19.8 0.10 0.40</size></box></geometry>
+          <pose>0 -5.9500 0.20 0 0 0</pose>
+          <geometry><box><size>20.8000 0.1000 0.40</size></box></geometry>
         </collision>
         <visual name="wall_y_negative_visual">
-          <pose>0 -5.95 0.20 0 0 0</pose>
-          <geometry><box><size>19.8 0.10 0.40</size></box></geometry>
+          <pose>0 -5.9500 0.20 0 0 0</pose>
+          <geometry><box><size>20.8000 0.1000 0.40</size></box></geometry>
           <material>
-            <ambient>0.10 0.10 0.11 1</ambient>
-            <diffuse>0.14 0.14 0.15 1</diffuse>
+            <ambient>0.03600 0.03767 0.04000 1.00000</ambient>
+            <diffuse>0.04500 0.04708 0.05000 1.00000</diffuse>
+            <specular>0 0 0 1</specular>
           </material>
         </visual>
 
@@ -532,8 +605,9 @@
           </geometry>
 
           <material>
-            <ambient>0.15 0.15 0.15 1</ambient>
-            <diffuse>0.15 0.15 0.15 1</diffuse>
+            <ambient>0.64000 0.59200 0.06400 1.00000</ambient>
+            <diffuse>0.80000 0.74000 0.08000 1.00000</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
           </material>
 
         </visual>
@@ -569,8 +643,9 @@
           </geometry>
 
           <material>
-            <ambient>0.15 0.15 0.15 1</ambient>
-            <diffuse>0.15 0.15 0.15 1</diffuse>
+            <ambient>0.64000 0.59200 0.06400 1.00000</ambient>
+            <diffuse>0.80000 0.74000 0.08000 1.00000</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
           </material>
 
         </visual>
@@ -598,6 +673,9 @@
 
           <transparency>0.65</transparency>
 
+          <!-- Net rendering must not cast broad artificial shadows on the court. -->
+          <cast_shadows>false</cast_shadows>
+
         </visual>
 
 
@@ -617,6 +695,9 @@
             <ambient>1 1 1 1</ambient>
             <diffuse>1 1 1 1</diffuse>
           </material>
+
+          <!-- Net rendering must not cast broad artificial shadows on the court. -->
+          <cast_shadows>false</cast_shadows>
 
         </visual>
 

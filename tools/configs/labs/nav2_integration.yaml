@@ -1,0 +1,42 @@
+schema_version: 1
+lab: nav2_integration
+settings:
+  start:
+    x: -4.14
+    y: 0.04
+    yaw_deg: -164.8
+  goal:
+    x: 4.78
+    y: -0.08
+    yaw_deg: 154.9
+  cases:
+    empty: []
+    static:
+    - kind: box
+      x: 2.98
+      y: -0.44
+      size: 1.5
+    dynamic:
+    - kind: box
+      x: 2.98
+      y: -0.44
+      size: 1.5
+    - kind: human
+      point_a:
+        x: -3.99
+        y: -2.78
+      point_b:
+        x: 3.83
+        y: 2.84
+      speed_mps: 1.0
+  controller_b: SMC_EX_1ST
+  completion_tolerance:
+    position_m: 0.05
+    heading_deg: 5.0
+  disturbance:
+    enabled: false
+    delay_s: 3.0
+    duration_s: 0.5
+    force_n: 5.0
+    direction_deg: 90.0
+    torque_nm: 0.0

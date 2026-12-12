@@ -1,196 +1,272 @@
-# SCROBOT Odometry Lab
+# SCROBOT Odometry Lab — wheel, D435i, magnetometer and EKF
 
-A standalone instrumented test bench for **four** questions: publishing timing,
-resource/performance cost, real encoder fidelity, and wheel/EKF odometry accuracy
-versus independent Gazebo ground truth. Lives in `scrobot_ws/tools/odometry_lab`.
+The Odometry Lab is a stand-alone browser laboratory in the same
+`~/scrobot_ws/tools` workspace directory as Lighting Lab and Mobility Lab.
 
-## Architecture and independence
+Its purpose is to distinguish:
+1. **Transport / publication correctness**: actual message Hz, jitter,
+   freshness, frame IDs, timestamps, dropouts.
+2. **Sensor interpretation / fusion correctness**: wheel encoder integration;
+   D435i gyro, acceleration, frame conversion; optional simulated magnetic
+   field -> Madgwick attitude; wheel x/y plus IMU heading -> EKF.
+3. **Localization accuracy**: wheel odometry, IMU heading, and EKF position/yaw
+   compared to the *independent* Gazebo body ground-truth stream.
 
-This lab reads the existing Jazzy/Gazebo Harmonic SCROBOT topics:
+The experiment never launches Nav2, velocity smoother, SMC, AprilTags or the
+mission manager, avoiding implicit global corrections and competing command
+producers. It runs the real drivetrain differential-drive controller and the
+floor-loaded Gazebo robot. A simple, isolated test generator writes directly to
+`/diff_drive_controller/cmd_vel` at 100 Hz.
 
-- `/joint_states` (left_wheel_joint and right_wheel_joint)
-- `/diff_drive_controller/odom` (production wheel odometry, default 100 Hz)
-- `/odometry/filtered` (production EKF)
-- `/evaluation/ground_truth_odom` (Gazebo world truth; **never** used in estimator)
-- `/evaluation/local_odom_test_state` (optional test segment label)
-- `/clock` (simulation-time vs monotonic wall-time RTF)
+## Launch
 
-It publishes **only** `/odometry_lab/encoder_odom` (lab-specific coordinate
-frame, **no TF broadcast**) for the encoder quantization/delay experiment.
-It will not overwrite `controllers.yaml`, the production EKF, `/odom`, or `/tf`.
-Change the simulator itself in the Mobility Lab; encoder emulation should never
-be used to hide missing physical wheel slip or floor-contact effects.
+Prerequisites: sourced ROS 2 Jazzy, Gazebo Harmonic, `robot_localization`,
+`imu_filter_madgwick`, `imu_transformer`, `gz_ros2_control`, `ros_gz_bridge`,
+and built SCROBOT packages.
 
-**Prerequisites:** SCROBOT workspace built and sourced, `ros2 run scrobot_evaluation
-local_odom_test_runner` installed, `rclpy`, `nav_msgs`, `sensor_msgs`,
-`rosgraph_msgs`, `std_msgs`, `python3-yaml`, `python3-numpy`, `python3-matplotlib`,
-optionally `python3-psutil`. Start the Gazebo simulation,
-production control stack, perception depth scan / collision monitor and
-localization before issuing test motion. Do not launch two test runners at once.
+```bash
+cd ~/scrobot_ws/src
+git switch real-comparison
+git pull --ff-only
+cd ~/scrobot_ws
+colcon build --symlink-install --packages-up-to scrobot_simulation scrobot_bringup
+source /opt/ros/jazzy/setup.bash
+source ~/scrobot_ws/install/setup.bash
+python3 ~/scrobot_ws/tools/odometry_lab/server.py
+```
 
+Open **http://127.0.0.1:8767**. Gazebo is started automatically.
+The lab defaults to isolated `ROS_DOMAIN_ID=78` plus a unique
+`GZ_PARTITION`, unlike Mobility Lab (77) or default hardware domain 0.
+Do not launch normal production driving in the lab's ROS domain.
+
+## 100 Hz sensor and fusion configuration
+
+The physical STM32 PID is **100 Hz** and the ROS 2 controller manager is
+**100 Hz**. The default lab/published-simulation configuration now targets:
+
+| Component | Topic / source | Before | Sim/lab default |
+|---|---|---:|---:|
+| Controller manager | wheel joint state update | 100 Hz | 100 Hz, unchanged |
+| Differential-drive odom | `/diff_drive_controller/odom` | 50 Hz | **100 Hz** |
+| Simulated D435i IMU | `/camera/camera/imu` | 100 Hz | **100 Hz** |
+| Transformed raw IMU | `/imu/data_raw` | input-driven | follows source IMU |
+| Simulated 5883L magnetometer | `/imu/mag` | 50 Hz | **100 Hz** |
+| Madgwick orientation | `/imu/data` | input-driven | follows arriving IMU/mag messages |
+| EKF fused odometry | `/odometry/filtered` | 50 Hz | **100 Hz** |
+| Gazebo independent truth | `/evaluation/ground_truth_odom` | 50 Hz | **100 Hz** |
+
+The GUI can set the wheel odometry publish rate **10–100 Hz**, while IMU,
+magnetometer, EKF and Gazebo truth can be requested at **10–200 Hz**. A
+controller output above its physical 100 Hz update cadence would duplicate
+information rather than give independent measurements, so the lab deliberately
+does not permit >100 Hz wheel odom or change the controller update rate.
+At 200 Hz EKF, the filter predicts more often but does not create additional
+sensor measurements. The GUI table reports the **measured** Hz and timestamp
+jitter, which can be lower because of Gazebo scheduling, RTF, QoS or CPU load.
+
+The lab changes only **simulation sensor acquisition frequencies** and
+generates simulation-only controller/EKF overrides. Additionally, the shared
+ROS controller YAML now requests **100 Hz wheel odometry publishing**, and
+the shared EKF YAML now requests **100 Hz fused-odom output**, including on
+the real robot. Those two changes do NOT increase the STM32's existing
+100 Hz PID loop rate, nor do they increase a physical IMU's native sampling
+rate. Actual delivered rate must be verified using topic-header timing.
+
+The rate distribution is:
+```text
+src/scrobot_simulation/config/odometry_calibration.yaml
+  -> normal simulation.launch.py
+      -> generated simulator controller YAML (wheel odom rate, NOT PID Hz)
+      -> Gazebo sensor Xacro (IMU / mag / ground-truth Hz)
+  -> normal sim.launch.py
+      -> generated simulator EKF YAML (output frequency)
+
+Odometry Lab saved odometry_lab.yaml (legacy JSON fallback)
+  -> isolated odometry_lab.launch.py, generated test-only controller/EKF YAML
+```
+
+## What is actually fused?
+
+```text
+left/right wheel encoder positions
+  -> diff_drive_controller
+  -> /diff_drive_controller/odom
+        x and y pose, non-holonomic vy=0 constraint
+            -> robot_localization EKF
+D435i raw 6-axis IMU -> imu_transformer -> /imu/data_raw
+      \                                  /
+       \-> Madgwick orientation <--------- /imu/mag (optional)
+                   -> /imu/data  (yaw and yaw rate)
+                   -> EKF        (relative IMU yaw, angular velocity z)
+                                    |
+                                    v
+                       /odometry/filtered (odom -> base_footprint)
+
+independent Gazebo /evaluation/ground_truth_odom
+             -> EVALUATION ONLY, never fused
+```
+
+Current `ekf.yaml` *intentionally does not fuse wheel yaw / angular
+velocity*, despite those being available in wheel odom. Thus the lab compares
+wheel-only odometry (the unfiltered controller output), the Madgwick IMU yaw,
+and the EKF fused pose; it does not pretend that simply switching off the IMU
+produces an equivalent, correctly tuned wheel-only EKF. Optional magnetometer
+can be enabled/disabled at launch, but changing it requires restarting the lab.
+
+The **magnetometer does not connect directly to the EKF**: it influences
+Madgwick orientation first, and EKF uses this orientation. The physical robot
+currently lacks an active restored 5883L ROS driver; magnetometer testing in
+this milestone is **Gazebo-only**. Magnetic field strength in the GUI is raw
+microtesla magnitude, not calibrated geographic heading.
+
+## Nominal 0.50 m/s wheel-speed tests
+
+The SCROBOT drive wheel nominal rim-speed limit is **0.50 m/s per wheel**,
+not 0.50 m/s added to the yaw contribution. For wheel radius **0.05 m**,
+0.50 m/s corresponds to **95.49 RPM**. The real STM32 interface currently
+caps commands at **95 RPM** (about **0.497 m/s**) for headroom; the optional
+published Mobility Lab sim motor filter has the same 95 RPM ceiling.
+
+The Odometry Lab defaults to **0.50 m/s** linear command for new settings
+files; a previously saved `settings.json` retains its user-chosen value.
+To exercise full nominal wheel speed, select **Straight** (or **Reverse**)
+and set the linear slider to **0.50 m/s**, or click **Set 0.50 m/s straight**.
+
+Per-profile envelope validation now checks the **actual simultaneous
+left/right wheel commands** generated by each motion:
+- **Straight / reverse**: both wheels run at ±linear speed. The unused
+  angular slider does not restrict the test.
+- **Spin**: opposite wheel rim speeds are ±`(L/2) * yaw_rate`. The
+  existing differential-drive yaw cap is **2.30 rad/s**, corresponding
+  to about **0.483 m/s** per wheel during a spin.
+- **Square**: straight legs and in-place corners are sequential, so
+  the maximum speed is the larger of linear speed and turning rim speed,
+  not the sum.
+- **Figure-eight**: translation and yaw happen simultaneously; the
+  maximum instantaneous wheel rim speed is
+  `0.6 * linear_m_s + 0.21 * angular_rad_s`. Profiles exceeding 0.50
+  m/s at either wheel are explicitly rejected with a reason.
+- **Stationary**: zero speed regardless of stored motion sliders.
+
+The dashboard shows calculated peak commanded wheel speed and the
+actual left/right wheel RPM and rim speeds from `/joint_states`.
+
+### Why the Run test button can appear greyed out
+
+The **motion profile options are all enabled**. A grey **Run test** button
+means the simulator is not running, the wheel controller hasn't published
+fresh states, an experiment is already running, the selected profile would
+exceed the wheel-speed envelope, or sensor-frequency/magnetometer changes
+require a Gazebo restart. The dashboard now lists the blocking reason.
+Changing **only motion settings** (profile, speed or rest time) no longer
+disables Run: those values are automatically saved when starting the test.
+If sensor rates are changed, click **Save lab settings** followed by
+**Restart Gazebo with rates** first.
+
+## Experiments
+
+Select:
+- Stationary 30 s: verify zero motion, IMU stability, gyro and magnetometer
+  health, and yaw / EKF drift (longer holds can be added later).
+- Straight / reverse 4 s: wheel linear scale, odometry consistency.
+- Spin 90°, 180°, or 360°: yaw tracking and gyro/IMU fusion.
+- Square (four 0.5 m legs): positional consistency and turn slip.
+- Figure-eight: translation/rotation simultaneously.
+
+The open-loop test generator is intentionally *not* a precise path controller:
+commanded distances and degrees are targets, while true realized motion is
+determined from Gazebo body odometry. This prevents the robot from using its
+own estimated pose to define the reference trajectory.
+
+Each run uses a short stationary prefix then logs all available streams using
+their **simulation header timestamps**. For every topic, the GUI reports actual
+header-stamp rate, jitter, age since last received message and frame ID.
+After completion it displays:
+
+- wheel pose RMSE vs independent truth, with initial pose aligned
+- EKF pose RMSE vs independent truth
+- wheel yaw, Madgwick IMU yaw, EKF yaw RMSE vs independent truth
+- final position and yaw errors
+
+Additional recorded estimates include wheel forward speed and yaw-rate RMSE,
+transformed-IMU gyro-z angular-rate RMSE, mean gyro-z and standard deviation,
+and the relative rotation of the magnetic field vector versus true heading.
+The magnetic metric is **relative only** and must not be presented as an
+absolute compass heading. IMU gyro mean is a bias estimate only in the
+stationary test; during motion it includes genuine rotation.
+
+The lab aligns the initial poses once and does *not* continuously correct
+estimated trajectories. AprilTag corrections are disabled. Error plots and
+metrics should be interpreted in the **local frame**, not as a guaranteed
+absolute north/map heading estimate. Magnetometer heading requires field
+convention, magnetic declination and hardware calibration.
+
+## Save, restart, and Publish to Simulation
+
+Click **Save Odometry Lab YAML** to persist the authoritative GUI values at:
+`~/scrobot_ws/tools/configs/labs/odometry_lab.yaml`.
+The older `evaluation_results/odometry_lab/settings.json` remains
+an internal working draft / migration fallback, never the production
+publication source.
+
+Click **Restart Gazebo with rates** to regenerate isolated test controller/EKF
+configs, respawn sensors, and apply requested IMU/mag/truth rates. Running
+test profiles does not edit source ROS configuration.
+
+Click **Publish to Simulation** after reviewing actual rate and error plots.
+This action reads the *saved Odometry Lab YAML* only, not an unsaved
+slider setting or the working JSON.
+This explicitly updates only:
+
+```text
+~/scrobot_ws/src/src/scrobot_simulation/config/odometry_calibration.yaml
+```
+
+(the repository lives in `~/scrobot_ws/src`; the `scrobot_simulation` ROS
+package is in that repository's nested `src` directory). A byte-exact
+timestamped backup is saved to:
+`~/scrobot_ws/evaluation_results/odometry_lab/published_backups/`.
+
+After publishing, rebuild if needed and restart normal Gazebo:
 ```bash
 cd ~/scrobot_ws
-colcon build --symlink-install
+colcon build --symlink-install --packages-up-to scrobot_bringup
 source install/setup.bash
-# Separate terminal: start your normal simulation + production control stack.
-python3 tools/odometry_lab/gui.py
+ros2 launch scrobot_bringup sim.launch.py
 ```
 
-Headless (passive observation; **no motion**):
+The physical `robot.launch.py` is not modified. It still uses its native
+hardware controller and sensor drivers, although the shared
+`controllers.yaml` wheel-odometry publish rate and `ekf.yaml` output rate
+have both been raised to 100 Hz. No real motor PID, STM32 transport, or
+physical IMU acquisition rate is changed by this lab.
+
+## Limitations / future real-world comparison
+
+Gazebo's current D435i and simulated magnetometer have no explicit
+noise/bias profiles in the authored sensor Xacro. Very low simulator error
+**does not establish real-world sensor accuracy**. The simulator ground-truth
+topic is a separate physics-based 2D pose publisher with zero configured
+Gaussian measurement noise, and represents a reference **inside Gazebo only**.
+
+To validate actual wheel encoder, IMU and magnetometer accuracy, collect
+synchronized raw real-sensor logs *plus independent motion ground truth*
+(e.g. surveyed displacement or visual tracking). Compare at matched sampling
+rates and frame conventions. Real gyro bias, magnetic interference, slip,
+extrinsic misalignment and timestamp transport cannot be calibrated from a
+perfectly simulated sensor alone.
+
+The current lab does not overwrite the production wheel geometry, EKF sensor
+selection, Madgwick gain, magnetic declination, or robot reference frames.
+These are subsequent calibration stages after a trusted baseline.
+
+## Offline tests
 
 ```bash
-python3 tools/odometry_lab/run_lab.py --scenario none
-# Ctrl+C to finish and analyze.
+python3 -m unittest discover -s ~/scrobot_ws/tools/odometry_lab/tests -p 'test_*.py' -v
 ```
 
-Straight-line motion (90-RPM **target**, 0.4712 m/s for 0.05 m wheel radius):
-
-```bash
-python3 tools/odometry_lab/run_lab.py --scenario straight --publish-hz 100
-```
-
-Other scenarios: `static`, `rotate`, `arc`, `suite`. Motion is through the
-**existing** `local_odom_test_runner` → production manual mode / smoother /
-collision monitor / diff_drive_controller. The test runner restores AUTO when
-it completes normally. On interruption, the launcher attempts a zero command
-and mode restoration (not a hardware E-stop). This is intended for simulation.
-
-## Four test areas (plus Overview)
-
-1. **Timing**: independent encoder-sample, estimator and lab-publication Hz,
-   lab-only QoS reliability and queue depth, plus the existing motion
-   test runner command publish rate,
-   measured **wall receive rate** versus **message-stamp rate**, p95
-   interarrival period and repeated stamps. Producer internal cycles cannot be
-   proven from subscriber Hz alone. Missing intervals are *not* proven DDS drops.
-2. **Performance**: simulation RTF derived from `/clock`, lab/system CPU and
-   RSS, approximate Gazebo process CPU, pending delayed-sample queue, real-time monitoring while Gazebo renders.
-3. **Hardware**: wheel encoder ticks/rev, gear ratio, wheel radius/separation,
-   radius mismatch, noise, feedback delay and jitter, drop probability. Uses
-   *wheel joints*, not ground-truth pose. Gear ratio converts wheel joint angle
-   into encoder motor-shaft ticks. Noise and dropped ticks are **experimental
-   assumptions**, not measured hardware facts.
-4. **Accuracy**: trajectories and offline metrics for both production wheel
-   odom, EKF, and lab encoder odom. Analysis interpolates to ground-truth
-   timestamps and aligns origins/heading before computing pose RMSE, yaw RMSE,
-   endpoint drift and velocity error. Stationary test automatically scores all
-   matched samples when no active-motion samples are labeled.
-
-**Apply settings writes `config/lab.yaml`**; a currently running test keeps its immutable
-`config_snapshot.yaml` and is unaffected. Start begins a fresh run directory.
-
-## Reproducibility and sweeps
-
-Run 10, 20, 50, 100, 200 Hz with `--publish-hz`; this changes **only the lab
-stream** and measures the added topic cost. It does **not** silently alter the
-production `diff_drive_controller` publish rate (100 Hz). To test production rate,
-change its `publish_rate` in a separate controlled simulation launch, then
-restore it. Keep source feedback/estimator Hz fixed when sweeping publish Hz.
-For head-to-head accuracy, reset robot pose and simulator state between trials.
-With `stress.cpu_duty` > 0 in YAML, a separate bounded process introduces
-synthetic CPU competition; production lighting/camera load must still be
-configured in Gazebo itself.
-Record RTF and the complete config for every trial; repeat several times.
-
-Output root by default: `~/scrobot_ws/evaluation_results/odometry_lab`.
-Each run includes `config_snapshot.yaml`, `samples.csv`, `clock.csv`,
-`live.json`, `wheel_speeds.csv`, `summary.json`, `summary.csv`, `trajectory.svg`, `monitor.log`
-and `motion.log` (if motion was requested). Use:
-
-```bash
-python3 tools/odometry_lab/analyze.py PATH_TO_RUN
-```
-
-## Real hardware comparison
-
-The two real 90-RPM PID validation files are not stored in this repository.
-Replay their actual time/RPM columns once available:
-
-```bash
-python3 tools/odometry_lab/replay.py \
-  --left WL_pid_validation_p90_0rpm_20260922_121710.csv \
-  --right WR_pid_validation_p90_0rpm_20260922_121700.csv \
-  --time-column TIME_COLUMN --rpm-column RPM_COLUMN \
-  --sim-wheel-speeds PATH_TO_RUN/wheel_speeds.csv
-```
-
-The script outputs real motor-speed sample rate, mean RPM, standard deviation,
-and RMSE versus a 90-RPM target. With simulated joint-speed CSV it also
-computes time-aligned RPM RMSE (assuming the recordings have matching test
-start and command profiles). Replace placeholder column names with the
-actual CSV headers; verify which recording is left/right before use. **Real
-wheel speed data is not real pose ground truth**: hardware trajectory accuracy
-requires a separate measured pose reference (e.g. motion capture or survey).
-
-## Known boundaries
-
-- This is a stand-alone lab. The actual robot's measured Mobility Lab PID motor
-  transfer function must already be configured in Gazebo for a realistic motion
-  comparison; this tool does not install or recalibrate a Gazebo motor plugin.
-- Encoder emulation is fed by `/joint_states`: its sampling information cannot
-  exceed the actual upstream joint-state refresh rate.
-- Delay and jitter affect lab encoder data in **simulation time**; separate
-  ROS executor/transport delays are observed in timing metrics.
-- System-wide CPU and a best-effort Gazebo process CPU estimate are reported
-  when psutil is installed; use `htop`, `pidstat`, and Gazebo profiling for
-  more accurate per-process resource attribution.
-- Live plot is a quick-look starting-pose-aligned trajectory; offline SVG
-  and accuracy metrics additionally use timestamp interpolation.
-- No hardware controller commands are sent directly by the monitor. Use the
-  real robot emergency stop when operating physical equipment.
-
-## Browser dashboard (recommended)
-
-The lab now uses a **local web dashboard** instead of Tkinter. The server uses
-Python's standard-library HTTP server, bundled HTML/CSS/JavaScript, and the
-same ROS 2 monitoring backend as the previous desktop GUI. No external CDN,
-Node.js installation, or internet connection is needed. Only localhost can
-access the web server; it binds to `127.0.0.1` and requires same-origin JSON
-for control requests. This interface does not depend on the Lighting Lab web
-source, which is not currently present in the connected GitHub repository.
-
-```bash
-cd ~/scrobot_ws
-source install/setup.bash
-python3 tools/odometry_lab/web_server.py
-# Open http://127.0.0.1:8765 (opens automatically unless --no-browser)
-```
-
-To launch headless or choose another port:
-
-```bash
-python3 tools/odometry_lab/web_server.py --no-browser --port 8765
-```
-
-`python3 tools/odometry_lab/gui.py` remains as a backwards-compatible alias
-and now opens the web dashboard. Tkinter is no longer required.
-
-The browser has five areas: Overview, Publishing, Performance, Hardware model,
-and Accuracy. Sliders and numeric inputs are linked; **Apply settings** writes
-`config/lab.yaml`, **Start experiment** invokes `run_lab.py`, and **Stop**
-requests the launcher's normal cleanup, which attempts a zero manual command
-and AUTO restoration. You can export CSV, YAML, summary JSON and SVG when the
-run files become available. Each new experiment snapshots its saved settings.
-
-For motion scenarios (anything except `none`), the web server checks that
-`/clock`, the Gazebo ground-truth topic and `/joint_states` exist, and that the
-first two topics have active publishers **before allowing Start**. It also
-requires an explicit browser confirmation. This is a simulation-only guard,
-not proof that no physical motor controller is connected and not a replacement
-for an emergency stop. Do not expose the dashboard publicly or port-forward it
-without a separate authentication/security layer.
-
-**Important frequency distinction:** the Publishing controls change the lab's
-isolated encoder sampling / estimation / publication rates. They never edit
-the production diff-drive controller `publish_rate` or EKF transform ownership.
-The `P95 interval` KPI is an inter-arrival interval, not the formal jitter
-standard deviation. Published performance numbers and trajectory previews are
-illustrative until live Gazebo signals are present; accuracy is finalized only
-by time-aligned offline analysis after a run.
-
-Validation without ROS 2:
-
-```bash
-python3 -m pytest -q tools/odometry_lab/tests
-python3 -m py_compile tools/odometry_lab/web_server.py
-```
+CI checks Python syntax, simulated sensor XML, web JavaScript, rate-profile
+generation and odometry error calculations. Real Gazebo rendering/TF
+conformance must still be checked on your workstation.

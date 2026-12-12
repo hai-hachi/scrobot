@@ -1,0 +1,26 @@
+name: Consolidated lab and wheel-safety regression
+on:
+  pull_request:
+    paths:
+      - 'src/scrobot_control/**'
+      - 'tools/test_merge_safety.py'
+      - '.github/workflows/merge_safety.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/scrobot_control/**'
+      - 'tools/test_merge_safety.py'
+      - '.github/workflows/merge_safety.yml'
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest pyyaml
+      - name: Check merged command pipeline
+        run: python -m unittest -v tools.test_merge_safety
+      - name: Check physical wheel envelope
+        run: python -m pytest -q src/scrobot_control/tests/test_wheel_speed_limiter.py

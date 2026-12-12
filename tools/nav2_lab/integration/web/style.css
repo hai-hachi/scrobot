@@ -1,0 +1,115 @@
+/* Integration Lab inherits Planner Lab layout, typography, panel density and action bar. */
+.integration-lab .view[hidden],.integration-lab #notice[hidden]{display:none}
+.integration-lab .section-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.integration-lab .section-tabs .tab{display:block;width:100%;min-width:0;padding:7px 9px;margin:0;min-height:34px;text-align:center}
+.integration-lab #scene-panel .scene-controls>.scene-subsection[hidden]{display:block}
+.integration-lab #scene-panel .scene-controls>.scene-subsection .field{margin:8px 0}
+.integration-lab #scene-panel .scene-controls .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.integration-lab #scene-panel .scene-controls .quad label{display:block;font-size:var(--lab-label);font-weight:550;color:var(--muted)}
+.integration-lab #scene-panel .scene-controls .quad input{display:block;width:100%;margin-top:5px;height:var(--lab-control-height);padding:6px 8px;color:var(--text);background:var(--lab-field);border:1px solid var(--line);border-radius:var(--lab-radius);font-size:12px}
+.integration-lab #scene-panel .scene-controls .scene-disabled{opacity:.53}
+.integration-lab #scene-panel .scene-controls .scene-disabled .btn{pointer-events:none}
+.integration-lab #scene-panel .scene-controls .scene-disabled :is(input,button){cursor:not-allowed}
+.integration-lab #scene-panel .scene-map .field{margin-top:0}
+.integration-lab #scene-panel #courtMap{width:100%;max-width:none;touch-action:none;cursor:crosshair}
+.integration-lab #scene-panel #courtMap:focus-visible{outline:2px solid var(--accent)}
+.integration-lab #scene-panel .scene-obstacle-list #environment-status{margin:8px 0}
+.integration-lab .controller-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.integration-lab .controller-entry{background:var(--lab-inset);border:1px solid var(--line);border-radius:var(--lab-radius);padding:12px}
+.integration-lab .controller-entry small{display:block;color:var(--muted);margin-bottom:8px;font-size:11px}
+.integration-lab .controller-entry strong{font-size:16px}
+.integration-lab .controller-entry label{font-size:11px;color:var(--muted);font-weight:550}
+.integration-lab .controller-entry select{display:block;width:100%;margin-top:8px;padding:6px 9px;min-height:34px;border:1px solid var(--line);border-radius:var(--lab-radius);background:var(--lab-field);color:var(--text)}
+.integration-lab .toggle-label{font-size:11px;color:var(--text);display:flex;gap:6px;align-items:center}
+.integration-lab .toggle-label input{accent-color:var(--accent)}
+.integration-lab #disturbance-fields:has(input:disabled){opacity:.5}
+.integration-lab .force-summary{align-self:end;padding:9px;background:var(--lab-inset);border:1px solid var(--line);border-radius:var(--lab-radius)}
+.integration-lab .force-summary small{display:block;color:var(--muted);font-size:10px}
+.integration-lab .force-summary strong{font-size:11px}
+.integration-lab .score-tally{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+.integration-lab .score-tally .metric{min-height:76px}
+.integration-lab .best{color:var(--accent);font-weight:800;background:#193d35}
+.integration-lab table{min-width:1150px}
+.integration-lab .run-diagnostics table{min-width:0}
+.integration-lab .run-diagnostics :is(td,th){white-space:normal;overflow-wrap:anywhere}
+.integration-lab .run-diagnostics .diagnostics-content{margin-top:10px}
+.integration-lab .run-diagnostics .lab-logs{margin-top:12px}
+.integration-lab .run-diagnostics .lab-logs details{border:0;border-bottom:1px solid var(--line);padding:6px 0}
+.integration-lab .run-diagnostics .lab-logs pre{max-height:275px;overflow:auto}
+.integration-lab .action-status{flex:0 1 185px;min-width:120px}
+.integration-lab .actionbar .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;gap:6px}
+.integration-lab .actionbar .btn{min-height:30px;padding:6px 10px;border-radius:var(--lab-radius);font-size:11px}
+.integration-lab .planner-view .panel>.between{min-height:30px;align-items:center;gap:8px;padding-bottom:8px;margin:0 0 10px;border-bottom:1px solid var(--line)}
+@media(max-width:750px){.integration-lab .actionbar .actions{justify-content:flex-start}}
+@media(max-width:480px){.integration-lab .controller-rows{grid-template-columns:1fr}.integration-lab .score-tally{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Saved batch comparison and path inspector share Planner/Tracker visual tokens. */
+.integration-lab .batch-select-row,.integration-lab .batch-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.integration-lab .batch-select-row label{font-size:11px;color:var(--muted)}
+.integration-lab #batch-select{height:34px;min-width:190px;max-width:100%;padding:6px 8px;color:var(--text);background:var(--lab-field);border:1px solid var(--line);border-radius:var(--lab-radius)}
+.integration-lab .saved-results-table{min-width:750px}
+.integration-lab #trace-inspector{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.integration-lab #trace-inspector[hidden]{display:none}
+.integration-lab .trace-head{margin-bottom:12px}
+.integration-lab .trace-head h3{margin:0}
+.integration-lab .trace-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.integration-lab .trace-layout>div{min-width:0;padding:11px;background:var(--lab-inset);border:1px solid var(--line);border-radius:var(--lab-radius)}
+.integration-lab .trace-layout svg{display:block;max-width:100%;width:100%;height:auto;border:1px solid var(--line);background:#0b1927;border-radius:4px}
+.integration-lab .trace-layout h3{margin:0 0 8px;font-size:12px}
+.integration-lab .score-tally .metric strong{font-variant-numeric:tabular-nums}
+@media(max-width:850px){.integration-lab .trace-layout{grid-template-columns:1fr}}
+
+.integration-lab .planner-live-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}
+.integration-lab .planner-live-metrics .metric{min-width:0}
+.integration-lab .planner-live-metrics .metric strong{font-variant-numeric:tabular-nums}
+@media(max-width:1150px){.integration-lab .planner-live-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.integration-lab .planner-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Controller completion tolerance matches the other compact lab inputs. */
+.integration-lab .completion-controls{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.integration-lab .completion-controls h3{font-size:12px;margin:0 0 9px}
+.integration-lab .completion-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.integration-lab .completion-grid label{color:var(--muted);font-size:11px;font-weight:550}
+.integration-lab .completion-grid input{display:block;width:100%;min-width:0;margin-top:6px;height:var(--lab-control-height);padding:6px 9px;color:var(--text);background:var(--lab-field);border:1px solid var(--line);border-radius:var(--lab-radius);font-size:12px}
+.integration-lab .completion-controls .fineprint{margin:8px 0 0}
+
+@media(max-width:1100px){.integration-lab .completion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.integration-lab .completion-grid{grid-template-columns:1fr}}
+
+/* Keep error provenance visible without changing shared laboratory hierarchy. */
+.integration-lab .failure-cell{color:#e8b18c;min-width:110px;max-width:245px;overflow-wrap:anywhere}
+.integration-lab .run-error-panel,.integration-lab .trace-failure-panel{
+ border:1px solid #775348;background:#251f25;border-radius:var(--lab-radius);
+ padding:10px 12px;margin:8px 0 12px;font-size:11px
+}
+.integration-lab .run-error-panel[hidden],.integration-lab .trace-failure-panel[hidden],
+.integration-lab .trace-layout[hidden]{display:none}
+.integration-lab .run-error-panel strong,.integration-lab .trace-failure-panel strong{
+ display:block;font-size:12px;color:#fac4a4;margin-bottom:4px
+}
+.integration-lab :is(.run-error-panel,.trace-failure-panel) pre{
+ margin:6px 0 0;padding:8px;border:1px solid #54434b;border-radius:4px;
+ background:#1b1a23;color:#dbd9e2;white-space:pre-wrap;overflow-wrap:anywhere;
+ max-height:220px;overflow:auto;font-size:11px
+}
+.integration-lab #scorecard-rows .failure-cell,
+.integration-lab #saved-run-rows .failure-cell{font-size:11px}
+
+/* Tracker is the single controller tuning source: compact read-only provenance. */
+.integration-lab .tracker-sync-panel{
+ margin-top:8px;padding:10px 12px;background:var(--lab-inset);
+ border:1px solid var(--line);border-radius:var(--lab-radius);
+ font-size:11px;line-height:1.5
+}
+.integration-lab .tracker-sync-panel>small{color:var(--muted);font-size:10px}
+.integration-lab #tracker-heading-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:7px 0}
+.integration-lab #tracker-heading-modes>div{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.integration-lab #tracker-heading-modes{grid-template-columns:1fr}}
+
+/* Full-run goal-error and two heading-window comparison needs readable columns. */
+.integration-lab #scorecard-rows{font-variant-numeric:tabular-nums}
+.integration-lab #scorecard-rows td{white-space:nowrap}
+.integration-lab #scorecard-rows .failure-cell{white-space:normal}
+.integration-lab #scorecard-rows:where(tbody){min-width:0}
+.integration-lab .table-wrap:has(#scorecard-rows) table{min-width:1760px}
+.integration-lab .saved-results-table{min-width:1320px}
