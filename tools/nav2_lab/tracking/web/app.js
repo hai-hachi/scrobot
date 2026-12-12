@@ -1710,7 +1710,7 @@ function renderBatchGroups(rows){
     title.title=batch.id;
     const count=document.createElement('span');
     count.textContent=batch.successCount+'/'+batch.runCount+' successful · '+
-      batch.groups.length+' groups';
+      batch.groups.length+' group'+(batch.groups.length===1?'':'s');
     summary.append(title,count);
     entry.append(summary);
     const children=document.createElement('div');
