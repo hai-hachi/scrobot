@@ -285,6 +285,8 @@ class Trial(Node):
             surfaces={"s1":d[8],"s2":d[9],"D":d[10],
                       "gx":d[11],"q":d[12],
                       "requested_v":d[15],"requested_w":d[16]}
+            if self.config["controller"]=="SMC_EY_2ND" and len(d)>=32:
+                surfaces["requested_wdot"]=d[31]
             if len(d)>=20:
                 surfaces.update({"regularized":bool(d[18]),"goal_handoff":bool(d[19])})
             if len(d)>=23 and int(d[20])!=0:

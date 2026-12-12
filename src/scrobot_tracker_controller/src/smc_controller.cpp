@@ -375,7 +375,7 @@ public:
       (use_saturation_?etax_*sat(longitudinal_s/phix_):0.0);
     const double q=ks_*angular_s+
       (use_saturation_?eta_*sat(angular_s/phi_):0.0);
-    double omega=0.,v=0.;
+    double omega=0.,v=0.,requested_wdot=0.;
     if(phase==1) {
       omega=initial_gain_*etheta+initial_eta_*sat(etheta/initial_phi_);
     } else if(phase==2) {
@@ -399,6 +399,7 @@ public:
                       2.*ref.vr*actual_w*std::cos(etheta)+
                       actual_w*actual_v-actual_w*actual_w*ey;
       const double wdot=(Fy+cy_*dey+gx)/denominator;
+      requested_wdot=wdot;
       const double dt=last_command_stamp_>=0 && t_now>last_command_stamp_?
         std::min(.5,t_now-last_command_stamp_):0.;
       w_integrator_+=wdot*dt;
@@ -486,7 +487,7 @@ public:
       bearing,bearing_error,bearing_stop_error,actual_w,heading_speed_cap,
       static_cast<double>(singularity_events_),
       static_cast<double>(singularity_clamps_),
-      static_cast<double>(singularity_crossings_)};
+      static_cast<double>(singularity_crossings_),requested_wdot};
     diagnostics_pub_->publish(diag);
     return command;
   }

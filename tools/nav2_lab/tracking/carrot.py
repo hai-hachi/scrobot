@@ -156,3 +156,36 @@ def full_control(pose_error,ref,config,controller,previous_D=None):
     omega=angular/D
     v=ref["v_ref"]*math.cos(et)+ey*omega+terms["gx"]
     return {"desired_v":v,"desired_w":omega,**terms}
+
+
+
+def ey_second_control(pose_error,ref,config,measured_v,measured_w,
+                      omega_integral=0.,update_dt=0.):
+    """Exact Python study I.4 reference for unit tests and diagnostics.
+
+    The angular integrator is wheel-rated; the resulting desired velocities
+    are otherwise raw, before SCROBOT's physical command router saturation.
+    """
+    from tracking.physical_limits import MAX_ANGULAR_RADPS
+    p=config["smc_ey_2nd"]
+    ex,ey,eth=(pose_error[k] for k in ("ex","ey","etheta"))
+    vr,wr=ref["v_ref"],ref["w_ref"]
+    lam,cy=p["lam"],p["c_y"]
+    dey=vr*math.sin(eth)-measured_w*ex
+    s1=dey+cy*ey
+    s2=eth+lam*ex
+    sat=lambda x:max(-1.,min(1.,x))
+    R1=p["k_d"]*s1+(p["eta1"]*sat(s1/p["phi1"]) if p["use_saturation"] else 0.)
+    R2=p["k_a"]*s2+(p["eta2"]*sat(s2/p["phi2"]) if p["use_saturation"] else 0.)
+    Fy=vr*wr*math.cos(eth)-2*vr*measured_w*math.cos(eth)+measured_w*measured_v-measured_w*measured_w*ey
+    D=ex
+    regularized=abs(D)<p["singular_guard"]
+    denom=math.copysign(p["singular_guard"],D if D else 1.) if regularized else D
+    wdot=(Fy+cy*dey+R1)/denom
+    omega=max(-MAX_ANGULAR_RADPS,min(MAX_ANGULAR_RADPS,omega_integral+wdot*update_dt))
+    v=vr*math.cos(eth)+wr/lam+(ey-1/lam)*omega+R2/lam
+    if not all(math.isfinite(z) for z in (s1,s2,R1,R2,Fy,wdot,omega,v)):
+        raise ArithmeticError("Nonfinite I.4 controller command")
+    return {"s1":s1,"s2":s2,"R1":R1,"R2":R2,"D":D,"denominator":denom,
+            "dey":dey,"Fy":Fy,"wdot_cmd":wdot,"desired_w":omega,
+            "desired_v":v,"regularized":regularized}
