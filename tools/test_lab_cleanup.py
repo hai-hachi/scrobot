@@ -42,7 +42,7 @@ class LabCleanupTests(unittest.TestCase):
             path.write_text(raw)
             self.assertEqual(log_tail(path), "startred\nend\n")
             self.assertEqual(log_text.clean(raw), "startred\nend\n")
-            self.assertEqual(path.read_text(), raw)
+            self.assertEqual(path.read_bytes(), raw.encode())
 
     def test_mesh_both_launch_profiles_are_headless(self):
         script = (ROOT / "tools/mesh_lab/server.py").read_text()
