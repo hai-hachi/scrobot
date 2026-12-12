@@ -1336,10 +1336,30 @@ function renderSingleRunSeries(){
   const series=(key,group='errors')=>frames.map(f=>({
     t:f.t,y:f[group]?.[key]
   })).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y));
+  // Command = /tracker/cmd_vel_safe (after wheel limits).
+  // Actual = independent ground-truth odometry twist, in robot frame.
+  // Legacy frames have v/w commands but no measured GT velocities.
+  const velocitySeries=(key,legacyKey)=>frames.map(f=>{
+    const v=f.velocity;
+    return {t:f.t,y:v&&typeof v==='object'?v[key]:
+      legacyKey?f[legacyKey]:undefined};
+  }).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y));
+  const hasActual=frames.some(f=>Number.isFinite(f.velocity?.actual_v)||
+                                  Number.isFinite(f.velocity?.actual_w));
+  $('analysis-velocity-label').textContent=!frames.length?
+    'Wheel-safe command / independent Gazebo ground truth · timeline sampled at 10 sim-Hz':
+    hasActual?'Commanded: wheel-safe output · Actual: ground-truth odometry · sampled at 10 sim-Hz':
+    'Actual ground-truth velocities were not saved in this older run. Rerun to compare; commanded data remain available.';
   const plots=[
     ['analysis-ex','eₓ (m)',[{color:'#55C9F6',points:series('ex')}],sharedErrorTolerance('ex')],
     ['analysis-ey','eᵧ (m)',[{color:'#F4BB66',points:series('ey')}],sharedErrorTolerance('ey')],
     ['analysis-etheta','eθ (rad)',[{color:'#BB99F7',points:series('etheta')}],sharedErrorTolerance('etheta')],
+    ['analysis-linear-velocity','v (m/s)',[
+      {color:'#55C9F6',name:'Commanded · safe',points:velocitySeries('cmd_v','v')},
+      {color:'#F4BB66',name:'Actual · GT',points:velocitySeries('actual_v')}],[]],
+    ['analysis-angular-velocity','ω (rad/s)',[
+      {color:'#55C9F6',name:'Commanded · safe',points:velocitySeries('cmd_w','w')},
+      {color:'#F4BB66',name:'Actual · GT',points:velocitySeries('actual_w')}],[]],
     ['analysis-surfaces','s₁ / s₂',[
       {color:'#55C9F6',name:'s₁',points:series('s1','surfaces')},
       {color:'#F4BB66',name:'s₂',points:series('s2','surfaces')}],[]],
@@ -1350,14 +1370,14 @@ function renderSingleRunSeries(){
   const mode=analysisData?.controller;
   const cfg=analysisData?.config?.[mode?.toLowerCase()]||{};
   const guard=Number(cfg.singular_guard);
-  if(Number.isFinite(guard)&&guard>0)plots[4][3]=[-guard,guard];
+  if(Number.isFinite(guard)&&guard>0)plots[6][3]=[-guard,guard];
   for(const key of ['s1','s2']){
     const data=series(key,'surfaces');
     const derivative=data.slice(1).map((p,i)=>{
       const previous=data[i],dt=p.t-previous.t;
       return {t:p.t,y:dt>1e-6?(p.y-previous.y)/dt:NaN};
     }).filter(p=>Number.isFinite(p.y));
-    plots[5][2].push({name:key==='s1'?'ds₁/dt':'ds₂/dt',color:key==='s1'?'#55C9F6':'#F4BB66',
+    plots[7][2].push({name:key==='s1'?'ds₁/dt':'ds₂/dt',color:key==='s1'?'#55C9F6':'#F4BB66',
                       points:derivative});
   }
   for(const [id,label,lines,guards] of plots){

@@ -98,6 +98,7 @@ class Trial(Node):
         self.last_gt_wall=0
         self.last_v=0.
         self.last_w=0.
+        self.safe_command_received=False
         self.raw_limit_requests=0
         self.active=False
         self.current_phase="waiting"
@@ -230,8 +231,11 @@ class Trial(Node):
         self.odom_count+=1
 
     def on_command(self,msg):
+        # Final command after the shared wheel-velocity/acceleration router,
+        # not the raw Nav2 controller request.
         self.last_v=msg.twist.linear.x
         self.last_w=msg.twist.angular.z
+        self.safe_command_received=True
 
     def on_raw(self,msg):
         if (abs(msg.twist.linear.x)+WHEEL_SEPARATION/2*abs(msg.twist.angular.z)
@@ -244,6 +248,7 @@ class Trial(Node):
         p=msg.pose.pose
         yaw=yaw_of(p.orientation)
         self.last_gt={"x":p.position.x,"y":p.position.y,"yaw":yaw,
+                      "v_measured":msg.twist.twist.linear.x,
                       "w_measured":msg.twist.twist.angular.z}
         if not self.active:return
         stamp=msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
@@ -351,6 +356,11 @@ class Trial(Node):
                 "stamp":round(stamp,4),"t":round(elapsed,4),
                 "x":round(x,5),"y":round(y,5),"yaw":round(yaw,5),
                 "v":round(self.last_v,5),"w":round(self.last_w,5),
+                "velocity":{
+                    "cmd_v":round(self.last_v,5) if self.safe_command_received else None,
+                    "cmd_w":round(self.last_w,5) if self.safe_command_received else None,
+                    "actual_v":round(self.last_gt["v_measured"],5),
+                    "actual_w":round(self.last_gt["w_measured"],5)},
                 "ref":ref,"errors":errors,"surfaces":surfaces,
                 "heading":heading}
 

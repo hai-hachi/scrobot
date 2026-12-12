@@ -1420,3 +1420,10 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 @media(max-width:650px){
   .tracker-lab .batch-group-children{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Analysis: one unboxed label above the paired velocity charts. */
+.tracker-lab .analysis-velocity-heading{padding:2px 0 0;min-width:0}
+.tracker-lab .analysis-velocity-heading h3{font-size:12px;margin:0 0 4px}
+.tracker-lab .analysis-velocity-heading .fineprint{
+  color:var(--muted);font-size:11px;margin:0;line-height:1.45
+}

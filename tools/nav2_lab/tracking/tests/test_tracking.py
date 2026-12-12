@@ -682,7 +682,9 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
                 "plot-cross-track","plot-ex","plot-ey","plot-etheta",
                 "analysis-ex","analysis-ey","analysis-etheta",
                 "analysis-surfaces","analysis-singularity",
-                "analysis-rates","publish-controller","publish-main"):
+                "analysis-rates","analysis-linear-velocity",
+                "analysis-angular-velocity","analysis-velocity-label",
+                "publish-controller","publish-main"):
         assert 'id="'+key+'"' in html
     assert html.count('class="controller-run-check"')==5
     assert "Controllers to include in batch" not in html
@@ -2435,3 +2437,71 @@ def test_experiments_group_browser_is_nested_by_batch_then_path_and_pose():
     assert ".tracker-lab .batch-group-browser{" in css
     assert ".tracker-lab .batch-group-children{" in css
     assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
+
+
+def test_analysis_velocity_plots_use_safe_command_and_ground_truth():
+    html=(HERE/"web/index.html").read_text()
+    app=(HERE/"web/app.js").read_text()
+    runner=(HERE/"runner.py").read_text()
+    for ident in ("analysis-linear-velocity","analysis-angular-velocity",
+                  "analysis-velocity-label"):
+        assert 'id="'+ident+'"' in html
+    assert "self.safe_command_received=True" in runner
+    assert '"v_measured":msg.twist.twist.linear.x' in runner
+    assert '"w_measured":msg.twist.twist.angular.z' in runner
+    assert '"cmd_v":round(self.last_v,5)' in runner
+    assert '"cmd_w":round(self.last_w,5)' in runner
+    assert '"actual_v":round(self.last_gt["v_measured"],5)' in runner
+    assert '"actual_w":round(self.last_gt["w_measured"],5)' in runner
+    assert "Commanded · safe" in app
+    assert "Actual · GT" in app
+    assert "velocitySeries('cmd_v','v')" in app
+    assert "velocitySeries('cmd_w','w')" in app
+    assert "velocitySeries('actual_v')" in app
+    assert "velocitySeries('actual_w')" in app
+    assert "Actual ground-truth velocities were not saved in this older run" in app
+    assert "plots[6][3]=[-guard,guard]" in app
+    assert "plots[7][2].push" in app
+
+
+def test_velocity_timeline_callbacks_record_actual_and_safe_commands_without_ros():
+    import ast
+    import time
+    from types import SimpleNamespace
+
+    syntax=ast.parse((HERE/"runner.py").read_text())
+    funcs={"on_command","on_gt","make_timeline_sample"}
+    methods=[node for node in ast.walk(syntax)
+             if isinstance(node,ast.FunctionDef) and node.name in funcs]
+    assert len(methods)==3
+    scope={"time":time,"math":math,"yaw_of":lambda _:0.}
+    exec(compile(ast.Module(body=methods,type_ignores=[]),"<velocity callbacks>","exec"),scope)
+
+    fake=SimpleNamespace(
+        last_v=0.,last_w=0.,safe_command_received=False,
+        last_gt=None,last_gt_wall=0.,gt_count=0,active=True,
+        output={"start_sim_s":9.},samples=[],timeline=[],
+        tracking_metrics=SimpleNamespace(add=lambda sample:None),
+        last_write=time.monotonic(),config={"controller":"SMC_EX_1ST","shared":{}},
+        current_phase="follow_path",latest_smc_diag=[0.]*32,
+        latest_smc_diag_wall=time.monotonic())
+    fake.make_timeline_sample=lambda *a:scope["make_timeline_sample"](fake,*a)
+    fake.write_progress=lambda *a:None
+    cmd=SimpleNamespace(twist=SimpleNamespace(
+        linear=SimpleNamespace(x=.38),angular=SimpleNamespace(z=-.31)))
+    scope["on_command"](fake,cmd)
+    pose=SimpleNamespace(position=SimpleNamespace(x=.4,y=.1),
+        orientation=SimpleNamespace())
+    msg=SimpleNamespace(
+        header=SimpleNamespace(stamp=SimpleNamespace(sec=10,nanosec=0)),
+        pose=SimpleNamespace(pose=pose),
+        twist=SimpleNamespace(twist=SimpleNamespace(
+            linear=SimpleNamespace(x=.33),angular=SimpleNamespace(z=-.27))))
+    scope["on_gt"](fake,msg)
+    assert len(fake.timeline)==1
+    f=fake.timeline[0]
+    assert f["t"]==1.
+    assert f["velocity"]=={
+        "cmd_v":.38,"cmd_w":-.31,"actual_v":.33,"actual_w":-.27}
+    assert f["v"]==.38 and f["w"]==-.31  # old replay remains compatible
+    assert fake.last_gt["v_measured"]==.33
