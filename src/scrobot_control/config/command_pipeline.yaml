@@ -46,17 +46,32 @@ velocity_smoother:
   ros__parameters:
     use_sim_time: true
 
+    # Nav2 controller and tag controller run at 25 Hz (40 ms per update).
+    # ros2_control runs at 100 Hz; keep this timing fixed during the first
+    # motor/RPM calibration so frequency changes do not confound the results.
+    # Raise to 50 Hz later only if motor telemetry shows staircase artifacts.
     smoothing_frequency: 25.0
     scale_velocities: true
     feedback: "OPEN_LOOP"
     enable_stamped_cmd_vel: true
+    # Stamp the smoothed command at its actual publication time. Without this
+    # Jazzy reuses the input header while interpolating, obscuring timing and
+    # potentially sending unnecessarily old cmd_vel timestamps downstream.
+    stamp_smoothed_velocity_with_smoothing_time: true
 
-    # Independent limits stay inside the 100-RPM physical wheel envelope.
-    # wheel_speed_limiter also enforces coupled linear/angular feasibility.
-    max_velocity: [0.5235987756, 0.0, 2.4933275029]
-    min_velocity: [-0.5235987756, 0.0, -2.4933275029]
+    # Each wheel is limited to 0.50 m/s (0.05 m radius ~= 95.5 RPM).
+    # Straight-only body limit: 0.50 m/s. Spin-only limit: 2*0.50/0.42
+    # = 2.38 rad/s; use 2.30 for modest headroom.
+    # CRITICAL: independent X and yaw caps do NOT constrain mixed commands:
+    # |linear.x| + 0.21 * |angular.z| <= 0.50 must be enforced together by
+    # the wheel_speed_limiter, downstream of smoothing. Hardware RPM limits
+    # remain an independent final safety constraint.
+    max_velocity: [0.50, 0.0, 2.30]
+    min_velocity: [-0.50, 0.0, -2.30]
 
-    # Match the kinematic limits chosen for the controller tune.
+    # Provisional until MATLAB closed-loop wheel responses are analyzed.
+    # A 0 -> 0.50 m/s ramp at 1 m/s^2 takes 0.50 s; a nominal
+    # 0.50 -> 0 ramp at 1.4 m/s^2 takes 0.36 s, excluding PID lag.
     max_accel: [1.00, 0.0, 1.00]
     max_decel: [-1.40, 0.0, -1.80]
 
@@ -66,6 +81,15 @@ velocity_smoother:
     odom_topic: /diff_drive_controller/odom
     odom_duration: 0.1
 
+
+# Wheel-coupled saturation applies to both AUTO and MANUAL commands.
+wheel_speed_limiter:
+  ros__parameters:
+    wheel_radius_m: 0.05
+    wheel_separation_m: 0.42
+    max_wheel_rpm: 100.0
+    input_topic: /cmd_vel_smoothed
+    output_topic: /cmd_vel_wheel_limited
 
 collision_monitor:
   ros__parameters:

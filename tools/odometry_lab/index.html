@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT · Odometry Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b121b;--panel:#15202b;--sub:#1f2d3c;--border:#344457;--text:#edf5fa;--muted:#a6b6c4;--mint:#42d0c2;--amber:#f7b964;--violet:#aaa2ec;--rose:#ed8ca8}*{box-sizing:border-box}
+body{background:linear-gradient(135deg,#0a1721,#0b1119);font:14px system-ui,sans-serif;color:var(--text);margin:0}header{background:#111d27;border-bottom:1px solid var(--border);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.eyebrow{letter-spacing:2px;font-size:11px;color:var(--mint);font-weight:700}h1{font-size:25px;margin:5px 0}h2{font-size:16px;margin:0 0 14px}h3{font-size:14px;margin:0 0 12px}p,.hint{color:var(--muted);line-height:1.55;font-size:12px;margin:6px 0}.shell{max-width:1480px;margin:auto;padding:20px}.layout{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:18px}.panel{border:1px solid var(--border);background:var(--panel);border-radius:12px;padding:18px;margin-bottom:16px}.field{margin:12px 0}.field label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-bottom:6px}.field output{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--mint)}select{width:100%;font:inherit;background:var(--sub);color:var(--text);border:1px solid var(--border);padding:10px;border-radius:7px}button{background:#27394b;color:var(--text);padding:10px 13px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font:inherit;font-weight:600}button:hover:not(:disabled){filter:brightness(1.2)}button:disabled{opacity:.42;cursor:default}.primary{background:#0c7c75;border-color:#12b2a5}.danger{background:#573040}.buttons{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}.status{background:var(--sub);border-radius:16px;padding:6px 12px;font-size:12px;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.tile{background:var(--sub);padding:12px;border-radius:9px;min-height:88px}.tile small{color:var(--muted);display:block;font-size:11px}.tile strong{display:block;font-size:20px;margin-top:8px;font-variant-numeric:tabular-nums}.plot{width:100%;height:260px;border:1px solid var(--border);border-radius:8px;background:#101925;display:block}.legend{display:flex;flex-wrap:wrap;gap:13px;font-size:11px;color:var(--muted);margin:8px 0 15px}.legend span:before{content:"";display:inline-block;width:15px;height:3px;margin-right:5px;vertical-align:middle;background:var(--key)}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.frequency{width:100%;border-collapse:collapse;font-size:12px}.frequency th,.frequency td{text-align:left;border-bottom:1px solid var(--border);padding:8px 5px}.frequency th{color:var(--muted);font-weight:500}.mono{font-variant-numeric:tabular-nums}.notice{border-left:3px solid var(--amber);padding:10px;background:#49391b4d;color:#edd9bb;font-size:12px;line-height:1.5;border-radius:4px;margin-top:10px}#error{color:var(--rose);min-height:18px;font-size:12px}.ok{color:var(--mint)}.warn{color:var(--amber)}code{font-size:11px}.compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.compare .tile{min-height:110px}.inline{display:flex;align-items:center;gap:7px}.switch{display:flex;justify-content:space-between;align-items:center;background:var(--sub);padding:10px 12px;border-radius:8px}.switch input{accent-color:var(--mint)}@media(max-width:950px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:550px){.shell{padding:12px}.panel{padding:12px}.compare{grid-template-columns:1fr}}
+details{margin:10px 0}summary{cursor:pointer;color:var(--text);font-size:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101925;border:1px solid var(--border);border-radius:8px;padding:12px;max-height:260px;overflow:auto;font-size:11px;color:var(--muted)}
+</style></head><body>
+<header><div><div class="eyebrow">SCROBOT · REAL COMPARISON</div><h1>Odometry Lab</h1><p>Wheel encoders · D435i IMU · magnetic heading · Madgwick · EKF · independent Gazebo truth</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
+<main class="shell layout">
+ <aside>
+  <div class="panel"><h2>01 · Test trajectory</h2>
+   <div class="field"><label for="profile">Motion profile</label><select id="profile">
+    <option value="stationary">Stationary · 30 s</option><option value="straight">Straight · 4 s</option>
+    <option value="reverse">Reverse · 4 s</option><option value="spin90">Spin · 90°</option>
+    <option value="spin180">Spin · 180°</option><option value="spin360">Spin · 360°</option>
+    <option value="square">Square · four 0.5 m legs</option><option value="figure8">Figure-eight</option>
+   </select></div>
+   <div id="motion-controls"></div>
+   <p id="wheelSpeedStatus" class="hint" aria-live="polite">Wheel-speed preview will appear here.</p>
+   <p id="actualWheelSpeed" class="hint">Measured wheel speed: waiting for /joint_states</p>
+   <div class="buttons"><button id="nominalPreset">Set 0.50 m/s straight</button><button id="run" class="primary">▶ Run test</button><button id="stop" class="danger">■ Stop</button><button id="save">Save CSV + report</button></div>
+   <p id="runStatus" class="hint" aria-live="polite">Checking whether the test can start.</p>
+   <p id="motorInfo">No Nav2, no AprilTags, no smoother. Reuses published Mobility Lab actuation when enabled.</p><p>Nominal wheel-rim limit: <b>0.50 m/s per wheel</b> (95.49 RPM at 0.05 m radius). A physical 95 RPM limiter or the optional simulation motor filter can cap actual speed near 0.497 m/s.</p>
+  </div>
+  <div class="panel"><h2>02 · Sensor and fusion frequency</h2>
+   <p>Controller and STM32 PID run at 100 Hz. These are requested simulation publication/update rates; the table shows measured topic rates, jitter and ages.</p>
+   <div id="rate-controls"></div>
+   <div class="switch"><label for="use_magnetometer">Fuse magnetometer in Madgwick</label><input id="use_magnetometer" type="checkbox" checked></div>
+   <div class="buttons"><button id="restart">Restart Gazebo with rates</button></div>
+   <p id="rateStatus" class="hint"></p>
+   <div class="notice">Changing Gazebo sensor update rates or EKF rate needs a restart. More Hz improves temporal resolution only if real sensors provide fresh data and CPU / simulator throughput can keep up.</div>
+  </div>
+  <div class="panel"><h2>03 · Publish after validation</h2>
+   <p>Publish saved frequencies to <code>src/scrobot_simulation/config/odometry_calibration.yaml</code>. The normal simulator then uses them; real hardware settings remain unchanged.</p>
+   <div class="buttons"><button id="apply">Save Odometry Lab YAML</button><button id="publish" class="primary">Publish to Simulation</button></div>
+   <p id="publishStatus" class="hint">Checking configuration...</p>
+<p id="labYamlStatus" class="hint">Odometry Lab YAML: not saved yet.</p>
+<p id="mobilityYamlStatus" class="hint">Mobility Lab YAML handoff: checking.</p>
+  </div>
+ </aside>
+ <section>
+  <div class="panel">
+   <div class="row"><h2>Live sensor publication health</h2><span id="clock" class="status">Sim time —</span></div>
+   <table class="frequency"><thead><tr><th>Stream</th><th>Target sim Hz</th><th>Measured sim Hz</th><th>Wall Hz</th><th>Jitter</th><th>Age</th><th>Frame</th></tr></thead><tbody id="sensorRows"></tbody></table>
+   <p>Measured rate is calculated from message-header timestamps (simulation time), not from browser refreshes. Stale streams and repeated timestamps are flagged.</p>
+  </div>
+  <div class="panel">
+   <h2>Local trajectory vs ground truth</h2>
+   <canvas class="plot" id="trajectory" role="img" aria-label="Ground truth, wheel odometry and EKF trajectories"></canvas>
+   <div class="legend"><span style="--key:var(--amber)">Gazebo truth</span><span style="--key:var(--violet)">Wheel odom</span><span style="--key:var(--mint)">EKF fused</span></div>
+   <p>The three trajectories are aligned to their own initial poses before comparison. They share a common distance scale; a drifting estimator is not re-aligned at the end of the test.</p>
+   <div class="compare">
+    <div class="tile"><small>Wheel position RMSE</small><strong id="wheelPos">—</strong><small>meters</small></div>
+    <div class="tile"><small>EKF position RMSE</small><strong id="ekfPos">—</strong><small>meters</small></div>
+    <div class="tile"><small>EKF yaw RMSE</small><strong id="ekfYaw">—</strong><small>degrees</small></div>
+   </div>
+  </div>
+  <div class="panel">
+   <h2>Heading comparison</h2>
+   <canvas class="plot" id="heading" role="img" aria-label="Relative heading from Gazebo, wheel, IMU and EKF"></canvas>
+   <div class="legend"><span style="--key:var(--amber)">Truth</span><span style="--key:var(--violet)">Wheel yaw</span><span style="--key:var(--mint)">EKF yaw</span><span style="--key:var(--rose)">Madgwick IMU yaw</span></div>
+   <div class="compare">
+    <div class="tile"><small>Wheel yaw RMSE</small><strong id="wheelYaw">—</strong><small>degrees</small></div>
+    <div class="tile"><small>IMU yaw RMSE</small><strong id="imuYaw">—</strong><small>degrees</small></div>
+    <div class="tile"><small>Magnetic field</small><strong id="fieldStrength">—</strong><small>µT (raw field magnitude)</small></div>
+   </div>
+   <h3 style="margin-top:18px">Sensor accuracy vs independent Gazebo truth</h3>
+   <div class="compare">
+    <div class="tile"><small>Wheel forward-speed RMSE</small><strong id="wheelVelocity">—</strong><small>m/s</small></div>
+    <div class="tile"><small>Wheel yaw-rate RMSE</small><strong id="wheelYawRate">—</strong><small>rad/s</small></div>
+    <div class="tile"><small>IMU gyro-z rate RMSE</small><strong id="gyroYawRate">—</strong><small>rad/s</small></div>
+    <div class="tile"><small>Magnetic relative yaw RMSE</small><strong id="magneticYaw">—</strong><small>degrees</small></div>
+    <div class="tile"><small>IMU mean gyro-z</small><strong id="gyroMean">—</strong><small>rad/s; bias only when stationary</small></div>
+   </div>
+   <div class="notice">Magnetic field-vector angle is not an absolute heading without axis/declination calibration. The simulation currently does not guarantee realistic sensor noise or long-term gyro bias. RPM-derived wheel heading is useful for comparison even though the EKF intentionally ignores wheel yaw.</div>
+  </div>
+  <p id="error"></p>
+  <p>CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
+ </section>
+</main>
+<div class="shell" style="padding-top:0">
+ <section class="panel">
+  <h2>Runtime logs</h2>
+  <details><summary>Gazebo server / ROS launch</summary><pre id="labGazeboLog">No Gazebo log yet.</pre></details>
+  <details><summary>Gazebo GUI client</summary><pre id="labGuiLog">Gazebo GUI closed.</pre></details>
+ </section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const descriptors={
+ "motion-controls":[["linear_m_s","Linear command / straight-wheel speed",0.05,0.50,0.01," m/s"],["angular_rad_s","Yaw command",0.1,2.30,0.05," rad/s"],["pre_s","Rest before test",0.2,2.0,0.1," s"]],
+ "rate-controls":[["wheel_odom_hz","Wheel odometry",10,100,5," Hz"],["imu_hz","D435i IMU",10,200,5," Hz"],["magnetometer_hz","Magnetometer",10,200,5," Hz"],["ekf_hz","EKF output",10,200,5," Hz"],["ground_truth_hz","Ground truth (reference)",10,200,5," Hz"]]
+};
+const keys=["profile","linear_m_s","angular_rad_s","pre_s","use_magnetometer","wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz"];
+let first=false,busy=false,last=null;
+$("toggleGazeboGui").onclick=()=>invoke(async()=>{
+ const closing=Boolean(last?.gazebo_gui?.running);
+ await api(closing?"/api/gazebo-gui/close":"/api/gazebo-gui/open",{});
+ show(closing?"Gazebo desktop closed; simulation unchanged.":"Gazebo desktop opened.");
+});
+for(const [parent,controls] of Object.entries(descriptors))for(const [id,label,min,max,step,unit]of controls){
+ const box=document.createElement("div");box.className="field";
+ box.innerHTML='<label for="'+id+'">'+label+'<output id="out-'+id+'"></output></label><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'">';
+ $(parent).append(box);
+ $(id).oninput=()=>{$("out-"+id).textContent=Number($(id).value).toFixed(step<.1?2:0)+unit};
+}
+function fields(){const d={};for(const k of keys)d[k]=k==="profile"?$(k).value:k==="use_magnetometer"?$(k).checked:Number($(k).value);return d}
+const nominalWheelLimit=0.50;
+const wheelRadius=0.05;
+const wheelSeparation=0.42;
+function profilePeakSpeed(c){
+ const v=c.linear_m_s,w=c.angular_rad_s,kind=c.profile;
+ const turn=wheelSeparation*w/2;
+ if(kind==="stationary")return 0;
+ if(kind==="straight"||kind==="reverse")return v;
+ if(kind.startsWith("spin"))return turn;
+ if(kind==="square")return Math.max(v,turn);
+ if(kind==="figure8")return v*.6+turn;
+ return NaN;
+}
+function updateMotionReadout(){
+ if(!first)return;
+ const cfg=fields(),peak=profilePeakSpeed(cfg),rpm=peak*60/(2*Math.PI*wheelRadius),good=peak<=nominalWheelLimit+1e-9;
+ const scenario=cfg.profile==="stationary"?"Stationary (no wheel motion)":
+  ["straight","reverse"].includes(cfg.profile)?"Both wheels commanded at "+cfg.linear_m_s.toFixed(2)+" m/s":
+  cfg.profile.startsWith("spin")?"Opposite wheel directions":
+  cfg.profile==="square"?"Straight legs and turns executed separately":
+  "Combined wheel velocities on the arcs";
+ $("wheelSpeedStatus").textContent=scenario+
+  " · peak |wheel| = "+peak.toFixed(3)+" m/s ("+rpm.toFixed(1)+" RPM)."+
+  (good?" Within 0.50 m/s per wheel.":" EXCEEDS 0.50 m/s per wheel: reduce linear or yaw command.");
+ $("wheelSpeedStatus").className=good?"ok hint":"warn hint";
+ const latest=last?.latest?.joints;
+ if(latest?.left_rpm!=null&&latest?.right_rpm!=null){
+  const rim=r=>r*2*Math.PI*wheelRadius/60;
+  $("actualWheelSpeed").textContent="Measured joint RPM: L "+latest.left_rpm.toFixed(1)+
+   ", R "+latest.right_rpm.toFixed(1)+" · wheel rims: L "+rim(latest.left_rpm).toFixed(3)+
+   " m/s, R "+rim(latest.right_rpm).toFixed(3)+" m/s";
+ }
+}
+for(const id of ["profile","linear_m_s","angular_rad_s"])$(id).addEventListener("input",updateMotionReadout);
+function load(s){for(const k of keys){if(s[k]===undefined)continue;if(k==="use_magnetometer")$(k).checked=s[k];else $(k).value=s[k];if($("out-"+k))$(k).oninput()}first=true;updateMotionReadout()}
+function changed(s){const c=fields();return keys.some(k=>c[k]!==s[k])}
+function show(msg,err=false){$("error").textContent=msg;$("error").className=err?"warn":"ok"}
+async function api(url,payload){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}
+async function invoke(fn){if(busy)return;busy=true;try{await fn()}catch(e){show(e.message,true)}finally{busy=false}}
+$("nominalPreset").onclick=()=>{
+ $("profile").value="straight";
+ $("linear_m_s").value="0.50";
+ $("linear_m_s").oninput();
+ updateMotionReadout();
+ if(last)display(last);
+ show("Nominal speed preset: straight at 0.50 m/s for both wheels. Click Run test; motion settings save automatically.");
+};
+$("apply").onclick=()=>invoke(async()=>{
+ await api("/api/settings",fields());
+ const result=await api("/api/config/save",{});
+ show("Saved Odometry Lab YAML: "+result.saved+". Restart Gazebo to apply frequency/magnetic changes.");
+});
+$("restart").onclick=()=>invoke(async()=>{await api("/api/settings",fields());await api("/api/restart",{});show("Gazebo restarting with the saved odometry rates. Wait for joint feedback.")});
+$("run").onclick=()=>invoke(async()=>{await api("/api/settings",fields());let r=await api("/api/run",{});show("Running "+r.profile+" for "+r.duration_s+" s of simulation time.")});
+$("stop").onclick=()=>invoke(async()=>{await api("/api/stop",{});show("Stop command sent.")});
+$("save").onclick=()=>invoke(async()=>{let r=await api("/api/save",{});show("Saved: "+r.saved)});
+$("publish").onclick=()=>invoke(async()=>{if(!confirm("Publish SAVED rates to the MAIN SIMULATION? A backup is created. Restart the normal simulator after rebuilding. This does not affect the STM32/hardware."))return;let r=await api("/api/publish",{confirm:true});show(r.changed?"Published to "+r.path+" (backup: "+r.backup+").":"Main sim already matches saved rates.")});
+const streams=[
+ ["joints","Wheel joints","100 Hz"],["wheel_odom","Wheel odometry","wheel_odom_hz"],["raw_imu","Raw D435i IMU","imu_hz"],["imu_transformed","Transformed IMU","imu_hz"],["magnetometer","Magnetometer","magnetometer_hz"],["imu_orientation","Madgwick","imu_hz"],["ekf","EKF fused","ekf_hz"],["ground_truth","Gazebo ground truth","ground_truth_hz"]
+];
+function fmt(x,dp=2){return x==null?"—":Number(x).toFixed(dp)}
+function drawCanvas(id,func){const c=$(id),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const g=c.getContext("2d");g.scale(d,d);func(g,r.width,r.height)}
+function lines(g,points,color,width=2){if(points.length<2)return;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+function graph(name,trajectory){
+ drawCanvas(name,(g,w,h)=>{
+  const pad=30,ws=w-2*pad,hs=h-2*pad;
+  g.font="11px system-ui";g.strokeStyle="#2b4052";g.fillStyle="#9fb3c4";
+  for(let i=0;i<5;i++){const y=pad+i*hs/4;g.beginPath();g.moveTo(pad,y);g.lineTo(w-pad,y);g.stroke()}
+  const data=[];
+  if(name==="trajectory")for(const [id,color]of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"]]){
+   let rows=trajectory[id]||[];if(rows.length<2)continue;
+   const x0=rows[0].x,y0=rows[0].y,yaw=rows[0].yaw;
+   const c=Math.cos(yaw),s=Math.sin(yaw);
+   data.push({id,color,coords:rows.map(r=>{let x=r.x-x0,y=r.y-y0;return [c*x+s*y,-s*x+c*y]})});
+  }
+  else for(const [id,color]of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"],["imu_orientation","#ed8ca8"]]){
+   const rows=(trajectory[id]||[]).filter(r=>r.yaw!=null);
+   if(rows.length<2)continue;
+   const t0=rows[0].t;let lastYaw=rows[0].yaw,unwrapped=0;
+   const coords=rows.map((r,i)=>{
+    if(i){let dy=r.yaw-lastYaw;dy=((dy+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;unwrapped+=dy;lastYaw=r.yaw}
+    return [r.t-t0,unwrapped*180/Math.PI];
+   });
+   data.push({id,color,coords});
+  }
+  if(!data.length){g.fillText("Run a trajectory to populate this plot",pad,h/2);return}
+  const all=data.flatMap(d=>d.coords);
+  let xmin=Math.min(0,...all.map(p=>p[0])),xmax=Math.max(.1,...all.map(p=>p[0]));
+  let ymin=Math.min(0,...all.map(p=>p[1])),ymax=Math.max(.1,...all.map(p=>p[1]));
+  if(name==="trajectory"){let centerX=(xmin+xmax)/2,centerY=(ymin+ymax)/2;let span=Math.max(xmax-xmin,ymax-ymin,.1)*1.2;xmin=centerX-span/2;xmax=centerX+span/2;ymin=centerY-span/2;ymax=centerY+span/2}
+  else{let padY=Math.max(10,(ymax-ymin)*.1);ymin-=padY;ymax+=padY}
+  const X=x=>pad+(x-xmin)/Math.max(.01,xmax-xmin)*ws;
+  const Y=y=>h-pad-(y-ymin)/Math.max(.01,ymax-ymin)*hs;
+  for(const d of data)lines(g,d.coords.map(p=>[X(p[0]),Y(p[1])]),d.color);
+  g.fillText(name==="trajectory"?"Meters (relative start)": "Seconds after first sample",pad,h-7);
+  g.fillText(name==="trajectory"?"Relative X/Y":"Relative heading (deg)",pad,18);
+ });
+}
+function display(s){
+ last=s;if(!first&&s.settings)load(s.settings);
+ $("toggleGazeboGui").textContent=s.gazebo_gui?.running?"Close Gazebo UI":"Open Gazebo UI";
+ $("toggleGazeboGui").disabled=!s.gazebo_gui?.running&&!s.gazebo_alive;
+ $("labGazeboLog").textContent=s.logs?.gazebo||"No Gazebo log yet.";
+ $("labGuiLog").textContent=s.logs?.gazebo_gui||"Gazebo GUI not launched.";
+ $("stage").textContent=s.state.toUpperCase();$("clock").textContent="Simulation "+fmt(s.sim_time)+" s";
+ $("readiness").textContent=s.ready?"Wheel controller ready":"Waiting for controller";
+ $("motorInfo").textContent="Motor response: "+(s.motor_model||"unknown")+
+  " · commands -> "+(s.command_topic||"wheel controller")+
+  ". No Nav2, AprilTags or smoother. Physics and motor model come from published Mobility Lab calibration.";
+ const saved=changed(s.settings),inrun=["pre","running"].includes(s.state);
+const labYaml=s.lab_yaml||{},mobilityYaml=s.mobility_lab_yaml||{};
+$("labYamlStatus").textContent=labYaml.saved?
+ "Shared Odometry Lab YAML: "+labYaml.path+
+ (labYaml.matches_live?" · matches running settings":" · unsaved live changes"):
+ "No Odometry Lab YAML saved yet.";
+$("mobilityYamlStatus").textContent=mobilityYaml.saved?
+ "Mobility Lab settings available at "+mobilityYaml.path+
+ " · live odometry uses production mobility values until they are published.":
+ "Mobility Lab YAML not saved; live odometry uses published mobility calibration.";
+ const cfg=fields(),peak=profilePeakSpeed(cfg);
+ const pendingSensorChanges=["wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz","use_magnetometer"].some(k=>cfg[k]!==s.settings[k]);
+ const invalidSpeed=!Number.isFinite(peak)||peak>nominalWheelLimit+1e-9;
+ const blockers=[];
+ if(inrun)blockers.push("experiment already running");
+ if(!s.gazebo_alive)blockers.push("Gazebo is not running");
+ if(!s.ready)blockers.push("wheel controller not ready");
+ if(s.rates_changed||pendingSensorChanges)blockers.push("save sensor rates and restart Gazebo");
+ if(invalidSpeed)blockers.push("selected profile exceeds 0.50 m/s per wheel");
+ $("run").disabled=busy||blockers.length>0;
+ $("runStatus").textContent=blockers.length?"Run unavailable: "+blockers.join("; ")+".":"Ready. Motion changes save automatically when you run.";
+ $("runStatus").className=blockers.length?"warn hint":"ok hint";
+ updateMotionReadout();
+ $("stop").disabled=!inrun;
+ $("save").disabled=!s.metrics;
+ $("publish").disabled=busy||!labYaml.saved||inrun;
+ $("rateStatus").textContent=s.rates_changed?"⚠ Restart Gazebo to apply saved rates/magnetic mode":"Gazebo using saved sensor/fusion settings";
+ $("rateStatus").className=s.rates_changed?"warn hint":"ok hint";
+ $("publishStatus").textContent=s.published_match&&!saved?"Normal simulation matches saved publication rates":saved?"Unsaved slider values; click Save Odometry Lab YAML first":"Normal simulation differs from saved rates. Publish to transfer.";
+ const body=$("sensorRows");body.innerHTML="";
+ for(const [id,title,target]of streams){
+  const m=s.streams?.[id]||{},row=document.createElement("tr");
+  const configured=target==="100 Hz"?"100":fmt(s.settings[target],0);
+  const stale=m.last_age_wall_s==null||m.last_age_wall_s>1.8;
+  row.innerHTML='<td>'+title+'</td><td class="mono">'+configured+'</td><td class="mono '+(stale?"warn":"ok")+'">'+fmt(m.sim_hz??m.hz,1)+' Hz</td><td class="mono">'+fmt(m.wall_hz,1)+' Hz</td><td class="mono">'+fmt(m.jitter_ms,2)+' ms</td><td class="mono">'+fmt(m.last_age_wall_s,2)+' s</td><td class="mono">'+(m.frame_id||"—")+'</td>';
+  body.append(row)
+ }
+ const m=s.metrics||{};
+ $("wheelPos").textContent=fmt(m.wheel?.position_rmse_m,4);
+ $("ekfPos").textContent=fmt(m.ekf?.position_rmse_m,4);
+ $("ekfYaw").textContent=fmt(m.ekf?.yaw_rmse_deg,2);
+ $("wheelYaw").textContent=fmt(m.wheel?.yaw_rmse_deg,2);
+ $("imuYaw").textContent=fmt(m.imu?.yaw_rmse_deg,2);
+ $("fieldStrength").textContent=fmt(s.latest?.magnetometer?.field_strength_ut,1);
+ $("wheelVelocity").textContent=fmt(m.wheel_speed?.rmse,4);
+ $("wheelYawRate").textContent=fmt(m.wheel_yaw_rate?.rmse,4);
+ $("gyroYawRate").textContent=fmt(m.imu_yaw_rate?.rmse,4);
+ $("magneticYaw").textContent=fmt(m.magnetic_relative_heading?.yaw_rmse_deg,2);
+ $("gyroMean").textContent=fmt(m.stationary_gyro?.gyro_mean_rad_s,5);
+ graph("trajectory",s.trajectory||{});
+ graph("heading",s.trajectory||{});
+ if(s.server_error)show(s.server_error,true)
+}
+async function poll(){try{const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw Error("Cannot reach lab status");display(await r.json())}catch(e){$("readiness").textContent=e.message}}
+setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));poll();
+
+/* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
+(function(){
+  async function initRtfControl(){
+    if(typeof document.querySelector!=="function")return;
+    const main=document.querySelector("main");
+    if(!main || document.getElementById("lab-rtf-control"))return;
+    const box=document.createElement("section");
+    box.id="lab-rtf-control";
+    box.style.cssText="grid-column:1/-1;max-width:100%;background:var(--panel,#142331);border:1px solid var(--line,var(--border,#344457));border-radius:11px;padding:13px 17px;margin:10px 0 16px;color:inherit";
+    box.innerHTML='<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
+      '<strong style="min-width:150px">Gazebo speed cap</strong>'+
+      '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="1.00" aria-label="Maximum Gazebo real-time factor" style="flex:1;min-width:135px;accent-color:var(--mint,var(--teal,var(--accent,#34c8b2)))">'+
+      '<strong id="lab-rtf-value" style="min-width:54px;font-variant-numeric:tabular-nums">1.00×</strong>'+
+      '<button type="button" id="lab-rtf-save">Save RTF cap</button></div>'+
+      '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>';
+    main.insertBefore(box,main.firstChild);
+    const slider=box.querySelector("#lab-rtf-slider");
+    const value=box.querySelector("#lab-rtf-value");
+    const note=box.querySelector("#lab-rtf-note");
+    const btn=box.querySelector("#lab-rtf-save");
+    const show=()=>{
+      const cap=Number(slider.value);
+      value.textContent=cap.toFixed(2)+"×";
+      note.textContent="At this cap, 30 simulated Hz corresponds to up to "+
+        (30*cap).toFixed(2)+" wall Hz and 100 simulated Hz to up to "+
+        (100*cap).toFixed(2)+" wall Hz. Actual wall rates depend on measured RTF. Restart Gazebo after saving.";
+    };
+    slider.addEventListener("input",show);
+    try{
+      const r=await fetch("/api/sim-speed",{cache:"no-store"});
+      if(!r.ok)throw new Error("RTF settings HTTP "+r.status);
+      const info=await r.json();
+      slider.value=String(info.max_rtf);
+      show();
+    }catch(e){note.textContent="Unable to load RTF cap: "+e.message;}
+    btn.addEventListener("click",async()=>{
+      btn.disabled=true;
+      try{
+        const r=await fetch("/api/sim-speed",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({max_rtf:Number(slider.value)})
+        });
+        const result=await r.json();
+        if(!r.ok || result.error)throw new Error(result.error||"HTTP "+r.status);
+        note.textContent="Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
+          "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.";
+      }catch(e){note.textContent="Unable to save RTF cap: "+e.message;}
+      finally{btn.disabled=false;}
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initRtfControl);
+  else initRtfControl();
+})();
+</script>
+</body></html>

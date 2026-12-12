@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT | Nav2 Tracker Lab</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/tracker/style.css">
+
+<script defer src="/tracker/plotly-basic-3.1.0.min.js"></script>
+<script defer src="/tracker/timeline_geometry.js"></script>
+<script defer src="/tracker/math_formulas.js"></script>
+<script defer src="/tracker/app.js"></script><script defer src="/lab-rtf.js"></script></head>
+<body class="tracker-lab"><div class="shell">
+<aside class="sidebar">
+<header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
+<div class="label-upper">NAV2 LAB · TRACKER</div>
+<nav><a class="tab" href="/">▦ &nbsp; Planner</a><a class="tab active" href="/tracker">◎ &nbsp; Tracker</a><a class="tab" href="/integration">◇ &nbsp; Integration</a></nav>
+<div class="sidebar-bottom"><span class="dot" id="stack-dot"></span>
+<b id="stack-state">Simulation stopped</b>
+</div>
+</aside>
+<main>
+<div class="content">
+<section class="hero">
+  <h1>Nav2 <em>Tracker</em></h1>
+  
+</section>
+<div id="notice" class="notice" hidden role="alert"></div>
+<div class="metrics tracker-live-metrics">
+<div class="metric"><small title="Sim seconds per wall second">RTF</small><strong id="perf-rtf">—</strong></div>
+<div class="metric"><small title="Percent of one logical core">CPU</small><strong id="perf-cpu">—</strong></div>
+<div class="metric"><small title="Summed RSS (MB)">RAM</small><strong id="perf-ram">—</strong></div>
+<div class="metric"><small title="Simulated seconds">Sim time</small><strong id="perf-clock">—</strong></div>
+</div>
+<div class="section-tabs" role="tablist" aria-label="Tracker Lab sections">
+<button class="tab active" data-view="setup" type="button">Setup</button>
+<button class="tab" data-view="tuning" type="button">Controllers</button>
+<button class="tab" data-view="experiments" type="button">Experiments</button>
+<button class="tab" data-view="analysis" type="button">Analysis</button>
+</div>
+
+<section class="tracker-view" data-view="setup">
+<div class="panel">
+<div class="between"><h2>Scene</h2></div>
+<div class="grid setup-grid">
+  <div class="setup-path-panel">
+    <div class="field"><label for="path-kind">Path</label>
+      <select id="path-kind">
+        <option value="straight" title="Straight · (0,0) → (8,0)">Str</option>
+        <option value="circle" title="Open circle · 300° · radius 2 m">Arc</option>
+        <option value="right_angles" title="Rectilinear · four 90° corners">Rect</option>
+        <option value="curve" title="Sine · 8 m">Sine</option>
+      </select>
+    </div>
+    <div class="setup-plot-toolbar" role="toolbar" aria-label="Setup plot tools">
+      <button type="button" class="btn outline small is-selected" id="map-place" title="Click to position, drag to set heading" aria-pressed="true">Place pose</button>
+      <small>Click or drag to set pose · Plotly toolbar for zoom and pan</small>
+    </div>
+    <div id="tracker-map" class="tracker-plot tracker-xy-plot" role="region" aria-label="Setup map"></div>
+  </div>
+  <div class="setup-pose-panel">
+    <h3 title="Set X/Y/θ directly or click and drag on the map to set position and heading.">Pose</h3>
+    
+    <input id="spawn-mode" type="hidden" value="manual">
+    <div id="relative-fields" hidden>
+      <input id="start-progress" type="hidden" value="0">
+      <input id="lateral-offset" type="hidden" value="0.4">
+      <input id="heading-error" type="hidden" value="12">
+    </div>
+    <div id="random-fields" hidden>
+      <input id="seed" type="hidden" value="2026">
+      <input id="random-lateral" type="hidden" value="1">
+      <input id="random-heading" type="hidden" value="55">
+      <button id="new-seed" type="button" hidden>New seed</button>
+    </div>
+    <div id="manual-fields">
+      <div class="triplet">
+        <label>X (m)<input id="pose-x" type="number" min="-7" max="7" step=".01" value="0"></label>
+        <label>Y (m)<input id="pose-y" type="number" min="-6" max="6" step=".01" value=".4"></label>
+        <label>θ (°)<input id="pose-yaw" type="number" min="-360" max="360" step="1" value="12"></label>
+      </div>
+    </div>
+    <div class="pose-presets">
+      <h3 title="Presets A, B, C… are saved in this browser and can be loaded without restarting the simulation.">Presets</h3>
+      <div class="field"><label for="pose-preset">Pose</label><select id="pose-preset">
+        <option value="">No saved poses</option>
+      </select></div>
+      <div class="pose-preset-actions">
+        <button id="save-pose" class="btn secondary" type="button">Save</button>
+        <button id="load-pose" class="btn outline" type="button">Load</button>
+        <button id="delete-pose" class="btn outline" type="button">Delete</button>
+      </div>
+      
+    </div>
+    <div class="batch-setup"><div class="between"><h3 title="Each checked cell runs every checked controller. Rows A, B, C… use saved initial poses; Current uses the manually entered pose.">Matrix</h3></div>
+    <div class="batch-matrix-scroll"><table class="batch-matrix"><thead><tr id="batch-matrix-head"></tr></thead><tbody id="batch-matrix-body"></tbody></table></div>
+    <div class="batch-matrix-actions"><button id="batch-all" class="btn outline small" type="button">Select all</button>
+    <button id="batch-none" class="btn outline small" type="button">Clear</button><span id="batch-matrix-count" class="fineprint">0 cases</span></div>
+    </div>
+    <p class="fineprint" id="pose-label">Previewing starting pose…</p>
+  </div>
+</div>
+</div></section>
+
+<section class="tracker-view" data-view="tuning" hidden>
+
+<div class="tracker-tuning-grid">
+  <section class="panel tuning-card tuning-shared" id="card-shared" aria-labelledby="shared-title">
+    <div class="between tuning-head"><h2 id="shared-title">Shared</h2>
+      <button class="btn outline small" type="button" id="reset-shared">Reset</button></div>
+    <div class="shared-quarter-grid">
+      <div class="shared-quarter shared-inputs">
+        <h3>Tracking</h3>
+        <div class="tuning-fields">
+          <div class="field"><label for="desired-speed">Reference speed <span class="shared-symbol">v<sub>R</sub></span></label>
+            <input id="desired-speed" type="number" min=".05" max=".523599" step="any" value=".40"><small>m/s</small></div>
+          <div class="field"><label for="carrot-radius">Lookahead <span class="shared-symbol">L</span></label>
+            <input id="carrot-radius" type="number" min=".1" max="1.5" step=".05" value=".60"><small>m · SMC carrot &amp; RPP fixed carrot</small></div>
+          <div class="field"><label for="goal-xy">Position tolerance <span class="shared-symbol">ε<sub>ρ</sub></span></label>
+            <input id="goal-xy" type="number" min=".02" max=".50" step=".01" value=".12"><small>m</small></div>
+          <div class="field"><label for="goal-yaw">Heading tolerance <span class="shared-symbol">ε<sub>θ</sub></span></label>
+            <input id="goal-yaw" type="number" min="1" max="45" step="any" value="9.17"><small>degrees</small></div>
+          <div class="field"><label for="controller-freq">Control rate <span class="shared-symbol">f</span></label>
+            <input id="controller-freq" type="number" value="25" disabled><small>sim-Hz · fixed by Nav2 configuration</small></div>
+          <div class="field"><label for="max-duration">Timeout <span class="shared-symbol">T</span></label>
+            <input id="max-duration" type="number" min="10" max="360" step="5" value="120"><small>simulated seconds</small></div>
+        </div>
+        <details class="shared-advanced"><summary>Progress checker</summary>
+          <div class="field"><label for="progress-radius">Radius (m)</label>
+            <input id="progress-radius" type="number" min=".02" max="1" step=".01" value=".10"></div>
+          <div class="field"><label for="progress-timeout">Timeout (sim s)</label>
+            <input id="progress-timeout" type="number" min="2" max="60" step="1" value="25"></div>
+        </details>
+        <input id="curvature-window" type="hidden" value=".14">
+      </div>
+      <div class="shared-quarter shared-robot">
+        <h3>Geometry</h3>
+        <div class="physical-limit-grid">
+          <div><small>Wheel diameter <span class="shared-symbol">d</span></small><strong id="physical-wheel-diameter">0.100 m</strong></div>
+          <div><small>Maximum wheel speed <span class="shared-symbol">n<sub>max</sub></span></small><strong id="physical-max-rpm">100 RPM</strong></div>
+          <div><small>Wheel separation <span class="shared-symbol">b</span></small><strong id="physical-wheelbase">0.420 m</strong></div>
+          <div><small>Wheel ramp</small><strong id="physical-wheel-ramp">100 RPM / 0.25 s</strong></div>
+        </div>
+        <p class="fineprint" id="physics-source">Fixed wheel geometry and motor limits from the Mobility Lab / URDF.</p>
+      </div>
+      <div class="shared-quarter shared-velocity">
+        <h3 title="Proportional speed scaling preserves the requested turning curvature.">Speed limits</h3>
+        <div class="math-eq shared-math" data-formula="shared-vel-envelope"></div>
+        <div class="math-eq shared-math" data-formula="shared-vel-scale"></div>
+        <div class="math-eq shared-math" data-formula="shared-vel-remap"></div>
+        
+        <div class="shared-limit-values">
+          <div><small>Straight speed limit</small><strong id="physical-max-linear">0.5236 m/s</strong></div>
+          <div><small>Spin speed limit</small><strong id="physical-max-angular">2.4933 rad/s</strong></div>
+        </div>
+        <p class="fineprint" id="physical-coupled-envelope">|v| + 0.21|ω| ≤ 0.5236 m/s.</p>
+        <p class="fineprint" id="physical-turning-allowance">Available turn rate depends on shared forward speed.</p>
+      </div>
+      <div class="shared-quarter shared-acceleration">
+        <h3 title="Actual router clamps each wheel's acceleration separately, then remaps to chassis velocity.">Acceleration limits</h3>
+        <div class="math-eq shared-math" data-formula="shared-acc-envelope"></div>
+        <div class="math-eq shared-math" data-formula="shared-acc-wheel-left"></div>
+        <div class="math-eq shared-math" data-formula="shared-acc-wheel-right"></div>
+        <div class="math-eq shared-math" data-formula="shared-acc-remap"></div>
+        
+        <div class="shared-limit-values">
+          <div><small>Linear accel limit</small><strong id="physical-max-linear-accel">2.0944 m/s²</strong></div>
+          <div><small>Angular accel limit</small><strong id="physical-max-angular-accel">9.9733 rad/s²</strong></div>
+          <div><small>Wheel accel limit</small><strong id="physical-wheel-accel">2.0944 m/s²</strong></div>
+        </div>
+        <p class="fineprint" id="physical-coupled-accel">|Δv ± 0.21Δω| ≤ 2.0944 Δt.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel heading-smc-panel" id="heading-smc-panel">
+  <div class="between"><h2>Heading SMC</h2></div>
+  <div class="heading-smc-grid">
+    <div class="heading-smc-card">
+      <div class="heading-smc-head"><h3 title="Rotate toward the actual lookahead carrot inside FollowPath.">Initial</h3><label class="tuning-check"><input id="heading-initial-enabled" type="checkbox"> Enable</label></div>
+      
+      <div class="math-eq heading-smc-math" data-formula="heading-smc-initial"></div>
+      <div class="heading-smc-fields">
+        <div class="field"><label for="heading-initial-tolerance">Handoff (°)</label><input type="number" id="heading-initial-tolerance" min="0" max="180" step="any" value="15"></div>
+        <div class="field"><label for="heading-initial-gain">Gain <i>kᵢ</i> (s⁻¹)</label><input type="number" id="heading-initial-gain" min="0" step="any" value="2"></div>
+        <div class="field"><label for="heading-initial-boundary">Boundary <i>φᵢ</i> (rad)</label><input type="number" id="heading-initial-boundary" min="0" step="any" value=".15"></div>
+        <div class="field"><label for="heading-initial-switch">Switching <i>ηᵢ</i> (rad/s)</label><input type="number" id="heading-initial-switch" min="0" step="any" value=".20"></div>
+      </div>
+    </div>
+    <div class="heading-smc-card">
+      <div class="heading-smc-head"><h3 title="Align with the final path tangent inside the position tolerance, before FollowPath succeeds.">Terminal</h3><label class="tuning-check"><input id="heading-terminal-enabled" type="checkbox"> Enable</label></div>
+      
+      <div class="math-eq heading-smc-math" data-formula="heading-smc-terminal"></div>
+      <div class="heading-smc-fields">
+        <div class="field"><label for="heading-terminal-gain">Gain <i>kₜ</i> (s⁻¹)</label><input type="number" id="heading-terminal-gain" min="0" step="any" value="2"></div>
+        <div class="field"><label for="heading-terminal-boundary">Boundary <i>φₜ</i> (rad)</label><input type="number" id="heading-terminal-boundary" min="0" step="any" value=".10"></div>
+        <div class="field"><label for="heading-terminal-switch">Switching <i>ηₜ</i> (rad/s)</label><input type="number" id="heading-terminal-switch" min="0" step="any" value=".20"></div>
+      </div>
+    </div>
+  </div>
+  <p class="fineprint">SMC only: one 25 Hz FollowPath loop, with immediate initial handoff inside the heading tolerance (no braking gate or hold). Initial SMC uses its reaching law and physical limits only; terminal braking assistance is unchanged. Terminal SMC takes over inside the Shared position tolerance and uses the Shared heading tolerance for completion. Both phases command v = 0 through the shared wheel limiter and are included in full-run RMSE. RPP retains its native behavior.</p>
+</section>
+<section class="controller-collection" aria-label="Controller selection and parameters">
+    <div class="controller-collection-header">
+      <h2>Controllers</h2>
+      <div class="tracker-run-selector">
+
+  <div class="tracker-controller-toggles" role="group" aria-label="Controllers for experiments">
+    <label><input type="checkbox" class="controller-run-check" value="RPP" checked> RPP</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_EY_1ST"> SMC-y1</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_EX_1ST"> SMC-x1</label>
+    <label><input type="checkbox" class="controller-run-check" value="SMC_EX_2ND"> SMC-x2</label>
+  </div>
+  <select id="controller-select" class="controller-native-select" aria-label="Selected controller" hidden>
+    <option value="RPP">RPP</option><option value="SMC_EY_1ST">SMC-y1</option>
+    <option value="SMC_EX_1ST">SMC-x1</option>
+    <option value="SMC_EX_2ND">SMC-x2</option>
+  </select>
+</div>
+    </div>
+<div class="controller-card-grid">
+  <section class="panel tuning-card controller-card" id="card-rpp" aria-labelledby="rpp-title">
+    <div class="between tuning-head rpp-header">
+      <div><h2 id="rpp-title">RPP</h2></div>
+      <div class="rpp-header-actions">
+        <label class="tuning-check"><input id="rpp-description" type="checkbox"> Description</label>
+        <button class="btn outline small" type="button" id="reset-rpp">Reset</button>
+      </div>
+    </div>
+    <nav id="rpp-groups" class="rpp-groups" aria-label="RPP tuning parameter groups"></nav>
+    <div class="rpp-equation-top">
+      <aside class="rpp-guide" aria-label="RPP tuning equations and live explanations">
+        <h3>Control law</h3>
+        <div id="rpp-group-equation" class="rpp-equation" aria-live="polite"></div>
+        <p class="rpp-desc" id="rpp-group-note"></p>
+        <div class="rpp-live-example" id="rpp-live-example"></div>
+        <p class="fineprint rpp-desc" id="rpp-dependency-note"></p>
+      </aside>
+    </div>
+    <div class="rpp-workspace">
+      <div class="rpp-parameter-pane">
+        <div class="between">
+          <h3 id="rpp-group-title">Lookahead</h3>
+          <div class="rpp-default-legend">
+            <span><i class="rpp-default-dot"></i>ROS 2 default</span>
+            <span><i class="rpp-edited-dot"></i>Edited</span>
+          </div>
+        </div>
+        <div id="rpp-tuning-sections" class="rpp-parameter-sections tuning-fields"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="panel tuning-card controller-card" id="card-smc_ey_1st" aria-labelledby="smc_ey_1st-title">
+    <div class="between tuning-head"><h2 id="smc_ey_1st-title">SMC-y1</h2><button class="btn outline small" type="button" id="reset-smc_ey_1st">Reset</button></div>
+    <div class="math-equations" aria-label="Python II.3 equations">
+      <div class="math-eq" data-formula="ey1-single"></div>
+      <div class="math-eq" data-formula="ey1-coupled"></div>
+      <div class="math-eq" data-formula="ey1-omega"></div>
+      <div class="math-eq" data-formula="ey1-v"></div>
+    </div>
+    <div class="tuning-fields">
+      <div class="field"><label for="smc_ey_1st-lam">Coupling</label><input id="smc_ey_1st-lam" type="number" min="0" step="any" value="2"></div>
+      <div class="field"><label for="smc_ey_1st-k_y">Lateral gain</label><input id="smc_ey_1st-k_y" type="number" min="0" step="any" value="1.2"></div>
+      <div class="field"><label for="smc_ey_1st-k_s">Coupled gain</label><input id="smc_ey_1st-k_s" type="number" min="0" step="any" value="2"></div>
+      <div class="field"><label for="smc_ey_1st-eta1">Switching</label><input id="smc_ey_1st-eta1" type="number" min="0" step="any" value="0.3"></div>
+      <div class="field"><label for="smc_ey_1st-phi1">Boundary</label><input id="smc_ey_1st-phi1" type="number" min="0" step="any" value="0.2"></div>
+      <div class="field"><label for="smc_ey_1st-eta2">Switching</label><input id="smc_ey_1st-eta2" type="number" min="0" step="any" value="0.3"></div>
+      <div class="field"><label for="smc_ey_1st-phi2">Boundary</label><input id="smc_ey_1st-phi2" type="number" min="0" step="any" value="0.2"></div>
+      <div class="field"><label for="smc_ey_1st-singular_guard">Guard (m)</label><input id="smc_ey_1st-singular_guard" type="number" min="0" step="any" value="0.01"></div>
+      <label class="tuning-check" title="Always-on signed denominator regularization. Events are recorded in each run."><input id="smc_ey_1st-ignore_singularity" type="checkbox" checked disabled> Guard D (always on)</label>
+      <label class="tuning-check"><input id="smc_ey_1st-use_saturation" type="checkbox"> Saturation</label>
+    </div>
+    <p class="fineprint tuning-hint">Python II.3. Singular at eₓ = 0; continuation is optional and not the exact inverse law. Goal alignment bypasses inversion only inside the goal stopping radius.</p>
+  </section>
+
+  <section class="panel tuning-card controller-card" id="card-smc_ex_1st" aria-labelledby="smc_ex_1st-title">
+    <div class="between tuning-head"><h2 id="smc_ex_1st-title">SMC-x1</h2><button class="btn outline small" type="button" id="reset-smc_ex_1st">Reset</button></div>
+    <div class="math-equations">
+      <div class="math-eq" data-formula="ex1-s"></div>
+      <div class="math-eq" data-formula="ex-omega"></div>
+      <div class="math-eq" data-formula="ex1-v"></div>
+      <div class="math-eq" data-formula="ex-reaching"></div>
+    </div>
+    <div class="tuning-fields">
+      <div class="field"><label for="smc_ex_1st-lam">Angular surface λ</label><input id="smc_ex_1st-lam" type="number" min="0" step="any" value="2"></div>
+<div class="field"><label for="smc_ex_1st-k_x">Longitudinal gain kₓ</label><input id="smc_ex_1st-k_x" type="number" min="0" step="any" value="1.2"></div>
+<div class="field"><label for="smc_ex_1st-k_s">Angular gain kₛ</label><input id="smc_ex_1st-k_s" type="number" min="0" step="any" value="2"></div>
+<div class="field"><label for="smc_ex_1st-eta1">Switching η₁</label><input id="smc_ex_1st-eta1" type="number" min="0" step="any" value="0.3"></div>
+<div class="field"><label for="smc_ex_1st-phi1">Boundary φ₁</label><input id="smc_ex_1st-phi1" type="number" min="0" step="any" value="0.2"></div>
+<div class="field"><label for="smc_ex_1st-eta2">Switching η₂</label><input id="smc_ex_1st-eta2" type="number" min="0" step="any" value="0.3"></div>
+<div class="field"><label for="smc_ex_1st-phi2">Boundary φ₂</label><input id="smc_ex_1st-phi2" type="number" min="0" step="any" value="0.2"></div>
+<div class="field"><label for="smc_ex_1st-singular_guard">Guard δD</label><input id="smc_ex_1st-singular_guard" type="number" min="0" step="any" value="0.01"></div>
+<label class="tuning-check"><input id="smc_ex_1st-use_saturation" type="checkbox"> Saturation</label>
+    </div>
+    <p class="fineprint tuning-hint">Python II.2: computes v and ω directly. Uses the same carrot, reference curvature, and physical wheel envelope.</p>
+  </section>
+  <section class="panel tuning-card controller-card" id="card-smc_ex_2nd" aria-labelledby="smc_ex_2nd-title">
+    <div class="between tuning-head"><h2 id="smc_ex_2nd-title">SMC-x2</h2><button class="btn outline small" type="button" id="reset-smc_ex_2nd">Reset</button></div>
+    <div class="math-equations">
+      <div class="math-eq" data-formula="ex2-s"></div>
+      <div class="math-eq" data-formula="ex-omega"></div>
+      <div class="math-eq" data-formula="ex2-v"></div>
+      <div class="math-eq" data-formula="ex-reaching"></div>
+    </div>
+    <div class="tuning-fields">
+      <div class="field"><label for="smc_ex_2nd-c_x">Surface coefficient cₓ</label><input id="smc_ex_2nd-c_x" type="number" min="0" step="any" value="1"></div>
+<div class="field"><label for="smc_ex_2nd-lam">Angular surface λ</label><input id="smc_ex_2nd-lam" type="number" min="0" step="any" value="2"></div>
+<div class="field"><label for="smc_ex_2nd-k_d">Derivative gain k_d</label><input id="smc_ex_2nd-k_d" type="number" min="0" step="any" value="1.8"></div>
+<div class="field"><label for="smc_ex_2nd-k_a">Angular gain k_a</label><input id="smc_ex_2nd-k_a" type="number" min="0" step="any" value="2"></div>
+<div class="field"><label for="smc_ex_2nd-eta1">Switching η₁</label><input id="smc_ex_2nd-eta1" type="number" min="0" step="any" value="0.3"></div>
+<div class="field"><label for="smc_ex_2nd-phi1">Boundary φ₁</label><input id="smc_ex_2nd-phi1" type="number" min="0" step="any" value="0.2"></div>
+<div class="field"><label for="smc_ex_2nd-eta2">Switching η₂</label><input id="smc_ex_2nd-eta2" type="number" min="0" step="any" value="0.3"></div>
+<div class="field"><label for="smc_ex_2nd-phi2">Boundary φ₂</label><input id="smc_ex_2nd-phi2" type="number" min="0" step="any" value="0.2"></div>
+<div class="field"><label for="smc_ex_2nd-singular_guard">Guard δD</label><input id="smc_ex_2nd-singular_guard" type="number" min="0" step="any" value="0.01"></div>
+<label class="tuning-check"><input id="smc_ex_2nd-use_saturation" type="checkbox"> Saturation</label>
+    </div>
+    <p class="fineprint tuning-hint">Python I.3: directly computes ω and integrates commanded v̇ using measured robot velocity. Uses the same physical wheel envelope.</p>
+  </section>
+
+
+
+    </div>
+  </section>
+</div>
+<details class="panel equation-guide">
+  <summary>Math</summary>
+  <div class="math-basis-groups">
+    <section class="math-basis-group" aria-label="Mathematical basis group 1">
+  <p class="math-group-title">Robot-frame errors relative to the carrot</p>
+  <div class="math-formula-grid">
+    <div class="math-eq" data-formula="body-x"></div>
+    <div class="math-eq" data-formula="body-y"></div>
+    <div class="math-eq" data-formula="body-heading"></div>
+  </div>
+    </section>
+    <section class="math-basis-group" aria-label="Mathematical basis group 2">
+  <p class="math-group-title">Robot-centered PP carrot, three-position curvature and nominal feedforward</p>
+  <div class="math-formula-grid">
+    <div class="math-eq" data-formula="carrot-radius"></div>
+    <div class="math-eq" data-formula="carrot-window"></div>
+    <div class="math-eq" data-formula="carrot-curvature"></div>
+    <div class="math-eq" data-formula="reference-speed"></div>
+    <div class="math-eq" data-formula="reference-omega"></div>
+  </div>
+  <p class="fineprint">L = shared SMC lookahead radius. Curvature is fitted through the carrot and P[i-2], P[i+2] (clamped at path endpoints). Nominal vR is reduced near an open-path endpoint and set to zero for the last 0.025 m of remaining path. The RPP carrot is selected by Nav2's separate RPP algorithm.</p>
+    </section>
+    <section class="math-basis-group" aria-label="Mathematical basis group 3">
+  <p class="math-group-title">Reaching law, saturation boundary and singularity guard</p>
+  <div class="math-formula-grid">
+    <div class="math-eq" data-formula="denominator"></div>
+    <div class="math-eq" data-formula="switch-enable"></div>
+    <div class="math-eq" data-formula="sat-definition"></div>
+    <div class="math-eq" data-formula="ey1-guard"></div>
+    <div class="math-eq" data-formula="ex-reaching"></div>
+  </div>
+  <p class="fineprint">The singular guard δD and gains remain independent. SMC-y1 (II.3) uses D = eₓ; the two SMC-x variants use D = 1 + λeₓ. The other SMC modes use their own Rⱼ gains. Disabling saturation sets χsat = 0.</p>
+    </section>
+    <section class="math-basis-group" aria-label="Mathematical basis group 4">
+  <p class="math-group-title">Physical wheel kinematics (all controllers)</p>
+  <div class="math-formula-grid">
+    <div class="math-eq" data-formula="wheel-kinematics"></div>
+    <div class="math-eq" data-formula="wheel-rpm"></div>
+    <div class="math-eq" data-formula="limit-spin"></div>
+  </div>
+    </section>
+    <section class="math-basis-group" aria-label="Mathematical basis group 5">
+  <p class="math-group-title">Command limits applied after the full control laws</p>
+  <div class="math-formula-grid">
+    <div class="math-eq" data-formula="limit-angular"></div>
+    <div class="math-eq" data-formula="limit-accel"></div>
+    <div class="math-eq" data-formula="limit-wheel"></div>
+    <div class="math-eq" data-formula="limit-wheel-accel"></div>
+  </div>
+    </section>
+  </div>
+  <p class="fineprint">The drive wheels have radius 0.050 m and 0.420 m centre-to-centre spacing. At 100 RPM, their geometric speed is 0.52360 m/s. The motor acceleration rating is 100 RPM in 0.25 simulated seconds. Each wheel is limited to both 100 RPM and 400 RPM/s; the common command router applies the coupled speed and acceleration envelopes after controller-specific tuning. All controllers use the same drivetrain. The ideal SMC reaching identities require a true unicycle reference and no actuator limiting.</p>
+</details>
+</section>
+
+<section class="tracker-view" data-view="experiments" hidden>
+<div class="panel batch-experiments">
+<div class="between"><h2>Batches</h2><span id="batch-selection-summary">0 runs selected</span></div>
+<div class="batch-control-bar"><strong id="batch-progress" aria-live="polite">Ready</strong></div>
+<div id="batch-results" class="batch-results"></div>
+<div class="batch-group-section">
+  <div class="between"><h3>Groups</h3><small id="batch-group-count">0 groups</small></div>
+  <div id="batch-group-browser" class="batch-group-browser" role="group" aria-label="Experiment groups"></div>
+</div>
+</div>
+
+<div class="panel" id="batch-performance-panel">
+  <div class="between"><h2>Batch performance</h2>
+    <select id="batch-performance-select" aria-label="Batch to compare" disabled><option value="">No saved batches</option></select>
+  </div>
+  <div id="batch-performance" aria-live="polite"><p class="fineprint">Run or select a saved batch.</p></div>
+</div>
+
+<div class="panel">
+  <div class="between"><h2>Trajectory</h2><span id="inspected-group-label">Select a group</span></div>
+<div class="trajectory-layout">
+  <aside class="trajectory-runs" aria-label="Runs in the selected batch group">
+    <div class="between"><h3>Runs</h3><small id="trajectory-run-count">0</small></div>
+    <div id="trajectory-run-list" class="trajectory-run-list" role="list"></div>
+    <div class="trajectory-legend-note">
+      <span class="trajectory-icon-robot"></span> Robot
+      <span class="trajectory-icon-carrot"></span> Carrot
+    </div>
+  </aside>
+  <div class="trajectory-plot">
+    <div class="timeline-control">
+      <label for="timeline-slider">Time (s)</label>
+      <input id="timeline-slider" type="range" min="0" max="0" step="1" value="0" disabled>
+      <strong id="timeline-time">— s</strong>
+    </div>
+    <div id="timeline-map" class="tracker-plot tracker-xy-plot" role="region" aria-label="Trajectory playback"></div>
+    <p id="timeline-fields" class="fineprint">Select a pose–path group above.</p>
+  </div>
+</div>  
+</div>
+
+<div class="panel">
+  <div class="between"><h2>Comparison</h2><span id="plot-status" class="fineprint" hidden></span></div>
+<label class="plot-link"><input type="checkbox" id="link-comparison-time" checked> Link time</label>
+<p class="fineprint">Shaded regions: current Shared position and heading tolerances (component-wise guides).</p>
+<div class="experiment-error-grid">
+<div><h3>Cross-track error (m)</h3><div id="plot-cross-track" class="tracker-plot" role="region" aria-label="Signed ground-truth cross-track error"></div></div>
+<div><h3>eₓ (m)</h3><div id="plot-ex" class="tracker-plot" role="region" aria-label="plot-ex"></div></div>
+<div><h3>eᵧ (m)</h3><div id="plot-ey" class="tracker-plot" role="region" aria-label="plot-ey"></div></div>
+<div><h3>eθ (rad)</h3><div id="plot-etheta" class="tracker-plot" role="region" aria-label="plot-etheta"></div></div>
+</div>
+
+<div class="comparison-summary"><div class="common-rmse" id="common-rmse" aria-live="polite">No comparison selected.</div>
+</div>
+
+</div>
+
+</section>
+
+<section class="tracker-view" data-view="analysis" hidden>
+<div class="panel">
+  <div class="between"><h2>Analysis</h2><span id="analysis-selected-label" aria-live="polite">Select a run</span></div>
+<details class="saved-runs-manager" id="saved-runs-manager" open>
+  <summary>Saved runs manager <span id="saved-manager-count">0 runs</span></summary>
+  <div class="saved-manager-toolbar">
+    <button id="clear-history" class="btn small danger" type="button">Delete all</button>
+  </div>
+  <div id="saved-batch-list" class="saved-batch-list"></div>
+</details>
+<label class="plot-link"><input type="checkbox" id="link-analysis-time" checked> Link time</label>
+<div class="analysis-series-grid">
+<div><h3>eₓ (m)</h3><div id="analysis-ex" class="tracker-plot" role="region" aria-label="analysis-ex"></div></div>
+<div><h3>eᵧ (m)</h3><div id="analysis-ey" class="tracker-plot" role="region" aria-label="analysis-ey"></div></div>
+<div><h3>eθ (rad)</h3><div id="analysis-etheta" class="tracker-plot" role="region" aria-label="analysis-etheta"></div></div>
+<div><h3>Surfaces (s₁, s₂)</h3><div id="analysis-surfaces" class="tracker-plot" role="region" aria-label="analysis-surfaces"></div></div>
+<div><h3>Denominator (D)</h3><div id="analysis-singularity" class="tracker-plot" role="region" aria-label="analysis-singularity"></div></div>
+<div><h3>Surface rates (ds/dt)</h3><div id="analysis-rates" class="tracker-plot" role="region" aria-label="analysis-rates"></div></div>
+<div><h3>Heading SMC error</h3><p class="fineprint" id="analysis-heading-phase-label">Select a saved run</p><div id="analysis-heading-phase-error" class="tracker-plot" role="region" aria-label="analysis-heading-phase-error"></div></div>
+</div>
+<div class="analysis-phase-grid">
+<div class="phase-plot-cell"><h3>Heading phase</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
+<div class="phase-plot-cell"><h3>Angular phase</h3><p class="fineprint phase-description" id="analysis-phase-angular-label">Select a saved run</p><div id="analysis-phase-angular" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-angular"></div></div>
+<div class="phase-plot-cell"><h3 id="analysis-phase-longitudinal-title">Longitudinal phase</h3><p class="fineprint phase-description" id="analysis-phase-longitudinal-label">Select a saved run</p><div id="analysis-phase-longitudinal" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-longitudinal"></div>
+</div>
+</div>
+<div class="phase-legend" id="analysis-phase-legend" hidden><span><i class="phase-manifold"></i> Sliding manifold / reaching target</span><span><i class="phase-boundary"></i> Saturation boundary (if enabled)</span><span>○ Start · ● End</span></div>
+</div>
+</section>
+
+<details class="panel run-diagnostics"><summary>Diagnostics</summary><div class="diagnostics-content">
+<div class="tracker-performance-grid compact-grid"><div><h3>Topic rates</h3><div class="table-wrap"><table>
+<thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Age (s)</th></tr></thead>
+<tbody id="topic-body"><tr><td colspan="4">Start Gazebo to measure timing.</td></tr></tbody></table></div>
+</div><div><h3>Processes</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Process</th><th>CPU (%)</th><th>RAM (MB)</th><th>PIDs</th></tr></thead>
+<tbody id="resources-body"><tr><td colspan="4">No processes sampled.</td></tr></tbody></table></div>
+</div></div>
+<p class="fineprint">The installed ROS-clock Nav2 Jazzy controller overlay is required; startup refuses an unpatched wall-time controller. Ground truth, wheel odometry and safe command rates are shown in both time domains.</p>
+<details class="lab-logs">
+<summary>Logs</summary>
+<details><summary>Stack</summary><pre id="stack-log">Not started.</pre></details>
+<details><summary>FollowPath</summary><pre id="run-log">No run.</pre></details>
+<details><summary>Gazebo</summary><pre id="gazebo-log">Closed.</pre></details>
+<details><summary>RViz</summary><pre id="rviz-log">Closed.</pre></details>
+</details>
+</div></details>
+</div>
+<footer class="actionbar"><div id="action-state">Tracker stopped</div>
+<div class="actions">
+<div class="publish-tracker-control">
+<select id="publish-controller" aria-label="Controller to publish">
+<option value="RPP">RPP</option><option value="SMC_EY_1ST">SMC-y1</option>
+<option value="SMC_EX_1ST">SMC-x1</option><option value="SMC_EX_2ND">SMC-x2</option>
+</select><button id="publish-main" class="btn secondary" type="button" title="Publish selected controller to main navigation">Publish</button></div>
+<button class="btn outline" id="save-settings">Save YAML</button>
+<button class="btn secondary" id="load-settings">Load YAML</button>
+<button class="btn outline" id="reset">Respawn</button>
+<button class="btn secondary" id="start">Start</button>
+<button class="btn primary" id="run">Run batch</button>
+<button class="btn danger" id="cancel">Cancel</button>
+<button class="btn danger" id="stop">Stop</button>
+<button class="btn outline" id="gz-toggle" aria-pressed="false" title="Open Gazebo">Gazebo</button>
+<button class="btn outline" id="rviz-toggle" aria-pressed="false" title="Open RViz">RViz</button>
+</div></footer>
+</main></div></body></html>

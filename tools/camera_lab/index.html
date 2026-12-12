@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT Camera & AprilTags Labs</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1721;--panel:#192837;--line:#3d5261;--ink:#edf4f5;--muted:#afc1c9;--good:#5bd9c8;--warn:#f3c27b}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+main{max-width:1160px;margin:0 auto;padding:24px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}
+h3{font-size:14px;margin:12px 0}.hint{font-size:12px;color:var(--muted);line-height:1.5}
+.grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:18px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:13px;margin:12px 0 6px;color:var(--muted)}
+select{display:block;width:100%;padding:9px;border-radius:8px;background:#101d29;border:1px solid var(--line);color:var(--ink)}
+input[type=checkbox]{margin:10px 6px 0 0}
+button{padding:10px 14px;background:#304658;border:1px solid #577081;color:var(--ink);border-radius:8px;font-weight:650;cursor:pointer}
+button.primary{background:#08766b;border-color:#24b1a1}button:disabled{opacity:.45;cursor:not-allowed}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.status{padding:11px;border-radius:8px;background:#263b4b;border-left:3px solid var(--good);margin-top:12px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:#263847;border-radius:8px;padding:12px;min-height:90px}
+.stat strong{display:block;font-size:23px;margin:7px 0;font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted)}
+table{width:100%;border-collapse:collapse;min-width:570px;font-size:13px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--muted)}.scroll{overflow-x:auto}
+pre{font-size:11px;max-height:175px;overflow:auto;background:#10202d;padding:12px;border-radius:8px;white-space:pre-wrap}
+ .tabs{display:flex;gap:9px;margin:18px 0 0}.tabs button.active{background:#08766b}
+#cameraPane,#tagPane{min-width:0;width:100%}
+.tag-layout{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}
+.tag-layout>div{min-width:0}
+.tag-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tag-columns label{margin-top:9px}
+.tag-columns input, .tag-columns select{width:100%;padding:9px;background:#10202d;color:var(--ink);border:1px solid var(--line);border-radius:7px}
+.tag-columns input[type=range]{padding:5px 0}
+#courtMap{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:#163f38;cursor:crosshair}
+#tagImage{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0c161e;border:1px solid var(--line);border-radius:8px}
+#tagCharts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+#tagCharts>div{min-width:0}
+#tagCharts canvas{width:100%;height:225px;background:#10202d;border:1px solid var(--line);border-radius:7px}
+.field-readout{font-size:12px;color:var(--good)}
+@media(max-width:1000px){.tag-layout,#tagCharts{grid-template-columns:1fr}}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){main{padding:12px}.card{padding:14px}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>SCROBOT Camera & AprilTags Labs</h1>
+<p class="hint">RealSense D435i USB 3 · Gazebo Harmonic · ROS 2 Jazzy · independent camera and fiducial benchmarks</p>
+<div class="tabs">
+<button id="cameraTab" class="active">Camera Lab</button>
+<button id="tagTab">AprilTags Lab</button>
+</div>
+<div class="buttons" id="gazeboGuiControls" style="align-items:center;margin:14px 0">
+ <button id="toggleGazeboGui" disabled>Open Gazebo UI</button>
+ <span id="gazeboGuiStatus" class="hint" role="status" aria-live="polite">Start a simulation to enable the Gazebo desktop view.</span>
+</div>
+<details id="gazeboGuiLogDetail"><summary>Gazebo UI diagnostics</summary><pre id="gazeboGuiLog"></pre></details>
+<div class="grid" id="cameraPane">
+ <section class="card">
+  <h2>Camera settings</h2>
+  <label for="color">RGB resolution</label><select id="color"></select>
+  <label for="color_fps">RGB frame rate</label><select id="color_fps"></select>
+  <label><input id="depth_enabled" type="checkbox" checked>Enable depth camera</label>
+  <label for="depth">Depth resolution</label><select id="depth"></select>
+  <label for="depth_fps">Depth frame rate</label><select id="depth_fps"></select>
+  <p class="hint">Only documented D435i USB 3 resolution/FPS combinations are selectable. RGB and depth rates can differ. Gazebo does not simulate USB bus limits.</p>
+  <div class="buttons">
+   <button class="primary" id="start">Start camera-only test</button>
+   <button id="stop">Stop</button>
+  </div>
+  <div id="health" class="status">Ready. Select a camera mode and start.</div>
+  <p class="hint">Runs isolated Gazebo sensors and ROS image bridge. Use the optional Gazebo UI control above to inspect the scene; the server normally runs headless. No AprilTags, YOLO, controllers or robot navigation in Camera mode.</p>
+  <div class="buttons">
+   <button id="save">Save benchmark JSON</button>
+   <button id="saveCameraYaml" class="primary">Save Camera Lab YAML</button>
+   <button id="publish">Publish saved Camera YAML to main simulation</button>
+  </div>
+  <p id="cameraYamlStatus" class="hint">Save Camera Lab YAML, then publish it separately when ready.</p>
+  <p id="message" class="hint" role="status"></p>
+ </section>
+ <div>
+  <section class="card">
+   <h2>Received image data</h2>
+   <div class="stats">
+    <div class="stat"><small>RGB received</small><strong id="rgbRate">—</strong><small>MB/s, wall-clock</small></div>
+    <div class="stat"><small>Depth received</small><strong id="depthRate">—</strong><small>MB/s, wall-clock</small></div>
+    <div class="stat"><small>Total received</small><strong id="totalRate">—</strong><small>MB/s, wall-clock</small></div>
+   </div>
+   <div class="scroll"><table>
+    <thead><tr><th>Stream</th><th>Frames</th><th>Resolution</th><th>Requested</th><th>Sim FPS</th><th>Wall FPS</th><th>Observed MB/s</th></tr></thead>
+    <tbody id="streams"></tbody>
+   </table></div>
+   <p class="hint" id="expected">Waiting for a configuration.</p>
+   <p class="hint">Measured MB/s = received uncompressed ROS Image.data bytes / wall time. This excludes DDS overhead and native Gazebo transport. RGB8 uses 3 bytes/pixel; simulated 32-bit floating-point depth uses 4 bytes/pixel (real USB Z16 uses 2).</p>
+  </section>
+  <section class="card">
+   <h2>CPU and memory</h2>
+   <div class="scroll"><table>
+    <thead><tr><th>Process</th><th>CPU %</th><th>RAM (MB)</th></tr></thead>
+    <tbody id="processes"></tbody>
+   </table></div>
+   <p class="hint">CPU includes each process's children. 100% = one fully occupied logical CPU core; multi-core usage may exceed 100%. RAM is summed RSS and can double-count shared pages.</p>
+  </section>
+
+ </div>
+</div>
+<section class="card" id="tagPane" hidden>
+ <h2>AprilTags Lab — robot pose, physical tag geometry and real detections</h2>
+ <p class="hint">Four real AprilTag 16h5 textures (IDs 0–3), mounted as two outward-facing plates on each badminton net pole. The scene uses the published court geometry and one lightweight light. AprilTag detections come from the actual <code>apriltag_ros</code> detector, not generated overlay boxes.</p>
+ <p id="tagActionStatus" class="status" role="status" aria-live="polite">AprilTags Lab ready. Start the scene to enable pose controls and sweeps.</p>
+ <div class="tag-layout">
+  <div>
+   <h3>Shared geometry · all 4 AprilTags</h3>
+   <p class="hint">The size, height and calculated pole offset apply to IDs 0, 1, 2 and 3 together. Target tag selection only chooses which tag to measure.</p>
+   <div class="tag-columns">
+    <div><label for="tagId">Target tag</label><select id="tagId">
+       <option value="0">ID 0 · upper pole</option>
+       <option value="1">ID 1 · lower pole</option>
+       <option value="2">ID 2 · upper pole</option>
+       <option value="3">ID 3 · lower pole</option>
+    </select></div>
+    <div><label for="tagSize">Active tag edge</label>
+       <input id="tagSize" type="range" min="0.04" max="0.25" step="0.005" value="0.1"/>
+       <span id="sizeValue" class="field-readout"></span></div>
+    <div><label for="tagHeight">Tag center height</label>
+       <input id="tagHeight" type="range" min="0.12" max="1.50" step="0.02" value="0.15"/>
+       <span id="heightValue" class="field-readout"></span></div>
+    <div><label for="noiseSigma">RGB Gaussian pixel noise σ</label>
+       <input id="noiseSigma" type="range" min="0" max="50" step="1" value="0"/>
+       <span id="noiseValue" class="field-readout"></span></div>
+   </div>
+   <p id="mountRadius" class="hint">Mount radius will be computed automatically to avoid plate intersections.</p>
+   <div class="buttons">
+    <button class="primary" id="startTag">Start / Restart AprilTags scene</button>
+    <button id="applyNoise">Apply noise live</button>
+   </div>
+   <div class="buttons">
+    <button id="applyAllTags" class="primary">Apply geometry to all 4 tags</button>
+    <button id="saveTagYaml">Save AprilTags Lab YAML</button>
+    <button id="publishTags">Publish saved AprilTags YAML to main simulation</button>
+   </div>
+   <p id="tagYamlStatus" class="hint">Save the AprilTags Lab YAML before publishing. Shared camera/light settings come from their own lab YAMLs.</p>
+   <p id="lightingYamlStatus" class="hint">Scene lighting is pulled from Lighting Lab YAML at startup.</p>
+   <p id="cameraSourceStatus" class="hint">AprilTags pulls camera settings from saved Camera Lab YAML when available.</p>
+   <p id="tagSharedStatus" class="hint">One shared geometry. Applying updates all 4 tag plates and matching detector sizes, restarting only the AprilTags scene.</p>
+   <p id="tagPublishStatus" class="hint">Publish running tag size, height and calculated mount radius to the main court and detector configuration. Lab-only RGB noise will not be published.</p>
+   <p class="hint">After changing tag size or height, press <b>Apply geometry to all 4 tags</b> (the lab scene restarts). Gaussian noise modifies RGB pixels <b>before detection</b> without restarting Gazebo.</p>
+   <h3>Place the robot on the court</h3>
+   <svg id="courtMap" viewBox="0 0 700 410" aria-label="Click anywhere on the published venue floor including outside the badminton court to set robot X and Y">
+    <g id="courtSurface"></g>
+    <g id="courtTags"></g><g id="robotMarker"></g>
+    <text x="36" y="27" fill="#d6efe7" font-size="15">Lighting Lab venue, including outer clearance (+Y above)</text>
+    <text x="36" y="397" fill="#d6efe7" font-size="14">Click inside outer floor to place robot · gold arrow = robot heading</text>
+   </svg>
+   <p id="venueCaption" class="hint">Loading Lighting Lab clearance and published venue dimensions…</p>
+   <div class="tag-columns">
+    <div><label for="robotX">Robot X (m)</label><input id="robotX" type="number" min="-10.2" max="10.2" step="0.1" value="1.47"/></div>
+    <div><label for="robotY">Robot Y (m)</label><input id="robotY" type="number" min="-5.7" max="5.7" step="0.1" value="1.58"/></div>
+    <div><label for="robotYaw">Robot yaw (degrees)</label><input id="robotYaw" type="number" min="-180" max="180" step="5" value="135"/></div>
+    <div><label>Quick alignment</label><button id="headOn" style="width:100%">Face selected tag at 2 m</button></div>
+   </div>
+   <div class="buttons"><button id="moveRobot" class="primary">Place / rotate robot</button></div>
+   <p id="robotStatus" class="hint">The overhead view is a pose selector, not a Gazebo renderer.</p>
+  </div>
+  <div>
+   <h3>Live robot camera POV</h3>
+   <img id="tagImage" alt="Live RGB frame with detected AprilTag corners and TF pose axes"/>
+   <p id="tagViewMeta" class="hint" role="status">RGB input: — resolution · — FPS received; preview: — resolution · — FPS generated</p>
+   <p class="hint">Actual RGB image with detected corner outlines and TF axes when available; preview limited to about 2–3 FPS. This display adds image-conversion CPU work, reported separately under <b>tag_monitor</b>.</p>
+   <div class="stats">
+    <div class="stat"><small>Detection success</small><strong id="tagHit">—</strong><small>% of processed detector frames</small></div>
+    <div class="stat"><small>Detector throughput</small><strong id="tagFps">—</strong><small>frames/s, wall time</small></div>
+    <div class="stat"><small>Image → detection P50</small><strong id="tagP50">—</strong><small>ms, end-to-end ROS stages</small></div>
+    <div class="stat"><small>Image → detection P95</small><strong id="tagP95">—</strong><small>ms, end-to-end ROS stages</small></div>
+    <div class="stat"><small>3D position RMSE</small><strong id="tagPosError">—</strong><small>m versus true pose</small></div>
+    <div class="stat"><small>Range RMSE</small><strong id="tagRangeError">—</strong><small>m in camera frame</small></div>
+    <div class="stat"><small>Bearing RMSE</small><strong id="tagYawError">—</strong><small>degrees of camera bearing</small></div>
+    <div class="stat"><small>Plane-normal error</small><strong id="tagNormalError">—</strong><small>degrees, unsigned axis</small></div>
+   </div>
+   <div id="tagMeasurements" class="status">Start the AprilTags scene to measure real detections and estimated tag-to-camera pose.</div>
+   <p id="tagPipeline" class="hint" role="status" aria-live="polite">Pipeline status: awaiting RGB and CameraInfo pairs.</p>
+   <p id="tagTfStatus" class="hint">TF diagnostic: waiting for a detected marker pose.</p>
+   <p id="tagEpochStatus" class="hint">Accuracy measurements reset after each robot relocation.</p>
+   <h3>Tag detector CPU and memory</h3>
+   <div class="scroll"><table><thead><tr><th>Process</th><th>CPU % (per core)</th><th>RAM (MB)</th></tr></thead><tbody id="tagCpu"></tbody></table></div>
+   <p class="hint">The detection process is separate from the image noise/preview process. Noise and preview overhead are not misattributed to the detector.</p>
+  </div>
+ </div>
+ <section class="card">
+  <h2>Automated accuracy sweeps</h2>
+  <div class="tag-columns">
+   <div>
+    <h3>1 · Distance sweep (robot faces tag)</h3>
+    <div class="tag-columns">
+     <div><label>Start (m)</label><input id="distanceMin" type="number" min=".4" max="12" step=".1" value=".6"/></div>
+     <div><label>End (m)</label><input id="distanceMax" type="number" min=".4" max="12" step=".1" value="5.0"/></div>
+     <div><label>Step (m)</label><input id="distanceStep" type="number" min=".05" max="2" step=".05" value=".4"/></div>
+    </div>
+    <p class="hint">Distance is horizontal from robot base to tag center (up to 12 m). Each pose turns the robot to face the tag directly, including beyond the court mat within venue clearance.</p>
+    <button class="primary" id="distanceRun">Run distance sweep</button>
+   </div>
+   <div>
+    <h3>2 · Heading sweep (fixed distance)</h3>
+    <div class="tag-columns">
+     <div><label>Robot-base distance (m)</label><input id="fixedDistance" type="number" min=".4" max="12" step=".1" value="2"/></div>
+     <div><label>Start offset (°)</label><input id="angleMin" type="number" min="-90" max="90" step="5" value="-75"/></div>
+     <div><label>End offset (°)</label><input id="angleMax" type="number" min="-90" max="90" step="5" value="75"/></div>
+     <div><label>Step offset (°)</label><input id="angleStep" type="number" min="1" max="45" step="1" value="15"/></div>
+    </div>
+    <p class="hint">Robot stays at the specified distance (up to 12 m) on the tag normal and rotates about its vertical axis. Zero degrees means directly facing the tag.</p>
+    <button class="primary" id="headingRun">Run heading sweep</button>
+   </div>
+  </div>
+  <div class="tag-columns">
+   <div><label>Settled sampling time per pose (s)</label><input id="dwell" type="number" min="1" max="6" step=".25" value="2"/></div>
+   <div><div class="buttons"><button id="cancelSweep">Cancel sweep</button><a id="downloadSweep" href="/api/tag/sweep/result" target="_blank" rel="noopener">View saved sweep JSON</a></div></div>
+  </div>
+  <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
+  <p class="status" id="sweepStatus">No sweep running.</p>
+  <div class="tag-columns" style="max-width:480px"><div>
+   <label for="chartMetric">Plot error metric</label>
+   <select id="chartMetric">
+    <option value="position_rmse_m">3D position RMSE (m)</option>
+    <option value="range_rmse_m">Range RMSE (m)</option>
+    <option value="bearing_rmse_deg">Camera bearing RMSE (°)</option>
+    <option value="normal_axis_rmse_deg">Tag plane normal-axis RMSE (°)</option>
+   </select>
+  </div></div>
+  <div id="tagCharts">
+   <div><h3>Distance: selected error and detection percentage</h3><canvas id="distanceChart" width="620" height="225"></canvas></div>
+   <div><h3>Heading offset: selected error and detection percentage</h3><canvas id="headingChart" width="620" height="225"></canvas></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Distance / angle</th><th>Detector frames</th><th>Detection %</th><th>3D RMSE (m)</th><th>Bearing RMSE (°)</th><th>Detector FPS</th><th>P95 latency (ms)</th></tr></thead><tbody id="sweepRows"></tbody></table></div>
+  <p class="hint">Each point is a static Gazebo pose. Empty or missed detections are recorded as missing, never zero error. All sweep JSON files are saved under <code>evaluation_results/camera_lab/tag_sweeps/</code>.</p>
+ </section>
+</section>
+<section class="card" id="labRuntimeLogs">
+ <h2>Runtime logs</h2>
+ <details><summary>Gazebo server</summary><pre id="gazeboLog"></pre></details>
+ <details><summary>Image bridge</summary><pre id="bridgeLog"></pre></details>
+ <details><summary>Camera / tag monitor</summary><pre id="monitorLog"></pre></details>
+ <details><summary>Gazebo GUI client</summary><pre id="labGuiLog"></pre></details>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let modes=null, started=false, busy=false, currentTab="camera",
+    live=null, tagImageUrl=null, sweepCache={distance:[],heading:[]},
+    minimumTagEpoch=0,
+    venue={floor_x:21,floor_y:12,limit_x:10.2,limit_y:5.7,clearance_x:2.8,clearance_y:2.4};
+function setOptions(id,values,selected){
+ const element=$(id);element.replaceChildren();
+ for(const value of values){const option=document.createElement("option");option.value=value;option.textContent=value;element.append(option)}
+ if(selected!=null&&values.includes(selected))element.value=selected;
+}
+function refreshFps(stream,prior){
+ const resolution=$(stream).value;
+ const allowed=modes[stream][resolution].map(String);
+ setOptions(stream+"_fps",allowed,allowed.includes(String(prior))?String(prior):allowed[0]);
+}
+function tagForm(){
+ return {
+  size:Number($("tagSize").value),
+  height:Number($("tagHeight").value),
+  noise_sigma:Number($("noiseSigma").value),
+  tag_id:Number($("tagId").value),
+  robot_x:Number($("robotX").value),
+  robot_y:Number($("robotY").value),
+  robot_yaw:Number($("robotYaw").value)
+ };
+}
+function tagGeometry(){
+ const c=tagForm(),radius=Math.max(c.size*8/6/2+.01,.025+.006);
+ const units=(v)=>v.toFixed(3);
+ $("sizeValue").textContent=units(c.size)+" m active edge";
+ $("heightValue").textContent=units(c.height)+" m";
+ $("noiseValue").textContent=c.noise_sigma.toFixed(0)+" / 255 pixel σ";
+ $("mountRadius").textContent="Calculated center offset from pole = "+units(radius)+" m. "+
+    "Full plate edge = "+units(c.size*8/6)+" m (includes quiet border). "+
+    "Minimum crossing clearance = 0.010 m between adjacent tag plates.";
+ drawCourt();
+}
+function tagPosition(id){
+ const cfg=tagForm(),radius=Math.max(cfg.size*8/6/2+.01,.031);
+ const headings=[-45,45,-135,135];
+ const a=headings[id]*Math.PI/180;
+ return {x:radius*Math.cos(a),y:(id%2===0?3.05:-3.05)+radius*Math.sin(a),
+         z:cfg.height,yaw:a};
+}
+function mapX(x){return 350+x*315/(venue.floor_x/2)}
+function mapY(y){return 205-y*160/(venue.floor_y/2)}
+function drawCourt(){
+ if(!$("courtMap"))return;
+ const val=tagForm(),toX=mapX,toY=mapY;
+ const svgNS="http://www.w3.org/2000/svg";
+ const surface=$("courtSurface");surface.replaceChildren();
+ function shape(tag,attributes){
+  const e=document.createElementNS(svgNS,tag);
+  for(const [key,value] of Object.entries(attributes))e.setAttribute(key,String(value));
+  surface.append(e);return e;
+ }
+ const rect=(x0,y0,x1,y1,attributes={})=>shape("rect",{
+  x:toX(x0),y:toY(y1),width:toX(x1)-toX(x0),
+  height:toY(y0)-toY(y1),...attributes
+ });
+ const line=(x0,y0,x1,y1,color="#e9f6f2",sw=1.5)=>shape("line",{
+  x1:toX(x0),y1:toY(y0),x2:toX(x1),y2:toY(y1),
+  stroke:color,"stroke-width":sw
+ });
+ rect(-venue.floor_x/2,-venue.floor_y/2,venue.floor_x/2,venue.floor_y/2,{
+  fill:"#233944",stroke:"#b4d0c7","stroke-width":2,rx:4
+ });
+ rect(-7.7,-3.6,7.7,3.6,{
+  fill:"#197067",stroke:"#e8f3ef","stroke-width":2
+ });
+ for(const x of [-3.9,0,3.9])line(x,-3.6,x,3.6,"#d4efe4",1.4);
+ line(-7.7,0,7.7,0,"#d4efe4",1.4);
+ line(0,-3.6,0,3.6,"#f4ebac",2.5);
+ for(const y of [-3.05,3.05])shape("circle",{
+  cx:toX(0),cy:toY(y),r:5,fill:"#cbd5df"
+ });
+ const marker=$("robotMarker");marker.replaceChildren();
+ const group=$("courtTags");group.replaceChildren();
+ for(let id=0;id<4;id++){
+  const p=tagPosition(id),dot=document.createElementNS(svgNS,"circle");
+  dot.setAttribute("cx",toX(p.x));dot.setAttribute("cy",toY(p.y));
+  dot.setAttribute("r",id===val.tag_id?8:5);
+  dot.setAttribute("fill",id===val.tag_id?"#ffe78b":"#e7faff");
+  group.append(dot);
+  const label=document.createElementNS(svgNS,"text");
+  label.setAttribute("x",toX(p.x)+12);
+  label.setAttribute("y",toY(p.y)+4);
+  label.setAttribute("font-size",14);
+  label.setAttribute("fill","#ffffff");
+  label.textContent="Tag "+id;
+  group.append(label);
+ }
+ const arrow=document.createElementNS(svgNS,"path");
+ arrow.setAttribute("d","M 18 0 L -10 -9 L -6 0 L -10 9 Z");
+ arrow.setAttribute("transform","translate("+toX(val.robot_x)+","+toY(val.robot_y)+") rotate("+(-val.robot_yaw)+")");
+ arrow.setAttribute("fill","#f8b64d");
+ arrow.setAttribute("stroke","#141e25");
+ arrow.setAttribute("stroke-width","2");
+ marker.append(arrow);
+}
+function setTab(name){
+ currentTab=name;
+ $("cameraPane").hidden=name!=="camera";
+ $("tagPane").hidden=name!=="apriltags";
+ $("cameraTab").classList.toggle("active",name==="camera");
+ $("tagTab").classList.toggle("active",name==="apriltags");
+}
+$("cameraTab").onclick=()=>setTab("camera");
+$("tagTab").onclick=()=>setTab("apriltags");
+$("courtMap").onclick=evt=>{
+ const rect=$("courtMap").getBoundingClientRect();
+ const x=evt.clientX-rect.left,y=evt.clientY-rect.top;
+ const vx=x/rect.width*700,vy=y/rect.height*410;
+ $("robotX").value=Math.max(-venue.limit_x,Math.min(venue.limit_x,
+    (vx-350)*(venue.floor_x/2)/315)).toFixed(2);
+ $("robotY").value=Math.max(-venue.limit_y,Math.min(venue.limit_y,
+    (205-vy)*(venue.floor_y/2)/160)).toFixed(2);
+ drawCourt();
+};
+for(const id of ["tagId","tagSize","tagHeight","noiseSigma","robotX","robotY","robotYaw"]){
+ $(id).addEventListener("input",tagGeometry);
+}
+$("headOn").onclick=()=>{
+ const id=Number($("tagId").value),p=tagPosition(id);
+ const distance=2.0;
+ $("robotX").value=(p.x+distance*Math.cos(p.yaw)).toFixed(2);
+ $("robotY").value=(p.y+distance*Math.sin(p.yaw)).toFixed(2);
+ // normalized yaw from tag normal + 180°
+ $("robotYaw").value=(((p.yaw*180/Math.PI+180+180)%360)-180).toFixed(0);
+ tagGeometry();
+};
+function form(){
+ return {color:$("color").value,color_fps:Number($("color_fps").value),
+         depth:$("depth").value,depth_fps:Number($("depth_fps").value),
+         depth_enabled:$("depth_enabled").checked};
+}
+async function request(path,payload){
+ const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},
+                               body:JSON.stringify(payload)});
+ const body=await response.json();
+ if(!response.ok)throw Error(body.error||"Request failed");
+ return body;
+}
+function notify(message, error=false){
+ const element=currentTab==="apriltags"?$("tagActionStatus"):$("message");
+ element.textContent=(error?"Action failed: ":"")+message;
+ element.style.borderLeftColor=error?"#f3a77b":"#5bd9c8";
+}
+async function action(fn){
+ if(busy)return;busy=true;
+ try{await fn()}catch(err){notify(err.message,true)}
+ finally{busy=false}
+}
+$("color").onchange=()=>refreshFps("color",$("color_fps").value);
+$("depth").onchange=()=>refreshFps("depth",$("depth_fps").value);
+$("start").onclick=()=>action(async()=>{
+ await request("/api/start",form());
+ started=true;$("message").textContent="Started. Wait for RGB/depth samples, then compare actual FPS and CPU.";
+});
+$("stop").onclick=()=>action(async()=>{
+ await request("/api/stop",{});
+ started=false;$("message").textContent="Stopped.";
+});
+$("toggleGazeboGui").onclick=()=>action(async()=>{
+ const closing=!!live?.gazebo_gui?.running;
+ try{
+   await request(closing?"/api/gazebo-gui/close":"/api/gazebo-gui/open",{});
+   $("gazeboGuiStatus").textContent=closing?
+     "Gazebo desktop window closed. The simulation is still running.":
+     "Opening the separate Gazebo desktop window. Use its 3D scene to explore.";
+ }catch(err){
+   $("gazeboGuiStatus").textContent="Gazebo UI error: "+err.message;
+   throw err;
+ }
+});
+$("save").onclick=()=>action(async()=>{
+ const result=await request("/api/save",{});
+ $("message").textContent="Saved benchmark: "+result.file;
+});
+$("saveCameraYaml").onclick=()=>action(async()=>{
+ const result=await request("/api/config/camera/save",form());
+ $("message").textContent="Saved "+result.saved+". Main simulation unchanged.";
+});
+$("startTag").onclick=()=>action(async()=>{
+ const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});
+ if(result.camera){
+   for(const stream of ["color","depth"]){
+     $(stream).value=result.camera[stream];
+     refreshFps(stream,String(result.camera[stream+"_fps"]));
+   }
+   $("depth_enabled").checked=result.camera.depth_enabled;
+ }
+ setTab("apriltags");
+ notify("AprilTags scene starting with camera from "+result.camera_source+
+   " and lights/venue from "+result.lighting_source+
+   ". Wait for live images before moving the robot.");
+});
+$("moveRobot").onclick=()=>action(async()=>{
+ const c=tagForm();
+ const result=await request("/api/tag/pose",{
+   robot_x:c.robot_x,robot_y:c.robot_y,robot_yaw:c.robot_yaw,tag_id:c.tag_id});
+ clearPoseAccuracy(result.epoch);
+ notify("Robot relocated. Previous pose errors and detection statistics were reset.");
+ $("robotStatus").textContent="Gazebo placed robot at x="+c.robot_x+" y="+c.robot_y+
+ " yaw="+c.robot_yaw+"°; new accuracy observation window started.";
+});
+$("applyNoise").onclick=()=>action(async()=>{
+ const sigma=Number($("noiseSigma").value);
+ const result=await request("/api/tag/noise",{noise_sigma:sigma});
+ clearPoseAccuracy(result.epoch);
+ notify("RGB Gaussian noise σ="+sigma+" applied; accuracy statistics reset.");
+});
+$("applyAllTags").onclick=()=>action(async()=>{
+ const c=tagForm();
+ const result=await request("/api/tag/geometry",{size:c.size,height:c.height});
+ clearPoseAccuracy(result.epoch);
+ notify("All "+result.updated_tag_ids.length+" tag plates and detector sizes updated: "+
+   result.size.toFixed(3)+" m active edge, "+result.height.toFixed(3)+
+   " m height, "+result.mount_radius.toFixed(3)+
+   " m pole radius. Scene restarted; robot pose retained.");
+});
+$("saveTagYaml").onclick=()=>action(async()=>{
+ const result=await request("/api/config/apriltags/save",tagForm());
+ notify("Saved "+result.saved+" for AprilTag IDs 0–3. Main simulation unchanged.");
+});
+$("publishTags").onclick=()=>action(async()=>{
+ if(currentTab!=="apriltags")throw Error("Open AprilTags Lab first.");
+ if(!live?.lab_yaml?.apriltags?.saved)
+   throw Error("Click Save AprilTags Lab YAML before publishing.");
+ if(!confirm("Publish the SAVED AprilTags Lab YAML size, height and calculated pole radius to production court_landmarks.yaml AND perception.yaml? This also updates the shared physical AprilTag detector configuration, so real tags must have the same size. Previous YAMLs are backed up. Gaussian pixel noise stays lab-only. Rebuild and restart the main simulation to apply."))return;
+ const result=await request("/api/tag/publish",{confirm:true});
+ notify(result.changed?
+  "Published tag geometry to main simulation. Backup: "+result.backup+
+  ". Rebuild and restart the main simulation (and physical detector if used).":
+  "Production tag geometry already matches the running AprilTags Lab.");
+});
+function sweepRequest(kind){
+ const payload={
+  kind,tag_id:Number($("tagId").value),
+  distance_min:Number($("distanceMin").value),
+  distance_max:Number($("distanceMax").value),
+  distance_step:Number($("distanceStep").value),
+  fixed_distance:Number($("fixedDistance").value),
+  angle_min:Number($("angleMin").value),
+  angle_max:Number($("angleMax").value),
+  angle_step:Number($("angleStep").value),
+  dwell_s:Number($("dwell").value)
+ };
+ return action(async()=>{
+  const result=await request("/api/tag/sweep",payload);
+  notify(kind+" sweep started across "+result.points+" robot poses. See progress below.");
+ });
+}
+$("distanceRun").onclick=()=>sweepRequest("distance");
+$("headingRun").onclick=()=>sweepRequest("heading");
+$("cancelSweep").onclick=()=>action(async()=>{
+ await request("/api/tag/cancel",{});
+ notify("Sweep cancellation requested.");
+});
+$("publish").onclick=()=>action(async()=>{
+ if(!confirm("Transfer SAVED Camera Lab YAML to the NORMAL SIMULATION camera YAML? The previous YAML is backed up. This does NOT change the real D435i. Rebuild and restart normal Gazebo to apply."))return;
+ const result=await request("/api/publish",{confirm:true});
+ $("message").textContent=result.changed?
+    "Published to "+result.path+"; backup: "+result.backup+". Restart normal Gazebo after rebuilding.":
+    "Simulation YAML already matches these camera settings.";
+});
+function clearPoseAccuracy(epoch){
+ if(typeof epoch==="number")minimumTagEpoch=Math.max(minimumTagEpoch,epoch);
+ for(const id of ["tagHit","tagFps","tagP50","tagP95","tagPosError",
+                  "tagRangeError","tagYawError","tagNormalError"]){
+   $(id).textContent="—";
+ }
+ $("tagMeasurements").textContent="New measurement window: awaiting fresh tag detections and TF poses.";
+ $("tagEpochStatus").textContent="Measurement window #"+epoch+
+   " · all previous accuracy samples cleared; collecting after pose settles.";
+ $("tagImage").removeAttribute("src");
+}
+function fmt(value,digits=1){return typeof value==="number"?value.toFixed(digits):"—"}
+function drawSweepPlot(id,rows,unit){
+ const metric=$("chartMetric").value;
+ const errorUnit=metric.endsWith("_deg")?"deg":"m";
+ const c=$(id),ctx=c.getContext("2d"),w=c.width,h=c.height;
+ ctx.fillStyle="#10202d";ctx.fillRect(0,0,w,h);
+ const plot={left:55,right:w-60,top:26,bottom:h-40};
+ ctx.font="12px sans-serif";
+ ctx.fillStyle="#c6dce2";
+ ctx.fillText("RMSE "+errorUnit,9,15);
+ ctx.fillStyle="#e9b96b";
+ ctx.fillText("Hit %",w-53,15);
+ ctx.strokeStyle="#526777";ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(plot.left,plot.top);
+ ctx.lineTo(plot.left,plot.bottom);ctx.lineTo(plot.right,plot.bottom);
+ ctx.stroke();
+ if(!rows||!rows.length){
+   ctx.fillStyle="#b3c7d0";ctx.fillText("Run a sweep to display measured errors",85,100);
+   return;
+ }
+ const xs=rows.map(r=>r.value),lo=Math.min(...xs),hi=Math.max(...xs);
+ const finite=rows.map(r=>r[metric]).filter(x=>typeof x==="number");
+ const ymax=Math.max(errorUnit==="m"?.025:.5,...finite)*1.15;
+ const sx=v=>plot.left+(v-lo)/Math.max(1e-9,hi-lo)*(plot.right-plot.left);
+ const syErr=v=>plot.bottom-v/ymax*(plot.bottom-plot.top);
+ const syHit=v=>plot.bottom-v/100*(plot.bottom-plot.top);
+ for(let i=0;i<=4;i++){
+   const y=plot.bottom-i/4*(plot.bottom-plot.top);
+   ctx.strokeStyle="#253f50";ctx.beginPath();ctx.moveTo(plot.left,y);
+   ctx.lineTo(plot.right,y);ctx.stroke();
+   ctx.fillStyle="#c4d8db";ctx.fillText((ymax*i/4).toFixed(errorUnit==="m"?3:1),5,y+4);
+   ctx.fillStyle="#e9b96b";ctx.fillText(String(i*25),plot.right+6,y+4);
+ }
+ ctx.fillStyle="#c4d8db";
+ for(let i=0;i<=4;i++){
+  const value=lo+(hi-lo)*i/4;
+  ctx.fillText(value.toFixed(unit==="m"?1:0),sx(value)-8,h-20);
+ }
+ ctx.fillText(unit,w/2,h-5);
+ for(const series of [
+  {field:metric,color:"#59d8c7",scale:syErr},
+  {field:"detection_pct",color:"#eebc78",scale:syHit}
+ ]){
+  ctx.strokeStyle=series.color;ctx.fillStyle=series.color;ctx.lineWidth=2.5;
+  let previous=null;
+  for(const row of rows){
+    const v=row[series.field];
+    if(typeof v!=="number"||!Number.isFinite(v)){previous=null;continue}
+    const p={x:sx(row.value),y:series.scale(v)};
+    if(previous){ctx.beginPath();ctx.moveTo(previous.x,previous.y);
+      ctx.lineTo(p.x,p.y);ctx.stroke();}
+    ctx.beginPath();ctx.arc(p.x,p.y,3,0,2*Math.PI);ctx.fill();
+    previous=p;
+  }
+ }
+}
+function renderSweep(sweep){
+ const status=$("sweepStatus");
+ if(sweep?.kind){
+   const count=sweep.current||0,total=sweep.total||0;
+   status.textContent="Sweep "+sweep.kind+" · "+sweep.state+
+      " · "+count+"/"+total+" pose commands"+
+      (sweep.error?" · "+sweep.error:"")+
+      (sweep.file?" · saved: "+sweep.file:"");
+   if(Array.isArray(sweep.rows))sweepCache[sweep.kind]=sweep.rows;
+ }else status.textContent="No sweep running. Configure a range and press Run.";
+ const table=$("sweepRows");table.replaceChildren();
+ for(const row of sweep?.rows||[]){
+  const tr=document.createElement("tr");
+  const cells=[fmt(row.value,2)+" "+(sweep.unit||""),
+      row.detector_frames||0,fmt(row.detection_pct,1),
+      fmt(row.position_rmse_m,4),fmt(row.bearing_rmse_deg,2),
+      fmt(row.detector_fps,1),fmt(row.image_to_detection_p95_ms,1)];
+  for(const text of cells){
+    const td=document.createElement("td");td.textContent=text;tr.append(td);
+  }
+  table.append(tr);
+ }
+ drawSweepPlot("distanceChart",sweepCache.distance,"m");
+ drawSweepPlot("headingChart",sweepCache.heading,"deg");
+ const running=sweep?.state==="running";
+ const streaming=live?.mode==="apriltags"&&live?.phase==="streaming";
+ const detectorFrames=live?.tag_observation?.detector_frames||0;
+ const ready=streaming&&detectorFrames>=3;
+ $("sweepReadiness").textContent=running?
+  "Sweep running: "+(sweep.current||0)+"/"+(sweep.total||0)+" poses.":
+  !streaming?"Start AprilTags scene and wait for RGB streaming before testing.":
+  detectorFrames<3?"Sweep unavailable: detector processed "+detectorFrames+
+    " frames; need at least 3. Check Pipeline status and detector.log.":
+  "Ready: detector processed "+detectorFrames+
+    " frames. Points without tags show blank RMSE rather than zero.";
+ $("distanceRun").disabled=!ready||running;
+ $("headingRun").disabled=!ready||running;
+ $("cancelSweep").disabled=!running;
+ $("moveRobot").disabled=!ready||running;
+ $("downloadSweep").style.pointerEvents=sweep?.file?"auto":"none";
+ $("downloadSweep").style.opacity=sweep?.file?1:.45;
+}
+function renderTag(s){
+ // An in-flight poll from before the robot relocation cannot repopulate
+ // the old pose's RMSE while the new measurement window is settling.
+ if((s.tag_epoch??0)<minimumTagEpoch)return;
+ const obs=s.tag_observation||{},r=s.resources||{};
+ function res(value){return Array.isArray(value)&&value.length===2?
+   value[0]+"×"+value[1]:"—"}
+ $("tagViewMeta").textContent="RGB input: "+res(obs.rgb_resolution)+
+   " at "+fmt(obs.rgb_received_fps,1)+" FPS received · JPEG preview: "+
+   res(obs.preview_resolution)+" at "+fmt(obs.preview_fps,1)+
+   " FPS generated (browser refreshes at up to 2 FPS).";
+ $("tagHit").textContent=fmt(obs.detection_pct,1);
+ $("tagFps").textContent=fmt(obs.detector_fps,1);
+ $("tagP50").textContent=fmt(obs.image_to_detection_p50_ms,1);
+ $("tagP95").textContent=fmt(obs.image_to_detection_p95_ms,1);
+ $("tagPosError").textContent=fmt(obs.position_rmse_m,4);
+ $("tagRangeError").textContent=fmt(obs.range_rmse_m,4);
+ $("tagYawError").textContent=fmt(obs.bearing_rmse_deg,2);
+ $("tagNormalError").textContent=fmt(obs.normal_axis_rmse_deg,2);
+ const tf=obs.observed_translation;
+ $("tagMeasurements").textContent=s.mode==="apriltags"?
+ "Target ID "+(obs.tag_id??"—")+" · RGB received "+(obs.rgb_frames??0)+
+ " · synchronized image/info pairs "+(obs.paired_frames??0)+
+ " · rejected unpaired frames "+(obs.unpaired_frames??0)+
+ " · image subscribers "+(obs.image_subscribers??0)+
+ " · info subscribers "+(obs.info_subscribers??0)+
+ " · detector messages "+(obs.detector_frames??0)+
+ " · tag hits "+(obs.detected_frames??0)+
+ " · measured 3D TF samples "+(obs.pose_frames??0)+
+ " · CameraInfo "+(obs.camera_info_valid?"ready":"waiting")+
+ " · Latest measured range "+(tf?fmt(Math.hypot(tf.x,tf.y,tf.z),2)+" m":"—")+
+ ".": "Start the AprilTags scene to view measurements.";
+ $("tagPipeline").textContent=s.tag_pipeline_hint ||
+  "Pipeline status: waiting for camera and AprilTag stream diagnostics.";
+ $("tagEpochStatus").textContent="Measurement window #"+(s.tag_epoch??0)+
+   " · error and detection statistics restart after each robot relocation.";
+ $("tagTfStatus").textContent=
+   "TF diagnostic · tag transforms: "+(obs.tf_tag_messages??0)+
+   " · rejected parent frames: "+(obs.tf_parent_rejected??0)+
+   " · last child: "+(obs.tf_last_child||"—")+
+   " · image frame: "+(obs.last_image_frame||"—")+
+   " · TF parent: "+(obs.tf_last_parent||"—")+
+   ". RMSE requires matched target-tag TF poses.";
+ const tbody=$("tagCpu");tbody.replaceChildren();
+ for(const name of ["detector","tag_monitor","image_bridge","info_bridge"]){
+  const m=r[name];if(!m)continue;
+  const tr=document.createElement("tr");
+  for(const value of [name,fmt(m.cpu_pct),fmt(m.memory_mb)]){
+   const td=document.createElement("td");td.textContent=value;tr.append(td);
+  }
+  tbody.append(tr);
+ }
+ const configured=s.tag||{},ui=tagForm();
+ const geometryPending=s.mode==="apriltags"&&(
+  Math.abs(ui.size-configured.size)>.0001||
+  Math.abs(ui.height-configured.height)>.001);
+ $("robotStatus").textContent=geometryPending?
+  "Tag size/height changed: press Start / Restart AprilTags scene to apply the new geometry.":
+  (s.mode==="apriltags"?
+   "Live simulated robot pose: ("+fmt(configured.robot_x,2)+", "+
+      fmt(configured.robot_y,2)+") m, yaw "+fmt(configured.robot_yaw,1)+"°.":
+   "Click the court to choose a robot position, then start the AprilTags scene.");
+ $("applyNoise").disabled=s.mode!=="apriltags"||s.phase!=="streaming";
+ const publication=s.tag_publication||{};
+ const canPublish=!!s.lab_yaml?.apriltags?.saved&&!publication.error;
+ $("publishTags").disabled=!canPublish;
+ const tagYaml=s.lab_yaml?.apriltags||{};
+ $("tagYamlStatus").textContent=tagYaml.saved?
+   (tagYaml.matches_running?"AprilTags Lab YAML matches running settings. ":
+      "AprilTags Lab YAML differs from running settings. Save to update. ")+
+   tagYaml.path:"No AprilTags Lab YAML saved yet.";
+ $("cameraSourceStatus").textContent="AprilTags camera input: "+
+   (s.lab_yaml?.camera?.saved?s.lab_yaml.camera.path:
+    "Camera Lab live controls (no saved Camera Lab YAML yet).")+
+   ". Save Camera Lab YAML to make this cross-lab handoff reproducible.";
+ $("lightingYamlStatus").textContent="Loaded Lighting Lab config: "+
+   (s.lab_yaml?.lighting?.path||"—")+" · "+
+   (s.lab_yaml?.lighting?.lights??"—")+" calibrated lights"+
+   (s.lab_yaml?.lighting?.saved_changed_since_start?
+    " · Lighting Lab YAML changed since scene started; restart to load new values.":"")+
+   ".";
+ $("applyAllTags").disabled=s.mode!=="apriltags"||
+   s.sweep?.state==="running";
+ $("tagSharedStatus").textContent=geometryPending?
+   "Shared geometry is changed but NOT applied. Apply it to all 4 tags (the AprilTags scene restarts and keeps the robot pose).":
+   "All 4 tags share "+fmt(configured.size,3)+" m active edge, "+
+   fmt(configured.height,3)+" m height, "+
+   fmt(s.tag_mount_radius,3)+" m calculated pole offset.";
+ $("tagPublishStatus").textContent=publication.error?
+  "Cannot read production AprilTag configuration: "+publication.error:
+  publication.matches_lab?
+    "Production tag size, height and pole mount radius match the running lab. "+
+    "Gaussian RGB pixel noise is lab-only.":
+    "Publish writes the running tag size, height and calculated pole radius to "+
+    "court_landmarks.yaml and perception.yaml with backups. The detector "+
+    "configuration is shared with real hardware; physical tags must match. "+
+    "Rebuild and restart the main simulation. Gaussian RGB noise stays lab-only.";
+ renderSweep(s.sweep);
+}
+async function showTagFrame(){
+ if(currentTab!=="apriltags"||live?.mode!=="apriltags"||
+    live?.phase!=="streaming")return;
+ try{
+  const res=await fetch("/api/tag/image",{cache:"no-store"});
+  if(!res.ok)return;
+  const uri=URL.createObjectURL(await res.blob());
+  const img=$("tagImage"),previous=tagImageUrl;
+  img.onload=()=>{if(previous)URL.revokeObjectURL(previous)};
+  img.onerror=()=>{URL.revokeObjectURL(uri);if(previous)URL.revokeObjectURL(previous)};
+  img.src=uri;tagImageUrl=uri;
+ }catch(e){}
+}
+function update(s){
+ $("health").textContent="State: "+s.phase+(s.error?" · "+s.error:"");
+ const stream=s.monitor?.streams||{}, settings=s.settings||form();
+ const color=stream.color||{},depth=stream.depth||{};
+ $("rgbRate").textContent=fmt(color.mb_s,2);
+ $("depthRate").textContent=fmt(depth.mb_s,2);
+ const have=[color.mb_s,depth.mb_s].filter(v=>typeof v==="number");
+ $("totalRate").textContent=have.length?fmt(have.reduce((a,b)=>a+b,0),2):"—";
+ const body=$("streams");body.replaceChildren();
+ for(const [name,data,configured,rps] of [
+  ["RGB",color,settings.color,settings.color_fps],
+  ["Depth",depth,settings.depth,settings.depth_fps]]){
+  if(name==="Depth"&&!settings.depth_enabled)continue;
+  const row=document.createElement("tr");
+  for(const cell of [name,data.frames??0,(data.resolution||[]).join("×")||"—",
+                     rps+" Hz",fmt(data.sim_fps),fmt(data.wall_fps),fmt(data.mb_s,2)]){
+   const td=document.createElement("td");td.textContent=String(cell);row.append(td)
+  }
+  body.append(row);
+ }
+ const expected=s.expected||{};
+ $("expected").textContent="Expected uncompressed ROS image payload at requested rates: RGB "+
+  fmt(expected.rgb,2)+" MB/s · Depth "+fmt(expected.depth,2)+
+  " MB/s · Total "+fmt(expected.total,2)+" MB/s.";
+ const cpu=$("processes");cpu.replaceChildren();
+ for(const [name,info] of Object.entries(s.resources||{})){
+  const row=document.createElement("tr");
+  for(const val of [name,fmt(info.cpu_pct),fmt(info.memory_mb)]){
+   const td=document.createElement("td");td.textContent=val;row.append(td)
+  }
+  cpu.append(row);
+ }
+ $("gazeboLog").textContent=s.logs?.gazebo||"";
+ $("bridgeLog").textContent=s.logs?.image_bridge||"";
+ $("monitorLog").textContent=s.logs?.monitor||"";
+ const gui=s.gazebo_gui||{};
+ const guiRunning=!!gui.running;
+ $("toggleGazeboGui").textContent=guiRunning?"Close Gazebo UI":"Open Gazebo UI";
+ $("toggleGazeboGui").disabled=!guiRunning&&!s.processes?.gazebo;
+ $("labGuiLog").textContent=s.logs?.gazebo_gui||"Gazebo GUI client has not been opened.";
+ $("gazeboGuiLog").textContent=s.logs?.gazebo_gui||
+   "No Gazebo GUI client has been launched by this lab.";
+ $("gazeboGuiStatus").textContent=guiRunning?
+   "Gazebo desktop client running. Explore the scene with the 3D view. Closing it does not stop the simulation. Opening the GUI may reduce benchmark FPS.":
+   gui.exit_code!=null?
+     "Gazebo UI client exited (code "+gui.exit_code+"). Check diagnostics if it did not open.":
+   s.processes?.gazebo?
+     "GUI closed · optional desktop view. Launching it may reduce FPS during benchmarks.":
+     "Start a simulation first; Gazebo runs headless by default.";
+ $("save").disabled=s.phase!=="streaming"||s.mode!=="camera";
+ $("publish").disabled=!s.lab_yaml?.camera?.saved;
+ $("cameraYamlStatus").textContent=s.lab_yaml?.camera?.saved?
+   (s.lab_yaml.camera.matches_running?
+    "Saved Camera YAML matches current settings. ":
+    "Saved Camera YAML differs from live settings. Save to update. ")+
+    s.lab_yaml.camera.path:
+    "No saved Camera Lab YAML yet. Click Save Camera Lab YAML.";
+ live=s;
+ renderTag(s);
+}
+async function poll(){
+ try{const response=await fetch("/api/status",{cache:"no-store"});if(response.ok)update(await response.json())}
+ catch(err){$("health").textContent="Dashboard connection lost: "+err.message}
+}
+async function initialize(){
+ const response=await fetch("/api/modes");modes=await response.json();
+ if(modes.venue){
+   venue=modes.venue;
+   $("robotX").min=-venue.limit_x;$("robotX").max=venue.limit_x;
+   $("robotY").min=-venue.limit_y;$("robotY").max=venue.limit_y;
+   $("venueCaption").textContent="Lighting Lab clearance: X "+
+     venue.clearance_x.toFixed(2)+" m, Y "+venue.clearance_y.toFixed(2)+
+     " m per side · available floor "+venue.floor_x.toFixed(2)+" × "+
+     venue.floor_y.toFixed(2)+" m · robot center limits ±"+
+     venue.limit_x.toFixed(2)+" m X and ±"+venue.limit_y.toFixed(2)+
+     " m Y (includes 0.30 m edge margin)."+
+     (venue.lighting_config_matches_published_floor?"":
+      " Note: Lighting Lab YAML differs from published court SDF; this lab rebuilds its venue from the saved Lighting Lab YAML. Publish Lighting Lab calibration separately to update the main world.");
+ }
+ for(const name of ["color","depth"]){
+  setOptions(name,Object.keys(modes[name]),modes.default[name]);
+  refreshFps(name,modes.default[name+"_fps"]);
+ }
+ $("depth_enabled").checked=modes.default.depth_enabled;
+ $("chartMetric").addEventListener("change",()=>{
+   drawSweepPlot("distanceChart",sweepCache.distance,"m");
+   drawSweepPlot("headingChart",sweepCache.heading,"deg");
+ });
+ const t=modes.tag_default||{};
+ for(const [id,key] of [
+   ["tagSize","size"],["tagHeight","height"],["noiseSigma","noise_sigma"],
+   ["tagId","tag_id"],["robotX","robot_x"],["robotY","robot_y"],
+   ["robotYaw","robot_yaw"]]){
+   if(t[key]!==undefined)$(id).value=t[key];
+ }
+ tagGeometry();
+ await poll();
+ setInterval(poll,1000);
+ setInterval(showTagFrame,500);
+}
+initialize().catch(err=>{$("health").textContent=err.message});
+
+/* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
+(function(){
+  async function initRtfControl(){
+    if(typeof document.querySelector!=="function")return;
+    const main=document.querySelector("main");
+    if(!main || document.getElementById("lab-rtf-control"))return;
+    const box=document.createElement("section");
+    box.id="lab-rtf-control";
+    box.style.cssText="grid-column:1/-1;max-width:100%;background:var(--panel,#142331);border:1px solid var(--line,var(--border,#344457));border-radius:11px;padding:13px 17px;margin:10px 0 16px;color:inherit";
+    box.innerHTML='<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
+      '<strong style="min-width:150px">Gazebo speed cap</strong>'+
+      '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="1.00" aria-label="Maximum Gazebo real-time factor" style="flex:1;min-width:135px;accent-color:var(--mint,var(--teal,var(--accent,#34c8b2)))">'+
+      '<strong id="lab-rtf-value" style="min-width:54px;font-variant-numeric:tabular-nums">1.00×</strong>'+
+      '<button type="button" id="lab-rtf-save">Save RTF cap</button></div>'+
+      '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>';
+    main.insertBefore(box,main.firstChild);
+    const slider=box.querySelector("#lab-rtf-slider");
+    const value=box.querySelector("#lab-rtf-value");
+    const note=box.querySelector("#lab-rtf-note");
+    const btn=box.querySelector("#lab-rtf-save");
+    const show=()=>{
+      const cap=Number(slider.value);
+      value.textContent=cap.toFixed(2)+"×";
+      note.textContent="At this cap, 30 simulated Hz corresponds to up to "+
+        (30*cap).toFixed(2)+" wall Hz and 100 simulated Hz to up to "+
+        (100*cap).toFixed(2)+" wall Hz. Actual wall rates depend on measured RTF. Restart Gazebo after saving.";
+    };
+    slider.addEventListener("input",show);
+    try{
+      const r=await fetch("/api/sim-speed",{cache:"no-store"});
+      if(!r.ok)throw new Error("RTF settings HTTP "+r.status);
+      const info=await r.json();
+      slider.value=String(info.max_rtf);
+      show();
+    }catch(e){note.textContent="Unable to load RTF cap: "+e.message;}
+    btn.addEventListener("click",async()=>{
+      btn.disabled=true;
+      try{
+        const r=await fetch("/api/sim-speed",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({max_rtf:Number(slider.value)})
+        });
+        const result=await r.json();
+        if(!r.ok || result.error)throw new Error(result.error||"HTTP "+r.status);
+        note.textContent="Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
+          "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.";
+      }catch(e){note.textContent="Unable to save RTF cap: "+e.message;}
+      finally{btn.disabled=false;}
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initRtfControl);
+  else initRtfControl();
+})();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -14,8 +15,8 @@ def generate_launch_description():
     navigation_pkg = get_package_share_directory('scrobot_navigation')
 
     sweep_params = os.path.join(mission_pkg, 'config', 'sweep_params.yaml')
-    local_collect_params = os.path.join(mission_pkg, 'config', 'local_collect.yaml')
     use_sim_time = LaunchConfiguration('use_sim_time')
+    autostart = LaunchConfiguration('autostart')
     return_to_idle = LaunchConfiguration('return_to_idle')
     idle_x = LaunchConfiguration('idle_x')
     idle_y = LaunchConfiguration('idle_y')
@@ -35,20 +36,16 @@ def generate_launch_description():
         launch_arguments={'use_sim_time': use_sim_time}.items(),
     )
 
-    collection_filter = Node(
-        package='scrobot_mission',
-        executable='shuttle_collection_filter',
-        name='shuttle_collection_filter',
-        output='screen',
-        parameters=[local_collect_params, {'use_sim_time': use_sim_time}],
-    )
-
-    local_collect = Node(
-        package='scrobot_mission',
-        executable='local_collect_controller',
-        name='local_collect_controller',
-        output='screen',
-        parameters=[local_collect_params, {'use_sim_time': use_sim_time}],
+    # The collection package owns the filtering and SMC/pickup ROS nodes.
+    # Public topic names, action names, and parameter values are unchanged.
+    collection = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(
+                get_package_share_directory('scrobot_collection'),
+                'launch', 'collection.launch.py'
+            )
+        ),
+        launch_arguments={'use_sim_time': use_sim_time}.items(),
     )
 
     sweep_manager = Node(
@@ -60,6 +57,7 @@ def generate_launch_description():
             sweep_params,
             {
                 'use_sim_time': use_sim_time,
+                'autostart': ParameterValue(autostart, value_type=bool),
                 'return_to_idle': return_to_idle,
                 'idle_x': idle_x,
                 'idle_y': idle_y,
@@ -74,6 +72,10 @@ def generate_launch_description():
             default_value='true',
             choices=['true', 'false'],
         ),
+        # Performance Lab can run all nodes while keeping the mission parked.
+        # Normal production defaults still autostart the mission.
+        DeclareLaunchArgument('autostart', default_value='true',
+                              choices=['true', 'false']),
         DeclareLaunchArgument(
             'return_to_idle',
             default_value='false',
@@ -87,7 +89,6 @@ def generate_launch_description():
         ),
         global_localization,
         navigation,
-        collection_filter,
-        local_collect,
+        collection,
         sweep_manager,
     ])

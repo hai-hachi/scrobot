@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT | Nav2 Planner Lab</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script><script defer src="/lab-rtf.js"></script>
+</head><body class="planner-lab"><div class="shell">
+<aside class="sidebar">
+ <header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
+ <div class="label-upper">NAV2 LAB · PLANNER</div>
+ <nav><a class="tab active" href="/">▦ &nbsp; Planner</a><a class="tab" href="/tracker">◎ &nbsp; Tracker</a><a class="tab" href="/integration">◇ &nbsp; Integration</a></nav>
+ <div class="sidebar-bottom"><span id="stack-dot" class="dot"></span> <b id="stack-state">Simulation stopped</b>
+ 
+ </div>
+</aside><main>
+<div class="content">
+<section class="hero"><h1>Nav2 <em>Planner</em></h1></section>
+<div id="notice" class="notice" hidden role="alert"></div>
+<div class="metrics planner-live-metrics">
+  <div class="metric"><small title="Sim seconds per wall second">RTF</small><strong id="rtf-value">—</strong></div>
+  <div class="metric"><small title="Percent of one logical core">CPU</small><strong id="lab-cpu">—</strong></div>
+  <div class="metric"><small title="Summed RSS (MB)">RAM</small><strong id="lab-ram">—</strong></div>
+  <div class="metric"><small title="Simulated seconds">Sim time</small><strong id="perf-clock">—</strong></div>
+</div>
+<div class="section-tabs" role="tablist" aria-label="Planner Lab sections">
+  <button class="tab active" data-view="setup" role="tab" aria-selected="true" aria-controls="planner-setup" type="button">Setup</button>
+  <button class="tab" data-view="experiments" role="tab" aria-selected="false" aria-controls="planner-experiments" type="button">Experiments</button>
+</div>
+<section class="planner-view" id="planner-setup" data-view="setup" role="tabpanel">
+ <section class="panel" id="scene-panel">
+   <div class="between"><h2>Scene</h2><span>Court frame · m / °</span></div>
+   
+   <div class="scene-layout">
+   <div class="scene-controls">
+      <div class="scene-subsection scene-pose"><h3>Start pose</h3>
+      <div class="triplet">
+        <label>X (m)<input id="robot-x" type="number" min="-8.5" max="8.5" step="any"></label>
+        <label>Y (m)<input id="robot-y" type="number" min="-4.5" max="4.5" step="any"></label>
+        <label>θ (°)<input id="robot-yaw" type="number" min="-180" max="180" step="any"></label>
+      </div>
+      
+      
+      </div><div class="scene-subsection scene-pose"><h3>Goal pose</h3>
+      <div class="triplet">
+        <label>X (m)<input id="goal-x" type="number" step="any" min="-8.5" max="8.5"></label>
+        <label>Y (m)<input id="goal-y" type="number" step="any" min="-4.5" max="4.5"></label>
+        <label>θ (°)<input id="goal-yaw" type="number" step="any" min="-360" max="360"></label>
+      </div>
+      </div><div class="scene-subsection scene-cube"><h3>Cube</h3>
+      <div class="quad">
+        <label>X (m)<input id="obstacle-x" type="number" min="-8" max="8" step=".1" value="-1.5"></label>
+        <label>Y (m)<input id="obstacle-y" type="number" min="-3.6" max="3.6" step=".1" value="0"></label>
+      </div>
+      <div class="field"><label for="box-size">Side length <b id="box-size-value">0.55 m</b></label>
+        <input type="range" id="box-size" min=".2" max="1.5" step=".05" value=".55"></div>
+      <div class="button-row"><button class="btn secondary" id="add-box">Add cube</button></div>
+      </div>
+     <div class="scene-subsection scene-cylinder">
+       <h3>Cylinder <small>Ø0.48 × 1.74 m</small></h3>
+       
+       <div class="quad">
+         <label>Point A · X (m)<input id="human-ax" type="number" value="-1.5" step=".1"></label>
+         <label>Point A · Y (m)<input id="human-ay" type="number" value="-0.7" step=".1"></label>
+         <label>Point B · X (m)<input id="human-bx" type="number" value="-1.5" step=".1"></label>
+         <label>Point B · Y (m)<input id="human-by" type="number" value="0.7" step=".1"></label>
+       </div>
+       <div class="field"><label for="human-speed">Speed <b id="human-speed-value">0.60 m/s</b></label>
+       <input type="range" id="human-speed" min=".1" max="2" step=".05" value=".6"></div>
+       <button class="btn secondary" id="add-human">Add cylinder</button>
+       
+     </div>
+   </div>
+    <div class="scene-map">
+      <div class="field"><label for="court-pick">Place</label><select id="court-pick">
+        <option value="robot">Start pose</option>
+        <option value="goal">Goal pose</option>
+        <option value="box">Cube center</option>
+        <option value="human">Cylinder · A / B</option>
+
+      </select></div>
+      <svg id="courtMap" viewBox="0 0 760 430" role="img" tabindex="0"
+          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
+        <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
+      </svg>
+      <p class="fineprint" id="court-coordinates">Court dimensions</p>
+      <p class="fineprint" id="pick-next">Click to place · drag to set heading</p>
+      <div class="legend">
+        <span><i style="background:#f2bf71"></i> Robot</span>
+        <span><i style="background:#5bd7b6"></i> Goal</span>
+        <span><i style="background:#cd9d71"></i> Cube</span>
+        <span><i style="background:#7aabfa"></i> Cylinder route</span>
+      </div>
+    </div>
+    <div class="scene-subsection scene-obstacle-list">
+       <div class="between"><h3>Obstacles</h3><button id="clear-obstacles" class="btn small danger">Clear all</button></div>
+       <div id="obstacle-list" class="obstacle-list"><p class="muted">No obstacles.</p></div>
+       <p class="fineprint" id="move-error"></p>
+       <p class="warning fineprint" id="scene-warning"></p>
+       <div class="scene-actions">
+         <button class="btn primary" id="scene-save" title="Save start pose and obstacles to scene YAML">Save scene</button>
+         <button class="btn outline" id="scene-load" title="Load saved scene YAML">Load scene</button>
+       </div>
+     </div>
+   </div>
+
+ </section>
+
+ <section class="panel" id="planning-panel">
+   <div class="between"><h2>Planning</h2><span>Virtual start / goal</span></div>
+   <div class="planner-request-fields">
+     <div class="field"><label for="planner">Planner</label>
+       <select id="planner">
+        <option value="all">All planners</option>
+        <option value="NavFnAStar">NavFn A*</option>
+        <option value="SmacLattice">SMAC Lattice</option>
+        <option value="ThetaStar">Theta*</option>
+       </select></div>
+     <div class="field"><label for="timeout">Timeout (sim s)</label><input id="timeout" type="number" step="1" min="3" max="120"></div>
+     <div class="field"><label for="planning-mode">Mode</label>
+       <select id="planning-mode">
+         <option value="single">Single</option>
+         <option value="live" selected>Live replan</option>
+       </select>
+     </div>
+     <div class="field" id="live-interval-row">
+       <label for="live-interval">Interval (sim s)</label>
+       <input id="live-interval" type="number" min="0.5" max="10.0" step="0.5" value="0.5">
+       
+     </div>
+     <div class="field"><label for="resolution">Resolution (m)</label><input id="resolution" type="number" min="0.05" max="0.05" step="0.01" value="0.05" readonly></div>
+   </div>
+ </section>
+
+</section>
+<section class="planner-view" id="planner-experiments" data-view="experiments" role="tabpanel" hidden>
+ <section class="panel" id="benchmarks">
+   <div class="between"><h2>Comparison</h2><span id="run-name">No run</span></div>
+   <p class="fineprint" id="result-note">No run.</p>
+   <p class="fineprint" id="live-state">Ready.</p>
+   <div class="table-wrap"><table>
+     <thead><tr><th>Planner</th><th>Status</th><th>Nav2 (ms)</th><th title="Action roundtrip in wall time">Wall (ms)</th>
+     <th title="Action roundtrip in simulated time">Sim (ms)</th><th>Length (m)</th><th>Clearance (m)</th><th>CPU (ms)</th><th>RAM (MB)</th><th>Δ RAM (MB)</th></tr></thead>
+     <tbody id="results"></tbody>
+   </table></div>
+   <p class="fineprint">CPU/RAM: shared planner process. RAM is RSS.</p>
+ </section>
+ <section class="panel">
+   <details class="saved-runs-manager" open>
+     <summary>Saved runs manager</summary>
+     <div class="history-actions"><button id="clear-history" class="btn small danger" type="button">Delete all</button></div>
+     <div id="history" class="table-wrap">No saved runs.</div>
+   </details>
+ </section>
+</section>
+<details class="panel run-diagnostics"><summary>Diagnostics</summary>
+<div class="diagnostics-content">
+ <div class="planner-status-grid compact-grid">
+ <section class="panel" id="rviz-panel">
+   <div class="between"><h2>Map readiness</h2><span>ROS topics / TF</span></div>
+   <div class="metrics readiness">
+    <div class="metric"><small>Virtual occupancy</small><strong id="map-state">Waiting</strong><span id="map-meta">Court + virtual obstacles</span></div>
+    <div class="metric"><small>/global_costmap/costmap</small><strong id="costmap-state">Waiting</strong><span id="costmap-meta">Live global costmap</span></div>
+    <div class="metric"><small>map → odom → robot</small><strong id="tf-state">Waiting</strong><span>TF transform chain</span></div>
+   </div>
+   <p class="fineprint" id="map-hint">Waiting for map and TF.</p>
+   <div class="legend">
+     <span><i style="background:#52a2ef"></i> NavFn A*</span>
+     <span><i style="background:#36d69a"></i> SMAC Lattice</span>
+     <span><i style="background:#c387f0"></i> Theta*</span>
+   </div>
+   <div class="legend">
+     <span><i style="background:#fffff2"></i> Court lines</span>
+     <span><i style="background:#8cff40"></i> Court outline</span>
+     <span><i style="background:#ff52a6"></i> Venue clearance</span>
+     <span><i style="background:#ff40d9"></i> Robot collision footprint</span>
+   </div>
+   
+   
+ </section>
+
+ <section class="panel">
+   <div class="between"><h2>Calibration</h2><span>Read-only · other labs</span></div>
+   <div id="calibration-list" class="calibration-list"><p class="muted">Reading lab YAMLs…</p></div>
+   <p id="calibration-warning" class="warning fineprint"></p>
+ </section>
+
+ </div>
+ <section id="performance-panel">
+   <div class="performance-columns"><div class="performance-topics">
+   <h3>Topic rates</h3>
+   <div class="table-wrap"><table class="frequency-table">
+      <thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Age (s)</th></tr></thead>
+      <tbody id="topic-rate-rows"><tr><td colspan="4">Start simulation to measure topics.</td></tr></tbody>
+   </table></div>
+   
+   </div><div class="performance-resources">
+   <h3>Processes</h3>
+   <p class="fineprint">Host CPU <strong id="host-cpu">—</strong> · <span id="host-ram">RAM —</span></p>
+   <div class="table-wrap"><table class="frequency-table">
+     <thead><tr><th>Process</th><th>CPU / core (%)</th><th>RAM (MB)</th><th>PIDs</th></tr></thead>
+     <tbody id="process-rows"><tr><td colspan="4">Start simulation to sample processes.</td></tr></tbody>
+   </table></div>
+   <h3>GPU devices</h3>
+   <div class="table-wrap"><table class="frequency-table gpu-table"><thead><tr><th>Device</th><th>GPU (%)</th><th>VRAM used / total (MiB)</th><th>Source</th></tr></thead><tbody id="gpu-rows"></tbody></table></div>
+   <p class="fineprint" id="gpu-note">Waiting for GPU telemetry.</p>
+   <p class="fineprint" id="depth-diagnosis"></p>
+   <p class="fineprint" id="resource-note">CPU/RAM: lab processes. GPU: whole device.</p>
+   </div></div>
+ </section>
+ <p class="fineprint">ROS domain <span id="domain">—</span> · <span id="connection">Connecting</span> · Virtual scene occupancy</p>
+ <details class="lab-logs"><summary>Logs</summary>
+   <details><summary>Stack</summary><pre id="log">Not started.</pre></details>
+   <details><summary>Planner action</summary><pre id="navTrialLog">No run.</pre></details>
+   <details><summary>Gazebo</summary><pre id="navGuiLog">Closed.</pre></details>
+   <details><summary>RViz</summary><pre id="navRvizLog">Closed.</pre></details>
+ </details>
+</div></details>
+</div>
+<footer class="actionbar"><div class="action-status"><div id="action-state">Simulation stopped</div><small id="publish-state">Reading production planner…</small></div>
+  <div class="actions">
+    <div class="publish-control"><select id="publish-default" aria-label="Planner to publish"><option value="NavFnAStar">NavFn A*</option><option value="SmacLattice">SMAC Lattice</option><option value="ThetaStar">Theta*</option></select><button class="btn secondary" id="publish-main" type="button" title="Publish selected planner to main navigation">Publish</button></div>
+    <button class="btn outline" id="save" title="Save planner settings to lab YAML">Save YAML</button>
+    <button class="btn secondary" id="load-settings" title="Load saved planner settings and goal (scene obstacles are separate)">Load YAML</button>
+    <button class="btn secondary" id="start">Start</button>
+    <button class="btn primary" id="plan">Run</button>
+    <button class="btn danger" id="cancel">Cancel</button>
+    <button class="btn danger" id="stop">Stop</button>
+    <button class="btn outline" id="gz-toggle" aria-pressed="false" title="Open Gazebo">Gazebo</button>
+    <button class="btn outline" id="rviz-toggle" aria-pressed="false" title="Open RViz">RViz</button>
+  </div>
+</footer>
+</main></div>
+
+</body></html>

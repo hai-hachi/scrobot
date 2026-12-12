@@ -1,50 +1,186 @@
+"""Offline Odometry Lab mathematics and simulation rate wiring regressions."""
 import math
-import sys
 from pathlib import Path
+import sys
+import tempfile
+import unittest
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from core import EncoderEstimator,StreamTiming
+import yaml
 
-HW={'encoder_ticks_per_motor_rev':1000000,'gear_ratio':1,
-    'wheel_radius_m':0.05,'wheel_separation_m':0.42,
-    'left_radius_multiplier':1,'right_radius_multiplier':1,
-    'encoder_noise_ticks_std':0,'random_seed':42}
+LAB=Path(__file__).resolve().parents[1]
+REPO=LAB.parents[1]
+sys.path.insert(0,str(LAB))
+sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 
-
-def test_straight_motion():
-    est=EncoderEstimator(HW)
-    assert not est.update_counts(1,0,0)
-    ticks=round(math.pi*1e6/(2*math.pi))
-    assert est.update_counts(2,ticks,ticks)
-    assert math.isclose(est.state.x,math.pi*.05,abs_tol=1e-6)
-    assert abs(est.state.y)<1e-8
-    assert abs(est.state.heading)<1e-8
-
-
-def test_in_place_rotation():
-    est=EncoderEstimator(HW)
-    est.update_counts(1,0,0)
-    est.update_counts(2,-250000,250000)
-    assert abs(est.state.x)<1e-10
-    assert abs(est.state.y)<1e-10
-    expected=(math.pi*.05)/.42
-    assert math.isclose(est.state.heading,expected,abs_tol=1e-5)
+from core import (
+    DEFAULTS, StreamMeter, analyse, duration, interpolate_pose,
+    pose_metrics, quaternion_yaw, relative, segments, sequence_command,
+    validate, wrap, profile_wheel_limit, velocity_error_metrics, magnetic_relative_heading_metrics,
+    stationary_gyro_stats,
+)
+from odometry_rate_config import (
+    DEFAULT_RATES, load_rates, prepare_configurations, validated_rates,
+)
 
 
-def test_backward_timestamp_does_not_corrupt_counts():
-    est=EncoderEstimator(HW)
-    est.update_counts(1,0,0)
-    assert not est.update_counts(.5,100,100)
-    assert est.nonmonotonic==1
-    assert est.last_counts==(0,0)
+class CoreTests(unittest.TestCase):
+    def test_valid_100_hz_defaults_and_safety(self):
+        s=validate(DEFAULTS)
+        self.assertTrue(all(s[k]==100 for k in DEFAULT_RATES))
+        for pair in (
+            {"wheel_odom_hz":200},
+            {"imu_hz":0},
+            {"ekf_hz":float("nan")},
+            {"profile":"figure8","linear_m_s":0.5,"angular_rad_s":2.3},
+            {"profile":"sideways"},
+        ):
+            with self.assertRaises(ValueError):
+                validate(pair)
+        self.assertEqual(duration({**DEFAULTS,"profile":"stationary"}),30.0)
+        self.assertEqual(sequence_command(DEFAULTS,-1.0),(0.0,0.0,False))
+        self.assertEqual(s["linear_m_s"],0.50)
+        self.assertEqual(profile_wheel_limit(s),0.50)
+        self.assertAlmostEqual(0.5/(2*math.pi*0.05)*60,95.492965855,places=5)
+
+    def test_trajectory_segments_are_within_wheel_limit(self):
+        for name in ("stationary","straight","reverse","spin90","spin180",
+                     "spin360","square","figure8"):
+            cfg=validate({**DEFAULTS,"profile":name})
+            for seconds,v,yaw in segments(cfg):
+                self.assertGreater(seconds,0)
+                self.assertLessEqual(abs(v)+.21*abs(yaw),.5+1e-10)
+            self.assertTrue(sequence_command(cfg,duration(cfg)+.01)[2])
+
+    def test_profile_specific_speed_envelope(self):
+        # The old validator rejected straight .50 m/s merely because the
+        # UNUSED yaw slider was nonzero. Straight, reverse, and square legs
+        # should not add linear and yaw velocities from different segments.
+        for profile in ("straight","reverse","square","stationary"):
+            s=validate({"profile":profile,"linear_m_s":0.50,
+                        "angular_rad_s":2.30})
+            self.assertLessEqual(profile_wheel_limit(s),0.50+1e-12)
+            for _,v,yaw in segments(s):
+                left=v-0.42*yaw/2
+                right=v+0.42*yaw/2
+                self.assertLessEqual(max(abs(left),abs(right)),0.50+1e-12)
+        for profile in ("spin90","spin180","spin360"):
+            s=validate({"profile":profile,"angular_rad_s":2.30,
+                        "linear_m_s":0.50})
+            self.assertAlmostEqual(profile_wheel_limit(s),0.483)
+        self.assertEqual(
+            sequence_command({"profile":"straight","linear_m_s":0.5,
+                              "angular_rad_s":2.3},0.5)[:2],(0.5,0.0))
+        with self.assertRaisesRegex(ValueError,"figure8"):
+            validate({"profile":"figure8","linear_m_s":0.50,
+                      "angular_rad_s":2.30})
+        s=validate({"profile":"figure8","linear_m_s":0.50,
+                    "angular_rad_s":0.80})
+        self.assertAlmostEqual(profile_wheel_limit(s),0.468)
+
+    def test_odometry_lab_gui_all_profiles_available(self):
+        ui=(REPO/"tools/odometry_lab/index.html").read_text()
+        for profile in ("stationary","straight","reverse","spin90",
+                        "spin180","spin360","square","figure8"):
+            self.assertIn('value="'+profile+'"',ui)
+        self.assertIn('"Linear command / straight-wheel speed",0.05,0.50',ui)
+        self.assertIn('["pre","running"].includes(s.state)',ui)
+        self.assertIn('Run unavailable:',ui)
+        self.assertIn('updateMotionReadout()',ui)
+
+    def test_yaw_math_and_normalized_pose_accuracy(self):
+        self.assertAlmostEqual(wrap(math.radians(370)),math.radians(10))
+        self.assertAlmostEqual(quaternion_yaw((0,0,0,1)),0)
+        truth=[]
+        wheel=[]
+        for i in range(101):
+            t=i*.01
+            truth.append({"t":t,"x":3+t,"y":7.0,"yaw":1.1})
+            wheel.append({"t":t,"x":10+t,"y":2.0,"yaw":1.1})
+        m=pose_metrics(wheel,truth)
+        self.assertIsNotNone(m)
+        self.assertEqual(m["samples"],101)
+        # World translations differ but both relative robot paths coincide.
+        self.assertAlmostEqual(m["position_rmse_m"],0,delta=1e-6)
+        self.assertAlmostEqual(m["yaw_rmse_deg"],0,delta=1e-6)
+
+        fixed=[{"t":x["t"],"x":x["x"]+5,
+                "y":x["y"]-2,"yaw":x["yaw"]} for x in truth]
+        m=pose_metrics(fixed,truth)
+        self.assertEqual(m["position_rmse_m"],0)
+        self.assertEqual(m["yaw_rmse_deg"],0)
+
+        offset=[{**x,"x":x["x"]+(i*.002)} for i,x in enumerate(truth)]
+        m=pose_metrics(offset,truth)
+        self.assertGreater(m["position_rmse_m"],.05)
+
+    def test_interpolation_and_stream_metrics(self):
+        rows=[{"t":0.0,"x":0,"y":0,"yaw":math.radians(175)},
+              {"t":1.0,"x":1,"y":2,"yaw":math.radians(-175)}]
+        interp=interpolate_pose(rows,.5)
+        self.assertAlmostEqual(interp["x"],.5)
+        self.assertAlmostEqual(abs(interp["yaw"]),math.pi)
+        self.assertIsNone(interpolate_pose(rows,-.2))
+        meter=StreamMeter()
+        for i in range(100):
+            meter.add(i*.01,"base_link")
+        stats=meter.status()
+        self.assertAlmostEqual(stats["hz"],100)
+        self.assertAlmostEqual(stats["jitter_ms"],0)
+        self.assertEqual(stats["frame_id"],"base_link")
+        meter.add(.99,"base_link")
+        self.assertEqual(meter.status()["stamp_nonmonotonic"],1)
+
+    def test_independent_gyro_and_wheel_velocity_accuracy(self):
+        gt=[{"t":i*.01,"vx":0.2,"omega":0.5,"yaw":i*.005,
+             "x":0.0,"y":0.0} for i in range(101)]
+        wheel=[{"t":x["t"],"vx":0.2,"omega":0.5} for x in gt]
+        imu=[{"t":x["t"],"gyro_z":0.5} for x in gt]
+        self.assertEqual(velocity_error_metrics(wheel,gt,"vx")["rmse"],0)
+        self.assertEqual(velocity_error_metrics(wheel,gt,"omega")["rmse"],0)
+        self.assertEqual(
+            velocity_error_metrics(imu,gt,"gyro_z","omega")["rmse"],0)
+        self.assertAlmostEqual(stationary_gyro_stats(imu)["gyro_mean_rad_s"],0.5)
+        mag=[{"t":x["t"],"raw_field_xy_deg":-math.degrees(x["yaw"]),
+              "field_x_t":30e-6,"field_y_t":0} for x in gt]
+        metrics=magnetic_relative_heading_metrics(mag,gt)
+        self.assertAlmostEqual(metrics["yaw_rmse_deg"],0,delta=.01)
+        self.assertIsNone(magnetic_relative_heading_metrics([],gt))
+
+    def test_generated_controller_and_ekf_rates_without_touching_source(self):
+        controllers=REPO/"src/scrobot_control/config/controllers.yaml"
+        ekf=REPO/"src/scrobot_localization/config/ekf.yaml"
+        source_odom=controllers.read_text()
+        source_ekf=ekf.read_text()
+        published=REPO/"src/scrobot_simulation/config/odometry_calibration.yaml"
+        self.assertEqual(load_rates(published),DEFAULT_RATES)
+        with tempfile.TemporaryDirectory() as td:
+            rates={**DEFAULT_RATES,"wheel_odom_hz":80,"ekf_hz":120}
+            produced=prepare_configurations(rates,controllers,ekf,td)
+            c=yaml.safe_load(Path(produced["controller_params"]).read_text())
+            e=yaml.safe_load(Path(produced["ekf_params"]).read_text())
+            self.assertEqual(c["controller_manager"]["ros__parameters"]["update_rate"],100)
+            self.assertEqual(c["diff_drive_controller"]["ros__parameters"]["publish_rate"],80)
+            self.assertEqual(e["ekf_filter_node"]["ros__parameters"]["frequency"],120)
+        self.assertEqual(controllers.read_text(),source_odom)
+        self.assertEqual(ekf.read_text(),source_ekf)
+        with self.assertRaises(ValueError):
+            validated_rates({**DEFAULT_RATES,"wheel_odom_hz":150})
+
+    def test_main_sim_only_rate_wiring(self):
+        sim=(REPO/"src/scrobot_simulation/launch/simulation.launch.py").read_text()
+        bringup=(REPO/"src/scrobot_bringup/launch/sim.launch.py").read_text()
+        real=(REPO/"src/scrobot_bringup/launch/robot.launch.py").read_text()
+        local=(REPO/"src/scrobot_localization/launch/localization.launch.py").read_text()
+        sensors=(REPO/"src/scrobot_simulation/urdf/sensors_gazebo.xacro").read_text()
+        self.assertIn("odometry_calibration.yaml",sim)
+        self.assertIn("prepare_configurations",sim)
+        self.assertIn("generated_odometry['ekf_params']",bringup)
+        self.assertIn("ekf_params",local)
+        self.assertNotIn("odometry_calibration.yaml",real)
+        self.assertNotIn("generated_odometry",real)
+        self.assertIn("imu_rate_hz",sensors)
+        self.assertIn("magnetometer_rate_hz",sensors)
 
 
-def test_distinguishes_timestamp_and_wall_period():
-    timing=StreamTiming()
-    timing.add(10,3,2.99)
-    timing.add(10.1,3.02,3.01)
-    timing.add(10.2,3.04,3.01)
-    s=timing.summary()
-    assert math.isclose(s['wall_hz'],10)
-    assert math.isclose(s['stamp_hz'],50)
-    assert s['repeated_stamps']==1
+if __name__=="__main__":
+    unittest.main()

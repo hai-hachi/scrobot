@@ -1,0 +1,104 @@
+"""Lightweight SCROBOT Nav2 planner-only launch.
+
+Uses calibrated court geometry and Gazebo /clock, without a physical robot.
+"""
+import os
+import sys
+from pathlib import Path
+
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import (
+    AppendEnvironmentVariable, DeclareLaunchArgument,
+    IncludeLaunchDescription, TimerAction,
+)
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+HERE = Path(__file__).resolve().parents[1]
+
+
+def include(pkg, filename, kwargs=None):
+    path = os.path.join(get_package_share_directory(pkg), "launch", filename)
+    return IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(path),
+        launch_arguments=(kwargs or {}).items(),
+    )
+
+
+def generate_launch_description():
+    args = ["nav2_params_file","path_cache","world","map_status_file","pose_file"]
+    v = {key: LaunchConfiguration(key) for key in args}
+    sim_share = get_package_share_directory("scrobot_simulation")
+    desc_share = get_package_share_directory("scrobot_description")
+    sim_prefix = get_package_prefix("scrobot_simulation")
+    gz_share = get_package_share_directory("ros_gz_sim")
+
+    # Reuse court resources; bridge only /clock.
+    resources = [
+        AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", os.path.dirname(desc_share)),
+        AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", os.path.join(sim_share, "models")),
+        AppendEnvironmentVariable("GZ_SIM_SYSTEM_PLUGIN_PATH", os.path.join(sim_prefix, "lib")),
+    ]
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(gz_share, "launch", "gz_sim.launch.py")),
+        launch_arguments={
+            "gz_args": ["-r -s -v 3 ", v["world"]],
+            "on_exit_shutdown": "true",
+        }.items(),
+    )
+    bridge = Node(package="ros_gz_bridge", executable="parameter_bridge",
+                  name="nav2_planner_clock_bridge", output="screen",
+                  arguments=["/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"])
+    # Fixed placeholder TF for costmap readiness; explicit action start is virtual.
+    map_to_odom = Node(
+        package="tf2_ros", executable="static_transform_publisher",
+        name="nav2_planner_map_to_odom", output="screen",
+        arguments=["--x", "0", "--y", "0", "--z", "0",
+                   "--yaw", "0",
+                   "--frame-id", "map", "--child-frame-id", "odom"],
+    )
+    odom_to_robot = Node(
+        package="tf2_ros", executable="static_transform_publisher",
+        name="nav2_planner_odom_to_robot", output="screen",
+        arguments=["--x", "0", "--y", "0", "--z", "0",
+                   "--frame-id", "odom", "--child-frame-id", "base_footprint"],
+    )
+    map_server = Node(
+        package="nav2_map_server", executable="map_server",
+        name="map_server", output="screen",
+        parameters=[v["nav2_params_file"], {"use_sim_time": True}],
+    )
+    planner = Node(
+        package="nav2_planner", executable="planner_server",
+        name="planner_server", output="screen",
+        parameters=[v["nav2_params_file"], {"use_sim_time": True}],
+    )
+    lifecycle = Node(
+        package="nav2_lifecycle_manager", executable="lifecycle_manager",
+        name="lifecycle_manager_planning", output="screen",
+        parameters=[{"use_sim_time": True, "autostart": True,
+                     "node_names": ["map_server", "planner_server"]}],
+    )
+    from launch.actions import ExecuteProcess
+    map_monitor = ExecuteProcess(
+        cmd=[sys.executable, str(HERE / "map_status.py"),
+             "--output", v["map_status_file"], "--world", v["world"],
+             "--pose-file", v["pose_file"],
+             "--nav2-params", v["nav2_params_file"]],
+        output="screen",
+    )
+    paths = ExecuteProcess(
+        cmd=[sys.executable, str(HERE / "path_display.py"),
+             "--cache", v["path_cache"], "--scene-file", v["pose_file"]],
+        output="screen",
+    )
+
+    return LaunchDescription([
+        *[DeclareLaunchArgument(key) for key in args],
+        *resources,
+        gazebo, bridge,
+        map_to_odom, odom_to_robot, map_monitor,
+        TimerAction(period=1.0, actions=[map_server, planner, lifecycle, paths]),
+    ])

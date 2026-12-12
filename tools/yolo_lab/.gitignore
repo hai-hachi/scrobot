@@ -1,0 +1,17 @@
+# YOLO training outputs and machine-local checkpoint weights
+# Keep Gazebo model.sdf/model.config and scripts in Git.
+models/pretrained/
+models/pretrains/
+models/trained/
+runs/
+artifacts/
+
+# Per-run datasets/caches, diagnostic images and temporary exports
+datasets/
+data/
+output/
+outputs/
+wandb/
+**/__pycache__/
+*.py[cod]
+*.log
