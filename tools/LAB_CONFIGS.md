@@ -109,3 +109,13 @@ Missing Mobility/Odometry saved YAMLs are created on first save. The shared
 registry supports reading older files when a new file has not yet been saved.
 Production YAMLs (`camera_calibration.yaml`, `mobility_calibration.yaml`,
 `odometry_calibration.yaml`, and `shuttle_spawn.yaml`) stay in `src/`.
+
+## December 2026 Nav2 lab ownership clarification
+
+- `nav2_lab.yaml`: Planner tuning, with a separate confirmed Publish action that updates only `planner_server` in `src/scrobot_navigation/config/nav2_params.yaml` on the checked-out branch. Historical statements above saying Planner cannot publish are superseded by this rule.
+- `nav2_scene.yaml`: the Planner's virtual scene; never published.
+- `tracking_lab.yaml`: saved RPP/SMC controller tuning; consumed by Tracker and Integration as the shared source of truth. Not automatically published.
+- `nav2_integration.yaml`: Integration cases, shared poses, disturbance and stopping thresholds. Written through the shared atomic lab YAML registry; no production publish.
+- `simulation_speed.yaml`: lab-only caps. Planner, Tracker and Integration share `nav2` as the canonical speed key; older `tracking` is retained for compatibility. This file does not change sensor simulated-Hz targets.
+
+Legacy Perception Labs v3 is not present in the current branch. Do not restore it during cleanup. Keep checked-in controller and planner tuning unchanged when reconciling the divergent `real-comparison` branch.

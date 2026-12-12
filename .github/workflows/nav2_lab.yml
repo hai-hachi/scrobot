@@ -1,8 +1,11 @@
 name: Nav2 Lab pure-Python checks
 on:
+  # Run once on PR updates. Branch pushes run CI only after merging to main.
   push:
+    branches: [main]
     paths:
       - 'tools/nav2_lab/**'
+      - '!tools/nav2_lab/integration/**'
       - 'src/scrobot_tracker_controller/**'
       - 'tools/shared/lab_configs.py'
       - 'tools/shared/sim_speed.py'
@@ -11,6 +14,7 @@ on:
   pull_request:
     paths:
       - 'tools/nav2_lab/**'
+      - '!tools/nav2_lab/integration/**'
       - 'src/scrobot_tracker_controller/**'
       - 'tools/shared/lab_configs.py'
       - 'tools/shared/sim_speed.py'

@@ -25,6 +25,7 @@ FILES = {
     "yolo": CONFIG_DIR / "yolo_lab.yaml",
     "nav2": CONFIG_DIR / "nav2_lab.yaml",
     "tracking": CONFIG_DIR / "tracking_lab.yaml",
+    "nav2_integration": CONFIG_DIR / "nav2_integration.yaml",
     "mesh": CONFIG_DIR / "mesh_lab.yaml",
     "performance": CONFIG_DIR / "performance_lab.yaml",
 }
@@ -87,9 +88,13 @@ def save(lab, settings, path=None, validator=None):
     dest = Path(path) if path is not None else path_for(lab)
     dest.parent.mkdir(parents=True, exist_ok=True)
     doc = {"schema_version": 1, "lab": lab, "settings": clean}
+    no_publish = {"nav2_integration", "tracking", "mesh", "performance", "yolo"}
+    note = ("# Experiment-only settings; no automatic production publication.\n"
+            if lab in no_publish else
+            "# Use the separate Publish button to transfer to production.\n")
     serialized = (
-        f"# Saved {lab.capitalize()} Lab settings, not main simulation params.\n"
-        "# Use the separate Publish button to transfer to production.\n"
+        f"# Saved {lab.replace('_', ' ').title()} Lab settings, not main simulation params.\n"
+        + note
         + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True)
     )
     temp = None

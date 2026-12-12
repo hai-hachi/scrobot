@@ -5,6 +5,7 @@
 // Nav2 + physical wheel speed limiting invalidate ideal reaching identities.
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -123,7 +124,9 @@ public:
       if(ex_second_)cx_=param("c_x",1.0);
       ks_=param(ex_second_?"k_a":"k_s",2.0);
       kx_=param(ey_first_?"k_y":(ex_second_?"k_d":"k_x"),ex_second_?1.8:1.2);
-      if(ey_first_)ignore_singularity_=boolparam("ignore_singularity",false);
+      // All full-SMC variants always regularize denominators near zero.
+      // Keep the legacy YAML key accepted but never let it disable safety.
+      if(ey_first_) (void)boolparam("ignore_singularity",true);
       etax_=param("eta1",.3);phix_=param("phi1",.2);
       eta_=param("eta2",.3);phi_=param("phi2",.2);
       use_saturation_=boolparam("use_saturation",false);
@@ -331,16 +334,26 @@ public:
     bool regularized=false;
     // II.3 is singular at e_x=0. The explicit endpoint handoff is
     // allowed only inside the active goal tolerance; it is not inversion.
-    if(phase==0 && ey_first_ && std::abs(D)<singular_guard_) {
-      if(!ignore_singularity_)
-        throw std::runtime_error("SMC II.3 singular denominator D=e_x");
-      denominator=std::copysign(singular_guard_,D==0.0?1.0:D);
-      regularized=true;
-    } else if(phase==0 && !ey_first_ && (std::abs(D)<=singular_guard_ ||
-       (std::isfinite(last_d_) && D*last_d_<0.0)))
-      throw std::runtime_error("Full SMC singular denominator D=1+lambda_y*e_x");
-    if(phase==0)last_d_=D;
+    if(phase==0) {
+      // Match Python's opt-in guarded continuation, now always enabled.
+      // A sign crossing is counted even if both samples are outside the
+      // guard; the inverse still uses the current signed denominator.
+      const bool crossing=std::isfinite(last_d_) && D*last_d_<0.0;
+      const bool near=std::abs(D)<singular_guard_;
+      if(near) {
+        denominator=std::copysign(singular_guard_,D==0.0?1.0:D);
+      }
+      regularized=near || crossing;
+      if(regularized) {
+        ++singularity_events_;
+        if(near) ++singularity_clamps_;
+        if(crossing) ++singularity_crossings_;
+      }
+      last_d_=D;
+    }
 
+    // All full SMC inversions use the guarded denominator; physical
+    // wheel/acceleration clamps below remain active separately.
     // The two Python ex controllers share the angular inversion.
     // Legacy one-surface remains independent and unchanged.
     const double dex=ref.vr*std::cos(etheta)-actual_v+actual_w*ey;
@@ -369,7 +382,7 @@ public:
         (ey-1.0/lambda_y_)*omega+q/lambda_y_;
     } else {
       omega=(ref.wr+lambda_y_*ref.vr*std::sin(etheta)+
-             q-(one_surface_?lambda_x_*gx:0.0))/D;
+             q-(one_surface_?lambda_x_*gx:0.0))/denominator;
     }
     if(phase==0 && ex_second_) {
       // Faithful Python I.3: direct omega, integrated commanded v_dot.
@@ -378,7 +391,7 @@ public:
       const double r2prime=ks_+
         ((use_saturation_ && std::abs(s2/phi_)<1.)?eta_/phi_:0.);
       const double dw_alg=(lambda_y_*ref.vr*std::cos(etheta)*deth-
-                          r2prime*q-lambda_y_*omega*dex)/D;
+                          r2prime*q-lambda_y_*omega*dex)/denominator;
       const double fx=-ref.vr*ref.wr*std::sin(etheta)+
                       2*ref.vr*actual_w*std::sin(etheta)-
                       actual_w*actual_w*ex;
@@ -443,7 +456,10 @@ public:
       ref.fallback?1.0:0.0,desired_v,desired_w,ref.kappa,
       regularized?1.0:0.0,at_goal?1.0:0.0,
       static_cast<double>(phase),heading_tolerance,now.seconds(),
-      bearing,bearing_error,bearing_stop_error,actual_w,heading_speed_cap};
+      bearing,bearing_error,bearing_stop_error,actual_w,heading_speed_cap,
+      static_cast<double>(singularity_events_),
+      static_cast<double>(singularity_clamps_),
+      static_cast<double>(singularity_crossings_)};
     diagnostics_pub_->publish(diag);
     return command;
   }
@@ -566,7 +582,8 @@ private:
   rclcpp_lifecycle::LifecycleNode::SharedPtr node_;
   std::string name_;
   bool one_surface_=true,ey_first_=false,ex_first_=false,ex_second_=false,use_saturation_=true;
-  bool ignore_singularity_=false;
+  // Lifetime counters are monotonic for this controller instance.
+  std::uint64_t singularity_events_=0,singularity_clamps_=0,singularity_crossings_=0;
   bool initial_enabled_=false,terminal_enabled_=false,initial_done_=true;
   int previous_phase_=0;
   double initial_tol_{15.*kPi/180.},terminal_tol_{9.17*kPi/180.};

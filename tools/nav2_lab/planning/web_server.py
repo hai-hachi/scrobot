@@ -28,6 +28,7 @@ from planning.history_store import (list_runs as saved_runs,
 from planning.process_metrics import ProcessSampler
 from planning.gpu_metrics import GPUSampler
 from tracking.service import TrackingService
+from integration.service import IntegrationService
 from planning.publish import (production_status as read_production_planners,
                               publish as write_production_planners)
 from planning.scene import load_scene, save_scene, validate_scene, SCENE_PATH
@@ -42,6 +43,7 @@ LAB=HERE.parent
 REPO=HERE.parents[2]
 sys.path.insert(0,str(REPO/"tools"))
 from shared.lab_ui import GazeboGUI
+from shared.log_text import clean as clean_log
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world
 from shared.lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
                                 save as save_lab_yaml)
@@ -61,18 +63,10 @@ def status_file(path):
     except (ValueError,FileNotFoundError):return None
 
 
-# Gazebo/ROS/terminal progress output uses ANSI SGR/OSC and carriage returns.
-# Remove whole control sequences, not just the ESC byte (which leaves "[0m").
-ANSI_CSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-ANSI_OSC = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
-ANSI_SINGLE = re.compile(r"\x1b[@-_]")
-
+# Shared browser-log sanitization.
 def sanitize_log(text):
-    text=ANSI_OSC.sub("",text)
-    text=ANSI_CSI.sub("",text)
-    text=ANSI_SINGLE.sub("",text)
-    text=text.replace("\r\n","\n").replace("\r","\n")
-    return "".join(ch for ch in text if ch in "\n\t" or ord(ch)>=32)
+    return clean_log(text)
+
 
 def log_tail(path,limit=6000):
     if not path or not path.exists():return ""
@@ -581,6 +575,7 @@ class Service:
 class Handler(BaseHTTPRequestHandler):
     service=None
     tracking=None
+    integration=None
 
     def shared_speed_status(self):
         """One saved speed cap; each tab reports its own applied world cap."""
@@ -591,7 +586,12 @@ class Handler(BaseHTTPRequestHandler):
             else None)
         tracker_applied = (
             self.tracking.applied_rtf if running(self.tracking.stack) else None)
-        applied = {"planner": planner_applied, "tracker": tracker_applied}
+        integration = getattr(self, "integration", None)
+        integration_applied = (integration.applied_rtf
+                               if integration is not None and running(integration.stack)
+                               else None)
+        applied = {"planner": planner_applied, "tracker": tracker_applied,
+                   "integration": integration_applied}
         return {
             "max_rtf": saved,
             "applied": applied,
@@ -600,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
                 for name, value in applied.items()
             },
             "note": (
-                "Planner and Tracker share the saved Gazebo RTF cap. "
+                "Planner, Tracker and Integration share the saved Gazebo RTF cap. "
                 "Each running simulation keeps its launch-time cap until "
                 "that tab's simulator is restarted. ROS simulated-Hz targets "
                 "and production calibration remain unchanged."
@@ -626,6 +626,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         try:
+            if path=="/api/integration/config":return self.json_reply(self.integration.config())
+            if path=="/api/integration/tracker":return self.json_reply(self.integration.tracker_profile())
+            if path=="/api/integration/results":
+                batch=parse_qs(urlparse(self.path).query).get("batch",[])
+                if len(batch)>1:return self.json_reply({"error":"One batch ID required"},400)
+                return self.json_reply(self.integration.results(batch[0] if batch else None))
+            if path=="/api/integration/trace":
+                names=parse_qs(urlparse(self.path).query).get("name",[])
+                if len(names)!=1:return self.json_reply({"error":"One run name required"},400)
+                return self.json_reply(self.integration.trace(names[0]))
+            if path=="/api/integration/status":return self.json_reply(self.integration.status())
             if path=="/api/tracker/config":return self.json_reply(self.tracking.config())
             if path=="/api/tracker/defaults":return self.json_reply(self.tracking.defaults())
             if path=="/api/tracker/physical-limits":return self.json_reply(self.tracking.physical_limits())
@@ -698,6 +709,22 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            integration_file={"/integration":"index.html",
+                              "/integration/":"index.html",
+                              "/integration/index.html":"index.html",
+                              "/integration/app.js":"app.js",
+                              "/integration/style.css":"style.css"}.get(path)
+            if integration_file:
+                body=(HERE.parent/"integration"/"web"/integration_file).read_bytes()
+                mime={"html":"text/html","js":"application/javascript",
+                      "css":"text/css"}[integration_file.split(".")[-1]]
+                self.send_response(200)
+                self.send_header("Content-Type",mime+"; charset=utf-8")
+                self.send_header("Cache-Control","no-store")
+                self.send_header("Content-Length",str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             tracker_file={"/tracker":"index.html","/tracker/":"index.html",
                           "/tracker/index.html":"index.html",
                           "/tracker/app.js":"app.js",
@@ -734,6 +761,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path=urlparse(self.path).path
         mapping={
+            "/api/integration/save":lambda x:self.integration.save(x),
+            "/api/integration/start":lambda x:self.integration.start(x),
+            "/api/integration/reset":lambda x:self.integration.reset(x),
+            "/api/integration/run":lambda x:self.integration.run(x),
+            "/api/integration/abort":lambda x:self.integration.abort(),
+            "/api/integration/stop":lambda x:self.integration.stop(),
+            "/api/integration/history/delete_batch":lambda x:self.integration.delete_batch(x),
+            "/api/integration/gazebo/open":lambda x:self.integration.open_gui(),
+            "/api/integration/gazebo/close":lambda x:self.integration.close_gui(),
+            "/api/integration/rviz/open":lambda x:self.integration.open_rviz(),
+            "/api/integration/rviz/close":lambda x:self.integration.close_rviz(),
             "/api/tracker/save":lambda x:{"settings":self.tracking.save(x)},
             "/api/tracker/publish":lambda x:self.tracking.publish_controller(x),
             "/api/tracker/preview":lambda x:self.tracking.preview(x),
@@ -798,6 +836,7 @@ def main():
     a=p.parse_args()
     Handler.service=Service()
     Handler.tracking=TrackingService()
+    Handler.integration=IntegrationService()
     server=ThreadingHTTPServer(("127.0.0.1",a.port),Handler)
     print(f"SCROBOT Nav2 Path Planning Lab: http://127.0.0.1:{a.port}",flush=True)
     if not a.no_browser:webbrowser.open_new_tab(f"http://127.0.0.1:{a.port}")
@@ -806,6 +845,7 @@ def main():
     finally:
         Handler.service.stop()
         Handler.tracking.stop()
+        Handler.integration.stop()
         server.server_close()
 
 

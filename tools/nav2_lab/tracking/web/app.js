@@ -570,14 +570,14 @@ function readExSMC(name){
   const out=Object.fromEntries(exControllerKeys[name].map(key=>[
     key,num(name+'-'+key)]));
   out.use_saturation=$(name+'-use_saturation').checked;
-  if(name==='smc_ey_1st')out.ignore_singularity=$('smc_ey_1st-ignore_singularity').checked;
+  if(name==='smc_ey_1st')out.ignore_singularity=true;
   return {...out,...physicalSMCLimits()};
 }
 function setExSMC(name,config){
   for(const [key,value] of Object.entries(config)){
     const control=$(name+'-'+key);
     if(!control)continue;
-    if(key==='use_saturation'||key==='ignore_singularity')control.checked=value;
+    if(key==='use_saturation'||key==='ignore_singularity')control.checked=key==='ignore_singularity'?true:value;
     else control.value=value;
   }
 }
