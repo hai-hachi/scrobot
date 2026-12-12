@@ -7,13 +7,13 @@ import math
 import os
 import tempfile
 
-import yaml
+from shared.lab_configs import path_for, read as read_lab, save as save_lab
 
 from planning.scene import validate_scene
 from tracking.core import CONTROLLERS
 
 ROOT = Path(__file__).resolve().parents[3]
-SETTINGS = ROOT / "tools/configs/labs/nav2_integration.yaml"
+SETTINGS = path_for("nav2_integration")
 RESULTS = ROOT / "evaluation_results/nav2_lab/integration"
 PLANNERS = ("NavFnAStar", "SmacLattice", "ThetaStar")
 CASES = ("empty", "static", "dynamic")
@@ -180,7 +180,6 @@ from tracking.service import (
 from tracking.physical_limits import capabilities
 from shared.sim_speed import get as read_speed
 from shared.lab_ui import GazeboGUI, log_tail
-from shared.lab_configs import read as read_lab, path_for
 
 try:
     import psutil
@@ -260,31 +259,19 @@ class IntegrationService:
 
     def config(self):
         with self.lock:
-            if not self.path.exists():
-                return {"settings":deepcopy(DEFAULT),"saved":False}
-            data=yaml.safe_load(self.path.read_text(encoding="utf-8"))
-            if (not isinstance(data,dict) or data.get("lab")!="nav2_integration"
-                    or data.get("schema_version")!=1):
-                raise ValueError("Invalid integration YAML")
-            return {"settings":validate_settings(data.get("settings")),"saved":True}
+            saved = read_lab("nav2_integration", path=self.path)
+            if saved is None:
+                return {"settings": deepcopy(DEFAULT), "saved": False}
+            return {"settings": validate_settings(saved), "saved": True}
 
-    def save(self,value):
-        checked=validate_settings(value)
+    def save(self, value):
+        checked = validate_settings(value)
         with self.lock:
             if self.batch_running:
                 raise RuntimeError("Cannot change integration settings during batch")
-            self.path.parent.mkdir(parents=True,exist_ok=True)
-            doc={"schema_version":1,"lab":"nav2_integration","settings":checked}
-            with tempfile.NamedTemporaryFile("w",dir=self.path.parent,
-                    prefix=".nav2_integration_",suffix=".tmp",
-                    delete=False,encoding="utf-8") as handle:
-                tmp=Path(handle.name)
-                yaml.safe_dump(doc,handle,sort_keys=False)
-                handle.flush()
-                os.fsync(handle.fileno())
-            try:os.replace(tmp,self.path)
-            finally:tmp.unlink(missing_ok=True)
-        return {"settings":checked,"saved":True}
+            save_lab("nav2_integration", checked, path=self.path,
+                     validator=validate_settings)
+        return {"settings": checked, "saved": True}
 
     def _preflight(self,env):
         tracker_preflight(env)

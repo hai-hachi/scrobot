@@ -43,6 +43,7 @@ LAB=HERE.parent
 REPO=HERE.parents[2]
 sys.path.insert(0,str(REPO/"tools"))
 from shared.lab_ui import GazeboGUI
+from shared.log_text import clean as clean_log
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world
 from shared.lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
                                 save as save_lab_yaml)
@@ -62,18 +63,10 @@ def status_file(path):
     except (ValueError,FileNotFoundError):return None
 
 
-# Gazebo/ROS/terminal progress output uses ANSI SGR/OSC and carriage returns.
-# Remove whole control sequences, not just the ESC byte (which leaves "[0m").
-ANSI_CSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-ANSI_OSC = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
-ANSI_SINGLE = re.compile(r"\x1b[@-_]")
-
+# Shared browser-log sanitization.
 def sanitize_log(text):
-    text=ANSI_OSC.sub("",text)
-    text=ANSI_CSI.sub("",text)
-    text=ANSI_SINGLE.sub("",text)
-    text=text.replace("\r\n","\n").replace("\r","\n")
-    return "".join(ch for ch in text if ch in "\n\t" or ord(ch)>=32)
+    return clean_log(text)
+
 
 def log_tail(path,limit=6000):
     if not path or not path.exists():return ""

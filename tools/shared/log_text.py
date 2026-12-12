@@ -16,7 +16,8 @@ CONTROLS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
 def clean(text):
-    return CONTROLS.sub("", ANSI.sub("", text))
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    return CONTROLS.sub("", ANSI.sub("", normalized))
 
 
 def tail(path, max_bytes=3500):
