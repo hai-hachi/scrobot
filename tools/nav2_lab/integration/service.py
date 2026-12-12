@@ -7,13 +7,11 @@ import math
 import os
 import tempfile
 
-from shared.lab_configs import path_for, read as read_lab, save as save_lab
-
 from planning.scene import validate_scene
 from tracking.core import CONTROLLERS
 
 ROOT = Path(__file__).resolve().parents[3]
-SETTINGS = path_for("nav2_integration")
+SETTINGS = ROOT / "tools/configs/labs/nav2_integration.yaml"
 RESULTS = ROOT / "evaluation_results/nav2_lab/integration"
 PLANNERS = ("NavFnAStar", "SmacLattice", "ThetaStar")
 CASES = ("empty", "static", "dynamic")
@@ -179,6 +177,7 @@ from tracking.service import (
 )
 from tracking.physical_limits import capabilities
 from shared.sim_speed import get as read_speed
+from shared.lab_configs import path_for, read as read_lab, save as save_lab
 from shared.lab_ui import GazeboGUI, log_tail
 
 try:
