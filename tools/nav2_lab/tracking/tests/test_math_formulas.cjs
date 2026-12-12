@@ -74,3 +74,22 @@ test('Python II.3 display uses e_y and e_theta+lambda e_x',()=>{
   assert.match(d['ey1-v'].tex,/e_y-\\frac1\\lambda/);
   assert.match(d['ey1-guard'].tex,/D=e_x/);
 });
+
+
+test('Python I.4 second-order lateral math uses integrated omega and correct reference terms',()=>{
+  const d=definitions;
+  for(const key of ['ey2-single','ey2-dey','ey2-fy','ey2-wdot',
+    'ey2-coupled','ey2-s2-rate','ey2-v','ey2-guard']){
+    assert.ok(d[key],key);
+    assert.ok(d[key].mml.startsWith('<mrow>'),key);
+  }
+  assert.match(d['ey2-single'].tex,/s_1=\\dot e_y\+c_ye_y/);
+  assert.match(d['ey2-coupled'].tex,/s_2=e_\\theta\+\\lambda e_x/);
+  assert.match(d['ey2-fy'].tex,/v_R\\omega_R\\cos\(e_\\theta\)-2v_R\\omega\\cos\(e_\\theta\)/);
+  assert.match(d['ey2-fy'].tex,/\\omega v-\\omega\^2e_y/);
+  assert.match(d['ey2-wdot'].tex,/\\dot\\omega_d=\\frac\{F_y\+c_y\\dot e_y\+R_1\(s_1\)\}\{e_x\}/);
+  assert.match(d['ey2-wdot'].tex,/\\int_0\^t\\dot\\omega_d/);
+  assert.match(d['ey2-v'].tex,/\\frac\{\\omega_R\}\{\\lambda\}/);
+  assert.match(d['ey2-v'].tex,/\\frac\{R_2\(s_2\)\}\{\\lambda\}/);
+  assert.match(d['ey2-guard'].tex,/D=e_x/);
+});

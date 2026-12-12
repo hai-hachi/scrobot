@@ -684,7 +684,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
                 "analysis-surfaces","analysis-singularity",
                 "analysis-rates","publish-controller","publish-main"):
         assert 'id="'+key+'"' in html
-    assert html.count('class="controller-run-check"')==4
+    assert html.count('class="controller-run-check"')==5
     assert "Controllers to include in batch" not in html
     assert 'id="batch-group-browser"' in html
     assert 'id="convergence-tolerance"' not in html
@@ -697,7 +697,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
         assert 'id="'+key+'"' in html
     assert '<details class="panel run-diagnostics"><summary>Diagnostics</summary>' in html
     assert "class=\"tracker-view\" data-view=\"analysis\"" in html
-    assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css
+    assert "grid-template-columns:repeat(5,minmax(0,1fr))" in css
     assert ".experiment-error-grid svg text" not in css
     assert "const planned=entries.flatMap" in app
     assert "async function runBatch()" in app
@@ -1273,7 +1273,7 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
         tracker_html.index('class="tracker-run-selector"'))
     assert tracker_html.index('class="tracker-run-selector"') < (
         tracker_html.index('id="card-rpp"'))
-    assert "grid-template-columns:repeat(4,minmax(0,1fr))" in tracker_css
+    assert "grid-template-columns:repeat(5,minmax(0,1fr))" in tracker_css
     for selector in (".smc-equation-guide",".smc-parameter-pane",
                      "#card-rpp .rpp-guide","#card-rpp .rpp-parameter-pane"):
         assert selector in tracker_css
