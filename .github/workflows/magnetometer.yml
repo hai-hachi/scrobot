@@ -11,6 +11,15 @@ on:
       - "src/scrobot_debug/launch/localization_check.launch.py"
       - "src/scrobot_localization/launch/localization.launch.py"
       - ".github/workflows/magnetometer.yml"
+  pull_request:
+    paths:
+      - "src/scrobot_simulation/launch/**"
+      - "src/scrobot_simulation/urdf/**"
+      - "src/scrobot_simulation/config/ros_gz_bridge.yaml"
+      - "src/scrobot_debug/launch/full_mission_check.launch.py"
+      - "src/scrobot_debug/launch/localization_check.launch.py"
+      - "src/scrobot_localization/launch/localization.launch.py"
+      - ".github/workflows/magnetometer.yml"
   workflow_dispatch:
 
 jobs:
@@ -55,8 +64,12 @@ jobs:
           assert default(full, "use_magnetometer") == "true"
           assert default(check, "use_magnetometer") == "true"
           assert default(loc, "use_magnetometer") == "false"
-          assert "'enable_magnetometer': use_magnetometer" in read(full)
-          assert "'use_magnetometer': use_magnetometer" in read(full)
+          # Full regression launch forwards a named argument set through
+          # scrobot_bringup, rather than spelling out each mapping itself.
+          assert "'use_magnetometer', 'model_path'" in read(full)
+          bringup = read("src/scrobot_bringup/launch/sim.launch.py")
+          assert "'enable_magnetometer': use_magnetometer" in bringup
+          assert "'use_magnetometer': use_magnetometer" in bringup
           assert "'use_mag': ParameterValue(" in read(loc)
           assert "'use_magnetometer': 'false'" in read(
               "src/scrobot_bringup/launch/robot.launch.py"
