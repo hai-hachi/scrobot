@@ -130,7 +130,7 @@ class Runtime:
             # No robot, controllers, depth sensors or bridge process needed.
             return ["ros2", "launch", "scrobot_simulation", "gazebo.launch.py",
                     f"world:={self.workdir / 'mesh_lab_world.sdf'}",
-            "headless:=true", "headless:=true", "gz_verbosity:=2"]
+            "headless:=true", "gz_verbosity:=2"]
         return [
             "ros2", "launch", "scrobot_simulation", "simulation.launch.py",
             f"world:={self.workdir / 'mesh_lab_world.sdf'}",
@@ -138,7 +138,7 @@ class Runtime:
             "robot_visual_mode:=" + s["robot_visual_mode"],
             "enable_magnetometer:=false",
             "enable_depth_camera:=" + str(s["depth_camera"]).lower(),
-            "gz_verbosity:=2",
+            "headless:=true", "gz_verbosity:=2",
         ]
 
     def start(self):

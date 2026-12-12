@@ -19,7 +19,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / "tools/configs/labs/simulation_speed.yaml"
 LABS = ("lighting", "mobility", "odometry", "camera", "apriltags",
-        "yolo", "mesh", "nav2", "tracking")
+        "yolo", "mesh", "nav2", "tracking", "integration")
 DEFAULT = 0.25
 
 
@@ -51,15 +51,16 @@ def read_all():
     # Planner + Tracker are *tabs of the same Nav2 Lab*, not separate labs.
     # Preserve old tracking entries for compatibility, but the Planner's
     # nav2 setting wins if both legacy keys exist and disagree.
-    if "nav2" in checked or "tracking" in checked:
-        shared = checked.get("nav2", checked.get("tracking"))
+    if any(k in checked for k in ("nav2", "tracking", "integration")):
+        shared = checked.get("nav2", checked.get("tracking", checked.get("integration")))
         checked["nav2"] = checked["tracking"] = shared
+        checked.pop("integration", None)
     return checked
 
 
 def get(lab):
     name = _lab(lab)
-    if name == "tracking":
+    if name in ("tracking", "integration"):
         name = "nav2"
     return read_all().get(name, DEFAULT)
 
@@ -73,7 +74,7 @@ def save(lab, value):
     with lock_path.open("a+") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         values = read_all()
-        if name in ("nav2", "tracking"):
+        if name in ("nav2", "tracking", "integration"):
             # Store both identifiers for legacy readers, but always one
             # atomic value. No other lab's speed setting is modified.
             values["nav2"] = values["tracking"] = speed

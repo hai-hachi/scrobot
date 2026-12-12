@@ -57,6 +57,9 @@ rosbag2_*/
 # intentional lab-owned saved configurations. Production YAMLs in src/
 # remain tracked separately.
 
+# Local lock for atomic lab YAML writes; never commit it.
+/tools/configs/labs/*.lock
+
 # Generated, version-matched Nav2 Jazzy ROS-clock source overlay.
 # Recreate locally with tools/performance_lab/prepare_nav2_sim_clock.py.
 /src/_scrobot_nav2_sim_clock/

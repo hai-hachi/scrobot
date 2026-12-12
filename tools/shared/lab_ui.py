@@ -11,6 +11,8 @@ import shutil
 import signal
 import subprocess
 
+from .log_text import clean
+
 
 def log_tail(path, max_bytes=6000):
     if not path:
@@ -20,7 +22,7 @@ def log_tail(path, max_bytes=6000):
         with path.open("rb") as stream:
             stream.seek(0, 2)
             stream.seek(max(0, stream.tell() - max_bytes))
-            return stream.read().decode("utf-8", errors="replace")
+            return clean(stream.read().decode("utf-8", errors="replace"))
     except OSError:
         return ""
 
