@@ -94,7 +94,7 @@ def surfaces(pose_error,config,controller):
     Second-order s1 contains actual longitudinal-error derivative, so it
     cannot be reconstructed from pose errors alone without measured v/omega.
     """
-    if controller=="SMC_EX_2ND":
+    if controller in ("SMC_EX_2ND","SMC_EY_2ND"):
         return {}
     if controller not in ("SMC_1S","SMC_EY_1ST","SMC_EX_1ST"):
         return {}

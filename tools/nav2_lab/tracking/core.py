@@ -10,7 +10,7 @@ from tracking.physical_limits import (
     MAX_LINEAR_ACCEL_MPS2,MAX_ANGULAR_ACCEL_RADPS2,speed_envelope)
 
 KINDS=("straight","circle","curve","right_angles")
-CONTROLLERS=("RPP","SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND")
+CONTROLLERS=("RPP","SMC_EY_1ST","SMC_EY_2ND","SMC_EX_1ST","SMC_EX_2ND")
 
 
 def wrap(angle):
@@ -200,6 +200,13 @@ def defaults():
             "max_angular_cmd":MAX_ANGULAR_RADPS,"max_linear_accel":MAX_LINEAR_ACCEL_MPS2,
             "max_angular_accel":MAX_ANGULAR_ACCEL_RADPS2,
         },
+        "smc_ey_2nd":{
+            "c_y":1.0,"lam":2.0,"k_d":1.8,"k_a":2.0,
+            "eta1":.3,"phi1":.2,"eta2":.3,"phi2":.2,
+            "use_saturation":False,"singular_guard":.01,
+            "max_angular_cmd":MAX_ANGULAR_RADPS,"max_linear_accel":MAX_LINEAR_ACCEL_MPS2,
+            "max_angular_accel":MAX_ANGULAR_ACCEL_RADPS2,
+        },
         "smc_ex_1st":{
             "lam":2.0,"k_x":1.2,"k_s":2.0,
             "eta1":.3,"phi1":.2,"eta2":.3,"phi2":.2,
@@ -264,14 +271,14 @@ def migrate(data):
     cfg.pop("smc_2s",None)
     if cfg.get("controller")=="SMC_2S":
         cfg["controller"]="SMC_EX_1ST"
-    for key in ("smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
+    for key in ("smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"):
         cfg.setdefault(key,deepcopy(baseline[key]))
     # Singularity denominator regularization is mandatory. Accept the
     # legacy opt-in key in old YAML but force it on in active configs.
     cfg["smc_ey_1st"]["ignore_singularity"]=True
     # No independent SMC actuator-limit tuning. Old saved YAML values
     # are accepted but replaced by physical wheel/acceleration limits.
-    for name in ("smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
+    for name in ("smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"):
         cfg[name]["max_angular_cmd"]=MAX_ANGULAR_RADPS
         cfg[name]["max_linear_accel"]=MAX_LINEAR_ACCEL_MPS2
         cfg[name]["max_angular_accel"]=MAX_ANGULAR_ACCEL_RADPS2
@@ -308,7 +315,7 @@ def validate(data):
         raise ValueError("Invalid manual pose")
     for field,lo,hi in (("x",-7,7),("y",-6,6),("yaw_deg",-360,360)):
         number(cfg["pose"][field],lo,hi,"manual "+field)
-    for group in ("shared","heading_smc","rpp","smc_ey_1st","smc_ex_1st","smc_ex_2nd"):
+    for group in ("shared","heading_smc","rpp","smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"):
         if not isinstance(cfg[group],dict) or set(cfg[group])!=set(expected[group]):
             raise ValueError("Invalid "+group+" tracking settings")
 
@@ -378,6 +385,7 @@ def validate(data):
         raise ValueError("RPP curvature interpolation requires fixed curvature lookahead")
     smc_coefficients={
         "smc_ey_1st":("lam","k_y","k_s","eta1","phi1","eta2","phi2","singular_guard"),
+        "smc_ey_2nd":("lam","c_y","k_d","k_a","eta1","phi1","eta2","phi2","singular_guard"),
         "smc_ex_1st":("lam","k_x","k_s","eta1","phi1","eta2","phi2","singular_guard"),
         "smc_ex_2nd":("lam","c_x","k_d","k_a","eta1","phi1","eta2","phi2","singular_guard"),
     }

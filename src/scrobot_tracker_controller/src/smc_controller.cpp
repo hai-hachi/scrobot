@@ -90,12 +90,13 @@ public:
     // It is not an available Tracker Lab controller.
     one_surface_=(name_=="FollowPath" && variant=="SMC_1S");
     ey_first_=(variant=="SMC_EY_1ST");
+    ey_second_=(variant=="SMC_EY_2ND");
     ex_first_=(variant=="SMC_EX_1ST");
     ex_second_=(variant=="SMC_EX_2ND");
-    if(!one_surface_ && !ey_first_ && !ex_first_ && !ex_second_)
+    if(!one_surface_ && !ey_first_ && !ey_second_ && !ex_first_ && !ex_second_)
       throw std::runtime_error("Unknown SMC plugin variant: "+variant+
         " (controller "+name_+"). Rebuild scrobot_tracker_controller and source install/setup.bash; "+
-        "supported Tracker IDs: SMC_EY_1ST, SMC_EX_1ST, SMC_EX_2ND.");
+        "supported Tracker IDs: SMC_EY_1ST, SMC_EY_2ND, SMC_EX_1ST, SMC_EX_2ND.");
     auto param=[this](const std::string &key,double value) {
       nav2_util::declare_parameter_if_not_declared(
         node_,name_+"."+key,rclcpp::ParameterValue(value));
@@ -118,12 +119,14 @@ public:
     lookahead_=param("lookahead_radius_m",.60);
     // Old YAML curvature window is accepted but no longer used.
     (void)param("curvature_window_m",.14);
-    if(ey_first_ || ex_first_ || ex_second_) {
-      // Python smc_lab.study.controller_command: II.3, II.2 or I.3.
+    if(ey_first_ || ey_second_ || ex_first_ || ex_second_) {
+      // Python smc_lab.study.controller_command: II.3, I.4, II.2, I.3.
       lambda_y_=param("lam",2.0);
       if(ex_second_)cx_=param("c_x",1.0);
-      ks_=param(ex_second_?"k_a":"k_s",2.0);
-      kx_=param(ey_first_?"k_y":(ex_second_?"k_d":"k_x"),ex_second_?1.8:1.2);
+      if(ey_second_)cy_=param("c_y",1.0);
+      ks_=param((ey_second_||ex_second_)?"k_a":"k_s",2.0);
+      kx_=param(ey_first_?"k_y":((ey_second_||ex_second_)?"k_d":"k_x"),
+                (ey_second_||ex_second_)?1.8:1.2);
       // All full-SMC variants always regularize denominators near zero.
       // Keep the legacy YAML key accepted but never let it disable safety.
       if(ey_first_) (void)boolparam("ignore_singularity",true);
@@ -195,6 +198,7 @@ public:
     require_nonnegative("heading_initial_switch_radps",initial_eta_);
     require_nonnegative("heading_terminal_switch_radps",terminal_eta_);
     require_positive("lambda_y/lam",lambda_y_);
+    if(ey_second_)require_positive("c_y",cy_);
     require_nonnegative("lambda_x",lambda_x_);
     require_positive("k_s/k_a",ks_);
     require_positive("k_x/k_d",kx_);
@@ -232,6 +236,7 @@ public:
     last_command_stamp_=-1.;
     last_v_=0.;last_w_=0.;
     v_integrator_=0.;
+    w_integrator_=0.;
     initial_done_=!initial_enabled_;
     previous_phase_=0;
   }
@@ -322,6 +327,7 @@ public:
       // Do not reset acceleration history or the path progress.
       last_d_=std::numeric_limits<double>::quiet_NaN();
       v_integrator_=std::clamp(velocity.linear.x,0.,wheel_max_mps_);
+      w_integrator_=std::clamp(velocity.angular.z,-max_angular_,max_angular_);
     }
     previous_phase_=phase;
     if(phase!=0) {ref.vr=0.;ref.wr=0.;ref.kappa=0.;}
@@ -329,10 +335,10 @@ public:
     const double ex=std::cos(theta)*dx+std::sin(theta)*dy;
     const double ey=-std::sin(theta)*dx+std::cos(theta)*dy;
     const double etheta=wrap(ref.yaw-theta);
-    const double D=ey_first_?ex:1.0+lambda_y_*ex;
+    const double D=(ey_first_||ey_second_)?ex:1.0+lambda_y_*ex;
     double denominator=D;
     bool regularized=false;
-    // II.3 is singular at e_x=0. The explicit endpoint handoff is
+    // II.3 and I.4 are singular at e_x=0. The endpoint handoff is
     // allowed only inside the active goal tolerance; it is not inversion.
     if(phase==0) {
       // Match Python's opt-in guarded continuation, now always enabled.
@@ -355,12 +361,14 @@ public:
     // All full SMC inversions use the guarded denominator; physical
     // wheel/acceleration clamps below remain active separately.
     // The two Python ex controllers share the angular inversion.
+    // I.4 instead integrates angular acceleration and uses direct v.
     // Legacy one-surface remains independent and unchanged.
     const double dex=ref.vr*std::cos(etheta)-actual_v+actual_w*ey;
+    const double dey=ref.vr*std::sin(etheta)-actual_w*ex;
     const double deth=ref.wr-actual_w;
-    const double s2=etheta+lambda_y_*(ey_first_?ex:ey);
+    const double s2=etheta+lambda_y_*((ey_first_||ey_second_)?ex:ey);
     const double s1=one_surface_?s2+lambda_x_*ex:
-      (ey_first_?ey:(ex_second_?dex+cx_*ex:ex));
+      (ey_first_?ey:(ey_second_?dey+cy_*ey:(ex_second_?dex+cx_*ex:ex)));
     const double angular_s=one_surface_?s1:s2;
     const double longitudinal_s=one_surface_?ex:s1;
     const double gx=kx_*longitudinal_s+
@@ -380,9 +388,26 @@ public:
       omega=(ref.vr*std::sin(etheta)+gx)/denominator;
       v=ref.vr*std::cos(etheta)+ref.wr/lambda_y_+
         (ey-1.0/lambda_y_)*omega+q/lambda_y_;
-    } else {
+    } else if(!ey_second_) {
       omega=(ref.wr+lambda_y_*ref.vr*std::sin(etheta)+
              q-(one_surface_?lambda_x_*gx:0.0))/denominator;
+    }
+    if(phase==0 && ey_second_) {
+      // Python I.4 (e_y second order): integrate omega_dot, command v
+      // directly. F_y is the second-order lateral error drift term.
+      const double Fy=ref.vr*ref.wr*std::cos(etheta)-
+                      2.*ref.vr*actual_w*std::cos(etheta)+
+                      actual_w*actual_v-actual_w*actual_w*ey;
+      const double wdot=(Fy+cy_*dey+gx)/denominator;
+      const double dt=last_command_stamp_>=0 && t_now>last_command_stamp_?
+        std::min(.5,t_now-last_command_stamp_):0.;
+      w_integrator_+=wdot*dt;
+      // Same integration and motor-rated angular bounds as Python I.4.
+      w_integrator_=std::clamp(w_integrator_,
+          -wheel_max_mps_/wheel_half_base_,wheel_max_mps_/wheel_half_base_);
+      omega=w_integrator_;
+      v=ref.vr*std::cos(etheta)+ref.wr/lambda_y_+
+        (ey-1./lambda_y_)*omega+q/lambda_y_;
     }
     if(phase==0 && ex_second_) {
       // Faithful Python I.3: direct omega, integrated commanded v_dot.
@@ -403,9 +428,11 @@ public:
       // The Python study clips the integrator under physical limits.
       v_integrator_=std::clamp(v_integrator_,-wheel_max_mps_,wheel_max_mps_);
       v=v_integrator_;
-    } else if(phase==0 && !ey_first_) {
+    } else if(phase==0 && !ey_first_ && !ey_second_) {
       v=ref.vr*std::cos(etheta)+ey*omega+gx;
     }
+    if(!std::isfinite(v) || !std::isfinite(omega))
+      throw std::runtime_error("Nonfinite full SMC velocity command: "+name_);
     const double desired_v=v,desired_w=omega;
     double heading_speed_cap=0.;
     if(phase==2) {
@@ -581,7 +608,7 @@ private:
 
   rclcpp_lifecycle::LifecycleNode::SharedPtr node_;
   std::string name_;
-  bool one_surface_=true,ey_first_=false,ex_first_=false,ex_second_=false,use_saturation_=true;
+  bool one_surface_=true,ey_first_=false,ey_second_=false,ex_first_=false,ex_second_=false,use_saturation_=true;
   // Lifetime counters are monotonic for this controller instance.
   std::uint64_t singularity_events_=0,singularity_clamps_=0,singularity_crossings_=0;
   bool initial_enabled_=false,terminal_enabled_=false,initial_done_=true;
@@ -598,7 +625,7 @@ private:
   double speed_ratio_{1.},vr_nominal_{.40};
   double wheel_half_base_{kWheelHalfBase},wheel_max_mps_{kMaxWheelMps};
   double lookahead_{.60};
-  double cx_{1.0},v_integrator_{0.0};
+  double cx_{1.0},cy_{1.0},v_integrator_{0.0},w_integrator_{0.0};
   double lambda_y_{2.5},lambda_x_{.6},ks_{1.2},kx_{.8};
   double eta_{.4},phi_{.3},etax_{.25},phix_{.3};
   double singular_guard_{.06},max_angular_{1.5};
