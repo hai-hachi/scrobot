@@ -12,13 +12,12 @@ backend, tests and resources should remain inside the owning folder.
 | [odometry_lab/](odometry_lab/) | Wheel/IMU/magnetometer odometry experiments: `python3 tools/odometry_lab/server.py` |
 | [yolo_lab/](yolo_lab/) | Shuttle datasets, labels, training, comparison: `python3 tools/yolo_lab/server.py` |
 | [mesh_lab/](mesh_lab/) | Gazebo visual/collision/frame inspection, optional RViz and benchmark: `python3 tools/mesh_lab/server.py` |
-| [nav2_lab/](nav2_lab/) | Nav2 planner experiments, RViz costmaps, saved lab inputs: `python3 tools/nav2_lab/server.py` |
+| [nav2_lab/](nav2_lab/) | Nav2 Planner, Tracker and Integration comparisons: `python3 tools/nav2_lab/server.py` |
 | [performance_lab/](performance_lab/) | Full-stack simulated-time synchronization, CPU/GPU profiling and timed benchmarks: `python3 tools/performance_lab/server.py` |
 | [real_comparison/](real_comparison/) | Full mission evaluation runner; no lab YAML ownership |
 | [hardware/](hardware/) | Physical STM32/serial bench diagnostics, not a Gazebo lab |
 | [shared/](shared/) | Common YAML registry, path ownership and log formatting |
 | [configs/labs/](configs/labs/) | Saved lab-only YAML state; **not** production ROS settings |
-| [perception_labs/](perception_labs/) | Historical Perception Labs v3; superseded by camera/yolo labs |
 
 ## Consistent lab interface
 
@@ -47,7 +46,7 @@ A Save operation changes lab state; a Publish operation explicitly copies
 validated data into its production destination. Details:
 [LAB_CONFIGS.md](LAB_CONFIGS.md) and [configs/README.md](configs/README.md).
 
-**Compatibility**: Existing `tools/lab_configs.py`,
+**Nav2:** Planner, Tracker, and Integration are served from one entrypoint; the Integration dashboard is at `/integration`. Planner publishing is an explicit opt-in. Controller and experiment snapshots are not automatically deployed.\n\n**Compatibility**: Existing `tools/lab_configs.py`,
 `tools/log_text.py`, and `tools/stm32_drive_test.py` remain thin
 entrypoints for old imports/commands. Their maintained implementations
 live in `shared/` and `hardware/`. The old `tools/yolo_lab/legacy_debug/`

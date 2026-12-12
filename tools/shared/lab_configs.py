@@ -25,6 +25,7 @@ FILES = {
     "yolo": CONFIG_DIR / "yolo_lab.yaml",
     "nav2": CONFIG_DIR / "nav2_lab.yaml",
     "tracking": CONFIG_DIR / "tracking_lab.yaml",
+    "nav2_integration": CONFIG_DIR / "nav2_integration.yaml",
     "mesh": CONFIG_DIR / "mesh_lab.yaml",
     "performance": CONFIG_DIR / "performance_lab.yaml",
 }
