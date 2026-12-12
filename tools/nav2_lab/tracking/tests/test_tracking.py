@@ -2030,7 +2030,10 @@ def test_ii3_has_independent_identity_and_visible_math():
     assert "(ey-1.0/lambda_y_)*omega+q/lambda_y_" in cpp
     assert "lateral?e.ex:e.ey" in app
     assert "lateral?'eᵧ (m)':'eₓ (m)'" in app
-    assert 'id="smc_ey_1st-ignore_singularity"' in html
+    assert 'id="smc_ey_1st-ignore_singularity"' not in html
+    assert "coupled:['lam','k_s','singular_guard','eta2','phi2']" in app
+    assert 'smc_ey_1st-ignore_singularity' not in app
+    assert 'if(name===\'smc_ey_1st\')out.ignore_singularity=true' in app
 
 
 def test_smc_tuning_accepts_large_gains_and_tiny_positive_coefficients():
@@ -2412,3 +2415,23 @@ def test_y2_visible_and_math_matches_python_i4():
         assert "'"+name+"'" in app or 'data-formula="'+name+'"' in html
     assert r'\\dot\\omega_d=\\frac{F_y+c_y\\dot e_y+R_1(s_1)}{e_x}' in formulas
     assert r'v_d=v_R\\cos(e_\\theta)+\\frac{\\omega_R}{\\lambda}' in formulas
+
+
+def test_experiments_group_browser_is_nested_by_batch_then_path_and_pose():
+    html=(HERE/"web/index.html").read_text()
+    js=(HERE/"web/app.js").read_text()
+    css=(HERE/"web/style.css").read_text()
+    assert 'id="batch-group-browser"' in html
+    assert "return metadata.id+'|'+metadata.pose+'|'+metadata.path;" in js
+    assert "batches.set(group.id,{id:group.id,groups:[],runCount:0,successCount:0})" in js
+    assert "entry.className='batch-group-batch'" in js
+    assert "entry.dataset.batch=batch.id" in js
+    assert "entry.open=expanded.has(batch.id)||batch.id===selectedBatch||" in js
+    assert "children.className='batch-group-children'" in js
+    assert "children.append(button)" in js
+    assert "button.onclick=()=>inspectBatchGroup(group.key)" in js
+    assert "batch.group" in js
+    assert "browser.append(entry)" in js
+    assert ".tracker-lab .batch-group-browser{" in css
+    assert ".tracker-lab .batch-group-children{" in css
+    assert "grid-template-columns:repeat(4,minmax(0,1fr))" in css

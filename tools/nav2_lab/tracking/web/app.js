@@ -399,12 +399,12 @@ const SMC_TABS={
   smc_ey_1st:{
     id:'smc_ey_1st',
     single:['k_y','eta1','phi1'],
-    coupled:['lam','k_s','singular_guard','ignore_singularity','eta2','phi2'],
+    coupled:['lam','k_s','singular_guard','eta2','phi2'],
     saturation:{single:['eta1','phi1'],coupled:['eta2','phi2']},
     math:{single:['ey1-single','ey1-s1-rate','ey1-omega'],
       coupled:['ey1-coupled','ey1-s2-rate','ey1-guard','ey1-v']},
     symbols:{k_y:'kᵧ',eta1:'η₁',phi1:'φ₁',lam:'λ',k_s:'kₛ',
-      singular_guard:'δ_D',ignore_singularity:'',eta2:'η₂',phi2:'φ₂'}
+      singular_guard:'δ_D',eta2:'η₂',phi2:'φ₂'}
   },
   smc_ey_2nd:{
     id:'smc_ey_2nd',
@@ -589,7 +589,7 @@ function setExSMC(name,config){
   for(const [key,value] of Object.entries(config)){
     const control=$(name+'-'+key);
     if(!control)continue;
-    if(key==='use_saturation'||key==='ignore_singularity')control.checked=key==='ignore_singularity'?true:value;
+    if(key==='use_saturation')control.checked=value;
     else control.value=value;
   }
 }
@@ -1674,28 +1674,66 @@ function renderBatchGroups(rows){
     timelineData=null;timelineName='';
   }
   const browser=$('batch-group-browser');
+  // Preserve expanded batches during polling / history refreshes.
+  const expanded=new Set([...browser.querySelectorAll('.batch-group-batch[open]')]
+    .map(entry=>entry.dataset.batch));
+  const batches=new Map();
+  for(const group of groups.values()){
+    if(!batches.has(group.id))
+      batches.set(group.id,{id:group.id,groups:[],runCount:0,successCount:0});
+    const batch=batches.get(group.id);
+    batch.groups.push(group);
+    batch.runCount+=group.runs.length;
+    batch.successCount+=group.runs.filter(r=>r.summary?.status==='success').length;
+  }
+  const pathOrder={straight:0,circle:1,right_angles:2,curve:3};
+  for(const batch of batches.values()){
+    batch.groups.sort((a,b)=>
+      (pathOrder[a.path]??99)-(pathOrder[b.path]??99)||
+      String(a.pose).localeCompare(String(b.pose),undefined,{numeric:true}));
+  }
   browser.replaceChildren();
-  $('batch-group-count').textContent=groups.size+' groups';
+  $('batch-group-count').textContent=batches.size+' batches · '+groups.size+' groups';
   $('inspected-group-label').textContent=groups.has(activeBatchGroup)?
     savedGroupLabel(groups.get(activeBatchGroup)):'Select a group';
-  for(const group of groups.values()){
-    const button=document.createElement('button');
-    button.type='button';button.className='batch-group-card';
-    button.classList.toggle('is-selected',group.key===activeBatchGroup);
-    button.setAttribute('aria-pressed',String(group.key===activeBatchGroup));
+  const selectedBatch=groups.get(activeBatchGroup)?.id;
+  for(const [index,batch] of [...batches.values()].entries()){
+    const entry=document.createElement('details');
+    entry.className='batch-group-batch';
+    entry.dataset.batch=batch.id;
+    entry.open=expanded.has(batch.id)||batch.id===selectedBatch||
+      (!expanded.size&&!selectedBatch&&index===0);
+    const summary=document.createElement('summary');
+    summary.className='batch-group-heading';
     const title=document.createElement('strong');
-    title.textContent=savedGroupLabel(group);
+    title.textContent=batch.id==='Older runs'?'Older runs':'Batch '+shortBatch(batch.id);
+    title.title=batch.id;
     const count=document.createElement('span');
-    const complete=group.runs.filter(x=>x.summary?.status==='success').length;
-    count.textContent=complete+'/'+group.runs.length+' success';
-    const controllers=document.createElement('small');
-    controllers.textContent=[...new Set(group.runs.map(
-      r=>controllerDisplayName(r.summary?.controller||'Unknown')))].join(' · ');
-    const batch=document.createElement('small');
-    batch.textContent=shortBatch(group.id);batch.title=group.id;
-    button.append(title,count,controllers,batch);
-    button.onclick=()=>inspectBatchGroup(group.key);
-    browser.append(button);
+    count.textContent=batch.successCount+'/'+batch.runCount+' successful · '+
+      batch.groups.length+' groups';
+    summary.append(title,count);
+    entry.append(summary);
+    const children=document.createElement('div');
+    children.className='batch-group-children';
+    for(const group of batch.groups){
+      const button=document.createElement('button');
+      button.type='button';button.className='batch-group-card';
+      button.classList.toggle('is-selected',group.key===activeBatchGroup);
+      button.setAttribute('aria-pressed',String(group.key===activeBatchGroup));
+      const title=document.createElement('strong');
+      title.textContent=savedGroupLabel(group);
+      const count=document.createElement('span');
+      const complete=group.runs.filter(x=>x.summary?.status==='success').length;
+      count.textContent=complete+'/'+group.runs.length+' successful';
+      const controllers=document.createElement('small');
+      controllers.textContent=[...new Set(group.runs.map(
+        r=>controllerDisplayName(r.summary?.controller||'Unknown')))].join(' · ');
+      button.append(title,count,controllers);
+      button.onclick=()=>inspectBatchGroup(group.key);
+      children.append(button);
+    }
+    entry.append(children);
+    browser.append(entry);
   }
 }
 async function inspectBatchGroup(key){
