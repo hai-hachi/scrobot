@@ -55,8 +55,12 @@ jobs:
           assert default(full, "use_magnetometer") == "true"
           assert default(check, "use_magnetometer") == "true"
           assert default(loc, "use_magnetometer") == "false"
-          assert "'enable_magnetometer': use_magnetometer" in read(full)
-          assert "'use_magnetometer': use_magnetometer" in read(full)
+          # Full regression launch forwards a named argument set through
+          # scrobot_bringup, rather than spelling out each mapping itself.
+          assert "'use_magnetometer', 'model_path'" in read(full)
+          bringup = read("src/scrobot_bringup/launch/sim.launch.py")
+          assert "'enable_magnetometer': use_magnetometer" in bringup
+          assert "'use_magnetometer': use_magnetometer" in bringup
           assert "'use_mag': ParameterValue(" in read(loc)
           assert "'use_magnetometer': 'false'" in read(
               "src/scrobot_bringup/launch/robot.launch.py"

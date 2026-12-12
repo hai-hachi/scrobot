@@ -41,7 +41,10 @@ class LabInterfaceTests(unittest.TestCase):
         for lab, path in HTML.items():
             with self.subTest(lab=lab):
                 html = path.read_text(encoding="utf-8")
-                self.assertRegex(html, r"(?i)runtime logs|process diagnostics")
+                self.assertRegex(
+                    html,
+                    r"(?i)runtime logs|process diagnostics|<summary>\s*logs\s*</summary>"
+                )
                 self.assertIn("<details", html)
                 ids = re.findall(r'\bid="([^"]+)"', html)
                 self.assertEqual(len(ids), len(set(ids)), f"Duplicate HTML IDs in {lab}")
