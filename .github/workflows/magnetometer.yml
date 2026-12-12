@@ -11,6 +11,15 @@ on:
       - "src/scrobot_debug/launch/localization_check.launch.py"
       - "src/scrobot_localization/launch/localization.launch.py"
       - ".github/workflows/magnetometer.yml"
+  pull_request:
+    paths:
+      - "src/scrobot_simulation/launch/**"
+      - "src/scrobot_simulation/urdf/**"
+      - "src/scrobot_simulation/config/ros_gz_bridge.yaml"
+      - "src/scrobot_debug/launch/full_mission_check.launch.py"
+      - "src/scrobot_debug/launch/localization_check.launch.py"
+      - "src/scrobot_localization/launch/localization.launch.py"
+      - ".github/workflows/magnetometer.yml"
   workflow_dispatch:
 
 jobs:
