@@ -1,10 +1,10 @@
 # Saved Tracking Lab settings, not main simulation params.
-# Use the separate Publish button to transfer to production.
+# Experiment-only settings; no automatic production publication.
 schema_version: 1
 lab: tracking
 settings:
-  path: curve
-  controller: SMC_EX_1ST
+  path: right_angles
+  controller: SMC_EX_2ND
   spawn_mode: manual
   progress: 0
   lateral_m: 2
@@ -13,9 +13,9 @@ settings:
   random_lateral_m: 1
   random_heading_deg: 55
   pose:
-    x: -0.468
-    y: 0.203
-    yaw_deg: 162.4
+    x: -0.24
+    y: -0.429
+    yaw_deg: -106.9
   shared:
     desired_speed_mps: 0.4
     max_sim_duration_s: 120
@@ -66,16 +66,30 @@ settings:
     use_collision_detection: true
     max_allowed_time_to_collision_up_to_carrot: 1
   smc_ey_1st:
-    lam: 10
+    lam: 5
     k_y: 1.2
-    k_s: 5
+    k_s: 2
     eta1: 0.1
     phi1: 0.03
     eta2: 0.1
     phi2: 0.05
-    singular_guard: 0.01
+    singular_guard: 0.05
     use_saturation: true
     ignore_singularity: true
+    max_angular_cmd: 2.4933275028490423
+    max_linear_accel: 2.0943951023931953
+    max_angular_accel: 9.973310011396169
+  smc_ey_2nd:
+    c_y: 1
+    lam: 5
+    k_d: 1.8
+    k_a: 2
+    eta1: 0.1
+    phi1: 0.03
+    eta2: 0.1
+    phi2: 0.05
+    singular_guard: 0.05
+    use_saturation: true
     max_angular_cmd: 2.4933275028490423
     max_linear_accel: 2.0943951023931953
     max_angular_accel: 9.973310011396169
