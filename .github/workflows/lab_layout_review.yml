@@ -1,0 +1,26 @@
+name: Lab layout review
+
+on:
+  push:
+    branches: ['style/nav2-layout-consistency-20261213']
+    paths: ['tools/**', '.github/workflows/lab_layout_review.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-and-preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle exact sources for offline browser review
+        run: |
+          mkdir -p /tmp/lab-layout-review
+          git archive --format=tar.gz --output=/tmp/lab-layout-review/scrobot-ui-source.tar.gz HEAD
+          git rev-parse HEAD > /tmp/lab-layout-review/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-layout-review
+          path: /tmp/lab-layout-review/
+          retention-days: 7
