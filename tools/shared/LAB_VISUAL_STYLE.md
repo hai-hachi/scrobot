@@ -1,20 +1,68 @@
-# SCROBOT lab visual styles
+# SCROBOT lab layout and component system
 
-The seven standalone non-Nav2 lab dashboards deliberately retain their existing layout and JavaScript handlers while sharing one compact visual overlay.
+The seven non-Nav2 labs use the current Nav2 Planner/Tracker components as their
+reference, not just a common color palette. Nav2 itself is left unchanged.
 
-- Source of truth: `tools/shared/lab_theme.css`
-- Embedded in: Lighting, Camera/AprilTags, Mobility, Odometry, YOLO and Mesh HTML `<style>` blocks, plus `performance_lab/web/style.css`.
-- Keep the overlay last in each stylesheet so local components work but basic color, heading, field, button, table and responsive styling remain consistent.
-- Palette: navy background, blue-grey borders and cards, cyan for controls/selection, green for success, amber for warning, red for failures. No ornamental gradients in the overlay.
-- Existing plots preserve their application-level signal colors. Do not globally recolor plotted lines or change SVG/canvas drawing code.
-- There is no runtime CSS fetch: individual lab servers remain self-contained.
+## Canonical sources
 
-To update a design token once, edit `tools/shared/lab_theme.css`, then run:
+- `lab_theme.css`: Nav2-derived surfaces, borders, typography, spacing, tabs,
+  cards, fields, telemetry, tables, fixed action bar and responsive layouts.
+- `lab_layout.js`: moves each lab's existing controls into the common shell.
+  It never clones controls, calls a ROS/API endpoint, or replaces application
+  handlers. Existing IDs, input values, plots and saved configuration remain
+  owned by the original lab.
+- `sync_lab_theme.py`: embeds both canonical sources into the six standalone
+  HTML pages and Performance Lab's HTML/CSS. No shared HTTP asset route or
+  additional runtime dependency is required.
+
+Nav2 reference tokens are navy `#0b121b`, panel `#15202b`, border `#344457`,
+text `#edf5fa`, muted text `#a6b6c4`, and action accent `#42d0c2`. Cards use a
+6 px radius and 12 px spacing/padding. Controls, selected tabs, card headings,
+telemetry numerals and bottom actions follow the same visual hierarchy.
+Original canvas/SVG plot series and units are not recolored or recalculated.
+
+## Layout by lab
+
+| Lab | Views and placement |
+| --- | --- |
+| Lighting | Scene: three camera feeds, then pose and shuttle controls. Lighting: light array beside materials. Rendering: performance and presets. |
+| Mobility | Experiment: motion controls and trajectory beside wheel response plots. Calibration: motor and contact parameters. Results: validation beside reference data. |
+| Odometry | Experiment: motion controls beside trajectory. Sensors: rates beside stream health. Analysis: heading and accuracy. |
+| Camera / AprilTags | Retains native tabs. Compact settings column beside telemetry or live preview; tag geometry and robot pose are separate cards, sweeps below. |
+| YOLO | Retains Camera, Scene, Dataset, Training and Comparison. Scene controls sit beside the camera preview; dataset/training/comparison cards use aligned grids. |
+| Mesh | Retains Geometry, Lighting and Benchmark. Paired instrument cards and contained geometry tables. |
+| Performance | Retains native tabs. Overview setup beside the RTF plot and calibration provenance; telemetry and diagnostic cards share the same grid rhythm. |
+
+Common ordering is masthead, speed cap when present, title/feedback, live
+telemetry, section tabs, work area and collapsible runtime logs. Global actions
+stay in a fixed bottom bar; native-tab actions are shown only in the relevant
+view. Footer height is measured so it cannot cover the last content row.
+On smaller screens, columns stack and action buttons scroll within the bar,
+not the entire page. Arrow keys, Home and End navigate the section tabs.
+
+## Updating and checking
+
+Edit the canonical files, not their generated copies, then run:
 
 ```bash
 python3 tools/shared/sync_lab_theme.py --write
 python3 tools/shared/sync_lab_theme.py --check
-python3 -m unittest tools.test_lab_visual_style -v
+node --check tools/shared/lab_layout.js
+python3 -m unittest tools.test_lab_visual_style tools.test_lab_ui_consistency -v
 ```
 
-This is a style-only change. Validate visually in an actual browser at multiple widths, especially for camera feeds, controls, tables and charts.
+Optional development-only browser regression:
+
+```bash
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tools/shared/browser_layout_check.py --screenshots /tmp/scrobot-layout
+```
+
+The check uses original application scripts with offline, intercepted reads.
+It checks all 23 views at 1440, 1024, 768 and 390 px widths: original control
+identity, handlers, values, tab state/keyboard navigation, card containment,
+overlap, page overflow, footer clearance and absence of write requests.
+Screenshots are stopped/empty UI fixtures, not evidence of a successful
+Gazebo experiment. Live ROS/Gazebo and populated-results validation still
+belongs on the workstation.

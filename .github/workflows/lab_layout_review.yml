@@ -11,9 +11,26 @@ permissions:
 
 jobs:
   source-and-preview:
+    if: github.ref == 'refs/heads/style/nav2-layout-consistency-20261213'
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: style/nav2-layout-consistency-20261213
+      - name: Generate standalone assets on this review branch only
+        run: |
+          python3 tools/shared/sync_lab_theme.py --write
+          node --check tools/shared/lab_layout.js
+          python3 -m unittest tools.test_lab_visual_style tools.test_lab_ui_consistency -q
+          git add tools/lighting_lab/index.html tools/camera_lab/index.html tools/mobility_lab/index.html tools/odometry_lab/index.html tools/yolo_lab/index.html tools/mesh_lab/index.html tools/performance_lab/web/index.html tools/performance_lab/web/style.css
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Generate standalone Nav2-style lab layout assets'
+            git push origin HEAD:refs/heads/style/nav2-layout-consistency-20261213
+          fi
       - name: Bundle exact sources for offline browser review
         run: |
           mkdir -p /tmp/lab-layout-review

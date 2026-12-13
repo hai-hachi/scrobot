@@ -32,7 +32,7 @@ backend, tests and resources should remain inside the owning folder.
 | Nav2 Planner, Tracker & Integration | http://127.0.0.1:8772 |
 | Performance | http://127.0.0.1:8774 |
 
-Nav2 Tracker opens at `/tracking`; Integration opens at `/integration` on port 8772. Commands in the module table above are run from the repository root. Use separate terminals when launching multiple labs.
+Nav2 Tracker opens at `/tracker`; Integration opens at `/integration` on port 8772. Commands in the module table above are run from the repository root. Use separate terminals when launching multiple labs.
 
 ## Consistent lab interface
 
@@ -63,13 +63,15 @@ validated data into its production destination. Details:
 
 **Nav2:** Planner, Tracker, and Integration are served from one entrypoint; the Integration dashboard is at `/integration`. Planner publishing is an explicit opt-in. Controller and experiment snapshots are not automatically deployed.
 
-**UI style**: The seven non-Nav2 labs share a compact navy/blue-grey
-visual overlay with cyan actions and semantic success/warning/failure colors.
-The source is `tools/shared/lab_theme.css`; see
-[LAB_VISUAL_STYLE.md](shared/LAB_VISUAL_STYLE.md). To update the theme, run
-`python3 tools/shared/sync_lab_theme.py --write` and then `--check`.
-All existing input IDs, measured plots, camera feeds, and lab processes remain
-owned by their respective modules.
+**UI layout**: The seven non-Nav2 labs now use the Nav2 component layout:
+compact masthead, equal-width section tabs, aligned cards and controls,
+fixed global action bar, and collapsible runtime logs. Each lab keeps its
+own experiment workflow, input IDs, handlers, plots, and ROS processes.
+The canonical sources are `tools/shared/lab_theme.css` and
+`tools/shared/lab_layout.js`; see [LAB_VISUAL_STYLE.md](shared/LAB_VISUAL_STYLE.md).
+After edits, run `python3 tools/shared/sync_lab_theme.py --write` and `--check`.
+The optional `tools/shared/browser_layout_check.py` checks responsive fit and
+control preservation in Chromium without starting ROS/Gazebo.
 
 **Compatibility**: Existing `tools/lab_configs.py`,
 `tools/log_text.py`, and `tools/stm32_drive_test.py` remain thin
