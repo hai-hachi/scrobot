@@ -94,3 +94,10 @@ node tools/lighting_lab/tests/test_dashboard_boot.js
 Run lab-specific commands only after sourcing ROS 2 Jazzy and your workspace.
 Machine-local datasets, model weights, output logs and caches are excluded
 from Git by the root and per-lab `.gitignore` files.
+
+## Lab Hub (one-command entrypoint)
+
+Run `python3 tools/lab_hub/server.py` from the sourced workspace to use the
+four grouped workspaces, on-demand lab process control, configuration snapshots,
+shared RTF cap and read-only experiment index. Individual lab entrypoints above
+remain available. See [lab_hub/README.md](lab_hub/README.md).

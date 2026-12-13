@@ -1,0 +1,50 @@
+# SCROBOT Laboratory Hub
+
+Run from the sourced SCROBOT ROS 2 Jazzy workspace root:
+
+```bash
+python3 tools/lab_hub/server.py
+```
+
+The local dashboard opens at `http://127.0.0.1:8760`. Pass `--no-browser` to suppress browser launch, or `--port` if 8760 is occupied. Existing `python3 tools/<lab>/server.py` entrypoints remain supported; the Hub is additive.
+
+## What is shared now
+
+- Four workspaces: **World** (Lighting, Mesh, Performance), **Robot** (Mobility, Odometry), **Perception** (Camera/AprilTags, YOLO), **Navigation** (Nav2 Planner/Tracker/Integration). Nav2 uses **one** backend for its three pages.
+- A left navigation panel, compact Nav2-style status/RTF strip, session control bar, recipe shortcuts and common logs page.
+- **On-demand launch:** opening a workspace does not launch a Gazebo server. Clicking **Start lab** launches its existing backend with `--no-browser`. The active lab page opens in an embedded iframe; **Open standalone** opens the same session in another browser tab.
+- **Exclusive managed sessions:** one active backend at a time, no silent switching. A pre-existing occupied lab port is treated as a conflict, never as permission to stop/attach to another process. Stop/restart terminates only the Hub-owned subprocess group. Native lab Run/Cancel/Save/Publish controls remain authoritative inside the embedded page.
+- **Shared lab-only RTF cap:** uses the existing `shared.sim_speed` file; saving a cap does not guarantee measured RTF and may require restarting that lab.
+- **Profiles & YAML:** read-only ownership inventory, Lab YAML snapshot, checksum-verified diff, explicit selective apply with optimistic concurrency, backups and a session-stopped requirement. This Hub **never publishes production settings**. Production vs ROS-installed configuration hashes are reported separately.
+- **Saved runs:** bounded, read-only index of existing JSON/CSV/YAML outputs with previews. It does **not** reinterpret metrics or create a universal ranking. Existing per-lab history and plot inspectors remain authoritative.
+
+## Not automatically unified
+
+This first integration deliberately does not refactor controller equations, lab-specific experiment runners, YOLO training, ROS timing or Gazebo launch files. It also does **not** combine all worlds into one Gazebo process. The embedded native pages still display their own controls; replacing these with shared parameter/plot/scene components is a separate migration so existing runs are not broken.
+
+Recipe shortcuts currently open the owning lab/page. They do not automatically trigger an experiment or replace a lab's own batch engine. Browser switching does not stop a running experiment; only **Stop session** or the owning lab's Stop control does.
+
+A direct launch of a particular lab may start Gazebo as before. The Hub alone is idle until you select **Start lab**. The Hub process must be shut down cleanly (Ctrl+C) to stop managed children. No service or browser page automatically publishes to production.
+
+## Files and ownership
+
+- `catalog.py`: canonical group/entrypoint/recipe catalog.
+- `runtime.py`: process lifecycle, exclusive resource ownership, log tails.
+- `profiles.py`: Lab YAML inventory, snapshots, backups and confirmed restoration.
+- `provenance.py`: production source vs installed config hashes.
+- `runs.py`: read-only result discovery and safe previews.
+- `server.py`: localhost-only JSON API, same-origin write protection and static HTML.
+- `web/`: standalone Hub interface; existing lab web pages stay in their modules.
+- `tests/`: offline backend and optional Chromium tests.
+- `evaluation_results/lab_hub/`: profile snapshots, backup YAMLs, and managed server logs. Git ignores this directory.
+
+## Verification
+
+```bash
+python3 -m unittest tools.lab_hub.tests.test_hub -v
+node --check tools/lab_hub/web/app.js
+python3 -m compileall -q tools/lab_hub
+python3 tools/lab_hub/tests/browser_smoke.py  # Requires Python Playwright + Chromium
+```
+
+The browser smoke test uses mocked Hub API data and never starts ROS/Gazebo. Full physical Gazebo/ROS Nav2 validation must run on the actual workstation. A sourced ROS environment is recommended. A missing ROS environment is shown in the Hub and may cause the chosen backend to exit.
