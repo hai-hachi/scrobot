@@ -1,0 +1,68 @@
+name: Lab layout and browser regression
+
+on:
+  pull_request:
+    paths:
+      - 'tools/shared/**'
+      - 'tools/test_lab_visual_style.py'
+      - 'tools/lighting_lab/**'
+      - 'tools/camera_lab/**'
+      - 'tools/mobility_lab/**'
+      - 'tools/odometry_lab/**'
+      - 'tools/yolo_lab/**'
+      - 'tools/mesh_lab/**'
+      - 'tools/performance_lab/**'
+      - '.github/workflows/lab_layout_review.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/shared/**'
+      - 'tools/test_lab_visual_style.py'
+      - 'tools/lighting_lab/**'
+      - 'tools/camera_lab/**'
+      - 'tools/mobility_lab/**'
+      - 'tools/odometry_lab/**'
+      - 'tools/yolo_lab/**'
+      - 'tools/mesh_lab/**'
+      - 'tools/performance_lab/**'
+      - '.github/workflows/lab_layout_review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install development-only browser test dependencies
+        run: |
+          python -m pip install pyyaml playwright
+          python -m playwright install --with-deps chromium
+      - name: Check generated assets and UI contracts
+        run: |
+          python tools/shared/sync_lab_theme.py --check
+          node --check tools/shared/lab_layout.js
+          python -m unittest tools.test_lab_visual_style tools.test_lab_ui_consistency tools.test_lab_cleanup -q
+          node tools/lighting_lab/tests/test_dashboard_boot.js
+      - name: Check 23 views at four widths with original scripts
+        run: python tools/shared/browser_layout_check.py --screenshots /tmp/lab-layout-review
+      - name: Record exact reviewed source
+        if: always()
+        run: |
+          mkdir -p /tmp/lab-layout-review
+          git archive --format=tar.gz --output=/tmp/lab-layout-review/scrobot-ui-source.tar.gz HEAD
+          git rev-parse HEAD > /tmp/lab-layout-review/commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-layout-review
+          path: /tmp/lab-layout-review/
+          retention-days: 7

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the standalone lab CSS overrides synchronized with one source file.
+"""Synchronize shared Nav2-style components into self-contained lab pages.
 
 Usage:
     python3 tools/shared/sync_lab_theme.py --check
@@ -13,6 +13,10 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2]
 THEME = ROOT / "tools/shared/lab_theme.css"
+LAYOUT = ROOT / "tools/shared/lab_layout.js"
+PERFORMANCE_HTML = ROOT / "tools/performance_lab/web/index.html"
+LAYOUT_START = "<!-- SCROBOT_LAB_LAYOUT_BEGIN -->"
+LAYOUT_END = "<!-- SCROBOT_LAB_LAYOUT_END -->"
 INLINE = tuple(ROOT / ("tools/" + name + "/index.html") for name in (
     "lighting_lab", "camera_lab", "mobility_lab", "odometry_lab",
     "yolo_lab", "mesh_lab",
@@ -40,6 +44,36 @@ def render(source, *, inline):
     return source.rstrip() + "\n\n" + replacement + "\n"
 
 
+
+def layout_block(lab):
+    source = LAYOUT.read_text(encoding="utf-8").rstrip()
+    if "</script" in source.lower():
+        raise ValueError("Shared layout source contains a closing script tag")
+    return (LAYOUT_START + "\n" +
+            '<script id="scrobot-layout" data-lab="' + lab + '">\n' +
+            source + "\n</script>\n" + LAYOUT_END)
+
+
+def render_layout(source, lab):
+    replacement = layout_block(lab)
+    pattern = re.compile(re.escape(LAYOUT_START) + r"[\s\S]*?" + re.escape(LAYOUT_END))
+    if LAYOUT_START in source or LAYOUT_END in source:
+        if source.count(LAYOUT_START) != 1 or source.count(LAYOUT_END) != 1:
+            raise ValueError("Expected one complete layout marker pair")
+        return pattern.sub(lambda _: replacement, source, count=1)
+    if source.count("</body>") != 1:
+        raise ValueError("Expected one closing body tag")
+    return source.replace("</body>", replacement + "\n</body>")
+
+
+def expected_for(path, original):
+    expected = render(original, inline=path in INLINE) if path != PERFORMANCE_HTML else original
+    if path in INLINE or path == PERFORMANCE_HTML:
+        lab = (path.parent if path in INLINE else path.parents[1]).name.removesuffix("_lab")
+        expected = render_layout(expected, lab)
+    return expected
+
+
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -47,9 +81,9 @@ def main():
     mode.add_argument("--write", action="store_true")
     args = parser.parse_args()
     mismatches = []
-    for path in (*INLINE, EXTERNAL):
+    for path in (*INLINE, EXTERNAL, PERFORMANCE_HTML):
         original = path.read_text(encoding="utf-8")
-        expected = render(original, inline=path in INLINE)
+        expected = expected_for(path, original)
         if original != expected:
             mismatches.append(path.relative_to(ROOT))
             if args.write:
@@ -60,7 +94,7 @@ def main():
     if args.check and mismatches:
         raise SystemExit(1)
     if not mismatches:
-        print("All seven non-Nav2 lab styles are synchronized.")
+        print("All seven standalone lab styles and layouts are synchronized.")
 
 
 if __name__ == "__main__":
