@@ -4,6 +4,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from tools.shared import sim_speed
+from tools.shared.sync_lab_theme import layout_block
 
 
 def test_speed_setting_is_lab_specific_atomic_and_validated(tmp_path, monkeypatch):
@@ -115,8 +116,14 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
         else:
             assert 'id="lab-rtf-slider"' in browser, lab
             assert "30 simulated Hz" in browser and "100 simulated Hz" in browser, lab
-            assert browser.count("<script>") == 1, lab
-            assert browser.count("</script>") == 1, lab
+            # The application still has one original script. The second,
+            # named script is the canonical layout adapter, not duplicated
+            # RTF logic. Check its exact contents before excluding it.
+            layout = layout_block(lab)
+            assert browser.count(layout) == 1, lab
+            application = browser.replace(layout, "")
+            assert application.count("<script>") == 1, lab
+            assert application.count("</script>") == 1, lab
 
 
 def test_frequency_labels_are_both_domains_not_scaled_targets():
