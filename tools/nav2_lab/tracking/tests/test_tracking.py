@@ -1372,6 +1372,15 @@ def test_native_smc_plugin_has_complete_jazzy_interface():
     assert "pluginlib_export_plugin_description_file(nav2_core smc_plugins.xml)" in build
 
 
+def test_native_smc_allows_reverse_velocity_with_motor_limits():
+    code=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    assert "v=std::max(0.,v)" not in code
+    assert "v=std::clamp(v,-wheel_max_mps_*speed_ratio_,wheel_max_mps_*speed_ratio_);" in code
+    assert "v_integrator_=std::clamp(velocity.linear.x,-wheel_max_mps_,wheel_max_mps_);" in code
+    assert "wheel_demand=std::abs(v)+wheel_half_base_*std::abs(omega)" in code
+    assert "v=std::clamp(v,last_v_-accel_linear_*dt,last_v_+accel_linear_*dt)" in code
+
+
 def test_full_smc_numeric_equations_reference_feedforward_and_saturation():
     cfg=defaults()
     e={"ex":.25,"ey":-.18,"etheta":.12}
