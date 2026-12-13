@@ -6,6 +6,80 @@
 body{background:linear-gradient(135deg,#0a1721,#0b1119);font:14px system-ui,sans-serif;color:var(--text);margin:0}header{background:#111d27;border-bottom:1px solid var(--border);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.eyebrow{letter-spacing:2px;font-size:11px;color:var(--mint);font-weight:700}h1{font-size:25px;margin:5px 0}h2{font-size:16px;margin:0 0 14px}h3{font-size:14px;margin:0 0 12px}p,.hint{color:var(--muted);line-height:1.55;font-size:12px;margin:6px 0}.shell{max-width:1480px;margin:auto;padding:20px}.layout{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:18px}.panel{border:1px solid var(--border);background:var(--panel);border-radius:12px;padding:18px;margin-bottom:16px}.field{margin:12px 0}.field label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-bottom:6px}.field output{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--mint)}select{width:100%;font:inherit;background:var(--sub);color:var(--text);border:1px solid var(--border);padding:10px;border-radius:7px}button{background:#27394b;color:var(--text);padding:10px 13px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font:inherit;font-weight:600}button:hover:not(:disabled){filter:brightness(1.2)}button:disabled{opacity:.42;cursor:default}.primary{background:#0c7c75;border-color:#12b2a5}.danger{background:#573040}.buttons{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}.status{background:var(--sub);border-radius:16px;padding:6px 12px;font-size:12px;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.tile{background:var(--sub);padding:12px;border-radius:9px;min-height:88px}.tile small{color:var(--muted);display:block;font-size:11px}.tile strong{display:block;font-size:20px;margin-top:8px;font-variant-numeric:tabular-nums}.plot{width:100%;height:260px;border:1px solid var(--border);border-radius:8px;background:#101925;display:block}.legend{display:flex;flex-wrap:wrap;gap:13px;font-size:11px;color:var(--muted);margin:8px 0 15px}.legend span:before{content:"";display:inline-block;width:15px;height:3px;margin-right:5px;vertical-align:middle;background:var(--key)}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.frequency{width:100%;border-collapse:collapse;font-size:12px}.frequency th,.frequency td{text-align:left;border-bottom:1px solid var(--border);padding:8px 5px}.frequency th{color:var(--muted);font-weight:500}.mono{font-variant-numeric:tabular-nums}.notice{border-left:3px solid var(--amber);padding:10px;background:#49391b4d;color:#edd9bb;font-size:12px;line-height:1.5;border-radius:4px;margin-top:10px}#error{color:var(--rose);min-height:18px;font-size:12px}.ok{color:var(--mint)}.warn{color:var(--amber)}code{font-size:11px}.compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.compare .tile{min-height:110px}.inline{display:flex;align-items:center;gap:7px}.switch{display:flex;justify-content:space-between;align-items:center;background:var(--sub);padding:10px 12px;border-radius:8px}.switch input{accent-color:var(--mint)}@media(max-width:950px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:550px){.shell{padding:12px}.panel{padding:12px}.compare{grid-template-columns:1fr}}
 details{margin:10px 0}summary{cursor:pointer;color:var(--text);font-size:12px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101925;border:1px solid var(--border);border-radius:8px;padding:12px;max-height:260px;overflow:auto;font-size:11px;color:var(--muted)}
+/* SCROBOT_LAB_THEME_BEGIN */
+/* SCROBOT compact engineering UI — retained in each standalone lab. */
+:root{
+  color-scheme:dark;
+  --sc-bg:#0b1420;--sc-nav:#101c2b;--sc-panel:#132233;
+  --sc-raised:#1b2d3f;--sc-line:#2a4155;--sc-text:#e5edf5;
+  --sc-muted:#97adbf;--sc-action:#6abce7;--sc-success:#51c79b;
+  --sc-warning:#eebd75;--sc-danger:#e58392;
+  --bg:var(--sc-bg);--nav:var(--sc-nav);--panel:var(--sc-panel);
+  --panel2:var(--sc-raised);--sub:var(--sc-raised);--raised:var(--sc-raised);
+  --border:var(--sc-line);--line:var(--sc-line);
+  --text:var(--sc-text);--fg:var(--sc-text);--ink:var(--sc-text);
+  --muted:var(--sc-muted);--mute:var(--sc-muted);
+  --primary:var(--sc-action);--accent:var(--sc-action);
+  --teal:var(--sc-action);--mint:var(--sc-action);--blue:var(--sc-action);
+  --good:var(--sc-success);--warn:var(--sc-warning);
+  --amber:var(--sc-warning);--yellow:var(--sc-warning);
+  --warning:var(--sc-warning);--alert:var(--sc-warning);
+  --rose:var(--sc-danger);--red:var(--sc-danger);--danger:var(--sc-danger);
+}
+html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:var(--sc-bg);font-family:inherit;font-size:13px;line-height:1.5}
+body>header,.lab-head{background:var(--sc-nav);border-color:var(--sc-line);padding-top:14px;padding-bottom:14px}
+h1{font-size:21px;line-height:1.25;letter-spacing:-.25px}
+h2{font-size:15px;line-height:1.3}
+h3{font-size:12px;line-height:1.35}
+.eyebrow,.sub,.kicker{letter-spacing:.08em}
+.logo,.brandmark{background:#173147;border:1px solid #345a71;color:var(--sc-action);box-shadow:none}
+.panel,.card,section.card,.metric,.stat{background:var(--sc-panel);border-color:var(--sc-line);box-shadow:none;border-radius:8px}
+.panel,section.card{padding:15px}
+.metric,.stat{padding:11px}
+button{background:#203348;border:1px solid #365269;border-radius:6px;color:var(--sc-text);padding:7px 11px;font-family:inherit;font-size:12px;line-height:1.4;font-weight:600;box-shadow:none}
+button:hover:not(:disabled){background:#29455d;border-color:#527890}
+button.primary,.btn.primary,.tabs button.active,nav button.active,button.tab.active{
+  background:#194a66;border-color:#5496c0;color:#dff4ff;box-shadow:inset 0 -2px 0 var(--sc-action)
+}
+button.primary:hover:not(:disabled),.tabs button.active:hover:not(:disabled),nav button.active:hover:not(:disabled){
+  background:#225b7a;border-color:var(--sc-action)
+}
+button.danger,button.error{background:#462a38;border-color:#915467;color:#ffdce1;box-shadow:none}
+button:disabled{opacity:.5;cursor:not-allowed}
+:where(button,input,select,textarea):focus-visible{outline:2px solid var(--sc-action);outline-offset:2px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--sc-action)}
+input[type=number],input[type=text],input:not([type]),select,textarea{
+  background:#102032;border:1px solid #34516a;color:var(--sc-text);
+  border-radius:6px;padding:7px 9px;font-family:inherit;font-size:12px;line-height:1.45;max-width:100%
+}
+label{font-size:11px}
+:where(.panel,.card,.metric,.stat,.grid>*,.layout>*){
+  min-width:0
+}
+.metric strong,.metric b,.stat strong,.value,output,td,th,.statusvalue{
+  font-variant-numeric:tabular-nums
+}
+.metric strong,.metric b,.stat strong{font-size:20px;letter-spacing:-.25px}
+table{font-size:11px}
+td,th{padding:7px 9px;border-color:var(--sc-line)}
+pre,.lablog{background:#0d1b29;border:1px solid var(--sc-line);color:#c6d8e8;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+summary{font-size:12px;cursor:pointer}
+.legend,.chart-legend,.plot-legend{font-size:10px;color:var(--sc-muted)}
+.feed .placeholder{background:#101e2c}
+#connection.good,#conn.good{color:var(--sc-success)}
+#connection.good::before{background:var(--sc-success)}
+#connection.bad,#conn.bad{color:var(--sc-danger)}
+#connection.bad::before{background:var(--sc-danger)}
+@media(max-width:720px){
+  body>header,.lab-head{padding:12px 14px}
+  main,.content,.wrap,.shell{padding-left:13px;padding-right:13px}
+  .panel,section.card{padding:12px}
+  .grid,.layout,.panelgrid,.tag-layout{grid-template-columns:minmax(0,1fr)}
+  .metrics,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  h1{font-size:19px}
+}
+/* SCROBOT_LAB_THEME_END */
 </style></head><body>
 <header><div><div class="eyebrow">SCROBOT · REAL COMPARISON</div><h1>Odometry Lab</h1><p>Wheel encoders · D435i IMU · magnetic heading · Madgwick · EKF · independent Gazebo truth</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
 <main class="shell layout">

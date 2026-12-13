@@ -19,6 +19,21 @@ backend, tests and resources should remain inside the owning folder.
 | [shared/](shared/) | Common YAML registry, path ownership and log formatting |
 | [configs/labs/](configs/labs/) | Saved lab-only YAML state; **not** production ROS settings |
 
+## Dashboard ports
+
+| Lab | Local address |
+|---|---|
+| Lighting | http://127.0.0.1:8765 |
+| Mobility | http://127.0.0.1:8766 |
+| Odometry | http://127.0.0.1:8767 |
+| Camera & AprilTags | http://127.0.0.1:8769 |
+| YOLO | http://127.0.0.1:8770 |
+| Mesh | http://127.0.0.1:8771 |
+| Nav2 Planner, Tracker & Integration | http://127.0.0.1:8772 |
+| Performance | http://127.0.0.1:8774 |
+
+Nav2 Tracker opens at `/tracking`; Integration opens at `/integration` on port 8772. Commands in the module table above are run from the repository root. Use separate terminals when launching multiple labs.
+
 ## Consistent lab interface
 
 Run active labs from the repository root with `python3 tools/<lab>/server.py`
@@ -46,7 +61,17 @@ A Save operation changes lab state; a Publish operation explicitly copies
 validated data into its production destination. Details:
 [LAB_CONFIGS.md](LAB_CONFIGS.md) and [configs/README.md](configs/README.md).
 
-**Nav2:** Planner, Tracker, and Integration are served from one entrypoint; the Integration dashboard is at `/integration`. Planner publishing is an explicit opt-in. Controller and experiment snapshots are not automatically deployed.\n\n**Compatibility**: Existing `tools/lab_configs.py`,
+**Nav2:** Planner, Tracker, and Integration are served from one entrypoint; the Integration dashboard is at `/integration`. Planner publishing is an explicit opt-in. Controller and experiment snapshots are not automatically deployed.
+
+**UI style**: The seven non-Nav2 labs share a compact navy/blue-grey
+visual overlay with cyan actions and semantic success/warning/failure colors.
+The source is `tools/shared/lab_theme.css`; see
+[LAB_VISUAL_STYLE.md](shared/LAB_VISUAL_STYLE.md). To update the theme, run
+`python3 tools/shared/sync_lab_theme.py --write` and then `--check`.
+All existing input IDs, measured plots, camera feeds, and lab processes remain
+owned by their respective modules.
+
+**Compatibility**: Existing `tools/lab_configs.py`,
 `tools/log_text.py`, and `tools/stm32_drive_test.py` remain thin
 entrypoints for old imports/commands. Their maintained implementations
 live in `shared/` and `hardware/`. The old `tools/yolo_lab/legacy_debug/`
