@@ -326,7 +326,7 @@ public:
       // Reinitialize only the dynamic SMC state from the actual velocity.
       // Do not reset acceleration history or the path progress.
       last_d_=std::numeric_limits<double>::quiet_NaN();
-      v_integrator_=std::clamp(velocity.linear.x,0.,wheel_max_mps_);
+      v_integrator_=std::clamp(velocity.linear.x,-wheel_max_mps_,wheel_max_mps_);
       w_integrator_=std::clamp(velocity.angular.z,-max_angular_,max_angular_);
     }
     previous_phase_=phase;
@@ -443,10 +443,9 @@ public:
         headingSpeedLimit(etheta,accel_angular_,heading_period));
       omega=std::clamp(omega,-heading_speed_cap,heading_speed_cap);
     }
-    // The Tracker applies the same forward-only and goal-heading policy to
-    // all SMC variants, after the unmodified mathematical law output.
-    v=std::max(0.,v);
-    v=std::clamp(v,0.,wheel_max_mps_*speed_ratio_);
+    // Preserve the sign chosen by the SMC law. Initial/terminal heading
+    // phases still request v=0; both travel directions obey motor limits.
+    v=std::clamp(v,-wheel_max_mps_*speed_ratio_,wheel_max_mps_*speed_ratio_);
     omega=std::clamp(omega,-max_angular_,max_angular_);
 
     // SMC-specific rate preferences happen AFTER the full-law requests.
