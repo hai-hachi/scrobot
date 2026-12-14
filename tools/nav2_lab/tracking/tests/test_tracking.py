@@ -661,7 +661,7 @@ def test_concise_controller_path_pose_run_ids_keep_legacy_compatibility(tmp_path
     for malicious in ("../../etc/passwd","rpp-str-A-200000000000-../../",
                       "rpp-str-A-1234-abcde"):
         assert not RUN_PATTERN.fullmatch(malicious)
-    assert len(service.history())==4
+    assert len(service.history())==len(cases)
 
 
 def test_batch_matrix_multirun_analysis_and_production_publish_sources():
@@ -1922,13 +1922,13 @@ def test_phase_portraits_use_saved_manifolds_and_zero_reference():
     assert "function renderPhasePortraits(data)" in app
     assert "e.etheta+cfg.lambda_x*e.ex" in app
     assert "angularGuides.push({slope:-lam})" in app
-    assert "y:s1-cfg.c_x*ex" in app
-    assert "longitudinalGuides.push({slope:-cfg.c_x})" in app
+    assert "longitudinal.push({t:e,y:s1-c*e})" in app
+    assert "longitudinalGuides.push({slope:-c})" in app
     assert "longitudinalGuides.push({vertical:0})" in app
     assert "f.phase==='follow_path'" in app
     assert "zeroline:true,zerolinecolor:" in app
-    assert "plots[4][3]=[-guard,guard]" in app
-    assert "plots[5][2].push" in app
+    assert "plots[6][3]=[-guard,guard]" in app
+    assert "plots[7][2].push" in app
     assert "renderPhasePortraits(analysisData)" in app
     assert "tickfont:{size:9}" in app
 
@@ -2251,7 +2251,7 @@ int main() {
     assert "std::atan2(bearing_dy,bearing_dx):ref.yaw" in cpp
     assert "ref.yaw=bearing;" in cpp
     assert "headingSpeedLimit(etheta,accel_angular_,heading_period)" in cpp
-    cap=cpp[cpp.index("double heading_speed_cap=0.;"):cpp.index("// The Tracker applies")]
+    cap=cpp[cpp.index("double heading_speed_cap=0.;"):cpp.index("// Preserve the sign chosen by the SMC law.")]
     assert "if(phase==2)" in cap
     assert "phase==1" not in cap
     assert "omega=initial_gain_*etheta+initial_eta_*sat(etheta/initial_phi_)" in cpp
