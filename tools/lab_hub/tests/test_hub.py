@@ -177,6 +177,16 @@ class RuntimeTests(unittest.TestCase):
                 sock.close()
 
 
+class SharedComponentAssetTests(unittest.TestCase):
+    def test_hub_can_serve_shared_components(self):
+        entry = (ROOT/'tools/lab_hub/web/index.html').read_text()
+        self.assertIn('/lab-components.js', entry)
+        self.assertIn('/lab-components.css', entry)
+        source = (ROOT/'tools/lab_hub/server.py').read_text()
+        self.assertIn("path in ('/lab-components.js', '/lab-components.css')", source)
+        self.assertIn('tools/shared', source)
+
+
 class HandlerTests(unittest.TestCase):
     def test_browsing_does_not_spawn_and_mutations_reject_unsafe_requests(self):
         with tempfile.TemporaryDirectory() as tmp:

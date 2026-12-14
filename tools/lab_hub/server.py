@@ -104,6 +104,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({'text': self.hub.runtime.log()})
             if path in ('/', '/index.html'):
                 path = '/index.html'
+            if path in ('/lab-components.js', '/lab-components.css'):
+                filename = 'lab_components.js' if path.endswith('.js') else 'lab_components.css'
+                source = ROOT / 'tools/shared' / filename
+                mime = 'application/javascript; charset=utf-8' if path.endswith('.js') else 'text/css; charset=utf-8'
+                return self._send(source.read_bytes(), mime=mime)
             if path in ('/index.html', '/app.js', '/style.css'):
                 media = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8'}
                 source = WEB / path.lstrip('/')
