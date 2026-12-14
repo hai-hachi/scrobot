@@ -26,7 +26,7 @@ from tools.lab_hub.profiles import Profiles
 from tools.lab_hub.runs import Runs
 from tools.lab_hub.provenance import production_status
 from tools.lab_hub.runtime import Busy, Runtime
-from tools.shared.sim_speed import get as get_speed, save as save_speed, response as speed_response
+from tools.lab_hub.speed import get as get_speed, save as save_speed
 
 WEB = Path(__file__).resolve().parent / 'web'
 MAX_BODY = 32768
@@ -42,8 +42,7 @@ class Hub:
 
     def status(self):
         status = self.runtime.status()
-        status['speed'] = {lab: get_speed('nav2' if lab == 'nav2' else lab)
-                           for lab in BY_KEY}
+        status['speed'] = {lab: get_speed(lab) for lab in BY_KEY}
         status['workspace'] = {'ros_sourced': bool(os.getenv('AMENT_PREFIX_PATH')),
                                'ros_domain_id': os.getenv('ROS_DOMAIN_ID', 'default'),
                                'gazebo_partition': os.getenv('GZ_PARTITION', 'default')}
