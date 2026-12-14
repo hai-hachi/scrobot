@@ -1439,3 +1439,9 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   .tracker-lab .controller-card-grid,
   .tracker-lab .analysis-plot-grid{min-width:0}
 }
+
+/* Tracker does not carry .planner-lab, so the Planner widescreen header
+   override never applied: remove the old centered 1480px padding. */
+@media(min-width:1101px){
+  body.tracker-lab .sidebar{padding-inline:24px}
+}
