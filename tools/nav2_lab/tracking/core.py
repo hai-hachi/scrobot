@@ -5,6 +5,7 @@ Metrics use closest SEGMENT projection, not nearest waypoint.
 """
 import math
 import random
+import re
 from tracking.physical_limits import (
     WHEEL_SEPARATION,MAX_WHEEL_MPS,MAX_LINEAR_MPS,MAX_ANGULAR_RADPS,
     MAX_LINEAR_ACCEL_MPS2,MAX_ANGULAR_ACCEL_RADPS2,speed_envelope)
@@ -151,6 +152,7 @@ def defaults():
         "heading_deg":12.0,"seed":2026,"random_lateral_m":1.0,
         "random_heading_deg":55.0,
         "pose":{"x":0.,"y":.4,"yaw_deg":12.},
+        "pose_presets":{},
         "shared":{
             "desired_speed_mps":.40,"max_sim_duration_s":120.,
             "goal_xy_tolerance_m":.12,"goal_yaw_tolerance_deg":9.17,
@@ -236,6 +238,8 @@ def migrate(data):
         raise ValueError("Tracking config must be an object")
     cfg=deepcopy(data)
     baseline=defaults()
+    # Older Tracker YAML files predate named pose persistence.
+    cfg.setdefault("pose_presets",{})
     if cfg.get("controller") in ("SMC","SMC_1S"):
         # Retired law: select the default rather than equating legacy gains.
         cfg["controller"]="RPP"
@@ -315,6 +319,18 @@ def validate(data):
         raise ValueError("Invalid manual pose")
     for field,lo,hi in (("x",-7,7),("y",-6,6),("yaw_deg",-360,360)):
         number(cfg["pose"][field],lo,hi,"manual "+field)
+    presets=cfg["pose_presets"]
+    if not isinstance(presets,dict) or len(presets)>128:
+        raise ValueError("Invalid saved pose presets")
+    for label,pose in presets.items():
+        # The browser generates A, B, ... Z, AA; batch identifiers use
+        # the same alphabetic labels. Do not accept arbitrary YAML keys.
+        if not isinstance(label,str) or not re.fullmatch(r"[A-Z]{1,3}",label):
+            raise ValueError("Invalid saved pose label")
+        if not isinstance(pose,dict) or set(pose)!={"x","y","yaw_deg"}:
+            raise ValueError("Invalid saved pose "+label)
+        for field,lo,hi in (("x",-7,7),("y",-6,6),("yaw_deg",-360,360)):
+            number(pose[field],lo,hi,"saved pose "+label+" "+field)
     for group in ("shared","heading_smc","rpp","smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"):
         if not isinstance(cfg[group],dict) or set(cfg[group])!=set(expected[group]):
             raise ValueError("Invalid "+group+" tracking settings")

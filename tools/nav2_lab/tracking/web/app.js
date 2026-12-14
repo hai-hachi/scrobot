@@ -604,6 +604,7 @@ function readForm(){
     seed:num('seed'),random_lateral_m:num('random-lateral'),
     random_heading_deg:num('random-heading'),
     pose:{x:num('pose-x'),y:num('pose-y'),yaw_deg:num('pose-yaw')},
+    pose_presets:structuredClone(posePresets),
     shared:{
       desired_speed_mps:num('desired-speed'),
       max_sim_duration_s:num('max-duration'),
@@ -632,8 +633,14 @@ function readForm(){
     smc_ex_2nd:readExSMC('smc_ex_2nd')
   };
 }
-function setForm(x){
-  settings=structuredClone(x);
+function setForm(x,{mergeBrowserPresets=false}={}){
+  // First startup imports legacy browser poses; Load YAML replaces them.
+  posePresets=mergeBrowserPresets?
+    mergeSavedPoses(x.pose_presets||{},posePresets):
+    structuredClone(x.pose_presets||{});
+  saveStoredPoses();
+  refreshPosePresets();
+  settings=structuredClone({...x,pose_presets:posePresets});
   const shared=x.shared,rpp=x.rpp;
   const fields={
     'path-kind':x.path,'controller-select':x.controller,
@@ -2038,7 +2045,8 @@ for(const id of [
 $('desired-speed').addEventListener('input',()=>{updateTurningAllowance();updateRppEditor();});
 $('carrot-radius').addEventListener('input',updateRppEditor);
 $('new-seed').onclick=()=>{}; // compatibility only, no random pose UI.
-// Browser-local named presets. No simulator respawn or controller restart.
+// Named poses are included in Save YAML; localStorage is a legacy/session cache.
+// No simulator respawn or controller restart is required for pose edits.
 const POSE_STORAGE_KEY='scrobot-tracker-initial-poses-v1';
 let posePresets={};
 function getSavedPoses(){
@@ -2055,6 +2063,22 @@ function labelFromIndex(n){
   let result='';
   do{result=String.fromCharCode(65+n%26)+result;n=Math.floor(n/26)-1;}while(n>=0);
   return result;
+}
+function mergeSavedPoses(yamlPresets,browserPresets){
+  const merged=structuredClone(yamlPresets);
+  for(const [name,pose] of Object.entries(browserPresets||{})){
+    if(!/^[A-Z]{1,3}$/.test(name)||!pose||typeof pose!=='object'||
+       Object.keys(pose).sort().join(',')!=='x,y,yaw_deg'||
+       !Number.isFinite(pose.x)||!Number.isFinite(pose.y)||
+       !Number.isFinite(pose.yaw_deg)||Math.abs(pose.x)>7||
+       Math.abs(pose.y)>6||Math.abs(pose.yaw_deg)>360)continue;
+    if(!Object.hasOwn(merged,name)){merged[name]=structuredClone(pose);continue;}
+    if(['x','y','yaw_deg'].every(key=>merged[name][key]===pose[key]))continue;
+    // Preserve both versions if a browser pose differs from YAML.
+    let i=0;while(Object.hasOwn(merged,labelFromIndex(i)))i++;
+    merged[labelFromIndex(i)]=structuredClone(pose);
+  }
+  return merged;
 }
 function refreshPosePresets(selection=''){
   const sel=$('pose-preset');
@@ -2257,7 +2281,7 @@ $('save-pose').onclick=()=>{
   let i=0;while(Object.hasOwn(posePresets,labelFromIndex(i)))i++;
   const name=labelFromIndex(i);
   posePresets[name]=pose;
-  if(saveStoredPoses()){refreshPosePresets(name);notify('Saved initial pose '+name+'.');}
+  if(saveStoredPoses()){refreshPosePresets(name);notify('Pose '+name+' saved locally. Use Save YAML to persist all presets.');}
 };
 $('load-pose').onclick=()=>{
   if(lastStatus?.trial_running){notify('Stop the active trial before editing poses.',true);return;}
@@ -2270,7 +2294,7 @@ $('delete-pose').onclick=()=>{
   const name=$('pose-preset').value;
   if(!name||!posePresets[name])return;
   delete posePresets[name];
-  if(saveStoredPoses()){refreshPosePresets();notify('Deleted pose '+name+'.');}
+  if(saveStoredPoses()){refreshPosePresets();notify('Deleted pose '+name+'. Save YAML to keep the deletion.');}
 };
 // Custom pose placement uses the current Plotly axis transforms.
 const setupGraph=$('tracker-map');
@@ -2351,12 +2375,15 @@ $('publish-main').onclick=()=>operate(async()=>{
 });
 $('save-settings').onclick=()=>operate(async()=>{
   await api('/save',readForm());
-  notify('Saved tracking_lab.yaml (independent of production simulation).');
+  notify('Saved tracking_lab.yaml with '+Object.keys(posePresets).length+' named poses (lab-only).');
 });
 $('load-settings').onclick=()=>operate(async()=>{
-  setForm(await api('/config'));
+  const yaml=await api('/config');
+  if(JSON.stringify(yaml.pose_presets||{})!==JSON.stringify(posePresets)&&
+     !confirm('Load YAML will replace your current named pose presets, including any unsaved browser-only poses. Continue?'))return;
+  setForm(yaml);
   lastPreviewKey='';await refreshPreview();
-  notify('Loaded saved Tracker Lab YAML.');
+  notify('Loaded Tracker Lab YAML, including '+Object.keys(posePresets).length+' named poses.');
 });
 $('start').onclick=()=>operate(async()=>{
   await api('/start',readForm());
@@ -2421,7 +2448,7 @@ $('clear-history').onclick=()=>{
   try{
     defaultSettings=await api('/defaults');
     showPhysicalLimits(await api('/physical-limits'));
-    const x=await api('/config');setForm(x);
+    const x=await api('/config');setForm(x,{mergeBrowserPresets:true});
     await refreshPreview();
     await refresh();await history();
     renderSingleRunSeries();

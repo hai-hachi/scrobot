@@ -973,7 +973,7 @@ def test_five_groups_save_migrate_and_keep_full_law_tuning():
     assert set(baseline)=={
         "path","controller","spawn_mode","progress","lateral_m",
         "heading_deg","seed","random_lateral_m","random_heading_deg",
-        "pose","shared","heading_smc","rpp","smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"}
+        "pose","pose_presets","shared","heading_smc","rpp","smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"}
     legacy=copy.deepcopy(baseline)
     legacy["controller"]="SMC"
     legacy["desired_speed_mps"]=.27
@@ -1171,7 +1171,7 @@ def test_tuning_ui_has_five_cards_and_source_math():
     assert 'id="reset-shared"' in html
     assert 'tracker-tuning-grid' in html
     assert "current[name]=name==='rpp'?structuredClone(RPP_DEFAULTS):" in js
-    assert "const x=await api('/config');setForm(x);" in js
+    assert "const x=await api('/config');setForm(x,{mergeBrowserPresets:true});" in js
     assert "defaultSettings=await api('/defaults')" in js
     assert '"/api/tracker/defaults"' in server
     assert "smc_ey_2nd:readExSMC('smc_ey_2nd')" in js
@@ -2516,3 +2516,67 @@ def test_velocity_timeline_callbacks_record_actual_and_safe_commands_without_ros
         "cmd_v":.38,"cmd_w":-.31,"actual_v":.33,"actual_w":-.27}
     assert f["v"]==.38 and f["w"]==-.31  # old replay remains compatible
     assert fake.last_gt["v_measured"]==.33
+
+
+def test_named_tracker_poses_validate_and_migrate():
+    older=defaults()
+    older.pop("pose_presets")
+    assert validate(older)["pose_presets"]=={}
+    saved=defaults()
+    saved["pose_presets"]={
+        "A":{"x":-0.24,"y":-0.429,"yaw_deg":-106.9},
+        "B":{"x":1.0,"y":0.4,"yaw_deg":45.0},
+        "AA":{"x":-2.0,"y":1.2,"yaw_deg":180.0},
+    }
+    assert validate(saved)["pose_presets"]==saved["pose_presets"]
+    for invalid in (
+        {"a":{"x":0.,"y":0.,"yaw_deg":0.}},
+        {"Current":{"x":0.,"y":0.,"yaw_deg":0.}},
+        {"A":{"x":8.,"y":0.,"yaw_deg":0.}},
+        {"A":{"x":0.,"y":0.,"yaw_deg":float("nan")}},
+        {"A":{"x":True,"y":0.,"yaw_deg":0.}},
+        {"A":{"x":0.,"y":0.}},
+        [],
+    ):
+        bad=copy.deepcopy(saved)
+        bad["pose_presets"]=invalid
+        with pytest.raises(ValueError):validate(bad)
+
+
+def test_tracker_save_roundtrips_named_poses_without_production_write(monkeypatch,tmp_path):
+    from tracking import service as tracking_service
+    file=tmp_path/"tracking_lab.yaml"
+    def save_lab_mock(lab,settings,validator=None):
+        assert lab=="tracking"
+        data=validator(settings) if validator else settings
+        file.write_text(yaml.safe_dump({"settings":data},sort_keys=False))
+    def read_lab_mock(lab):
+        if not file.exists():return None
+        return yaml.safe_load(file.read_text())["settings"]
+    monkeypatch.setattr(tracking_service,"save_lab",save_lab_mock)
+    monkeypatch.setattr(tracking_service,"read_lab",read_lab_mock)
+    lab=TrackingService(run_root=tmp_path)
+    cfg=defaults()
+    cfg["pose_presets"]={"A":{"x":.4,"y":-.3,"yaw_deg":90.},
+                         "B":{"x":-1.,"y":.8,"yaw_deg":-20.}}
+    lab.save(cfg)
+    assert lab.config()["pose_presets"]==cfg["pose_presets"]
+    updated=lab.config()
+    del updated["pose_presets"]["A"]
+    lab.save(updated)
+    assert lab.config()["pose_presets"]=={"B":cfg["pose_presets"]["B"]}
+    assert not (tmp_path/"nav2_params.yaml").exists()
+
+
+def test_tracker_presets_are_wired_to_yaml_and_header_is_left_aligned():
+    app=(HERE/"web/app.js").read_text()
+    styles=(HERE/"web/style.css").read_text()
+    for fragment in (
+        "pose_presets:structuredClone(posePresets)",
+        "mergeSavedPoses(x.pose_presets||{},posePresets)",
+        "setForm(x,{mergeBrowserPresets:true})",
+        "setForm(yaml)",
+        "await api('/save',readForm())",
+    ):
+        assert fragment in app
+    assert "body.tracker-lab .sidebar{padding-inline:24px}" in styles
