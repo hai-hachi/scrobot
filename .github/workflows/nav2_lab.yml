@@ -44,5 +44,6 @@ jobs:
           node --test tools/nav2_lab/tracking/tests/test_chart_scales.cjs
           node --test tools/nav2_lab/tracking/tests/test_timeline_geometry.cjs
           node --test tools/nav2_lab/tracking/tests/test_math_formulas.cjs
+          node --test tools/nav2_lab/tracking/tests/test_pose_presets.cjs
       - name: Validate config and geometric metrics
         run: python -m pytest -q tools/nav2_lab/tests tools/nav2_lab/planning/tests tools/nav2_lab/tracking/tests

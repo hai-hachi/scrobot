@@ -2378,7 +2378,10 @@ $('save-settings').onclick=()=>operate(async()=>{
   notify('Saved tracking_lab.yaml with '+Object.keys(posePresets).length+' named poses (lab-only).');
 });
 $('load-settings').onclick=()=>operate(async()=>{
-  setForm(await api('/config'));
+  const yaml=await api('/config');
+  if(JSON.stringify(yaml.pose_presets||{})!==JSON.stringify(posePresets)&&
+     !confirm('Load YAML will replace your current named pose presets, including any unsaved browser-only poses. Continue?'))return;
+  setForm(yaml);
   lastPreviewKey='';await refreshPreview();
   notify('Loaded Tracker Lab YAML, including '+Object.keys(posePresets).length+' named poses.');
 });
