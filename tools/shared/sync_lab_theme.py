@@ -14,9 +14,13 @@ import re
 ROOT = Path(__file__).resolve().parents[2]
 THEME = ROOT / "tools/shared/lab_theme.css"
 LAYOUT = ROOT / "tools/shared/lab_layout.js"
+COMPONENTS = ROOT / "tools/shared/lab_components.js"
+COMPONENT_CSS = ROOT / "tools/shared/lab_components.css"
 PERFORMANCE_HTML = ROOT / "tools/performance_lab/web/index.html"
 LAYOUT_START = "<!-- SCROBOT_LAB_LAYOUT_BEGIN -->"
 LAYOUT_END = "<!-- SCROBOT_LAB_LAYOUT_END -->"
+COMPONENT_START = "<!-- SCROBOT_LAB_COMPONENTS_BEGIN -->"
+COMPONENT_END = "<!-- SCROBOT_LAB_COMPONENTS_END -->"
 INLINE = tuple(ROOT / ("tools/" + name + "/index.html") for name in (
     "lighting_lab", "camera_lab", "mobility_lab", "odometry_lab",
     "yolo_lab", "mesh_lab",
@@ -27,7 +31,7 @@ END = "/* SCROBOT_LAB_THEME_END */"
 
 
 def block():
-    return START + "\n" + THEME.read_text(encoding="utf-8").rstrip() + "\n" + END
+    return START + "\n" + THEME.read_text(encoding="utf-8").rstrip() + "\n" + COMPONENT_CSS.read_text(encoding="utf-8").rstrip() + "\n" + END
 
 
 def render(source, *, inline):
@@ -66,11 +70,26 @@ def render_layout(source, lab):
     return source.replace("</body>", replacement + "\n</body>")
 
 
+def render_components(source):
+    js = COMPONENTS.read_text(encoding="utf-8").rstrip()
+    if "</script" in js.lower():
+        raise ValueError("Component script cannot contain a closing script tag")
+    replacement = COMPONENT_START + "\n<script id=\"scrobot-components\">\n" + js + "\n</script>\n" + COMPONENT_END
+    pattern = re.compile(re.escape(COMPONENT_START) + r"[\s\S]*?" + re.escape(COMPONENT_END))
+    if COMPONENT_START in source or COMPONENT_END in source:
+        if source.count(COMPONENT_START) != 1 or source.count(COMPONENT_END) != 1:
+            raise ValueError("Expected one complete component marker pair")
+        return pattern.sub(lambda _: replacement, source, count=1)
+    if source.count("</body>") != 1:
+        raise ValueError("Expected one closing body tag")
+    return source.replace("</body>", replacement + "\n</body>")
+
+
 def expected_for(path, original):
     expected = render(original, inline=path in INLINE) if path != PERFORMANCE_HTML else original
     if path in INLINE or path == PERFORMANCE_HTML:
         lab = (path.parent if path in INLINE else path.parents[1]).name.removesuffix("_lab")
-        expected = render_layout(expected, lab)
+        expected = render_components(render_layout(expected, lab))
     return expected
 
 

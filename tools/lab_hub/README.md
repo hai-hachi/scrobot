@@ -58,3 +58,12 @@ cap). No second Performance RTF key is created. Saving changes the lab-owned
 YAML, not the currently running Gazebo process: restart the Performance Lab
 session to apply it. This avoids the "Unknown lab for simulation speed:
 performance" error on Hub startup.
+
+## Shared Nav2-style interaction controls
+
+The Hub and the owning lab pages share `tools/shared/lab_components.js` and
+`lab_components.css` through read-only local routes. Description visibility is
+stored in the browser and does not hide errors or configuration provenance.
+Diagnostics offer selectable sources, log-line filtering, pause-display, copy
+and export. The Hub still owns session lifecycle, whereas lab-specific Run,
+Cancel and Publish handlers remain within their original lab backend.

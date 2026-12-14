@@ -122,8 +122,11 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
             layout = layout_block(lab)
             assert browser.count(layout) == 1, lab
             application = browser.replace(layout, "")
+            # Exactly one native application script plus the separate,
+            # generated UI components (layout was removed above).
             assert application.count("<script>") == 1, lab
-            assert application.count("</script>") == 1, lab
+            assert application.count("</script>") == 2, lab
+            assert application.count('id="scrobot-components"') == 1, lab
 
 
 def test_frequency_labels_are_both_domains_not_scaled_targets():

@@ -60,15 +60,21 @@ function buttons(){
   const live=Boolean(status?.stack_running),active=Boolean(status?.benchmark);
   const permissions={
     start:!live,stop:live,save:true,'bench-start':live&&!active,
-    'bench-cancel':active,'gazebo-open':live&&!status?.gazebo_gui?.running,
-    'gazebo-close':Boolean(status?.gazebo_gui?.running),
-    'rviz-open':live&&!status?.rviz_running,'rviz-close':Boolean(status?.rviz_running),
+    'bench-cancel':active,'gazebo-toggle':live||Boolean(status?.gazebo_gui?.running),
+    'rviz-toggle':live||Boolean(status?.rviz_running),
     'audit-start':live&&status?.audit?.status!=='running',
     'monitor-restart':live&&!status?.benchmark,
     'history-refresh':true,
   };
   for(const[key,enabled]of Object.entries(permissions)){
     $(key).disabled=loading||!enabled;
+  }
+  for(const [id,running,label] of [
+    ['gazebo-toggle',Boolean(status?.gazebo_gui?.running),'Gazebo GUI'],
+    ['rviz-toggle',Boolean(status?.rviz_running),'RViz']
+  ]) {
+    $(id).setAttribute('aria-pressed',String(running));
+    $(id).title=(running?'Close ':'Open ')+label;
   }
   document.querySelectorAll('#history-rows .delete-run').forEach(button=>{
     button.disabled=loading||active;
@@ -445,17 +451,17 @@ $('audit-start').onclick=()=>action(async()=>{
   setTab('synchronization');
 });
 $('history-refresh').onclick=refreshHistory;
-$('gazebo-open').onclick=()=>action(async()=>{
-  await api('/api/gazebo/open',{});alertText('Opened Gazebo GUI (extra render load may reduce RTF).');
+$('gazebo-toggle').onclick=()=>action(async()=>{
+  const running=Boolean(status?.gazebo_gui?.running);
+  await api(running?'/api/gazebo/close':'/api/gazebo/open',{});
+  alertText(running?'Gazebo GUI closed; simulation remains running.':'Opening Gazebo GUI (may reduce measured RTF).');
+  await refresh();
 });
-$('gazebo-close').onclick=()=>action(async()=>{
-  await api('/api/gazebo/close',{});alertText('Closed Gazebo GUI.');
-});
-$('rviz-open').onclick=()=>action(async()=>{
-  await api('/api/rviz/open',{});alertText('RViz opened; measured rendering load may rise.');
-});
-$('rviz-close').onclick=()=>action(async()=>{
-  await api('/api/rviz/close',{});alertText('RViz closed.');
+$('rviz-toggle').onclick=()=>action(async()=>{
+  const running=Boolean(status?.rviz_running);
+  await api(running?'/api/rviz/close':'/api/rviz/open',{});
+  alertText(running?'RViz closed.':'Opening RViz (may affect measured RTF).');
+  await refresh();
 });
 
 (async()=>{

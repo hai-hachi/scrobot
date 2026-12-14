@@ -66,3 +66,50 @@ overlap, page overflow, footer clearance and absence of write requests.
 Screenshots are stopped/empty UI fixtures, not evidence of a successful
 Gazebo experiment. Live ROS/Gazebo and populated-results validation still
 belongs on the workstation.
+
+## Unified interaction components (December 2026)
+
+The SCROBOT interface contract is implemented by `lab_components.js` and
+`lab_components.css`. These are the canonical sources for all lab dashboards;
+standalone HTML embeds them using `sync_lab_theme.py`, while Nav2 and the Hub
+serve the shared assets from read-only static routes.
+
+- **Description:** the one checkbox at the right of the lab heading controls
+  optional text (`data-sc-description`). Default off, preference retained per
+  browser; required warnings, status indicators and calibration provenance
+  remain visible. Tracker's former RPP-only checkbox is coordinated with it.
+- **Viewer controls:** one Gazebo and one RViz toggle, using the owning lab's
+  existing start/stop URLs and actual backend running state. Opening a viewer
+  never implicitly starts Gazebo or RViz simulations. Mesh and Performance
+  previously had separate RViz/Gazebo buttons; they now follow Nav2.
+- **Diagnostics:** a common expandable inspector with source selection, log
+  filtering, pause of *display* (not recording), copy and export. The original
+  native log text elements remain the read-only sources. Backend log files are
+  untouched, sanitized and still bounded by the existing lab backend.
+- **Topics:** tables share typography and spacing. Advanced timing columns
+  are collapsed initially on Odometry and Performance and can be shown via
+  Advanced; no value is recomputed or renamed. Sim Hz and wall Hz are distinct.
+- **Action footer:** Session, Experiment, Configuration and Viewer controls
+  are grouped using their current handlers. Tab-specific control groups keep
+  their original view ownership and cannot trigger hidden tabs.
+- **Plot utilities:** existing canvas plots can expand and export PNG without
+  replacing the lab-owned renderer. Plotly retains its original toolbar.
+
+The component layer never calls ROS or HTTP endpoints. Individual lab handlers
+and their validated config/save/publish paths remain authoritative. The Lab Hub
+still owns only the managed process session: native Run/Cancel operate on a run.
+
+Run the regression checks after any shared component change:
+
+```bash
+python3 tools/shared/sync_lab_theme.py --write
+python3 tools/shared/sync_lab_theme.py --check
+node --check tools/shared/lab_components.js
+python3 -m unittest tools.shared.tests.test_components tools.test_lab_visual_style -v
+python3 tools/shared/tests/browser_components.py
+python3 tools/shared/browser_layout_check.py --screenshots /tmp/scrobot-ui-qa
+```
+
+The Mesh Lab benchmark now samples in a background recorder rather than from
+HTTP status polling; switching tabs no longer changes the sample count. Its
+measurement scope and original result format are unchanged.

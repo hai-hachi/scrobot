@@ -195,7 +195,7 @@
       group('#geometry',[[q('#geometry button[onclick="apply()"]'),'Apply scene']]);
       group('#lighting',[[q('#lighting button[onclick="apply()"]'),'Apply scene']]);
       group('#benchmark',[[q('#benchmark button[onclick="apply()"]'),'Apply settings'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
-      group(null,[['toggleGazeboGui','Gazebo'],[q('button[onclick*="/api/rviz/open"]'),'Open RViz'],[q('button[onclick*="/api/rviz/close"]'),'Close RViz']]);
+      group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
       putStatus('notice');const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
     }else if(lab==='performance'){
@@ -205,7 +205,7 @@
         const cards=qa(':scope > .panel',overview);const layout=grid('sc-two',cards[0],stack(cards[1],cards[2]));overview.prepend(layout);
       }
       const sync=byId('tab-synchronization');if(sync){const cards=qa(':scope > .panel',sync);if(cards[2]&&cards[3]){const row=grid('sc-two',cards[2],cards[3]);sync.append(row);}}
-      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-open','Open Gazebo'],['gazebo-close','Close Gazebo'],['rviz-open','Open RViz'],['rviz-close','Close RViz']]);
+      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
       putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }

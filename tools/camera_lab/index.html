@@ -231,6 +231,40 @@ body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;l
 body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
 body.sc-lab .sc-actionbar button[aria-pressed="true"]{background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border)}
 body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:1.4;margin:0 0 6px}
+/* Shared laboratory component contract. Keep widths/spacing compact. */
+:root{--sc-ui-line:var(--sc-line,var(--line,#344457));--sc-ui-panel:var(--sc-panel,var(--panel,#15202b));--sc-ui-muted:var(--sc-muted,var(--muted,#a6b6c4));--sc-ui-action:var(--sc-action,var(--accent,#42d0c2))}
+.sc-lab-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;width:100%;margin-bottom:8px}
+.sc-lab-title-row h1{min-width:0;margin:0!important}
+.sc-description-toggle{display:inline-flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;color:var(--sc-ui-muted);font-size:11px;font-weight:600;cursor:pointer;user-select:none}
+.sc-description-toggle input{width:14px;height:14px;accent-color:var(--sc-ui-action)}
+.sc-original-description-toggle{display:none!important}
+html[data-sc-descriptions="hidden"] [data-sc-description="1"]{display:none!important}
+.sc-action-cluster{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sc-action-cluster+.sc-action-cluster{border-left:1px solid var(--sc-ui-line);padding-left:9px}
+.sc-action-cluster button{white-space:nowrap}
+.sc-viewer-toggle[aria-pressed="true"]{background:#174841!important;border-color:var(--sc-ui-action)!important;color:#b4ffeb!important}
+.sc-viewer-toggle:disabled{opacity:.45}
+.sc-standard-diagnostics{min-width:0}
+.sc-log-inspector{display:grid;gap:7px;margin:10px 0}
+.sc-log-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sc-log-controls select,.sc-log-controls input{min-width:125px;max-width:240px;width:auto;min-height:29px;padding:5px 8px;font-size:11px}
+.sc-log-controls input[type=search]{flex:1 1 140px}
+.sc-log-controls button,.sc-plot-tools button{min-height:29px;padding:5px 9px;font-size:11px;border:1px solid var(--sc-ui-line);border-radius:6px;background:#213345;color:#dbe8f3;cursor:pointer}
+.sc-log-controls button[aria-pressed=true]{border-color:var(--sc-ui-action);color:#a9ffed;background:#164841}
+.sc-log-match{margin-left:auto;color:var(--sc-ui-muted);font-size:10px;font-variant-numeric:tabular-nums}
+.sc-log-preview{display:block;max-height:240px!important;min-height:72px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;background:#0c1927;border:1px solid var(--sc-ui-line);border-radius:6px;padding:10px;font:11px/1.5 ui-monospace,Consolas,monospace;color:#c9dae6}
+.sc-log-native-collapsed :is(pre:not(.sc-log-preview),details:has(>pre)){display:none!important}
+.sc-topic-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;font-size:11px}
+.sc-topic-caption{color:var(--sc-ui-muted);font-size:11px}
+.sc-topic-advanced-toggle{display:inline-flex;align-items:center;gap:5px;color:var(--sc-ui-muted);font-size:11px;cursor:pointer}
+.sc-topic-advanced-toggle input{accent-color:var(--sc-ui-action)}
+.sc-topic-table{width:100%;border-collapse:collapse;font-size:11px}
+.sc-topic-table th,.sc-topic-table td{padding:7px 9px;border-bottom:1px solid var(--sc-ui-line);font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums}
+.sc-topic-table th{color:var(--sc-ui-muted);font-weight:650;text-align:left}
+.sc-topic-table th[hidden],.sc-topic-table td[hidden]{display:none!important}
+.sc-plot-tools{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:4px 0}
+.sc-log-controls button:focus-visible,.sc-plot-tools button:focus-visible,.sc-description-toggle input:focus-visible{outline:2px solid var(--sc-ui-action);outline-offset:2px}
+@media(max-width:720px){.sc-description-toggle{margin-left:auto}.sc-log-controls select,.sc-log-controls input{max-width:100%;flex:1 1 120px}.sc-log-match{width:100%;margin:0}.sc-action-cluster{flex-wrap:nowrap}}
 /* SCROBOT_LAB_THEME_END */
 </style>
 </head>
@@ -1277,7 +1311,7 @@ initialize().catch(err=>{$("health").textContent=err.message});
       group('#geometry',[[q('#geometry button[onclick="apply()"]'),'Apply scene']]);
       group('#lighting',[[q('#lighting button[onclick="apply()"]'),'Apply scene']]);
       group('#benchmark',[[q('#benchmark button[onclick="apply()"]'),'Apply settings'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
-      group(null,[['toggleGazeboGui','Gazebo'],[q('button[onclick*="/api/rviz/open"]'),'Open RViz'],[q('button[onclick*="/api/rviz/close"]'),'Close RViz']]);
+      group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
       putStatus('notice');const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
     }else if(lab==='performance'){
@@ -1287,7 +1321,7 @@ initialize().catch(err=>{$("health").textContent=err.message});
         const cards=qa(':scope > .panel',overview);const layout=grid('sc-two',cards[0],stack(cards[1],cards[2]));overview.prepend(layout);
       }
       const sync=byId('tab-synchronization');if(sync){const cards=qa(':scope > .panel',sync);if(cards[2]&&cards[3]){const row=grid('sc-two',cards[2],cards[3]);sync.append(row);}}
-      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-open','Open Gazebo'],['gazebo-close','Close Gazebo'],['rviz-open','Open RViz'],['rviz-close','Close RViz']]);
+      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
       putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }
@@ -1364,5 +1398,247 @@ initialize().catch(err=>{$("health").textContent=err.message});
 })();
 </script>
 <!-- SCROBOT_LAB_LAYOUT_END -->
+<!-- SCROBOT_LAB_COMPONENTS_BEGIN -->
+<script id="scrobot-components">
+/* SCROBOT Laboratory shared interface controls.
+ * Presentation only: existing run, ROS, viewer, publish and recorder handlers
+ * remain with their owning lab. No HTTP writes are performed here.
+ */
+(() => {
+  'use strict';
+  if (window.__scrobotComponentsInstalled) return;
+  window.__scrobotComponentsInstalled = true;
+  const q = (s, root = document) => root.querySelector(s);
+  const qa = (s, root = document) => Array.from(root.querySelectorAll(s));
+  const create = (tag, className, label) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (label !== undefined) node.textContent = label;
+    return node;
+  };
+  const key = 'scrobot.lab.descriptions.v1';
+  let showDescriptions = false;
+  try {showDescriptions = window.localStorage.getItem(key) === 'true';} catch (_) {}
+
+  function descriptions() {
+    const hero = q('.sc-hero, .content > .hero, .hero');
+    if (!hero || q('.sc-description-toggle', hero)) return;
+    const title = q('h1', hero);
+    if (!title) return;
+    const row = create('div', 'sc-lab-title-row');
+    title.parentElement.insertBefore(row, title);
+    row.append(title);
+    const control = create('label', 'sc-description-toggle');
+    const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
+    check.id = 'sc-description-visible';
+    control.append(check, document.createTextNode(' Description'));
+    row.append(control);
+    const rpp = q('#rpp-description');
+    if (rpp) {
+      const original = rpp.closest('label');
+      if (original) original.classList.add('sc-original-description-toggle');
+    }
+    const excluded = '.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
+      '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
+      '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
+    const mark = () => {
+      const work = q('main') || document.body;
+      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p:not([id]),small:not([id])', work).forEach(node => {
+        if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
+        if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
+        const str = (node.textContent || '').trim();
+        if (str.length < 28 || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
+        // Never conceal an active diagnostic or validation warning.
+        if (node.classList.contains('warning') || node.classList.contains('error')) return;
+        node.dataset.scDescription = '1';
+      });
+      qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
+    };
+    const apply = () => {
+      document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
+      if (rpp && rpp.checked !== check.checked) {
+        rpp.checked = check.checked;
+        rpp.dispatchEvent(new Event('change', {bubbles:true}));
+      }
+      try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
+    };
+    mark();
+    check.addEventListener('change', apply);
+    apply();
+    // Some controller editors build explanatory rows after initialization.
+    if (rpp) {
+      const editor = q('#card-rpp');
+      if (editor) new MutationObserver(() => {
+        qa('.rpp-desc,.rpp-field-description', editor).forEach(n => {n.dataset.scDescription = '1';});
+      }).observe(editor, {childList:true,subtree:true});
+    }
+  }
+
+  const actionGroup = button => {
+    const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
+    if (/gazebo|rviz|toggle(gui|gazebo)/.test(id + ' ' + text)) return 'viewers';
+    if (/publish|save|load|preset|export|csv|config/.test(id + ' ' + text)) return 'config';
+    if (/run|batch|bench|cancel|abort|capture|train|validat/.test(id + ' ' + text)) return 'experiment';
+    if (/start|stop|restart|reset|respawn/.test(id + ' ' + text)) return 'session';
+    return 'other';
+  };
+  function actionBar() {
+    const container = q('.sc-actionbar .sc-action-groups, .actionbar .actions');
+    if (!container || container.dataset.scOrganized) return;
+    container.dataset.scOrganized = 'true';
+    const original = Array.from(container.children);
+    const grouped = new Map(['session','experiment','config','viewers','other'].map(x=>[x,create('div','sc-action-cluster')]));
+    grouped.forEach((node,name) => node.dataset.scGroup=name);
+    for (const node of original) {
+      if (node.matches('button')) grouped.get(actionGroup(node)).append(node);
+      else if (node.matches('.sc-action-group')) {
+        // Pane-bound groups must remain intact so the native layout can show
+        // the right actions for the selected experiment tab.
+        if (node.dataset.scPane) {
+          const names=new Set(qa('button',node).map(actionGroup));
+          grouped.get(names.size===1 ? names.values().next().value : 'other').append(node);
+        } else {
+          for (const button of Array.from(node.children)) {
+            if (button.matches('button')) grouped.get(actionGroup(button)).append(button);
+            else grouped.get('other').append(button);
+          }
+          node.remove();
+        }
+      } else if (node.querySelector('button[id*="publish"]')) grouped.get('config').append(node);
+      else grouped.get('other').append(node);
+    }
+    container.replaceChildren(...Array.from(grouped.values()).filter(x=>x.childNodes.length));
+    qa('button',container).forEach(button => {
+      if (/^(gazebo|rviz)$/i.test(button.textContent.trim()) && button.hasAttribute('aria-pressed')) {
+        button.classList.add('sc-viewer-toggle');
+      }
+    });
+  }
+
+  const getLogGroup = () => q('.sc-diagnostics,.run-diagnostics .lab-logs,.lab-logs,.runtime-logs,#logs-view');
+  function logs() {
+    const panel = getLogGroup();
+    if (!panel || q('.sc-log-controls',panel)) return;
+    const logs = qa('pre',panel).filter(pre => !pre.closest('.sc-log-controls'));
+    if (!logs.length) return;
+    panel.classList.add('sc-standard-diagnostics');
+    const summary=q(':scope > summary',panel);
+    if (summary) summary.textContent = 'Diagnostics';
+    const toolbar=create('div','sc-log-controls');
+    const chooser=create('select'); chooser.setAttribute('aria-label','Log source');
+    logs.forEach((pre,i) => {
+      const source=pre.closest('details');
+      const label=(source && q(':scope > summary',source)?.textContent.trim()) || pre.id || 'Log '+(i+1);
+      const opt=create('option','',label); opt.value=String(i);chooser.append(opt);
+    });
+    const search=create('input');search.type='search';search.placeholder='Filter log lines';search.setAttribute('aria-label','Filter log lines');
+    const paused=create('button','sc-log-pause','Pause');paused.type='button';paused.setAttribute('aria-pressed','false');
+    const copy=create('button','','Copy');copy.type='button';
+    const exportBtn=create('button','','Export');exportBtn.type='button';
+    const count=create('small','sc-log-match','');
+    toolbar.append(chooser,search,paused,copy,exportBtn,count);
+    const preview=create('pre','sc-log-preview','');preview.tabIndex=0;
+    const body=create('div','sc-log-inspector');body.append(toolbar,preview);
+    if (summary) summary.after(body);else panel.prepend(body);
+    const snapshot = () => logs[Number(chooser.value) || 0]?.textContent || '';
+    let pausedText = '', isPaused = false, previous='';
+    const render = () => {
+      if (panel.matches('details:not([open])')) return;
+      const raw=isPaused?pausedText:snapshot();
+      const term=search.value.trim().toLowerCase();
+      if (raw===previous && preview.dataset.filter===term) return;
+      previous=raw;preview.dataset.filter=term;
+      if (term) {
+        const matching=raw.split('\n').filter(line=>line.toLowerCase().includes(term));
+        preview.textContent=matching.join('\n') || 'No matching log lines.';
+        count.textContent=matching.length+' matching lines';
+      } else {preview.textContent=raw || 'No log output yet.';count.textContent=raw ? raw.split('\n').length+' lines' : '';}
+    };
+    chooser.addEventListener('change',()=>{previous='';if(isPaused)pausedText=snapshot();render();});
+    search.addEventListener('input',render);
+    paused.addEventListener('click',()=>{isPaused=!isPaused;if(isPaused)pausedText=snapshot();paused.textContent=isPaused?'Resume':'Pause';paused.setAttribute('aria-pressed',String(isPaused));previous='';render();});
+    copy.addEventListener('click',()=>{
+      const value=isPaused?pausedText:snapshot();
+      if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).catch(()=>{});
+      else {const selection=document.createRange();selection.selectNodeContents(preview);window.getSelection().removeAllRanges();window.getSelection().addRange(selection);}
+    });
+    exportBtn.addEventListener('click',()=>{
+      const source=chooser.selectedOptions[0]?.textContent || 'log';
+      const value=isPaused?pausedText:snapshot();
+      const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
+      const a=create('a');a.href=url;a.download='scrobot-'+source.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.log';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    panel.classList.add('sc-log-native-collapsed');
+    // Mirror only: existing log elements remain alive for native subscribers.
+    if(panel.tagName==='DETAILS')panel.addEventListener('toggle',render);
+    render();
+    const timer=window.setInterval(()=>{
+      if(!body.isConnected){clearInterval(timer);return;}
+      if(!isPaused && !document.hidden)render();
+    },800);
+  }
+
+  function topics() {
+    qa('table',document).filter(table => {
+      const headers=qa('thead th',table).map(n=>n.textContent.trim().toLowerCase());
+      return headers.length>=3 && headers.some(x=>/topic|stream/.test(x)) && headers.some(x=>/hz/.test(x));
+    }).forEach((table,i)=>{
+      if(table.dataset.scTopics) return;
+      table.dataset.scTopics='true';table.classList.add('sc-topic-table');
+      const headings=qa('thead th',table).map(n=>n.textContent.trim());
+      const advanced=headings.map((s,i) => /jitter|header|unique|offset|gap|repeats|qos|frame/i.test(s)?i:-1).filter(i=>i>=0);
+      const wrap=table.closest('.table-wrap,.sc-table-wrap,.scroll')||table.parentElement;
+      const controls=create('div','sc-topic-controls');
+      const caption=create('span','sc-topic-caption','Topic rates · simulated and wall time are distinct');
+      controls.append(caption);
+      const check=create('input');check.type='checkbox';check.id='sc-topic-advanced-'+i;
+      const label=create('label','sc-topic-advanced-toggle');label.append(check,document.createTextNode(' Advanced'));
+      if(advanced.length) controls.append(label);
+      wrap.before(controls);
+      const tbody=table.tBodies[0];
+      let busy=false;
+      const format=()=>{
+        if(busy)return;busy=true;
+        const rows=qa('tr',table);
+        rows.forEach(row=>{
+          if(row.cells.length===1 && row.cells[0].colSpan>1)return;
+          Array.from(row.cells).forEach((cell,index)=>{
+            if(advanced.includes(index)){
+              const hidden=!check.checked;
+              if(cell.hidden!==hidden)cell.hidden=hidden;
+              cell.classList.toggle('sc-topic-advanced-cell',true);
+            }
+          });
+        });
+        busy=false;
+      };
+      check.addEventListener('change',format);
+      format();
+      if(tbody) new MutationObserver(format).observe(tbody,{childList:true,subtree:false});
+    });
+  }
+
+  function plotTools() {
+    qa('canvas.plot,canvas[aria-label*="trajectory" i],canvas[aria-label*="plot" i],canvas[aria-label*="error" i]',document).forEach((canvas,i)=>{
+      if(canvas.dataset.scPlotControls)return;
+      canvas.dataset.scPlotControls='true';
+      const tools=create('div','sc-plot-tools');
+      const expand=create('button','','Expand');expand.type='button';expand.title='Fullscreen plot';
+      expand.addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else (canvas.closest('.sc-card,.panel')||canvas).requestFullscreen?.().catch(()=>{});});
+      const exportBtn=create('button','','PNG');exportBtn.type='button';exportBtn.title='Export current plot as PNG';
+      exportBtn.addEventListener('click',()=>{try{const a=create('a');a.download='scrobot-plot-'+(canvas.id||i)+'.png';a.href=canvas.toDataURL('image/png');a.click();}catch(_){}});
+      tools.append(expand,exportBtn);
+      canvas.before(tools);
+    });
+  }
+  function init() {
+    descriptions();actionBar();logs();topics();plotTools();
+    document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
+<!-- SCROBOT_LAB_COMPONENTS_END -->
 </body>
 </html>

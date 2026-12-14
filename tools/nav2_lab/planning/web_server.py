@@ -700,6 +700,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.service.calibration_status())
             if path=="/api/status":return self.json_reply(self.service.status())
             if path=="/api/history":return self.json_reply(self.service.history())
+            if path in ("/lab-components.js", "/lab-components.css"):
+                source=REPO/"tools"/"shared"/("lab_components.js" if path.endswith(".js") else "lab_components.css")
+                body=source.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type",("application/javascript" if path.endswith(".js") else "text/css")+"; charset=utf-8")
+                self.send_header("Cache-Control","no-store")
+                self.send_header("X-Content-Type-Options","nosniff")
+                self.send_header("Content-Length",str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if path=="/lab-rtf.js":
                 body=(LAB/"shared"/"rtf_control.js").read_bytes()
                 self.send_response(200)

@@ -179,8 +179,10 @@ def test_environment_isolated_and_browser_controls_exist():
     assert "performance_lab" in env["GZ_PARTITION"]
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
-    assert 'id="gazebo-open"' in html
-    assert 'id="rviz-open"' in html
+    assert 'id="gazebo-toggle"' in html
+    assert 'id="rviz-toggle"' in html
+    assert "'/api/gazebo/open'" in js and "'/api/gazebo/close'" in js
+    assert "'/api/rviz/open'" in js and "'/api/rviz/close'" in js
     assert 'id="audit-start"' in html
     assert 'id="topic-rows"' in html
     assert 'id="stack-log"' in html
