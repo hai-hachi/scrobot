@@ -95,9 +95,13 @@ Run lab-specific commands only after sourcing ROS 2 Jazzy and your workspace.
 Machine-local datasets, model weights, output logs and caches are excluded
 from Git by the root and per-lab `.gitignore` files.
 
-## Lab Hub (one-command entrypoint)
+## Shared component consistency
 
-Run `python3 tools/lab_hub/server.py` from the sourced workspace to use the
-four grouped workspaces, on-demand lab process control, configuration snapshots,
-shared RTF cap and read-only experiment index. Individual lab entrypoints above
-remain available. See [lab_hub/README.md](lab_hub/README.md).
+All labs (including Planner, Tracker, Integration and Lab Hub) use
+`tools/shared/lab_components.js` and `.css` for optional descriptions,
+viewers, diagnostic log inspection, topic tables and common action ordering.
+Standalone HTML files receive generated snapshots through
+`tools/shared/sync_lab_theme.py --write`, while the Nav2 server and Hub serve
+read-only copies of the canonical assets. Do not edit generated copies of the
+shared assets directly. See `tools/shared/LAB_VISUAL_STYLE.md` for the full
+component behavior and offline tests.

@@ -266,4 +266,38 @@ body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;l
 body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
 body.sc-lab .sc-actionbar button[aria-pressed="true"]{background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border)}
 body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:1.4;margin:0 0 6px}
+/* Shared laboratory component contract. Keep widths/spacing compact. */
+:root{--sc-ui-line:var(--sc-line,var(--line,#344457));--sc-ui-panel:var(--sc-panel,var(--panel,#15202b));--sc-ui-muted:var(--sc-muted,var(--muted,#a6b6c4));--sc-ui-action:var(--sc-action,var(--accent,#42d0c2))}
+.sc-lab-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;width:100%;margin-bottom:8px}
+.sc-lab-title-row h1{min-width:0;margin:0!important}
+.sc-description-toggle{display:inline-flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;color:var(--sc-ui-muted);font-size:11px;font-weight:600;cursor:pointer;user-select:none}
+.sc-description-toggle input{width:14px;height:14px;accent-color:var(--sc-ui-action)}
+.sc-original-description-toggle{display:none!important}
+html[data-sc-descriptions="hidden"] [data-sc-description="1"]{display:none!important}
+.sc-action-cluster{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sc-action-cluster+.sc-action-cluster{border-left:1px solid var(--sc-ui-line);padding-left:9px}
+.sc-action-cluster button{white-space:nowrap}
+.sc-viewer-toggle[aria-pressed="true"]{background:#174841!important;border-color:var(--sc-ui-action)!important;color:#b4ffeb!important}
+.sc-viewer-toggle:disabled{opacity:.45}
+.sc-standard-diagnostics{min-width:0}
+.sc-log-inspector{display:grid;gap:7px;margin:10px 0}
+.sc-log-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sc-log-controls select,.sc-log-controls input{min-width:125px;max-width:240px;width:auto;min-height:29px;padding:5px 8px;font-size:11px}
+.sc-log-controls input[type=search]{flex:1 1 140px}
+.sc-log-controls button,.sc-plot-tools button{min-height:29px;padding:5px 9px;font-size:11px;border:1px solid var(--sc-ui-line);border-radius:6px;background:#213345;color:#dbe8f3;cursor:pointer}
+.sc-log-controls button[aria-pressed=true]{border-color:var(--sc-ui-action);color:#a9ffed;background:#164841}
+.sc-log-match{margin-left:auto;color:var(--sc-ui-muted);font-size:10px;font-variant-numeric:tabular-nums}
+.sc-log-preview{display:block;max-height:240px!important;min-height:72px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;background:#0c1927;border:1px solid var(--sc-ui-line);border-radius:6px;padding:10px;font:11px/1.5 ui-monospace,Consolas,monospace;color:#c9dae6}
+.sc-log-native-collapsed :is(pre:not(.sc-log-preview),details:has(>pre)){display:none!important}
+.sc-topic-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;font-size:11px}
+.sc-topic-caption{color:var(--sc-ui-muted);font-size:11px}
+.sc-topic-advanced-toggle{display:inline-flex;align-items:center;gap:5px;color:var(--sc-ui-muted);font-size:11px;cursor:pointer}
+.sc-topic-advanced-toggle input{accent-color:var(--sc-ui-action)}
+.sc-topic-table{width:100%;border-collapse:collapse;font-size:11px}
+.sc-topic-table th,.sc-topic-table td{padding:7px 9px;border-bottom:1px solid var(--sc-ui-line);font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums}
+.sc-topic-table th{color:var(--sc-ui-muted);font-weight:650;text-align:left}
+.sc-topic-table th[hidden],.sc-topic-table td[hidden]{display:none!important}
+.sc-plot-tools{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:4px 0}
+.sc-log-controls button:focus-visible,.sc-plot-tools button:focus-visible,.sc-description-toggle input:focus-visible{outline:2px solid var(--sc-ui-action);outline-offset:2px}
+@media(max-width:720px){.sc-description-toggle{margin-left:auto}.sc-log-controls select,.sc-log-controls input{max-width:100%;flex:1 1 120px}.sc-log-match{width:100%;margin:0}.sc-action-cluster{flex-wrap:nowrap}}
 /* SCROBOT_LAB_THEME_END */

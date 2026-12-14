@@ -155,6 +155,9 @@ class Runtime:
         self.reset_measurements()
 
     def stop(self):
+        # Cancellation on restart/shutdown never leaves an orphan recorder.
+        with self.lock:
+            self.benchmark = None
         self.gui.close()
         for name in ("rviz", "proc"):
             proc = getattr(self, name)
@@ -279,7 +282,31 @@ class Runtime:
                           "samples": [], "settings": dict(self.settings),
                           "lighting": dict(self.lighting)}
         self.result = None
-        return f"Sampling {duration} seconds; wait for the benchmark result"
+        # The recorder is independent of GET /api/status and browser tabs.
+        # The outer POST already owns self.lock; the worker acquires it only
+        # after the request has returned. Do not start duplicate workers.
+        job = self.benchmark
+        recorder = threading.Thread(target=self._record_benchmark,
+                                    args=(job,), daemon=True,
+                                    name="mesh-benchmark-recorder")
+        recorder.start()
+        return f"Sampling {duration} seconds; recording continues if the browser tab is hidden"
+
+    def _record_benchmark(self, job):
+        while True:
+            time.sleep(0.25)
+            with self.lock:
+                if self.benchmark is not job:
+                    return
+                try:
+                    job["samples"].append(self.sample())
+                    if time.monotonic() - job["start"] >= job["duration"]:
+                        self.finish_benchmark()
+                        return
+                except Exception as exc:
+                    self.errors.append("Benchmark recorder failed: " + str(exc))
+                    self.benchmark = None
+                    return
 
     @staticmethod
     def average(samples, key):
@@ -316,11 +343,9 @@ class Runtime:
 
     def status(self):
         with self.lock:
+            # Status is observational: sampling and completion are owned by
+            # _record_benchmark, not by HTTP request frequency.
             item = self.sample()
-            if self.benchmark is not None:
-                self.benchmark["samples"].append(item)
-                if time.monotonic() - self.benchmark["start"] >= self.benchmark["duration"]:
-                    self.finish_benchmark()
             return {
                 "gazebo_running": self.proc is not None and self.proc.poll() is None,
                 "rviz_running": self.rviz is not None and self.rviz.poll() is None,
