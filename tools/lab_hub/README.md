@@ -48,3 +48,13 @@ python3 tools/lab_hub/tests/browser_smoke.py  # Requires Python Playwright + Chr
 ```
 
 The browser smoke test uses mocked Hub API data and never starts ROS/Gazebo. Full physical Gazebo/ROS Nav2 validation must run on the actual workstation. A sourced ROS environment is recommended. A missing ROS environment is shown in the Hub and may cause the chosen backend to exit.
+
+## Performance Lab RTF ownership
+
+The Hub RTF control uses the existing Performance Lab `settings.max_rtf` in
+`tools/configs/labs/performance_lab.yaml`. Other standalone lab RTF caps live
+in `simulation_speed.yaml` (Planner, Tracker and Integration share the Nav2
+cap). No second Performance RTF key is created. Saving changes the lab-owned
+YAML, not the currently running Gazebo process: restart the Performance Lab
+session to apply it. This avoids the "Unknown lab for simulation speed:
+performance" error on Hub startup.

@@ -20,6 +20,9 @@ from tools.lab_hub.profiles import Profiles
 from tools.lab_hub.runs import Runs
 from tools.lab_hub.runtime import Runtime, Busy
 from tools.lab_hub.server import Handler, Hub
+from tools.lab_hub import speed as hub_speed
+from tools.shared import lab_configs, sim_speed
+from tools.performance_lab.settings import DEFAULTS as PERFORMANCE_DEFAULTS, validate as validate_performance
 
 
 class CatalogTests(unittest.TestCase):
@@ -104,6 +107,39 @@ class RunsTests(unittest.TestCase):
                 runs.list('../../etc')
 
 
+class PerformanceSpeedTests(unittest.TestCase):
+    def test_performance_rtf_uses_its_existing_lab_yaml(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            performance_yaml = root/'performance_lab.yaml'
+            shared_yaml = root/'simulation_speed.yaml'
+            with (patch.dict(lab_configs.FILES, {'performance': performance_yaml}),
+                  patch.object(sim_speed, 'FILE', shared_yaml)):
+                original = dict(PERFORMANCE_DEFAULTS)
+                original['duration_s'] = 120
+                lab_configs.save('performance', original, validator=validate_performance)
+                self.assertEqual(hub_speed.get('performance'), original['max_rtf'])
+                self.assertEqual(hub_speed.save('performance', 0.5), 0.5)
+                after = lab_configs.read('performance')
+                self.assertEqual(after['max_rtf'], 0.5)
+                self.assertEqual(after['duration_s'], 120)
+                self.assertFalse(shared_yaml.exists())
+                # Native Performance Lab and Hub read the same RTF value.
+                self.assertEqual(hub_speed.get('performance'), 0.5)
+                self.assertEqual(hub_speed.get('nav2'), 0.25)
+                self.assertEqual(hub_speed.save('nav2', 0.4), 0.4)
+                self.assertEqual(hub_speed.get('performance'), 0.5)
+                self.assertEqual(sim_speed.read_all()['nav2'], 0.4)
+
+    def test_hub_status_includes_performance_without_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            performance_yaml = Path(tmp)/'performance_lab.yaml'
+            with patch.dict(lab_configs.FILES, {'performance': performance_yaml}):
+                state = Hub(root=Path(tmp)).status()
+                self.assertEqual(set(state['speed']), set(BY_KEY))
+                self.assertEqual(state['speed']['performance'], PERFORMANCE_DEFAULTS['max_rtf'])
+
+
 class RuntimeTests(unittest.TestCase):
     def test_start_probe_and_stop_only_owned_group(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -152,6 +188,8 @@ class HandlerTests(unittest.TestCase):
                 with urlopen(url+'/api/catalog') as resp:
                     self.assertEqual(len(json.load(resp)['labs']), 8)
                 self.assertFalse(Handler.hub.runtime.running())
+                with urlopen(url+'/api/status') as resp:
+                    self.assertEqual(set(json.load(resp)['speed']), set(BY_KEY))
                 with self.assertRaises(HTTPError) as ctx:
                     urlopen(Request(url+'/api/lab/stop', data=b'{}', headers={'Content-Type':'application/json'}, method='POST'))
                 self.assertEqual(ctx.exception.code, 403)
