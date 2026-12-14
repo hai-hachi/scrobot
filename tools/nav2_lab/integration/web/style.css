@@ -113,3 +113,13 @@
 .integration-lab #scorecard-rows:where(tbody){min-width:0}
 .integration-lab .table-wrap:has(#scorecard-rows) table{min-width:1760px}
 .integration-lab .saved-results-table{min-width:1320px}
+
+/* Integration inherits the Planner shell; keep its extensive comparison
+   tables scrollable inside the full-width panel instead of clipping them. */
+.integration-lab .shell main .content{width:100%;max-width:none;min-width:0}
+.integration-lab .shell main>.actionbar{width:auto;max-width:none}
+@media(min-width:1900px){
+  .integration-lab .trace-layout,
+  .integration-lab .performance-columns{min-width:0}
+  .integration-lab .table-wrap{max-width:100%;overflow-x:auto}
+}

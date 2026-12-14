@@ -113,3 +113,14 @@ python3 tools/shared/browser_layout_check.py --screenshots /tmp/scrobot-ui-qa
 The Mesh Lab benchmark now samples in a background recorder rather than from
 HTTP status polling; switching tabs no longer changes the sample count. Its
 measurement scope and original result format are unchanged.
+
+## Full-width 2K desktop layout
+
+All lab pages now use a fluid 100% content area rather than the historical
+1610px/1800px hard caps. The fixed Sidebar/Hub navigation remains, while the
+remaining available width is assigned to instrument panels, plots, previews
+and result tables. Nav2 action bars and diagnostics follow their page width.
+At viewport widths of 1900px and above, settings columns stay comparatively
+narrow and preview/plot columns receive the extra space; compact controls
+are not stretched arbitrarily. Tablet and mobile breakpoints are unchanged.
+The offline browser regression checks 2560, 1920, 1440, 1024, 768 and 390px.

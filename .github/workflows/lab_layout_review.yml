@@ -50,10 +50,12 @@ jobs:
         run: |
           python tools/shared/sync_lab_theme.py --check
           node --check tools/shared/lab_layout.js
-          python -m unittest tools.test_lab_visual_style tools.test_lab_ui_consistency tools.test_lab_cleanup -q
+          python -m unittest tools.test_lab_visual_style tools.test_lab_wide_layout tools.test_lab_ui_consistency tools.test_lab_cleanup -q
           node tools/lighting_lab/tests/test_dashboard_boot.js
-      - name: Check 23 views at four widths with original scripts
+      - name: Check 23 views at six widths (including 2K) with original scripts
         run: python tools/shared/browser_layout_check.py --screenshots /tmp/lab-layout-review
+      - name: Check 2K full-width Hub and Nav2 layout without ROS
+        run: python tools/shared/tests/browser_wide_layout.py --screenshots /tmp/lab-layout-review
       - name: Record exact reviewed source
         if: always()
         run: |
