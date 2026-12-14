@@ -1,0 +1,29 @@
+name: SCROBOT Lab Hub
+on:
+  pull_request:
+    paths:
+      - 'tools/lab_hub/**'
+      - 'tools/shared/lab_configs.py'
+      - 'tools/shared/sim_speed.py'
+      - '.github/workflows/lab_hub.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/lab_hub/**'
+      - 'tools/shared/lab_configs.py'
+      - 'tools/shared/sim_speed.py'
+      - '.github/workflows/lab_hub.yml'
+  workflow_dispatch:
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml pytest
+      - run: python3 -m compileall -q tools/lab_hub
+      - run: node --check tools/lab_hub/web/app.js
+      - run: python3 -m unittest tools.lab_hub.tests.test_hub -v
