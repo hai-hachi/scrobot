@@ -973,7 +973,7 @@ def test_five_groups_save_migrate_and_keep_full_law_tuning():
     assert set(baseline)=={
         "path","controller","spawn_mode","progress","lateral_m",
         "heading_deg","seed","random_lateral_m","random_heading_deg",
-        "pose","shared","heading_smc","rpp","smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"}
+        "pose","pose_presets","shared","heading_smc","rpp","smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"}
     legacy=copy.deepcopy(baseline)
     legacy["controller"]="SMC"
     legacy["desired_speed_mps"]=.27
@@ -1171,7 +1171,7 @@ def test_tuning_ui_has_five_cards_and_source_math():
     assert 'id="reset-shared"' in html
     assert 'tracker-tuning-grid' in html
     assert "current[name]=name==='rpp'?structuredClone(RPP_DEFAULTS):" in js
-    assert "const x=await api('/config');setForm(x);" in js
+    assert "const x=await api('/config');setForm(x,{mergeBrowserPresets:true});" in js
     assert "defaultSettings=await api('/defaults')" in js
     assert '"/api/tracker/defaults"' in server
     assert "smc_ey_2nd:readExSMC('smc_ey_2nd')" in js
@@ -2575,7 +2575,7 @@ def test_tracker_presets_are_wired_to_yaml_and_header_is_left_aligned():
         "pose_presets:structuredClone(posePresets)",
         "mergeSavedPoses(x.pose_presets||{},posePresets)",
         "setForm(x,{mergeBrowserPresets:true})",
-        "setForm(await api('/config'))",
+        "setForm(yaml)",
         "await api('/save',readForm())",
     ):
         assert fragment in app
