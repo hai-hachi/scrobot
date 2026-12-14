@@ -1427,3 +1427,15 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .tracker-lab .analysis-velocity-heading .fineprint{
   color:var(--muted);font-size:11px;margin:0;line-height:1.45
 }
+
+/* Tracker chart/experiment work area occupies the full available 2K width. */
+.tracker-lab .shell main .content{width:100%;max-width:none;min-width:0;margin-inline:0}
+.tracker-lab .shell main .content>.lab-logs{width:100%;max-width:none}
+.tracker-lab .shell main>.actionbar{width:auto;max-width:none}
+@media(min-width:1900px){
+  .tracker-lab .shell main .content{padding-inline:clamp(16px,1.25vw,40px)}
+  .tracker-lab .controller-collection,
+  .tracker-lab .tracker-controller-toggles,
+  .tracker-lab .controller-card-grid,
+  .tracker-lab .analysis-plot-grid{min-width:0}
+}

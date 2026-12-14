@@ -363,3 +363,17 @@ body.planner-lab:has(#scene-panel) .actionbar{background:var(--side);box-shadow:
 .planner-lab .readiness .metric span{display:block;line-height:1.4}
 .planner-lab .metrics.planner-live-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:720px){.planner-lab .metrics.planner-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Full-width engineering workspace on 2K monitors; the content and footer
+   follow the viewport, never an 1800/1752px centered desktop cap. */
+.planner-lab .shell main .content{width:100%;max-width:none;min-width:0;margin-inline:0}
+.planner-lab .shell main>.actionbar{
+  width:auto;max-width:none;margin-inline:clamp(16px,1.25vw,40px)
+}
+.planner-lab .shell main .lab-logs{max-width:none}
+@media(min-width:1900px){
+  .planner-lab .sidebar{padding-inline:clamp(16px,1.25vw,40px)}
+  .planner-lab .shell main .content{padding-inline:clamp(16px,1.25vw,40px)}
+  .planner-lab #scene-panel .scene-layout,
+  .planner-lab .planner-monitor-grid{min-width:0}
+}

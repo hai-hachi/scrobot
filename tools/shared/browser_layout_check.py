@@ -21,7 +21,7 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[2]
 LABS = ("lighting", "camera", "mobility", "odometry", "yolo", "mesh", "performance")
-WIDTHS = (1440, 1024, 768, 390)
+WIDTHS = (2560, 1920, 1440, 1024, 768, 390)
 STUB = """<script>
 window.__layoutRequests=[];window.__layoutReady=null;window.__layoutOriginal=[];
 window.fetch=(url,options={})=>{
@@ -94,6 +94,7 @@ MEASURE = """() => {
  return {ready:window.__layoutReady,missing,duplicates:ids.length-new Set(ids).size,
    overflow:out,overlaps,scrollWidth:document.documentElement.scrollWidth,
    footerHeight:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
+   mainWidth:document.querySelector('main.sc-content').getBoundingClientRect().width,
    contentBottomPadding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),
    writes:window.__layoutRequests.filter(x=>x.method!=='GET'),
    selectedTabs:selected.length,
@@ -142,13 +143,15 @@ def run(labs, screenshots=None, chromium=None):
                     assert not result["missing"] and not result["duplicates"], result
                     assert not result["overflow"] and not result["overlaps"], result
                     assert result["scrollWidth"] <= width + 1, result
+                    if width >= 1900:
+                        assert result["mainWidth"] >= width - 2, result
                     assert result["contentBottomPadding"] >= result["footerHeight"] + 15, result
                     assert result["selectedTabs"] == 1 and not result["writes"], result
                     assert result["input_values_preserved"], result
                     if result["card"]:
                         assert result["card"]["background"] == "rgb(21, 32, 43)", result
                         assert result["card"]["radius"] == "6px", result
-                    if screenshots and width in {1440, 390} and index == 0:
+                    if screenshots and width in {2560, 1440, 390} and index == 0:
                         page.screenshot(path=str(screenshots / f"{lab}-{width}.png"))
                 # Same tab objects support standard keyboard navigation.
                 tabs.first.focus()
@@ -159,7 +162,7 @@ def run(labs, screenshots=None, chromium=None):
                 page.wait_for_timeout(50)
                 assert tabs.first.get_attribute("aria-selected") == "true", lab
                 page.close()
-            print(f"{lab}: 4 widths, all tabs, original controls and keyboard navigation passed", flush=True)
+            print(f"{lab}: {len(WIDTHS)} widths, all tabs, original controls and keyboard navigation passed", flush=True)
         browser.close()
     return records
 

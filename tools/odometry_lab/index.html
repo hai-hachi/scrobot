@@ -35,7 +35,7 @@ body.sc-lab .sc-masthead{position:static;display:flex;align-items:center;gap:20p
 .sc-brand small{display:block;color:var(--sc-muted);font-size:10px;letter-spacing:1.25px;line-height:1.5}
 .sc-family{color:var(--sc-muted);font-size:10px;letter-spacing:1.5px;line-height:1.4}
 .sc-head-status{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0;font-size:11px}
-body.sc-lab main.sc-content{display:block;width:100%;max-width:1800px;min-width:0;margin:0 auto;padding:18px 24px calc(var(--sc-footer-height) + 24px)}
+body.sc-lab main.sc-content{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;padding:18px 24px calc(var(--sc-footer-height) + 24px)}
 body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}
 body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
 body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
@@ -192,6 +192,21 @@ body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;l
 body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
 body.sc-lab .sc-actionbar button[aria-pressed="true"]{background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border)}
 body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:1.4;margin:0 0 6px}
+
+/* Widescreen SCROBOT: fluid workspaces on 1920/2560px displays.
+   Keep controls compact; dedicate surplus horizontal space to previews,
+   diagnostics, trajectories and side-by-side experiment instruments. */
+@media(min-width:1900px){
+  body.sc-lab main.sc-content{width:100%;max-width:none;padding-inline:clamp(24px,1.25vw,44px)}
+  body.sc-lab .sc-workspace{grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)}
+  body.sc-camera .sc-camera-grid,
+  body.sc-yolo #cameraPane>.grid,
+  body.sc-yolo #yoloPane .sc-workspace{
+    grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)
+  }
+  body.sc-lab .sc-telemetry{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  body.sc-lab :is(.sc-grid,.sc-workspace,.sc-two,.sc-card,.sc-telemetry){min-width:0}
+}
 /* Shared laboratory component contract. Keep widths/spacing compact. */
 :root{--sc-ui-line:var(--sc-line,var(--line,#344457));--sc-ui-panel:var(--sc-panel,var(--panel,#15202b));--sc-ui-muted:var(--sc-muted,var(--muted,#a6b6c4));--sc-ui-action:var(--sc-action,var(--accent,#42d0c2))}
 .sc-lab-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;width:100%;margin-bottom:8px}
