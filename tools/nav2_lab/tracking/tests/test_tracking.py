@@ -2595,6 +2595,23 @@ def test_tracker_xy_plots_allow_independent_axis_zoom():
     assert "scrollZoom:true" in js
 
 
+def test_trajectory_inspector_has_square_metric_grid_at_every_zoom():
+    js=(HERE/"web/app.js").read_text()
+    square=js[js.index("function squareTrajectoryLayout("):
+              js.index("function visiblePlot(")]
+    assert "layout.yaxis.scaleanchor='x'" in square
+    assert "layout.yaxis.scaleratio=1" in square
+    assert "layout.xaxis.tick0=layout.yaxis.tick0=0" in square
+    assert "layout.xaxis.dtick=layout.yaxis.dtick=" in square
+    assert "const span=Math.max(" in square
+    assert "const step=(ratio<=1?1:ratio<=2?2:ratio<=5?5:10)*power" in square
+    assert "'xaxis.dtick':step,'yaxis.dtick':step" in square
+    assert "layout=squareTrajectoryLayout(plotLayout('X (m)','Y (m)',true))" in js
+    assert "if(graph.id==='timeline-map')syncTrajectoryGrid(graph);" in js
+    # Preserve the separate free-aspect viewport for the live Tracker map.
+    assert "renderPlot(graph,data,{...plotLayout('X (m)','Y (m)',true)" in js
+
+
 def test_smc_anchor_uses_path_origin_before_nearest_arc_projection():
     cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
     arc=reference("circle")
