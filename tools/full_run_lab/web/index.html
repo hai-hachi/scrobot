@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT | Full Run Lab · Case A</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body><div class="shell">
+<aside class="sidebar">
+<header><div class="mark">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
+<div class="side-label">FULL RUN LAB</div>
+<nav><div class="nav active">A · Global localization</div><div class="nav disabled">B · Path sweeping</div><div class="nav disabled">C · Local collection</div></nav>
+<div class="side-foot"><span class="dot"></span> Case A · Production ROS/Gazebo</div>
+</aside>
+<main><div class="content">
+<div class="heading"><div><h1>Full Run <em>Lab</em></h1><p>Case A / Unknown global pose acquisition</p></div><div class="state" id="state">Idle</div></div>
+<div class="actions">
+<button class="primary" id="run">Run single</button><button class="primary" id="batch">Run batch</button>
+<button class="danger" id="stop" disabled>Stop</button>
+<button id="save">Save YAML</button><button id="reload">Load YAML</button>
+<a class="button" href="http://127.0.0.1:8772/tracker" target="_blank" rel="noopener">Tracker Lab</a>
+</div>
+<div id="notice" class="notice" hidden role="alert"></div>
+<div class="metrics">
+<div class="metric"><small>Case</small><strong>A</strong><span>Localization</span></div>
+<div class="metric"><small>Progress</small><strong id="progress">0 / 0</strong><span id="phase">Idle</span></div>
+<div class="metric"><small>Sim time</small><strong id="time">—</strong><span>s</span></div>
+<div class="metric"><small>XY error</small><strong id="xy">—</strong><span>m · GT</span></div>
+<div class="metric"><small>Yaw error</small><strong id="yaw">—</strong><span>° · GT</span></div>
+<div class="metric"><small>Detected tags</small><strong id="tags">—</strong><span>visible IDs</span></div>
+</div>
+<div class="tabs"><button data-tab="setup" class="active">Setup</button><button data-tab="live">Live run</button><button data-tab="experiments">Experiments</button><button data-tab="analysis">Analysis</button><button data-tab="logs">Logs</button></div>
+<section id="setup" class="tab-content active">
+<div class="columns">
+<section class="panel"><div class="panel-title"><h2>Experiment setup</h2><small>New Gazebo instance for every run</small></div>
+<div class="form-grid">
+<label>Spawn mode<select id="spawn_mode"><option value="random">Random court pose</option><option value="grid">Court grid</option><option value="fixed">Fixed pose</option></select></label>
+<label>Search strategy<select id="search_strategy"><option value="stationary">Stationary / passive</option><option value="rotate">Rotate to find tag</option><option value="approach">Approach tag (production)</option></select></label>
+<label>Scenarios<input id="count" type="number" min="1" max="200" step="1"></label>
+<label>Random seed<input id="seed" type="number" min="0" step="1"></label>
+<label>Fixed X (m)<input id="fixed_x" type="number" step="0.05"></label>
+<label>Fixed Y (m)<input id="fixed_y" type="number" step="0.05"></label>
+<label>Fixed yaw (°)<input id="fixed_yaw_deg" type="number" step="1"></label>
+<label>Search angular speed (rad/s)<input id="search_omega" type="number" min="0.05" max="0.60" step="0.05"></label>
+</div>
+<p class="note">Valid robot centers: ±6.05 m along the court and ±2.40 m across. Deterministic spawn yaw varies from −180° to 180°. All poses are saved with the batch.</p>
+</section>
+<section class="panel"><div class="panel-title"><h2>Completion criteria</h2><small>Measured against independent ground truth</small></div>
+<div class="form-grid">
+<label>XY tolerance (m)<input id="xy_tolerance_m" type="number" min="0.01" max="0.5" step="0.01"></label>
+<label>Yaw tolerance (°)<input id="yaw_tolerance_deg" type="number" min="1" max="30" step="1"></label>
+<label>Stable duration (sim s)<input id="stable_sec" type="number" min="0.2" max="10" step="0.2"></label>
+<label>Timeout (sim s)<input id="timeout_sim_sec" type="number" min="10" max="300" step="5"></label>
+<label>AprilTag samples<input id="sample_count" type="number" min="3" max="50" step="1"></label>
+<label>Maintenance (sim s)<input id="maintenance_sec" type="number" min="0" max="120" step="5"></label>
+<label>RTF cap<input id="rtf" type="number" min="0.05" max="1" step="0.05"></label>
+</div>
+<p class="note">Acquisition and sustained accuracy are different stages. Ground truth is available exclusively to scoring. ROS time controls experiment durations; an independent wall watchdog detects stalled stacks.</p>
+</section>
+</div>
+<section class="panel"><div class="panel-title"><h2>Inherited calibration</h2><small>Source files are snapshotted and SHA-256 hashed at batch start</small></div><div id="provenance" class="sources"></div><p class="note">The full mission uses published production simulation configuration. Saved settings from independent labs are tracked for provenance, not silently applied over production files.</p></section>
+</section>
+<section id="live" class="tab-content">
+<div class="columns wide">
+<section class="panel"><div class="panel-title"><h2>Court inspector</h2><small>Ground truth / estimated map pose / odom</small></div>
+<svg id="court" viewBox="0 0 780 410" role="img" aria-label="Court with robot positions and observed AprilTags"></svg>
+<div class="legend"><span class="truth">● Ground truth</span><span class="estimated">● Estimated</span><span class="odom">● Local odometry</span><span class="tag">■ Visible tag</span></div>
+<p class="note">The global estimate is hidden until the production localizer commits a correction. This avoids treating the initial map → odom identity as a successful localization.</p>
+</section>
+<section class="panel"><div class="panel-title"><h2>Mission status</h2><small id="live-state">Waiting</small></div>
+<div id="timeline" class="timeline"></div><h3>Live telemetry</h3>
+<div id="telemetry" class="telemetry">No active trial</div>
+<h3>Errors vs sim time</h3><svg id="error-chart" viewBox="0 0 350 190" role="img" aria-label="Localization XY and heading errors"></svg>
+</section></div>
+</section>
+<section id="experiments" class="tab-content">
+<section class="panel"><div class="panel-title"><h2>Saved runs manager</h2><button id="refresh">Refresh results</button></div>
+<label class="batch-picker">Batch <select id="batch-select"><option value="">No saved results</option></select></label>
+<div class="table-wrap"><table><thead><tr><th>Run</th><th>Spawn X</th><th>Spawn Y</th><th>Yaw</th><th>Status</th><th>First tag (s)</th><th>Localization (s)</th><th>XY RMSE (m)</th><th>Yaw RMSE (°)</th><th>Final XY (m)</th><th>Final yaw (°)</th><th>Travel (m)</th><th>Inspect</th></tr></thead><tbody id="runs"><tr><td colspan="13">No runs yet</td></tr></tbody></table></div></section>
+</section>
+<section id="analysis" class="tab-content">
+<section class="panel"><div class="panel-title"><h2>Batch analysis</h2><small>Only completed saved trials are scored</small></div><div class="metrics"><div class="metric"><small>Successful</small><strong id="successful">—</strong></div><div class="metric"><small>Failed</small><strong id="failed">—</strong></div><div class="metric"><small>Success rate</small><strong id="success-rate">—</strong></div><div class="metric"><small>Mean acquisition</small><strong id="mean-time">—</strong></div></div>
+<h3>Start-position heatmap</h3><svg id="heatmap" viewBox="0 0 780 410" aria-label="Saved start poses colored by localization success"></svg>
+<div class="legend"><span class="estimated">● Success</span><span class="failed">● Failed</span><span class="tag">● Canceled</span></div>
+<h3>Selected run</h3><pre id="inspected">Select a saved trial to inspect its complete recorded metrics.</pre></section>
+</section>
+<section id="logs" class="tab-content"><section class="panel"><h2>Diagnostics</h2><p class="note" id="logs-info">Complete ROS, localizer and trial logs are stored in evaluation_results/full_run_lab/&lt;batch&gt;/run_NNN/. No synthetic output is presented as ROS telemetry.</p><pre id="diag">No run selected.</pre></section></section>
+<footer>SCROBOT / ROBOTICS LABORATORY · Case A is independent of sweeping, shuttle collection, SMC and RPP.</footer>
+</div></main></div></body></html>
