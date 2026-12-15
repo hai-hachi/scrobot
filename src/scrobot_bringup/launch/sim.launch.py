@@ -61,6 +61,7 @@ def generate_launch_description():
     model_path = LaunchConfiguration('model_path')
     device = LaunchConfiguration('device')
     publish_debug_image = LaunchConfiguration('publish_debug_image')
+    enable_yolo = LaunchConfiguration('enable_yolo')
 
     shuttle_mode = LaunchConfiguration('shuttle_mode')
     shuttle_count = LaunchConfiguration('shuttle_count')
@@ -137,7 +138,7 @@ def generate_launch_description():
         'perception.launch.py',
         {
             'use_sim_time': use_sim_time,
-            'enable_yolo': 'true',
+            'enable_yolo': enable_yolo,
             'model_path': model_path,
             'device': device,
             'publish_debug_image': publish_debug_image,
@@ -199,6 +200,8 @@ def generate_launch_description():
                 'Set false to reproduce the historical Oct 7 benchmark.'
             ),
         ),
+        DeclareLaunchArgument('enable_yolo', default_value='true',
+                              choices=['true', 'false']),
         DeclareLaunchArgument(
             'model_path',
             default_value=EnvironmentVariable(
