@@ -18,6 +18,7 @@ from geometry_msgs.msg import PoseStamped, TwistStamped
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from scrobot_interfaces.action import ApproachTag, Relocalize
@@ -33,7 +34,7 @@ def yaw_of(q):
 
 class Experiment(Node):
     def __init__(self, args):
-        super().__init__("full_run_case_a_observer")
+        super().__init__("full_run_case_a_observer", parameter_overrides=[Parameter("use_sim_time", Parameter.Type.BOOL, True)], automatically_declare_parameters_from_overrides=True)
         self.args = args
         self.settings = args.settings
         self.t0 = None
