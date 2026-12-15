@@ -1965,7 +1965,8 @@ def test_tracker_uses_local_plotly_for_every_plot():
     assert '<svg id="timeline-map"' not in html
     assert '<svg id="analysis-' not in html
     assert '<svg id="plot-' not in html
-    assert "yaxis.scaleanchor='x';yaxis.scaleratio=1" in app
+    assert "yaxis.scaleanchor='x'" not in app
+    assert "xaxis.fixedrange=false;yaxis.fixedrange=false" in app
     assert "function mapDataPoint(event)" in app
     assert "xa.p2d(px),y=ya.p2d(py)" in app
     assert "function syncTimeRange(graph,group,event)" in app
@@ -1984,7 +1985,7 @@ def test_plotly_layout_full_width_free_zoom_and_square_phase_grid():
     assert "aspect-ratio:1/1" in css
     assert ".analysis-series-grid svg{" not in css
     assert ".analysis-series-grid svg text" not in css
-    assert "xaxis.scaleanchor=false;yaxis.scaleanchor=false" in app
+    assert "scaleanchor" not in app[app.index("function plotLayout("):app.index("function visiblePlot(")]
     assert "xaxis.fixedrange=false;yaxis.fixedrange=false" in app
     assert "xaxis.constrain='range';yaxis.constrain='range'" in app
     assert "hoverlabel:{bgcolor:'#1f2d3c'" in app
@@ -2316,7 +2317,7 @@ def test_batch_tally_uses_detail_winners_and_case_denominator():
     assert "if(isBatchMetricBest(run,group,key))" in app
     assert "runs.some(run=>isBatchMetricBest(run,group,key))" in app
     assert "row.score+'/'+maximum" in app
-    assert "maximum=groups.length*BATCH_METRICS.length" in app
+    assert "maximum=groups.length*3" in app
     assert "row.successfulCases+'/'+groups.length" in app
     assert "rows.findIndex(r=>r.score===row.score)+1" in app
 
@@ -2580,3 +2581,45 @@ def test_tracker_presets_are_wired_to_yaml_and_header_is_left_aligned():
     ):
         assert fragment in app
     assert "body.tracker-lab .sidebar{padding-inline:24px}" in styles
+
+
+
+def test_tracker_xy_plots_allow_independent_axis_zoom():
+    js=(HERE/"web/app.js").read_text()
+    layout=js[js.index("function plotLayout("):js.index("function visiblePlot(")]
+    assert "scaleanchor" not in layout
+    assert "scaleratio" not in layout
+    assert "xaxis.fixedrange=false;yaxis.fixedrange=false" in layout
+    assert "xaxis.constrain='range';yaxis.constrain='range'" in layout
+    assert "dragmode:'zoom'" in layout
+    assert "scrollZoom:true" in js
+
+
+def test_smc_anchor_uses_path_origin_before_nearest_arc_projection():
+    cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
+    arc=reference("circle")
+    assert arc[0]==pytest.approx((0.,0.))
+    assert math.dist(arc[0],arc[-1])>1.0
+    # A robot near the last 300-degree arc segment must not begin there.
+    near_end=arc[-1]
+    assert projection(arc,*near_end)["s"]>cumulative(arc)[-1]-.1
+    assert "start_acquired_=false;" in cpp
+    assert "const auto start=position(0);" in cpp
+    assert "if(!start_acquired_ && std::hypot(x-start.x,y-start.y)<=.12)" in cpp
+    assert "const double near_s=start_acquired_?nearestS(x,y):0.;" in cpp
+    assert "ref.p=start;" in cpp
+    assert "ref.s=0.;" in cpp
+    assert "ref.yaw=std::atan2(start.y-y,start.x-x);" in cpp
+    assert "const bool at_goal=start_acquired_ &&" in cpp
+    assert "last_path_s_=0.;" in cpp
+
+
+def test_tracker_group_scoreboard_is_group_first_3_2_1():
+    app=(HERE/"web/app.js").read_text()
+    assert "function groupControllerPlacements(group)" in app
+    assert "function batchMetricTally(groups)" in app
+    assert "row.score+=placement.points" in app
+    assert "row.podium[placement.place-1]++" in app
+    assert "const placements=groupControllerPlacements(group)" in app
+    assert "column('Podium',3)" in app
+    assert "column('Group pts',1,2)" in app
