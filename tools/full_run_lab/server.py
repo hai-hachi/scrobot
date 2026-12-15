@@ -36,6 +36,8 @@ STATE = {
 STOP = threading.Event()
 PROCESSES = []
 LIVE_PATH = None
+ACTIVE_ENV = None
+GUI_PROC = None
 
 
 def load_config():
@@ -81,6 +83,7 @@ def spawn(args, env, logfile):
 
 
 def terminate_all():
+    global GUI_PROC
     with LOCK:
         processes = list(reversed(PROCESSES))
         PROCESSES.clear()
@@ -90,6 +93,7 @@ def terminate_all():
                 os.killpg(p.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
+    GUI_PROC = None
     for p in processes:
         if p.poll() is None:
             try:
@@ -99,6 +103,23 @@ def terminate_all():
                     os.killpg(p.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+
+
+def toggle_gazebo():
+    global GUI_PROC
+    with LOCK:
+        if GUI_PROC is not None and GUI_PROC.poll() is None:
+            try:
+                os.killpg(GUI_PROC.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            GUI_PROC = None
+            return {"gui_open": False}
+        if not STATE["busy"] or ACTIVE_ENV is None or LIVE_PATH is None:
+            raise ValueError("Start a Case A simulation before opening Gazebo")
+        log = LIVE_PATH.parent / "gazebo_gui.log"
+        GUI_PROC = spawn(["gz", "sim", "-g", "-v", "3"], ACTIVE_ENV, log)
+        return {"gui_open": True}
 
 
 def current_live():
@@ -130,7 +151,7 @@ def set_state(**values):
 
 
 def run_batch(settings, selected):
-    global LIVE_PATH
+    global LIVE_PATH, ACTIVE_ENV
     batch = time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:6]
     folder = RESULTS / batch
     folder.mkdir(parents=True, exist_ok=False)
@@ -156,6 +177,7 @@ def run_batch(settings, selected):
             env = os.environ.copy()
             env["ROS_DOMAIN_ID"] = "84"
             env["GZ_PARTITION"] = "scrobot_case_a_" + uuid.uuid4().hex[:12]
+            ACTIVE_ENV = env
             env["GZ_SIM_RESOURCE_PATH"] = os.pathsep.join(filter(None, [
                 str(REPO / "src/scrobot_simulation/models"), env.get("GZ_SIM_RESOURCE_PATH", "")]))
             world = configure_world(directory, settings["rtf"])
@@ -218,6 +240,7 @@ def run_batch(settings, selected):
     finally:
         terminate_all()
         LIVE_PATH = None
+        ACTIVE_ENV = None
         set_state(busy=False)
         STOP.clear()
 
@@ -271,6 +294,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 payload = copy.deepcopy(STATE)
             payload["live"] = current_live()
+            payload["gui_open"] = GUI_PROC is not None and GUI_PROC.poll() is None
             return self.reply(payload)
         if path == "/api/config":
             try:
@@ -316,6 +340,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/start":
                 start_batch(data["settings"], data.get("index"))
                 return self.reply({"started": True})
+            if path == "/api/gazebo":
+                return self.reply(toggle_gazebo())
             if path == "/api/stop":
                 STOP.set()
                 set_state(detail="Stopping at current run")
