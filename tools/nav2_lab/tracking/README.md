@@ -144,8 +144,8 @@ RViz's odom fixed frame.
 ## Four fixed paths
 
 - Straight from (0,0) to (8,0) m.
-- Circle: radius 2.0 m, **open 300-degree arc** starting at (0,0),
-  parameterized as (2 sin t, 2(1-cos t)). The open path avoids
+- Circle: radius 3.0 m (6 m diameter), **open 300-degree arc** starting at (0,0),
+  parameterized as (3 sin t, 3(1-cos t)). The open path avoids
   Nav2's early start==goal completion on a closed loop.
 - Sine: x in [0,8] m and y=0.75 sin(pi*x/2), sampled by arc length.
 - Rectilinear: (0,0) -> (2,0) -> (2,2) -> (4,2) -> (4,0) -> (6,0),
