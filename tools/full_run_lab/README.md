@@ -43,4 +43,4 @@ Full end-to-end Gazebo/ROS runtime validation must be done on the ROS 2 Jazzy wo
 
 ## Current limits
 
-The UI includes live pose/odometry overlays and error plots including a low-rate real RGB camera preview where OpenCV is available, but not direct-click court spawn or RViz/Gazebo GUI buttons yet. These can be added after the actual localization workflow is verified. The existing production /relocalize action uses a wall-clock timeout internally, while overall run metrics use simulation time; failures caused by a slow simulation are preserved in the diagnostics.
+The UI includes live pose/odometry overlays and error plots including a low-rate real RGB camera preview where OpenCV is available, but not direct-click court spawn or an RViz toggle yet. A Gazebo UI open/close toggle is available during an active run. These can be added after the actual localization workflow is verified. The existing production /relocalize action uses a wall-clock timeout internally, while overall run metrics use simulation time; failures caused by a slow simulation are preserved in the diagnostics.
