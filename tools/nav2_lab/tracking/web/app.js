@@ -814,11 +814,9 @@ function plotLayout(xLabel,yLabel,xy=false){
     hoverlabel:{bgcolor:'#1f2d3c',bordercolor:'#344457',font:{color:'#edf5fa',size:11}},
     legend:{orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:10}},showlegend:true};
 }
-// The trajectory inspector is a metric map: one metre must have the same
-// pixel length and grid interval on both axes, including after zoom/pan.
-function squareTrajectoryLayout(layout){
-  layout.yaxis.scaleanchor='x';
-  layout.yaxis.scaleratio=1;
+// Match metric grid intervals without locking the viewport aspect ratio.
+// Box zoom and axis-specific zoom must remain independent.
+function trajectoryGridLayout(layout){
   layout.xaxis.tick0=layout.yaxis.tick0=0;
   layout.xaxis.dtick=layout.yaxis.dtick=plotState('timeline-map').gridStep||1;
   return layout;
@@ -1116,7 +1114,7 @@ async function refreshCommonComparison(){
   }
 }
 function drawTimeline(){
-  const graph=$('timeline-map'),layout=squareTrajectoryLayout(plotLayout('X (m)','Y (m)',true)),traces=[];
+  const graph=$('timeline-map'),layout=trajectoryGridLayout(plotLayout('X (m)','Y (m)',true)),traces=[];
   const selected=[...timelineSelected].filter(id=>timelineOverlays.get(id)?.frames?.length);
   if(!selected.length){
     $('timeline-time').textContent='— s';
