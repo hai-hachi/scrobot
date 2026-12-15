@@ -115,6 +115,8 @@ function renderLive(status){
   $("batch").disabled=!!status.busy;
   $("save").disabled=!!status.busy;
   $("stop").disabled=!status.busy;
+  $("gazebo").disabled=!status.busy;
+  $("gazebo").textContent=status.gui_open?"Close Gazebo UI":"Open Gazebo UI";
   $("live-state").textContent=live.detail||status.detail||"Waiting";
   $("timeline").innerHTML=STATUS_STEPS.map((name,i)=>{
     let ix=STATUS_STEPS.indexOf(live.phase),active=ix===i;
@@ -218,6 +220,7 @@ document.querySelectorAll(".tabs button").forEach(t=>t.addEventListener("click",
 $("run").addEventListener("click",()=>execute("single"));
 $("batch").addEventListener("click",()=>execute("batch"));
 $("stop").addEventListener("click",async()=>{try{await request("/api/stop",{});await poll()}catch(e){notice(e.message)}});
+$("gazebo").addEventListener("click",async()=>{try{await request("/api/gazebo",{});await poll()}catch(e){notice(e.message)}});
 $("save").addEventListener("click",async()=>{
   try{const resp=await request("/api/config",{settings:readSettings()});applySettings(resp.settings);notice(null)}
   catch(e){notice(e.message)}
