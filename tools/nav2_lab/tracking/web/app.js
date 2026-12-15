@@ -814,6 +814,32 @@ function plotLayout(xLabel,yLabel,xy=false){
     hoverlabel:{bgcolor:'#1f2d3c',bordercolor:'#344457',font:{color:'#edf5fa',size:11}},
     legend:{orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:10}},showlegend:true};
 }
+// The trajectory inspector is a metric map: one metre must have the same
+// pixel length and grid interval on both axes, including after zoom/pan.
+function squareTrajectoryLayout(layout){
+  layout.yaxis.scaleanchor='x';
+  layout.yaxis.scaleratio=1;
+  layout.xaxis.tick0=layout.yaxis.tick0=0;
+  layout.xaxis.dtick=layout.yaxis.dtick=plotState('timeline-map').gridStep||1;
+  return layout;
+}
+function syncTrajectoryGrid(graph){
+  if(graph.id!=='timeline-map'||!graph._fullLayout)return;
+  const xa=graph._fullLayout.xaxis,ya=graph._fullLayout.yaxis;
+  if(!xa?.range||!ya?.range)return;
+  const span=Math.max(Math.abs(xa.range[1]-xa.range[0]),
+                      Math.abs(ya.range[1]-ya.range[0]));
+  if(!(span>0&&Number.isFinite(span)))return;
+  // Nice 1/2/5 metre intervals, shared across X and Y at any zoom.
+  const rough=span/8,power=10**Math.floor(Math.log10(rough));
+  const ratio=rough/power;
+  const step=(ratio<=1?1:ratio<=2?2:ratio<=5?5:10)*power;
+  const state=plotState(graph.id);
+  if(state.gridStep===step&&graph.layout?.xaxis?.dtick===step&&
+     graph.layout?.yaxis?.dtick===step)return;
+  state.gridStep=step;
+  return window.Plotly.relayout(graph,{'xaxis.dtick':step,'yaxis.dtick':step});
+}
 function visiblePlot(graph){return !graph.closest('.tracker-view[hidden]');}
 function linked(group){return group&&Boolean($(group==='comparison'?'link-comparison-time':'link-analysis-time')?.checked);}
 function syncTimeRange(graph,group,event){
@@ -894,11 +920,13 @@ function renderPlot(graph,data,layout,options={}){
             if(graph.id==='tracker-map'&&Object.hasOwn(event,'dragmode'))
               setMapTool(event.dragmode===false?'place':event.dragmode,false);
             syncTimeRange(graph,timeGroups.get(graph.id),event);
+            if(graph.id==='timeline-map')syncTrajectoryGrid(graph);
             if('xaxis.range' in event||'xaxis.range[0]' in event||
                'xaxis.range[1]' in event||'xaxis.autorange' in event)refreshManifolds(graph,state);
           });state.events=true;
         }
         refreshManifolds(graph,state);
+        if(graph.id==='timeline-map')syncTrajectoryGrid(graph);
       }).catch(error=>{state.last=null;console.error('Tracker Plotly:',graph.id,error);})
       .finally(()=>{state.running=false;if(state.pending)renderNext();});
   };renderNext();
@@ -1087,7 +1115,7 @@ async function refreshCommonComparison(){
   }
 }
 function drawTimeline(){
-  const graph=$('timeline-map'),layout=plotLayout('X (m)','Y (m)',true),traces=[];
+  const graph=$('timeline-map'),layout=squareTrajectoryLayout(plotLayout('X (m)','Y (m)',true)),traces=[];
   const selected=[...timelineSelected].filter(id=>timelineOverlays.get(id)?.frames?.length);
   if(!selected.length){
     $('timeline-time').textContent='— s';
