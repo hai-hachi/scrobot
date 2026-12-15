@@ -63,9 +63,8 @@ def source_command(args):
     """Source the same ROS/Jazzy workspace the user uses in Tilix."""
     script = "source /opt/ros/jazzy/setup.bash; "
     script += "if test -f install/setup.bash; then source install/setup.bash; fi; "
-    script += "exec " + subprocess.list2cmdline(args)  # replaced below for POSIX quoting
     import shlex
-    script = script[:script.rfind("exec ")] + "exec " + shlex.join([str(x) for x in args])
+    script += "exec " + shlex.join([str(x) for x in args])
     return ["bash", "-lc", script]
 
 
