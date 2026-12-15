@@ -2604,7 +2604,8 @@ def test_trajectory_inspector_has_square_metric_grid_at_every_zoom():
     assert "layout.xaxis.tick0=layout.yaxis.tick0=0" in square
     assert "layout.xaxis.dtick=layout.yaxis.dtick=" in square
     assert "const span=Math.max(" in square
-    assert "const step=(ratio<=1?1:ratio<=2?2:ratio<=5?5:10)*power" in square
+    assert "const rough=span/18" in square
+    assert "const step=(ratio>=5?5:ratio>=2?2:1)*power" in square
     assert "'xaxis.dtick':step,'yaxis.dtick':step" in square
     assert "layout=squareTrajectoryLayout(plotLayout('X (m)','Y (m)',true))" in js
     assert "if(graph.id==='timeline-map')syncTrajectoryGrid(graph);" in js
