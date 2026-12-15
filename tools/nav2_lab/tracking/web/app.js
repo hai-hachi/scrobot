@@ -830,11 +830,11 @@ function syncTrajectoryGrid(graph){
   const span=Math.max(Math.abs(xa.range[1]-xa.range[0]),
                       Math.abs(ya.range[1]-ya.range[0]));
   if(!(span>0&&Number.isFinite(span)))return;
-  // Denser shared metric ticks (~18-36 intervals across the larger span).
-  // Snap down to a 1/2/5 interval, so zooming reveals finer square cells.
-  const rough=span/18,power=10**Math.floor(Math.log10(rough));
+  // Original sparse density (~8 major intervals), with matched X/Y
+  // spacing and a fixed 1:1 metric aspect ratio during zoom.
+  const rough=span/8,power=10**Math.floor(Math.log10(rough));
   const ratio=rough/power;
-  const step=(ratio>=5?5:ratio>=2?2:1)*power;
+  const step=(ratio<=1?1:ratio<=2?2:ratio<=5?5:10)*power;
   const state=plotState(graph.id);
   if(state.gridStep===step&&graph.layout?.xaxis?.dtick===step&&
      graph.layout?.yaxis?.dtick===step)return;
