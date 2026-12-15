@@ -2604,8 +2604,8 @@ def test_trajectory_inspector_has_square_metric_grid_at_every_zoom():
     assert "layout.xaxis.tick0=layout.yaxis.tick0=0" in square
     assert "layout.xaxis.dtick=layout.yaxis.dtick=" in square
     assert "const span=Math.max(" in square
-    assert "const rough=span/18" in square
-    assert "const step=(ratio>=5?5:ratio>=2?2:1)*power" in square
+    assert "const rough=span/8" in square
+    assert "const step=(ratio<=1?1:ratio<=2?2:ratio<=5?5:10)*power" in square
     assert "'xaxis.dtick':step,'yaxis.dtick':step" in square
     assert "layout=squareTrajectoryLayout(plotLayout('X (m)','Y (m)',true))" in js
     assert "if(graph.id==='timeline-map')syncTrajectoryGrid(graph);" in js
@@ -2613,23 +2613,19 @@ def test_trajectory_inspector_has_square_metric_grid_at_every_zoom():
     assert "renderPlot(graph,data,{...plotLayout('X (m)','Y (m)',true)" in js
 
 
-def test_smc_anchor_uses_path_origin_before_nearest_arc_projection():
+def test_smc_carrot_uses_nearest_projection_without_forced_path_start():
     cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
     arc=reference("circle")
     assert arc[0]==pytest.approx((0.,0.))
     assert math.dist(arc[0],arc[-1])>1.0
-    # A robot near the last 300-degree arc segment must not begin there.
+    assert max(y for _,y in arc)==pytest.approx(6.,abs=.001)
+    assert max(x for x,_ in arc)==pytest.approx(3.,abs=.001)
     near_end=arc[-1]
     assert projection(arc,*near_end)["s"]>cumulative(arc)[-1]-.1
-    assert "start_acquired_=false;" in cpp
-    assert "const auto start=position(0);" in cpp
-    assert "if(!start_acquired_ && std::hypot(x-start.x,y-start.y)<=.12)" in cpp
-    assert "const double near_s=start_acquired_?nearestS(x,y):0.;" in cpp
-    assert "ref.p=start;" in cpp
-    assert "ref.s=0.;" in cpp
-    assert "ref.yaw=std::atan2(start.y-y,start.x-x);" in cpp
-    assert "const bool at_goal=start_acquired_ &&" in cpp
-    assert "last_path_s_=0.;" in cpp
+    assert "start_acquired_" not in cpp
+    assert "const double near_s=nearestS(x,y);" in cpp
+    assert "Reference ref=carrot(x,y,near_s);" in cpp
+    assert "const bool at_goal=goal_dist<=stop_radius && stop_radius>0.0;" in cpp
 
 
 def test_tracker_group_scoreboard_is_group_first_3_2_1():
