@@ -2317,7 +2317,7 @@ def test_batch_tally_uses_detail_winners_and_case_denominator():
     assert "if(isBatchMetricBest(run,group,key))" in app
     assert "runs.some(run=>isBatchMetricBest(run,group,key))" in app
     assert "row.score+'/'+maximum" in app
-    assert "maximum=groups.length*BATCH_METRICS.length" in app
+    assert "maximum=groups.length*3" in app
     assert "row.successfulCases+'/'+groups.length" in app
     assert "rows.findIndex(r=>r.score===row.score)+1" in app
 
