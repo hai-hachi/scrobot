@@ -7,6 +7,7 @@ operational localizer and approach controller never receive it.
 from __future__ import annotations
 
 import argparse
+import base64
 import math
 import signal
 import time
@@ -21,6 +22,14 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
+from sensor_msgs.msg import Image
+
+try:
+    import cv2
+    import numpy as np
+except ImportError:
+    cv2 = None
+    np = None
 from scrobot_interfaces.action import ApproachTag, Relocalize
 from tf2_ros import Buffer, TransformListener
 
@@ -55,6 +64,8 @@ class Experiment(Node):
         self.abort = False
         self.result = None
         self.stable_since = None
+        self.image_jpeg = None
+        self.last_image_wall = 0.0
         self.distance = 0.0
         self.last_truth = None
         self.tf_buffer = Buffer()
@@ -63,6 +74,8 @@ class Experiment(Node):
         self.relocalize = ActionClient(self, Relocalize, "/relocalize")
         self.spin_pub = self.create_publisher(TwistStamped, "/cmd_vel_relocalization", 10)
         self.create_subscription(Clock, "/clock", self.on_clock, qos_profile_sensor_data)
+        self.create_subscription(Image, "/camera/camera/color/image_raw",
+                                 self.on_image, qos_profile_sensor_data)
         self.create_subscription(Odometry, "/evaluation/ground_truth_odom",
                                  self.on_truth, qos_profile_sensor_data)
         self.create_subscription(Odometry, "/odometry/filtered", self.on_odom,
@@ -74,6 +87,33 @@ class Experiment(Node):
 
     def now(self):
         return self.t
+
+    def on_image(self, msg):
+        if cv2 is None or np is None or time.monotonic() - self.last_image_wall < .5:
+            return
+        channels = {"rgb8": 3, "bgr8": 3, "rgba8": 4, "bgra8": 4, "mono8": 1}
+        count = channels.get(msg.encoding.lower())
+        if count is None or msg.width < 1 or msg.height < 1 or msg.width > 4096 or msg.height > 4096:
+            return
+        try:
+            raw = np.frombuffer(msg.data, dtype=np.uint8)
+            frame = raw.reshape(msg.height, msg.step)[:, :msg.width * count]
+            if count == 1:
+                image = frame.reshape(msg.height, msg.width)
+            else:
+                image = frame.reshape(msg.height, msg.width, count)
+            conversion = {"rgb8": cv2.COLOR_RGB2BGR, "rgba8": cv2.COLOR_RGBA2BGR,
+                          "bgra8": cv2.COLOR_BGRA2BGR}
+            if msg.encoding.lower() in conversion:
+                image = cv2.cvtColor(image, conversion[msg.encoding.lower()])
+            if msg.width > 640:
+                image = cv2.resize(image, (640, max(1, round(msg.height * 640 / msg.width))))
+            ok, jpeg = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 67])
+            if ok:
+                self.image_jpeg = base64.b64encode(jpeg.tobytes()).decode("ascii")
+                self.last_image_wall = time.monotonic()
+        except (ValueError, cv2.error):
+            return
 
     def on_clock(self, msg):
         self.t = msg.clock.sec + msg.clock.nanosec * 1e-9
@@ -159,7 +199,8 @@ class Experiment(Node):
             "commit_time": None if self.commit_time is None or self.t0 is None
                 else self.commit_time - self.t0,
             "tags": self.visible_tags, "distance_m": self.distance,
-            "feedback": self.feedback, "last": self.samples[-1] if self.samples else None,
+            "feedback": self.feedback, "camera_jpeg": self.image_jpeg,
+            "last": self.samples[-1] if self.samples else None,
             "samples": self.samples[-800:] if final else self.samples[-350:],
             "result": self.result,
         }
