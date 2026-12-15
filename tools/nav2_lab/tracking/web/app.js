@@ -802,17 +802,11 @@ function plotLayout(xLabel,yLabel,xy=false){
     showline:true,linecolor:'#516b7b',automargin:true,showspikes:true,
     spikecolor:'#849daa',spikethickness:1,spikemode:'across',spikesnap:'cursor',autorange:true});
   const xaxis=axis(xLabel),yaxis=axis(yLabel);
-  if(xy){
-    yaxis.scaleanchor='x';yaxis.scaleratio=1;
-    // Expand data ranges instead of shrinking the plot into a letterbox.
-    xaxis.constrain='range';yaxis.constrain='range';
-  }else{
-    // Time and phase-plane axes have different units. Native box zoom
-    // must not impose an aspect ratio or freeze either axis.
-    xaxis.scaleanchor=false;yaxis.scaleanchor=false;
-    xaxis.fixedrange=false;yaxis.fixedrange=false;
-    xaxis.constrain='range';yaxis.constrain='range';
-  }
+  // All Tracker plots, including XY maps, permit independent X/Y zoom.
+  // The plotted geometry stays in physical metres, but the viewport is
+  // never forced to 1:1; Plotly box zoom and wheel zoom work freely.
+  xaxis.fixedrange=false;yaxis.fixedrange=false;
+  xaxis.constrain='range';yaxis.constrain='range';
   return {autosize:true,margin:{l:48,r:12,t:42,b:36},
     paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#101d2a',
     font:{family:'Inter, system-ui, sans-serif',size:10,color:'#edf5fa'},xaxis,yaxis,
@@ -1514,23 +1508,65 @@ function refreshPerformanceOptions(){
   select.value=performanceBatchId;select.disabled=!batches.size;
   return batches.get(performanceBatchId)||[];
 }
-// Count exactly the same successful minima highlighted in the detailed
-// comparison. A tied minimum earns one win for each tied controller,
-// but repeated rows of a controller cannot earn duplicate points.
+// Build one fair six-metric ordering per pose/path/initial-pose group.
+// Lower errors and settling times are better. Every successful controller's
+// best finite result per metric participates once (duplicate runs do not
+// multiply points). A metric gives 3/2/1 provisional ranking points; the
+// combined group ordering then awards ONLY 3/2/1 final points to the top 3.
+// Equal provisional totals share a place; competition ranking skips places.
 function isBatchMetricBest(run,group,key){
   const value=run[key],heading=key.startsWith('heading_');
   const hasData=Number.isFinite(heading?run.heading_rmse_deg:run.rmse_m);
   return run.status==='success'&&hasData&&Number.isFinite(value)&&value===group.best[key];
 }
+function groupControllerPlacements(group){
+  const candidates=new Map();
+  for(const run of group.runs){
+    if(run.status!=='success')continue;
+    const controller=run.controller||'Unknown';
+    if(!candidates.has(controller))candidates.set(controller,{
+      controller,metricPoints:0,validMetrics:0,values:{}});
+    const item=candidates.get(controller);
+    for(const [key] of BATCH_METRICS){
+      const heading=key.startsWith('heading_');
+      if(!Number.isFinite(heading?run.heading_rmse_deg:run.rmse_m)||
+         !Number.isFinite(run[key]))continue;
+      if(!Number.isFinite(item.values[key])||run[key]<item.values[key])
+        item.values[key]=run[key];
+    }
+  }
+  for(const [key] of BATCH_METRICS){
+    const valid=[...candidates.values()].filter(c=>Number.isFinite(c.values[key]))
+      .sort((a,b)=>a.values[key]-b.values[key]);
+    valid.forEach((item,i)=>{
+      const place=1+valid.findIndex(other=>other.values[key]===item.values[key]);
+      item.metricPoints+=Math.max(0,4-place);
+      item.validMetrics++;
+    });
+  }
+  const eligible=[...candidates.values()].filter(c=>c.validMetrics>0)
+    .sort((a,b)=>b.metricPoints-a.metricPoints||
+      b.validMetrics-a.validMetrics||a.controller.localeCompare(b.controller));
+  const placements=new Map();
+  eligible.forEach((item,i)=>{
+    const place=1+eligible.findIndex(other=>other.metricPoints===item.metricPoints);
+    placements.set(item.controller,{
+      place,points:Math.max(0,4-place),
+      metricPoints:item.metricPoints,validMetrics:item.validMetrics
+    });
+  });
+  return placements;
+}
 function batchMetricTally(groups){
   const totals=new Map();
   for(const group of groups){
+    const placements=groupControllerPlacements(group);
     const controllers=new Set();
     for(const run of group.runs){
       const controller=run.controller||'Unknown';
       if(!totals.has(controller))totals.set(controller,{
         controller,attempted:0,successful:0,cases:0,successfulCases:0,
-        wins:Object.fromEntries(BATCH_METRICS.map(([key])=>[key,0])),score:0
+        podium:[0,0,0],wins:Object.fromEntries(BATCH_METRICS.map(([key])=>[key,0])),score:0
       });
       const row=totals.get(controller);
       row.attempted++;
@@ -1543,19 +1579,22 @@ function batchMetricTally(groups){
       row.cases++;
       if(runs.some(run=>run.status==='success'))row.successfulCases++;
       for(const [key] of BATCH_METRICS)
-        if(runs.some(run=>isBatchMetricBest(run,group,key))){
-          row.wins[key]++;row.score++;
-        }
+        if(runs.some(run=>isBatchMetricBest(run,group,key)))row.wins[key]++;
+      const placement=placements.get(controller);
+      if(placement?.points){
+        row.score+=placement.points;
+        row.podium[placement.place-1]++;
+      }
     }
   }
   const rows=[...totals.values()].sort((a,b)=>b.score-a.score||
     b.successfulCases-a.successfulCases||a.controller.localeCompare(b.controller));
-  return rows.map((row,index)=>({...row,rank:rows.findIndex(r=>r.score===row.score)+1}));
+  return rows.map(row=>({...row,rank:rows.findIndex(r=>r.score===row.score)+1}));
 }
 function renderBatchTally(groups){
   const rows=batchMetricTally(groups);
   const section=document.createElement('section');section.className='batch-tally';
-  const title=document.createElement('h3');title.textContent='Tally';section.append(title);
+  const title=document.createElement('h3');title.textContent='Tally · group podium points';section.append(title);
   const scroll=document.createElement('div');scroll.className='comparison-table-scroll';
   const table=document.createElement('table');table.className='comparison-table batch-tally-table';
   const head=document.createElement('thead'),top=document.createElement('tr'),sub=document.createElement('tr');
@@ -1563,12 +1602,12 @@ function renderBatchTally(groups){
     const th=document.createElement('th');th.textContent=label;th.colSpan=span;th.rowSpan=rows;top.append(th);
   };
   column('Rank',1,2);column('Controller',1,2);column('Success',1,2);
-  column('CT wins',3);column('Heading wins',3);column('Score',1,2);
-  for(const label of ['RMSE','ISE','Settle','RMSE','ISE','Settle']){
+  column('Podium',3);column('CT wins',3);column('Heading wins',3);column('Total pts',1,2);
+  for(const label of ['1st · 3pt','2nd · 2pt','3rd · 1pt','RMSE','ISE','Settle','RMSE','ISE','Settle']){
     const th=document.createElement('th');th.textContent=label;sub.append(th);
   }
   head.append(top,sub);table.append(head);
-  const body=document.createElement('tbody'),maximum=groups.length*BATCH_METRICS.length;
+  const body=document.createElement('tbody'),maximum=groups.length*3;
   for(const row of rows){
     const tr=document.createElement('tr');
     const cell=(text,cls='')=>{
@@ -1580,13 +1619,14 @@ function renderBatchTally(groups){
     markController(cell(controllerDisplayName(row.controller),'batch-tally-controller'),row.controller);
     const completed=cell(row.successfulCases+'/'+groups.length,'batch-tally-success');
     completed.title=row.successful+'/'+row.attempted+' successful runs; tested in '+row.cases+'/'+groups.length+' cases';
+    for(const count of row.podium)cell(String(count),'batch-tally-count');
     for(const [key] of BATCH_METRICS)cell(String(row.wins[key]),'batch-tally-count');
     cell(row.score+'/'+maximum,leading?'batch-metric-best':'batch-tally-total');
     body.append(tr);
   }
   table.append(body);scroll.append(table);section.append(scroll);
   const note=document.createElement('p');note.className='fineprint';
-  note.textContent='One point per metric win per pose–path case; all six metrics have equal weight. Ties earn one point each. Failed, untested and unavailable results earn zero. Rank is by total points; equal scores share a rank. Success = completed cases / all cases.';
+  note.textContent='Each pose–path group ranks controllers across the six metrics (lower is better). Metrics provisionally award 3/2/1 to the best three; their sum determines group places. Each group then awards 3/2/1 final points to 1st/2nd/3rd. Equal metric totals share a place and points; skipped places receive no score. Only successful runs with valid metrics qualify. Duplicate controller runs cannot multiply points. The controller with the highest total wins overall.';
   section.append(note);
   return section;
 }
@@ -1608,14 +1648,16 @@ function renderBatchPerformance(data){
     const th=document.createElement('th');th.textContent=label;th.colSpan=span;th.rowSpan=rows;top.append(th);
   };
   column('Pose',1,2);column('Path',1,2);column('Controller',1,2);
-  column('Cross-track',3);column('Heading',3);column('Status',1,2);
+  column('Cross-track',3);column('Heading',3);column('Group pts',1,2);column('Status',1,2);
   for(const [,label] of BATCH_METRICS){
     const th=document.createElement('th');th.textContent=label;sub.append(th);
   }
   head.append(top,sub);table.append(head);
   for(const group of groups){
+    const placements=groupControllerPlacements(group);
     const body=document.createElement('tbody');
     const runs=group.runs.slice().sort((a,b)=>order.indexOf(a.controller)-order.indexOf(b.controller));
+    const awardedControllers=new Set();
     for(const [index,run] of runs.entries()){
       const tr=document.createElement('tr');
       const cell=(text,cls='')=>{
@@ -1640,6 +1682,13 @@ function renderBatchPerformance(data){
           td.classList.add('batch-metric-best');td.title='Lowest successful value in this pose–path group';
         }
       }
+      const award=placements.get(run.controller||'Unknown');
+      const showAward=run.status==='success'&&award?.points&&
+        !awardedControllers.has(run.controller);
+      if(showAward)awardedControllers.add(run.controller);
+      const scoreCell=cell(showAward?award.points+' pt':'—',
+        showAward?'batch-metric-best':'batch-performance-metric');
+      scoreCell.title=award?'Group place '+award.place+' · provisional metric score '+award.metricPoints:'No qualifying metrics';
       const status=markRunStatus(cell(run.status||'—','batch-performance-status'),run.status);
       if(run.status==='error'||run.status==='cancelled')status.classList.add('batch-metric-failed');
       tr.title=run.error||run.metrics_error||run.name;
@@ -1649,7 +1698,7 @@ function renderBatchPerformance(data){
   }
   scroll.append(table);view.append(scroll);
   const note=document.createElement('p');note.className='fineprint';
-  note.textContent='Green = lowest successful value within the same pose and path (ties included). Failed runs are shown but cannot win. Full-run GT metrics; cross-track settling uses current Shared XY tolerance ±'+
+  note.textContent='Green marks best metric results and qualifying group podium scores (3/2/1). Failed runs cannot score. Full-run GT metrics; cross-track settling uses current Shared XY tolerance ±'+
     data.tolerance_m.toFixed(2)+' m, heading settling uses each saved yaw tolerance. — = unavailable.';
   view.append(note);
 }

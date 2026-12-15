@@ -232,6 +232,7 @@ public:
   }
   void reset() override {
     last_path_s_=-1.;
+    start_acquired_=false;
     last_d_=std::numeric_limits<double>::quiet_NaN();
     last_command_stamp_=-1.;
     last_v_=0.;last_w_=0.;
@@ -271,8 +272,26 @@ public:
     command.header.stamp=now;
     command.header.frame_id="base_footprint";
 
-    const double near_s=nearestS(x,y);
+    // Do not let a nearby late arc segment hijack the initial reference.
+    // Every fresh path first drives toward its actual first waypoint.
+    // Only after reaching the path origin do we enable the regular
+    // nearest-segment projection and forward PP-circle intersections.
+    const auto start=position(0);
+    if(!start_acquired_ && std::hypot(x-start.x,y-start.y)<=.12) {
+      start_acquired_=true;
+      last_path_s_=0.;
+    }
+    const double near_s=start_acquired_?nearestS(x,y):0.;
     Reference ref=carrot(x,y,near_s);
+    if(!start_acquired_) {
+      ref.p=start;
+      ref.s=0.;
+      ref.yaw=std::atan2(start.y-y,start.x-x);
+      ref.vr=vr_nominal_*speed_ratio_;
+      ref.wr=0.;
+      ref.kappa=0.;
+      ref.fallback=true;
+    }
     // Do not stop outside Nav2's actual XY acceptance zone. The old
     // fixed 0.14 m cutoff could stall at a goal tolerance of 0.12 m.
     // Read tolerances without calling isGoalReached (which may mutate
@@ -286,7 +305,8 @@ public:
       goal_tolerance.position.x>0.0 && goal_tolerance.position.y>0.0;
     const double stop_radius=valid_goal_tolerance?
       (terminal_enabled_?1.0:.95)*std::min(goal_tolerance.position.x,goal_tolerance.position.y):0.0;
-    const bool at_goal=goal_dist<=stop_radius && stop_radius>0.0;
+    const bool at_goal=start_acquired_ &&
+      goal_dist<=stop_radius && stop_radius>0.0;
     // Phase codes: 0 main, 1 initial SMC, 2 terminal SMC, 3 legacy
     // endpoint P alignment (only when terminal SMC is disabled).
     int phase=0;
@@ -612,6 +632,7 @@ private:
   // Lifetime counters are monotonic for this controller instance.
   std::uint64_t singularity_events_=0,singularity_clamps_=0,singularity_crossings_=0;
   bool initial_enabled_=false,terminal_enabled_=false,initial_done_=true;
+  bool start_acquired_=false;  // Set only after physically reaching path[0].
   int previous_phase_=0;
   double initial_tol_{15.*kPi/180.},terminal_tol_{9.17*kPi/180.};
   double initial_gain_{2.},terminal_gain_{2.},initial_phi_{.15},terminal_phi_{.10};
