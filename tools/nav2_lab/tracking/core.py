@@ -30,7 +30,7 @@ def reference(kind,step=.05):
     if kind=="straight":
         vertices=[(0.,0.),(8.,0.)]
     elif kind=="circle":
-        radius=2.
+        radius=3.
         sweep=5*math.pi/3
         count=max(16,math.ceil(radius*sweep/step))
         vertices=[(radius*math.sin(sweep*i/count),
