@@ -120,6 +120,9 @@ function renderLive(status){
     let ix=STATUS_STEPS.indexOf(live.phase),active=ix===i;
     return '<div class="phase '+(active?"active":ix>i?"done":"")+'">'+esc(name)+'</div>';
   }).join("");
+  const preview=$("camera-preview");
+  if(live.camera_jpeg){preview.src="data:image/jpeg;base64,"+live.camera_jpeg;preview.hidden=false;$("camera-state").textContent="Live camera frame · sampled at ≤ 2 wall Hz";}
+  else {preview.hidden=true;$("camera-state").textContent="Waiting for RGB frames (OpenCV required for preview)";}
   $("telemetry").textContent=[
     "Run: "+(status.run?status.run.index:"—")+" · "+(status.batch||"—"),
     "Localization: "+(live.committed?"committed":"not acquired"),
@@ -132,7 +135,7 @@ function renderLive(status){
   ].join("\n");
   court($("court"),[],{truth:live.truth,estimate:live.estimate,odom:live.odom});
   renderChart($("error-chart"),live.samples||[]);
-  $("diag").textContent=JSON.stringify({state:status.phase,detail:status.detail,run:status.run,live:{...live,samples:undefined}},null,2);
+  $("diag").textContent=JSON.stringify({state:status.phase,detail:status.detail,run:status.run,live:{...live,samples:undefined,camera_jpeg:undefined}},null,2);
   $("logs-info").textContent=status.batch
     ?"Results: evaluation_results/full_run_lab/"+status.batch+"/run_NNN/ (stack.log, localizer.log, trial.log)"
     :"ROS/Gazebo logs will be saved with each experiment.";
