@@ -1,0 +1,19 @@
+schema_version: 1
+lab: full_run_case_a
+settings:
+  spawn_mode: random
+  search_strategy: rotate
+  count: 10
+  seed: 20261215
+  fixed_pose:
+    x: 2.0
+    y: 1.0
+    yaw_deg: 90.0
+  xy_tolerance_m: 0.10
+  yaw_tolerance_deg: 10.0
+  stable_sec: 1.0
+  timeout_sim_sec: 60.0
+  sample_count: 15
+  search_omega: 0.35
+  maintenance_sec: 0.0
+  rtf: 0.25
