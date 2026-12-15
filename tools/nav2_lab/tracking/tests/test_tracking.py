@@ -1985,7 +1985,7 @@ def test_plotly_layout_full_width_free_zoom_and_square_phase_grid():
     assert "aspect-ratio:1/1" in css
     assert ".analysis-series-grid svg{" not in css
     assert ".analysis-series-grid svg text" not in css
-    assert "xaxis.scaleanchor=false;yaxis.scaleanchor=false" in app
+    assert "scaleanchor" not in app[app.index("function plotLayout("):app.index("function visiblePlot(")]
     assert "xaxis.fixedrange=false;yaxis.fixedrange=false" in app
     assert "xaxis.constrain='range';yaxis.constrain='range'" in app
     assert "hoverlabel:{bgcolor:'#1f2d3c'" in app
