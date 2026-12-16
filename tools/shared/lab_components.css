@@ -237,3 +237,14 @@ body.planner-lab #scene-panel :is(#court-coordinates,#pick-next){display:none!im
 body.planner-lab #scene-panel .sc-court-pick{margin:0;min-width:160px}
 body.planner-lab #scene-panel .scene-obstacle-list>summary{cursor:pointer;font-weight:600;display:list-item;margin-bottom:8px}
 @media(max-width:900px){body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-row:2}}
+
+/* Positioner compact header and obstacle controls. */
+body.planner-lab #scene-panel>.between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+body.planner-lab #scene-panel>.between>:is(.sc-court-pick,.sc-positioner-header-controls){margin-left:auto;flex:0 0 auto}
+body.planner-lab #scene-panel .sc-positioner-header-controls{display:flex;align-items:center;gap:8px}
+body.planner-lab #scene-panel :is(.sc-court-pick,.sc-court-case){margin-top:0;margin-bottom:0}
+body.planner-lab #scene-panel .scene-controls .scene-cylinder .quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body.planner-lab #scene-panel .scene-cylinder .quad label{min-width:0}
+body.planner-lab #scene-panel .scene-cylinder .quad input{min-width:0;width:100%;box-sizing:border-box;text-align:left}
+body.planner-lab #scene-panel .scene-obstacle-list>summary{display:list-item;line-height:30px;min-height:30px}
+body.planner-lab #scene-panel .scene-obstacle-list>summary>.sc-obstacles-clear{float:right;margin:0}
