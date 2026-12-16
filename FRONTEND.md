@@ -88,7 +88,7 @@ Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and
 - Equal physical scale on both axes; preserve accurate transforms at every viewport size.
 - Court mat 15.4 x 7.2 m; doubles court 13.4 x 6.1 m; singles width 5.18 m; short service lines 1.98 m from net; doubles long service lines 0.76 m from baseline.
 - Draw net, poles and four AprilTag plates at their physical locations and dimensions. Source tag geometry from production court_landmarks.yaml and the model generator, including quiet border, mount radius and orientation. Current reference: 150mm active edge, 200mm full plate width, 3mm thickness, 110mm mount radius, headings -45/+45/-135/+135 degrees.
-- Draw tags as top-down lines, without artificial enlargement. No unnecessary text inside viewport. Border radius 6px.
+- Draw tags as top-down lines at physical plate length, with a 6 mm equivalent display stroke (twice the physical 3 mm thickness) for visibility. No unnecessary text inside viewport. Border radius 6px.
 
 | Surface or marker | Color |
 | --- | --- |
