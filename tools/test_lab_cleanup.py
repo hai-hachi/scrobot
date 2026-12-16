@@ -46,7 +46,7 @@ class LabCleanupTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), raw.encode())
 
     def test_mesh_both_launch_profiles_are_headless(self):
-        script = (ROOT / "tools/mesh_lab/server.py").read_text()
+        script = (ROOT / "tools/mesh_lab/backend/runtime.py").read_text()
         self.assertEqual(script.count('"headless:=true"'), 2)
         self.assertNotIn('"headless:=true", "headless:=true"', script)
 
