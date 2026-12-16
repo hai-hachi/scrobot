@@ -40,6 +40,7 @@ from performance import PREVIEW_PROFILES, changed_fields, dirty_material_groups,
 from light_frames import GEOMETRY_KEYS, create_marker_batch, extent
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
 from shared.processes import stop_process
@@ -964,7 +965,8 @@ class Lab:
                 "cpu_cores": snapshot["cpu_cores"],
             },
         }
-        output.write_text(json.dumps(data, indent=2) + "\n")
+        data["run_metadata"] = run_metadata("lighting", "preset", output.stem, outcome="saved", created_at_utc=data["saved_utc"])
+        write_result(output, data)
         self.adapter.last_action = f"Saved {output}"
         return str(output)
 
