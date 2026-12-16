@@ -253,7 +253,37 @@
       });
     });
   }
+  function masthead() {
+    let head=q('.sc-masthead');
+    if(!head){
+      const original=q('.sidebar > header');
+      if(!original)return;
+      head=create('header','sc-masthead');
+      const family=q('.sidebar > .label-upper');
+      const name=family ? family.textContent.trim() : 'LAB HUB';
+      original.className='sc-brand';
+      const logo=q('.monogram',original);if(logo)logo.className='sc-monogram';
+      // Move the brand contents, not the sidebar navigation.
+      const brand=create('div','sc-brand');brand.append(...original.childNodes);
+      original.remove();if(family)family.remove();
+      head.append(brand,create('div','sc-family',name),create('div','sc-head-status'));
+      document.body.prepend(head);
+    }
+    const slot=q('.sc-head-status',head);
+    if(!slot)return;
+    // Existing runtime indicators remain available; connection has its own badge.
+    const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
+    badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+    slot.append(badge);
+    const update=()=>{
+      const state=window.__scConnection;
+      badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
+      badge.textContent=state?.ok===true?'Connected':state?.ok===false?(state.message||'Disconnected'):'Connecting…';
+    };
+    window.addEventListener('scrobot:connection',update);update();
+  }
   function init() {
+    masthead();
     shellRoles();telemetry();descriptions();actionBar();logs();topics();plotTools();
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }

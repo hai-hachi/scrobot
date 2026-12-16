@@ -16,7 +16,7 @@ const UNITS = {
 let settings=null, selected='empty', dirty=false, nextPoint='a', drag=null, requestBusy=false;
 const n=id=>Number($(id).value);
 async function api(path,body){
- const resp=await fetch(path,{cache:'no-store',...(body===undefined?{}:{
+ const resp=await scStatusRequest(path,{cache:'no-store',...(body===undefined?{}:{
  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
  const data=await resp.json();if(!resp.ok)throw Error(data.error||'Request failed');return data;
 }
@@ -814,3 +814,12 @@ async function init(){
  }catch(e){notice('Startup: '+e.message,true);log('Startup failed: '+e.message);}
 }
 init();
+
+
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}

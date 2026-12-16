@@ -5,7 +5,7 @@ let status=null,loading=false,settingsLoaded=false,historyBusy=false;
 let rtfPoints=[],lastClockReset=null;
 
 async function api(route,body){
-  const response=await fetch(route,{method:body===undefined?'GET':'POST',
+  const response=await scStatusRequest(route,{method:body===undefined?'GET':'POST',
     headers:body===undefined?{}:{'Content-Type':'application/json'},
     body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
   let data={};
@@ -473,3 +473,12 @@ $('rviz-toggle').onclick=()=>action(async()=>{
   setInterval(refresh,2500);
   setInterval(refreshHistory,20000);
 })();
+
+
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}

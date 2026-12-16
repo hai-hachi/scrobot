@@ -9,7 +9,7 @@ let venue={x:21,y:12},historyReady=false;
 async function api(route,body){
   const opts=body===undefined?{}:{method:'POST',
     headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
-  const response=await fetch(route,{...opts,cache:'no-store'});
+  const response=await scStatusRequest(route,{...opts,cache:'no-store'});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
   return data;
@@ -701,3 +701,12 @@ window.addEventListener('resize',measureFooter);
   setInterval(refreshHistory,15000);
   setInterval(refreshCalibration,15000);
 })();
+
+
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}

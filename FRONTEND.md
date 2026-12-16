@@ -19,3 +19,6 @@ Shared CSS sc- kebab-case; lab-specific classes lab prefix; HTML IDs kebab-case;
 
 ## Implementation and validation
 Canonical CSS: tools/shared/lab_theme.css and lab_components.css. Standalone snapshots synchronized with sync_lab_theme.py. Nav2 and Hub load lab_components.css directly. Existing Plotly and court modules are partial shared implementations. R3.9 first pass standardizes control primitives and viewport frames; status badge adoption, semantic control classification, court geometry migration, plot renderer migration, specialized components and complete visual regression remain pending. Run shared unit tests, snapshot check, browser_layout_check.py and manual Hub inspection. No production configuration or simulation changes for visual work.
+
+## Masthead contract
+One full-width masthead above navigation, 24px horizontal inset, 39px logo, 17px brand, 10px subtitle and lab identity. Right-aligned connection badge reflects the existing status HTTP request, not simulation readiness. No extra polling. Existing runtime indicators retain their own meaning.

@@ -319,8 +319,37 @@ body :is(#courtMap,#courtmap,#robotPoseMap) {border:1px solid #344457;border-rad
 .sc-status-badge[data-state="running"],.sc-status-badge[data-state="ready"],.sc-status-badge[data-state="completed"] {background:#19382e;color:#91efb5}
 .sc-status-badge[data-state="pending"],.sc-status-badge[data-state="warning"] {background:#3b3225;color:#f3c779}
 .sc-status-badge[data-state="failed"] {background:#422830;color:#ff9aa0}
+
+/* Canonical masthead: identical geometry on every lab, independent of navigation. */
+body .sc-masthead,body.sc-lab .sc-masthead {
+  box-sizing:border-box;display:flex;align-items:center;gap:20px;min-height:71px;
+  width:100%;margin:0;padding:14px 24px;background:#111d27;
+  border:0;border-bottom:1px solid #344457;border-radius:0;box-shadow:none;
+}
+body .sc-masthead .sc-brand {display:flex;align-items:center;gap:12px;flex-shrink:0}
+body .sc-masthead .sc-monogram {display:grid;place-items:center;width:39px;height:39px;padding:0;border:1px solid #258679;border-radius:9px;background:#153b3c;color:#42d0c2;font-size:23px;font-weight:800}
+body .sc-masthead .sc-brand strong {display:block;font-size:17px;font-weight:750;line-height:1.3;letter-spacing:.7px;color:#edf5fa}
+body .sc-masthead .sc-brand small {display:block;font-size:10px;line-height:1.5;letter-spacing:1.25px;color:#a6b6c4}
+body .sc-masthead .sc-family {font-size:10px;letter-spacing:1.5px;color:#a6b6c4;line-height:1.4}
+body .sc-masthead .sc-head-status {display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0;font-size:11px}
+.sc-connection-badge {white-space:normal;overflow-wrap:anywhere;max-width:240px}
+.sc-connection-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+@media(max-width:768px){
+ body .sc-masthead,body.sc-lab .sc-masthead {min-height:60px;padding:10px 14px;gap:12px;flex-wrap:wrap}
+ body .sc-masthead .sc-brand strong {font-size:15px}
+ body .sc-masthead .sc-brand small {font-size:9px}
+ body .sc-masthead .sc-family {font-size:9px;letter-spacing:.6px}
+}
 /* SCROBOT_LAB_THEME_END */
-</style></head><body>
+</style><script>
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}
+</script></head><body>
 <header>
 <div><h1>SCROBOT <span style="color:var(--accent)">YOLO Lab</span></h1>
 <div class="muted">Standalone shuttlecock perception lab · Gazebo Harmonic · ROS 2 Jazzy</div></div>
@@ -890,7 +919,7 @@ async function saveStageSettings(name){
  notify("Saved "+name+" settings to "+result.saved+". Other stage settings preserved.");
 }
 async function post(route,body){
- const response=await fetch(route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const response=await scStatusRequest(route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
  const payload=await response.json();
  if(!response.ok)throw Error(payload.error||"Request failed");
  return payload;
@@ -939,7 +968,7 @@ $("toggleGui").onclick=()=>action(async()=>{
 });
 function fmt(value,digits=1){return value==null?"—":Number(value).toFixed(digits)}
 async function poll(){
- const response=await fetch("/api/status",{cache:"no-store"});
+ const response=await scStatusRequest("/api/status",{cache:"no-store"});
  if(!response.ok)throw Error("YOLO Lab server unavailable");
  const s=await response.json();last=s;
  renderSpawnGeometry(s.spawn_geometry);
@@ -1420,7 +1449,7 @@ function renderWorkflow(s){
  renderComparisonPlots(w);
 }
 async function init(){
- const r=await fetch("/api/options",{cache:"no-store"});
+ const r=await scStatusRequest("/api/options",{cache:"no-store"});
  if(!r.ok)throw Error("Could not load camera options");
  options=await r.json();
  const status=options.status;
@@ -1461,7 +1490,7 @@ init().catch(e=>notify(e.message,true));
     };
     slider.addEventListener("input",show);
     try{
-      const r=await fetch("/api/sim-speed",{cache:"no-store"});
+      const r=await scStatusRequest("/api/sim-speed",{cache:"no-store"});
       if(!r.ok)throw new Error("RTF settings HTTP "+r.status);
       const info=await r.json();
       slider.value=String(info.max_rtf);
@@ -1470,7 +1499,7 @@ init().catch(e=>notify(e.message,true));
     btn.addEventListener("click",async()=>{
       btn.disabled=true;
       try{
-        const r=await fetch("/api/sim-speed",{
+        const r=await scStatusRequest("/api/sim-speed",{
           method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({max_rtf:Number(slider.value)})
         });
@@ -2035,7 +2064,37 @@ init().catch(e=>notify(e.message,true));
       });
     });
   }
+  function masthead() {
+    let head=q('.sc-masthead');
+    if(!head){
+      const original=q('.sidebar > header');
+      if(!original)return;
+      head=create('header','sc-masthead');
+      const family=q('.sidebar > .label-upper');
+      const name=family ? family.textContent.trim() : 'LAB HUB';
+      original.className='sc-brand';
+      const logo=q('.monogram',original);if(logo)logo.className='sc-monogram';
+      // Move the brand contents, not the sidebar navigation.
+      const brand=create('div','sc-brand');brand.append(...original.childNodes);
+      original.remove();if(family)family.remove();
+      head.append(brand,create('div','sc-family',name),create('div','sc-head-status'));
+      document.body.prepend(head);
+    }
+    const slot=q('.sc-head-status',head);
+    if(!slot)return;
+    // Existing runtime indicators remain available; connection has its own badge.
+    const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
+    badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+    slot.append(badge);
+    const update=()=>{
+      const state=window.__scConnection;
+      badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
+      badge.textContent=state?.ok===true?'Connected':state?.ok===false?(state.message||'Disconnected'):'Connecting…';
+    };
+    window.addEventListener('scrobot:connection',update);update();
+  }
   function init() {
+    masthead();
     shellRoles();telemetry();descriptions();actionBar();logs();topics();plotTools();
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }

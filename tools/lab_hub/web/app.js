@@ -22,7 +22,7 @@
     $('notice').hidden = !message;
   }
   async function request(path, options) {
-    const response = await fetch(path, {cache: 'no-store', ...options});
+    const response = await scStatusRequest(path, {cache: 'no-store', ...options});
     let data;
     try {data = await response.json();} catch (_) {throw Error(`HTTP ${response.status} (${path})`);}
     if (!response.ok) throw Error(data.error || `HTTP ${response.status}`);
@@ -319,3 +319,12 @@
   }
   init();
 })();
+
+
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}

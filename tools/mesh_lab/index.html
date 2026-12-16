@@ -461,8 +461,37 @@ body :is(#courtMap,#courtmap,#robotPoseMap) {border:1px solid #344457;border-rad
 .sc-status-badge[data-state="running"],.sc-status-badge[data-state="ready"],.sc-status-badge[data-state="completed"] {background:#19382e;color:#91efb5}
 .sc-status-badge[data-state="pending"],.sc-status-badge[data-state="warning"] {background:#3b3225;color:#f3c779}
 .sc-status-badge[data-state="failed"] {background:#422830;color:#ff9aa0}
+
+/* Canonical masthead: identical geometry on every lab, independent of navigation. */
+body .sc-masthead,body.sc-lab .sc-masthead {
+  box-sizing:border-box;display:flex;align-items:center;gap:20px;min-height:71px;
+  width:100%;margin:0;padding:14px 24px;background:#111d27;
+  border:0;border-bottom:1px solid #344457;border-radius:0;box-shadow:none;
+}
+body .sc-masthead .sc-brand {display:flex;align-items:center;gap:12px;flex-shrink:0}
+body .sc-masthead .sc-monogram {display:grid;place-items:center;width:39px;height:39px;padding:0;border:1px solid #258679;border-radius:9px;background:#153b3c;color:#42d0c2;font-size:23px;font-weight:800}
+body .sc-masthead .sc-brand strong {display:block;font-size:17px;font-weight:750;line-height:1.3;letter-spacing:.7px;color:#edf5fa}
+body .sc-masthead .sc-brand small {display:block;font-size:10px;line-height:1.5;letter-spacing:1.25px;color:#a6b6c4}
+body .sc-masthead .sc-family {font-size:10px;letter-spacing:1.5px;color:#a6b6c4;line-height:1.4}
+body .sc-masthead .sc-head-status {display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0;font-size:11px}
+.sc-connection-badge {white-space:normal;overflow-wrap:anywhere;max-width:240px}
+.sc-connection-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+@media(max-width:768px){
+ body .sc-masthead,body.sc-lab .sc-masthead {min-height:60px;padding:10px 14px;gap:12px;flex-wrap:wrap}
+ body .sc-masthead .sc-brand strong {font-size:15px}
+ body .sc-masthead .sc-brand small {font-size:9px}
+ body .sc-masthead .sc-family {font-size:9px;letter-spacing:.6px}
+}
 /* SCROBOT_LAB_THEME_END */
-</style></head><body>
+</style><script>
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}
+</script></head><body>
 <header>
   <div class="brand">
     <div class="logo" aria-hidden="true">S</div>
@@ -557,7 +586,7 @@ function loadSettings(data){for(const id of fields){
  if(checkboxes.has(id))$(id).checked=data[id];else $(id).value=data[id]
 }initialized=true;dirty=false}
 async function action(path,payload={}){
- try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ try{const r=await scStatusRequest(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
  const body=await r.json();if(!r.ok)throw new Error(body.error||'Request failed');
  $('notice').textContent=body.message;return true
  }catch(err){$('notice').textContent='Error: '+err.message;return false}
@@ -570,7 +599,7 @@ function makeTable(headers,rows){const t=document.createElement('table'),head=t.
  const tbody=t.createTBody();for(const row of rows){const tr=tbody.insertRow();
  for(const value of row){const td=tr.insertCell();td.textContent=value==null?'—':String(value)}}
  return t}
-async function refreshAudit(){try{const data=await (await fetch('/api/audit')).json();
+async function refreshAudit(){try{const data=await (await scStatusRequest('/api/audit')).json();
  const parts=[];for(const [model,report] of Object.entries({Robot:data.robot,Shuttle:data.shuttle})){
  for(const link of report.links||[])for(const kind of ['visuals','collisions'])for(const g of link[kind]||[]){
  parts.push([model,link.name,kind.slice(0,-1),g.name,g.kind,g.triangles,g.exists===false?'MISSING':g.uri||JSON.stringify(g.dimensions||{}),g.pose])
@@ -579,7 +608,7 @@ async function refreshAudit(){try{const data=await (await fetch('/api/audit')).j
  $('jointRows').replaceChildren(makeTable(['Joint','Type','Parent → child','Origin XYZ','Origin RPY'],(data.robot.joints||[]).map(j=>[j.name,j.type,j.parent+' → '+j.child,j.xyz,j.rpy])));
  $('auditError').textContent=data.robot.error||'';
  }catch(e){$('auditError').textContent='Audit unavailable: '+e.message}}
-async function poll(){try{const r=await fetch('/api/status');if(!r.ok)throw Error('Status unavailable');const data=await r.json();
+async function poll(){try{const r=await scStatusRequest('/api/status');if(!r.ok)throw Error('Status unavailable');const data=await r.json();
  guiLive=!!data.gazebo_gui?.running;
  rvizLive=!!data.rviz_running;
  $('rviz-toggle').setAttribute('aria-pressed',String(rvizLive));
@@ -632,7 +661,7 @@ poll();refreshAudit();setInterval(poll,1000);
     };
     slider.addEventListener("input",show);
     try{
-      const r=await fetch("/api/sim-speed",{cache:"no-store"});
+      const r=await scStatusRequest("/api/sim-speed",{cache:"no-store"});
       if(!r.ok)throw new Error("RTF settings HTTP "+r.status);
       const info=await r.json();
       slider.value=String(info.max_rtf);
@@ -641,7 +670,7 @@ poll();refreshAudit();setInterval(poll,1000);
     btn.addEventListener("click",async()=>{
       btn.disabled=true;
       try{
-        const r=await fetch("/api/sim-speed",{
+        const r=await scStatusRequest("/api/sim-speed",{
           method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({max_rtf:Number(slider.value)})
         });
@@ -1206,7 +1235,37 @@ poll();refreshAudit();setInterval(poll,1000);
       });
     });
   }
+  function masthead() {
+    let head=q('.sc-masthead');
+    if(!head){
+      const original=q('.sidebar > header');
+      if(!original)return;
+      head=create('header','sc-masthead');
+      const family=q('.sidebar > .label-upper');
+      const name=family ? family.textContent.trim() : 'LAB HUB';
+      original.className='sc-brand';
+      const logo=q('.monogram',original);if(logo)logo.className='sc-monogram';
+      // Move the brand contents, not the sidebar navigation.
+      const brand=create('div','sc-brand');brand.append(...original.childNodes);
+      original.remove();if(family)family.remove();
+      head.append(brand,create('div','sc-family',name),create('div','sc-head-status'));
+      document.body.prepend(head);
+    }
+    const slot=q('.sc-head-status',head);
+    if(!slot)return;
+    // Existing runtime indicators remain available; connection has its own badge.
+    const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
+    badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+    slot.append(badge);
+    const update=()=>{
+      const state=window.__scConnection;
+      badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
+      badge.textContent=state?.ok===true?'Connected':state?.ok===false?(state.message||'Disconnected'):'Connecting…';
+    };
+    window.addEventListener('scrobot:connection',update);update();
+  }
   function init() {
+    masthead();
     shellRoles();telemetry();descriptions();actionBar();logs();topics();plotTools();
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }

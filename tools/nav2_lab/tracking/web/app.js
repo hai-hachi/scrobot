@@ -99,7 +99,7 @@ function updateTurningAllowance(){
 async function api(path,body){
   const opts=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},
                                 body:JSON.stringify(body)};
-  const resp=await fetch(API+path,{...opts,cache:'no-store'});
+  const resp=await scStatusRequest(API+path,{...opts,cache:'no-store'});
   const data=await resp.json();
   if(!resp.ok)throw new Error(data.error||'HTTP '+resp.status);
   return data;
@@ -2456,3 +2456,12 @@ $('clear-history').onclick=()=>{
   },1800);
   setInterval(async()=>{if(!busy)try{await history();}catch(e){}},9000);
 })();
+
+
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}
