@@ -7,7 +7,7 @@ environments: **18 runs per batch**.
 Open http://127.0.0.1:8772/integration using the existing Nav2 server:
 
 ```bash
-git switch feat/nav2-integration-lab-outline
+git switch main
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 python3 tools/nav2_lab/server.py
@@ -19,7 +19,7 @@ The Integration Lab reuses the Planner Lab's calibrated court, static map,
 three real Nav2 planners (NavFn A*, Smac State Lattice, Theta*), scene
 editor/obstacle geometry, moving-cylinder Gazebo plugin and occupancy raster.
 It combines them with Tracker Lab's physical drivetrain, calibrated motor,
-ground-truth feedback, 100-sim-Hz wheel envelope, Nav2 RPP and three selectable
+ground-truth feedback, 100-sim-Hz wheel envelope, Nav2 RPP and four selectable
 SMC modes in **one isolated ROS/Gazebo simulation**. It does not launch
 two competing simulators or publish settings to production.
 
@@ -47,8 +47,8 @@ Save independent **Empty**, **Static** (cubes), and **Dynamic**
 Planner Lab's click-to-place / drag-to-orient controls. The initial start
 and goal are identical in all saved cases.
 
-Controller A is always RPP; Controller B is any one of SMC-y1, SMC-x1,
-SMC-x2. The Integration Lab uses **the saved Tracker Lab YAML as its single
+Controller A is always RPP; Controller B is any one of SMC-y1, SMC-y2,
+SMC-x1, or SMC-x2. The Integration Lab uses **the saved Tracker Lab YAML as its single
 source of truth** for RPP parameters, all SMC gains, motor limits, shared
 speeds, and both optional heading controllers. Press **Save YAML** in the
 Tracker tab after changing its parameters. Integration displays the saved
@@ -64,9 +64,11 @@ setting and SMC's `heading_initial_enabled` and
 They follow exactly what was saved in Tracker; disabled modes remain
 disabled, which the Integration UI makes explicit.
 
-The only Integration-specific override is the Nav2 goal checker's position
-and yaw completion tolerances (and non-latching position acceptance).
-Tracker Lab tuning and production settings are never overwritten.
+Integration-specific overrides are the Nav2 goal checker's position and yaw
+completion tolerances (and non-latching position acceptance), and the optional
+RPP predictive collision-check switch. The RPP switch defaults **OFF** in
+Integration for this experiment, even if the saved Tracker Lab has collision
+detection enabled. Other Tracker tuning and production settings are unchanged.
 
 The disturbance is a **single optional batch-wide toggle** (not an
 additional 18-run dimension). It applies a world-frame planar force
@@ -180,6 +182,41 @@ Results are saved in
 `evaluation_results/nav2_lab/integration/`, including JSON summaries,
 event logs, the ground-truth goal-error time series, accepted path history,
 controller and calibration snapshots, and the original paired path.
+
+## RPP collision-check experiment and physics contact logging
+
+The Controllers panel offers **RPP predictive collision checking**, default
+OFF. This overrides only generated Integration Nav2 params; it does not modify
+Tracker Lab YAML. The value is frozen and recorded with each run. With the
+toggle OFF, RPP can continue to command motion even if its predicted trajectory
+intersects an obstacle, so **physical collisions are possible**.
+
+Every Integration world injects Gazebo Harmonic contact sensors into the
+actual cube/cylinder collision models and loads the Contact system. A dedicated
+`ros_gz_bridge` bridges `/nav2_lab/integration/contacts` to ROS as
+`ros_gz_interfaces/msg/Contacts`. The runner counts *robot versus fixture*
+contacts only (not ground/obstacle contacts), merges repeated contact messages
+into one episode, and writes both `contact_events.json` and fields in
+`summary.json`: `collision_detected`, `collision_count`,
+`collision_monitor_samples`, and `collision_monitor_available`.
+
+Collision counts are independent of RPP/SMC and success/failure. A trial may
+report *success with collision*. The two scorecards and live performance strip
+show collision counts; Run Inspector overlays contact markers on trajectory
+and vertical event lines on timed charts. If fixture sensors send no messages,
+the result explicitly says *No sensor data* instead of assuming zero contacts.
+Empty scenes contain no fixture sensors and report zero by construction.
+Existing historical results lack these measurements.
+
+A working simulator/bridge is needed for verified collision-free results.
+To inspect the raw data during an active nonempty case:
+
+```bash
+ros2 topic echo /nav2_lab/integration/contacts
+```
+
+This log records Gazebo physics contacts, not predicted near-misses and not
+external collisions with objects outside Integration's configured fixtures.
 
 ## Failure reason and source
 
