@@ -154,6 +154,34 @@ def quaternion_yaw(q):
                       1 - 2 * (y*y + z*z))
 
 
+class StreamTiming:
+    """Offline timing statistics from recorded wall, simulation and header times."""
+    def __init__(self):
+        self.rows = []
+
+    def add(self, wall, sim_recv, stamp):
+        if all(math.isfinite(v) for v in (wall, sim_recv, stamp)):
+            self.rows.append((wall, sim_recv, stamp))
+
+    def summary(self):
+        def intervals(values):
+            return [b-a for a,b in zip(values, values[1:]) if b>a]
+        wall = intervals([r[0] for r in self.rows])
+        stamps = [r[2] for r in self.rows]
+        sim = intervals(stamps)
+        ages = [r[1]-r[2] for r in self.rows]
+        def rate(steps):
+            return len(steps)/sum(steps) if steps else None
+        return {
+            "count": len(self.rows),
+            "wall_hz": rate(wall),
+            "sim_hz": rate(sim),
+            "jitter_ms": statistics.pstdev(sim)*1000 if sim else None,
+            "mean_age_sim_s": statistics.mean(ages) if ages else None,
+            "stamp_nonmonotonic": sum(b<=a for a,b in zip(stamps, stamps[1:])),
+        }
+
+
 class StreamMeter:
     """Actual header stamp rate (Hz), interval jitter and arrival freshness."""
     def __init__(self):
