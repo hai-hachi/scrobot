@@ -45,6 +45,14 @@ Full end-to-end Gazebo/ROS runtime validation must be done on the ROS 2 Jazzy wo
 
 The Case A dashboard uses the Nav2 Planner Lab base CSS, the same dark navy / teal compact panels, top SCROBOT navigation, full-width layout, metric strip, section tabs and a true viewport-wide bottom action bar. The green Run action has white text. The RTF slider is positioned at the top of the lab, above the metrics. Both live localization error and saved-run trajectory/error inspectors use the same vendored Plotly asset as the Nav2 Tracker Lab (with independent XY/Yaw axes and unrestricted plot zoom). The expandable Diagnostics panel appears below all tabs, with live/saved ROS, localizer and Gazebo logs. Configuration sources appear in a left list with a read-only YAML/parameter-text preview to the right. Logs and saved trace data are read from the owning Case A backend, not generated in the browser. The corresponding GET endpoints accept only verified batch/run identifiers.
 
+## Court geometry and layout
+
+The Case A court map now uses **one common X/Y scale**, with physical markings read from `src/scrobot_simulation/worlds/badminton_court.sdf`: **13.40 × 6.10 m** regulation court, **15.4 × 7.2 m** green mat, ±2.59 m singles sidelines, ±1.98 m short-service lines and ±5.94 m doubles long-service lines. It also reads `src/scrobot_localization/config/court_landmarks.yaml` to position the four AprilTags (IDs 0–3) with the actual offset and diagonal angle. Each tag plate appears as a top-down line with a physical **0.20 m** span from a **0.15 m active edge** and 1-cell quiet border. Line stroke is thickened for visibility; horizontal dimensions are to scale.
+
+The desktop setup allocates 1/6 of its width to **Localization** and 5/6 to **Spawn & search**. Inside Spawn & search, the map spans 3/6 of the total setup, the pose editor 1/6, and saved spawn presets 1/6. Default presets are named A, B, C, D; newly added presets take the next unused letter. Narrow screens stack for readability.
+
+The config inspector now renders *actual clickable source buttons*, not passive text rows. Clicking a source updates a focusable, read-only text preview; **Copy** selects/copies the YAML. Saved lab YAML is not applied to the simulation without explicitly saving it.
+
 ## Current limits
 
 The UI includes live pose/odometry overlays and error plots including a low-rate real RGB camera preview where OpenCV is available, but not direct-click court spawn or an RViz toggle yet. A Gazebo UI open/close toggle is available during an active run. These can be added after the actual localization workflow is verified. The existing production /relocalize action uses a wall-clock timeout internally, while overall run metrics use simulation time; failures caused by a slow simulation are preserved in the diagnostics.
