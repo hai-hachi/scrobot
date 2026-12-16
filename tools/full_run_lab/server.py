@@ -19,7 +19,7 @@ import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -278,6 +278,24 @@ def results():
     return out
 
 
+# Inspector endpoints only accept an exact saved batch and numbered run.
+_BATCH_ID = re.compile(r"[0-9]{8}_[0-9]{6}_[0-9a-f]{6}\\Z")
+
+
+def saved_run_directory(query):
+    batch = query.get("batch", [""])[0]
+    run = query.get("run", [""])[0]
+    if not _BATCH_ID.fullmatch(batch) or not re.fullmatch(r"[0-9]{1,3}", run):
+        raise ValueError("Invalid saved run reference")
+    number = int(run)
+    if not 1 <= number <= 200:
+        raise ValueError("Invalid run number")
+    folder = RESULTS / batch / f"run_{number:03d}"
+    if not (RESULTS / batch / "manifest.json").is_file() or not folder.is_dir():
+        raise FileNotFoundError("Saved run not found")
+    return folder
+
+
 class Handler(BaseHTTPRequestHandler):
     def reply(self, payload, code=200):
         data = json.dumps(payload, allow_nan=False).encode("utf-8")
@@ -289,7 +307,30 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        path = urlsplit(self.path).path
+        url = urlsplit(self.path)
+        path = url.path
+        query = parse_qs(url.query)
+        if path in {"/api/trace", "/api/log"}:
+            try:
+                folder = saved_run_directory(query)
+                if path == "/api/trace":
+                    trace = folder / "live.json"
+                    if not trace.is_file():
+                        raise FileNotFoundError("No recorded telemetry for this run")
+                    return self.reply(json.loads(trace.read_text(encoding="utf-8")))
+                source = query.get("source", ["trial"])[0]
+                if source not in {"stack", "localizer", "trial", "gazebo_gui"}:
+                    raise ValueError("Unknown log source")
+                logfile = folder / (source + ".log")
+                if not logfile.is_file():
+                    return self.reply({"source": source, "text": "No log recorded."})
+                with logfile.open("rb") as stream:
+                    stream.seek(0, os.SEEK_END)
+                    stream.seek(max(0, stream.tell() - 120000))
+                    data = stream.read().decode("utf-8", errors="replace")
+                return self.reply({"source": source, "text": data})
+            except (ValueError, FileNotFoundError) as exc:
+                return self.reply({"error": str(exc)}, 404)
         if path == "/api/status":
             with LOCK:
                 payload = copy.deepcopy(STATE)
@@ -306,9 +347,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             path = "/index.html"
         name = path.lstrip("/")
-        if name not in {"index.html", "app.js", "style.css"}:
+        shared = {
+            "nav2-base.css": REPO / "tools/nav2_lab/planning/web/style.css",
+            "plotly-basic.min.js": REPO / "tools/nav2_lab/tracking/web/plotly-basic-3.1.0.min.js",
+        }
+        if name in shared:
+            file = shared[name]
+        elif name in {"index.html", "app.js", "style.css"}:
+            file = HERE / "web" / name
+        else:
             return self.send_error(404)
-        file = HERE / "web" / name
         if not file.is_file():
             return self.send_error(404)
         mime = "text/html" if name.endswith("html") else "text/javascript" if name.endswith("js") else "text/css"
