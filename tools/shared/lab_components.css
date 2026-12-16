@@ -248,3 +248,9 @@ body.planner-lab #scene-panel .scene-cylinder .quad label{min-width:0}
 body.planner-lab #scene-panel .scene-cylinder .quad input{min-width:0;width:100%;box-sizing:border-box;text-align:left}
 body.planner-lab #scene-panel .scene-obstacle-list>summary{display:list-item;line-height:30px;min-height:30px}
 body.planner-lab #scene-panel .scene-obstacle-list>summary>.sc-obstacles-clear{float:right;margin:0}
+
+/* The picker itself, not an oversized wrapper, ends at the card content edge. */
+body.planner-lab #scene-panel>.between{width:100%;padding-right:0;margin-right:0}
+body.planner-lab #scene-panel .sc-court-pick{display:flex;justify-content:flex-end;min-width:0;width:auto;padding:0;margin-right:0}
+body.planner-lab #scene-panel .sc-positioner-header-controls{width:auto;padding:0;margin-right:0;justify-content:flex-end}
+body.planner-lab #scene-panel :is(#court-pick,#environment){display:block;width:auto;min-width:0;max-width:none;margin:0}
