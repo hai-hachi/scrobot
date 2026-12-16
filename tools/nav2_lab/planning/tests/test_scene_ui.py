@@ -145,7 +145,7 @@ def test_moving_cylinder_uses_explicit_add_button():
 
 def test_live_planning_all_plugins_route_and_controls():
     runner=(ROOT/"runner.py").read_text()
-    service=(ROOT/"web_server.py").read_text() + (ROOT/"http_api.py").read_text()
+    service=(ROOT/"backend/runtime.py").read_text() + (ROOT/"web_server.py").read_text() + (ROOT/"http_api.py").read_text()
     assert "def run_live(" in runner
     assert "names=list(PLANNERS)" in runner
     assert "while not STOP:" in runner
