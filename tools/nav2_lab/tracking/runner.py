@@ -8,6 +8,9 @@ import signal
 import sys
 import time
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from shared.experiment_results import run_metadata, write_result
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
@@ -39,9 +42,10 @@ def stop_signal(*_):
 
 def atomic_json(path,payload):
     target=Path(path)
-    temp=target.with_suffix(".tmp")
-    temp.write_text(json.dumps(payload,indent=2))
-    os.replace(temp,target)
+    if target.name == "summary.json" and isinstance(payload, dict):
+        previous=payload.get("run_metadata", {})
+        payload["run_metadata"]=run_metadata("nav2", "tracker", target.parent.name, outcome=payload.get("status", "unknown"), created_at_utc=previous.get("created_at_utc"))
+    write_result(target, payload)
 
 
 def yaw_of(q):
