@@ -41,6 +41,7 @@ from light_frames import GEOMETRY_KEYS, create_marker_batch, extent
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
+from shared.web_assets import read_web_asset
 from shared.processes import stop_process
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
@@ -992,7 +993,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/":
-            self.reply(200, HTML.read_bytes(), "text/html; charset=utf-8")
+            self.reply(200, read_web_asset(HTML), "text/html; charset=utf-8")
         elif path == "/api/sim-speed":
             self.reply(200, speed_response("lighting", self.lab.proc is not None and self.lab.proc.poll() is None))
         elif path == "/api/status":

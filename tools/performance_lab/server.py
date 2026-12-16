@@ -32,6 +32,7 @@ from tools.performance_lab.settings import (
     calibration_snapshot,
 )
 from tools.shared.lab_ui import GazeboGUI,log_tail
+from tools.shared.web_assets import read_web_asset
 from tools.shared.processes import is_running as running, signal_group
 from tools.shared.process_metrics import ProcessSampler
 from tools.performance_lab.thread_metrics import ThreadSampler
@@ -783,7 +784,7 @@ class Handler(BaseHTTPRequestHandler):
             file={"/":WEB/"index.html","/app.js":WEB/"app.js",
                   "/style.css":WEB/"style.css"}.get(path)
             if file is None:return self.reply({"error":"Not found"},404)
-            blob=file.read_bytes()
+            blob=read_web_asset(file)
             ext=file.suffix
             mime={".html":"text/html",".js":"application/javascript",
                   ".css":"text/css"}[ext]

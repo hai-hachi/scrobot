@@ -34,6 +34,7 @@ from publish import publish_saved_calibration, published_status
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lab_configs import path_for as lab_yaml_path, read as read_lab_yaml, save as save_lab_yaml
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
+from shared.web_assets import read_web_asset
 from shared.processes import signal_group
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
@@ -356,7 +357,7 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         try:
             if route == "/":
-                return self.respond(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+                return self.respond(200, read_web_asset(HERE / "index.html"), "text/html; charset=utf-8")
             if route == "/api/sim-speed":
                 return self.respond(200, speed_response("mobility", self.lab.proc is not None and self.lab.proc.poll() is None))
             if route == "/api/status":

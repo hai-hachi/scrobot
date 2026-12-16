@@ -23,6 +23,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
+from tools.shared.web_assets import read_web_asset
 from tools.shared.processes import signal_group as process_tree
 from tools.shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from tools.mesh_lab.audit import audit
@@ -375,7 +376,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/":
-                data = HTML_FILE.read_bytes()
+                data = read_web_asset(HTML_FILE)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(data)))

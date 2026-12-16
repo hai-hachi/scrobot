@@ -32,6 +32,7 @@ from lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
                          save as save_lab_yaml, matches as matches_lab_yaml)
 from lighting_source import calibration as lighting_calibration
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
+from shared.web_assets import read_web_asset
 from log_text import tail as clean_tail
 from shared.processes import stop_process as stop_owned_process
 
@@ -815,7 +816,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = urlparse(self.path).path
         if route == "/":
-            payload = (HERE / "index.html").read_bytes()
+            payload = read_web_asset(HERE / "index.html")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))

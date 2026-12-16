@@ -30,6 +30,7 @@ from modes import (COLOR, DEPTH, DEFAULT as CAMERA_DEFAULT,
                    validate as validate_camera, expected_mb_s)
 from lighting_source import calibration as lighting_calibration
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
+from shared.web_assets import read_web_asset
 from yolo_settings import DEFAULT as YOLO_DEFAULT, validate as validate_yolo
 from world import build
 from settle import snapshot
@@ -432,7 +433,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if route == "/":
                 return self.respond(
-                    200, (HERE / "index.html").read_bytes(),
+                    200, read_web_asset(HERE / "index.html"),
                     "text/html; charset=utf-8")
             if route == "/api/options":
                 return self.respond(200, {
