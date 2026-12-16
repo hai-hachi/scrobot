@@ -72,7 +72,8 @@ class LabInterfaceTests(unittest.TestCase):
                 server = (SERVERS[lab].parent / "backend/http_api.py").read_text()
                 self.assertIn("/api/gazebo-gui/open", server)
                 self.assertIn("/api/gazebo-gui/close", server)
-                self.assertIn("gazebo_gui", server)
+                runtime = (SERVERS[lab].parent / "backend/runtime.py").read_text()
+                self.assertIn('"gazebo_gui"', server + runtime)
         nav = (SERVERS["nav2_lab"].parent / "backend/http_api.py").read_text()
         for route in ("/api/gazebo-gui/open", "/api/gazebo-gui/close",
                       "/api/rviz/open", "/api/rviz/close"):
