@@ -42,3 +42,62 @@ Canonical spacing scale: 4px related text, 8px controls, 12px card padding and c
 ## Alignment, spacing and action bar
 
 Workspace inset 24px desktop / 12px narrow; card padding and gaps 12px; controls 8px; related text 4px. Shared workspace edges, centered mixed controls, left-aligned labels and right-aligned numeric values. Six-column grid: 6/6, 3/6+3/6, 1/6+5/6, 2/6+2/6+2/6, 1/6+3/6+1/6+1/6. Action bar fixed full width, 12px padding, 8px gaps, 30px buttons, 6px radius, status left and actions right even without status. Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups must not leave separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference remains during migration. Preserve pane-specific controls. Court palette follows Nav2: floor #152b36, mat #203e46, lines #9bb7c7, net #d8d0aa, posts #f1b77b. Preserve existing coordinate transforms and overlays until shared geometry migration is verified.
+
+## Recurring components
+
+### Positioner
+
+Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and Nav2. This is the target design contract; migrate existing implementations without changing backend semantics.
+
+#### Card and layout
+- Card header: Robot positioner. Full workspace width by default.
+- Court Viewport: 3/4 of card width; Positioner Controls: 1/4. Top-align both.
+- Card padding and section gap: 12px. Avoid unnecessary nested cards and borders.
+- Use side-by-side fields wherever practical; stack responsively when space is insufficient.
+
+#### Court Viewport
+- Orthographic top-down view, origin at court center, +X right and +Y up.
+- Default venue extent 21 x 12 m; use actual configured venue clearance edge to edge.
+- Equal physical scale on both axes; preserve accurate transforms at every viewport size.
+- Court mat 15.4 x 7.2 m; doubles court 13.4 x 6.1 m; singles width 5.18 m; short service lines 1.98 m from net; doubles long service lines 0.76 m from baseline.
+- Draw net, poles and four AprilTag plates at their physical locations and dimensions. Source tag geometry from production court_landmarks.yaml and the model generator, including quiet border, mount radius and orientation. Current reference: 150mm active edge, 200mm full plate width, 3mm thickness, 110mm mount radius, headings -45/+45/-135/+135 degrees.
+- Draw tags as top-down lines, without artificial enlargement. No unnecessary text inside viewport. Border radius 6px.
+
+| Surface or marker | Color |
+| --- | --- |
+| Venue floor | #152b36 |
+| Court mat | #203e46 |
+| Court markings | #9bb7c7 |
+| Net | #d8d0aa |
+| Net poles | #f1b77b |
+| AprilTag plates | #ffffff |
+| Robot pose marker | #4ae0b0 |
+
+#### Pose marker and interaction
+- Small filled circle and straight heading line from its center. Use the compact Lighting reference marker (4.5 SVG-unit radius and 13-unit heading line in an 840 x 480 viewBox).
+- Click to select position; hold and drag to select heading; release to confirm selection.
+- Update fields continuously during interaction; editing fields also updates the marker.
+- Positive heading is counterclockwise from +X.
+- Selecting a pose does not automatically move the robot. Preserve lab-specific valid placement bounds and explicit apply actions.
+
+#### Positioner Controls
+- Section header: Current pose.
+- X (m), Y (m), theta (degrees) in a single three-column row, in that order; 34px input height, 8px gap, right-aligned numeric values.
+- Action button below fields (Move robot where applicable).
+- Saved poses, where supported, named A, B, C, etc.
+- Lab-specific extensions below Current pose, separated by horizontal dividers.
+
+| Lab | Extensions |
+| --- | --- |
+| Lighting | Gazebo GUI orbit, shuttle distribution |
+| AprilTags | Tag selection, head-on pose presets |
+| YOLO | Shuttle distribution, camera positioning |
+| Nav2 Planner | Start pose, goal pose, obstacles |
+| Nav2 Tracker | Initial pose, saved poses |
+| Nav2 Integration | Start pose, goal pose, saved poses |
+
+Shuttle distribution fields: count, random seed, distribution in a single three-column row.
+
+#### Shared implementation
+Target component names: `.sc-positioner`, `.sc-positioner-grid`, `.sc-court-viewport`, `.sc-positioner-controls`, `.sc-pose-fields`, `.sc-pose-marker`, `.sc-pose-presets`.
+Target shared modules: `positioner.js` for interaction and `court_map.js` for geometry and coordinate transforms. Keep one canonical geometry, palette, transform and interaction implementation; labs supply configuration, overlays, additional controls and backend callbacks. Preserve existing live IDs during migration.
