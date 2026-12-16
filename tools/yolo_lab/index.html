@@ -493,7 +493,7 @@ body.sc-yolo :is(#spawnSourceInfo,#yoloFile,#lightingInfo){display:none!importan
 body.sc-yolo #comparePane .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
 body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
 @media(max-width:700px){body.sc-yolo #comparePane .grid{grid-template-columns:minmax(0,1fr)}body.sc-yolo .yolo-shuttle-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><style>body.sc-yolo .yolo-cluster-controls{border:0;border-top:1px solid var(--sc-line,#344457);border-radius:0;padding:8px 0 0;margin:8px 0 0}body.sc-yolo .yolo-cluster-controls>summary{font-weight:600;cursor:pointer;display:list-item}</style></head><body>
+</style><style>body.sc-yolo .yolo-cluster-controls{border:0;border-top:1px solid var(--sc-line,#344457);border-radius:0;padding:8px 0 0;margin:8px 0 0}body.sc-yolo .yolo-cluster-controls>summary{font-weight:600;cursor:pointer;display:list-item}</style><style>body.sc-yolo .yolo-model-pair{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}body.sc-yolo .yolo-model-pair>.card{grid-column:span 6;min-width:0;margin:0}body.sc-yolo .sc-telemetry{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:900px){body.sc-yolo .sc-telemetry{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){body.sc-yolo .yolo-model-pair>.card{grid-column:1/-1}body.sc-yolo .sc-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head><body>
 <header>
 <div><h1>SCROBOT <span style="color:var(--accent)">YOLO Lab</span></h1>
 <div class="muted">Standalone shuttlecock perception lab · Gazebo Harmonic · ROS 2 Jazzy</div></div>
@@ -595,7 +595,7 @@ body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
 <path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
 <path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
 <circle cx="0" cy="-3.05" r=".025" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".025" fill="#f1b77b"/>
-<path d="M.007071 2.901508L.148492 3.042929 M.148492 -3.042929L.007071 -2.901508 M-.148492 3.042929L-.007071 2.901508 M-.007071 -2.901508L-.148492 -3.042929" stroke="#ffffff" stroke-width=".003"/>
+<path d="M.007071 2.901508L.148492 3.042929 M.148492 -3.042929L.007071 -2.901508 M-.148492 3.042929L-.007071 2.901508 M-.007071 -2.901508L-.148492 -3.042929" stroke="#ffffff" stroke-width=".006"/>
 </g>
 <g id="robotMapMarker" class="sc-pose-marker"><circle cx="0" cy="0" r="4.5" fill="#4ae0b0"/><path d="M0 0H13" stroke="#4ae0b0" stroke-width="1.5"/></g>
 </svg>
@@ -852,7 +852,7 @@ body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
   </section>
 </div></div></div>
 </section>
-<div class="grid">
+<div class="sc-grid sc-two yolo-model-pair">
   <section class="card">
     <h3 id="compareTitleA">Model A</h3>
     <div class="metrics">
@@ -1863,6 +1863,14 @@ init().catch(e=>notify(e.message,true));
       const controls=fromHeading('Lab controls',main);if(controls){
         const msg=byId('message');if(msg)hero.append(msg);
         const cfg=byId('configStatus');if(cfg)hero.append(cfg);
+      }
+      const throughput=fromHeading('Actual ROS camera throughput',main);
+      if(throughput){
+        const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
+        if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
+        if(bridge){bridge.hidden=true;hero.append(bridge);}
+        throughput.remove();
+        const cameraGrid=q('#cameraPane > .grid');if(cameraGrid)cameraGrid.classList.remove('grid');
       }
       const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
       if(scene&&spawn&&preview){
