@@ -19,12 +19,13 @@ BASE = yaml.safe_load((ROOT / 'config/lab.yaml').read_text())
 
 
 def test_validate_accepts_rate_and_scenario():
+    original = deepcopy(BASE)
     cfg = validate_config({'rates': {'publish_hz': 100}, 'scenario': 'rotate',
                            'qos': {'reliability': 'reliable'}}, BASE)
     assert cfg['rates']['publish_hz'] == 100
     assert cfg['scenario'] == 'rotate'
     assert cfg['qos']['reliability'] == 'reliable'
-    assert BASE['rates']['publish_hz'] == 50
+    assert BASE == original
 
 
 @pytest.mark.parametrize('bad', [
