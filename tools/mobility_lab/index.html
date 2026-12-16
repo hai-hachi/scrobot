@@ -323,6 +323,22 @@ body .sc-status-messages .sc-status-message {display:block;margin:0;padding:0;bo
 body .sc-status-messages .sc-status-message[hidden]{display:none!important}
 html,body {scrollbar-gutter:auto!important;overflow-y:overlay}
 @supports not (overflow-y:overlay){html,body{overflow-y:auto}}
+
+/* Lab header, shared speed-cap card and non-reserving scrollbars. */
+body .sc-lab-title-row {flex-wrap:nowrap;margin:0 0 8px}
+body .sc-description-toggle input {appearance:none;width:32px;height:18px;min-height:18px;margin:0;border:1px solid #607487;border-radius:10px;background:#344457;position:relative;cursor:pointer;flex:none}
+body .sc-description-toggle input::after {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa}
+body .sc-description-toggle input:checked {background:#0c7c75;border-color:#42d0c2}
+body .sc-description-toggle input:checked::after {left:16px}
+body .sc-status-messages {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
+body .sc-rtf-card#lab-rtf-control {grid-column:1/-1;max-width:100%;background:#15202b;border:1px solid #344457;border-radius:6px;padding:12px;margin:8px 0 12px;box-shadow:none}
+body .sc-rtf-card .lab-rtf-row {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+body .sc-rtf-card .lab-rtf-row input[type=range] {flex:1;min-width:135px;width:auto}
+body .sc-rtf-card #lab-rtf-value {min-width:54px;font-variant-numeric:tabular-nums}
+/* Classic Chromium scrollbars reserve width even with overflow:overlay.
+   Hide the root native track in that case; scrolling remains available. */
+html {scrollbar-width:none!important;scrollbar-gutter:auto!important}
+html::-webkit-scrollbar {width:0;height:0}
 /* SCROBOT_LAB_THEME_END */
 </style>
 <script>
@@ -963,7 +979,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     row.append(title);
     const control = create('label', 'sc-description-toggle');
     const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
-    check.id = 'sc-description-visible';
+    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
     control.append(check, document.createTextNode(' Description'));
     row.append(control);
     const rpp = q('#rpp-description');
@@ -971,16 +987,16 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
+    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
       '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
       '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
     const mark = () => {
       const work = q('main') || document.body;
-      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p:not([id]),small:not([id])', work).forEach(node => {
+      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
         if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
         if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
         const str = (node.textContent || '').trim();
-        if (str.length < 28 || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
+        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
         // Never conceal an active diagnostic or validation warning.
         if (node.classList.contains('warning') || node.classList.contains('error')) return;
         node.dataset.scDescription = '1';
@@ -996,6 +1012,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
     mark();
+    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
     check.addEventListener('change', apply);
     apply();
     // Some controller editors build explanatory rows after initialization.
@@ -1216,7 +1233,10 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     if(hero){
       hero.append(messages);
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
-      if(telemetry)hero.before(telemetry);
+      if(telemetry)hero.after(telemetry);
+      const rtf=document.getElementById('lab-rtf-control');
+      if(rtf)(telemetry||hero).after(rtf);
+      const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
     const sources = {
       conn:'Simulation',stage:'Experiment',readiness:'Controller',health:'Simulation',
@@ -1294,6 +1314,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
   }
   function init() {
     masthead();
+    const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
     shellRoles();telemetry();descriptions();actionBar();logs();topics();plotTools();
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }

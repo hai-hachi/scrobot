@@ -28,7 +28,7 @@
     row.append(title);
     const control = create('label', 'sc-description-toggle');
     const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
-    check.id = 'sc-description-visible';
+    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
     control.append(check, document.createTextNode(' Description'));
     row.append(control);
     const rpp = q('#rpp-description');
@@ -36,16 +36,16 @@
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
+    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
       '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
       '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
     const mark = () => {
       const work = q('main') || document.body;
-      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p:not([id]),small:not([id])', work).forEach(node => {
+      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
         if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
         if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
         const str = (node.textContent || '').trim();
-        if (str.length < 28 || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
+        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
         // Never conceal an active diagnostic or validation warning.
         if (node.classList.contains('warning') || node.classList.contains('error')) return;
         node.dataset.scDescription = '1';
@@ -61,6 +61,7 @@
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
     mark();
+    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
     check.addEventListener('change', apply);
     apply();
     // Some controller editors build explanatory rows after initialization.
@@ -281,7 +282,10 @@
     if(hero){
       hero.append(messages);
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
-      if(telemetry)hero.before(telemetry);
+      if(telemetry)hero.after(telemetry);
+      const rtf=document.getElementById('lab-rtf-control');
+      if(rtf)(telemetry||hero).after(rtf);
+      const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
     const sources = {
       conn:'Simulation',stage:'Experiment',readiness:'Controller',health:'Simulation',
@@ -359,6 +363,7 @@
   }
   function init() {
     masthead();
+    const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
     shellRoles();telemetry();descriptions();actionBar();logs();topics();plotTools();
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }

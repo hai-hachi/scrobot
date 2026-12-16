@@ -27,3 +27,6 @@ Runtime status badges belong in the masthead right slot alongside connection sta
 
 ## Status and message separation
 Masthead badges use short normalized states. General lab messages appear as unboxed 12px text below the Lab Name, after the Telemetry Strip. Card-specific messages and operation feedback remain in their Card or Action Bar. Connection errors are messages, not badge labels. Prefer native overlay scrollbars and do not reserve a stable scrollbar gutter; browser/OS scrollbar behavior may vary.
+
+## Lab header revision
+The first workspace row is Lab Name and Description switch. A simple rectangular Status Message card follows, then telemetry and speed cap. Description visibility applies to static explanatory text, including dynamically inserted descriptions, but never live status, warnings or diagnostics. The root scrollbar must not reserve width; hide the native root track when overlay behavior is unavailable. Nav2 speed cap follows the Lighting compact single-row control while preserving its shared settings semantics.

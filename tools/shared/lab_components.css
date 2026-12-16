@@ -111,3 +111,19 @@ body .sc-status-messages .sc-status-message {display:block;margin:0;padding:0;bo
 body .sc-status-messages .sc-status-message[hidden]{display:none!important}
 html,body {scrollbar-gutter:auto!important;overflow-y:overlay}
 @supports not (overflow-y:overlay){html,body{overflow-y:auto}}
+
+/* Lab header, shared speed-cap card and non-reserving scrollbars. */
+body .sc-lab-title-row {flex-wrap:nowrap;margin:0 0 8px}
+body .sc-description-toggle input {appearance:none;width:32px;height:18px;min-height:18px;margin:0;border:1px solid #607487;border-radius:10px;background:#344457;position:relative;cursor:pointer;flex:none}
+body .sc-description-toggle input::after {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa}
+body .sc-description-toggle input:checked {background:#0c7c75;border-color:#42d0c2}
+body .sc-description-toggle input:checked::after {left:16px}
+body .sc-status-messages {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
+body .sc-rtf-card#lab-rtf-control {grid-column:1/-1;max-width:100%;background:#15202b;border:1px solid #344457;border-radius:6px;padding:12px;margin:8px 0 12px;box-shadow:none}
+body .sc-rtf-card .lab-rtf-row {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+body .sc-rtf-card .lab-rtf-row input[type=range] {flex:1;min-width:135px;width:auto}
+body .sc-rtf-card #lab-rtf-value {min-width:54px;font-variant-numeric:tabular-nums}
+/* Classic Chromium scrollbars reserve width even with overflow:overlay.
+   Hide the root native track in that case; scrolling remains available. */
+html {scrollbar-width:none!important;scrollbar-gutter:auto!important}
+html::-webkit-scrollbar {width:0;height:0}

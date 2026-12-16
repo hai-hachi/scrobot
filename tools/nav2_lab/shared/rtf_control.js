@@ -20,14 +20,12 @@
     section.id = 'lab-rtf-control';
     section.className = 'panel lab-rtf-panel';
     section.innerHTML =
-      '<div class="between"><h2>Gazebo speed cap</h2>' +
-      '<span>Shared · Planner + Tracker + Integration</span></div>' +
       '<div class="lab-rtf-row">' +
-      '<label for="lab-rtf-slider" class="lab-rtf-label">Maximum real-time factor</label>' +
+      '<strong class="lab-rtf-label" style="min-width:150px">Gazebo speed cap</strong>' +
       '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="0.25" ' +
       'aria-label="Shared maximum Gazebo real-time factor" />' +
       '<strong id="lab-rtf-value">0.25×</strong>' +
-      '<button type="button" class="btn secondary" id="lab-rtf-save">Save cap</button></div>' +
+      '<button type="button" class="btn secondary" id="lab-rtf-save">Save RTF cap</button></div>' +
       '<p id="lab-rtf-note" class="fineprint">Loading shared Nav2 speed cap…</p>' +
       '<p id="lab-rtf-applied" class="fineprint" aria-live="polite">' +
       'Checking which Gazebo sessions need a restart…</p>';
