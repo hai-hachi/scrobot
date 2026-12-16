@@ -12,12 +12,12 @@ from types import SimpleNamespace
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS = (
-    ("tools/yolo_lab/preview.py", "Preview", ["preview.py", "preview.jpg"]),
-    ("tools/camera_lab/monitor.py", "CameraMeter",
+    ("tools/labs/yolo_lab/preview.py", "Preview", ["preview.py", "preview.jpg"]),
+    ("tools/labs/camera_lab/monitor.py", "CameraMeter",
      ["monitor.py", "meter.json", "false"]),
-    ("tools/camera_lab/tag_monitor.py", "TagMonitor",
+    ("tools/labs/camera_lab/tag_monitor.py", "TagMonitor",
      ["tag_monitor.py", "results"]),
 )
 
