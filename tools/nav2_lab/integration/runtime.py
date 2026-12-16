@@ -66,6 +66,22 @@ def world_with_wrench(world_path):
             "filename": "gz-sim-apply-link-wrench-system",
             "name": "gz::sim::systems::ApplyLinkWrench",
         })
+    # Instrument only the Integration world: each existing physical fixture
+    # reports real Gazebo contacts. Planner and Tracker fixture models stay
+    # untouched. All sensors share one ROS-bridged topic.
+    for fixture in world.findall("model"):
+        if not (fixture.get("name") or "").startswith("nav2_lab_"):
+            continue
+        link=fixture.find("link[@name='fixture']")
+        if link is None or link.find("collision[@name='body_collision']") is None:
+            raise ValueError("Integration fixture has no physical collision")
+        if link.find("sensor[@name='fixture_contact']") is None:
+            sensor=ET.SubElement(link,"sensor",{"name":"fixture_contact","type":"contact"})
+            ET.SubElement(sensor,"always_on").text="true"
+            ET.SubElement(sensor,"update_rate").text="100"
+            ET.SubElement(sensor,"topic").text="/nav2_lab/integration/contacts"
+            contact=ET.SubElement(sensor,"contact")
+            ET.SubElement(contact,"collision").text="body_collision"
     # Required to publish actual fixture contact sensor messages in Gazebo.
     if not any("gz::sim::systems::Contact" in (node.get("name") or "")
                for node in world.findall("plugin")):
