@@ -24,7 +24,9 @@ class SharedComponentContracts(unittest.TestCase):
                 html = path.read_text()
                 self.assertIn('/lab-components.js', html)
                 self.assertIn('/lab-components.css', html)
-        backend = (root / 'planning/web_server.py').read_text()
+        entrypoint = (root / 'planning/web_server.py').read_text()
+        self.assertIn('from planning.http_api import Handler', entrypoint)
+        backend = (root / 'planning/http_api.py').read_text()
         self.assertIn('browser_asset(path,nav2=True)', backend)
         for route, filename, mime in (
             ('/lab-components.js', 'lab_components.js', 'application/javascript'),
