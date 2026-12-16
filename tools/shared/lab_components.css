@@ -72,10 +72,10 @@ body [data-sc-component="measurement"] {border-radius:6px;box-shadow:none;font-v
 body [data-sc-component="measurement"] > :is(b,strong) {font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
 body :is(canvas.chart,canvas.plot,#tagCharts canvas,#rtf-trend,.trace-plot,.plot-image) {border:1px solid #344457;border-radius:6px;background:#101d2a}
 body :is(#courtMap,#courtmap,#robotPoseMap) {border:1px solid #344457;border-radius:6px}
-.sc-status-badge {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
-.sc-status-badge[data-state="running"],.sc-status-badge[data-state="ready"],.sc-status-badge[data-state="completed"] {background:#19382e;color:#91efb5}
-.sc-status-badge[data-state="pending"],.sc-status-badge[data-state="warning"] {background:#3b3225;color:#f3c779}
-.sc-status-badge[data-state="failed"] {background:#422830;color:#ff9aa0}
+:is(.sc-infrastructure-badge,.sc-status-badge) {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="running"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="ready"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="completed"] {background:#19382e;color:#91efb5}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="pending"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="warning"] {background:#3b3225;color:#f3c779}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="failed"] {background:#422830;color:#ff9aa0}
 
 /* Canonical masthead: identical geometry on every lab, independent of navigation. */
 body .sc-masthead,body.sc-lab .sc-masthead {
@@ -105,10 +105,10 @@ body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
 .sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 
 /* Lab Header messages and overlay scrollbars. */
-.sc-status-messages {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
-.sc-status-messages:empty {display:none}
-body .sc-status-messages .sc-status-message {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
-body .sc-status-messages .sc-status-message[hidden]{display:none!important}
+:is(.sc-infrastructure-status,.sc-status-messages) {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
+:is(.sc-infrastructure-status,.sc-status-messages):empty {display:none}
+body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message) {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message)[hidden]{display:none!important}
 html,body {scrollbar-gutter:auto!important;overflow-y:overlay}
 @supports not (overflow-y:overlay){html,body{overflow-y:auto}}
 
@@ -118,7 +118,7 @@ body .sc-description-toggle input {appearance:none;width:32px;height:18px;min-he
 body .sc-description-toggle input::after {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa}
 body .sc-description-toggle input:checked {background:#0c7c75;border-color:#42d0c2}
 body .sc-description-toggle input:checked::after {left:16px}
-body .sc-status-messages {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
+body :is(.sc-infrastructure-status,.sc-status-messages) {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
 body .sc-rtf-card#lab-rtf-control {grid-column:1/-1;max-width:100%;background:#15202b;border:1px solid #344457;border-radius:6px;padding:12px;margin:8px 0 12px;box-shadow:none}
 body .sc-rtf-card .lab-rtf-row {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 body .sc-rtf-card .lab-rtf-row input[type=range] {flex:1;min-width:135px;width:auto}
@@ -147,13 +147,13 @@ body .sc-lab-title-row > label.sc-description-toggle {display:inline-flex!import
 body .sc-lab-title-row > label.sc-description-toggle > input[type=checkbox] {display:inline-block!important;flex:0 0 32px;width:32px!important;min-width:32px!important;max-width:32px;height:18px!important;min-height:18px;margin:0!important;padding:0!important;vertical-align:middle;align-self:center}
 
 /* Header order: title, speed cap, status messages. */
-body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > .sc-status-messages {width:100%;flex:0 0 100%;box-sizing:border-box}
+body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {width:100%;flex:0 0 100%;box-sizing:border-box}
 body :is(.sc-hero,.hero) > #lab-rtf-control {margin:0 0 8px!important}
 body #lab-rtf-control #lab-rtf-save {min-height:30px;padding:6px 12px;border:1px solid #344457;border-radius:6px;background:#27394b;color:#edf5fa;font-size:12px;font-weight:600}
 body #lab-rtf-control #lab-rtf-note,body #lab-rtf-control #lab-rtf-applied {font-size:12px;line-height:1.45;margin:8px 0 0;color:#a6b6c4}
 
 /* Persistent full-width status message placeholder, even when empty. */
-body :is(.sc-hero,.hero) > .sc-status-messages,body :is(.sc-hero,.hero) > .sc-status-messages:empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
+body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages),body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages):empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
 
 /* Normalize the speed-cap slider independently of legacy lab input margins. */
 body #lab-rtf-control > div:first-child {display:flex!important;align-items:center!important}
@@ -169,7 +169,7 @@ body #lab-rtf-control > div:first-child > strong {font:600 12px/1.5 Inter,system
 body #lab-rtf-control #lab-rtf-value {min-width:54px!important;text-align:right!important;font-variant-numeric:tabular-nums!important}
 body #lab-rtf-control #lab-rtf-save {font:600 12px/1.5 Inter,system-ui,sans-serif!important;box-sizing:border-box!important;height:30px!important;min-height:30px!important;margin:0!important;padding:4px 12px!important;width:auto!important;flex:0 0 auto!important}
 body #lab-rtf-control #lab-rtf-note,body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note {font:400 11px/1.5 Inter,system-ui,sans-serif!important;margin:8px 0 0!important;padding:0!important;opacity:1!important;color:#a6b6c4!important}
-body :is(.sc-hero,.hero) > .sc-status-messages {margin:0!important}
+body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {margin:0!important}
 body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics) {gap:var(--sc-space-md)}
 
 /* Shared workspace and action bar rhythm. */
@@ -187,3 +187,5 @@ body :is(.sc-actionbar,.actionbar) button {min-height:30px!important;padding:6px
 /* Common court palette, independent of coordinate system. */
 :root {--sc-court-floor:#152b36;--sc-court-mat:#203e46;--sc-court-line:#9bb7c7;--sc-court-net:#d8d0aa;--sc-court-post:#f1b77b}
 body :is(#courtMap,#courtmap,#robotPoseMap) {background:var(--sc-court-floor)!important;border-radius:6px!important}
+
+body :is(.sc-hero,.hero)>:is(.sc-infrastructure-status,.sc-status-messages){padding:var(--sc-space-md);min-height:calc(12px * 1.45 + 2 * var(--sc-space-md) + 2px);gap:var(--sc-space-xs)}
