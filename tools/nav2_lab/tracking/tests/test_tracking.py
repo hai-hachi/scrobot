@@ -1288,7 +1288,7 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     # The logs must be INSIDE .content so width and spacing rules apply.
     logs_at=tracker_html.index('<details class="lab-logs">')
     footer_at=tracker_html.index('<footer class="actionbar">')
-    assert '<\/section>\n<\/div>\n<footer' not in tracker_html
+    assert '</section>\n</div>\n<footer' not in tracker_html
     assert logs_at<footer_at
     assert tracker_html[logs_at:footer_at].endswith("</details>\n</div></details>\n</div>\n")
 
@@ -2634,6 +2634,6 @@ def test_tracker_group_scoreboard_is_group_first_3_2_1():
     assert "function batchMetricTally(groups)" in app
     assert "row.score+=placement.points" in (REPO/"tools/shared/batch_scorecard.js").read_text()
     assert "row.podium[placement.place-1]++" in (REPO/"tools/shared/batch_scorecard.js").read_text()
-    assert "const placements=groupControllerPlacements(group)" in (REPO/"tools/shared/batch_scorecard.js").read_text()
+    assert "const placements=groupControllerPlacements(group,BATCH_METRICS)" in (REPO/"tools/shared/batch_scorecard.js").read_text()
     assert "column('Podium',3)" in app
     assert "column('Total pts',1,2)" in app
