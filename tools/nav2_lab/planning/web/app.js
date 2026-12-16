@@ -150,7 +150,7 @@ function showScene(){
         y:py-item.size*340/venue.y/2,width:item.size*680/venue.x,
         height:item.size*340/venue.y,fill:'#ba8154',stroke:'#f6d1a3',
         'stroke-width':2}));
-      plotLabel(obstacles,item.x,item.y,'Cube '+(index+1));
+
     }else{
       const [ax,ay]=worldToPixel(item.point_a.x,item.point_a.y);
       const [bx,by]=worldToPixel(item.point_b.x,item.point_b.y);
@@ -158,24 +158,24 @@ function showScene(){
         stroke:'#7aabfa','stroke-width':3,'stroke-dasharray':'8 5'}));
       plotCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
       plotCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
-      plotLabel(obstacles,item.point_a.x,item.point_a.y,'Cylinder '+(index+1));
+
     }
   }
   // Show editable robot pose instead of an unrelated imaginary start position.
   const robot=readRobot();
   if(Number.isFinite(robot.x)&&Number.isFinite(robot.y)&&Number.isFinite(robot.yaw_deg)){
-    const [x,y]=plotCircle(draft,robot.x,robot.y,8,'#f2bf71');
+    const [x,y]=plotCircle(draft,robot.x,robot.y,4,'#4ae0b0');
     const yaw=robot.yaw_deg*Math.PI/180;
-    draft.append(tag('line',{x1:x,y1:y,x2:x+22*Math.cos(yaw),
-      y2:y-22*Math.sin(yaw),stroke:'#f5cb82','stroke-width':2.5,'stroke-linecap':'round'}));
-    plotLabel(draft,robot.x,robot.y,'Robot');
+    draft.append(tag('line',{x1:x,y1:y,x2:x+12*Math.cos(yaw),
+      y2:y-12*Math.sin(yaw),stroke:'#4ae0b0','stroke-width':2.5,'stroke-linecap':'round'}));
+
   }
-  const [gx,gy]=plotCircle(draft,n('goal-x'),n('goal-y'),7,'#5bd7b6');
+  const [gx,gy]=plotCircle(draft,n('goal-x'),n('goal-y'),4,'#5bd7b6');
   const goalYaw=n('goal-yaw')*Math.PI/180;
-  draft.append(tag('line',{x1:gx,y1:gy,x2:gx+22*Math.cos(goalYaw),
-    y2:gy-22*Math.sin(goalYaw),stroke:'#5bd7b6','stroke-width':2.5,
+  draft.append(tag('line',{x1:gx,y1:gy,x2:gx+12*Math.cos(goalYaw),
+    y2:gy-12*Math.sin(goalYaw),stroke:'#5bd7b6','stroke-width':2.5,
     'stroke-linecap':'round'}));
-  plotLabel(draft,n('goal-x'),n('goal-y'),'Goal');
+
   const [cx,cy]=worldToPixel(n('obstacle-x'),n('obstacle-y'));
   const size=n('box-size');
   draft.append(tag('rect',{x:cx-size*680/venue.x/2,y:cy-size*340/venue.y/2,
