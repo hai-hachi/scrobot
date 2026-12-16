@@ -153,7 +153,7 @@ class RenderBudgetTests(unittest.TestCase):
                        if branch.find("./gazebo[@reference='camera_depth_frame']") is not None)
         self.assertIn("enable_depth_camera", wrapped.get("value"))
         self.assertIsNotNone(source.find(".//gazebo[@reference='camera_color_frame']"))
-        server = (ROOT / "tools/lighting_lab/server.py").read_text()
+        server = (ROOT / "tools/lighting_lab/backend/runtime.py").read_text()
         self.assertIn('"enable_depth_camera:="', server)
         self.assertIn('"robot_visual_mode:="', server)
 
