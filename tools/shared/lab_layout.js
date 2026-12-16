@@ -207,17 +207,23 @@
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
       if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
-      const nav=q('body > nav');existingTabs(nav,qa('button[data-tab]',nav).map(b=>[b,'#'+b.dataset.tab,b.textContent]));
       const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');
-      if(geometry){const g=q(':scope > .grid',geometry);if(g)g.classList.add('sc-two');}
-      if(lighting){const g=q(':scope > .grid',lighting);if(g)g.classList.add('sc-two');}
-      if(benchmark){const g=q(':scope > .grid',benchmark);if(g)g.classList.add('sc-two');}
+      const [inspection,frames]=qa(':scope > .grid > .panel',geometry);
+      const [preset,workload]=qa(':scope > .grid > .panel',lighting);
+      const [setup,telemetryCard]=qa(':scope > .grid > .panel',benchmark);
+      const audit=q(':scope > .panel',geometry),result=q(':scope > .panel',benchmark);
+      const metrics=byId('metrics');metrics.classList.add('sc-telemetry');afterHero.push(metrics);
+      group(null,[[q('#geometry button[onclick="apply()"]'),'Apply scene'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
       group(null,[[q('button[onclick="save()"]'),'Save YAML']]);
-      group('#geometry',[[q('#geometry button[onclick="apply()"]'),'Apply scene']]);
-      group('#lighting',[[q('#lighting button[onclick="apply()"]'),'Apply scene']]);
-      group('#benchmark',[[q('#benchmark button[onclick="apply()"]'),'Apply settings'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('notice');const connection=byId('connection');if(connection)headStatus.append(connection);
+      putStatus('notice');q('body > footer.statusbar')?.remove();
+      const connection=byId('connection');if(connection)headStatus.append(connection);
+      qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
+      qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
+      const notes=q('p.muted',telemetryCard);if(notes)setup.append(notes);
+      const columns=grid('sc-mesh-columns',stack(inspection),stack(frames),stack(preset,workload),stack(setup,result));
+      main.append(columns,audit);
+      q('body > nav')?.remove();geometry.remove();lighting.remove();benchmark.remove();
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
     }else if(lab==='performance'){
       const nav=q('.lab-head nav');existingTabs(nav,qa('button',nav).map(b=>[b,'#tab-'+b.dataset.tab,b.textContent]));
