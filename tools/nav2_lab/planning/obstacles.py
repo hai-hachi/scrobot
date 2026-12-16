@@ -89,11 +89,19 @@ def sdf_fixture(spec,name):
       <bx>{b["x"]:.6f}</bx><by>{b["y"]:.6f}</by>
       <speed_mps>{fixture["speed_mps"]:.6f}</speed_mps>
     </plugin>"""
+    # Contact sensors report Gazebo physics contacts, not estimated proximity.
+    # Every fixture publishes to a shared topic; consumers filter for scrobot
+    # to exclude ordinary fixture/ground contacts.
+    sensor = """<sensor name="fixture_contact" type="contact">
+          <always_on>true</always_on><update_rate>100</update_rate>
+          <topic>/nav2_lab/integration/contacts</topic>
+          <contact><collision>body_collision</collision></contact>
+        </sensor>"""
     return f"""<?xml version="1.0"?>
 <sdf version="1.9">
   <model name="{escape(name)}">
     <static>true</static><pose>{x:.6f} {y:.6f} 0 0 0 0</pose>
-    <link name="fixture">{body}</link>{plugin}
+    <link name="fixture">{body}{sensor}</link>{plugin}
   </model>
 </sdf>
 """
