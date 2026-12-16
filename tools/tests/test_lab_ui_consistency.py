@@ -63,21 +63,21 @@ class LabInterfaceTests(unittest.TestCase):
         # headless argument into gazebo.launch.py.
         nav2 = (ROOT / "tools/nav2_lab/planning/launch/planning.launch.py").read_text()
         self.assertIn('"gz_args": ["-r -s -v 3 "', nav2)
-        performance = (ROOT / "tools/performance_lab/server.py").read_text()
+        performance = (ROOT / "tools/performance_lab/backend/runtime.py").read_text()
         self.assertIn('"use_sim_time:=true","headless:=true"', performance)
 
     def test_optional_viewer_routes(self):
         for lab in ("lighting_lab", "mobility_lab", "odometry_lab", "mesh_lab"):
             with self.subTest(lab=lab):
-                server = SERVERS[lab].read_text()
+                server = (SERVERS[lab].parent / "backend/http_api.py").read_text()
                 self.assertIn("/api/gazebo-gui/open", server)
                 self.assertIn("/api/gazebo-gui/close", server)
                 self.assertIn("gazebo_gui", server)
-        nav = SERVERS["nav2_lab"].read_text()
+        nav = (SERVERS["nav2_lab"].parent / "backend/http_api.py").read_text()
         for route in ("/api/gazebo-gui/open", "/api/gazebo-gui/close",
                       "/api/rviz/open", "/api/rviz/close"):
             self.assertIn(route, nav)
-        perf = SERVERS["performance_lab"].read_text()
+        perf = (SERVERS["performance_lab"].parent / "backend/http_api.py").read_text()
         for route in ("/api/gazebo/open", "/api/gazebo/close",
                       "/api/rviz/open", "/api/rviz/close"):
             self.assertIn(route, perf)
