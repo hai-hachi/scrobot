@@ -102,7 +102,7 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
         api = (root / "tools" / folder / backend).read_text()
         transport = "backend/http_api.py" if lab == "mesh" else "http_api.py"
         api += (root / "tools" / folder / transport).read_text()
-        if lab == "mesh":
+        if lab in {"mesh", "lighting"}:
             api += (root / "tools" / folder / "backend/runtime.py").read_text()
         browser = (root / "tools" / folder / html).read_text()
         assert '"/api/sim-speed"' in api, lab
@@ -138,7 +138,7 @@ def test_frequency_labels_are_both_domains_not_scaled_targets():
     root = Path(__file__).resolve().parents[3]
     nav = (root / "tools/nav2_lab/planning/web/index.html").read_text()
     odom = (root / "tools/odometry_lab/index.html").read_text()
-    light = (root / "tools/lighting_lab/server.py").read_text()
+    light = (root / "tools/lighting_lab/backend/runtime.py").read_text()
     assert "<th>Wall Hz</th><th>Sim Hz</th>" in nav
     assert "<th>Measured sim Hz</th><th>Wall Hz</th>" in odom
     assert '"wall_fps"' in light and '"sim_fps"' in light
