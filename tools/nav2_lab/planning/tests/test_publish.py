@@ -105,7 +105,7 @@ def test_invalid_publish_is_noop(tmp_path):
 
 
 def test_publisher_only_changes_production_planners_on_explicit_request():
-    server=(ROOT/"web_server.py").read_text() + (ROOT/"http_api.py").read_text()
+    server=(ROOT/"backend/runtime.py").read_text() + (ROOT/"web_server.py").read_text() + (ROOT/"http_api.py").read_text()
     page=(ROOT/"web/index.html").read_text()
     app=(ROOT/"web/app.js").read_text()
     assert '"/api/planners/production"' in server
