@@ -109,7 +109,10 @@ function addPreset(){
   const base=currentPreset()||{x:0,y:0,yaw_deg:0};
   let id="p"+Date.now().toString(36);
   while(presets.some(p=>p.id===id))id+="x";
-  const p={id,name:"New spawn "+(presets.length+1),x:base.x,y:base.y,yaw_deg:base.yaw_deg,enabled:true};
+  let letter=presetLetter(presets.length);
+  let counter=presets.length;
+  while(presets.some(existing=>existing.name===letter)){counter++;letter=presetLetter(counter);}
+  const p={id,name:letter,x:base.x,y:base.y,yaw_deg:base.yaw_deg,enabled:true};
   presets.push(p);selectedPreset=id;renderPresets();
 }
 function deletePreset(){
@@ -151,12 +154,24 @@ function attachSpawnEditor(){
 }
 async function previewYaml(source=activeYaml){
   activeYaml=source;
-  document.querySelectorAll(".source-select").forEach(el=>el.classList.toggle("active",el.dataset.source===source));
+  const preview=$("yaml-preview"),status=$("yaml-feedback");
+  document.querySelectorAll(".source-select").forEach(el=>{
+    const selected=el.dataset.source===source;
+    el.classList.toggle("active",selected);
+    el.setAttribute("aria-selected",String(selected));
+  });
+  preview.value="Loading YAML...";
+  status.textContent="Loading source...";
   try{
     const data=await request("/api/preview?source="+encodeURIComponent(source));
     $("yaml-source-title").textContent=data.source;
-    $("yaml-preview").textContent=data.text;
-  }catch(e){$("yaml-preview").textContent=e.message;}
+    preview.value=data.text||"The selected YAML file is empty.";
+    preview.scrollTop=0;
+    status.textContent="Read-only · "+(data.text?.split("\n").length||0)+" lines. Click the preview to select text.";
+  }catch(e){
+    preview.value="Preview unavailable: "+e.message;
+    status.textContent="Unable to read source: "+e.message;
+  }
 }
 function tag(name,attrs={},text){
   const e=document.createElementNS(NS,name);
@@ -409,10 +424,23 @@ async function load(){
   try{
     const data=await request("/api/config");
     applySettings(data.settings);
-    $("provenance").innerHTML=Object.entries(data.provenance).map(([path,detail])=>
-      '<div class="source '+(detail.missing?"missing":"")+'">'+esc(path)+
-      '<small>'+esc(detail.missing?"Missing from checked-out workspace":detail.sha256.slice(0,16)+" · SHA-256")+"</small></div>").join("");
-    $("source-count").textContent=(Object.keys(data.provenance).length+1)+" sources";
+    const sources=[["lab",{sha256:"",bytes:0}],...Object.entries(data.provenance)];
+    $("provenance").replaceChildren();
+    for(const [path,detail] of sources){
+      const btn=document.createElement("button");
+      btn.type="button";btn.className="source source-select";btn.dataset.source=path;
+      btn.setAttribute("role","option");
+      btn.setAttribute("aria-selected",String(path===activeYaml));
+      btn.title=path;
+      const title=document.createElement("strong");
+      title.textContent=path==="lab"?"Case A lab YAML":path.split("/").pop();
+      const meta=document.createElement("small");
+      meta.textContent=detail.missing?"Missing from source tree":detail.sha256?detail.sha256.slice(0,16)+" · SHA-256":"Saved experiment settings";
+      btn.append(title,meta);
+      $("provenance").append(btn);
+    }
+    $("source-count").textContent=sources.length+" files";
+    await previewYaml(sources.some(([path])=>path===activeYaml)?activeYaml:"lab");
     notice(null);
   }catch(e){notice(e.message)}
 }
@@ -446,7 +474,20 @@ $("preset-name").addEventListener("input",ev=>{const p=currentPreset();if(p){p.n
 for(const id of ["fixed_x","fixed_y","fixed_yaw_deg"]){
   $(id).addEventListener("change",()=>{updatePoseFromFields();renderPresets();});
 }
+$("provenance").addEventListener("click",event=>{
+  const source=event.target.closest(".source-select");
+  if(source&&$("provenance").contains(source))previewYaml(source.dataset.source);
+});
 $("refresh-yaml").addEventListener("click",()=>previewYaml(activeYaml));
+$("copy-yaml").addEventListener("click",async()=>{
+  const preview=$("yaml-preview");
+  preview.focus();preview.select();
+  if(navigator.clipboard&&window.isSecureContext){
+    try{await navigator.clipboard.writeText(preview.value);$("yaml-feedback").textContent="Copied YAML.";return;}
+    catch(error){/* leave text selected to copy manually */}
+  }
+  $("yaml-feedback").textContent="YAML selected. Press Ctrl+C to copy.";
+});
 attachSpawnEditor();
 $("refresh-logs").addEventListener("click",refreshLogs);
 $("log-source").addEventListener("change",refreshLogs);
@@ -461,6 +502,7 @@ $("save").addEventListener("click",async()=>{
 $("reload").addEventListener("click",load);
 $("refresh").addEventListener("click",refreshHistory);
 $("batch-select").addEventListener("change",ev=>{selectedBatch=ev.target.value;selectedRun=null;selectedTrace=null;selectedTraceData=null;$("trace-panel").hidden=true;renderHistory()});
+loadGeometry();
 load().then(refreshHistory).then(poll);
 setInterval(poll,1000);
 setInterval(()=>{if($("diagnostics").open)refreshLogs();},3000);
