@@ -23,7 +23,7 @@
       '<strong style="min-width:150px">Gazebo speed cap</strong>'+
       '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="1.00" aria-label="Maximum Gazebo real-time factor" style="flex:1;min-width:135px;accent-color:var(--mint,var(--teal,var(--accent,#34c8b2)))">'+
       '<strong id="lab-rtf-value" style="min-width:54px;font-variant-numeric:tabular-nums">1.00×</strong>'+
-      '<button type="button" id="lab-rtf-save">Save RTF cap</button></div>'+
+      '<button type="button" id="lab-rtf-save">Save cap</button></div>'+
       '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>';
     container.insertBefore(section, container.firstChild);
 
