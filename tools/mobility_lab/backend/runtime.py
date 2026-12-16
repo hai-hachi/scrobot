@@ -33,6 +33,7 @@ from publish import publish_saved_calibration, published_status
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from lab_configs import path_for as lab_yaml_path, read as read_lab_yaml, save as save_lab_yaml
+from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
 from shared.processes import signal_group
@@ -315,7 +316,8 @@ class Lab:
         result["reference_source"] = self.reference_source
         if self.reference_source == "builtin":
             result["reference_manifest"] = self.reference_manifest
-        (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+        result["run_metadata"] = run_metadata("mobility", "recording", folder.name, outcome="completed")
+        write_result(folder / "result.json", result)
         return {"saved": str(folder), "sample_count": len(result["samples"])}
 
     def close(self):
