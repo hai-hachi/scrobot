@@ -43,6 +43,13 @@ Canonical spacing scale: 4px related text, 8px controls, 12px card padding and c
 
 Workspace inset 24px desktop / 12px narrow; card padding and gaps 12px; controls 8px; related text 4px. Shared workspace edges, centered mixed controls, left-aligned labels and right-aligned numeric values. Six-column grid: 6/6, 3/6+3/6, 1/6+5/6, 2/6+2/6+2/6, 1/6+3/6+1/6+1/6. Action bar fixed full width, 12px padding, 8px gaps, 30px buttons, 6px radius, status left and actions right even without status. Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups must not leave separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference remains during migration. Preserve pane-specific controls. Court palette follows Nav2: floor #152b36, mat #203e46, lines #9bb7c7, net #d8d0aa, posts #f1b77b. Preserve existing coordinate transforms and overlays until shared geometry migration is verified.
 
+## Card header and section dividers
+
+- Every Card Header must have a horizontal divider immediately below its main title row, separating the header from the Card Body.
+- Every subsection header within a card must have a horizontal divider immediately above it (e.g. Sync with Gazebo GUI orbit camera, Venue floor clearance · per side).
+- Use the shared 1px border color and 8px control spacing around dividers. Do not duplicate dividers where the Card Header divider already separates the first subsection.
+- Keep dividers visible when descriptions are hidden. Use the same treatment across all labs.
+
 ## Recurring components
 
 ### Positioner
