@@ -136,6 +136,12 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn('"velocity":velocity', service)
         self.assertIn('No velocity telemetry saved', app)
 
+    def test_y2_controller_is_selectable_and_shares_tracker_tuning(self):
+        page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
+        app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
+        self.assertIn('<option value="SMC_EY_2ND">SMC-y2</option>',page)
+        self.assertIn("profile[mode]",app)
+
     def test_goal_relative_integral_metrics_and_heading_phase_comparison(self):
         page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
         app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
