@@ -609,13 +609,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def json_reply(self,data,code=200):
         body=json.dumps(data).encode()
-        self.send_response(code)
-        self.send_header("Content-Type","application/json; charset=utf-8")
-        self.send_header("Cache-Control","no-store")
-        self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Content-Length",str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type","application/json; charset=utf-8")
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
 
     def do_GET(self):
         path=urlparse(self.path).path
@@ -762,6 +765,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length",str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
         except Exception as exc:self.json_reply({"error":str(exc)},500)
 
     def do_POST(self):
@@ -829,6 +834,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_reply(mapping[path](body))
         except (ValueError,RuntimeError,FileNotFoundError,subprocess.TimeoutExpired) as exc:
             return self.json_reply({"error":str(exc)},400)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
         except Exception as exc:return self.json_reply({"error":str(exc)},500)
 
     def log_message(self,*_):
