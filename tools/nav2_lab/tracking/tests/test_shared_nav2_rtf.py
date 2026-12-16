@@ -57,7 +57,7 @@ def test_all_nav2_labs_use_exactly_the_same_speed_control():
     tracker = (HERE / "web/index.html").read_text()
     integration = (HERE.parent / "integration/web/index.html").read_text()
     shared = (HERE.parent / "shared/rtf_control.js").read_text()
-    server = (HERE.parent / "planning/web_server.py").read_text()
+    server = (HERE.parent / "planning/web_server.py").read_text() + (HERE.parent / "planning/http_api.py").read_text()
     tracker_app = (HERE / "web/app.js").read_text()
     tracker_service = (HERE / "service.py").read_text()
     assert planner.count('src="/lab-rtf.js"') == 1
