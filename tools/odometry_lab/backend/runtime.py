@@ -26,6 +26,7 @@ from core import DEFAULTS, RATE_NAMES, validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from lab_configs import path_for as lab_yaml_path, read as read_lab_yaml, save as save_lab_yaml
+from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
 from shared.processes import signal_group
@@ -298,7 +299,8 @@ class Lab:
             +"_"+result["settings"]["profile"]
         )
         folder.mkdir(parents=True,exist_ok=False)
-        (folder/"result.json").write_text(json.dumps(result,indent=2)+"\n")
+        result["run_metadata"] = run_metadata("odometry", "recording", folder.name, outcome="completed")
+        write_result(folder/"result.json", result)
         for stream,rows in result["data"].items():
             if rows:
                 (folder/(stream+".csv")).write_text(csv_text(rows))
