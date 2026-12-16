@@ -102,6 +102,8 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
         api = (root / "tools" / folder / backend).read_text()
         transport = "backend/http_api.py" if lab == "mesh" else "http_api.py"
         api += (root / "tools" / folder / transport).read_text()
+        if lab == "mesh":
+            api += (root / "tools" / folder / "backend/runtime.py").read_text()
         browser = (root / "tools" / folder / html).read_text()
         assert '"/api/sim-speed"' in api, lab
         assert "read_speed" in api and "save_speed" in api, lab
