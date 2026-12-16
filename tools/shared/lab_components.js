@@ -50,6 +50,12 @@
         if (node.classList.contains('warning') || node.classList.contains('error')) return;
         node.dataset.scDescription = '1';
       });
+      if(document.body.classList.contains('sc-lighting')){
+        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
+          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
+          node.dataset.scDescription='1';
+        });
+      }
       qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
     };
     const apply = () => {

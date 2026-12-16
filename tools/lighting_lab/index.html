@@ -482,7 +482,17 @@ async function scStatusRequest(url, options) {
   try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
   catch(error){report(false,error.message||'Disconnected');throw error;}
 }
-</script></head>
+</script><style>
+body.sc-lighting .sc-robot-positioner{width:100%;max-width:none;box-sizing:border-box}
+body.sc-lighting .sc-positioner-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:12px;align-items:start}
+body.sc-lighting .sc-positioner-grid #courtmap{width:100%;height:auto;max-height:none;aspect-ratio:2;touch-action:none;cursor:crosshair;display:block}
+body.sc-lighting .sc-positioner-controls{min-width:0;display:flex;flex-direction:column;gap:8px}
+body.sc-lighting .sc-positioner-controls :is(.coord,.fields){display:grid;gap:8px}
+body.sc-lighting .sc-positioner-controls .coord{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.sc-lighting .sc-positioner-controls .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
+@media(max-width:1000px){body.sc-lighting .sc-positioner-grid{grid-template-columns:1fr}}
+</style></head>
 <body>
 <header>
   <div class="brand">
@@ -590,24 +600,22 @@ async function scStatusRequest(url, options) {
     <article class="panel">
       <div class="paneltitle"><h2>Camera positioning</h2><small>Gazebo set_pose</small></div>
       <h3>Robot camera position</h3>
-      <svg id="courtmap" class="map" viewBox="0 0 360 170" role="img" aria-label="Clickable badminton court: pick robot location">
-        <rect width="360" height="170" fill="#152b36"/>
-        <rect x="25" y="16" width="310" height="138" rx="1" fill="#203e46" stroke="#9bb7c7" stroke-width="2"/>
-        <rect x="46" y="25" width="268" height="120" fill="none" stroke="#9bb7c7" stroke-width="1"/>
-        <path d="M180 16V154M114 16V154M246 16V154M25 85H335" stroke="#9bb7c7" stroke-width="1.2" fill="none"/>
-        <path d="M180 16V154" stroke="#d8d0aa" stroke-width="2.5"/>
-        <circle cx="226" cy="16" r="3" fill="#f1b77b"/>
-        <circle cx="226" cy="154" r="3" fill="#f1b77b"/>
-        <circle id="robotdot" cx="226" cy="16" r="7" fill="#4ae0b0" stroke="#101820" stroke-width="2"/>
-        <path id="robothdg" d="M226 16l14 0" stroke="#4ae0b0" stroke-width="3"/>
-        <text x="12" y="12" fill="#859aab" font-size="10">−6.7m</text>
-        <text x="292" y="12" fill="#859aab" font-size="10">+6.7m</text>
-        <text x="136" y="165" fill="#9daeb8" font-size="9">CLICK TO POSITION</text>
+      <svg id="courtmap" class="map" viewBox="0 0 800 400" role="img" aria-label="Click to select robot position, drag to select heading">
+        <rect width="800" height="400" fill="#152b36"/>
+        <g transform="translate(400 200) scale(48 -48)" stroke="#9bb7c7" stroke-width=".04" fill="none">
+          <rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
+          <rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
+          <path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
+          <path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
+          <circle cx="0" cy="-3.05" r=".045" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".045" fill="#f1b77b"/>
+        </g>
+        <circle id="robotdot" cx="496" cy="53.6" r="9" fill="#4ae0b0" stroke="#101820" stroke-width="2"/>
+        <path id="robothdg" d="M496 53.6L470 53.6" stroke="#4ae0b0" stroke-width="3"/>
       </svg>
       <div class="coord">
         <label>X (m)<input type="number" id="robot-x" min="-7" max="7" step=".1" value="2"></label>
         <label>Y (m)<input type="number" id="robot-y" min="-3.5" max="3.5" step=".1" value="3.05"></label>
-        <label>Yaw (°)<input type="number" id="robot-yaw" min="-360" max="360" step="5" value="180"></label>
+        <label>θ (°)<input type="number" id="robot-yaw" min="-360" max="360" step="5" value="180"></label>
       </div>
       <div class="buttonrow"><button class="primary" id="move-robot" onclick="applyRobot()">Move robot</button></div>
       <div class="divider"></div>
@@ -913,19 +921,33 @@ async function publishSimulation(){
 }
 function updateRobotDot(){
  const x=n("robot-x"),y=n("robot-y"),yaw=n("robot-yaw")*Math.PI/180;
- const cx=180 + x*(310/13.4),cy=85-y*(138/6.1);
+ const cx=400+x*48,cy=200-y*48;
  $("robotdot").setAttribute("cx",cx);$("robotdot").setAttribute("cy",cy);
- $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+15*Math.cos(yaw))+" "+(cy-15*Math.sin(yaw)));
+ $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+26*Math.cos(yaw))+" "+(cy-26*Math.sin(yaw)));
 }
-$("courtmap").addEventListener("click",evt=>{
- const rect=$("courtmap").getBoundingClientRect();
- const sx=(evt.clientX-rect.left)/rect.width*360;
- const sy=(evt.clientY-rect.top)/rect.height*170;
- $("robot-x").value=Math.max(-6.7,Math.min(6.7,(sx-180)/(310/13.4))).toFixed(2);
- $("robot-y").value=Math.max(-3.05,Math.min(3.05,(85-sy)/(138/6.1))).toFixed(2);
- updateRobotDot();
+const poseMap=$("courtmap");
+let poseDrag=null;
+function posePoint(evt){
+ const p=poseMap.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;
+ return p.matrixTransform(poseMap.getScreenCTM().inverse());
+}
+poseMap.addEventListener("pointerdown",evt=>{
+ if(evt.button!==0)return;
+ const p=posePoint(evt);
+ const x=Math.max(-6.7,Math.min(6.7,(p.x-400)/48)),y=Math.max(-3.05,Math.min(3.05,(200-p.y)/48));
+ $("robot-x").value=x.toFixed(2);$("robot-y").value=y.toFixed(2);
+ poseDrag={id:evt.pointerId,x:400+n("robot-x")*48,y:200-n("robot-y")*48};
+ poseMap.setPointerCapture(evt.pointerId);updateRobotDot();
 });
-for(const id of ["robot-x","robot-y","robot-yaw"])$(id).addEventListener("change",updateRobotDot);
+function poseHeading(evt){
+ if(!poseDrag||evt.pointerId!==poseDrag.id)return;
+ const p=posePoint(evt),dx=p.x-poseDrag.x,dy=poseDrag.y-p.y;
+ if(Math.hypot(dx,dy)>4){$("robot-yaw").value=(Math.atan2(dy,dx)*180/Math.PI).toFixed(1);updateRobotDot();}
+}
+poseMap.addEventListener("pointermove",poseHeading);
+poseMap.addEventListener("pointerup",evt=>{poseHeading(evt);poseDrag=null;});
+poseMap.addEventListener("pointercancel",()=>{poseDrag=null;});
+for(const id of ["robot-x","robot-y","robot-yaw"])$(id).addEventListener("input",updateRobotDot);
 updateRobotDot();
 async function spawnShuttles(){
  await action("/api/shuttles",{count:n("shuttle-count"),seed:n("shuttle-seed"),density:$("shuttle-density").value},"spawn-btn");
@@ -1326,8 +1348,23 @@ getStatus();
       const panels=qa('.panelgrid > .panel',main), views=q('.views',main);
       if(views)views.classList.add('sc-light-feeds');
       const [lights,materials,pose,shuttles,rendering]=panels;
+      if(pose && shuttles){
+        const viewport=byId('courtmap'), heading=q('.paneltitle h2',pose);
+        rename(heading,'Robot positioner');
+        const oldSub=q('h3',pose);if(oldSub)oldSub.remove();
+        const right=el('div','sc-positioner-controls');
+        const header=q('.paneltitle',pose);
+        for(const child of Array.from(pose.children))if(child!==header && child!==viewport)right.append(child);
+        const shuttleHeading=q('.paneltitle h2',shuttles);
+        const shuttleTitle=el('h3',null,shuttleHeading?.textContent||'Shuttle distribution');
+        right.append(el('div','divider'),shuttleTitle);
+        for(const child of Array.from(shuttles.children))if(!child.matches('.paneltitle'))right.append(child);
+        shuttles.remove();
+        pose.classList.add('sc-robot-positioner');
+        pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+      }
       customViews([
-        ['scene','Scene',[views,grid('sc-two',pose,shuttles)]],
+        ['scene','Scene',[views,pose]],
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
         ['rendering','Rendering',[rendering]],
       ]);
@@ -1570,6 +1607,12 @@ getStatus();
         if (node.classList.contains('warning') || node.classList.contains('error')) return;
         node.dataset.scDescription = '1';
       });
+      if(document.body.classList.contains('sc-lighting')){
+        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
+          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
+          node.dataset.scDescription='1';
+        });
+      }
       qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
     };
     const apply = () => {

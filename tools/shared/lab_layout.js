@@ -98,8 +98,23 @@
       const panels=qa('.panelgrid > .panel',main), views=q('.views',main);
       if(views)views.classList.add('sc-light-feeds');
       const [lights,materials,pose,shuttles,rendering]=panels;
+      if(pose && shuttles){
+        const viewport=byId('courtmap'), heading=q('.paneltitle h2',pose);
+        rename(heading,'Robot positioner');
+        const oldSub=q('h3',pose);if(oldSub)oldSub.remove();
+        const right=el('div','sc-positioner-controls');
+        const header=q('.paneltitle',pose);
+        for(const child of Array.from(pose.children))if(child!==header && child!==viewport)right.append(child);
+        const shuttleHeading=q('.paneltitle h2',shuttles);
+        const shuttleTitle=el('h3',null,shuttleHeading?.textContent||'Shuttle distribution');
+        right.append(el('div','divider'),shuttleTitle);
+        for(const child of Array.from(shuttles.children))if(!child.matches('.paneltitle'))right.append(child);
+        shuttles.remove();
+        pose.classList.add('sc-robot-positioner');
+        pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+      }
       customViews([
-        ['scene','Scene',[views,grid('sc-two',pose,shuttles)]],
+        ['scene','Scene',[views,pose]],
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
         ['rendering','Rendering',[rendering]],
       ]);
