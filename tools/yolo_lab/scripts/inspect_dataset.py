@@ -8,6 +8,9 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from shared.experiment_results import run_metadata, write_result
 import subprocess
 import sys
 import time
@@ -45,9 +48,8 @@ def inspect(root, samples=24):
         report["labels"] += boxes
         report["negative_images"] += negatives
     outfile = root / "inspection.json"
-    tmp = root / ".inspection.tmp"
-    tmp.write_text(json.dumps(report, indent=2) + "\n")
-    tmp.replace(outfile)
+    report["run_metadata"] = run_metadata("yolo", "dataset_inspection", root.name, outcome="success" if report["passed"] else "failed")
+    write_result(outfile, report)
     print(json.dumps({
         "passed": report["passed"], "previews": len(report["previews"]),
         "splits": report["splits"], "dataset": report["dataset"]}), flush=True)
