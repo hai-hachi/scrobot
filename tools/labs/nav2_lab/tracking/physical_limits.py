@@ -16,7 +16,7 @@ import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-_DESCRIPTION=Path(__file__).resolve().parents[3]/"src/scrobot_description/urdf/scrobot.urdf.xacro"
+_DESCRIPTION=Path(__file__).resolve().parents[4]/"src/scrobot_description/urdf/scrobot.urdf.xacro"
 _XACRO="{http://www.ros.org/wiki/xacro}"
 
 
