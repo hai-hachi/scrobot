@@ -10,6 +10,9 @@ import json
 import math
 import os
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from shared.experiment_results import run_metadata, write_result
 import signal
 import subprocess
 import sys
@@ -58,10 +61,10 @@ def stop_signal(*_):
 
 def atomic_json(path,document):
     target=Path(path)
-    target.parent.mkdir(parents=True,exist_ok=True)
-    temp=target.with_suffix(".tmp")
-    temp.write_text(json.dumps(document,indent=2))
-    os.replace(temp,target)
+    if target.name == "summary.json" and isinstance(document, dict):
+        previous=document.get("run_metadata", {})
+        document["run_metadata"]=run_metadata("nav2", "integration", target.parent.name, outcome=document.get("status", "unknown"), created_at_utc=previous.get("created_at_utc"))
+    write_result(target, document)
 
 
 def yaw(q):
