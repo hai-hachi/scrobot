@@ -81,7 +81,7 @@ from tools.mesh_lab.backend.experiments import BenchmarkMixin
 
 
 class Runtime(BenchmarkMixin):
-    def __init__(self, root: Path, launch=True, result_dir=None):
+    def __init__(self, root: Path, launch=True, result_dir=None, *, subscribe_stats=True):
         self.result_dir = RESULT_DIR if result_dir is None else result_dir
         self.lock = threading.RLock()
         self.settings = read_settings()
@@ -103,14 +103,15 @@ class Runtime(BenchmarkMixin):
         self.gpu_cached_at = 0
         self.errors = deque(maxlen=10)
         self.gz_node = None
-        try:
-            from gz.transport13 import Node
-            from gz.msgs10.world_stats_pb2 import WorldStatistics
-            self.gz_node = Node()
-            self.gz_node.subscribe(
-                WorldStatistics, f"/world/{WORLD_NAME}/stats", self.on_world_stats)
-        except ImportError:
-            self.errors.append("Gazebo Python transport unavailable; RTF will show as unavailable")
+        if subscribe_stats:
+            try:
+                from gz.transport13 import Node
+                from gz.msgs10.world_stats_pb2 import WorldStatistics
+                self.gz_node = Node()
+                self.gz_node.subscribe(
+                    WorldStatistics, f"/world/{WORLD_NAME}/stats", self.on_world_stats)
+            except ImportError:
+                self.errors.append("Gazebo Python transport unavailable; RTF will show as unavailable")
         if launch:
             self.start()
 
@@ -196,7 +197,7 @@ class Runtime(BenchmarkMixin):
         log = (self.workdir / "rviz.log").open("a")
         self.logs["rviz"] = log
         # Use an isolated RViz config with no navigation displays.
-        config = Path(__file__).with_name("mesh.rviz")
+        config = Path(__file__).resolve().parents[1] / "mesh.rviz"
         self.rviz = subprocess.Popen(
             ["rviz2", "-d", str(config), "--ros-args", "-p", "use_sim_time:=true"],
             stdout=log, stderr=subprocess.STDOUT,
