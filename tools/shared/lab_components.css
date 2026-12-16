@@ -141,3 +141,7 @@ body.sc-nav2-masthead main {min-width:0;width:100%;margin-left:0}
 /* Keep Nav2 family links horizontal regardless of legacy tab width rules. */
 body.sc-nav2-masthead .sc-masthead-nav {display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;flex:0 0 auto;width:auto!important;gap:6px;order:0}
 body.sc-nav2-masthead .sc-masthead-nav > a.tab {display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:nowrap}
+
+/* Keep the description switch and its label on one baseline in every lab. */
+body .sc-lab-title-row > label.sc-description-toggle {display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end;flex:0 0 auto;width:auto!important;min-width:0;gap:8px;margin:0 0 0 auto!important;padding:0;white-space:nowrap;line-height:18px;align-self:center}
+body .sc-lab-title-row > label.sc-description-toggle > input[type=checkbox] {display:inline-block!important;flex:0 0 32px;width:32px!important;min-width:32px!important;max-width:32px;height:18px!important;min-height:18px;margin:0!important;padding:0!important;vertical-align:middle;align-self:center}
