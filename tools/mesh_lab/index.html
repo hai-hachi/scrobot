@@ -264,9 +264,9 @@ body.sc-lab :is(pre,.lablog){max-width:100%;padding:12px;border:1px solid var(--
 body.sc-lab :is(.legend,.chart-legend,.plot-legend){font-size:10px;line-height:1.4;margin-top:8px;flex-wrap:wrap;gap:8px}
 body.sc-lab :is(.buttons,.buttonrow,.button-row,.actions){display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 body.sc-lab .sc-actionbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;width:100%;max-width:none;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));margin:0;border:1px solid var(--sc-line);border-radius:0;background:var(--sc-nav);box-shadow:none}
-.sc-action-status{flex:0 1 320px;display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:var(--sc-muted);overflow-wrap:anywhere}
-body.sc-lab .sc-action-status :is(p,span,div){font-size:11px;margin:0;padding:0;border:0;background:none;min-height:0}
-body.sc-lab .sc-action-status #toast{max-width:none;white-space:normal;overflow:visible;text-overflow:clip}
+.sc-experiment-status{flex:0 1 320px;display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:var(--sc-muted);overflow-wrap:anywhere}
+body.sc-lab .sc-experiment-status :is(p,span,div){font-size:11px;margin:0;padding:0;border:0;background:none;min-height:0}
+body.sc-lab .sc-experiment-status #toast{max-width:none;white-space:normal;overflow:visible;text-overflow:clip}
 .sc-action-groups{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0}
 .sc-action-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .sc-action-group+.sc-action-group{border-left:1px solid var(--sc-line);padding-left:8px}
@@ -336,7 +336,7 @@ body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
  body.sc-lighting .sc-light-feeds .feed{max-height:420px}
  body.sc-mobility .wheel-plot-stack{grid-template-columns:repeat(2,minmax(0,1fr))}
  body.sc-lab .sc-actionbar{align-items:flex-start;flex-direction:column;padding:8px 12px}
- .sc-action-status{flex:0 0 auto;max-width:100%}
+ .sc-experiment-status{flex:0 0 auto;max-width:100%}
  .sc-action-groups{justify-content:flex-start}
 }
 @media(max-width:600px){
@@ -349,7 +349,7 @@ body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
  body.sc-lab .sc-fields-two{grid-template-columns:minmax(0,1fr)}
  body.sc-mobility .wheel-plot-stack{grid-template-columns:minmax(0,1fr)}
  body.sc-yolo .fields,body.sc-performance .sc-content .form-grid{grid-template-columns:minmax(0,1fr)}
- body.sc-lab .sc-action-status{display:flex;max-height:48px;overflow:auto}
+ body.sc-lab .sc-experiment-status{display:flex;max-height:48px;overflow:auto}
  body.sc-lab .sc-action-groups{flex-wrap:nowrap;width:100%;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
  body.sc-lab .sc-action-group{flex-shrink:0;flex-wrap:nowrap}
  body.sc-lab .sc-actionbar{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
@@ -362,7 +362,7 @@ body.sc-lab #lab-rtf-control.sc-speed strong{font-size:12px}
 body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note{font-size:11px!important;line-height:1.5;margin:6px 0 0!important}
 
 body.sc-lab .sc-actionbar{font-family:inherit;letter-spacing:0;text-transform:none}
-body.sc-lab .sc-action-status:empty{display:none}
+body.sc-lab .sc-experiment-status:empty{display:none}
 body.sc-lab .sc-hero :is(#actionError,#message):empty{display:none}
 body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
@@ -457,10 +457,10 @@ body [data-sc-component="measurement"] {border-radius:6px;box-shadow:none;font-v
 body [data-sc-component="measurement"] > :is(b,strong) {font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
 body :is(canvas.chart,canvas.plot,#tagCharts canvas,#rtf-trend,.trace-plot,.plot-image) {border:1px solid #344457;border-radius:6px;background:#101d2a}
 body :is(#courtMap,#courtmap,#robotPoseMap) {border:1px solid #344457;border-radius:6px}
-.sc-status-badge {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
-.sc-status-badge[data-state="running"],.sc-status-badge[data-state="ready"],.sc-status-badge[data-state="completed"] {background:#19382e;color:#91efb5}
-.sc-status-badge[data-state="pending"],.sc-status-badge[data-state="warning"] {background:#3b3225;color:#f3c779}
-.sc-status-badge[data-state="failed"] {background:#422830;color:#ff9aa0}
+.sc-infrastructure-badge {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
+.sc-infrastructure-badge[data-state="running"],.sc-infrastructure-badge[data-state="ready"],.sc-infrastructure-badge[data-state="completed"] {background:#19382e;color:#91efb5}
+.sc-infrastructure-badge[data-state="pending"],.sc-infrastructure-badge[data-state="warning"] {background:#3b3225;color:#f3c779}
+.sc-infrastructure-badge[data-state="failed"] {background:#422830;color:#ff9aa0}
 
 /* Canonical masthead: identical geometry on every lab, independent of navigation. */
 body .sc-masthead,body.sc-lab .sc-masthead {
@@ -490,10 +490,10 @@ body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
 .sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 
 /* Lab Header messages and overlay scrollbars. */
-.sc-status-messages {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
-.sc-status-messages:empty {display:none}
-body .sc-status-messages .sc-status-message {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
-body .sc-status-messages .sc-status-message[hidden]{display:none!important}
+.sc-infrastructure-status {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
+.sc-infrastructure-status:empty {display:none}
+body .sc-infrastructure-status .sc-infrastructure-message {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+body .sc-infrastructure-status .sc-infrastructure-message[hidden]{display:none!important}
 html,body {scrollbar-gutter:auto!important;overflow-y:overlay}
 @supports not (overflow-y:overlay){html,body{overflow-y:auto}}
 
@@ -503,7 +503,7 @@ body .sc-description-toggle input {appearance:none;width:32px;height:18px;min-he
 body .sc-description-toggle input::after {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa}
 body .sc-description-toggle input:checked {background:#0c7c75;border-color:#42d0c2}
 body .sc-description-toggle input:checked::after {left:16px}
-body .sc-status-messages {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
+body .sc-infrastructure-status {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
 body .sc-rtf-card#lab-rtf-control {grid-column:1/-1;max-width:100%;background:#15202b;border:1px solid #344457;border-radius:6px;padding:12px;margin:8px 0 12px;box-shadow:none}
 body .sc-rtf-card .lab-rtf-row {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 body .sc-rtf-card .lab-rtf-row input[type=range] {flex:1;min-width:135px;width:auto}
@@ -532,13 +532,13 @@ body .sc-lab-title-row > label.sc-description-toggle {display:inline-flex!import
 body .sc-lab-title-row > label.sc-description-toggle > input[type=checkbox] {display:inline-block!important;flex:0 0 32px;width:32px!important;min-width:32px!important;max-width:32px;height:18px!important;min-height:18px;margin:0!important;padding:0!important;vertical-align:middle;align-self:center}
 
 /* Header order: title, speed cap, status messages. */
-body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > .sc-status-messages {width:100%;flex:0 0 100%;box-sizing:border-box}
+body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > .sc-infrastructure-status {width:100%;flex:0 0 100%;box-sizing:border-box}
 body :is(.sc-hero,.hero) > #lab-rtf-control {margin:0 0 8px!important}
 body #lab-rtf-control #lab-rtf-save {min-height:30px;padding:6px 12px;border:1px solid #344457;border-radius:6px;background:#27394b;color:#edf5fa;font-size:12px;font-weight:600}
 body #lab-rtf-control #lab-rtf-note,body #lab-rtf-control #lab-rtf-applied {font-size:12px;line-height:1.45;margin:8px 0 0;color:#a6b6c4}
 
 /* Persistent full-width status message placeholder, even when empty. */
-body :is(.sc-hero,.hero) > .sc-status-messages,body :is(.sc-hero,.hero) > .sc-status-messages:empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
+body :is(.sc-hero,.hero) > .sc-infrastructure-status,body :is(.sc-hero,.hero) > .sc-infrastructure-status:empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
 
 /* Normalize the speed-cap slider independently of legacy lab input margins. */
 body #lab-rtf-control > div:first-child {display:flex!important;align-items:center!important}
@@ -554,7 +554,7 @@ body #lab-rtf-control > div:first-child > strong {font:600 12px/1.5 Inter,system
 body #lab-rtf-control #lab-rtf-value {min-width:54px!important;text-align:right!important;font-variant-numeric:tabular-nums!important}
 body #lab-rtf-control #lab-rtf-save {font:600 12px/1.5 Inter,system-ui,sans-serif!important;box-sizing:border-box!important;height:30px!important;min-height:30px!important;margin:0!important;padding:4px 12px!important;width:auto!important;flex:0 0 auto!important}
 body #lab-rtf-control #lab-rtf-note,body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note {font:400 11px/1.5 Inter,system-ui,sans-serif!important;margin:8px 0 0!important;padding:0!important;opacity:1!important;color:#a6b6c4!important}
-body :is(.sc-hero,.hero) > .sc-status-messages {margin:0!important}
+body :is(.sc-hero,.hero) > .sc-infrastructure-status {margin:0!important}
 body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics) {gap:var(--sc-space-md)}
 
 /* Shared workspace and action bar rhythm. */
@@ -581,7 +581,20 @@ async function scStatusRequest(url, options) {
   try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
   catch(error){report(false,error.message||'Disconnected');throw error;}
 }
-</script></head><body>
+</script><style id="mesh-frontend-contract">
+body.sc-mesh main.sc-content{padding-top:24px}
+body.sc-mesh main.sc-content section:is(#geometry,#lighting,#benchmark){padding:0;margin:0}
+body.sc-mesh :is(#geometry,#lighting,#benchmark)>.grid.sc-two{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch;margin:0}
+body.sc-mesh :is(#geometry,#lighting,#benchmark)>.grid.sc-two>.panel{grid-column:span 6;margin:0;min-width:0}
+body.sc-mesh :is(#geometry,#lighting,#benchmark)>.panel{margin:12px 0 0}
+body.sc-mesh .sc-card{padding:12px;min-width:0;border-radius:6px}
+body.sc-mesh .sc-card>h2:first-child{margin-bottom:8px;padding-bottom:8px}
+body.sc-mesh .sc-card h3{border-top:1px solid var(--sc-line);padding-top:8px;margin:8px 0}
+body.sc-mesh .sc-infrastructure-status{padding:12px!important;min-height:calc(12px * 1.45 + 26px)!important;gap:4px}
+body.sc-mesh .sc-telemetry{gap:12px}
+body.sc-mesh .sc-telemetry>.metric{margin:0;min-width:0}
+@media(max-width:900px){body.sc-mesh main.sc-content{padding-top:12px}body.sc-mesh :is(#geometry,#lighting,#benchmark)>.grid.sc-two>.panel{grid-column:1/-1}}
+</style></head><body>
 <header>
   <div class="brand">
     <div class="logo" aria-hidden="true">S</div>
@@ -614,7 +627,7 @@ async function scStatusRequest(url, options) {
 <h3>Coordinate conventions</h3><p class="muted">Robot joint origins are parent-link-relative. Shuttle SDF geometry poses are link-relative. The audit does not claim they are Gazebo world poses.</p>
 </div></div>
 <div class="panel"><h2>03 · Model geometry audit</h2><p class="muted">Read-only extraction from expanded robot Xacro and original shuttle SDF, including existing STL triangle counts.</p>
-<div class="actions"><button onclick="refreshAudit()">Refresh audit</button></div>
+<div class="actions"><button onclick="refreshAudit(true)">Refresh audit</button></div>
 <div id="geometryRows"></div><h3>Joint origins</h3><div id="jointRows"></div><p class="muted" id="auditError"></p></div>
 </section>
 <section id="lighting"><div class="grid">
@@ -644,7 +657,7 @@ async function scStatusRequest(url, options) {
 </section>
 </main>
 <footer class="statusbar">
-  <span id="notice" role="status" aria-live="polite">Lab settings are not production configuration.</span>
+  <span id="notice" role="status" aria-live="polite"></span>
   <span class="scope">MESH LAB · ISOLATED CONFIG</span>
 </footer>
 <section class="panel">
@@ -658,6 +671,19 @@ const $=id=>document.getElementById(id);
 const fields=['model','robot_visual_mode','shuttle_count','shuttle_seed','lighting_enabled','shadows_enabled','depth_camera','benchmark_seconds'];
 const checkboxes=new Set(['lighting_enabled','shadows_enabled','depth_camera']);
 let dirty=false,initialized=false,guiLive=false,rvizLive=false;
+let meshState=null,benchmarkWasRunning=false,actionCount=0;
+function meshInfrastructureMessages(data){
+ if(!data)return ["Waiting for Mesh Lab backend status"];
+ return data.gazebo_running?[]:["Gazebo inspection scene is not running"];
+}
+function renderMeshInfrastructure(){
+ const node=$('mesh-infrastructure-detail');
+ if(node){node.textContent=meshInfrastructureMessages(meshState).join('\n');node.hidden=!node.textContent;}
+ const badge=$('mesh-simulation-badge');
+ if(badge){badge.textContent='Simulation: '+(!meshState?'Waiting':meshState.gazebo_running?'Running':'Stopped');badge.dataset.state=!meshState?'pending':meshState.gazebo_running?'ready':'stopped';}
+}
+function experimentNotice(text){$('notice').textContent=text;}
+
 async function toggleRviz(){
   if(await action(rvizLive?'/api/rviz/close':'/api/rviz/open'))await poll();
 }
@@ -676,10 +702,12 @@ function loadSettings(data){for(const id of fields){
  if(checkboxes.has(id))$(id).checked=data[id];else $(id).value=data[id]
 }initialized=true;dirty=false}
 async function action(path,payload={}){
+ const labels={'/api/apply':'Applying inspection scene','/api/save':'Saving YAML','/api/benchmark':'Starting benchmark','/api/rviz/open':'Opening RViz','/api/rviz/close':'Closing RViz','/api/gazebo-gui/open':'Opening Gazebo GUI','/api/gazebo-gui/close':'Closing Gazebo GUI'};
+ actionCount++;experimentNotice((labels[path]||'Applying settings')+'…');
  try{const r=await scStatusRequest(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
- const body=await r.json();if(!r.ok)throw new Error(body.error||'Request failed');
- $('notice').textContent=body.message;return true
- }catch(err){$('notice').textContent='Error: '+err.message;return false}
+ const body=await r.json();if(!r.ok||body.ok===false)throw new Error(body.error||'Request failed');
+ experimentNotice(body.message||'Completed');return true
+ }catch(err){experimentNotice('Error: '+err.message);return false}finally{actionCount--;}
 }
 async function apply(){if(!confirm('Restart the temporary Mesh Lab Gazebo scene?'))return;
  if(await action('/api/apply',settings())){dirty=false;refreshAudit()}}
@@ -689,16 +717,17 @@ function makeTable(headers,rows){const t=document.createElement('table'),head=t.
  const tbody=t.createTBody();for(const row of rows){const tr=tbody.insertRow();
  for(const value of row){const td=tr.insertCell();td.textContent=value==null?'—':String(value)}}
  return t}
-async function refreshAudit(){try{const data=await (await scStatusRequest('/api/audit')).json();
+async function refreshAudit(userInitiated=false){if(userInitiated)experimentNotice('Refreshing geometry audit…');try{const data=await (await scStatusRequest('/api/audit')).json();
  const parts=[];for(const [model,report] of Object.entries({Robot:data.robot,Shuttle:data.shuttle})){
  for(const link of report.links||[])for(const kind of ['visuals','collisions'])for(const g of link[kind]||[]){
  parts.push([model,link.name,kind.slice(0,-1),g.name,g.kind,g.triangles,g.exists===false?'MISSING':g.uri||JSON.stringify(g.dimensions||{}),g.pose])
  }}
  $('geometryRows').replaceChildren(makeTable(['Model','Link','Type','Name','Shape','Triangles','Source / sizes','Local pose'],parts));
  $('jointRows').replaceChildren(makeTable(['Joint','Type','Parent → child','Origin XYZ','Origin RPY'],(data.robot.joints||[]).map(j=>[j.name,j.type,j.parent+' → '+j.child,j.xyz,j.rpy])));
- $('auditError').textContent=data.robot.error||'';
- }catch(e){$('auditError').textContent='Audit unavailable: '+e.message}}
+ $('auditError').textContent=data.robot.error||'';if(userInitiated)experimentNotice(data.robot.error?'Audit: '+data.robot.error:'Geometry audit refreshed');
+ }catch(e){$('auditError').textContent='Audit unavailable: '+e.message;if(userInitiated)experimentNotice('Audit unavailable: '+e.message)}}
 async function poll(){try{const r=await scStatusRequest('/api/status');if(!r.ok)throw Error('Status unavailable');const data=await r.json();
+ meshState=data;renderMeshInfrastructure();
  guiLive=!!data.gazebo_gui?.running;
  rvizLive=!!data.rviz_running;
  $('rviz-toggle').setAttribute('aria-pressed',String(rvizLive));
@@ -717,9 +746,11 @@ async function poll(){try{const r=await scStatusRequest('/api/status');if(!r.ok)
  $('metricCpu').textContent=x.cpu_percent==null?'—':x.cpu_percent+'%';
  $('metricRam').textContent=x.rss_mib==null?'—':x.rss_mib;
  $('metricGpu').textContent=x.gpu?.util_percent==null?'—':x.gpu.util_percent+'%';
- if(data.benchmark)$('benchmarkResult').textContent='Recording '+data.benchmark.elapsed+' / '+data.benchmark.duration+' s, '+data.benchmark.samples+' samples';
+ if(data.benchmark){benchmarkWasRunning=true;if(!actionCount)experimentNotice('Benchmark · '+data.benchmark.elapsed+' / '+data.benchmark.duration+' s · '+data.benchmark.samples+' samples');}
+ else if(benchmarkWasRunning){benchmarkWasRunning=false;if(!actionCount)experimentNotice(data.result?'Benchmark completed':'Benchmark ended without a result');}
+ if(data.benchmark){/* Live progress belongs in the action bar; retain historical result. */}
  else if(data.result)$('benchmarkResult').textContent=JSON.stringify({file:data.result.file,averages:data.result.averages,samples:data.result.sample_count,notes:data.result.measurement_note},null,2);
- }catch(e){$('connection').textContent=e.message}}
+ }catch(e){meshState=null;renderMeshInfrastructure();$('connection').textContent=e.message}}
 poll();refreshAudit();setInterval(poll,1000);
 
 /* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
@@ -817,7 +848,7 @@ poll();refreshAudit();setInterval(poll,1000);
     const headStatus=el('div','sc-head-status');
     move(masthead,brand,family,headStatus);
     const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
-    const status=el('div','sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const status=el('div','sc-experiment-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
   }
@@ -1123,7 +1154,7 @@ poll();refreshAudit();setInterval(poll,1000);
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
+    const excluded = '.sc-infrastructure-status,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
       '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
       '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
     const mark = () => {
@@ -1382,11 +1413,11 @@ poll();refreshAudit();setInterval(poll,1000);
     const slot=q('.sc-head-status',head);
     if(!slot)return;
     // Existing runtime indicators remain available; connection has its own badge.
-    const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
+    const badge=create('span','sc-infrastructure-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
     const hero=q('.sc-hero, .content > .hero, .hero');
-    const messages=create('div','sc-status-messages');
+    const messages=create('div','sc-infrastructure-status');
     messages.setAttribute('aria-live','polite');
     if(hero){
       hero.append(messages);
@@ -1395,9 +1426,14 @@ poll();refreshAudit();setInterval(poll,1000);
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
       hero.append(messages);
+      if(document.body.classList.contains('sc-mesh')){
+        const detail=create('div','sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
+        const sim=create('span','sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
+        renderMeshInfrastructure();
+      }
       for(const id of ['message','configStatus','actionError','error']){
         const node=document.getElementById(id);
-        if(node && hero.contains(node)){node.classList.add('sc-status-message');messages.append(node);}
+        if(node && hero.contains(node)){node.classList.add('sc-infrastructure-message');messages.append(node);}
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
@@ -1423,7 +1459,7 @@ poll();refreshAudit();setInterval(poll,1000);
     const legacy = create('div','sc-status-sources');
     legacy.hidden=true;head.append(legacy);
     const makeBadge = (label, read) => {
-      const item=create('span','sc-status-badge sc-runtime-badge');
+      const item=create('span','sc-infrastructure-badge sc-runtime-badge');
       slot.append(item);
       const refresh=()=>{
         const value=read();item.hidden=!value;
@@ -1439,22 +1475,22 @@ poll();refreshAudit();setInterval(poll,1000);
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
       if(hero && ['readiness','health','sceneStatus'].includes(id)){
-        source.classList.add('sc-status-message');messages.append(source);
+        source.classList.add('sc-infrastructure-message');messages.append(source);
       }else legacy.append(source);
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
       new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
     }
     for(const id of ['gazeboGuiStatus','sidebar-state']){
       const source=document.getElementById(id);if(!source)continue;
-      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-status-message');messages.append(source);}
+      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-infrastructure-message');messages.append(source);}
       else legacy.append(source);
     }
-    const connectionMessage=create('div','sc-status-message');
+    const connectionMessage=create('div','sc-infrastructure-message');
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
       const source=document.getElementById(id);if(source)legacy.append(source);
     }
-    for(const [label,ids] of [['Gazebo',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
+    for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
       const button=ids.map(id=>document.getElementById(id)).find(Boolean);
       if(!button)continue;
       const refresh=makeBadge(label,()=>{
