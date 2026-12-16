@@ -6,6 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from shared.experiment_results import run_metadata, write_result
 import shutil
 import time
 
@@ -176,9 +179,8 @@ def main() -> None:
                  "speed_ms":dict(getattr(metrics,"speed",None) or {}),
                  "updated_wall":time.time(),
                  "plots":plot_files}
-        temporary=output.with_suffix(".tmp")
-        temporary.write_text(json.dumps(payload,indent=2)+"\n")
-        temporary.replace(output)
+        payload["run_metadata"] = run_metadata("yolo", "model_validation", output.stem, outcome="completed")
+        write_result(output, payload)
         print(f"YOLO Lab metrics JSON: {output}")
 
 
