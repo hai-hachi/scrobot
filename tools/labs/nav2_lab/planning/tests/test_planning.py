@@ -7,7 +7,7 @@ import yaml
 
 HERE=Path(__file__).resolve().parents[1]
 LAB=HERE.parent
-REPO=HERE.parents[2]
+REPO=HERE.parents[3]
 sys.path.insert(0,str(LAB))
 
 from planning.map_builder import court_geometry, occupancy, write_court_map
