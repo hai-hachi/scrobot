@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from core import (PLANNERS, CONTROLLERS, align_ground_truth, build_nav2_params, distance_to_path,
                   path_length, tracking_metrics, validate_config, wheel_speed_limit)
 
-REPO = ROOT.parents[1]
+REPO = ROOT.parents[2]
 
 
 def settings():
