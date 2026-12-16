@@ -54,6 +54,15 @@ def configure_goal_convergence(params, completion_tolerance=None):
     return params
 
 
+def configure_rpp_collision_prediction(params, enabled):
+    """Integration-only RPP override, never a saved Tracker parameter mutation."""
+    if not isinstance(enabled, bool):
+        raise ValueError("RPP collision prediction must be Boolean")
+    params["controller_server"]["ros__parameters"]["RPP"][\
+        "use_collision_detection"] = enabled
+    return params
+
+
 def world_with_wrench(world_path):
     """Load Gazebo Harmonic's persistent world-frame wrench system once."""
     document = ET.parse(world_path)
@@ -129,11 +138,8 @@ def generate(settings, case, tracker, output, max_rtf):
     controller = tracking_generate(tracker, output)
     tracking_yaml = yaml.safe_load(Path(controller["nav2_params"]).read_text())
     generated.update(tracking_yaml)
-    # Integration-only experiment override; never rewrite saved Tracker YAML.
-    # RPP keeps its curvature/cost speed regulation while predictive collision
-    # rejection can be disabled. Gazebo still models physical contacts.
-    generated["controller_server"]["ros__parameters"]["RPP"][\
-        "use_collision_detection"] = checked["rpp_collision_detection"]
+    # RPP retains cost speed regulation and all other Tracker settings.
+    configure_rpp_collision_prediction(generated,checked["rpp_collision_detection"])
     configure_goal_convergence(generated, checked["completion_tolerance"])
     # Controller and Planner must see the SAME evolving scene grid.
     # Do not let the Tracker Lab's empty local obstacle layer silently
