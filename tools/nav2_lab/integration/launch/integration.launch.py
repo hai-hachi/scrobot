@@ -45,6 +45,9 @@ def generate_launch_description():
     bridge=Node(package="ros_gz_bridge",executable="parameter_bridge",
                 name="integration_bridge",output="screen",
                 parameters=[{"config_file":str(TRACKER/"config/bridge.yaml")}])
+    contacts=Node(package="ros_gz_bridge",executable="parameter_bridge",
+        name="integration_contacts_bridge",output="screen",
+        arguments=["/nav2_lab/integration/contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts"])
     spawn=IncludeLaunchDescription(PythonLaunchDescriptionSource(
         os.path.join(sim_share,"launch","spawn_robot.launch.py")),
         launch_arguments={
@@ -106,7 +109,7 @@ def generate_launch_description():
         output="screen")
     return LaunchDescription([
         *[DeclareLaunchArgument(name) for name in names],
-        *resources,sim,bridge,map_to_odom,feedback,router,motor,
+        *resources,sim,bridge,contacts,map_to_odom,feedback,router,motor,
         map_monitor,monitor,
         TimerAction(period=2.5,actions=[spawn]),
         TimerAction(period=5.5,actions=broadcaster),
