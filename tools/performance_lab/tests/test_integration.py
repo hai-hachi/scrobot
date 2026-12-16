@@ -54,7 +54,7 @@ def test_full_stack_launch_defaults_preserved():
     assert "ParameterValue(autostart, value_type=bool)" in mission_launch
     assert "'world': world" in full
     assert "condition=IfCondition(mission_enabled)" in full
-    code=(HERE/"server.py").read_text()
+    code=(HERE/"backend/runtime.py").read_text()
     assert '"scrobot_bringup","sim.launch.py"' in code
     assert '"use_sim_time:=true","headless:=true"' in code
     assert '"mission_enabled:=true"' in code
@@ -207,7 +207,7 @@ def test_history_name_cannot_escape_run_root():
 
 
 def test_clock_observer_restart_is_separate_from_full_simulation():
-    server=(HERE/"server.py").read_text()
+    server=(HERE/"backend/runtime.py").read_text()
     assert "def observer_restart(self):" in server
     assert '"/api/observer/restart"' in (HERE/"http_api.py").read_text()
     assert 'kill_group(self.observer)' in server
