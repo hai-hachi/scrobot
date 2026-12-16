@@ -54,7 +54,7 @@
 .integration-lab .trace-head h3{margin:0}
 .integration-lab .trace-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .integration-lab .trace-layout>div{min-width:0;padding:11px;background:var(--lab-inset);border:1px solid var(--line);border-radius:var(--lab-radius)}
-.integration-lab .trace-layout svg{display:block;max-width:100%;width:100%;height:auto;border:1px solid var(--line);background:#0b1927;border-radius:4px}
+.integration-lab .trace-layout .trace-plot{display:block;width:100%;height:310px;min-width:0;border:1px solid var(--line);background:#101d2a;border-radius:4px}
 .integration-lab .trace-layout h3{margin:0 0 8px;font-size:12px}
 .integration-lab .score-tally .metric strong{font-variant-numeric:tabular-nums}
 @media(max-width:850px){.integration-lab .trace-layout{grid-template-columns:1fr}}
