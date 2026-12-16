@@ -34,7 +34,7 @@ CONVERGENCE_HEADING_DEG = DEFAULT["completion_tolerance"]["heading_deg"]
 def configure_goal_convergence(params, completion_tolerance=None):
     """Apply Integration completion acceptance without changing Tracker tuning.
 
-    The Tracker YAML is authoritative for RPP and all three SMC modes,
+    The Tracker YAML is authoritative for RPP and all four SMC modes,
     including their optional initial/terminal heading controllers.
     """
     tolerance = completion_tolerance if completion_tolerance is not None else DEFAULT["completion_tolerance"]
