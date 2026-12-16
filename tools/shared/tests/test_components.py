@@ -4,6 +4,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+from tools.shared.browser_assets import browser_asset
 from tools.shared.sync_lab_theme import INLINE, PERFORMANCE_HTML, ROOT, expected_for
 
 
@@ -24,8 +25,16 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertIn('/lab-components.js', html)
                 self.assertIn('/lab-components.css', html)
         backend = (root / 'planning/web_server.py').read_text()
-        self.assertIn('"/lab-components.js", "/lab-components.css"', backend)
-        self.assertIn('REPO/"tools"/"shared"/', backend)
+        self.assertIn('browser_asset(path,nav2=True)', backend)
+        for route, filename, mime in (
+            ('/lab-components.js', 'lab_components.js', 'application/javascript'),
+            ('/lab-components.css', 'lab_components.css', 'text/css'),
+        ):
+            with self.subTest(route=route):
+                source, content_type = browser_asset(route, nav2=True)
+                self.assertEqual(source, ROOT / 'tools/shared' / filename)
+                self.assertTrue(source.is_file())
+                self.assertEqual(content_type, mime + '; charset=utf-8')
 
     def test_single_native_viewer_buttons(self):
         html = (ROOT / 'tools/mesh_lab/index.html').read_text()
