@@ -279,7 +279,7 @@ def results():
 
 
 # Inspector endpoints only accept an exact saved batch and numbered run.
-_BATCH_ID = re.compile(r"[0-9]{8}_[0-9]{6}_[0-9a-f]{6}\\Z")
+_BATCH_ID = re.compile(r"[0-9]{8}_[0-9]{6}_[0-9a-f]{6}\Z")
 
 
 def saved_run_directory(query):
