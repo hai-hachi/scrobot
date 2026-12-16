@@ -35,14 +35,14 @@ def preview(key):
         scripts.append(inline_script(match))
         return ''
     html = re.sub(r'<script[^>]*src="(/[^"]+)"[^>]*></script>', collect, html)
-    html = re.sub(r'<link[^>]*href="(/[^"]+\\.css)"[^>]*>', lambda m: '<style>' + asset(m[1]).read_text(encoding='utf-8') + '</style>', html)
+    html = re.sub(r'<link[^>]*href="(/[^"]+\.css)"[^>]*>', lambda m: '<style>' + asset(m[1]).read_text(encoding='utf-8') + '</style>', html)
     guard = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>
 window.fetch=(url,options={})=>String(url)==='/api/sim-speed' && (!options.method || options.method==='GET')
  ? Promise.resolve({ok:true,json:async()=>({max_rtf:1,running:false})})
  : new Promise(()=>{});
 window.setInterval=()=>0;
-document.addEventListener('DOMContentLoaded',()=>{
+document.addEventListener('scrobot:components-ready',()=>{
  const badge=document.querySelector('.sc-connection-badge');
  if(badge){badge.textContent='Visual preview · offline';badge.dataset.state='pending';}
 });
@@ -51,4 +51,5 @@ document.addEventListener('DOMContentLoaded',()=>{
     if key.startswith('nav2-'):
         for route, section in (('/', 'planning'), ('/tracker', 'tracking'), ('/integration', 'integration')):
             html = html.replace('href="'+route+'"', 'href="/visual/nav2-'+section+'"')
-    return html.replace('</body>', ''.join(scripts) + '</body>')
+    marker = '<!-- SCROBOT_LAB_LAYOUT_BEGIN -->' if key == 'performance' else '</body>'
+    return html.replace(marker, ''.join(scripts) + marker, 1)
