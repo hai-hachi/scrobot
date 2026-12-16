@@ -430,109 +430,92 @@ function drawGrid(g,width,height){
     stroke:'#304457','stroke-width':.6}));
  }
 }
+// Shared Tracker-style Plotly inspector: native zoom, pan, hover and autoscale.
+const inspectorPlotIds=['trace-map','trace-errors','trace-v','trace-w'];
+const inspectorPlotConfig={responsive:true,displaylogo:false,scrollZoom:true,
+ modeBarButtonsToRemove:['lasso2d','select2d']};
+function inspectorAxis(title){
+ return {title:{text:title,font:{size:10}},tickfont:{size:9},
+  gridcolor:'#344457',zeroline:true,zerolinecolor:'#91a6b5',
+  showline:true,linecolor:'#516b7b',automargin:true,showspikes:true,
+  spikecolor:'#849daa',spikemode:'across',spikesnap:'cursor'};
+}
+function inspectorLayout(x,y,xy=false){
+ return {autosize:true,margin:{l:54,r:14,t:48,b:45},
+  paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#101d2a',
+  font:{family:'Inter, system-ui, sans-serif',size:10,color:'#edf5fa'},
+  xaxis:inspectorAxis(x),yaxis:inspectorAxis(y),
+  hovermode:xy?'closest':'x unified',dragmode:'zoom',
+  hoverlabel:{bgcolor:'#1f2d3c',bordercolor:'#344457',font:{size:11,color:'#edf5fa'}},
+  legend:{orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:10}},
+  showlegend:true,uirevision:'inspector'};
+}
+function inspectorLine(name,x,y,color,dash='solid'){
+ return {type:'scatter',mode:'lines',name,x,y,connectgaps:false,
+  line:{color,width:1.8,dash},hovertemplate:'%{x:.3f}, %{y:.4f}<extra>'+name+'</extra>'};
+}
+function renderInspectorPlot(id,traces,layout){
+ const graph=$(id);
+ if(!window.Plotly){graph.textContent='Plotly bundle unavailable';return Promise.resolve();}
+ return window.Plotly.react(graph,traces,layout,inspectorPlotConfig).catch(error=>{
+  console.error('Integration inspector Plotly:',id,error);
+  graph.textContent='Unable to render plot: '+error.message;
+ });
+}
 function drawTraceMap(trace){
- const svg=$('trace-map');drawGrid(svg,360,230);
- const all=[...(trace.series||[]).map(p=>[p.x,p.y])];
- for(const path of trace.paths||[])all.push(...path.points);
- if(!all.length)return;
- const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
- const minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
- const scale=Math.min(315/Math.max(1,maxx-minx),190/Math.max(1,maxy-miny));
- const cx=(minx+maxx)/2,cy=(miny+maxy)/2;
- const map=p=>[180+(p[0]-cx)*scale,110-(p[1]-cy)*scale];
- const first=trace.paths?.[0],latest=trace.paths?.at(-1);
- if(first?.points?.length>1)svg.append(tag('path',{d:linePath(first.points.map(map)),
-    fill:'none',stroke:'#38bdf8','stroke-width':2,'stroke-dasharray':'5 3'}));
- if(latest&&latest!==first&&latest.points?.length>1)svg.append(tag('path',{
-    d:linePath(latest.points.map(map)),fill:'none',stroke:'#2dd4bf',
-    'stroke-width':2,'stroke-dasharray':'4 3'}));
- if(trace.series?.length>1)svg.append(tag('path',{
-    d:linePath(trace.series.map(p=>map([p.x,p.y]))),
-    fill:'none',stroke:'#f59e0b','stroke-width':2.1}));
- const legend=tag('text',{x:18,y:223,fill:'#93aabf','font-size':9},
-   'Plan 1 · cyan   Latest · teal   Actual · amber');
- svg.append(legend);
+ const series=trace.series||[],paths=trace.paths||[];
+ const first=paths[0],latest=paths.at(-1),lines=[];
+ if(first?.points?.length>1)lines.push(inspectorLine('First plan',
+  first.points.map(p=>p[0]),first.points.map(p=>p[1]),'#38bdf8','dash'));
+ if(latest&&latest!==first&&latest.points?.length>1)
+  lines.push(inspectorLine('Latest plan',latest.points.map(p=>p[0]),
+   latest.points.map(p=>p[1]),'#2dd4bf','dash'));
+ if(series.length)lines.push(inspectorLine('Actual trajectory',
+  series.map(p=>p.x),series.map(p=>p.y),'#f59e0b'));
+ const layout=inspectorLayout('X (m)','Y (m)',true);
+ // Physical coordinates, independently zoomable axes, same as Tracker.
+ layout.uirevision='inspector-map';
+ return renderInspectorPlot('trace-map',lines,layout);
 }
 function drawTraceError(trace){
- const svg=$('trace-errors');drawGrid(svg,360,230);
- const series=trace.series||[];
- if(series.length<2)return;
- const goal=trace.summary?.goal;
- const tmax=Math.max(.01,series.at(-1).t);
- const err=(p,field)=>{
-  if(Number.isFinite(p[field]))return p[field];
+ const series=trace.series||[],goal=trace.summary?.goal;
+ const position=series.map(p=>Number.isFinite(p.goal_position_error_m)
+  ?p.goal_position_error_m:goal?Math.hypot(p.x-goal.x,p.y-goal.y):null);
+ const heading=series.map(p=>{
+  if(Number.isFinite(p.goal_heading_error_rad))
+   return p.goal_heading_error_rad*180/Math.PI;
   if(!goal)return null;
-  if(field==='goal_position_error_m')return Math.hypot(p.x-goal.x,p.y-goal.y);
   const delta=p.yaw-goal.yaw_deg*Math.PI/180;
-  return Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
- };
- for(const [field,color,yzero,unit]of [
-  ['goal_position_error_m','#38bdf8',95,'Position error (m)'],
-  ['goal_heading_error_rad','#f59e0b',191,'Heading error (deg)']]){
-  const values=series.map(p=>err(p,field))
-     .map(v=>v==null?null:(field==='goal_heading_error_rad'?v*180/Math.PI:v));
-  const finite=values.filter(v=>Number.isFinite(v));
-  if(!finite.length)continue;
-  const max=Math.max(field==='goal_heading_error_rad'?1:.02,...finite);
-  svg.append(tag('line',{x1:16,y1:yzero,x2:344,y2:yzero,
-    stroke:'#a9c7d6','stroke-dasharray':'3 3'}));
-  let current=[];
-  const flush=()=>{
-   if(current.length>1)svg.append(tag('path',{
-    d:linePath(current),stroke:color,fill:'none','stroke-width':1.8}));
-   current=[];
-  };
-  series.forEach((p,i)=>{
-   if(!Number.isFinite(values[i])){flush();return;}
-   current.push([20+320*p.t/tmax,yzero-59*values[i]/max]);
-  });
-  flush();
-  svg.append(tag('text',{x:20,y:yzero-65,fill:color,'font-size':9},
-    unit+' · goal = 0'));
- }
- svg.append(tag('text',{x:312,y:222,fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
+  return Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))*180/Math.PI;
+ });
+ const t=series.map(p=>p.t);
+ const traces=[inspectorLine('Position error (m)',t,position,'#38bdf8'),
+  {...inspectorLine('Heading error (deg)',t,heading,'#f59e0b'),yaxis:'y2'}];
+ const layout=inspectorLayout('Simulation time (s)','Position error (m)');
+ layout.yaxis2={...inspectorAxis('Heading error (deg)'),overlaying:'y',
+  side:'right',showgrid:false};
+ layout.margin.r=57;
+ layout.uirevision='inspector-error';
+ return renderInspectorPlot('trace-errors',traces,layout);
 }
 function drawVelocityPlot(id,series,suffix){
- const svg=$(id);drawGrid(svg,360,230);
  const valid=(series||[]).filter(p=>Number.isFinite(p.t));
- if(!valid.length){
-  svg.append(tag('text',{x:180,y:115,'text-anchor':'middle',
-    fill:'#94a3b8','font-size':11},'No velocity telemetry saved'));
-  return;
- }
- const fields=[
-  ['cmd_'+suffix,'#38bdf8',''],
-  ['actual_'+suffix,'#f59e0b',''],
-  ['smc_requested_'+suffix,'#2dd4bf','5 3']
+ const t=valid.map(p=>p.t);
+ const lines=[
+  inspectorLine('Commanded',t,valid.map(p=>Number.isFinite(p['cmd_'+suffix])
+   ?p['cmd_'+suffix]:null),'#38bdf8'),
+  inspectorLine('Actual',t,valid.map(p=>Number.isFinite(p['actual_'+suffix])
+   ?p['actual_'+suffix]:null),'#f59e0b'),
+  inspectorLine('SMC requested',t,valid.map(p=>Number.isFinite(p['smc_requested_'+suffix])
+   ?p['smc_requested_'+suffix]:null),'#2dd4bf','dash')
  ];
- const values=fields.flatMap(([field])=>valid.map(p=>p[field]))
-   .filter(v=>Number.isFinite(v));
- if(!values.length)return;
- const low=Math.min(0,...values),high=Math.max(0,...values);
- const pad=Math.max(.05,(high-low)*.12),min=low-pad,max=high+pad;
- const tmax=Math.max(.01,valid.at(-1).t);
- const px=t=>16+328*t/tmax;
- const py=v=>202-190*(v-min)/(max-min);
- const zero=py(0);
- svg.append(tag('line',{x1:16,y1:zero,x2:344,y2:zero,
-   stroke:'#64748b','stroke-width':.8}));
- for(const [field,color,dash] of fields){
-  let segments=[],current=[];
-  for(const p of valid){
-   if(Number.isFinite(p[field]))current.push([px(p.t),py(p[field])]);
-   else if(current.length){segments.push(current);current=[];}
-  }
-  if(current.length)segments.push(current);
-  for(const points of segments)if(points.length>1)
-   svg.append(tag('path',{d:linePath(points),fill:'none',stroke:color,
-     'stroke-width':1.7,...(dash?{'stroke-dasharray':dash}:{})}));
- }
- svg.append(tag('text',{x:18,y:13,fill:'#94a3b8','font-size':9},
-   max.toFixed(2)));
- svg.append(tag('text',{x:18,y:213,fill:'#94a3b8','font-size':9},
-   min.toFixed(2)));
- svg.append(tag('text',{x:343,y:222,'text-anchor':'end',
-   fill:'#94a3b8','font-size':9},tmax.toFixed(1)+' s'));
+ const layout=inspectorLayout('Simulation time (s)',
+  suffix==='v'?'Linear velocity (m/s)':'Angular velocity (rad/s)');
+ layout.uirevision='inspector-'+id;
+ if(!valid.length)layout.annotations=[{text:'No velocity telemetry saved',
+  xref:'paper',yref:'paper',x:.5,y:.5,showarrow:false,
+  font:{color:'#94a3b8',size:12}}];
+ return renderInspectorPlot(id,lines,layout);
 }
 function describeHeadingStages(summary){
  const profile=summary?.heading_controller_profile||{};
@@ -569,10 +552,13 @@ async function inspectRun(name,entry=null){
  try{
   const data=await api('/api/integration/trace?name='+encodeURIComponent(name));
   graphs.hidden=false;
-  drawTraceMap(data);
-  drawTraceError(data);
-  drawVelocityPlot('trace-v',data.velocity,'v');
-  drawVelocityPlot('trace-w',data.velocity,'w');
+  // Reinitialize plot view for each selected run, then allow user zoom/pan.
+  for(const id of inspectorPlotIds)if(window.Plotly&&$(id).data)
+   window.Plotly.purge($(id));
+  await Promise.all([
+   drawTraceMap(data),drawTraceError(data),
+   drawVelocityPlot('trace-v',data.velocity,'v'),
+   drawVelocityPlot('trace-w',data.velocity,'w')]);
   showFailure('trace-failure-panel','trace-error-source',
     'trace-error-reason','trace-error-detail',data.summary||entry);
   $('trace-meta').textContent='Status: '+outcomeLabel(data.summary)+
