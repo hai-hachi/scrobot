@@ -1,85 +1,163 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SCROBOT | Full Run Lab · Case A</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
-<body><div class="shell">
-<aside class="sidebar">
-<header><div class="mark">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
-<div class="side-label">FULL RUN LAB</div>
-<nav><div class="nav active">A · Global localization</div><div class="nav disabled">B · Path sweeping</div><div class="nav disabled">C · Local collection</div></nav>
-<div class="side-foot"><span class="dot"></span> Case A · Production ROS/Gazebo</div>
-</aside>
-<main><div class="content">
-<div class="heading"><div><h1>Full Run <em>Lab</em></h1><p>Case A / Unknown global pose acquisition</p></div><div class="state" id="state">Idle</div></div>
-<div class="actions">
-<button class="primary" id="run">Run single</button><button class="primary" id="batch">Run batch</button>
-<button class="danger" id="stop" disabled>Stop</button>
-<button id="gazebo" disabled>Open Gazebo UI</button><button id="save">Save YAML</button><button id="reload">Load YAML</button>
-<a class="button" href="http://127.0.0.1:8772/tracker" target="_blank" rel="noopener">Tracker Lab</a>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT | Full Run Lab · Case A</title>
+<link rel="stylesheet" href="/nav2-base.css">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/plotly-basic.min.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body class="planner-lab full-run-lab">
+<div class="shell">
+  <aside class="sidebar">
+    <header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
+    <div class="label-upper">FULL RUN LAB</div>
+    <nav aria-label="Full run cases">
+      <span class="tab active" aria-current="page">◎ &nbsp; Case A · Localization</span>
+      <span class="tab unavailable" title="Not implemented">▦ &nbsp; Case B · Sweeping</span>
+      <span class="tab unavailable" title="Not implemented">◇ &nbsp; Case C · Collection</span>
+    </nav>
+    <div class="related-labs"><span class="label-upper">RELATED LABS</span>
+      <a class="tab" href="http://127.0.0.1:8772/" target="_blank" rel="noopener">▦ &nbsp; Nav2 Planner</a>
+      <a class="tab" href="http://127.0.0.1:8772/tracker" target="_blank" rel="noopener">◎ &nbsp; Nav2 Tracker</a>
+      <a class="tab" href="http://127.0.0.1:8772/integration" target="_blank" rel="noopener">◇ &nbsp; Integration</a>
+    </div>
+    <div class="sidebar-bottom"><span class="dot" id="stack-dot"></span><b id="stack-state">Simulation stopped</b>
+      <p>Real AprilTag global localization · Gazebo ground truth for evaluation only.</p>
+    </div>
+  </aside>
+  <main>
+    <div class="content">
+      <section class="hero"><h1>Full Run <em>Lab</em></h1><p>Case A · Global localization</p></section>
+      <div id="notice" class="notice error" role="alert" hidden></div>
+      <div class="metrics planner-live-metrics">
+        <div class="metric"><small>Run</small><strong id="progress">0 / 0</strong><span id="phase">Idle</span></div>
+        <div class="metric"><small>RTF cap</small><strong id="rtf-metric">—</strong><span>× target</span></div>
+        <div class="metric"><small>Sim time</small><strong id="time">—</strong><span>s</span></div>
+        <div class="metric"><small>XY error</small><strong id="xy">—</strong><span>m · ground truth</span></div>
+        <div class="metric"><small>Yaw error</small><strong id="yaw">—</strong><span>° · ground truth</span></div>
+        <div class="metric"><small>AprilTags</small><strong id="tags">—</strong><span>visible IDs</span></div>
+      </div>
+      <div class="section-tabs" role="tablist" aria-label="Case A views">
+        <button type="button" role="tab" class="tab active" data-tab="setup" aria-selected="true">Setup</button>
+        <button type="button" role="tab" class="tab" data-tab="live" aria-selected="false">Live run</button>
+        <button type="button" role="tab" class="tab" data-tab="experiments" aria-selected="false">Experiments</button>
+        <button type="button" role="tab" class="tab" data-tab="analysis" aria-selected="false">Analysis</button>
+        <button type="button" role="tab" class="tab" data-tab="logs" aria-selected="false">Logs</button>
+      </div>
+      <section id="setup" class="tab-content planner-view active" role="tabpanel">
+        <div class="setup-layout">
+          <section class="panel" id="spawn-panel">
+            <div class="between"><h2>Spawn &amp; search</h2><span>Unknown global pose</span></div>
+            <div class="form-grid">
+              <div class="field"><label for="spawn_mode">Spawn mode</label><select id="spawn_mode"><option value="random">Random court pose</option><option value="grid">Court grid</option><option value="fixed">Fixed pose</option></select></div>
+              <div class="field"><label for="search_strategy">Search strategy</label><select id="search_strategy"><option value="stationary">Stationary</option><option value="rotate">Rotate to find tag</option><option value="approach">Production tag approach</option></select></div>
+              <div class="field"><label for="count">Scenarios</label><input id="count" type="number" min="1" max="200" step="1"></div>
+              <div class="field"><label for="seed">Random seed</label><input id="seed" type="number" min="0" step="1"></div>
+            </div>
+            <h3>Fixed initial pose <small id="fixed-pose-note">Used only in Fixed mode</small></h3>
+            <div class="triplet">
+              <label for="fixed_x">X (m)<input id="fixed_x" type="number" min="-6.05" max="6.05" step=".05"></label>
+              <label for="fixed_y">Y (m)<input id="fixed_y" type="number" min="-2.40" max="2.40" step=".05"></label>
+              <label for="fixed_yaw_deg">Yaw (°)<input id="fixed_yaw_deg" type="number" min="-180" max="180" step="1"></label>
+            </div>
+            <div class="field"><label for="search_omega">Search angular speed (rad/s)</label><input id="search_omega" type="number" min=".05" max=".60" step=".05"></div>
+            <p class="fineprint">Conservative court-center bounds: X ±6.05 m, Y ±2.40 m. Every pose and random seed is stored with the batch.</p>
+          </section>
+          <section class="panel">
+            <div class="between"><h2>Localization acceptance</h2><span>Independent ground-truth check</span></div>
+            <div class="form-grid">
+              <div class="field"><label for="xy_tolerance_m">XY tolerance (m)</label><input id="xy_tolerance_m" type="number" min=".01" max=".5" step=".01"></div>
+              <div class="field"><label for="yaw_tolerance_deg">Heading tolerance (°)</label><input id="yaw_tolerance_deg" type="number" min="1" max="30" step="1"></div>
+              <div class="field"><label for="stable_sec">Convergence hold (sim s)</label><input id="stable_sec" type="number" min=".2" max="10" step=".2"></div>
+              <div class="field"><label for="timeout_sim_sec">Timeout (sim s)</label><input id="timeout_sim_sec" type="number" min="10" max="300" step="5"></div>
+              <div class="field"><label for="sample_count">AprilTag samples</label><input id="sample_count" type="number" min="3" max="50" step="1"></div>
+              <div class="field"><label for="maintenance_sec">Maintenance (sim s)</label><input id="maintenance_sec" type="number" min="0" max="120" step="5"></div>
+              <div class="field"><label for="rtf">Gazebo RTF cap</label><input id="rtf" type="number" min=".05" max="1" step=".05"></div>
+            </div>
+            <p class="fineprint">The production localizer must commit a map pose before the XY and yaw convergence test can succeed. All measurements use simulation timestamps.</p>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="between"><h2>Configuration sources</h2><span>Read-only · Frozen with the batch</span></div>
+          <details class="source-details"><summary>Published module calibration and lab YAML checksums <span id="source-count">—</span></summary>
+            <div id="provenance" class="sources"></div>
+          </details>
+          <p class="fineprint">Case A reads the currently installed production stack. Settings saved in other labs are recorded for provenance but never silently applied over production YAML.</p>
+        </section>
+      </section>
+      <section id="live" class="tab-content planner-view" role="tabpanel" hidden>
+        <div class="live-layout">
+          <section class="panel">
+            <div class="between"><h2>Court inspector</h2><span>Map / odom / ground truth</span></div>
+            <svg id="court" viewBox="0 0 780 410" role="img" aria-label="Court localization visualization"></svg>
+            <div class="legend"><span><i style="background:#f9c56c"></i> Ground truth</span><span><i style="background:#52d8bc"></i> Estimated</span><span><i style="background:#b7a1ff"></i> Odometry</span></div>
+            <p class="fineprint">Estimate is hidden until /relocalize commits. Ground truth is never supplied to the production localizer.</p>
+          </section>
+          <section class="panel">
+            <div class="between"><h2>Camera</h2><span>Real RGB topic · up to 2 wall-Hz preview</span></div>
+            <div class="camera-slot"><img id="camera-preview" alt="Live SCROBOT RGB camera image" hidden><p class="fineprint" id="camera-state">Waiting for RGB frames</p></div>
+            <h3>Localization stages</h3><div id="timeline" class="timeline"></div>
+            <h3>Live telemetry</h3><pre id="telemetry" class="telemetry">No active trial</pre>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="between"><h2>Localization error</h2><span>Simulation time · independent XY and yaw axes</span></div>
+          <div id="error-chart" class="plot" aria-label="Plotly live localization XY and yaw errors"></div>
+        </section>
+      </section>
+      <section id="experiments" class="tab-content planner-view" role="tabpanel" hidden>
+        <section class="panel">
+          <div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><label for="batch-select">Batch</label><select id="batch-select"><option value="">No saved batches</option></select><button type="button" id="refresh" class="btn outline small">Refresh</button></div></div>
+          <p class="fineprint">Grouped by batch. Each run records the same settings and an independent spawn pose; incomplete trials are never counted as successful.</p>
+          <div class="table-wrap"><table class="saved-results-table"><thead><tr><th>Run</th><th>Spawn X</th><th>Spawn Y</th><th>Yaw</th><th>Status</th><th>First tag (s)</th><th>Localization (s)</th><th>XY RMSE (m)</th><th>Yaw RMSE (°)</th><th>Final XY (m)</th><th>Final yaw (°)</th><th>Travel (m)</th><th>Inspect</th></tr></thead><tbody id="runs"><tr><td colspan="13">No runs yet</td></tr></tbody></table></div>
+        </section>
+        <section class="panel" id="trace-panel" hidden>
+          <div class="between"><h2>Run inspector</h2><span id="trace-title">Select a saved run</span></div>
+          <div class="trace-grid"><div class="trace-cell"><h3>Trajectory · GT / map / odom</h3><div id="trajectory-plot" class="plot plot-large"></div></div>
+          <div class="trace-cell"><h3>Position &amp; heading error</h3><div id="run-error-plot" class="plot plot-large"></div></div></div>
+          <p class="fineprint" id="trace-description">Plots use recorded simulation timestamps and allow zoom, pan and reset as in the Nav2 Tracker inspector.</p>
+        </section>
+      </section>
+      <section id="analysis" class="tab-content planner-view" role="tabpanel" hidden>
+        <section class="panel">
+          <div class="between"><h2>Batch performance</h2><span id="analysis-batch-label">Saved runs</span></div>
+          <div class="metrics analysis-metrics">
+            <div class="metric"><small>Successful</small><strong id="successful">—</strong></div>
+            <div class="metric"><small>Failed</small><strong id="failed">—</strong></div>
+            <div class="metric"><small>Success rate</small><strong id="success-rate">—</strong></div>
+            <div class="metric"><small>Mean acquisition</small><strong id="mean-time">—</strong></div>
+          </div>
+          <h3>Localization start-position map</h3>
+          <svg id="heatmap" viewBox="0 0 780 410" role="img" aria-label="Batch court start pose performance map"></svg>
+          <div class="legend"><span><i style="background:#52d8bc"></i> Success</span><span><i style="background:#fa8798"></i> Failure</span><span><i style="background:#7ec4ff"></i> Canceled / incomplete</span></div>
+          <h3>Selected run summary</h3><pre id="inspected">Select a run in Experiments to inspect its metrics.</pre>
+        </section>
+      </section>
+      <section id="logs" class="tab-content planner-view" role="tabpanel" hidden>
+        <section class="panel">
+          <div class="between"><h2>Run diagnostics</h2><div class="log-actions">
+            <label for="log-source">Source</label><select id="log-source"><option value="trial">Trial observer</option><option value="localizer">Localization stack</option><option value="stack">Gazebo / ROS bringup</option><option value="gazebo_gui">Gazebo UI</option></select>
+            <button id="refresh-logs" type="button" class="btn outline small">Refresh logs</button></div></div>
+          <p class="fineprint" id="logs-info">Run logs are stored in evaluation_results/full_run_lab/&lt;batch&gt;/run_NNN/.</p>
+          <pre id="log-lines" class="log-lines">Select a saved run from the Experiments tab.</pre>
+          <details class="log-structured"><summary>Live state / ROS status</summary><pre id="diag">No run selected.</pre></details>
+        </section>
+      </section>
+    </div>
+    <div class="actionbar">
+      <div class="action-status"><strong id="state">Idle</strong><small id="action-detail">Case A · Ready</small></div>
+      <div class="actions">
+        <button type="button" id="run" class="btn primary">Run</button>
+        <button type="button" id="batch" class="btn secondary">Run batch</button>
+        <button type="button" id="stop" class="btn danger" disabled>Stop</button>
+        <button type="button" id="gazebo" class="btn outline" disabled>Open Gazebo UI</button>
+        <button type="button" id="save" class="btn outline">Save YAML</button>
+        <button type="button" id="reload" class="btn outline">Load YAML</button>
+      </div>
+    </div>
+  </main>
 </div>
-<div id="notice" class="notice" hidden role="alert"></div>
-<div class="metrics">
-<div class="metric"><small>Case</small><strong>A</strong><span>Localization</span></div>
-<div class="metric"><small>Progress</small><strong id="progress">0 / 0</strong><span id="phase">Idle</span></div>
-<div class="metric"><small>Sim time</small><strong id="time">—</strong><span>s</span></div>
-<div class="metric"><small>XY error</small><strong id="xy">—</strong><span>m · GT</span></div>
-<div class="metric"><small>Yaw error</small><strong id="yaw">—</strong><span>° · GT</span></div>
-<div class="metric"><small>Detected tags</small><strong id="tags">—</strong><span>visible IDs</span></div>
-</div>
-<div class="tabs"><button data-tab="setup" class="active">Setup</button><button data-tab="live">Live run</button><button data-tab="experiments">Experiments</button><button data-tab="analysis">Analysis</button><button data-tab="logs">Logs</button></div>
-<section id="setup" class="tab-content active">
-<div class="columns">
-<section class="panel"><div class="panel-title"><h2>Experiment setup</h2><small>New Gazebo instance for every run</small></div>
-<div class="form-grid">
-<label>Spawn mode<select id="spawn_mode"><option value="random">Random court pose</option><option value="grid">Court grid</option><option value="fixed">Fixed pose</option></select></label>
-<label>Search strategy<select id="search_strategy"><option value="stationary">Stationary / passive</option><option value="rotate">Rotate to find tag</option><option value="approach">Approach tag (production)</option></select></label>
-<label>Scenarios<input id="count" type="number" min="1" max="200" step="1"></label>
-<label>Random seed<input id="seed" type="number" min="0" step="1"></label>
-<label>Fixed X (m)<input id="fixed_x" type="number" step="0.05"></label>
-<label>Fixed Y (m)<input id="fixed_y" type="number" step="0.05"></label>
-<label>Fixed yaw (°)<input id="fixed_yaw_deg" type="number" step="1"></label>
-<label>Search angular speed (rad/s)<input id="search_omega" type="number" min="0.05" max="0.60" step="0.05"></label>
-</div>
-<p class="note">Valid robot centers: ±6.05 m along the court and ±2.40 m across. Deterministic spawn yaw varies from −180° to 180°. All poses are saved with the batch.</p>
-</section>
-<section class="panel"><div class="panel-title"><h2>Completion criteria</h2><small>Measured against independent ground truth</small></div>
-<div class="form-grid">
-<label>XY tolerance (m)<input id="xy_tolerance_m" type="number" min="0.01" max="0.5" step="0.01"></label>
-<label>Yaw tolerance (°)<input id="yaw_tolerance_deg" type="number" min="1" max="30" step="1"></label>
-<label>Stable duration (sim s)<input id="stable_sec" type="number" min="0.2" max="10" step="0.2"></label>
-<label>Timeout (sim s)<input id="timeout_sim_sec" type="number" min="10" max="300" step="5"></label>
-<label>AprilTag samples<input id="sample_count" type="number" min="3" max="50" step="1"></label>
-<label>Maintenance (sim s)<input id="maintenance_sec" type="number" min="0" max="120" step="5"></label>
-<label>RTF cap<input id="rtf" type="number" min="0.05" max="1" step="0.05"></label>
-</div>
-<p class="note">Acquisition and sustained accuracy are different stages. Ground truth is available exclusively to scoring. ROS time controls experiment durations; an independent wall watchdog detects stalled stacks.</p>
-</section>
-</div>
-<section class="panel"><div class="panel-title"><h2>Inherited calibration</h2><small>Source files are snapshotted and SHA-256 hashed at batch start</small></div><div id="provenance" class="sources"></div><p class="note">The full mission uses published production simulation configuration. Saved settings from independent labs are tracked for provenance, not silently applied over production files.</p></section>
-</section>
-<section id="live" class="tab-content">
-<div class="columns wide">
-<section class="panel"><div class="panel-title"><h2>Court inspector</h2><small>Ground truth / estimated map pose / odom</small></div>
-<svg id="court" viewBox="0 0 780 410" role="img" aria-label="Court with robot positions and observed AprilTags"></svg>
-<div class="legend"><span class="truth">● Ground truth</span><span class="estimated">● Estimated</span><span class="odom">● Local odometry</span><span class="tag">■ Visible tag</span></div>
-<p class="note">The global estimate is hidden until the production localizer commits a correction. This avoids treating the initial map → odom identity as a successful localization.</p>
-</section>
-<section class="panel"><div class="panel-title"><h2>Mission status</h2><small id="live-state">Waiting</small></div>
-<div id="timeline" class="timeline"></div><h3>Live telemetry</h3>
-<div id="telemetry" class="telemetry">No active trial</div>
-<h3>Camera / AprilTag input</h3><img id="camera-preview" alt="Live robot RGB camera preview" hidden><p class="note" id="camera-state">Waiting for RGB frames</p><h3>Errors vs sim time</h3><svg id="error-chart" viewBox="0 0 350 190" role="img" aria-label="Localization XY and heading errors"></svg>
-</section></div>
-</section>
-<section id="experiments" class="tab-content">
-<section class="panel"><div class="panel-title"><h2>Saved runs manager</h2><button id="refresh">Refresh results</button></div>
-<label class="batch-picker">Batch <select id="batch-select"><option value="">No saved results</option></select></label>
-<div class="table-wrap"><table><thead><tr><th>Run</th><th>Spawn X</th><th>Spawn Y</th><th>Yaw</th><th>Status</th><th>First tag (s)</th><th>Localization (s)</th><th>XY RMSE (m)</th><th>Yaw RMSE (°)</th><th>Final XY (m)</th><th>Final yaw (°)</th><th>Travel (m)</th><th>Inspect</th></tr></thead><tbody id="runs"><tr><td colspan="13">No runs yet</td></tr></tbody></table></div></section>
-</section>
-<section id="analysis" class="tab-content">
-<section class="panel"><div class="panel-title"><h2>Batch analysis</h2><small>Only completed saved trials are scored</small></div><div class="metrics"><div class="metric"><small>Successful</small><strong id="successful">—</strong></div><div class="metric"><small>Failed</small><strong id="failed">—</strong></div><div class="metric"><small>Success rate</small><strong id="success-rate">—</strong></div><div class="metric"><small>Mean acquisition</small><strong id="mean-time">—</strong></div></div>
-<h3>Start-position heatmap</h3><svg id="heatmap" viewBox="0 0 780 410" aria-label="Saved start poses colored by localization success"></svg>
-<div class="legend"><span class="estimated">● Success</span><span class="failed">● Failed</span><span class="tag">● Canceled</span></div>
-<h3>Selected run</h3><pre id="inspected">Select a saved trial to inspect its complete recorded metrics.</pre></section>
-</section>
-<section id="logs" class="tab-content"><section class="panel"><h2>Diagnostics</h2><p class="note" id="logs-info">Complete ROS, localizer and trial logs are stored in evaluation_results/full_run_lab/&lt;batch&gt;/run_NNN/. No synthetic output is presented as ROS telemetry.</p><pre id="diag">No run selected.</pre></section></section>
-<footer>SCROBOT / ROBOTICS LABORATORY · Case A is independent of sweeping, shuttle collection, SMC and RPP.</footer>
-</div></main></div></body></html>
+</body>
+</html>
