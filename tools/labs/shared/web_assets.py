@@ -11,7 +11,7 @@ from .sync_lab_theme import expected_for, INLINE, EXTERNAL, PERFORMANCE_HTML
 
 def read_web_asset(path):
     path = Path(path).resolve()
-    if path not in (*INLINE, EXTERNAL, PERFORMANCE_HTML):
+    if path not in {candidate.resolve() for candidate in (*INLINE, EXTERNAL, PERFORMANCE_HTML)}:
         return path.read_bytes()
     source = path.read_text(encoding="utf-8")
     return expected_for(path, source).encode("utf-8")
