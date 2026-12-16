@@ -1,0 +1,1 @@
+../tools/docs/lab_architecture_audit.md

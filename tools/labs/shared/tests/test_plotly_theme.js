@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const theme=require('../plotly_theme.js');
+const a=theme.layout('X','Y',true,{axisOptions:{fixedrange:false,constrain:'range'}});
+assert.equal(a.hovermode,'closest');
+assert.equal(a.xaxis.fixedrange,false);
+assert.equal(a.xaxis.scaleanchor,undefined);
+assert.equal(a.xaxis.gridcolor,'#344457');
+a.xaxis.title.text='changed';
+assert.equal(a.yaxis.title.text,'Y');
+assert.equal(theme.layout('X','Y').xaxis.title.text,'X');
+const b=theme.layout('t','e',false,{margin:{l:54,r:14,t:48,b:45},extra:{uirevision:'inspector'}});
+assert.equal(b.hovermode,'x unified');
+assert.equal(b.margin.l,54);
+assert.equal(b.uirevision,'inspector');
+console.log('Shared Plotly theme checks passed');

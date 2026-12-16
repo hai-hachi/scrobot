@@ -1,0 +1,1 @@
+../tools/docs/lab_directory_layout.md

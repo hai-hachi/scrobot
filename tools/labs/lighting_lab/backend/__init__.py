@@ -1,0 +1,1 @@
+"""Lighting Lab backend."""

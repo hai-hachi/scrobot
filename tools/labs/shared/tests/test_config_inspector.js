@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict');
+const inspector=require('../config_inspector.js');
+const value={enabled:false,gain:0,limits:[1,2],nested:{value:null},text:'<script>'};
+assert.deepEqual(JSON.parse(inspector.format(value)),value);
+const target={textContent:''};
+inspector.render(target,value);
+assert.equal(target.textContent,inspector.format(value));
+assert.equal(inspector.format(undefined),'Unavailable');
+inspector.render(null,value);
+console.log('Config inspector checks passed');

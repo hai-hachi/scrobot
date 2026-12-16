@@ -105,3 +105,7 @@ Standalone HTML files receive generated snapshots through
 read-only copies of the canonical assets. Do not edit generated copies of the
 shared assets directly. See `tools/shared/LAB_VISUAL_STYLE.md` for the full
 component behavior and offline tests.
+
+## Repository-wide maintenance
+
+Shared documentation lives in [docs/](docs/). Cross-lab regression tests live in [tests/](tests/); run `python3 -m pytest tools/tests -q` from the repository root. Module-specific tests stay with their owners.

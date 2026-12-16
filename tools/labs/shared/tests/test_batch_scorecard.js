@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const score=require('../batch_scorecard.js');
+const metrics=[['rmse_m'],['heading_rmse_deg']];
+const run=(controller,v,status='success')=>({controller,status,rmse_m:v,heading_rmse_deg:v});
+const group={runs:[run('A',1),run('A',2),run('B',2),run('C',3),run('D',0,'failed')],best:{rmse_m:1,heading_rmse_deg:1}};
+const rows=score.batchMetricTally([group],metrics);
+assert.deepEqual(rows.map(r=>[r.controller,r.score]),[['A',3],['B',2],['C',1],['D',0]]);
+assert.equal(rows[0].attempted,2);
+assert.equal(rows[0].wins.rmse_m,1);
+const tie={runs:[run('A',1),run('B',1),run('C',2)],best:{rmse_m:1,heading_rmse_deg:1}};
+assert.deepEqual(score.batchMetricTally([tie],metrics).map(r=>[r.rank,r.score]),[[1,3],[1,3],[3,1]]);
+assert.deepEqual(score.batchMetricTally([],metrics),[]);
+console.log('Batch scorecard checks passed');

@@ -1,0 +1,1 @@
+../tools/docs/lab_legacy_cleanup.md
