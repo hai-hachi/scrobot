@@ -106,7 +106,7 @@ function renderTrace(trace){
   const rows=(trace?.samples||[]).filter(s=>Number.isFinite(s.t));
   const line=(key,name,color)=>{
     const coords=rows.map(s=>s[key]).filter(p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
-    return {type:"scattergl",mode:"lines",name,x:coords.map(p=>p[0]),y:coords.map(p=>p[1]),
+    return {type:"scatter",mode:"lines",name,x:coords.map(p=>p[0]),y:coords.map(p=>p[1]),
       line:{color,width:2},hovertemplate:"X %{x:.2f} m · Y %{y:.2f} m<extra></extra>"};
   };
   const curves=[
@@ -265,6 +265,7 @@ async function load(){
     $("provenance").innerHTML=Object.entries(data.provenance).map(([path,detail])=>
       '<div class="source '+(detail.missing?"missing":"")+'">'+esc(path)+
       '<small>'+esc(detail.missing?"Missing from checked-out workspace":detail.sha256.slice(0,16)+" · SHA-256")+"</small></div>").join("");
+    $("source-count").textContent=Object.keys(data.provenance).length+" sources";
     notice(null);
   }catch(e){notice(e.message)}
 }
