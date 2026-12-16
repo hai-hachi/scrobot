@@ -167,11 +167,8 @@ function renderLive(status){
     "Feedback: "+JSON.stringify(live.feedback||{}),
   ].join("\n");
   court($("court"),[],{truth:live.truth,estimate:live.estimate,odom:live.odom});
-  renderChart($("error-chart"),live.samples||[]);
+  if(!$("live").hidden)renderChart($("error-chart"),live.samples||[]);
   $("diag").textContent=JSON.stringify({state:status.phase,detail:status.detail,run:status.run,live:{...live,samples:undefined,camera_jpeg:undefined}},null,2);
-  $("logs-info").textContent=status.batch
-    ?"Results: evaluation_results/full_run_lab/"+status.batch+"/run_NNN/ (stack.log, localizer.log, trial.log)"
-    :"ROS/Gazebo logs will be saved with each experiment.";
 }
 function renderHistory(){
   const select=$("batch-select");
@@ -308,3 +305,4 @@ $("refresh").addEventListener("click",refreshHistory);
 $("batch-select").addEventListener("change",ev=>{selectedBatch=ev.target.value;selectedRun=null;selectedTrace=null;selectedTraceData=null;$("trace-panel").hidden=true;renderHistory()});
 load().then(refreshHistory).then(poll);
 setInterval(poll,1000);
+setInterval(()=>{if(!$("logs").hidden)refreshLogs();},3000);
