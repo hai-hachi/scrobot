@@ -321,7 +321,7 @@
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
     const sources = {
-      conn:'Simulation',stage:'Experiment',readiness:'Controller',health:'Simulation',
+      conn:'Simulation',readiness:'Controller',health:'Simulation',
       sceneStatus:'Scene','top-status':'Simulation','stack-state':'Simulation',
       'ros-state':'ROS','session-state':'Session'
     };
@@ -333,9 +333,9 @@
       if(/stopping/.test(t))return 'Stopping';
       if(/starting|loading|initializ/.test(t))return 'Starting';
       if(/waiting|connecting|unknown|checking/.test(t))return 'Waiting';
-      if(/completed|finished|success/.test(t))return 'Completed';
+      if(/completed|finished|success/.test(t))return 'Ready';
       if(/idle|no session/.test(t))return 'Idle';
-      if(/running|live|active|captur|training/.test(t))return 'Running';
+      if(/running|live|active/.test(t))return 'Running';
       if(/ready|online|sourced/.test(t))return label==='ROS'?'Sourced':'Ready';
       return 'Unknown';
     }
@@ -373,7 +373,7 @@
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
       const source=document.getElementById(id);if(source)legacy.append(source);
     }
-    for(const [label,ids] of [['Gazebo',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
+    for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
       const button=ids.map(id=>document.getElementById(id)).find(Boolean);
       if(!button)continue;
       const refresh=makeBadge(label,()=>{
@@ -398,6 +398,10 @@
     masthead();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
     shellRoles();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    qa('.actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
+    const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
+    if(stage&&experiment&&!experiment.contains(stage))experiment.append(stage);
+    const footerState=document.getElementById('footer-state');if(footerState)footerState.classList.add('sc-experiment-status');
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
