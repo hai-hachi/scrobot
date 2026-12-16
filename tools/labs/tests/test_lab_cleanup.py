@@ -52,8 +52,8 @@ class LabCleanupTests(unittest.TestCase):
 
     def test_runtime_lock_is_ignored_and_not_committed(self):
         ignore = (ROOT / ".gitignore").read_text()
-        self.assertIn("/tools/configs/labs/*.lock", ignore)
-        path = "tools/configs/labs/simulation_speed.lock"
+        self.assertIn("/tools/labs/configs/labs/*.lock", ignore)
+        path = "tools/labs/configs/labs/simulation_speed.lock"
         ignored = subprocess.run(["git", "check-ignore", "--", path], cwd=ROOT,
                                  capture_output=True, check=False)
         self.assertEqual(ignored.returncode, 0)

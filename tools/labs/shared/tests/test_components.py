@@ -34,7 +34,7 @@ class SharedComponentContracts(unittest.TestCase):
         ):
             with self.subTest(route=route):
                 source, content_type = browser_asset(route, nav2=True)
-                self.assertEqual(source, ROOT / 'tools/shared' / filename)
+                self.assertEqual(source, ROOT / 'tools/labs/shared' / filename)
                 self.assertTrue(source.is_file())
                 self.assertEqual(content_type, mime + '; charset=utf-8')
 
