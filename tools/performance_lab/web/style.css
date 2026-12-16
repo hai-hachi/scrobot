@@ -386,4 +386,12 @@ body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
 .sc-status-sources[hidden],.sc-runtime-badge[hidden]{display:none!important}
 .sc-runtime-badge {max-width:260px;overflow-wrap:anywhere;white-space:normal}
 .sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+
+/* Lab Header messages and overlay scrollbars. */
+.sc-status-messages {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
+.sc-status-messages:empty {display:none}
+body .sc-status-messages .sc-status-message {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+body .sc-status-messages .sc-status-message[hidden]{display:none!important}
+html,body {scrollbar-gutter:auto!important;overflow-y:overlay}
+@supports not (overflow-y:overlay){html,body{overflow-y:auto}}
 /* SCROBOT_LAB_THEME_END */

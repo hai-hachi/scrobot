@@ -275,8 +275,33 @@
     const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
-    const sources = ['conn','stage','readiness','health','gazeboGuiStatus','sceneStatus',
-      'top-status','stack-state','ros-state','session-state','sidebar-state'];
+    const hero=q('.sc-hero, .content > .hero, .hero');
+    const messages=create('div','sc-status-messages');
+    messages.setAttribute('aria-live','polite');
+    if(hero){
+      hero.append(messages);
+      const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
+      if(telemetry)hero.before(telemetry);
+    }
+    const sources = {
+      conn:'Simulation',stage:'Experiment',readiness:'Controller',health:'Simulation',
+      sceneStatus:'Scene','top-status':'Simulation','stack-state':'Simulation',
+      'ros-state':'ROS','session-state':'Session'
+    };
+    function normalize(raw,label){
+      const t=raw.toLowerCase();
+      if(/not sourced/.test(t))return 'Not sourced';
+      if(/fail|error|disconnect|exited|aborted/.test(t))return 'Failed';
+      if(/not running|not started|no .*scene|start .*scene|start .*simulation|stopped|not generated/.test(t))return 'Stopped';
+      if(/stopping/.test(t))return 'Stopping';
+      if(/starting|loading|initializ/.test(t))return 'Starting';
+      if(/waiting|connecting|unknown|checking/.test(t))return 'Waiting';
+      if(/completed|finished|success/.test(t))return 'Completed';
+      if(/idle|no session/.test(t))return 'Idle';
+      if(/running|live|active|captur|training/.test(t))return 'Running';
+      if(/ready|online|sourced/.test(t))return label==='ROS'?'Sourced':'Ready';
+      return 'Unknown';
+    }
     const legacy = create('div','sc-status-sources');
     legacy.hidden=true;head.append(legacy);
     const makeBadge = (label, read) => {
@@ -288,17 +313,26 @@
         item.textContent=label ? label+': '+value : value;
         item.dataset.state=/fail|error|disconnect|exited/i.test(value)?'failed':
           /stopped|closed|not running|not opened|idle/i.test(value)?'stopped':
-          /waiting|connecting|starting|unknown/i.test(value)?'pending':
+          /waiting|connecting|starting|stopping|unknown|not sourced/i.test(value)?'pending':
           /live|running|ready|open|sourced/i.test(value)?'ready':'stopped';
       };
       refresh();return refresh;
     };
-    for(const id of sources){
+    for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
-      legacy.append(source);
-      const refresh=makeBadge('',()=>source.textContent.trim());
+      if(hero && ['readiness','health','sceneStatus'].includes(id)){
+        source.classList.add('sc-status-message');messages.append(source);
+      }else legacy.append(source);
+      const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
       new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
     }
+    for(const id of ['gazeboGuiStatus','sidebar-state']){
+      const source=document.getElementById(id);if(!source)continue;
+      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-status-message');messages.append(source);}
+      else legacy.append(source);
+    }
+    const connectionMessage=create('div','sc-status-message');
+    connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
       const source=document.getElementById(id);if(source)legacy.append(source);
     }
@@ -317,7 +351,9 @@
     const update=()=>{
       const state=window.__scConnection;
       badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
-      badge.textContent=state?.ok===true?'Connected':state?.ok===false?(state.message||'Disconnected'):'Connecting…';
+      badge.textContent=state?.ok===true?'Connected':state?.ok===false?'Disconnected':'Connecting…';
+      connectionMessage.textContent=state?.ok===false?(state.message||'Backend unavailable'):'';
+      connectionMessage.hidden=state?.ok!==false;
     };
     window.addEventListener('scrobot:connection',update);update();
   }
