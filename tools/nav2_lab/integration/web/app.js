@@ -598,11 +598,13 @@ async function inspectRun(name,entry=null){
     'fixed-goal errors in simulation time.';
   $('trace-phase-meta').textContent=describeHeadingStages(data.summary);
   const contacts=data.contacts||[];
+  const collisionSetting=data.summary?.rpp_collision_detection;
   $('trace-collision-meta').textContent='Gazebo physical contacts: '+
    collisionLabel(data.summary)+' · '+
    (contacts.length?contacts.map(p=>p.obstacle+' at '+Number(p.t||0).toFixed(2)+' s').join(' · ')
+    :data.summary?.collision_monitor_available===false?'Sensor messages unavailable'
     :'No contact events recorded')+' · RPP predictive collision check '+
-   (data.summary?.rpp_collision_detection?'ON':'OFF')+'.';
+   (typeof collisionSetting==='boolean'?(collisionSetting?'ON':'OFF'):'not recorded')+'.';
  }catch(e){
   // Startup failures may have no trace folder. Preserve their saved error
   // cause rather than making the Inspect button useless.
