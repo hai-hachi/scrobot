@@ -32,12 +32,12 @@
 </div>
 <div class="section-tabs"><button class="tab active" type="button" data-panel="setup">Setup</button><button class="tab" type="button" data-panel="experiments">Experiments</button></div>
 <div id="setup-panel" class="view planner-view">
-<section class="panel" id="scene-panel"><div class="between"><h2>Environment</h2><span>One start and goal · all 18 runs</span></div>
+<section class="panel sc-positioner" id="scene-panel"><div class="between"><h2>Robot positioner</h2><span>One start and goal · all 18 runs</span></div>
 <div class="field"><label for="environment">Case</label><select id="environment"><option value="empty">Empty</option><option value="static">Static</option><option value="dynamic">Dynamic</option></select></div>
-<div class="scene-layout">
-   <div class="scene-controls">
-      <div class="scene-subsection scene-pose"><h3>Start pose</h3>
-      <div class="triplet">
+<div class="scene-layout sc-positioner-grid">
+   <div class="scene-controls sc-positioner-controls">
+      <div class="scene-subsection scene-pose"><h3>Current pose · Start</h3>
+      <div class="triplet sc-pose-fields">
         <label>X (m)<input id="robot-x" type="number" min="-8.5" max="8.5" step="any"></label>
         <label>Y (m)<input id="robot-y" type="number" min="-4.5" max="4.5" step="any"></label>
         <label>θ (°)<input id="robot-yaw" type="number" min="-180" max="180" step="any"></label>
@@ -74,7 +74,7 @@
        
      </div>
    </div>
-    <div class="scene-map">
+    <div class="scene-map sc-court-viewport">
       <div class="field"><label for="court-pick">Place</label><select id="court-pick">
         <option value="robot">Start pose</option>
         <option value="goal">Goal pose</option>
@@ -89,7 +89,7 @@
       <p class="fineprint" id="court-coordinates">Court dimensions</p>
       <p class="fineprint" id="pick-next">Click to place · drag to set heading</p>
       <div class="legend">
-        <span><i style="background:#f2bf71"></i> Robot</span>
+        <span><i style="background:#4ae0b0"></i> Robot</span>
         <span><i style="background:#5bd7b6"></i> Goal</span>
         <span><i style="background:#cd9d71"></i> Cube</span>
         <span><i style="background:#7aabfa"></i> Cylinder route</span>
