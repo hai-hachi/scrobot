@@ -492,6 +492,12 @@ body.sc-lighting .sc-positioner-controls .coord{grid-template-columns:repeat(3,m
 body.sc-lighting .sc-positioner-controls .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
 @media(max-width:1000px){body.sc-lighting .sc-positioner-grid{grid-template-columns:1fr}}
+</style><style>
+body.sc-lighting #lightfields{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+body.sc-lighting .sc-light-render-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+body.sc-lighting .sc-light-render-grid>.sc-card{margin:0;min-width:0}
+@media(max-width:1000px){body.sc-lighting .sc-light-render-grid{grid-template-columns:1fr}}
+@media(max-width:600px){body.sc-lighting #lightfields{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header>
@@ -566,18 +572,6 @@ body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
         <button class="primary" id="apply-lights" onclick="applyLights()">Apply lighting to Gazebo</button>
         <label class="toggle" style="margin:0"><input id="auto-light" type="checkbox"> Auto on release</label>
       </div>
-      <div class="divider"></div>
-      <h3>Preview performance</h3>
-      <label>Dashboard preview quality
-        <select id="preview-mode" onchange="setPreviewMode()">
-          <option value="fast" selected>Fast · smaller JPEG / lower update rate</option>
-          <option value="accurate">Accurate · larger JPEG / higher update rate</option>
-        </select>
-      </label>
-      <label class="toggle"><input type="checkbox" id="shadow-preview" onchange="setPreviewMode()"> Temporarily disable light shadows</label>
-      <p class="helper">Fast/accurate changes browser preview processing only, not Gazebo sensor resolution or render workload. Shadow-free preview changes the live Gazebo lights temporarily. Turn it off before saving screenshots or comparing realism; the calibration YAML and shadow slider remain unchanged.</p>
-      <p class="helper" id="light-update-timing">Last lighting update: waiting</p>
-      <p class="helper" id="material-update-timing">Last material update: waiting</p>
     </article>
 
     <article class="panel">
@@ -670,8 +664,22 @@ body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
       <label>Real-time factor history (last 60 samples)</label>
       <canvas id="rtf-trend" width="640" height="90" style="width:100%;height:75px;background:#0b151e;border:1px solid var(--line);border-radius:7px;margin:7px 0"></canvas>
       <p class="helper" id="diagnosis">Waiting for camera histogram and simulation statistics…</p>
+      <div class="buttonrow"><button id="download-benchmark" onclick="downloadBenchmark()">Download performance samples (JSON)</button></div>
+      <div class="fields" style="margin-top:12px">
+        <label>Calibration preset name<input id="preset-name" type="text" maxlength="60" value="lighting_baseline"></label>
+        <div class="buttonrow" style="align-items:end;margin:0"><button class="primary" onclick="savePreset()">Save JSON preset</button></div>
+      </div>
       <div class="divider"></div>
-      <h3>Actual Gazebo rendering budget</h3>
+      <div class="buttonrow">
+        <button class="primary" id="update-lab-config" onclick="updateLabConfig()">Update lab config YAML</button>
+        <button id="publish-simulation" onclick="publishSimulation()">Apply saved YAML to main simulation</button>
+      </div>
+      <p class="helper">First save the current light, material and venue sliders to <code>src/scrobot_simulation/config/lighting_lab.yaml</code>. Camera Lab and AprilTags Lab automatically read this saved YAML at their next scene start, even before production publication. Then apply the saved YAML to the normal <code>badminton_court.sdf</code>. The second action modifies the Git-tracked production SDF on disk; restart the normal Gazebo simulation to use it. Pending sliders not saved to YAML are not published.</p>
+      <p class="note">Brightness and clipping are image-based proxies, NOT calibrated lux. Compare the same robot pose, camera settings and shuttle layout before choosing an illumination profile. RTF and FPS indicate computational cost, not illumination quality.</p>
+    </article>
+  </section>
+<section class="panel" id="render-budget-card">
+      <div class="paneltitle"><h2>Actual Gazebo rendering budget</h2></div>
       <div class="fields">
         <label>Inspection camera sensors
           <select id="inspection-profile">
@@ -691,20 +699,20 @@ body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
       <div class="buttonrow"><button id="apply-render-budget" class="primary" onclick="applyRenderBudget()">Apply render budget · restart Gazebo</button></div>
       <p class="helper" id="render-budget-status">Lean inspection cameras, simple robot proxy, depth off by default. D435i RGB stays at 1280×720 @ 15 Hz. Changing actual sensor rates or visual geometry needs a lab restart; shuttles will be cleared.</p>
       <p class="helper">The desktop Gazebo GUI frame rate cannot be read reliably from these sensors. Compare GUI responsiveness separately from real-time factor (RTF), raw camera FPS and preview FPS.</p>
-      <div class="buttonrow"><button id="download-benchmark" onclick="downloadBenchmark()">Download performance samples (JSON)</button></div>
-      <div class="fields" style="margin-top:12px">
-        <label>Calibration preset name<input id="preset-name" type="text" maxlength="60" value="lighting_baseline"></label>
-        <div class="buttonrow" style="align-items:end;margin:0"><button class="primary" onclick="savePreset()">Save JSON preset</button></div>
-      </div>
-      <div class="divider"></div>
-      <div class="buttonrow">
-        <button class="primary" id="update-lab-config" onclick="updateLabConfig()">Update lab config YAML</button>
-        <button id="publish-simulation" onclick="publishSimulation()">Apply saved YAML to main simulation</button>
-      </div>
-      <p class="helper">First save the current light, material and venue sliders to <code>src/scrobot_simulation/config/lighting_lab.yaml</code>. Camera Lab and AprilTags Lab automatically read this saved YAML at their next scene start, even before production publication. Then apply the saved YAML to the normal <code>badminton_court.sdf</code>. The second action modifies the Git-tracked production SDF on disk; restart the normal Gazebo simulation to use it. Pending sliders not saved to YAML are not published.</p>
-      <p class="note">Brightness and clipping are image-based proxies, NOT calibrated lux. Compare the same robot pose, camera settings and shuttle layout before choosing an illumination profile. RTF and FPS indicate computational cost, not illumination quality.</p>
-    </article>
-  </section>
+</section>
+<section class="panel" id="preview-performance-card">
+      <div class="paneltitle"><h2>Preview performance</h2></div>
+      <label>Dashboard preview quality
+        <select id="preview-mode" onchange="setPreviewMode()">
+          <option value="fast" selected>Fast · smaller JPEG / lower update rate</option>
+          <option value="accurate">Accurate · larger JPEG / higher update rate</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="shadow-preview" onchange="setPreviewMode()"> Temporarily disable light shadows</label>
+      <p class="helper">Fast/accurate changes browser preview processing only, not Gazebo sensor resolution or render workload. Shadow-free preview changes the live Gazebo lights temporarily. Turn it off before saving screenshots or comparing realism; the calibration YAML and shadow slider remain unchanged.</p>
+      <p class="helper" id="light-update-timing">Last lighting update: waiting</p>
+      <p class="helper" id="material-update-timing">Last material update: waiting</p>
+</section>
 <div hidden><span id="toast">Open Gazebo camera feeds and adjust calibration sliders. No mission is started.</span><span class="scope" id="worldlabel">WORLD: badminton_court</span></div>
  <section class="panel" style="margin-top:16px">
    <div class="paneltitle"><h2>Runtime logs</h2><small>Most recent process output · opt-in Gazebo desktop</small></div>
@@ -1356,7 +1364,7 @@ getStatus();
       if(pose && shuttles){
         const viewport=byId('courtmap'), heading=q('.paneltitle h2',pose);
         rename(heading,'Robot positioner');
-        const oldSub=q('h3',pose);if(oldSub)oldSub.remove();
+        const oldSub=qa('h3',pose).find(n=>n.textContent.trim()==='Robot camera position');if(oldSub)oldSub.remove();
         const right=el('div','sc-positioner-controls');
         const header=q('.paneltitle',pose);
         for(const child of Array.from(pose.children))if(child!==header && child!==viewport)right.append(child);
@@ -1371,7 +1379,7 @@ getStatus();
       customViews([
         ['scene','Scene',[views,pose]],
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
-        ['rendering','Rendering',[rendering]],
+        ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
       ]);
       putStatus('toast'); group(null,[['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);

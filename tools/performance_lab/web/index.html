@@ -445,7 +445,7 @@
       if(pose && shuttles){
         const viewport=byId('courtmap'), heading=q('.paneltitle h2',pose);
         rename(heading,'Robot positioner');
-        const oldSub=q('h3',pose);if(oldSub)oldSub.remove();
+        const oldSub=qa('h3',pose).find(n=>n.textContent.trim()==='Robot camera position');if(oldSub)oldSub.remove();
         const right=el('div','sc-positioner-controls');
         const header=q('.paneltitle',pose);
         for(const child of Array.from(pose.children))if(child!==header && child!==viewport)right.append(child);
@@ -460,7 +460,7 @@
       customViews([
         ['scene','Scene',[views,pose]],
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
-        ['rendering','Rendering',[rendering]],
+        ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
       ]);
       putStatus('toast'); group(null,[['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
