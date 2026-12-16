@@ -3,7 +3,7 @@
 Scope: seven standalone labs, Nav2 Planner/Tracker/Integration and Lab Hub. Full Run is excluded from this branch.
 
 ## Vocabulary
-Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Status Badge, Status Message, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.
+Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Infrastructure Badge, Infrastructure Status, Experiment Status, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.
 
 ## Design
 Engineering instrument, compact dark navy, no decorative gradients or shadows. Cyan/teal for interaction, green for success, amber for warning, red for failure. Green buttons have white text. Use tabular numerals and explicit units. Target 12px workspace/card padding and gaps, 6px radius, 1px border, 34px fields, 30px buttons, 28px toolbar buttons, 12px body, 11px secondary, 14px card titles, 20px metric values. Six-column conceptual layout; preserve responsive behavior.
@@ -23,25 +23,49 @@ Canonical CSS: tools/shared/lab_theme.css and lab_components.css. Standalone sna
 ## Masthead contract
 One full-width masthead above navigation, 24px horizontal inset, 39px logo, 17px brand, 10px subtitle and lab identity. Right-aligned connection badge reflects the existing status HTTP request, not simulation readiness. No extra polling. Existing runtime indicators retain their own meaning.
 
-Runtime status badges belong in the masthead right slot alongside connection status. Viewer badges reflect native viewer controls; simulation status is separate. Hide redundant world labels and legacy connection indicators while preserving native update nodes.
+Infrastructure badges belong in the masthead right slot alongside connection status. Viewer badges reflect native viewer controls; simulation infrastructure status is separate from experiment status. Hide redundant world labels and legacy connection indicators while preserving native update nodes.
 
 ## Status and message separation
-Masthead badges use short normalized states. General lab messages appear as unboxed 12px text below the Lab Name, after the Telemetry Strip. Card-specific messages and operation feedback remain in their Card or Action Bar. Connection errors are messages, not badge labels. Prefer native overlay scrollbars and do not reserve a stable scrollbar gutter; browser/OS scrollbar behavior may vary.
+
+Use three shared elements across all labs. Class names below are the canonical target names; preserve live IDs and backend semantics during migration.
+
+### Infrastructure Badge (`.sc-infrastructure-badge`)
+- Top-right masthead slot. Compact overview of backend service, process and dependency health (e.g. Gazebo, ROS, Nav2, RViz, camera).
+- Use short normalized states: stopped (neutral), initializing (cyan), healthy/running (green), degraded (amber), failed (red). Connection status reflects HTTP connectivity, not simulation readiness.
+- Never represent individual experiment outcomes.
+
+### Infrastructure Status (`.sc-infrastructure-status`)
+- Persistent full-width card immediately below the Gazebo speed cap.
+- Detailed backend state: initialization, process lifecycle, Gazebo/world/rendering, RViz, ROS nodes, topics, TF, sensors, action servers, required configuration and dependency readiness, resource warnings and infrastructure errors.
+- May show multiple concurrent conditions; update or remove resolved conditions. Derive badges and detailed status from the same underlying infrastructure state without extra polling.
+- Connection errors belong here, not in badge labels.
+
+### Experiment Status (`.sc-experiment-status`)
+- Bottom-left of the Action Bar; actions remain right-aligned.
+- User action feedback, configuration save/load/publish, presets, experiment targets, parameter application, execution stages, live run/batch progress, cancellation and outcomes.
+- Update dynamically during execution (e.g. 3/8 · SMC-y1 · Arc · B · Tracking). Consolidate redundant standalone live progress messages into this element.
+- Do not display unrelated infrastructure state. An experiment failure does not necessarily imply infrastructure failure; if Gazebo crashes, infrastructure status explains the crash and experiment status reports the aborted run.
+
+### Boundaries and migration
+- Infrastructure describes the environment required to run the lab; experiment status describes the operation performed within it.
+- Raw chronological logs remain in Diagnostics; historical results remain in experiment records; numerical measurements remain in telemetry and plots. Local field validation and empty-state hints may remain beside their controls.
+- Legacy naming: `sc-status-badge` → `sc-infrastructure-badge`; `sc-status-messages` → `sc-infrastructure-status`; `sc-action-status` → `sc-experiment-status`.
+- Prefer native overlay scrollbars and do not reserve a stable scrollbar gutter; browser/OS scrollbar behavior may vary.
 
 ## Lab header revision
-The first workspace row is Lab Name and Description switch. A simple rectangular Status Message card follows, then telemetry and speed cap. Description visibility applies to static explanatory text, including dynamically inserted descriptions, but never live status, warnings or diagnostics. The root scrollbar must not reserve width; hide the native root track when overlay behavior is unavailable. Nav2 speed cap follows the Lighting compact single-row control while preserving its shared settings semantics.
+The first workspace row is Lab Name and Description switch. A simple rectangular Infrastructure Status card follows, then telemetry and speed cap. Description visibility applies to static explanatory text, including dynamically inserted descriptions, but never live status, warnings or diagnostics. The root scrollbar must not reserve width; hide the native root track when overlay behavior is unavailable. Nav2 speed cap follows the Lighting compact single-row control while preserving its shared settings semantics.
 
 Nav2 family navigation (Planner, Tracker, Integration) belongs in the first Masthead, between the brand/family and status badges. Section tabs remain in the workspace. Preserve native navigation links and active page state.
 
-Latest header order: Lab Name and Description switch, YOLO-style Gazebo speed cap, Status Message card, telemetry, section tabs. Configuration loading messages are status messages, not descriptions.
+Latest header order: Lab Name and Description switch, YOLO-style Gazebo speed cap, Infrastructure Status card, telemetry, section tabs. Required backend configuration loading belongs to Infrastructure Status; user-initiated configuration operations belong to Experiment Status. Neither is a description.
 
-The Status Message card is a persistent full-width placeholder, with at least one text line plus padding and border (approximately 36px), even when empty. It grows vertically for additional messages.
+The Infrastructure Status card is a persistent full-width placeholder, with at least one text line plus padding and border (approximately 36px), even when empty. It grows vertically for additional messages.
 
 Canonical spacing scale: 4px related text, 8px controls, 12px card padding and card/header gaps, 24px desktop workspace inset (responsive exceptions). Speed cap geometry is shared regardless of legacy sc-speed or Nav2 styles.
 
 ## Alignment, spacing and action bar
 
-Workspace inset 24px desktop / 12px narrow; card padding and gaps 12px; controls 8px; related text 4px. Shared workspace edges, centered mixed controls, left-aligned labels and right-aligned numeric values. Six-column grid: 6/6, 3/6+3/6, 1/6+5/6, 2/6+2/6+2/6, 1/6+3/6+1/6+1/6. Action bar fixed full width, 12px padding, 8px gaps, 30px buttons, 6px radius, status left and actions right even without status. Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups must not leave separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference remains during migration. Preserve pane-specific controls. Court palette follows Nav2: floor #152b36, mat #203e46, lines #9bb7c7, net #d8d0aa, posts #f1b77b. Preserve existing coordinate transforms and overlays until shared geometry migration is verified.
+Workspace inset 24px desktop / 12px narrow; card padding and gaps 12px; controls 8px; related text 4px. Shared workspace edges, centered mixed controls, left-aligned labels and right-aligned numeric values. Six-column grid: 6/6, 3/6+3/6, 1/6+5/6, 2/6+2/6+2/6, 1/6+3/6+1/6+1/6. Action bar fixed full width, 12px padding, 8px gaps, 30px buttons, 6px radius, Experiment Status left and actions right even without status. Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups must not leave separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference remains during migration. Preserve pane-specific controls. Court palette follows Nav2: floor #152b36, mat #203e46, lines #9bb7c7, net #d8d0aa, posts #f1b77b. Preserve existing coordinate transforms and overlays until shared geometry migration is verified.
 
 ## Card header and section dividers
 
