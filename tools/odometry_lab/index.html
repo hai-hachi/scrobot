@@ -44,9 +44,9 @@ body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(auto-fit,
 body.sc-lab .sc-section-tabs>button{display:block;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:center;box-shadow:none}
 body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
 body.sc-lab .sc-view{min-width:0;margin:0}
-body.sc-lab .sc-card{min-width:0;max-width:100%;padding:12px;margin:0 0 12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
+body.sc-lab .sc-card{min-width:0;max-width:100%;padding:var(--sc-space-md);margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
 body.sc-lab .sc-card>:is(h2,h3):first-child,body.sc-lab .sc-card>:is(.paneltitle,.panel-heading,.inline,.row):has(>h2){min-height:30px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:0 0 8px;border:0;border-bottom:1px solid var(--sc-line)}
-body.sc-lab .sc-card h2{font-size:16px;line-height:1.3;font-weight:700;letter-spacing:0;margin-top:0}
+body.sc-lab .sc-card h2{font-size:14px;line-height:1.3;font-weight:700;letter-spacing:0;margin-top:0}
 body.sc-lab .sc-card h3{font-size:12px;line-height:1.4;font-weight:650;letter-spacing:0;text-transform:none;margin:12px 0 8px;color:var(--sc-text)}
 body.sc-lab .sc-card>:is(.paneltitle,.panel-heading,.inline,.row)>h2{margin:0;padding:0;border:0}
 body.sc-lab :is(.hint,.helper,.fineprint,.small-muted,.muted,.note,small){font-size:11px;line-height:1.5;color:var(--sc-muted)}
@@ -88,9 +88,9 @@ body.sc-lab :is(pre,.lablog){max-width:100%;padding:12px;border:1px solid var(--
 body.sc-lab :is(.legend,.chart-legend,.plot-legend){font-size:10px;line-height:1.4;margin-top:8px;flex-wrap:wrap;gap:8px}
 body.sc-lab :is(.buttons,.buttonrow,.button-row,.actions){display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 body.sc-lab .sc-actionbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;width:100%;max-width:none;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));margin:0;border:1px solid var(--sc-line);border-radius:0;background:var(--sc-nav);box-shadow:none}
-.sc-action-status{flex:0 1 320px;display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:var(--sc-muted);overflow-wrap:anywhere}
-body.sc-lab .sc-action-status :is(p,span,div){font-size:11px;margin:0;padding:0;border:0;background:none;min-height:0}
-body.sc-lab .sc-action-status #toast{max-width:none;white-space:normal;overflow:visible;text-overflow:clip}
+:is(.sc-experiment-status,.sc-action-status){flex:0 1 320px;display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:var(--sc-muted);overflow-wrap:anywhere}
+body.sc-lab :is(.sc-experiment-status,.sc-action-status) :is(p,span,div){font-size:11px;margin:0;padding:0;border:0;background:none;min-height:0}
+body.sc-lab :is(.sc-experiment-status,.sc-action-status) #toast{max-width:none;white-space:normal;overflow:visible;text-overflow:clip}
 .sc-action-groups{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0}
 .sc-action-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .sc-action-group+.sc-action-group{border-left:1px solid var(--sc-line);padding-left:8px}
@@ -160,7 +160,7 @@ body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
  body.sc-lighting .sc-light-feeds .feed{max-height:420px}
  body.sc-mobility .wheel-plot-stack{grid-template-columns:repeat(2,minmax(0,1fr))}
  body.sc-lab .sc-actionbar{align-items:flex-start;flex-direction:column;padding:8px 12px}
- .sc-action-status{flex:0 0 auto;max-width:100%}
+ :is(.sc-experiment-status,.sc-action-status){flex:0 0 auto;max-width:100%}
  .sc-action-groups{justify-content:flex-start}
 }
 @media(max-width:600px){
@@ -173,7 +173,7 @@ body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
  body.sc-lab .sc-fields-two{grid-template-columns:minmax(0,1fr)}
  body.sc-mobility .wheel-plot-stack{grid-template-columns:minmax(0,1fr)}
  body.sc-yolo .fields,body.sc-performance .sc-content .form-grid{grid-template-columns:minmax(0,1fr)}
- body.sc-lab .sc-action-status{display:flex;max-height:48px;overflow:auto}
+ body.sc-lab :is(.sc-experiment-status,.sc-action-status){display:flex;max-height:48px;overflow:auto}
  body.sc-lab .sc-action-groups{flex-wrap:nowrap;width:100%;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
  body.sc-lab .sc-action-group{flex-shrink:0;flex-wrap:nowrap}
  body.sc-lab .sc-actionbar{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
@@ -186,7 +186,7 @@ body.sc-lab #lab-rtf-control.sc-speed strong{font-size:12px}
 body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note{font-size:11px!important;line-height:1.5;margin:6px 0 0!important}
 
 body.sc-lab .sc-actionbar{font-family:inherit;letter-spacing:0;text-transform:none}
-body.sc-lab .sc-action-status:empty{display:none}
+body.sc-lab :is(.sc-experiment-status,.sc-action-status):empty{display:none}
 body.sc-lab .sc-hero :is(#actionError,#message):empty{display:none}
 body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
@@ -207,6 +207,33 @@ body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:
   body.sc-lab .sc-telemetry{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
   body.sc-lab :is(.sc-grid,.sc-workspace,.sc-two,.sc-card,.sc-telemetry){min-width:0}
 }
+
+/* Canonical workspace grid; legacy specialized layouts retain their proportions. */
+body.sc-lab .sc-grid.sc-grid-12,body.sc-lab .sc-two,body.sc-lab .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sc-space-md);align-items:stretch}
+body.sc-lab .sc-two>*{grid-column:span 6;min-width:0}
+body.sc-lab .sc-mesh-columns>*{grid-column:span 3;min-width:0}
+body.sc-lab .sc-grid-12>*{grid-column:span 12;min-width:0}
+body.sc-lab .sc-grid-12>.sc-span-1{grid-column:span 1}
+body.sc-lab .sc-grid-12>.sc-span-2{grid-column:span 2}
+body.sc-lab .sc-grid-12>.sc-span-3{grid-column:span 3}
+body.sc-lab .sc-grid-12>.sc-span-4{grid-column:span 4}
+body.sc-lab .sc-grid-12>.sc-span-5{grid-column:span 5}
+body.sc-lab .sc-grid-12>.sc-span-6{grid-column:span 6}
+body.sc-lab .sc-grid-12>.sc-span-7{grid-column:span 7}
+body.sc-lab .sc-grid-12>.sc-span-8{grid-column:span 8}
+body.sc-lab .sc-grid-12>.sc-span-9{grid-column:span 9}
+body.sc-lab .sc-grid-12>.sc-span-10{grid-column:span 10}
+body.sc-lab .sc-grid-12>.sc-span-11{grid-column:span 11}
+body.sc-lab .sc-grid-12>.sc-span-12{grid-column:span 12}
+body.sc-lab .sc-stack{gap:var(--sc-space-md)}
+body.sc-lab .sc-telemetry{gap:var(--sc-space-md)}
+body.sc-lab .sc-card{padding:var(--sc-space-md);margin:0;min-width:0}
+body.sc-lab .sc-card>h2:first-child{border-bottom:1px solid var(--sc-line);padding-bottom:var(--sc-space-sm);margin-bottom:var(--sc-space-sm)}
+body.sc-lab .sc-card h3:not(:first-child){border-top:1px solid var(--sc-line);padding-top:var(--sc-space-sm);margin-top:var(--sc-space-sm)}
+body.sc-lab .sc-card .divider:has(+h3){display:none}
+@media(max-width:1100px){body.sc-lab .sc-mesh-columns>*{grid-column:span 6}}
+@media(max-width:900px){body.sc-lab :is(.sc-grid-12,.sc-two)>*{grid-column:1/-1}}
+@media(max-width:650px){body.sc-lab .sc-mesh-columns>*{grid-column:1/-1}}
 /* Shared laboratory component contract. Keep widths/spacing compact. */
 :root{--sc-ui-line:var(--sc-line,var(--line,#344457));--sc-ui-panel:var(--sc-panel,var(--panel,#15202b));--sc-ui-muted:var(--sc-muted,var(--muted,#a6b6c4));--sc-ui-action:var(--sc-action,var(--accent,#42d0c2))}
 .sc-lab-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;width:100%;margin-bottom:8px}
@@ -281,10 +308,10 @@ body [data-sc-component="measurement"] {border-radius:6px;box-shadow:none;font-v
 body [data-sc-component="measurement"] > :is(b,strong) {font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
 body :is(canvas.chart,canvas.plot,#tagCharts canvas,#rtf-trend,.trace-plot,.plot-image) {border:1px solid #344457;border-radius:6px;background:#101d2a}
 body :is(#courtMap,#courtmap,#robotPoseMap) {border:1px solid #344457;border-radius:6px}
-.sc-status-badge {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
-.sc-status-badge[data-state="running"],.sc-status-badge[data-state="ready"],.sc-status-badge[data-state="completed"] {background:#19382e;color:#91efb5}
-.sc-status-badge[data-state="pending"],.sc-status-badge[data-state="warning"] {background:#3b3225;color:#f3c779}
-.sc-status-badge[data-state="failed"] {background:#422830;color:#ff9aa0}
+:is(.sc-infrastructure-badge,.sc-status-badge) {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="running"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="ready"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="completed"] {background:#19382e;color:#91efb5}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="pending"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="warning"] {background:#3b3225;color:#f3c779}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="failed"] {background:#422830;color:#ff9aa0}
 
 /* Canonical masthead: identical geometry on every lab, independent of navigation. */
 body .sc-masthead,body.sc-lab .sc-masthead {
@@ -314,10 +341,10 @@ body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
 .sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 
 /* Lab Header messages and overlay scrollbars. */
-.sc-status-messages {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
-.sc-status-messages:empty {display:none}
-body .sc-status-messages .sc-status-message {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
-body .sc-status-messages .sc-status-message[hidden]{display:none!important}
+:is(.sc-infrastructure-status,.sc-status-messages) {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
+:is(.sc-infrastructure-status,.sc-status-messages):empty {display:none}
+body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message) {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message)[hidden]{display:none!important}
 html,body {scrollbar-gutter:auto!important;overflow-y:overlay}
 @supports not (overflow-y:overlay){html,body{overflow-y:auto}}
 
@@ -327,7 +354,7 @@ body .sc-description-toggle input {appearance:none;width:32px;height:18px;min-he
 body .sc-description-toggle input::after {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa}
 body .sc-description-toggle input:checked {background:#0c7c75;border-color:#42d0c2}
 body .sc-description-toggle input:checked::after {left:16px}
-body .sc-status-messages {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
+body :is(.sc-infrastructure-status,.sc-status-messages) {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
 body .sc-rtf-card#lab-rtf-control {grid-column:1/-1;max-width:100%;background:#15202b;border:1px solid #344457;border-radius:6px;padding:12px;margin:8px 0 12px;box-shadow:none}
 body .sc-rtf-card .lab-rtf-row {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 body .sc-rtf-card .lab-rtf-row input[type=range] {flex:1;min-width:135px;width:auto}
@@ -356,13 +383,13 @@ body .sc-lab-title-row > label.sc-description-toggle {display:inline-flex!import
 body .sc-lab-title-row > label.sc-description-toggle > input[type=checkbox] {display:inline-block!important;flex:0 0 32px;width:32px!important;min-width:32px!important;max-width:32px;height:18px!important;min-height:18px;margin:0!important;padding:0!important;vertical-align:middle;align-self:center}
 
 /* Header order: title, speed cap, status messages. */
-body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > .sc-status-messages {width:100%;flex:0 0 100%;box-sizing:border-box}
+body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {width:100%;flex:0 0 100%;box-sizing:border-box}
 body :is(.sc-hero,.hero) > #lab-rtf-control {margin:0 0 8px!important}
 body #lab-rtf-control #lab-rtf-save {min-height:30px;padding:6px 12px;border:1px solid #344457;border-radius:6px;background:#27394b;color:#edf5fa;font-size:12px;font-weight:600}
 body #lab-rtf-control #lab-rtf-note,body #lab-rtf-control #lab-rtf-applied {font-size:12px;line-height:1.45;margin:8px 0 0;color:#a6b6c4}
 
 /* Persistent full-width status message placeholder, even when empty. */
-body :is(.sc-hero,.hero) > .sc-status-messages,body :is(.sc-hero,.hero) > .sc-status-messages:empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
+body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages),body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages):empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
 
 /* Normalize the speed-cap slider independently of legacy lab input margins. */
 body #lab-rtf-control > div:first-child {display:flex!important;align-items:center!important}
@@ -378,7 +405,7 @@ body #lab-rtf-control > div:first-child > strong {font:600 12px/1.5 Inter,system
 body #lab-rtf-control #lab-rtf-value {min-width:54px!important;text-align:right!important;font-variant-numeric:tabular-nums!important}
 body #lab-rtf-control #lab-rtf-save {font:600 12px/1.5 Inter,system-ui,sans-serif!important;box-sizing:border-box!important;height:30px!important;min-height:30px!important;margin:0!important;padding:4px 12px!important;width:auto!important;flex:0 0 auto!important}
 body #lab-rtf-control #lab-rtf-note,body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note {font:400 11px/1.5 Inter,system-ui,sans-serif!important;margin:8px 0 0!important;padding:0!important;opacity:1!important;color:#a6b6c4!important}
-body :is(.sc-hero,.hero) > .sc-status-messages {margin:0!important}
+body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {margin:0!important}
 body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics) {gap:var(--sc-space-md)}
 
 /* Shared workspace and action bar rhythm. */
@@ -396,6 +423,8 @@ body :is(.sc-actionbar,.actionbar) button {min-height:30px!important;padding:6px
 /* Common court palette, independent of coordinate system. */
 :root {--sc-court-floor:#152b36;--sc-court-mat:#203e46;--sc-court-line:#9bb7c7;--sc-court-net:#d8d0aa;--sc-court-post:#f1b77b}
 body :is(#courtMap,#courtmap,#robotPoseMap) {background:var(--sc-court-floor)!important;border-radius:6px!important}
+
+body :is(.sc-hero,.hero)>:is(.sc-infrastructure-status,.sc-status-messages){padding:var(--sc-space-md);min-height:calc(12px * 1.45 + 2 * var(--sc-space-md) + 2px);gap:var(--sc-space-xs)}
 /* SCROBOT_LAB_THEME_END */
 </style><script>
 // Report the existing status request; no additional network polling.
@@ -766,7 +795,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     const headStatus=el('div','sc-head-status');
     move(masthead,brand,family,headStatus);
     const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
-    const status=el('div','sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const status=el('div','sc-experiment-status sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
   }
@@ -936,17 +965,23 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
       if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
-      const nav=q('body > nav');existingTabs(nav,qa('button[data-tab]',nav).map(b=>[b,'#'+b.dataset.tab,b.textContent]));
       const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');
-      if(geometry){const g=q(':scope > .grid',geometry);if(g)g.classList.add('sc-two');}
-      if(lighting){const g=q(':scope > .grid',lighting);if(g)g.classList.add('sc-two');}
-      if(benchmark){const g=q(':scope > .grid',benchmark);if(g)g.classList.add('sc-two');}
+      const [inspection,frames]=qa(':scope > .grid > .panel',geometry);
+      const [preset,workload]=qa(':scope > .grid > .panel',lighting);
+      const [setup,telemetryCard]=qa(':scope > .grid > .panel',benchmark);
+      const audit=q(':scope > .panel',geometry),result=q(':scope > .panel',benchmark);
+      const metrics=byId('metrics');metrics.classList.add('sc-telemetry');afterHero.push(metrics);
+      group(null,[[q('#geometry button[onclick="apply()"]'),'Apply scene'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
       group(null,[[q('button[onclick="save()"]'),'Save YAML']]);
-      group('#geometry',[[q('#geometry button[onclick="apply()"]'),'Apply scene']]);
-      group('#lighting',[[q('#lighting button[onclick="apply()"]'),'Apply scene']]);
-      group('#benchmark',[[q('#benchmark button[onclick="apply()"]'),'Apply settings'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('notice');const connection=byId('connection');if(connection)headStatus.append(connection);
+      putStatus('notice');q('body > footer.statusbar')?.remove();
+      const connection=byId('connection');if(connection)headStatus.append(connection);
+      qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
+      qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
+      const notes=q('p.muted',telemetryCard);if(notes)setup.append(notes);
+      const columns=grid('sc-mesh-columns',stack(inspection),stack(frames),stack(preset,workload),stack(setup,result));
+      main.append(columns,audit);
+      q('body > nav')?.remove();geometry.remove();lighting.remove();benchmark.remove();
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
     }else if(lab==='performance'){
       const nav=q('.lab-head nav');existingTabs(nav,qa('button',nav).map(b=>[b,'#tab-'+b.dataset.tab,b.textContent]));
@@ -1331,11 +1366,11 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     const slot=q('.sc-head-status',head);
     if(!slot)return;
     // Existing runtime indicators remain available; connection has its own badge.
-    const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
+    const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
     const hero=q('.sc-hero, .content > .hero, .hero');
-    const messages=create('div','sc-status-messages');
+    const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
     if(hero){
       hero.append(messages);
@@ -1344,9 +1379,15 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
       hero.append(messages);
+      if(document.body.classList.contains('sc-mesh')){
+        messages.classList.add('sc-infrastructure-status');
+        const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
+        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
+        renderMeshInfrastructure();
+      }
       for(const id of ['message','configStatus','actionError','error']){
         const node=document.getElementById(id);
-        if(node && hero.contains(node)){node.classList.add('sc-status-message');messages.append(node);}
+        if(node && hero.contains(node)){node.classList.add('sc-infrastructure-message','sc-status-message');messages.append(node);}
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
@@ -1372,7 +1413,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     const legacy = create('div','sc-status-sources');
     legacy.hidden=true;head.append(legacy);
     const makeBadge = (label, read) => {
-      const item=create('span','sc-status-badge sc-runtime-badge');
+      const item=create('span','sc-infrastructure-badge sc-status-badge sc-runtime-badge');
       slot.append(item);
       const refresh=()=>{
         const value=read();item.hidden=!value;
@@ -1388,17 +1429,17 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
       if(hero && ['readiness','health','sceneStatus'].includes(id)){
-        source.classList.add('sc-status-message');messages.append(source);
+        source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
       new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
     }
     for(const id of ['gazeboGuiStatus','sidebar-state']){
       const source=document.getElementById(id);if(!source)continue;
-      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-status-message');messages.append(source);}
+      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);}
       else legacy.append(source);
     }
-    const connectionMessage=create('div','sc-status-message');
+    const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
       const source=document.getElementById(id);if(source)legacy.append(source);
