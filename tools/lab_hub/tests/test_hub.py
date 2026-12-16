@@ -182,9 +182,18 @@ class SharedComponentAssetTests(unittest.TestCase):
         entry = (ROOT/'tools/lab_hub/web/index.html').read_text()
         self.assertIn('/lab-components.js', entry)
         self.assertIn('/lab-components.css', entry)
-        source = (ROOT/'tools/lab_hub/server.py').read_text()
-        self.assertIn("path in ('/lab-components.js', '/lab-components.css')", source)
-        self.assertIn('tools/shared', source)
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            for route, filename in (('/lab-components.js', 'lab_components.js'),
+                                    ('/lab-components.css', 'lab_components.css')):
+                with urlopen(f'http://127.0.0.1:{server.server_port}' + route) as response:
+                    self.assertEqual(response.read(), (ROOT/'tools/shared'/filename).read_bytes())
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
 
 
 class HandlerTests(unittest.TestCase):
