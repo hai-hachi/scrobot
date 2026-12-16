@@ -486,7 +486,7 @@ async function scStatusRequest(url, options) {
   try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
   catch(error){report(false,error.message||'Disconnected');throw error;}
 }
-</script></head><body>
+</script><style>body.sc-yolo .sc-positioner .sc-pose-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}body.sc-yolo .sc-pose-fields input{min-width:0;width:100%;text-align:right}body.sc-yolo .yolo-plot-comparisons>div>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}body.sc-yolo .yolo-plot-comparisons .card{margin:0;min-width:0}body.sc-yolo .sc-positioner-controls{min-width:0}body.sc-yolo .sc-positioner-grid>#robotPoseMap{width:100%;align-self:start}</style></head><body>
 <header>
 <div><h1>SCROBOT <span style="color:var(--accent)">YOLO Lab</span></h1>
 <div class="muted">Standalone shuttlecock perception lab · Gazebo Harmonic · ROS 2 Jazzy</div></div>
@@ -576,19 +576,19 @@ async function scStatusRequest(url, options) {
     <h2>Robot placement</h2>
     <p class="muted">Click to place the robot base. Drag toward the direction the robot and camera should face. You can also enter an exact yaw.</p>
     <div class="fields">
-      <label>Robot X (m)<input id="robot_x" type="number" step="0.1"></label>
-      <label>Robot Y (m)<input id="robot_y" type="number" step="0.1"></label>
-      <label>Robot yaw (°)<input id="robot_yaw" type="number" min="-180" max="180" step="1"></label>
+      <label>X (m)<input id="robot_x" type="number" step="0.1"></label>
+      <label>Y (m)<input id="robot_y" type="number" step="0.1"></label>
+      <label>θ (°)<input id="robot_yaw" type="number" min="-180" max="180" step="1"></label>
     </div>
     <svg id="robotPoseMap" viewBox="0 0 700 340" style="width:100%;touch-action:none;cursor:crosshair;background:#152b36;border-radius:8px" aria-label="Overhead court robot position and heading">
       <rect x="32" y="32" width="636" height="276" fill="#203e46" stroke="#9bb7c7" stroke-width="2"/>
       <line x1="350" y1="32" x2="350" y2="308" stroke="#d8d0aa" stroke-width="3"/>
       <line x1="70" y1="32" x2="70" y2="308" stroke="#9bb7c7"/>
       <line x1="630" y1="32" x2="630" y2="308" stroke="#9bb7c7"/>
-      <g id="robotMapMarker"><circle cx="350" cy="170" r="8" fill="#ffd68a"/><path d="M350 170 L384 170" stroke="#ffd68a" stroke-width="4"/></g>
+      <g id="robotMapMarker" class="sc-pose-marker"><circle cx="350" cy="170" r="3.75" fill="#4ae0b0"/><path d="M350 170 L361 170" stroke="#4ae0b0" stroke-width="2"/></g>
     </svg>
     <p class="muted">Overhead selector (not a Gazebo render). The arrow shows the robot’s +X heading.</p>
-    <div class="buttons"><button id="applyRobotPose">Apply pose to live scene</button></div>
+    <div class="buttons"><button id="applyRobotPose">Move robot</button></div>
   </section>
   <section class="card">
     <h2>Live simulated robot RGB</h2>
@@ -813,7 +813,7 @@ async function scStatusRequest(url, options) {
     </select>
   </label>
 </div>
-<h3>Confusion matrix comparison</h3>
+<div class="sc-grid sc-two yolo-plot-comparisons"><div><h3>Confusion matrix comparison</h3>
 <div class="grid">
   <section class="card">
     <h3>Model A</h3>
@@ -826,7 +826,7 @@ async function scStatusRequest(url, options) {
     <p id="cmpMatrixBStatus" class="muted plot-note">Run A/B validation to generate this plot.</p>
   </section>
 </div>
-<h3>Curve comparison</h3>
+</div><div><h3>Curve comparison</h3>
 <div class="grid">
   <section class="card">
     <h3>Model A</h3>
@@ -838,7 +838,7 @@ async function scStatusRequest(url, options) {
     <img id="cmpCurveB" class="plot-image" alt="Model B precision-recall or confidence curve">
     <p id="cmpCurveBStatus" class="muted plot-note">Run A/B validation to generate this curve.</p>
   </section>
-</div>
+</div></div></div>
 </section>
 <div class="grid">
   <section class="card">
@@ -1853,7 +1853,16 @@ init().catch(e=>notify(e.message,true));
       }
       const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
       if(scene&&spawn&&preview){
-        const parts=qa(':scope > .card',preview);move(preview,stack(spawn,parts[0]),parts[1]);preview.classList.add('sc-grid','sc-workspace');scene.prepend(preview);
+        const [pose,rgb]=qa(':scope > .card',preview);
+        const viewport=byId('robotPoseMap'),header=q('h2',pose),fields=q('.fields',pose);
+        rename(header,'Robot positioner');pose.classList.add('sc-positioner','sc-robot-positioner');
+        viewport.classList.add('sc-court-viewport');fields.classList.add('sc-pose-fields');
+        const right=el('div','sc-positioner-controls');right.append(el('h3',null,'Current pose'));
+        for(const child of Array.from(pose.children))if(child!==header&&child!==viewport)right.append(child);
+        const spawnHeader=q('h2',spawn);right.append(el('div','divider'),el('h3',null,'Shuttle distribution'));
+        for(const child of Array.from(spawn.children))if(child!==spawnHeader)right.append(child);
+        spawn.remove();pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+        preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
       group('#cameraPane',[['saveCamera','Save YAML']]);group('#yoloPane',[['saveYolo','Save YAML']]);
