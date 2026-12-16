@@ -8,6 +8,9 @@ import signal
 import time
 import traceback
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from shared.experiment_results import run_metadata, write_result
 from copy import deepcopy
 
 import rclpy
@@ -226,9 +229,11 @@ class PlannerTrial(Node):
 
 
 def write_summary(path,payload):
-    temp=path.with_suffix(".tmp")
-    temp.write_text(json.dumps(payload,indent=2))
-    temp.replace(path)
+    target=Path(path)
+    if target.name == "summary.json" and isinstance(payload, dict):
+        previous=payload.get("run_metadata", {})
+        payload["run_metadata"]=run_metadata("nav2", "planner", target.parent.name, outcome="finished" if payload.get("ended_wall_time") else "running", created_at_utc=previous.get("created_at_utc"))
+    write_result(target, payload)
 
 
 def read_scene(path):
