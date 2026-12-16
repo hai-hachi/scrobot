@@ -6,7 +6,7 @@ Scope: seven standalone labs, Nav2 Planner/Tracker/Integration and Lab Hub. Full
 Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Infrastructure Badge, Infrastructure Status, Experiment Status, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.
 
 ## Design
-Engineering instrument, compact dark navy, no decorative gradients or shadows. Cyan/teal for interaction, green for success, amber for warning, red for failure. Green buttons have white text. Use tabular numerals and explicit units. Target 12px workspace/card padding and gaps, 6px radius, 1px border, 34px fields, 30px buttons, 28px toolbar buttons, 12px body, 11px secondary, 14px card titles, 20px metric values. Six-column conceptual layout; preserve responsive behavior.
+Engineering instrument, compact dark navy, no decorative gradients or shadows. Cyan/teal for interaction, green for success, amber for warning, red for failure. Green buttons have white text. Use tabular numerals and explicit units. Target 12px workspace/card padding and gaps, 6px radius, 1px border, 34px fields, 30px buttons, 28px toolbar buttons, 12px body, 11px secondary, 14px card titles, 20px metric values. Twelve-column shared alignment grid with uniform horizontal and vertical gutters; preserve responsive behavior.
 
 ## Controls
 Slider: 5px track, 14px thumb, precise numeric editing where needed. Toggle: boolean feature enablement; checkbox: item selection; radio: exclusive selection; segmented control: mode selection. Parameter fields may be stacked or inline. Shared focus, hover, disabled and loading states. Preserve native accessibility and event handlers.
@@ -65,7 +65,17 @@ Canonical spacing scale: 4px related text, 8px controls, 12px card padding and c
 
 ## Alignment, spacing and action bar
 
-Workspace inset 24px desktop / 12px narrow; card padding and gaps 12px; controls 8px; related text 4px. Shared workspace edges, centered mixed controls, left-aligned labels and right-aligned numeric values. Six-column grid: 6/6, 3/6+3/6, 1/6+5/6, 2/6+2/6+2/6, 1/6+3/6+1/6+1/6. Action bar fixed full width, 12px padding, 8px gaps, 30px buttons, 6px radius, Experiment Status left and actions right even without status. Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups must not leave separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference remains during migration. Preserve pane-specific controls. Court palette follows Nav2: floor #152b36, mat #203e46, lines #9bb7c7, net #d8d0aa, posts #f1b77b. Preserve existing coordinate transforms and overlays until shared geometry migration is verified.
+Workspace inset 24px desktop / 12px narrow; card padding and gaps 12px; controls 8px; related text 4px. Shared workspace edges, centered mixed controls, left-aligned labels and right-aligned numeric values. Twelve-column grid: 12/12, 6/12+6/12, 2/12+10/12, 4/12+4/12+4/12, 3/12+3/12+3/12+3/12, 2/12+6/12+2/12+2/12. Action bar fixed full width, 12px padding, 8px gaps, 30px buttons, 6px radius, Experiment Status left and actions right even without status. Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups must not leave separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference remains during migration. Preserve pane-specific controls. Court palette follows Nav2: floor #152b36, mat #203e46, lines #9bb7c7, net #d8d0aa, posts #f1b77b. Preserve existing coordinate transforms and overlays until shared geometry migration is verified.
+
+## Uniform gutter and grid alignment
+
+- Use a shared 12-column CSS Grid for workspace cards: `grid-template-columns: repeat(12, minmax(0, 1fr))`.
+- Use a uniform 12px gutter in both axes (`gap: 12px`) between cards at the same hierarchy level. Nested card grids follow the same gutter rule.
+- Parent layouts own external spacing. Cards have zero external margin, 12px internal padding and `min-width: 0`. Avoid accumulated margins, independent percentage widths and compensating offsets.
+- Snap card edges to shared column boundaries across rows. Stretch cards within the same row to align top and bottom edges; row heights may vary with content. Preserve aligned outer workspace edges.
+- For available content width W and gutter g = 12px, each track is (W - 11g)/12; an n-column card spans n tracks plus n-1 internal gutters. CSS Grid should calculate this automatically.
+- Preserve existing proportions: halves = 6+6, thirds = 4+4+4, quarters = 3+3+3+3, sixths = 2 each, Positioner = 9+3, narrow sidebar = 2+10. Nested layouts must align to the parent grid where boundaries coincide; use subgrid or equivalent shared tracks when needed.
+- Keep workspace insets at 24px desktop and 12px narrow. At responsive breakpoints, adjust spans or stack cards without changing the uniform 12px card gutter. Control gaps remain 8px and related text gaps 4px.
 
 ## Card header and section dividers
 
