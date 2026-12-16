@@ -34,3 +34,5 @@ The first workspace row is Lab Name and Description switch. A simple rectangular
 Nav2 family navigation (Planner, Tracker, Integration) belongs in the first Masthead, between the brand/family and status badges. Section tabs remain in the workspace. Preserve native navigation links and active page state.
 
 Latest header order: Lab Name and Description switch, YOLO-style Gazebo speed cap, Status Message card, telemetry, section tabs. Configuration loading messages are status messages, not descriptions.
+
+The Status Message card is a persistent full-width placeholder, with at least one text line plus padding and border (approximately 36px), even when empty. It grows vertically for additional messages.

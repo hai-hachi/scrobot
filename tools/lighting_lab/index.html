@@ -436,6 +436,9 @@ body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > .sc-statu
 body :is(.sc-hero,.hero) > #lab-rtf-control {margin:0 0 8px!important}
 body #lab-rtf-control #lab-rtf-save {min-height:30px;padding:6px 12px;border:1px solid #344457;border-radius:6px;background:#27394b;color:#edf5fa;font-size:12px;font-weight:600}
 body #lab-rtf-control #lab-rtf-note,body #lab-rtf-control #lab-rtf-applied {font-size:12px;line-height:1.45;margin:8px 0 0;color:#a6b6c4}
+
+/* Persistent full-width status message placeholder, even when empty. */
+body :is(.sc-hero,.hero) > .sc-status-messages,body :is(.sc-hero,.hero) > .sc-status-messages:empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
 /* SCROBOT_LAB_THEME_END */
 </style>
 <script>
