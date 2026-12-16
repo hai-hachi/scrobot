@@ -1,15 +1,19 @@
 /* Full Run Lab adopts Nav2 Planner's shared tokens, shell, typography and controls.
    This file only owns Case A-specific composition. */
 .full-run-lab{--lab-inset:#101d2a;--lab-radius:6px;--lab-control-height:34px}
-.full-run-lab .shell{min-width:0}
-.full-run-lab .sidebar{position:sticky;top:0;height:100vh}
+.full-run-lab .shell{display:block;min-width:0}
+.full-run-lab .sidebar{position:relative;top:auto;height:auto;min-height:0;width:100%;
+  padding:14px clamp(16px,1.25vw,40px);display:flex;align-items:center;flex-direction:row;flex-wrap:wrap;
+  gap:16px;border-right:0;border-bottom:1px solid var(--line)}
+.full-run-lab .sidebar nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.full-run-lab .sidebar header{padding:0;flex-shrink:0}
 .full-run-lab .sidebar nav .tab{cursor:default}
 .full-run-lab .sidebar .unavailable{opacity:.44;pointer-events:none}
-.full-run-lab .related-labs{padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line)}
+.full-run-lab .related-labs{display:none}
 .full-run-lab .related-labs .label-upper{display:block;padding-top:5px}
 .full-run-lab .related-labs a.tab{font-size:11px;padding:9px 12px;color:var(--muted);font-weight:550}
 .full-run-lab .related-labs a.tab:hover{color:var(--accent)}
-.full-run-lab .sidebar-bottom{line-height:1.5}
+.full-run-lab .sidebar-bottom{display:none}
 .full-run-lab .sidebar-bottom .dot{background:#9b6773}
 .full-run-lab .sidebar-bottom .dot.on{background:var(--accent)}
 .full-run-lab .hero{margin:0 0 12px}
@@ -85,7 +89,7 @@
 .full-run-lab .log-lines{background:var(--lab-inset);border:1px solid var(--line);border-radius:6px;color:#c3d8e6;max-height:580px;min-height:240px;overflow:auto;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.55}
 .full-run-lab .log-structured{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .full-run-lab .log-structured summary{font-size:11px;cursor:pointer;color:var(--muted)}
-.full-run-lab .actionbar{position:fixed;left:222px;right:0;bottom:0;width:auto;max-width:none;z-index:30;background:var(--side);border-top:1px solid var(--line);box-shadow:none;margin:0;padding:10px 16px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:10px}
+.full-run-lab .actionbar{position:fixed;left:0;right:0;bottom:0;width:auto;max-width:none;z-index:30;background:var(--side);border-top:1px solid var(--line);box-shadow:none;margin:0;padding:10px 16px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:10px}
 .full-run-lab .actionbar .action-status{flex:1 1 150px;min-width:110px;line-height:1.35;font-size:11px}
 .full-run-lab .actionbar .action-status small{display:block;color:var(--muted);font-size:10px;margin-top:3px;max-width:450px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .full-run-lab .actionbar .actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
@@ -100,7 +104,7 @@
  .full-run-lab .metrics.planner-live-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
  .full-run-lab .setup-layout,.full-run-lab .live-layout{grid-template-columns:1fr}
  .full-run-lab .sources{grid-template-columns:repeat(2,minmax(0,1fr))}
- .full-run-lab .actionbar{left:188px}
+ .full-run-lab .actionbar{left:0}
 }
 @media(max-width:850px){
  .full-run-lab .trace-grid{grid-template-columns:1fr}
@@ -111,7 +115,7 @@
  .full-run-lab .shell main .content{padding-bottom:185px}
 }
 @media(max-width:720px){
- .full-run-lab .sidebar{position:relative;height:auto}
+ .full-run-lab .sidebar{position:relative;height:auto;width:100%;padding:12px}
  .full-run-lab .related-labs,.full-run-lab .sidebar-bottom{display:none}
  .full-run-lab .actionbar{left:0}
  .full-run-lab .section-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
