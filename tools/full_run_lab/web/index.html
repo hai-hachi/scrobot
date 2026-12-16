@@ -31,6 +31,14 @@
     <div class="content">
       <section class="hero"><h1>Full Run <em>Lab</em></h1><p>Case A · Global localization</p></section>
       <div id="notice" class="notice error" role="alert" hidden></div>
+      <section class="panel lab-rtf-panel">
+        <div class="between"><h2>Gazebo speed cap</h2><span>Case A · simulated-time pacing</span></div>
+        <div class="lab-rtf-row"><label for="rtf" class="lab-rtf-label">Maximum real-time factor</label>
+          <input type="range" id="rtf" min="0.05" max="1" step="0.05" value="0.25">
+          <strong id="rtf-value">0.25×</strong>
+        </div>
+        <p class="fineprint" id="rtf-note">Saved with Case A YAML. A running trial keeps its frozen RTF cap until the next trial.</p>
+      </section>
       <div class="metrics planner-live-metrics">
         <div class="metric"><small>Run</small><strong id="progress">0 / 0</strong><span id="phase">Idle</span></div>
         <div class="metric"><small>RTF cap</small><strong id="rtf-metric">—</strong><span>× target</span></div>
@@ -44,26 +52,30 @@
         <button type="button" role="tab" class="tab" data-tab="live" aria-selected="false">Live run</button>
         <button type="button" role="tab" class="tab" data-tab="experiments" aria-selected="false">Experiments</button>
         <button type="button" role="tab" class="tab" data-tab="analysis" aria-selected="false">Analysis</button>
-        <button type="button" role="tab" class="tab" data-tab="logs" aria-selected="false">Logs</button>
       </div>
       <section id="setup" class="tab-content planner-view active" role="tabpanel">
         <div class="setup-layout">
           <section class="panel" id="spawn-panel">
-            <div class="between"><h2>Spawn &amp; search</h2><span>Unknown global pose</span></div>
-            <div class="form-grid">
-              <div class="field"><label for="spawn_mode">Spawn mode</label><select id="spawn_mode"><option value="random">Random court pose</option><option value="grid">Court grid</option><option value="fixed">Fixed pose</option></select></div>
-              <div class="field"><label for="search_strategy">Search strategy</label><select id="search_strategy"><option value="stationary">Stationary</option><option value="rotate">Rotate to find tag</option><option value="approach">Production tag approach</option></select></div>
-              <div class="field"><label for="count">Scenarios</label><input id="count" type="number" min="1" max="200" step="1"></div>
-              <div class="field"><label for="seed">Random seed</label><input id="seed" type="number" min="0" step="1"></div>
+            <div class="between"><h2>Spawn &amp; search</h2><span>Spin to acquire AprilTags</span></div>
+            <div class="spawn-editor-grid">
+              <div class="spawn-map-wrap"><svg id="spawn-court" viewBox="0 0 780 410" role="img" aria-label="Click to place spawn pose and drag to set heading" tabindex="0"></svg>
+                <p class="fineprint">Click to position. Drag toward the desired heading. The selected pose is outlined in teal.</p></div>
+              <div class="spawn-editor-controls">
+                <div class="field"><label for="preset-name">Preset name</label><input type="text" id="preset-name" maxlength="64" placeholder="Spawn name"></div>
+                <div class="triplet">
+                  <label for="fixed_x">X (m)<input id="fixed_x" type="number" min="-6.05" max="6.05" step=".05"></label>
+                  <label for="fixed_y">Y (m)<input id="fixed_y" type="number" min="-2.40" max="2.40" step=".05"></label>
+                  <label for="fixed_yaw_deg">Yaw (°)<input id="fixed_yaw_deg" type="number" min="-180" max="180" step="1"></label>
+                </div>
+                <div class="button-row"><button class="btn secondary small" id="add-preset" type="button">Add preset</button>
+                  <button class="btn danger small" id="delete-preset" type="button">Delete selected</button></div>
+                <div class="field"><label for="search_omega">Search angular speed (rad/s)</label><input id="search_omega" type="number" min=".05" max=".6" step=".05"></div>
+                <p class="fineprint">Search strategy: rotate in place until a valid AprilTag is detected, then collect stationary samples.</p>
+              </div>
             </div>
-            <h3>Fixed initial pose <small id="fixed-pose-note">Used only in Fixed mode</small></h3>
-            <div class="triplet">
-              <label for="fixed_x">X (m)<input id="fixed_x" type="number" min="-6.05" max="6.05" step=".05"></label>
-              <label for="fixed_y">Y (m)<input id="fixed_y" type="number" min="-2.40" max="2.40" step=".05"></label>
-              <label for="fixed_yaw_deg">Yaw (°)<input id="fixed_yaw_deg" type="number" min="-180" max="180" step="1"></label>
-            </div>
-            <div class="field"><label for="search_omega">Search angular speed (rad/s)</label><input id="search_omega" type="number" min=".05" max=".60" step=".05"></div>
-            <p class="fineprint">Conservative court-center bounds: X ±6.05 m, Y ±2.40 m. Every pose and random seed is stored with the batch.</p>
+            <div class="between preset-heading"><h3>Saved spawn positions</h3><span id="preset-count">0 checked</span></div>
+            <div class="preset-list" id="preset-list" role="group" aria-label="Spawn presets to include in batch"></div>
+            <p class="fineprint">Run uses the selected preset. Run batch tests the checked presets in list order. Save YAML to keep pose names, coordinates, headings and selections.</p>
           </section>
           <section class="panel">
             <div class="between"><h2>Localization acceptance</h2><span>Independent ground-truth check</span></div>
@@ -72,19 +84,24 @@
               <div class="field"><label for="yaw_tolerance_deg">Heading tolerance (°)</label><input id="yaw_tolerance_deg" type="number" min="1" max="30" step="1"></div>
               <div class="field"><label for="stable_sec">Convergence hold (sim s)</label><input id="stable_sec" type="number" min=".2" max="10" step=".2"></div>
               <div class="field"><label for="timeout_sim_sec">Timeout (sim s)</label><input id="timeout_sim_sec" type="number" min="10" max="300" step="5"></div>
-              <div class="field"><label for="sample_count">AprilTag samples</label><input id="sample_count" type="number" min="3" max="50" step="1"></div>
-              <div class="field"><label for="maintenance_sec">Maintenance (sim s)</label><input id="maintenance_sec" type="number" min="0" max="120" step="5"></div>
-              <div class="field"><label for="rtf">Gazebo RTF cap</label><input id="rtf" type="number" min=".05" max="1" step=".05"></div>
+              <div class="field"><label for="sample_count">AprilTag samples <span class="hint" title="Stationary accepted tag measurements required before committing localization.">ⓘ</span></label><input id="sample_count" type="number" min="3" max="50" step="1"></div>
+              <div class="field"><label for="maintenance_sec">Post-localization hold (sim s) <span class="hint" title="After convergence, continue checking estimated pose accuracy while stationary. Zero disables this check.">ⓘ</span></label><input id="maintenance_sec" type="number" min="0" max="120" step="5"></div>
             </div>
-            <p class="fineprint">The production localizer must commit a map pose before the XY and yaw convergence test can succeed. All measurements use simulation timestamps.</p>
+            <p class="fineprint">AprilTag samples: valid stationary observations used for one pose correction (default 15). Post-localization hold: optional stationary stability test; 0 s skips it. The production localizer must commit a pose before success.</p>
           </section>
         </div>
         <section class="panel">
-          <div class="between"><h2>Configuration sources</h2><span>Read-only · Frozen with the batch</span></div>
-          <details class="source-details"><summary>Published module calibration and lab YAML checksums <span id="source-count">—</span></summary>
-            <div id="provenance" class="sources"></div>
-          </details>
-          <p class="fineprint">Case A reads the currently installed production stack. Settings saved in other labs are recorded for provenance but never silently applied over production YAML.</p>
+          <div class="between"><h2>Configuration inspector</h2><span>Saved lab YAML and source parameters · read-only preview</span></div>
+          <div class="config-split">
+            <div class="config-source-panel"><div class="between"><h3>Sources</h3><span id="source-count">—</span></div>
+              <div id="provenance" class="sources" role="listbox" aria-label="Select YAML source"></div>
+            </div>
+            <div class="config-preview-panel"><div class="between"><h3 id="yaml-source-title">Case A YAML</h3>
+               <button class="btn outline small" type="button" id="refresh-yaml">Reload preview</button></div>
+              <pre id="yaml-preview">Select a source to inspect its YAML values.</pre>
+            </div>
+          </div>
+          <p class="fineprint">The lab YAML is editable through the setup fields and Save YAML; source production configurations are display-only. Draft unsaved settings are not silently applied to production.</p>
         </section>
       </section>
       <section id="live" class="tab-content planner-view" role="tabpanel" hidden>
@@ -135,16 +152,18 @@
           <h3>Selected run summary</h3><pre id="inspected">Select a run in Experiments to inspect its metrics.</pre>
         </section>
       </section>
-      <section id="logs" class="tab-content planner-view" role="tabpanel" hidden>
-        <section class="panel">
-          <div class="between"><h2>Run diagnostics</h2><div class="log-actions">
-            <label for="log-source">Source</label><select id="log-source"><option value="trial">Trial observer</option><option value="localizer">Localization stack</option><option value="stack">Gazebo / ROS bringup</option><option value="gazebo_gui">Gazebo UI</option></select>
-            <button id="refresh-logs" type="button" class="btn outline small">Refresh logs</button></div></div>
-          <p class="fineprint" id="logs-info">Run logs are stored in evaluation_results/full_run_lab/&lt;batch&gt;/run_NNN/.</p>
-          <pre id="log-lines" class="log-lines">Select a saved run from the Experiments tab.</pre>
-          <details class="log-structured"><summary>Live state / ROS status</summary><pre id="diag">No run selected.</pre></details>
-        </section>
-      </section>
+      <details class="panel run-diagnostics diagnostics-box" id="diagnostics">
+        <summary>Diagnostics <span class="diagnostic-caption">ROS/Gazebo logs · active or saved run</span></summary>
+        <div class="diagnostics-content">
+          <div class="between"><h2>Log inspector</h2><div class="log-actions">
+             <label for="log-source">Source</label><select id="log-source"><option value="trial">Trial observer</option><option value="localizer">Localization</option><option value="stack">Gazebo / ROS stack</option><option value="gazebo_gui">Gazebo UI</option></select>
+             <button id="refresh-logs" type="button" class="btn outline small">Refresh</button>
+          </div></div>
+          <p class="fineprint" id="logs-info">Log sources become available after a run starts.</p>
+          <pre id="log-lines" class="log-lines">Start a run or select a saved run to view logs.</pre>
+          <details class="log-structured"><summary>Live state / topic feedback</summary><pre id="diag">No run selected.</pre></details>
+        </div>
+      </details>
     </div>
     <div class="actionbar">
       <div class="action-status"><strong id="state">Idle</strong><small id="action-detail">Case A · Ready</small></div>
