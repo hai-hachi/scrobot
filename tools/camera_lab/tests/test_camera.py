@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[3]
 LAB=ROOT/"tools/camera_lab"
 sys.path.insert(0,str(LAB))
 import modes
-import server
+from camera_lab.backend import runtime as server
 
 
 class CameraLabTests(TestCase):
