@@ -251,6 +251,7 @@ class IntegrationService:
             "rpp":value["rpp"],
             "heading_smc":value["heading_smc"],
             "smc_ey_1st":value["smc_ey_1st"],
+            "smc_ey_2nd":value["smc_ey_2nd"],
             "smc_ex_1st":value["smc_ex_1st"],
             "smc_ex_2nd":value["smc_ex_2nd"],
             "batch_running":self.batch_running,
