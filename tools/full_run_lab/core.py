@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,6 +56,68 @@ PROVENANCE = [
     "src/scrobot_perception/config/perception.yaml",
     "src/scrobot_control/config/command_pipeline.yaml",
 ]
+
+
+
+def court_geometry():
+    """Read precise painted-line and AprilTag plate geometry from canonical sources.
+
+    A top-down AprilTag is a physical line segment: its plate is vertical,
+    spans its local Y dimension, and faces in the heading direction.
+    """
+    import yaml
+    sdf = ET.parse(ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf").getroot()
+    marks = sdf.find("./world/model[@name='court_markings']/link[@name='markings']")
+    if marks is None:
+        raise ValueError("Court markings missing from Gazebo world")
+
+    def line_position(name, index):
+        item = marks.find(f"./visual[@name='{name}']/pose")
+        if item is None or item.text is None:
+            raise ValueError(f"Missing court line {name}")
+        return float(item.text.split()[index])
+
+    half_length = abs(line_position("baseline_positive", 0))
+    half_width = abs(line_position("doubles_sideline_left", 1))
+    singles = abs(line_position("singles_sideline_left", 1))
+    short = abs(line_position("short_service_positive", 0))
+    long = abs(line_position("long_service_positive", 0))
+    floor = sdf.find("./world/model[@name='court_floor']/link[@name='floor_link']/visual[@name='badminton_mat_visual']/geometry/box/size")
+    if floor is None or floor.text is None:
+        raise ValueError("Missing Gazebo court mat dimensions")
+    mat_length, mat_width = [float(x) for x in floor.text.split()[:2]]
+
+    landmark = ROOT / "src/scrobot_localization/config/court_landmarks.yaml"
+    parameters = yaml.safe_load(landmark.read_text(encoding="utf-8"))["tag_global_localizer"]["ros__parameters"]
+    radius = float(parameters["tag_mount_radius"])
+    angle = math.radians(float(parameters["inward_angle_deg"]))
+    edge = float(parameters["tag_edge_size"])
+    cells = int(parameters["active_grid_cells"])
+    quiet = int(parameters["quiet_border_cells"])
+    plate = edge * (cells + 2 * quiet) / cells
+    headings = (-angle, angle, -math.pi + angle, math.pi - angle)
+    tags = []
+    for index, heading in enumerate(headings):
+        pole_y = float(parameters["left_pole_y"] if index in (0, 2) else parameters["right_pole_y"])
+        x = float(parameters["pole_x"]) + radius * math.cos(heading)
+        y = pole_y + radius * math.sin(heading)
+        # Segment tangent to the front-facing normal. Its true length is
+        # the full rendered plate (including quiet border), not a marker icon.
+        dx = -math.sin(heading) * plate / 2
+        dy = math.cos(heading) * plate / 2
+        tags.append({
+            "id": index, "x": x, "y": y, "yaw_rad": heading,
+            "x1": x - dx, "y1": y - dy, "x2": x + dx, "y2": y + dy,
+            "plate_edge_m": plate, "marker_edge_m": edge,
+            "height_m": float(parameters["tag_height"]),
+        })
+    return {
+        "court_length_m": 2 * half_length, "court_width_m": 2 * half_width,
+        "singles_half_width_m": singles, "short_service_x_m": short,
+        "long_service_x_m": long, "mat_length_m": mat_length,
+        "mat_width_m": mat_width, "tag_plates": tags,
+        "tag_source": str(landmark.relative_to(ROOT)),
+    }
 
 
 def wrap(angle):
