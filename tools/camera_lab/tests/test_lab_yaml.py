@@ -50,7 +50,7 @@ class LabYamlContracts(unittest.TestCase):
             with self.subTest(lab=lab):
                 saved=path_for(lab)
                 self.assertEqual(saved.parent,labdir)
-                self.assertTrue(saved.name.endswith("_lab.yaml"))
+                self.assertEqual(saved.name, "nav2_integration.yaml" if lab == "nav2_integration" else lab + "_lab.yaml")
                 # Legacy files can remain on an upgraded local checkout;
                 # they must never be mistaken for the new write destination.
                 self.assertNotEqual(
