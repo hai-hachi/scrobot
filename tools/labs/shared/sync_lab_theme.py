@@ -87,9 +87,11 @@ def render_components(source):
 
 def expected_for(path, original):
     path = path.resolve()
-    expected = render(original, inline=path in INLINE) if path != PERFORMANCE_HTML else original
-    if path in INLINE or path == PERFORMANCE_HTML:
-        lab = path.parents[1].name.removesuffix("_lab")
+    inline_path = next((candidate for candidate in INLINE if candidate.resolve() == path), None)
+    is_performance = path == PERFORMANCE_HTML.resolve()
+    expected = original if is_performance else render(original, inline=inline_path is not None)
+    if inline_path is not None or is_performance:
+        lab = (PERFORMANCE_HTML if is_performance else inline_path).parents[1].name.removesuffix("_lab")
         expected = render_components(render_layout(expected, lab))
     return expected
 
