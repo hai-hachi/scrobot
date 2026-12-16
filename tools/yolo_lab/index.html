@@ -493,7 +493,7 @@ body.sc-yolo :is(#spawnSourceInfo,#yoloFile,#lightingInfo){display:none!importan
 body.sc-yolo #comparePane .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
 body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
 @media(max-width:700px){body.sc-yolo #comparePane .grid{grid-template-columns:minmax(0,1fr)}body.sc-yolo .yolo-shuttle-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style></head><body>
+</style><style>body.sc-yolo .yolo-cluster-controls{border:0;border-top:1px solid var(--sc-line,#344457);border-radius:0;padding:8px 0 0;margin:8px 0 0}body.sc-yolo .yolo-cluster-controls>summary{font-weight:600;cursor:pointer;display:list-item}</style></head><body>
 <header>
 <div><h1>SCROBOT <span style="color:var(--accent)">YOLO Lab</span></h1>
 <div class="muted">Standalone shuttlecock perception lab · Gazebo Harmonic · ROS 2 Jazzy</div></div>
@@ -559,19 +559,19 @@ body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
     <label>Shuttle count<input id="shuttle_count" type="number" min="1" max="60" step="1"></label>
     <label>Random seed<input id="seed" type="number" min="0" max="2147483647" step="1"></label>
     <label id="densityField">Random density<select id="random_density"><option value="uniform">Uniform</option><option value="center">Center</option><option value="net">Near net</option></select></label>
-    <label id="mixedFractionField">Mixed random fraction (0–1)<input id="random_fraction" type="number" min="0" max="1" step=".05"></label>
+    <label id="mixedFractionField">Random fraction<input id="random_fraction" type="number" min="0" max="1" step=".05"></label>
   </div>
   <p id="singlePoseInfo" class="muted" hidden>Single mode places one shuttle at the fixed single pose from shuttle_spawn.yaml.</p>
-  <div id="clusterControls">
-    <h3>Cluster weights</h3>
+  <div class="divider"></div><h3>Physics settling</h3>
+    <label>Dynamic settling before static freeze (seconds)<input id="settle_seconds" type="number" min=".5" max="15" step=".5" style="max-width:100%;min-width:280px"></label>
+    <p class="muted">Shuttles fall using the real collision model. The scene then checks stability and recreates them as static models at their measured final poses.</p>
+  
+  <details id="clusterControls" class="yolo-cluster-controls" open>
+    <summary>Cluster weights</summary>
     <p class="muted">Seven court lines × left (+Y) and right (−Y). Zero excludes a zone; the remaining weights are normalized automatically. Positions are read-only.</p>
     <div style="overflow-x:auto">
       <table><thead><tr><th>Cluster row</th><th>Line X (m)</th><th>Left weight</th><th>Right weight</th></tr></thead><tbody id="clusterRows"></tbody></table>
     </div>
-  </div>
-  <details><summary>Physics settling</summary>
-    <label>Dynamic settling before static freeze (seconds)<input id="settle_seconds" type="number" min=".5" max="15" step=".5" style="max-width:100%;min-width:280px"></label>
-    <p class="muted">Shuttles fall using the real collision model. The scene then checks stability and recreates them as static models at their measured final poses.</p>
   </details>
   <p id="spawnSourceInfo" class="muted" hidden>Loading source court geometry…</p>
   <div class="buttons"><button id="saveYolo" class="primary">Save YOLO Lab YAML</button></div>
@@ -587,13 +587,18 @@ body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
       <label>Y (m)<input id="robot_y" type="number" step="0.1"></label>
       <label>θ (°)<input id="robot_yaw" type="number" min="-180" max="180" step="1"></label>
     </div>
-    <svg id="robotPoseMap" viewBox="0 0 700 340" style="width:100%;touch-action:none;cursor:crosshair;background:#152b36;border-radius:8px" aria-label="Overhead court robot position and heading">
-      <rect x="32" y="32" width="636" height="276" fill="#203e46" stroke="#9bb7c7" stroke-width="2"/>
-      <line x1="350" y1="32" x2="350" y2="308" stroke="#d8d0aa" stroke-width="3"/>
-      <line x1="70" y1="32" x2="70" y2="308" stroke="#9bb7c7"/>
-      <line x1="630" y1="32" x2="630" y2="308" stroke="#9bb7c7"/>
-      <g id="robotMapMarker" class="sc-pose-marker"><circle cx="350" cy="170" r="3.75" fill="#4ae0b0"/><path d="M350 170 L361 170" stroke="#4ae0b0" stroke-width="2"/></g>
-    </svg>
+    <svg id="robotPoseMap" viewBox="0 0 840 480" style="width:100%;height:auto;touch-action:none;cursor:crosshair;background:#152b36;border-radius:6px" aria-label="Overhead court robot position and heading">
+<rect width="840" height="480" fill="#152b36"/>
+<g id="yoloCourtSurface" transform="translate(420 240) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
+<rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
+<rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
+<path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
+<path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
+<circle cx="0" cy="-3.05" r=".025" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".025" fill="#f1b77b"/>
+<path d="M.007071 2.901508L.148492 3.042929 M.148492 -3.042929L.007071 -2.901508 M-.148492 3.042929L-.007071 2.901508 M-.007071 -2.901508L-.148492 -3.042929" stroke="#ffffff" stroke-width=".003"/>
+</g>
+<g id="robotMapMarker" class="sc-pose-marker"><circle cx="0" cy="0" r="4.5" fill="#4ae0b0"/><path d="M0 0H13" stroke="#4ae0b0" stroke-width="1.5"/></g>
+</svg>
     <p class="muted">Overhead selector (not a Gazebo render). The arrow shows the robot’s +X heading.</p>
     <div class="buttons"><button id="applyRobotPose">Move robot</button></div>
   </section>
@@ -937,22 +942,23 @@ function updateSpawnControls(){
  $("singlePoseInfo").hidden=m!=="single";
 }
 $("spawn_mode").addEventListener("change",updateSpawnControls);
+let courtScale=40;
+function updateCourtVenue(venue){
+ const width=15.4+2*Number(venue?.clearance_x??2.8),height=7.2+2*Number(venue?.clearance_y??2.4);
+ courtScale=Math.min(840/width,480/height);
+ $("yoloCourtSurface").setAttribute("transform","translate(420 240) scale("+courtScale+" "+(-courtScale)+")");
+ paintRobot();
+}
 function paintRobot(){
  if(!spawnGeometry)return;
- const x=Number($("robot_x").value),y=Number($("robot_y").value);
- const yaw=Number($("robot_yaw").value)*Math.PI/180;
- const halfL=spawnGeometry.court.length/2,halfW=spawnGeometry.court.width/2;
- const px=350+x*318/halfL,py=170-y*138/halfW;
- $("robotMapMarker").setAttribute("transform",
-  "translate("+px+","+py+") rotate("+(-yaw*180/Math.PI)+") translate(-350,-170)");
+ const x=Number($("robot_x").value),y=Number($("robot_y").value),yaw=Number($("robot_yaw").value);
+ $("robotMapMarker").setAttribute("transform","translate("+(420+x*courtScale)+","+(240-y*courtScale)+") rotate("+(-yaw)+")");
 }
 function pointOnCourt(e){
- const bound=$("robotPoseMap").getBoundingClientRect();
+ const svg=$("robotPoseMap"),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+ const local=p.matrixTransform(svg.getScreenCTM().inverse());
  const halfL=spawnGeometry.court.length/2,halfW=spawnGeometry.court.width/2;
- return {x:Math.max(-halfL,Math.min(halfL,
-    ((e.clientX-bound.left)/bound.width*700-350)*halfL/318)),
-   y:Math.max(-halfW,Math.min(halfW,
-    (170-(e.clientY-bound.top)/bound.height*340)*halfW/138))};
+ return {x:Math.max(-halfL,Math.min(halfL,(local.x-420)/courtScale)),y:Math.max(-halfW,Math.min(halfW,(240-local.y)/courtScale))};
 }
 let mapDrag=false;
 $("robotPoseMap").addEventListener("pointerdown",e=>{
@@ -1115,7 +1121,7 @@ async function poll(){
  const response=await scStatusRequest("/api/status",{cache:"no-store"});
  if(!response.ok)throw Error("YOLO Lab server unavailable");
  const s=await response.json();last=s;
- renderSpawnGeometry(s.spawn_geometry);
+ renderSpawnGeometry(s.spawn_geometry);updateCourtVenue(s.lighting?.venue);
  const streams=s.meter?.streams||{},rgb=streams.color||{},depth=streams.depth||{};
  $("rgbWall").textContent=fmt(rgb.wall_fps);
  $("rgbSim").textContent=fmt(rgb.sim_fps);
