@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from tools.shared.experiment_results import run_metadata, write_result
 from tools.lab_hub.runs import Runs
 

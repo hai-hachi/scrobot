@@ -19,7 +19,7 @@ from pathlib import Path
 import re
 import shutil
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 LABS = ("lighting", "camera", "mobility", "odometry", "yolo", "mesh", "performance")
 WIDTHS = (2560, 1920, 1440, 1024, 768, 390)
 STUB = """<script>

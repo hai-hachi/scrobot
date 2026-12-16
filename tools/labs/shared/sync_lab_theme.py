@@ -11,7 +11,7 @@ import argparse
 from pathlib import Path
 import re
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 THEME = ROOT / "tools/shared/lab_theme.css"
 LAYOUT = ROOT / "tools/shared/lab_layout.js"
 COMPONENTS = ROOT / "tools/shared/lab_components.js"

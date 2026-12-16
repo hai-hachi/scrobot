@@ -13,7 +13,7 @@ import tempfile
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 CONFIG_DIR = ROOT / "tools/configs/labs"
 LEGACY_CONFIG_DIR = ROOT / "src/scrobot_simulation/config"
 FILES = {

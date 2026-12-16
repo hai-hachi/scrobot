@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 import re
 
-ROOT=Path(__file__).resolve().parents[3]
+ROOT=Path(__file__).resolve().parents[4]
 TARGETS={
     "hub":("tools/lab_hub/web/index.html",{
         "/style.css":"tools/lab_hub/web/style.css",

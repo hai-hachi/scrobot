@@ -9,7 +9,7 @@ import re
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 LABS = ["lighting_lab", "camera_lab", "mobility_lab", "odometry_lab",
         "yolo_lab", "mesh_lab", "nav2_lab", "performance_lab"]
 HTML = {
