@@ -46,7 +46,7 @@ def test_runner_uses_sim_clock_and_wall_stall_detection():
 
 
 def test_run_snapshots_applied_speed_not_pending_speed():
-    server=(ROOT/"web_server.py").read_text()
+    server=(ROOT/"backend/runtime.py").read_text() + (ROOT/"web_server.py").read_text()
     assert 'actual_cap=read_speed("nav2")' in server
     assert 'cfg["simulation"]["max_rtf"]=actual_cap' in server
     assert 'cfg["simulation"]["max_rtf"]=self.loaded_config["simulation"]["max_rtf"]' in server
