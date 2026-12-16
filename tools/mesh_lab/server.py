@@ -27,8 +27,8 @@ from tools.mesh_lab.backend.runtime import Runtime as _Runtime, WORLD_FILE, HTML
 
 class Runtime(_Runtime):
     """Compatibility constructor retaining the legacy result-directory override."""
-    def __init__(self, root, launch=True, result_dir=None):
-        super().__init__(root, launch=launch, result_dir=RESULT_DIR if result_dir is None else result_dir)
+    def __init__(self, root, launch=True, result_dir=None, *, subscribe_stats=True):
+        super().__init__(root, launch=launch, result_dir=RESULT_DIR if result_dir is None else result_dir, subscribe_stats=subscribe_stats)
 
 
 # Compatibility export for existing launchers and imports.
