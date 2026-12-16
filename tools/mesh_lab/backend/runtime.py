@@ -32,7 +32,7 @@ from tools.mesh_lab.scene import build_world
 from tools.mesh_lab.settings import DEFAULTS, ROOT, read_lighting, read_settings, save_settings, validate
 
 WORLD_FILE = ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf"
-HTML_FILE = Path(__file__).resolve().parents[1] / "index.html"
+HTML_FILE = Path(__file__).resolve().parents[1] / "web/index.html"
 RESULT_DIR = ROOT / "evaluation_results/mesh_lab"
 WORLD_NAME = "badminton_court"
 
