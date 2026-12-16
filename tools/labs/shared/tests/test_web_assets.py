@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.shared import web_assets
-from tools.shared import sync_lab_theme
+from tools.labs.shared import web_assets
+from tools.labs.shared import sync_lab_theme
 
 
 class WebAssetsTests(unittest.TestCase):
