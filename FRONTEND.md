@@ -22,3 +22,5 @@ Canonical CSS: tools/shared/lab_theme.css and lab_components.css. Standalone sna
 
 ## Masthead contract
 One full-width masthead above navigation, 24px horizontal inset, 39px logo, 17px brand, 10px subtitle and lab identity. Right-aligned connection badge reflects the existing status HTTP request, not simulation readiness. No extra polling. Existing runtime indicators retain their own meaning.
+
+Runtime status badges belong in the masthead right slot alongside connection status. Viewer badges reflect native viewer controls; simulation status is separate. Hide redundant world labels and legacy connection indicators while preserving native update nodes.

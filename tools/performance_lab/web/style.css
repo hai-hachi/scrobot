@@ -380,4 +380,10 @@ body .sc-masthead .sc-head-status {display:flex;align-items:center;justify-conte
  body .sc-masthead .sc-brand small {font-size:9px}
  body .sc-masthead .sc-family {font-size:9px;letter-spacing:.6px}
 }
+
+/* Runtime updates share the connection badge geometry. */
+body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
+.sc-status-sources[hidden],.sc-runtime-badge[hidden]{display:none!important}
+.sc-runtime-badge {max-width:260px;overflow-wrap:anywhere;white-space:normal}
+.sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 /* SCROBOT_LAB_THEME_END */

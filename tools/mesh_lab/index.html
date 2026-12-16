@@ -482,6 +482,12 @@ body .sc-masthead .sc-head-status {display:flex;align-items:center;justify-conte
  body .sc-masthead .sc-brand small {font-size:9px}
  body .sc-masthead .sc-family {font-size:9px;letter-spacing:.6px}
 }
+
+/* Runtime updates share the connection badge geometry. */
+body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
+.sc-status-sources[hidden],.sc-runtime-badge[hidden]{display:none!important}
+.sc-runtime-badge {max-width:260px;overflow-wrap:anywhere;white-space:normal}
+.sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 /* SCROBOT_LAB_THEME_END */
 </style><script>
 // Report the existing status request; no additional network polling.
@@ -1256,6 +1262,45 @@ poll();refreshAudit();setInterval(poll,1000);
     // Existing runtime indicators remain available; connection has its own badge.
     const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+    // Keep original status nodes alive for their native update handlers.
+    const sources = ['conn','stage','readiness','health','gazeboGuiStatus','sceneStatus',
+      'top-status','stack-state','ros-state','session-state','sidebar-state'];
+    const legacy = create('div','sc-status-sources');
+    legacy.hidden=true;head.append(legacy);
+    const makeBadge = (label, read) => {
+      const item=create('span','sc-status-badge sc-runtime-badge');
+      slot.append(item);
+      const refresh=()=>{
+        const value=read();item.hidden=!value;
+        if(!value)return;
+        item.textContent=label ? label+': '+value : value;
+        item.dataset.state=/fail|error|disconnect|exited/i.test(value)?'failed':
+          /stopped|closed|not running|not opened|idle/i.test(value)?'stopped':
+          /waiting|connecting|starting|unknown/i.test(value)?'pending':
+          /live|running|ready|open|sourced/i.test(value)?'ready':'stopped';
+      };
+      refresh();return refresh;
+    };
+    for(const id of sources){
+      const source=document.getElementById(id);if(!source)continue;
+      legacy.append(source);
+      const refresh=makeBadge('',()=>source.textContent.trim());
+      new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
+    }
+    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
+      const source=document.getElementById(id);if(source)legacy.append(source);
+    }
+    for(const [label,ids] of [['Gazebo',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
+      const button=ids.map(id=>document.getElementById(id)).find(Boolean);
+      if(!button)continue;
+      const refresh=makeBadge(label,()=>{
+        const pressed=button.getAttribute('aria-pressed');
+        if(pressed!==null)return pressed==='true'?'Open':'Closed';
+        const text=button.textContent+' '+button.title;
+        return /close/i.test(text)?'Open':/open/i.test(text)?'Closed':'Unknown';
+      });
+      new MutationObserver(refresh).observe(button,{attributes:true,childList:true,characterData:true,subtree:true});
+    }
     slot.append(badge);
     const update=()=>{
       const state=window.__scConnection;
