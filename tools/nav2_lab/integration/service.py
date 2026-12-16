@@ -28,6 +28,7 @@ DEFAULT = {
     "goal": {"x": 1.0, "y": 0.0, "yaw_deg": 0.0},
     "cases": {"empty": [], "static": [], "dynamic": []},
     "controller_b": "SMC_EX_2ND",
+    "rpp_collision_detection": False,
     "completion_tolerance": {"position_m": 0.02, "heading_deg": 1.0},
     "steady_state_timeout_s": 5.0,
     "disturbance": {
@@ -56,7 +57,8 @@ def pose(value, name):
 
 
 def validate_settings(value):
-    optional = {"completion_tolerance", "steady_state_timeout_s"}
+    optional = {"completion_tolerance", "steady_state_timeout_s",
+                "rpp_collision_detection"}
     if not isinstance(value, dict) or (set(value) - optional) != (set(DEFAULT) - optional):
         raise ValueError("Integration settings fields do not match schema")
     # Existing v1 YAML files have no completion-tolerance section.
@@ -91,6 +93,10 @@ def validate_settings(value):
     controller = value["controller_b"]
     if controller not in SMC:
         raise ValueError("Controller B must be an SMC from Tracker Lab")
+    rpp_collision = value.get("rpp_collision_detection",
+                              DEFAULT["rpp_collision_detection"])
+    if not isinstance(rpp_collision, bool):
+        raise ValueError("RPP collision detection must be Boolean")
     d = value["disturbance"]
     if not isinstance(d, dict) or set(d) != set(DEFAULT["disturbance"]):
         raise ValueError("Disturbance fields do not match schema")
@@ -105,7 +111,9 @@ def validate_settings(value):
         "torque_nm": finite_number(d["torque_nm"], "torque_nm", -50, 50),
     }
     return {"start": start, "goal": goal, "cases": checked,
-            "controller_b": controller, "completion_tolerance": tolerance,
+            "controller_b": controller,
+            "rpp_collision_detection": rpp_collision,
+            "completion_tolerance": tolerance,
             "steady_state_timeout_s": steady_timeout,
             "disturbance": disturbance}
 
@@ -429,6 +437,8 @@ class IntegrationService:
                 "batch_id":batch_id,
                 "start":settings["start"],"goal":settings["goal"],
                 "disturbance":settings["disturbance"],
+                "rpp_collision_detection":settings["rpp_collision_detection"],
+                "obstacle_count":len(settings["cases"][case]),
                 "shared":tracker["shared"],
                 "heading_controller_profile":{
                     "rpp_rotate_to_heading":tracker["rpp"]["use_rotate_to_heading"],
