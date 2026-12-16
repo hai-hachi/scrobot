@@ -295,11 +295,11 @@
     const slot=q('.sc-head-status',head);
     if(!slot)return;
     // Existing runtime indicators remain available; connection has its own badge.
-    const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
+    const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
     const hero=q('.sc-hero, .content > .hero, .hero');
-    const messages=create('div','sc-status-messages');
+    const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
     if(hero){
       hero.append(messages);
@@ -316,7 +316,7 @@
       }
       for(const id of ['message','configStatus','actionError','error']){
         const node=document.getElementById(id);
-        if(node && hero.contains(node)){node.classList.add('sc-status-message');messages.append(node);}
+        if(node && hero.contains(node)){node.classList.add('sc-infrastructure-message','sc-status-message');messages.append(node);}
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
@@ -342,7 +342,7 @@
     const legacy = create('div','sc-status-sources');
     legacy.hidden=true;head.append(legacy);
     const makeBadge = (label, read) => {
-      const item=create('span','sc-status-badge sc-runtime-badge');
+      const item=create('span','sc-infrastructure-badge sc-status-badge sc-runtime-badge');
       slot.append(item);
       const refresh=()=>{
         const value=read();item.hidden=!value;
@@ -358,17 +358,17 @@
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
       if(hero && ['readiness','health','sceneStatus'].includes(id)){
-        source.classList.add('sc-status-message');messages.append(source);
+        source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
       new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
     }
     for(const id of ['gazeboGuiStatus','sidebar-state']){
       const source=document.getElementById(id);if(!source)continue;
-      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-status-message');messages.append(source);}
+      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);}
       else legacy.append(source);
     }
-    const connectionMessage=create('div','sc-status-message');
+    const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
       const source=document.getElementById(id);if(source)legacy.append(source);
