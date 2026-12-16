@@ -498,6 +498,21 @@ body.sc-lighting .sc-light-render-grid{display:grid;grid-template-columns:repeat
 body.sc-lighting .sc-light-render-grid>.sc-card{margin:0;min-width:0}
 @media(max-width:1000px){body.sc-lighting .sc-light-render-grid{grid-template-columns:1fr}}
 @media(max-width:600px){body.sc-lighting #lightfields{grid-template-columns:1fr}}
+</style><style id="lighting-frontend-contract">
+body.sc-lighting :is(.sc-two,.sc-light-feeds,.sc-light-render-grid,.sc-positioner-grid){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin:0;align-items:stretch}
+body.sc-lighting .sc-two>*{grid-column:span 6}
+body.sc-lighting :is(.sc-light-feeds,.sc-light-render-grid)>*{grid-column:span 4}
+body.sc-lighting .sc-positioner-grid>#courtmap{grid-column:span 9;align-self:start}
+body.sc-lighting .sc-positioner-grid>.sc-positioner-controls{grid-column:span 3;align-self:start}
+body.sc-lighting :is(.sc-two,.sc-light-feeds,.sc-light-render-grid)>*{margin:0;min-width:0}
+body.sc-lighting .sc-light-feeds{margin-bottom:12px}
+body.sc-lighting .sc-card{margin:0;padding:12px;min-width:0}
+body.sc-lighting .sc-card>.paneltitle{padding-bottom:8px;margin-bottom:8px}
+body.sc-lighting .sc-card h3:not(:first-child){border-top:1px solid var(--sc-line);padding-top:8px;margin-top:8px}
+body.sc-lighting .sc-card .divider:has(+h3){display:none}
+body.sc-lighting .sc-infrastructure-status{padding:12px!important;min-height:calc(12px * 1.45 + 26px)!important;gap:4px}
+body.sc-lighting #lightfields{gap:8px}
+@media(max-width:1000px){body.sc-lighting :is(.sc-two,.sc-light-feeds,.sc-light-render-grid,.sc-positioner-grid)>*{grid-column:1/-1!important}}
 </style></head>
 <body>
 <header>
@@ -1300,7 +1315,7 @@ getStatus();
     const headStatus=el('div','sc-head-status');
     move(masthead,brand,family,headStatus);
     const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
-    const status=el('div','sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const status=el('div','sc-action-status sc-experiment-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
   }
@@ -1373,7 +1388,7 @@ getStatus();
         right.append(el('div','divider'),shuttleTitle);
         for(const child of Array.from(shuttles.children))if(!child.matches('.paneltitle'))right.append(child);
         shuttles.remove();
-        pose.classList.add('sc-robot-positioner');
+        pose.classList.add('sc-robot-positioner','sc-positioner');
         pose.append(move(el('div','sc-positioner-grid'),viewport,right));
       }
       customViews([
@@ -1865,11 +1880,11 @@ getStatus();
     const slot=q('.sc-head-status',head);
     if(!slot)return;
     // Existing runtime indicators remain available; connection has its own badge.
-    const badge=create('span','sc-status-badge sc-connection-badge','Connecting…');
+    const badge=create('span','sc-status-badge sc-infrastructure-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
     const hero=q('.sc-hero, .content > .hero, .hero');
-    const messages=create('div','sc-status-messages');
+    const messages=create('div','sc-status-messages sc-infrastructure-status');
     messages.setAttribute('aria-live','polite');
     if(hero){
       hero.append(messages);
@@ -1906,7 +1921,7 @@ getStatus();
     const legacy = create('div','sc-status-sources');
     legacy.hidden=true;head.append(legacy);
     const makeBadge = (label, read) => {
-      const item=create('span','sc-status-badge sc-runtime-badge');
+      const item=create('span','sc-status-badge sc-infrastructure-badge sc-runtime-badge');
       slot.append(item);
       const refresh=()=>{
         const value=read();item.hidden=!value;
