@@ -466,7 +466,7 @@ class WorkflowTests(unittest.TestCase):
                          "BoxPR_curve.png","BoxF1_curve.png",
                          "BoxP_curve.png","BoxR_curve.png"):
             self.assertIn(expected,validator)
-        server=(LAB/"server.py").read_text() + (LAB/"http_api.py").read_text()
+        server=(LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text()
         self.assertIn('route == "/api/compare-plot"',server)
         self.assertIn('kind not in plot_files',server)
 
