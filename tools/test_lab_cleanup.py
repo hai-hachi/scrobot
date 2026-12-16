@@ -1,6 +1,7 @@
 """Offline regression tests for lab infrastructure and configuration ownership."""
 from __future__ import annotations
 
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -52,7 +53,12 @@ class LabCleanupTests(unittest.TestCase):
     def test_runtime_lock_is_ignored_and_not_committed(self):
         ignore = (ROOT / ".gitignore").read_text()
         self.assertIn("/tools/configs/labs/*.lock", ignore)
-        self.assertFalse((ROOT / "tools/configs/labs/simulation_speed.lock").exists())
+        path = "tools/configs/labs/simulation_speed.lock"
+        ignored = subprocess.run(["git", "check-ignore", "--", path], cwd=ROOT,
+                                 capture_output=True, check=False)
+        self.assertEqual(ignored.returncode, 0)
+        tracked = subprocess.check_output(["git", "ls-files", "--", path], cwd=ROOT)
+        self.assertFalse(tracked.strip())
 
 
 if __name__ == "__main__":
