@@ -21,7 +21,7 @@ LAYOUT_START = "<!-- SCROBOT_LAB_LAYOUT_BEGIN -->"
 LAYOUT_END = "<!-- SCROBOT_LAB_LAYOUT_END -->"
 COMPONENT_START = "<!-- SCROBOT_LAB_COMPONENTS_BEGIN -->"
 COMPONENT_END = "<!-- SCROBOT_LAB_COMPONENTS_END -->"
-INLINE = tuple(ROOT / ("tools/" + name + "/index.html") for name in (
+INLINE = tuple(ROOT / ("tools/" + name + "/web/" + ("dashboard.html" if name == "odometry_lab" else "index.html")) for name in (
     "lighting_lab", "camera_lab", "mobility_lab", "odometry_lab",
     "yolo_lab", "mesh_lab",
 ))
@@ -86,9 +86,10 @@ def render_components(source):
 
 
 def expected_for(path, original):
+    path = path.resolve()
     expected = render(original, inline=path in INLINE) if path != PERFORMANCE_HTML else original
     if path in INLINE or path == PERFORMANCE_HTML:
-        lab = (path.parent if path in INLINE else path.parents[1]).name.removesuffix("_lab")
+        lab = path.parents[1].name.removesuffix("_lab")
         expected = render_components(render_layout(expected, lab))
     return expected
 

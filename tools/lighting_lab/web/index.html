@@ -1,0 +1,2167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCROBOT · Lighting Lab</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0c1119;--panel:#141d29;--raised:#1b2735;--line:#29384a;--fg:#e6edf7;--mute:#93a4b8;--primary:#4ae0b0;--blue:#75abff;--yellow:#f7c36a;--red:#f1848b}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.48 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input,select{font:inherit}button{cursor:pointer}
+    header{padding:18px 25px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;justify-content:space-between;background:#101824;position:sticky;top:0;z-index:4}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:36px;height:36px;display:grid;place-items:center;background:#123f38;color:var(--primary);font-size:23px;font-weight:800;border:1px solid #206e5e;border-radius:9px}
+    h1{font-size:19px;margin:0;letter-spacing:.01em}h2{font-size:14px;letter-spacing:.015em;margin:0}h3{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.13em;color:var(--mute)}
+    .sub{font-size:11px;letter-spacing:.13em;color:var(--mute);text-transform:uppercase}
+    #conn{font-weight:650;padding:7px 12px;border:1px solid var(--line);border-radius:20px;color:var(--yellow);background:#261f16}
+    main{max-width:1830px;margin:0 auto;padding:19px 23px 50px}
+    .metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:17px}
+    .metric{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:12px 16px}
+    .metric small{display:block;color:var(--mute);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+    .metric b{font-size:23px;font-weight:670;letter-spacing:-.03em;display:block;margin:1px 0}
+    .metric em{font-size:10px;color:var(--mute);font-style:normal}
+    .views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+    .card{border:1px solid var(--line);background:var(--panel);border-radius:11px;overflow:hidden}
+    .cardhead{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:9px;border-bottom:1px solid var(--line)}
+    .cardhead .kicker{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--primary)}
+    .cardhead h2{font-size:14px}
+    .feed{position:relative;aspect-ratio:16/9;background:#060a10;overflow:hidden}
+    .feed img{width:100%;height:100%;object-fit:contain;display:block}
+    .feed .placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#627589;pointer-events:none;text-align:center;background:radial-gradient(circle at 50% 50%,#1d2a39,#080d14)}
+    .feed.has-frame .placeholder{display:none}
+    .feed .viewtag{position:absolute;bottom:8px;left:9px;border-radius:4px;padding:4px 7px;font-size:10px;color:#dce7f2;background:#080f19c9;pointer-events:none}
+    .feed.free{cursor:grab}.feed.free:active{cursor:grabbing}
+    .underfeed{min-height:42px;padding:9px 13px;color:var(--mute);display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:11px}
+    .underfeed strong{color:var(--fg)}
+    .pill{font-size:11px;color:var(--primary);border:1px solid #285c50;border-radius:5px;background:#152d2a;padding:3px 7px}
+    .panelgrid{display:grid;grid-template-columns:1.15fr 1fr .92fr;gap:13px;margin-top:16px;align-items:start}
+    .panel{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:17px 17px 15px;min-width:0}
+    .paneltitle{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-bottom:14px;margin-bottom:9px;border-bottom:1px solid var(--line)}
+    .paneltitle small{color:var(--mute)}
+    .fields{display:grid;grid-template-columns:1fr 1fr;column-gap:15px;row-gap:10px}
+    label{display:block;color:#c8d5e3;font-size:11px;font-weight:500}
+    .f span,.hrow span{color:var(--mute);font-size:10px}
+    input[type=range]{width:100%;accent-color:var(--primary);height:5px;cursor:pointer;margin-top:7px}
+    input[type=number],input[type=text],select{width:100%;border:1px solid #3a4a60;background:#111a25;color:var(--fg);border-radius:6px;padding:7px 8px;outline:none}
+    input:focus,select:focus{border-color:#69c5b5}
+    .value{float:right;color:var(--primary);font-weight:650;font-variant-numeric:tabular-nums}
+    .toggle{display:flex;align-items:center;gap:9px;margin:8px 0}
+    .toggle input{accent-color:var(--primary)}
+    .buttonrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:15px}
+    button{border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--fg);padding:8px 11px;font-weight:600}
+    button:hover{background:#293a4c;border-color:#456479}
+    button.primary{background:#15594d;border-color:#247966;color:#b8ffea}
+    button.primary:hover{background:#1d7565}
+    button:disabled{opacity:.5;cursor:wait}
+    .helper{font-size:11px;color:var(--mute);margin:8px 0 0}
+    .divider{border-top:1px solid var(--line);margin:14px 0}
+    .swatch{width:29px;height:29px;border-radius:6px;border:1px solid #ffffff38;flex-shrink:0}
+    .colorhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 3px}
+    .colorhead strong{font-size:12px}
+    .colorhead em{font-style:normal;font-size:10px;color:var(--mute)}
+    .triple{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .triple .f label{font-size:10px;color:var(--mute)}
+    .triple input{margin-top:5px}
+    .map{width:100%;border-radius:7px;display:block;cursor:crosshair;background:#0c151b;border:1px solid #3c4d5d;margin:9px 0}
+    .coord{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .coord label{font-size:10px;color:var(--mute)}
+    .coord input{margin-top:3px}
+    .secondary-head{font-size:12px;font-weight:700;margin:12px 0 7px}
+    .wasd{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px}
+    .wasd button{padding:6px}
+    .status{margin-top:15px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+    #toast{font-size:12px;color:var(--mute);max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .warning{color:var(--yellow)!important}
+    .error{color:var(--red)!important}
+    .note{color:var(--mute);font-size:11px;margin-top:12px;line-height:1.7}
+    .scope{font-size:10px;border:1px solid #42506b;border-radius:5px;padding:4px 8px;color:var(--mute)}
+    .grid-head{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .statuskey{color:var(--mute);font-size:11px}
+    .statusvalue{justify-self:end;font-variant-numeric:tabular-nums;font-size:11px}
+    @media(max-width:1350px){.panelgrid{grid-template-columns:1fr 1fr}.panelgrid>.panel:last-child{grid-column:1/-1}.views{gap:7px}}
+    @media(max-width:850px){main{padding:12px}.views,.panelgrid{grid-template-columns:1fr}.panelgrid>.panel:last-child{grid-column:auto}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:12px}.sub{display:none}}
+    .lablog{white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;background:#0b151e;border:1px solid var(--line);border-radius:7px;padding:12px;font-size:11px;color:var(--mute)}
+    details{margin:10px 0}summary{cursor:pointer;color:var(--fg);font-size:12px}
+  /* SCROBOT_LAB_THEME_BEGIN */
+/* Nav2 component parity: tools/nav2_lab/planning/web/style.css + tracking/web/style.css.
+ * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
+:root{
+  color-scheme:dark;
+  --sc-bg:#0b121b;--sc-nav:#111d27;--sc-panel:#15202b;--sc-raised:#1f2d3c;
+  --sc-line:#344457;--sc-text:#edf5fa;--sc-muted:#a6b6c4;--sc-action:#42d0c2;
+  --sc-selected:#153b3c;--sc-selected-text:#a9ffed;--sc-selected-border:#258679;
+  --sc-success:#91efb5;--sc-warning:#f3c779;--sc-danger:#ff9aa0;
+  --sc-radius:6px;--sc-space:12px;--sc-footer-height:64px;
+  --bg:var(--sc-bg);--nav:var(--sc-nav);--panel:var(--sc-panel);--raised:var(--sc-raised);
+  --panel2:var(--sc-raised);--sub:var(--sc-raised);--border:var(--sc-line);--line:var(--sc-line);
+  --text:var(--sc-text);--fg:var(--sc-text);--ink:var(--sc-text);--muted:var(--sc-muted);--mute:var(--sc-muted);
+  --primary:var(--sc-action);--accent:var(--sc-action);--teal:var(--sc-action);--mint:var(--sc-action);
+  --good:var(--sc-success);--warn:var(--sc-warning);--amber:var(--sc-warning);--yellow:var(--sc-warning);
+  --warning:var(--sc-warning);--alert:var(--sc-warning);--rose:var(--sc-danger);--red:var(--sc-danger);--danger:var(--sc-danger);
+}
+/* The old YOLO template uses --sub for text, not a surface. */
+body.sc-yolo{--sub:var(--sc-muted)}
+body.sc-lab{margin:0;background:var(--sc-bg);color:var(--sc-text);font:13px/1.5 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body.sc-lab *{box-sizing:border-box}
+body.sc-lab [hidden]{display:none!important}
+body.sc-lab .sc-masthead{position:static;display:flex;align-items:center;gap:20px;min-height:71px;margin:0;padding:14px 24px;;background:var(--sc-nav);border:0;border-bottom:1px solid var(--sc-line);border-radius:0;box-shadow:none}
+.sc-brand{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.sc-monogram{display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--sc-selected-border);border-radius:9px;background:var(--sc-selected);color:var(--sc-action);font-size:23px;font-weight:800}
+.sc-brand strong{display:block;font-size:17px;font-weight:750;line-height:1.3;letter-spacing:.7px}
+.sc-brand small{display:block;color:var(--sc-muted);font-size:10px;letter-spacing:1.25px;line-height:1.5}
+.sc-family{color:var(--sc-muted);font-size:10px;letter-spacing:1.5px;line-height:1.4}
+.sc-head-status{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0;font-size:11px}
+body.sc-lab main.sc-content{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;padding:18px 24px calc(var(--sc-footer-height) + 24px)}
+body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}
+body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
+body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
+body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
+body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0}
+body.sc-lab .sc-section-tabs>button{display:block;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:center;box-shadow:none}
+body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
+body.sc-lab .sc-view{min-width:0;margin:0}
+body.sc-lab .sc-card{min-width:0;max-width:100%;padding:var(--sc-space-md);margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
+body.sc-lab .sc-card>:is(h2,h3):first-child,body.sc-lab .sc-card>:is(.paneltitle,.panel-heading,.inline,.row):has(>h2){min-height:30px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:0 0 8px;border:0;border-bottom:1px solid var(--sc-line)}
+body.sc-lab .sc-card h2{font-size:14px;line-height:1.3;font-weight:700;letter-spacing:0;margin-top:0}
+body.sc-lab .sc-card h3{font-size:12px;line-height:1.4;font-weight:650;letter-spacing:0;text-transform:none;margin:12px 0 8px;color:var(--sc-text)}
+body.sc-lab .sc-card>:is(.paneltitle,.panel-heading,.inline,.row)>h2{margin:0;padding:0;border:0}
+body.sc-lab :is(.hint,.helper,.fineprint,.small-muted,.muted,.note,small){font-size:11px;line-height:1.5;color:var(--sc-muted)}
+body.sc-lab .sc-card :is(p,.hint,.helper,.fineprint,.small-muted){margin-top:7px;margin-bottom:7px;overflow-wrap:anywhere}
+body.sc-lab :is(button,.btn){min-height:30px;padding:6px 10px;margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:#27394b;color:var(--sc-text);font:600 11px/1.4 Inter,system-ui,sans-serif;letter-spacing:0;box-shadow:none;cursor:pointer;white-space:normal}
+body.sc-lab :is(button,.btn):hover:not(:disabled){background:#34495e;border-color:#54718a}
+body.sc-lab :is(button,.btn).primary{background:#0c7c75;border-color:#12b2a5;color:white;box-shadow:none}
+body.sc-lab :is(button,.btn).primary:hover:not(:disabled){background:#119187;border-color:#26d1be}
+body.sc-lab :is(button,.btn).danger{background:#432932;border-color:#7f4454;color:#ffd4dc;box-shadow:none}
+body.sc-lab button:disabled{opacity:.5;cursor:not-allowed}
+body.sc-lab :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid var(--sc-action);outline-offset:2px}
+body.sc-lab :is(input[type=number],input[type=text],input:not([type]),select,textarea){width:100%;min-width:0;max-width:100%;min-height:34px;padding:6px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font:12px/1.45 Inter,system-ui,sans-serif;box-shadow:none}
+body.sc-lab input[type=range]{width:100%;min-width:0;accent-color:var(--sc-action);cursor:pointer}
+body.sc-lab input[type=checkbox],body.sc-lab input[type=radio]{width:auto;min-height:0;accent-color:var(--sc-action);vertical-align:middle}
+body.sc-lab label{font-size:11px;line-height:1.4;color:var(--sc-muted)}
+body.sc-lab :is(.field,.control){min-width:0;margin:8px 0}
+body.sc-lab :is(.field,.control) label{font-size:11px;line-height:1.4;margin-bottom:5px}
+body.sc-lab :is(.sc-grid,.sc-stack,.sc-fields-two)>*{min-width:0}
+.sc-grid{display:grid;gap:12px;align-items:start}
+.sc-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;min-width:0}
+body.sc-lab :is(.sc-grid,.sc-stack)>.sc-card{margin:0}
+body.sc-lab .sc-grid{margin-bottom:12px}
+body.sc-lab .sc-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+body.sc-lab .sc-workspace{grid-template-columns:minmax(285px,.8fr) minmax(0,2fr)}
+.sc-fields-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:0 0 8px}
+.sc-field{min-width:0}
+body.sc-lab .sc-field label{display:block;margin:0 0 5px}
+body.sc-lab :is(.metrics,.stats,.metric-grid){gap:8px;min-width:0}
+body.sc-lab :is(.metric,.stat){min-width:0;min-height:0;padding:9px 12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);box-shadow:none}
+body.sc-lab :is(.metric,.stat)>:is(b,strong){display:block;font-size:20px;line-height:1.25;font-weight:650;letter-spacing:0;margin:4px 0 0;color:var(--sc-text)}
+body.sc-lab :is(.metric,.stat) :is(small,em,span){font-size:11px;line-height:1.4;letter-spacing:0;text-transform:none;font-style:normal}
+body.sc-lab :is(.metric,.stat)>:is(b,strong),body.sc-lab :is(output,.value,td,th,.statusvalue){font-variant-numeric:tabular-nums}
+body.sc-lab .sc-telemetry{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+body.sc-lab :is(.scroll,.table-wrap,.sc-table-wrap){width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+body.sc-lab table{width:100%;font-size:11px;border-collapse:collapse}
+body.sc-lab :is(td,th){padding:7px 9px;border-color:var(--sc-line);font-size:11px;line-height:1.4;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+body.sc-lab th{color:var(--sc-muted);font-weight:600;background:#192736}
+body.sc-lab :is(pre,.lablog){max-width:100%;padding:12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:#101925;color:#c6d8e8;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+body.sc-lab :is(.legend,.chart-legend,.plot-legend){font-size:10px;line-height:1.4;margin-top:8px;flex-wrap:wrap;gap:8px}
+body.sc-lab :is(.buttons,.buttonrow,.button-row,.actions){display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+body.sc-lab .sc-actionbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;width:100%;max-width:none;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));margin:0;border:1px solid var(--sc-line);border-radius:0;background:var(--sc-nav);box-shadow:none}
+:is(.sc-experiment-status,.sc-action-status){flex:0 1 320px;display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:var(--sc-muted);overflow-wrap:anywhere}
+body.sc-lab :is(.sc-experiment-status,.sc-action-status) :is(p,span,div){font-size:11px;margin:0;padding:0;border:0;background:none;min-height:0}
+body.sc-lab :is(.sc-experiment-status,.sc-action-status) #toast{max-width:none;white-space:normal;overflow:visible;text-overflow:clip}
+.sc-action-groups{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0}
+.sc-action-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sc-action-group+.sc-action-group{border-left:1px solid var(--sc-line);padding-left:8px}
+body.sc-lab .sc-actionbar button{white-space:nowrap}
+body.sc-lab .sc-diagnostics{display:block;max-width:100%;margin:16px 0 0;padding:12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel)}
+body.sc-lab .sc-diagnostics>summary{font-size:12px;font-weight:650;color:var(--sc-text);cursor:pointer}
+body.sc-lab .sc-diagnostics .sc-log-content{display:block;margin:10px 0 0;padding:0;border:0;background:none;box-shadow:none}
+body.sc-lab .sc-diagnostics .sc-log-content>h2,body.sc-lab .sc-diagnostics .sc-log-content>.paneltitle,body.sc-lab .sc-diagnostics .sc-log-content>.panel-heading{display:none}
+body.sc-lab .sc-diagnostics details{margin:8px 0}
+body.sc-lab .sc-diagnostics pre{max-height:250px}
+/* Work-area proportions reflect each lab's actual instruments, not an identical forced grid. */
+body.sc-lighting .sc-light-feeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+body.sc-lighting .sc-light-feeds>.card{padding:0;margin:0}
+body.sc-lighting .sc-light-feeds .cardhead{padding:10px 12px}
+body.sc-lighting .sc-light-feeds h2{font-size:14px;margin:0}
+body.sc-lighting .feed .placeholder{background:#101d2a;font-size:11px}
+body.sc-lighting .feed img{object-fit:contain}
+body.sc-lighting .sc-two #courtmap{max-height:300px}
+body.sc-lighting #conn{padding:4px 8px;font-size:11px;border-radius:6px}
+body.sc-lighting .sc-rendering{max-width:none}
+body.sc-lighting #rtf-trend{display:block;width:100%;max-width:100%;height:180px}
+body.sc-camera .sc-camera-grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,2fr);gap:12px;align-items:start}
+body.sc-camera #tagPane.sc-unboxed{padding:0;border:0;background:none}
+body.sc-camera #tagPane>h2{display:none}
+body.sc-camera #tagPane>.tag-layout{margin-bottom:12px}
+body.sc-camera .tag-columns{gap:8px 12px}
+body.sc-camera #courtMap{height:auto;aspect-ratio:700/410;background:#101d2a}
+body.sc-camera #tagImage{height:auto;aspect-ratio:16/9;object-fit:contain;background:#101d2a}
+body.sc-camera .sc-tag-preview .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
+body.sc-camera .sc-tag-preview>h3:first-child{font-size:16px}
+body.sc-camera #gazeboGuiControls{display:none}
+body.sc-mobility .wheel-plot-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+body.sc-mobility .wheel-plot-stack>*{min-width:0}
+body.sc-mobility .wheel-plot-stack canvas{display:block;width:100%;height:260px}
+body.sc-mobility .sc-trajectory-card canvas{display:block;width:100%;height:260px}
+body.sc-mobility .sc-trajectory-card{padding:12px}
+body.sc-odometry .sc-trajectory-card #trajectory{display:block;width:100%;height:390px}
+body.sc-odometry .sc-heading-card #heading{display:block;width:100%;height:280px}
+body.sc-odometry .sc-heading-card .compare{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.sc-yolo #cameraPane>.grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,2fr);gap:12px}
+body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(320px,1fr) minmax(0,1.65fr)}
+body.sc-yolo #shuttleSpawnCard{margin:0}
+body.sc-yolo #scenePosePreview{margin:0}
+body.sc-yolo #preview{width:100%;height:auto;aspect-ratio:16/9;min-height:0;max-height:none;object-fit:contain}
+body.sc-yolo :is(#datasetPane,#trainPane)>.grid{gap:12px;margin-bottom:12px}
+body.sc-yolo :is(#datasetPane,#trainPane)>.grid>.card{margin:0}
+body.sc-yolo #comparePane .grid{gap:12px;margin-bottom:12px}
+body.sc-yolo #comparePane .grid>.card{height:auto;margin:0}
+body.sc-yolo .metric b{overflow-wrap:anywhere}
+body.sc-mesh .sc-content>section{padding:0}
+body.sc-mesh #geometryRows,body.sc-mesh #jointRows{max-width:100%;overflow:auto}
+body.sc-mesh .sc-diagnostics section{display:block!important}
+body.sc-performance>.shell{min-height:0}
+body.sc-performance .sc-content .metric-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.sc-performance .sc-content .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+body.sc-performance .sc-content .panel-heading span{font-size:11px;text-align:left}
+body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
+@media(max-width:1150px){
+ body.sc-lab .sc-telemetry{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.sc-mobility .wheel-plot-stack{grid-template-columns:minmax(0,1fr)}
+ body.sc-mobility .wheel-plot-stack canvas{height:230px}
+ body.sc-camera .sc-tag-preview .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+ body.sc-lab :is(.sc-workspace,.sc-two,.sc-camera-grid),body.sc-yolo #cameraPane>.grid,body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(0,1fr)}
+ body.sc-lighting .sc-light-feeds{grid-template-columns:minmax(0,1fr)}
+ body.sc-lighting .sc-light-feeds .feed{max-height:420px}
+ body.sc-mobility .wheel-plot-stack{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc-lab .sc-actionbar{align-items:flex-start;flex-direction:column;padding:8px 12px}
+ :is(.sc-experiment-status,.sc-action-status){flex:0 0 auto;max-width:100%}
+ .sc-action-groups{justify-content:flex-start}
+}
+@media(max-width:600px){
+ body.sc-lab .sc-masthead{min-height:60px;gap:12px;padding:10px 14px;flex-wrap:wrap}
+ .sc-brand strong{font-size:15px}.sc-brand small{font-size:9px}.sc-family{font-size:9px;letter-spacing:.6px}
+ body.sc-lab main.sc-content{padding:14px 12px calc(var(--sc-footer-height) + 16px)}
+ body.sc-lab .sc-hero h1{font-size:23px}
+ body.sc-lab .sc-section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc-lab .sc-telemetry,body.sc-performance .sc-content .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc-lab .sc-fields-two{grid-template-columns:minmax(0,1fr)}
+ body.sc-mobility .wheel-plot-stack{grid-template-columns:minmax(0,1fr)}
+ body.sc-yolo .fields,body.sc-performance .sc-content .form-grid{grid-template-columns:minmax(0,1fr)}
+ body.sc-lab :is(.sc-experiment-status,.sc-action-status){display:flex;max-height:48px;overflow:auto}
+ body.sc-lab .sc-action-groups{flex-wrap:nowrap;width:100%;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+ body.sc-lab .sc-action-group{flex-shrink:0;flex-wrap:nowrap}
+ body.sc-lab .sc-actionbar{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+}
+
+/* The speed cap is a common instrument above the title, including in Mesh tabs. */
+body.sc-lab #lab-rtf-control.sc-speed{display:block!important;width:100%;min-width:0;margin:0 0 12px;padding:10px 12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel)}
+body.sc-lab #lab-rtf-control.sc-speed>div{gap:12px!important}
+body.sc-lab #lab-rtf-control.sc-speed strong{font-size:12px}
+body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note{font-size:11px!important;line-height:1.5;margin:6px 0 0!important}
+
+body.sc-lab .sc-actionbar{font-family:inherit;letter-spacing:0;text-transform:none}
+body.sc-lab :is(.sc-experiment-status,.sc-action-status):empty{display:none}
+body.sc-lab .sc-hero :is(#actionError,#message):empty{display:none}
+body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
+body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
+body.sc-lab .sc-actionbar button[aria-pressed="true"]{background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border)}
+body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:1.4;margin:0 0 6px}
+
+/* Widescreen SCROBOT: fluid workspaces on 1920/2560px displays.
+   Keep controls compact; dedicate surplus horizontal space to previews,
+   diagnostics, trajectories and side-by-side experiment instruments. */
+@media(min-width:1900px){
+  body.sc-lab main.sc-content{width:100%;max-width:none;padding-inline:clamp(24px,1.25vw,44px)}
+  body.sc-lab .sc-workspace{grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)}
+  body.sc-camera .sc-camera-grid,
+  body.sc-yolo #cameraPane>.grid,
+  body.sc-yolo #yoloPane .sc-workspace{
+    grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)
+  }
+  body.sc-lab .sc-telemetry{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  body.sc-lab :is(.sc-grid,.sc-workspace,.sc-two,.sc-card,.sc-telemetry){min-width:0}
+}
+
+/* Canonical workspace grid; legacy specialized layouts retain their proportions. */
+body.sc-lab .sc-grid.sc-grid-12,body.sc-lab .sc-two,body.sc-lab .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sc-space-md);align-items:stretch}
+body.sc-lab .sc-two>*{grid-column:span 6;min-width:0}
+body.sc-lab .sc-mesh-columns>*{grid-column:span 3;min-width:0}
+body.sc-lab .sc-grid-12>*{grid-column:span 12;min-width:0}
+body.sc-lab .sc-grid-12>.sc-span-1{grid-column:span 1}
+body.sc-lab .sc-grid-12>.sc-span-2{grid-column:span 2}
+body.sc-lab .sc-grid-12>.sc-span-3{grid-column:span 3}
+body.sc-lab .sc-grid-12>.sc-span-4{grid-column:span 4}
+body.sc-lab .sc-grid-12>.sc-span-5{grid-column:span 5}
+body.sc-lab .sc-grid-12>.sc-span-6{grid-column:span 6}
+body.sc-lab .sc-grid-12>.sc-span-7{grid-column:span 7}
+body.sc-lab .sc-grid-12>.sc-span-8{grid-column:span 8}
+body.sc-lab .sc-grid-12>.sc-span-9{grid-column:span 9}
+body.sc-lab .sc-grid-12>.sc-span-10{grid-column:span 10}
+body.sc-lab .sc-grid-12>.sc-span-11{grid-column:span 11}
+body.sc-lab .sc-grid-12>.sc-span-12{grid-column:span 12}
+body.sc-lab .sc-stack{gap:var(--sc-space-md)}
+body.sc-lab .sc-telemetry{gap:var(--sc-space-md)}
+body.sc-lab .sc-card{padding:var(--sc-space-md);margin:0;min-width:0}
+body.sc-lab .sc-card>h2:first-child{border-bottom:1px solid var(--sc-line);padding-bottom:var(--sc-space-sm);margin-bottom:var(--sc-space-sm)}
+body.sc-lab .sc-card h3:not(:first-child){border-top:1px solid var(--sc-line);padding-top:var(--sc-space-sm);margin-top:var(--sc-space-sm)}
+body.sc-lab .sc-card .divider:has(+h3){display:none}
+@media(max-width:1100px){body.sc-lab .sc-mesh-columns>*{grid-column:span 6}}
+@media(max-width:900px){body.sc-lab :is(.sc-grid-12,.sc-two)>*{grid-column:1/-1}}
+@media(max-width:650px){body.sc-lab .sc-mesh-columns>*{grid-column:1/-1}}
+/* Shared laboratory component contract. Keep widths/spacing compact. */
+:root{--sc-ui-line:var(--sc-line,var(--line,#344457));--sc-ui-panel:var(--sc-panel,var(--panel,#15202b));--sc-ui-muted:var(--sc-muted,var(--muted,#a6b6c4));--sc-ui-action:var(--sc-action,var(--accent,#42d0c2))}
+.sc-lab-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;width:100%;margin-bottom:8px}
+.sc-lab-title-row h1{min-width:0;margin:0!important}
+.sc-description-toggle{display:inline-flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;color:var(--sc-ui-muted);font-size:11px;font-weight:600;cursor:pointer;user-select:none}
+.sc-description-toggle input{width:14px;height:14px;accent-color:var(--sc-ui-action)}
+.sc-original-description-toggle{display:none!important}
+html[data-sc-descriptions="hidden"] [data-sc-description="1"]{display:none!important}
+.sc-action-cluster{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sc-action-cluster+.sc-action-cluster{border-left:1px solid var(--sc-ui-line);padding-left:9px}
+.sc-action-cluster button{white-space:nowrap}
+.sc-viewer-toggle[aria-pressed="true"]{background:#174841!important;border-color:var(--sc-ui-action)!important;color:#b4ffeb!important}
+.sc-viewer-toggle:disabled{opacity:.45}
+.sc-standard-diagnostics{min-width:0}
+.sc-log-inspector{display:grid;gap:7px;margin:10px 0}
+.sc-log-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sc-log-controls select,.sc-log-controls input{min-width:125px;max-width:240px;width:auto;min-height:29px;padding:5px 8px;font-size:11px}
+.sc-log-controls input[type=search]{flex:1 1 140px}
+.sc-log-controls button,.sc-plot-tools button{min-height:29px;padding:5px 9px;font-size:11px;border:1px solid var(--sc-ui-line);border-radius:6px;background:#213345;color:#dbe8f3;cursor:pointer}
+.sc-log-controls button[aria-pressed=true]{border-color:var(--sc-ui-action);color:#a9ffed;background:#164841}
+.sc-log-match{margin-left:auto;color:var(--sc-ui-muted);font-size:10px;font-variant-numeric:tabular-nums}
+.sc-log-preview{display:block;max-height:240px!important;min-height:72px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;background:#0c1927;border:1px solid var(--sc-ui-line);border-radius:6px;padding:10px;font:11px/1.5 ui-monospace,Consolas,monospace;color:#c9dae6}
+.sc-log-native-collapsed :is(pre:not(.sc-log-preview),details:has(>pre)){display:none!important}
+.sc-topic-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;font-size:11px}
+.sc-topic-caption{color:var(--sc-ui-muted);font-size:11px}
+.sc-topic-advanced-toggle{display:inline-flex;align-items:center;gap:5px;color:var(--sc-ui-muted);font-size:11px;cursor:pointer}
+.sc-topic-advanced-toggle input{accent-color:var(--sc-ui-action)}
+.sc-topic-table{width:100%;border-collapse:collapse;font-size:11px}
+.sc-topic-table th,.sc-topic-table td{padding:7px 9px;border-bottom:1px solid var(--sc-ui-line);font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums}
+.sc-topic-table th{color:var(--sc-ui-muted);font-weight:650;text-align:left}
+.sc-topic-table th[hidden],.sc-topic-table td[hidden]{display:none!important}
+.sc-plot-tools{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:4px 0}
+.sc-log-controls button:focus-visible,.sc-plot-tools button:focus-visible,.sc-description-toggle input:focus-visible{outline:2px solid var(--sc-ui-action);outline-offset:2px}
+@media(max-width:720px){.sc-description-toggle{margin-left:auto}.sc-log-controls select,.sc-log-controls input{max-width:100%;flex:1 1 120px}.sc-log-match{width:100%;margin:0}.sc-action-cluster{flex-wrap:nowrap}}
+
+/* R3.9: canonical controls across standalone, Nav2 and Hub pages. */
+:root {
+  --sc-control-bg:#1f2d3c; --sc-control-border:#344457;
+  --sc-control-text:#edf5fa; --sc-control-accent:#42d0c2;
+  --sc-control-radius:6px; --sc-control-height:34px;
+}
+body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
+  box-sizing:border-box; min-height:var(--sc-control-height);
+  border:1px solid var(--sc-control-border); border-radius:var(--sc-control-radius);
+  background:var(--sc-control-bg); color:var(--sc-control-text);
+  font:12px/1.45 Inter,system-ui,sans-serif; padding:6px 9px;
+}
+body input[type=range] {
+  appearance:none; -webkit-appearance:none; background:transparent;
+  height:20px; min-height:20px; padding:0; border:0; box-shadow:none;
+  accent-color:var(--sc-control-accent); cursor:pointer;
+}
+body input[type=range]::-webkit-slider-runnable-track {height:5px;background:#344457;border-radius:3px}
+body input[type=range]::-moz-range-track {height:5px;background:#344457;border-radius:3px}
+body input[type=range]::-webkit-slider-thumb {appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-4.5px;border:1px solid #a9ffed;border-radius:50%;background:#42d0c2}
+body input[type=range]::-moz-range-thumb {width:12px;height:12px;border:1px solid #a9ffed;border-radius:50%;background:#42d0c2}
+body input:is([type=checkbox],[type=radio]) {accent-color:var(--sc-control-accent);width:16px;height:16px;min-height:0;flex-shrink:0}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox] {
+  appearance:none; width:32px;height:18px;border-radius:10px;
+  background:#344457;border:1px solid #607487;position:relative;cursor:pointer;margin:0;
+}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]::after {
+  content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa;
+}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]:checked {background:#0c7c75;border-color:#42d0c2}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]:checked::after {left:16px}
+body :is(input,select,textarea,button):disabled {opacity:.5;cursor:not-allowed}
+body :is(input,select,textarea,button):focus-visible {outline:2px solid #42d0c2;outline-offset:2px}
+body :is(button,.btn).primary {color:#fff}
+body [data-sc-component="card"] {border-radius:6px;box-shadow:none}
+body [data-sc-component="measurement"] {border-radius:6px;box-shadow:none;font-variant-numeric:tabular-nums}
+body [data-sc-component="measurement"] > :is(b,strong) {font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
+body :is(canvas.chart,canvas.plot,#tagCharts canvas,#rtf-trend,.trace-plot,.plot-image) {border:1px solid #344457;border-radius:6px;background:#101d2a}
+body :is(#courtMap,#courtmap,#robotPoseMap) {border:1px solid #344457;border-radius:6px}
+:is(.sc-infrastructure-badge,.sc-status-badge) {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="running"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="ready"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="completed"] {background:#19382e;color:#91efb5}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="pending"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="warning"] {background:#3b3225;color:#f3c779}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="failed"] {background:#422830;color:#ff9aa0}
+
+/* Canonical masthead: identical geometry on every lab, independent of navigation. */
+body .sc-masthead,body.sc-lab .sc-masthead {
+  box-sizing:border-box;display:flex;align-items:center;gap:20px;min-height:71px;
+  width:100%;margin:0;padding:14px 24px;background:#111d27;
+  border:0;border-bottom:1px solid #344457;border-radius:0;box-shadow:none;
+}
+body .sc-masthead .sc-brand {display:flex;align-items:center;gap:12px;flex-shrink:0}
+body .sc-masthead .sc-monogram {display:grid;place-items:center;width:39px;height:39px;padding:0;border:1px solid #258679;border-radius:9px;background:#153b3c;color:#42d0c2;font-size:23px;font-weight:800}
+body .sc-masthead .sc-brand strong {display:block;font-size:17px;font-weight:750;line-height:1.3;letter-spacing:.7px;color:#edf5fa}
+body .sc-masthead .sc-brand small {display:block;font-size:10px;line-height:1.5;letter-spacing:1.25px;color:#a6b6c4}
+body .sc-masthead .sc-family {font-size:10px;letter-spacing:1.5px;color:#a6b6c4;line-height:1.4}
+body .sc-masthead .sc-head-status {display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0;font-size:11px}
+.sc-connection-badge {white-space:normal;overflow-wrap:anywhere;max-width:240px}
+.sc-connection-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+@media(max-width:768px){
+ body .sc-masthead,body.sc-lab .sc-masthead {min-height:60px;padding:10px 14px;gap:12px;flex-wrap:wrap}
+ body .sc-masthead .sc-brand strong {font-size:15px}
+ body .sc-masthead .sc-brand small {font-size:9px}
+ body .sc-masthead .sc-family {font-size:9px;letter-spacing:.6px}
+}
+
+/* Runtime updates share the connection badge geometry. */
+body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
+.sc-status-sources[hidden],.sc-runtime-badge[hidden]{display:none!important}
+.sc-runtime-badge {max-width:260px;overflow-wrap:anywhere;white-space:normal}
+.sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+
+/* Lab Header messages and overlay scrollbars. */
+:is(.sc-infrastructure-status,.sc-status-messages) {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
+:is(.sc-infrastructure-status,.sc-status-messages):empty {display:none}
+body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message) {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message)[hidden]{display:none!important}
+html,body {scrollbar-gutter:auto!important;overflow-y:overlay}
+@supports not (overflow-y:overlay){html,body{overflow-y:auto}}
+
+/* Lab header, shared speed-cap card and non-reserving scrollbars. */
+body .sc-lab-title-row {flex-wrap:nowrap;margin:0 0 8px}
+body .sc-description-toggle input {appearance:none;width:32px;height:18px;min-height:18px;margin:0;border:1px solid #607487;border-radius:10px;background:#344457;position:relative;cursor:pointer;flex:none}
+body .sc-description-toggle input::after {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa}
+body .sc-description-toggle input:checked {background:#0c7c75;border-color:#42d0c2}
+body .sc-description-toggle input:checked::after {left:16px}
+body :is(.sc-infrastructure-status,.sc-status-messages) {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
+body .sc-rtf-card#lab-rtf-control {grid-column:1/-1;max-width:100%;background:#15202b;border:1px solid #344457;border-radius:6px;padding:12px;margin:8px 0 12px;box-shadow:none}
+body .sc-rtf-card .lab-rtf-row {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+body .sc-rtf-card .lab-rtf-row input[type=range] {flex:1;min-width:135px;width:auto}
+body .sc-rtf-card #lab-rtf-value {min-width:54px;font-variant-numeric:tabular-nums}
+/* Classic Chromium scrollbars reserve width even with overflow:overlay.
+   Hide the root native track in that case; scrolling remains available. */
+html {scrollbar-width:none!important;scrollbar-gutter:auto!important}
+html::-webkit-scrollbar {width:0;height:0}
+
+/* Nav2 family navigation lives in the first masthead. */
+body .sc-masthead-nav {display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+body .sc-masthead-nav a.tab {display:inline-flex;align-items:center;white-space:nowrap;padding:7px 12px;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#a6b6c4;font-size:12px;font-weight:600;text-decoration:none}
+body .sc-masthead-nav a.tab:hover {background:#27394b;color:#edf5fa}
+body .sc-masthead-nav a.tab.active {background:#174841;border-color:#347c78;color:#edf5fa}
+body.sc-nav2-masthead .sidebar {display:none!important}
+body.sc-nav2-masthead .shell {grid-template-columns:minmax(0,1fr)!important}
+body.sc-nav2-masthead main {min-width:0;width:100%;margin-left:0}
+@media(max-width:900px){body .sc-masthead-nav{order:3;width:100%}body.sc-nav2-masthead .sc-masthead{flex-wrap:wrap}}
+
+/* Keep Nav2 family links horizontal regardless of legacy tab width rules. */
+body.sc-nav2-masthead .sc-masthead-nav {display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;flex:0 0 auto;width:auto!important;gap:6px;order:0}
+body.sc-nav2-masthead .sc-masthead-nav > a.tab {display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:nowrap}
+
+/* Keep the description switch and its label on one baseline in every lab. */
+body .sc-lab-title-row > label.sc-description-toggle {display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end;flex:0 0 auto;width:auto!important;min-width:0;gap:8px;margin:0 0 0 auto!important;padding:0;white-space:nowrap;line-height:18px;align-self:center}
+body .sc-lab-title-row > label.sc-description-toggle > input[type=checkbox] {display:inline-block!important;flex:0 0 32px;width:32px!important;min-width:32px!important;max-width:32px;height:18px!important;min-height:18px;margin:0!important;padding:0!important;vertical-align:middle;align-self:center}
+
+/* Header order: title, speed cap, status messages. */
+body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {width:100%;flex:0 0 100%;box-sizing:border-box}
+body :is(.sc-hero,.hero) > #lab-rtf-control {margin:0 0 8px!important}
+body #lab-rtf-control #lab-rtf-save {min-height:30px;padding:6px 12px;border:1px solid #344457;border-radius:6px;background:#27394b;color:#edf5fa;font-size:12px;font-weight:600}
+body #lab-rtf-control #lab-rtf-note,body #lab-rtf-control #lab-rtf-applied {font-size:12px;line-height:1.45;margin:8px 0 0;color:#a6b6c4}
+
+/* Persistent full-width status message placeholder, even when empty. */
+body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages),body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages):empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
+
+/* Normalize the speed-cap slider independently of legacy lab input margins. */
+body #lab-rtf-control > div:first-child {display:flex!important;align-items:center!important}
+body #lab-rtf-control #lab-rtf-slider {display:block!important;align-self:center!important;flex:1 1 135px!important;width:auto!important;min-width:135px!important;height:20px!important;min-height:20px!important;max-height:20px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;border:0!important;background:transparent!important;vertical-align:middle}
+
+/* Canonical spacing and speed-cap geometry; overrides legacy inline and lab-local rules. */
+:root {--sc-space-xs:4px;--sc-space-sm:8px;--sc-space-md:12px;--sc-space-lg:24px}
+body :is(.sc-hero,.hero):has(> #lab-rtf-control) {display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:var(--sc-space-md)!important;margin:0 0 var(--sc-space-md)!important;padding:0!important}
+body :is(.sc-hero,.hero):has(> #lab-rtf-control) > * {margin-block:0!important;flex-basis:auto!important}
+body #lab-rtf-control.sc-rtf-card,body.sc-lab #lab-rtf-control.sc-speed {display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;padding:12px!important;margin:0!important;border:1px solid #344457!important;border-radius:6px!important;background:#15202b!important;box-shadow:none!important;color:#edf5fa!important;font:12px/1.5 Inter,system-ui,sans-serif!important}
+body #lab-rtf-control > div:first-child {gap:8px!important;margin:0!important;padding:0!important;min-height:30px;flex-wrap:wrap!important}
+body #lab-rtf-control > div:first-child > strong {font:600 12px/1.5 Inter,system-ui,sans-serif!important;margin:0!important;padding:0!important;color:#edf5fa!important}
+body #lab-rtf-control #lab-rtf-value {min-width:54px!important;text-align:right!important;font-variant-numeric:tabular-nums!important}
+body #lab-rtf-control #lab-rtf-save {font:600 12px/1.5 Inter,system-ui,sans-serif!important;box-sizing:border-box!important;height:30px!important;min-height:30px!important;margin:0!important;padding:4px 12px!important;width:auto!important;flex:0 0 auto!important}
+body #lab-rtf-control #lab-rtf-note,body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note {font:400 11px/1.5 Inter,system-ui,sans-serif!important;margin:8px 0 0!important;padding:0!important;opacity:1!important;color:#a6b6c4!important}
+body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {margin:0!important}
+body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics) {gap:var(--sc-space-md)}
+
+/* Shared workspace and action bar rhythm. */
+body.sc-lab .sc-content,body.sc-nav2-masthead .shell main .content {padding-inline:24px!important}
+body.sc-lab .sc-card,body.sc-nav2-masthead main .panel {padding:var(--sc-space-md);border-radius:6px}
+body.sc-lab :is(.sc-grid,.sc-stack)>.sc-card {margin:0}
+body.sc-nav2-masthead main .panel>.between {min-height:30px;align-items:center;gap:8px;margin:0 0 8px;padding-bottom:8px}
+body.sc-lab .sc-actionbar,body.sc-nav2-masthead .shell .actionbar {position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;padding:12px!important;gap:8px!important;align-items:center;justify-content:space-between;border-radius:0}
+body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {display:flex!important;justify-content:flex-end!important;align-items:center;gap:8px!important;margin-left:auto!important;min-width:0;max-width:100%}
+body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {gap:8px;border-left:0;padding-left:0;align-items:center}
+body :is(.sc-actionbar,.actionbar) .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {border-left:1px solid #344457;padding-left:8px}
+body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group)[hidden] {display:none!important}
+body :is(.sc-actionbar,.actionbar) button {min-height:30px!important;padding:6px 10px!important;border-radius:6px!important;margin:0!important;font-size:11px!important;white-space:nowrap}
+@media(max-width:900px){body.sc-lab .sc-content,body.sc-nav2-masthead .shell main .content {padding-inline:12px!important}body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {width:100%;flex-wrap:nowrap!important;overflow-x:auto;justify-content:safe flex-end!important}body :is(.sc-actionbar,.actionbar) .sc-action-cluster {flex:0 0 auto;flex-wrap:nowrap}}
+/* Common court palette, independent of coordinate system. */
+:root {--sc-court-floor:#152b36;--sc-court-mat:#203e46;--sc-court-line:#9bb7c7;--sc-court-net:#d8d0aa;--sc-court-post:#f1b77b}
+body :is(#courtMap,#courtmap,#robotPoseMap) {background:var(--sc-court-floor)!important;border-radius:6px!important}
+
+body :is(.sc-hero,.hero)>:is(.sc-infrastructure-status,.sc-status-messages){padding:var(--sc-space-md);min-height:calc(12px * 1.45 + 2 * var(--sc-space-md) + 2px);gap:var(--sc-space-xs)}
+
+/* Identical speed-cap row geometry in standalone and Nav2 labs. */
+body #lab-rtf-control>div:first-child{display:grid!important;grid-template-columns:max-content minmax(135px,1fr) 54px max-content;gap:var(--sc-space-sm)!important;align-items:center!important}
+body #lab-rtf-control #lab-rtf-slider{width:100%!important;min-width:0!important;max-width:none!important}
+body #lab-rtf-control #lab-rtf-value{width:54px!important;min-width:54px!important;max-width:54px!important;padding:0!important;margin:0!important;font:600 12px/1.5 Inter,system-ui,sans-serif!important}
+@media(max-width:650px){body #lab-rtf-control>div:first-child{grid-template-columns:minmax(0,1fr) 54px max-content}body #lab-rtf-control>div:first-child>strong:first-child{grid-column:1/-1}}
+
+/* Shared semantic card contract, including native Nav2 and Hub cards. */
+body [data-sc-component="card"]{min-width:0;border-radius:6px;padding:var(--sc-space-md);box-sizing:border-box}
+body [data-sc-card-header]{font-size:14px;line-height:1.3;border-bottom:1px solid var(--sc-line,#344457);padding-bottom:var(--sc-space-sm);margin-top:0;margin-bottom:var(--sc-space-sm)}
+body [data-sc-card-header] h2{font-size:14px;line-height:1.3;margin:0}
+body [data-sc-subheader]{border-top:1px solid var(--sc-line,#344457);padding-top:var(--sc-space-sm);margin-top:var(--sc-space-sm)}
+body [data-sc-grid="12"]{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sc-space-md);align-items:stretch}
+body [data-sc-grid="12"]>*{min-width:0;margin:0;grid-column:span 6}
+body .sc-positioner-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sc-space-md);align-items:start}
+body .sc-positioner-grid>:first-child{grid-column:span 9;min-width:0}
+body .sc-positioner-grid>:nth-child(2){grid-column:span 3;min-width:0}
+@media(max-width:900px){body :is([data-sc-grid="12"],.sc-positioner-grid)>*{grid-column:1/-1}}
+
+/* Nav2 Positioner: shared 9+3 tracks, preserving obstacle list and tracker tools. */
+body.planner-lab #scene-panel .scene-layout.sc-positioner-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:none;gap:12px;align-items:start}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-map{grid-area:auto;grid-column:1/span 9;grid-row:1}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-area:auto;grid-column:10/span 3;grid-row:1/span 2;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-obstacle-list{grid-area:auto;grid-column:1/span 9;grid-row:2}
+body.tracker-lab .setup-grid.sc-positioner-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start}
+body.tracker-lab .setup-grid.sc-positioner-grid>.setup-path-panel{grid-column:span 9}
+body.tracker-lab .setup-grid.sc-positioner-grid>.setup-pose-panel{grid-column:span 3}
+body:is(.planner-lab,.tracker-lab) .sc-pose-fields{min-width:0}
+body .sc-positioner .sc-pose-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+body .sc-positioner .sc-pose-fields input{width:100%;min-width:0;text-align:left}
+body .sc-positioner .sc-positioner-controls :is(.pose-presets,.batch-setup){border-top:1px solid var(--line,#344457);padding-top:8px;margin-top:8px}
+body.integration-lab .metrics.planner-live-metrics{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+body.integration-lab .metrics.planner-live-metrics>.metric{min-width:0}
+@media(max-width:900px){
+ body.planner-lab #scene-panel .sc-positioner-grid>:is(.scene-map,.scene-controls,.scene-obstacle-list){grid-column:1/-1;grid-row:auto}
+ body.planner-lab #scene-panel .sc-positioner-grid>.scene-map{order:-1}
+ body.tracker-lab .setup-grid.sc-positioner-grid>:is(.setup-path-panel,.setup-pose-panel){grid-column:1/-1}
+ body.integration-lab .metrics.planner-live-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:520px){body.integration-lab .metrics.planner-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-row:1}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-map{grid-row:1}
+body.planner-lab #scene-panel #courtMap{display:block;width:100%;height:auto;aspect-ratio:2/1;max-height:none}
+body.planner-lab #scene-panel :is(#court-coordinates,#pick-next){display:none!important}
+body.planner-lab #scene-panel .sc-court-pick{margin:0;min-width:160px}
+body.planner-lab #scene-panel .scene-obstacle-list>summary{cursor:pointer;font-weight:600;display:list-item;margin-bottom:8px}
+@media(max-width:900px){body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-row:2}}
+
+/* Positioner compact header and obstacle controls. */
+body.planner-lab #scene-panel>.between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+body.planner-lab #scene-panel>.between>:is(.sc-court-pick,.sc-positioner-header-controls){margin-left:auto;flex:0 0 auto}
+body.planner-lab #scene-panel .sc-positioner-header-controls{display:flex;align-items:center;gap:8px}
+body.planner-lab #scene-panel :is(.sc-court-pick,.sc-court-case){margin-top:0;margin-bottom:0}
+body.planner-lab #scene-panel .scene-controls .scene-cylinder .quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body.planner-lab #scene-panel .scene-cylinder .quad label{min-width:0}
+body.planner-lab #scene-panel .scene-cylinder .quad input{min-width:0;width:100%;box-sizing:border-box;text-align:left}
+body.planner-lab #scene-panel .scene-obstacle-list>summary{display:list-item;line-height:30px;min-height:30px}
+body.planner-lab #scene-panel .scene-obstacle-list>summary>.sc-obstacles-clear{float:right;margin:0}
+
+/* The picker itself, not an oversized wrapper, ends at the card content edge. */
+body.planner-lab #scene-panel>.between{width:100%;padding-right:0;margin-right:0}
+body.planner-lab #scene-panel .sc-court-pick{display:flex;justify-content:flex-end;min-width:0;width:auto;padding:0;margin-right:0}
+body.planner-lab #scene-panel .sc-positioner-header-controls{width:auto;padding:0;margin-right:0;justify-content:flex-end}
+body.planner-lab #scene-panel :is(#court-pick,#environment){display:block;width:auto;min-width:0;max-width:none;margin:0}
+
+/* Nav2 spacing contract: parent owns gutters, cards own padding. */
+body.sc-nav2-masthead .shell main .content{padding-top:var(--sc-space-lg);box-sizing:border-box}
+body.sc-nav2-masthead main .content :is(.planner-view,.tracker-view,.view):not([hidden]){min-width:0}
+body.sc-nav2-masthead main :is(.grid,.metrics,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.trace-layout,.performance-columns,.results-summary-grid){gap:var(--sc-space-md)}
+body.sc-nav2-masthead main :is(.grid,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.results-summary-grid)>.panel{margin:0;min-width:0}
+body.sc-nav2-masthead main :is(.planner-view,.tracker-view,.view)>.panel{margin:0 0 var(--sc-space-md)}
+body.sc-nav2-masthead main :is(.planner-view,.tracker-view,.view)>.panel:last-child{margin-bottom:0}
+body.sc-nav2-masthead main .panel>.between{margin:0 0 var(--sc-space-sm);padding:0 0 var(--sc-space-sm);gap:var(--sc-space-sm)}
+body.sc-nav2-masthead main .panel>.between>h2{margin:0}
+body.sc-nav2-masthead main .metrics{margin:0 0 var(--sc-space-md)}
+body.sc-nav2-masthead main .section-tabs{margin:0 0 var(--sc-space-md);gap:var(--sc-space-sm)}
+body.sc-nav2-masthead main .section-tabs>button{margin:0}
+body.planner-lab #scene-panel .scene-controls>.scene-subsection+.scene-subsection{border-top:1px solid var(--line);padding-top:var(--sc-space-sm);margin-top:0}
+body.planner-lab #scene-panel .scene-controls>.scene-subsection>h3{margin:0 0 var(--sc-space-sm)}
+body.planner-lab #scene-panel .scene-controls .field{margin:var(--sc-space-sm) 0}
+body.planner-lab #scene-panel .scene-controls :is(.button-row,.scene-actions){gap:var(--sc-space-sm);margin:var(--sc-space-sm) 0 0}
+body.planner-lab #scene-panel .scene-obstacle-list:not([open])>summary{margin-bottom:0}
+body.planner-lab #scene-panel .scene-map .legend{margin:var(--sc-space-sm) 0 0;gap:var(--sc-space-md)}
+body.tracker-lab .setup-pose-panel :is(.pose-presets,.batch-setup){margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm)}
+body.tracker-lab .setup-pose-panel h3{margin:0 0 var(--sc-space-sm)}
+body.integration-lab .completion-grid{gap:var(--sc-space-sm)}
+body.integration-lab #trace-inspector{margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm)}
+body.integration-lab .trace-layout>div{padding:var(--sc-space-md)}
+@media(max-width:900px){body.sc-nav2-masthead .shell main .content{padding-top:var(--sc-space-md)}}
+/* SCROBOT_LAB_THEME_END */
+</style>
+<script>
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}
+</script><style>
+body.sc-lighting .sc-robot-positioner{width:100%;max-width:none;box-sizing:border-box}
+body.sc-lighting .sc-positioner-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:12px;align-items:start}
+body.sc-lighting .sc-positioner-grid #courtmap{width:100%;height:auto;max-height:none;aspect-ratio:21/12;touch-action:none;cursor:crosshair;display:block}
+body.sc-lighting .sc-positioner-controls{min-width:0;display:flex;flex-direction:column;gap:8px}
+body.sc-lighting .sc-positioner-controls :is(.coord,.fields){display:grid;gap:8px}
+body.sc-lighting .sc-positioner-controls .coord{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.sc-lighting .sc-positioner-controls .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
+@media(max-width:1000px){body.sc-lighting .sc-positioner-grid{grid-template-columns:1fr}}
+</style><style>
+body.sc-lighting #lightfields{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+body.sc-lighting .sc-light-render-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+body.sc-lighting .sc-light-render-grid>.sc-card{margin:0;min-width:0}
+@media(max-width:1000px){body.sc-lighting .sc-light-render-grid{grid-template-columns:1fr}}
+@media(max-width:600px){body.sc-lighting #lightfields{grid-template-columns:1fr}}
+</style><style id="lighting-frontend-contract">
+body.sc-lighting :is(.sc-two,.sc-light-feeds,.sc-light-render-grid,.sc-positioner-grid){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin:0;align-items:stretch}
+body.sc-lighting .sc-two>*{grid-column:span 6}
+body.sc-lighting :is(.sc-light-feeds,.sc-light-render-grid)>*{grid-column:span 4}
+body.sc-lighting .sc-positioner-grid>#courtmap{grid-column:span 9;align-self:start}
+body.sc-lighting .sc-positioner-grid>.sc-positioner-controls{grid-column:span 3;align-self:start}
+body.sc-lighting :is(.sc-two,.sc-light-feeds,.sc-light-render-grid)>*{margin:0;min-width:0}
+body.sc-lighting .sc-light-feeds{margin-bottom:12px}
+body.sc-lighting .sc-card{margin:0;padding:12px;min-width:0}
+body.sc-lighting .sc-card>.paneltitle{padding-bottom:8px;margin-bottom:8px}
+body.sc-lighting .sc-card h3:not(:first-child){border-top:1px solid var(--sc-line);padding-top:8px;margin-top:8px}
+body.sc-lighting .sc-card .divider:has(+h3){display:none}
+body.sc-lighting .sc-infrastructure-status{padding:12px!important;min-height:calc(12px * 1.45 + 26px)!important;gap:4px}
+body.sc-lighting #lightfields{gap:8px}
+@media(max-width:1000px){body.sc-lighting :is(.sc-two,.sc-light-feeds,.sc-light-render-grid,.sc-positioner-grid)>*{grid-column:1/-1!important}}
+</style></head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">S</div>
+    <div><h1>SCROBOT <span style="color:var(--primary)">Lighting Lab</span></h1>
+      <div class="sub">REAL-COMPARISON / GAZEBO HARMONIC · SENSOR CALIBRATION</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="scope">LOCAL · 127.0.0.1</span>
+    <button id="toggleGazeboGui" onclick="toggleGazeboGui()" type="button">Open Gazebo UI</button>
+    <span id="conn">Starting Gazebo…</span>
+  </div>
+</header>
+<main>
+  <section class="metrics">
+    <div class="metric"><small>Real-time factor</small><b id="m-rtf">—</b><em>Measured RTF · compare with selected speed cap</em></div>
+    <div class="metric"><small>Robot RGB rate</small><b id="m-robot-fps">—</b><em>Frames per second received</em></div>
+    <div class="metric"><small>Robot exposure proxy</small><b id="m-bright">—</b><em>Mean image brightness, not lux</em></div>
+    <div class="metric"><small>Active lights</small><b id="m-lights">8</b><em id="m-shadow-summary">2 shadow-casting · 6 fill lights</em></div>
+    <div class="metric"><small>CPU load · 1 min</small><b id="m-cpu">—</b><em id="m-cores">Host system average</em></div>
+    <div class="metric"><small>NVIDIA GPU load</small><b id="m-gpu">—</b><em id="m-gpu-mem">nvidia-smi if available</em></div>
+  </section>
+
+  <section class="views">
+    <article class="card">
+      <div class="cardhead"><div><div class="kicker">01 / SENSOR POV</div><h2>SCROBOT · D435i RGB</h2></div><span class="pill" id="v-robot">Waiting</span></div>
+      <div class="feed" id="feed-robot">
+        <div class="placeholder">Waiting for Gazebo robot RGB<br>/camera/color</div>
+        <img id="img-robot" alt="Live simulated D435i RGB camera">
+        <div class="viewtag">REAL SENSOR FOV · 1280 × 720 / 15 Hz input</div>
+      </div>
+      <div class="underfeed"><span>Click the court map to reposition</span><button onclick="captureFrame('robot')">Save frame</button><strong id="v-robot-exp">—</strong></div>
+    </article>
+    <article class="card">
+      <div class="cardhead"><div><div class="kicker">02 / COURT OVERVIEW</div><h2>Broadcast · Elevated End Court</h2></div><span class="pill" id="v-overhead">Waiting</span></div>
+      <div class="feed" id="feed-overhead">
+        <div class="placeholder">Waiting for Gazebo broadcast camera<br>/lighting_lab/overhead</div>
+        <img id="img-overhead" alt="Live elevated broadcast view of the whole court">
+        <div class="viewtag">FIXED VIEW · (10.5, 0, 9.5) m</div>
+      </div>
+      <div class="underfeed"><span>Reference view for shadow coverage</span><button onclick="captureFrame('overhead')">Save frame</button><strong id="v-overhead-exp">—</strong></div>
+    </article>
+    <article class="card">
+      <div class="cardhead"><div><div class="kicker">03 / FREE FLY CAMERA</div><h2>Interactive · Movable Inspector</h2></div><span class="pill" id="v-free">Waiting</span></div>
+      <div class="feed free" id="feed-free" title="Matches the Gazebo desktop orbit camera">
+        <div class="placeholder">Waiting for Gazebo free camera<br>/lighting_lab/free</div>
+        <img id="img-free" alt="Live freely positioned Gazebo inspection camera">
+        <div class="viewtag">SYNC WITH GAZEBO GUI ORBIT</div>
+      </div>
+      <div class="underfeed"><span>Copy or follow the Gazebo GUI orbit view</span><button onclick="captureFrame('free')">Save frame</button><strong id="v-free-exp">—</strong></div>
+    </article>
+  </section>
+
+  <section class="panelgrid">
+    <article class="panel">
+      <div class="paneltitle"><h2>Light array</h2><small>Center aligned to court</small></div>
+      <div class="fields" id="lightfields"></div>
+      <div class="divider"></div>
+      <label class="toggle"><input type="checkbox" id="light-shadows" checked> Allow selected lights to cast shadows</label>
+      <p class="helper">The shadow-count slider selects spatially distributed shadow casters. Remaining lights still illuminate normally. Set shadow count to 0 for none, or uncheck this option to disable all.</p>
+      <label style="margin-top:8px">Light type
+        <select id="light-kind"><option value="spot">Spot (focused)</option><option value="point">Point (omnidirectional)</option></select>
+      </label>
+      <div class="colorhead"><strong>Light color · HSV</strong><span class="swatch" id="sw-light"></span></div>
+      <div class="triple" id="light-hsv"></div>
+      <p class="helper">X/Y reach is measured from court center to the outermost light positions (± reach). HSV sets light color; intensity independently controls Gazebo output (not calibrated lux). Spotlights aim straight down; the illuminated footprint additionally depends on the cone angle and attenuation.</p>
+      <label class="toggle"><input type="checkbox" id="show-light-frames" checked onchange="toggleLightFrames()"> Show light XYZ frames in Gazebo GUI</label>
+      <p class="helper" id="light-frame-status">Waiting for Gazebo GUI marker service…</p>
+      <p class="helper" id="light-y-layout">Applied light Y positions: waiting for Gazebo</p>
+      <div class="buttonrow">
+        <button class="primary" id="apply-lights" onclick="applyLights()">Apply lighting to Gazebo</button>
+        <label class="toggle" style="margin:0"><input id="auto-light" type="checkbox"> Auto on release</label>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="paneltitle"><h2>Materials and geometry</h2><small>HSV / geometry updates</small></div>
+      <div id="materials"></div>
+      <div class="divider"></div>
+      <p class="helper">These HSV controls change only visual colors. Net pole diameter stays fixed at the original 50 mm.</p>
+      <div class="buttonrow">
+        <button class="primary" id="apply-material" onclick="applyMaterials()">Apply material colors</button>
+        <label class="toggle" style="margin:0"><input id="auto-material" type="checkbox"> Auto on release</label>
+      </div>
+      <div class="divider"></div>
+      <h3>Venue floor clearance · per side</h3>
+      <div class="fields" id="venuefields" style="margin-top:10px"></div>
+      <p class="helper" id="venue-size">Venue floor size: 20.0 × 12.0 m</p>
+      <p class="helper">Clearance is measured from the 15.4 × 7.2 m court mat edge to each floor edge. The collision floor and perimeter walls resize together. Applying these values restarts Gazebo safely; respawn shuttles afterward.</p>
+      <div class="buttonrow"><button class="primary" id="apply-venue" onclick="applyVenue()">Apply venue · restart Gazebo</button></div>
+    </article>
+
+    <article class="panel">
+      <div class="paneltitle"><h2>Camera positioning</h2><small>Gazebo set_pose</small></div>
+      <h3>Robot camera position</h3>
+      <svg id="courtmap" class="map" viewBox="0 0 840 480" role="img" aria-label="Click to select robot position, drag to select heading">
+        <rect width="840" height="480" fill="#152b36"/>
+        <g transform="translate(420 240) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
+          <rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
+          <rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
+          <path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
+          <path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
+          <circle cx="0" cy="-3.05" r=".025" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".025" fill="#f1b77b"/>
+        <line x1="0.007071" y1="2.901508" x2="0.148492" y2="3.042929" stroke="#ffffff" stroke-width=".006" />
+          <line x1="0.148492" y1="-3.042929" x2="0.007071" y2="-2.901508" stroke="#ffffff" stroke-width=".006" />
+          <line x1="-0.148492" y1="3.042929" x2="-0.007071" y2="2.901508" stroke="#ffffff" stroke-width=".006" />
+          <line x1="-0.007071" y1="-2.901508" x2="-0.148492" y2="-3.042929" stroke="#ffffff" stroke-width=".006" />
+        </g>
+        <circle id="robotdot" cx="496" cy="53.6" r="4.5" fill="#4ae0b0" stroke="#101820" stroke-width="1"/>
+        <path id="robothdg" d="M496 53.6L470 53.6" stroke="#4ae0b0" stroke-width="1.5"/>
+      </svg>
+      <h3>Current pose</h3>
+      <div class="coord">
+        <label>X (m)<input type="number" id="robot-x" min="-7" max="7" step=".1" value="2"></label>
+        <label>Y (m)<input type="number" id="robot-y" min="-3.5" max="3.5" step=".1" value="3.05"></label>
+        <label>θ (°)<input type="number" id="robot-yaw" min="-360" max="360" step="5" value="180"></label>
+      </div>
+      <div class="buttonrow"><button class="primary" id="move-robot" onclick="applyRobot()">Move robot</button></div>
+      <div class="divider"></div>
+      <h3>Sync with Gazebo GUI orbit camera</h3>
+      <div class="buttonrow">
+        <button id="copy-orbit" onclick="copyOrbitView()">Copy current orbit view</button>
+        <label class="toggle" style="margin:0"><input type="checkbox" id="follow-orbit" onchange="toggleOrbitFollow()"> Follow orbit live</label>
+      </div>
+      <p class="helper" id="orbit-state">Listening to Gazebo /gui/camera/pose. Orbit the desktop Gazebo camera, then copy or follow that view. Manual free-camera pose controls are intentionally hidden.</p>
+    </article>
+  </section>
+
+  <section class="panelgrid" style="grid-template-columns:1fr 1fr">
+    <article class="panel">
+      <div class="paneltitle"><h2>Shuttle distribution</h2><small>Canonical production shuttle geometry</small></div>
+      <div class="fields">
+        <label>Shuttle count<input id="shuttle-count" type="number" min="1" max="100" value="20"></label>
+        <label>Random seed<input id="shuttle-seed" type="number" min="0" max="2147483647" value="20261003"></label>
+        <label>Distribution
+        <select id="shuttle-density">
+          <option value="uniform">Uniform across court</option>
+          <option value="center">Center-biased</option>
+          <option value="net">Near the net</option>
+        </select>
+      </label>
+      </div>
+      <div class="buttonrow">
+        <button class="primary" id="spawn-btn" onclick="spawnShuttles()">Replace shuttle layout</button>
+        <button onclick="newSeed()">New random seed</button>
+      </div>
+      <p class="helper">Spawns shuttles using the existing scrobot_simulation command. Each replacement removes the previous lab batch. Fixed seeds reproduce the same distribution.</p>
+    </article>
+    <article class="panel">
+      <div class="paneltitle"><h2>Performance and presets</h2><small>Live simulation measurements</small></div>
+      <div class="grid-head">
+        <span class="statuskey">Sim time</span><span class="statusvalue" id="detail-time">—</span>
+        <span class="statuskey">Paused</span><span class="statusvalue" id="detail-paused">—</span>
+        <span class="statuskey">Overhead / free FPS</span><span class="statusvalue" id="detail-fps">—</span>
+        <span class="statuskey">Robot overexposure (pixels ≥ 248)</span><span class="statusvalue" id="detail-high">—</span>
+        <span class="statuskey">Robot underexposure (pixels ≤ 12)</span><span class="statusvalue" id="detail-low">—</span>
+        <span class="statuskey">Last Gazebo stats age</span><span class="statusvalue" id="detail-age">—</span>
+        <span class="statuskey">Robot sensor / dashboard preview rate</span><span class="statusvalue" id="detail-robot-rates">—</span>
+        <span class="statuskey">Robot image JPEG processing</span><span class="statusvalue" id="detail-image-cost">—</span>
+        <span class="statuskey">Robot preview frame age</span><span class="statusvalue" id="detail-robot-age">—</span>
+      </div>
+      <div class="divider"></div>
+      <label>Real-time factor history (last 60 samples)</label>
+      <canvas id="rtf-trend" width="640" height="90" style="width:100%;height:75px;background:#0b151e;border:1px solid var(--line);border-radius:7px;margin:7px 0"></canvas>
+      <p class="helper" id="diagnosis">Waiting for camera histogram and simulation statistics…</p>
+      <div class="buttonrow"><button id="download-benchmark" onclick="downloadBenchmark()">Download performance samples (JSON)</button></div>
+      <div class="fields" style="margin-top:12px">
+        <label>Calibration preset name<input id="preset-name" type="text" maxlength="60" value="lighting_baseline"></label>
+        <div class="buttonrow" style="align-items:end;margin:0"><button class="primary" onclick="savePreset()">Save JSON preset</button></div>
+      </div>
+      <div class="divider"></div>
+      <div class="buttonrow">
+        <button class="primary" id="update-lab-config" onclick="updateLabConfig()">Update lab config YAML</button>
+        <button id="publish-simulation" onclick="publishSimulation()">Apply saved YAML to main simulation</button>
+      </div>
+      <p class="helper">First save the current light, material and venue sliders to <code>src/scrobot_simulation/config/lighting_lab.yaml</code>. Camera Lab and AprilTags Lab automatically read this saved YAML at their next scene start, even before production publication. Then apply the saved YAML to the normal <code>badminton_court.sdf</code>. The second action modifies the Git-tracked production SDF on disk; restart the normal Gazebo simulation to use it. Pending sliders not saved to YAML are not published.</p>
+      <p class="note">Brightness and clipping are image-based proxies, NOT calibrated lux. Compare the same robot pose, camera settings and shuttle layout before choosing an illumination profile. RTF and FPS indicate computational cost, not illumination quality.</p>
+    </article>
+  </section>
+<section class="panel" id="render-budget-card">
+      <div class="paneltitle"><h2>Actual Gazebo rendering budget</h2></div>
+      <div class="fields">
+        <label>Inspection camera sensors
+          <select id="inspection-profile">
+            <option value="lean">Lean · 640×360 @ 4 Hz each</option>
+            <option value="full">Full · 960×540 / 800×450 @ 8 Hz</option>
+          </select>
+        </label>
+        <label>Robot visual geometry
+          <select id="robot-visual-mode">
+            <option value="simple">Simple · low-poly body proxy</option>
+            <option value="none">None · no robot visuals</option>
+            <option value="full">Full · original STL meshes</option>
+          </select>
+        </label>
+      </div>
+      <label class="toggle"><input id="enable-depth-camera" type="checkbox"> Render D435i depth sensor (848×480 @ 15 Hz)</label>
+      <div class="buttonrow"><button id="apply-render-budget" class="primary" onclick="applyRenderBudget()">Apply render budget · restart Gazebo</button></div>
+      <p class="helper" id="render-budget-status">Lean inspection cameras, simple robot proxy, depth off by default. D435i RGB stays at 1280×720 @ 15 Hz. Changing actual sensor rates or visual geometry needs a lab restart; shuttles will be cleared.</p>
+      <p class="helper">The desktop Gazebo GUI frame rate cannot be read reliably from these sensors. Compare GUI responsiveness separately from real-time factor (RTF), raw camera FPS and preview FPS.</p>
+</section>
+<section class="panel" id="preview-performance-card">
+      <div class="paneltitle"><h2>Preview performance</h2></div>
+      <label>Dashboard preview quality
+        <select id="preview-mode" onchange="setPreviewMode()">
+          <option value="fast" selected>Fast · smaller JPEG / lower update rate</option>
+          <option value="accurate">Accurate · larger JPEG / higher update rate</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="shadow-preview" onchange="setPreviewMode()"> Temporarily disable light shadows</label>
+      <p class="helper">Fast/accurate changes browser preview processing only, not Gazebo sensor resolution or render workload. Shadow-free preview changes the live Gazebo lights temporarily. Turn it off before saving screenshots or comparing realism; the calibration YAML and shadow slider remain unchanged.</p>
+      <p class="helper" id="light-update-timing">Last lighting update: waiting</p>
+      <p class="helper" id="material-update-timing">Last material update: waiting</p>
+</section>
+<div hidden><span id="toast"></span><span class="scope" id="worldlabel">WORLD: badminton_court</span></div>
+ <section class="panel" style="margin-top:16px">
+   <div class="paneltitle"><h2>Runtime logs</h2><small>Most recent process output · opt-in Gazebo desktop</small></div>
+   <details><summary>Gazebo server / ROS launch</summary><pre id="labGazeboLog" class="lablog">No Gazebo log yet.</pre></details>
+   <details><summary>Gazebo GUI client</summary><pre id="labGuiLog" class="lablog">GUI closed.</pre></details>
+ </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let gazeboGuiLive = false;
+async function toggleGazeboGui(){
+ const path = gazeboGuiLive ? "/api/gazebo-gui/close" : "/api/gazebo-gui/open";
+ await action(path,{}, "toggleGazeboGui");
+}
+const lightSpecs = [
+  ["rows","Rows",1,8,1,""],["cols","Columns",1,12,1,""],
+  ["reach_x","X reach from center",0,10,.25,"m"],["reach_y","Y reach from center",0,8,.25,"m"],
+  ["height","Height",2,13,.5,"m"],
+  ["shadow_count","Shadow-casting lights",0,32,1,""],
+  ["intensity","Intensity",0,4,.05,"×"],
+  ["range","Range",2,40,1,"m"],["specular","Specular ratio",0,1,.05,""],
+  ["constant","Attenuation const",.01,2,.01,""],
+  ["linear","Attenuation linear",0,1,.005,""],
+  ["quadratic","Attenuation quadratic",0,.15,.001,""],
+  ["inner","Spot inner angle",.05,2.5,.05,"rad"],
+  ["outer","Spot outer angle",.10,3,.05,"rad"],
+  ["falloff","Spot falloff",0,2,.05,""]
+];
+const defaults={
+ lights:{rows:2,cols:4,reach_x:4.5,reach_y:4.6,height:7,kind:"spot",
+ hsv:[55,3,95],intensity:1,range:18,
+ constant:.45,linear:.015,quadratic:.001,inner:.7,outer:1.2,falloff:.8,shadows:true,shadow_count:2,
+ specular:.2},
+ colors:{floor:[210,12,8],walls:[240,7,15],court:[147,84,35],poles:[0,0,15]},
+ venue:{clearance_x:2.3,clearance_y:2.4}
+};
+function slider(id,label,min,max,step,value,unit){
+  const box=document.createElement("div"); box.className="f";
+  const lbl=document.createElement("label");lbl.htmlFor=id;lbl.textContent=label+" ";
+  const valueDisplay=document.createElement("span");valueDisplay.className="value";valueDisplay.id=id+"-val";
+  lbl.appendChild(valueDisplay);
+  const input=document.createElement("input");input.type="range";input.id=id;input.min=min;
+  input.max=max;input.step=step;input.value=value;
+  input.addEventListener("input",()=>{
+    valueDisplay.textContent=input.value+(unit?" "+unit:"");
+    updateSwatches();
+  });
+  // Initialize the label directly: dispatching an input event here would
+  // reference HSV controls that have not been created yet.
+  valueDisplay.textContent=input.value+(unit?" "+unit:"");
+  box.appendChild(lbl);box.appendChild(input);return box;
+}
+function hsvGroup(name,target,value){
+ const root=$(target);
+ [["h","H",0,360,1,"°"],["s","S",0,100,1,"%"],["v","V",0,100,1,"%"]]
+ .forEach((a,i)=>{
+  const el=slider(name+"-"+a[0],a[1],a[2],a[3],a[4],value[i],a[5]);
+  root.appendChild(el);
+ });
+}
+for(const spec of lightSpecs){
+ $("lightfields").appendChild(slider("li-"+spec[0],...spec.slice(1,5),
+ defaults.lights[spec[0]],spec[5]));
+}
+hsvGroup("light","light-hsv",defaults.lights.hsv);
+for(const name of ["floor","walls","court","poles"]){
+ const head=document.createElement("div");head.className="colorhead";
+ const title=document.createElement("strong");title.textContent=({floor:"Venue floor",walls:"Boundary walls",court:"Badminton mat",poles:"Net poles"})[name];
+ const sw=document.createElement("div");sw.className="swatch";sw.id="sw-"+name;
+ head.appendChild(title);head.appendChild(sw);$("materials").appendChild(head);
+ const area=document.createElement("div");area.className="triple";area.id="hsv-"+name;
+ $("materials").appendChild(area);hsvGroup(name,"hsv-"+name,defaults.colors[name]);
+}
+for(const [key,title] of [["clearance_x","X clearance"],["clearance_y","Y clearance"]]){
+ const control=slider("venue-"+key,title,.25,8,.05,defaults.venue[key],"m");
+ $("venuefields").appendChild(control);
+ control.addEventListener("input",updateVenueSize);
+}
+function updateVenueSize(){
+ const lx=(15.4+2*Number($("venue-clearance_x").value)).toFixed(2);
+ const ly=(7.2+2*Number($("venue-clearance_y").value)).toFixed(2);
+ $("venue-size").textContent="Venue floor: "+lx+" × "+ly+" m (incl. clearances)";
+}
+updateVenueSize();
+const n=id=>Number($(id).value);
+const hsv=name=>["h","s","v"].map(k=>n(name+"-"+k));
+function hsvCss(v){
+ const h=v[0],s=v[1]/100,val=v[2]/100;
+ const light=val*(1-s/2);
+ const sat=(light===0||light===1)?0:(val-light)/Math.min(light,1-light);
+ return "hsl("+h+" "+(sat*100).toFixed(2)+"% "+(light*100).toFixed(2)+"%)";
+}
+function updateSwatches(){
+ $("sw-light").style.background=hsvCss(hsv("light"));
+ for(const key of ["floor","walls","court","poles"]){
+  const v=hsv(key);$("sw-"+key).style.background=hsvCss(v);
+ }
+}
+updateSwatches();
+function lightPayload(){
+ const o={};for(const item of lightSpecs)o[item[0]]=n("li-"+item[0]);
+ o.hsv=hsv("light");o.kind=$("light-kind").value;o.shadows=$("light-shadows").checked;return o;
+}
+function materialsPayload(){
+ return {floor:hsv("floor"),walls:hsv("walls"),court:hsv("court"),poles:hsv("poles")};
+}
+function toast(message,bad){
+ $("toast").textContent=message;$("toast").className=bad?"error":"";
+}
+async function action(path,data,button){
+ const b=button?$(button):null;
+ if(b)b.disabled=true;
+ const labels={"/api/lights":"Applying lighting settings","/api/materials":"Applying materials","/api/robot":"Moving robot","/api/venue":"Rebuilding venue","/api/config":"Saving YAML","/api/publish":"Publishing configuration","/api/shuttles":"Spawning shuttles","/api/preset":"Saving preset","/api/orbit":"Updating camera orbit","/api/light_frames":"Updating light overlays","/api/render_budget":"Applying rendering budget","/api/preview":"Applying preview settings","/api/gazebo-gui/open":"Opening Gazebo GUI","/api/gazebo-gui/close":"Closing Gazebo GUI"};
+ toast((labels[path]||"Applying settings")+"…");
+ try{
+  const response=await scStatusRequest(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+  const json=await response.json();
+  if(!response.ok || !json.ok)throw new Error(json.error || "Gazebo rejected command");
+  toast(json.message||"Applied");return true;
+ }catch(e){toast(e.message,true);return false;}
+ finally{if(b)b.disabled=false;}
+}
+// Coalesce rapid slider events: a single active request, one latest pending
+// snapshot per action. Older queued values are replaced, never piled up.
+const channels={lights:{busy:false,pending:null},materials:{busy:false,pending:null}};
+function queueApply(kind, payload){
+ const channel=channels[kind];
+ channel.pending=JSON.parse(JSON.stringify(payload));
+ if(channel.busy)return;
+ channel.busy=true;
+ void (async()=>{
+  try{
+   while(channel.pending!==null){
+    const snapshot=channel.pending;
+    channel.pending=null;
+    await action(kind==="lights"?"/api/lights":"/api/materials",
+                 snapshot,kind==="lights"?"apply-lights":"apply-material");
+   }
+  }finally{channel.busy=false;}
+ })();
+}
+function applyLights(){queueApply("lights",lightPayload());}
+function applyMaterials(){queueApply("materials",materialsPayload());}
+async function toggleLightFrames(){
+ const show=$("show-light-frames").checked;
+ const ok=await action("/api/light_frames",{show},null);
+ if(!ok && lastStatus?.light_frames){
+  $("show-light-frames").checked=lastStatus.light_frames.requested;
+ }
+}
+async function applyRenderBudget(){
+ if(!confirm("Changing actual Gazebo inspection sensor rates, robot meshes, or depth rendering restarts the lighting experiment. Current shuttles will be removed. Continue?"))return;
+ const ok=await action("/api/render_budget",{
+  inspection_profile:$("inspection-profile").value,
+  robot_visual_mode:$("robot-visual-mode").value,
+  depth_camera:$("enable-depth-camera").checked
+ },"apply-render-budget");
+ if(ok){
+  for(const key of ["robot","overhead","free"])$("feed-"+key).classList.remove("has-frame");
+  toast("Gazebo restarted with the new rendering budget; re-spawn shuttles if needed.");
+ }
+}
+async function setPreviewMode(){
+ const mode=$("preview-mode").value, shadow_free=$("shadow-preview").checked;
+ if(mode==="accurate" && shadow_free){
+  $("shadow-preview").checked=false;
+ }
+ const ok=await action("/api/preview",{
+  mode,shadow_free:$("shadow-preview").checked
+ },null);
+ if(!ok && lastStatus?.preview){
+  $("preview-mode").value=lastStatus.preview.mode;
+  $("shadow-preview").checked=lastStatus.preview.shadow_free;
+ }
+}
+const venuePayload=()=>({clearance_x:n("venue-clearance_x"),clearance_y:n("venue-clearance_y")});
+async function applyVenue(){
+ if(!confirm("Updating venue floor collision and walls restarts the calibration Gazebo world. Current shuttles will be cleared. Continue?"))return;
+ const ok=await action("/api/venue",venuePayload(),"apply-venue");
+ if(ok){
+  for(const key of ["robot","overhead","free"])$("feed-"+key).classList.remove("has-frame");
+  toast("Venue rebuilt. Gazebo is restarting; re-spawn shuttles once ready.");
+ }
+}
+const applyTimers={lights:null,materials:null};
+function autoApply(section,actionFn){
+ const kind=(section.id==="lightfields"||section.id==="light-hsv")?"lights":"materials";
+ section.addEventListener("change",()=>{
+  const enabled=kind==="lights"?$("auto-light").checked:$("auto-material").checked;
+  if(!enabled)return;
+  clearTimeout(applyTimers[kind]);
+  applyTimers[kind]=setTimeout(actionFn,350);
+ });
+}
+autoApply($("lightfields"),applyLights);
+autoApply($("light-hsv"),applyLights);
+autoApply($("materials"),applyMaterials);
+$("light-kind").addEventListener("change",()=>{if($("auto-light").checked)applyLights();});
+$("light-shadows").addEventListener("change",()=>{if($("auto-light").checked)applyLights();});
+// Venue clearances are deliberately applied by explicit Gazebo restart only.
+const robotData=()=>({x:n("robot-x"),y:n("robot-y"),yaw:n("robot-yaw")});
+async function applyRobot(){await action("/api/robot",robotData(),"move-robot");updateRobotDot();}
+async function copyOrbitView(){
+ await action("/api/orbit",{follow:$("follow-orbit").checked,copy_now:true},"copy-orbit");
+}
+async function toggleOrbitFollow(){
+ const follow=$("follow-orbit").checked;
+ const ok=await action("/api/orbit",{follow,copy_now:follow},null);
+ if(!ok)$("follow-orbit").checked=false;
+}
+async function updateLabConfig(){
+ await action("/api/config",{
+  lights:lightPayload(),colors:materialsPayload(),venue:venuePayload()
+ },"update-lab-config");
+}
+async function publishSimulation(){
+ if(!confirm("Apply the SAVED lighting_lab.yaml calibration to the normal badminton_court.sdf? This edits the Git-tracked production world on disk; pending unsaved sliders are not included. Restart normal Gazebo afterwards. Continue?"))return;
+ await action("/api/publish",{},"publish-simulation");
+}
+function updateRobotDot(){
+ const x=n("robot-x"),y=n("robot-y"),yaw=n("robot-yaw")*Math.PI/180;
+ const cx=420+x*40,cy=240-y*40;
+ $("robotdot").setAttribute("cx",cx);$("robotdot").setAttribute("cy",cy);
+ $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+13*Math.cos(yaw))+" "+(cy-13*Math.sin(yaw)));
+}
+const poseMap=$("courtmap");
+let poseDrag=null;
+function posePoint(evt){
+ const p=poseMap.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;
+ return p.matrixTransform(poseMap.getScreenCTM().inverse());
+}
+poseMap.addEventListener("pointerdown",evt=>{
+ if(evt.button!==0)return;
+ const p=posePoint(evt);
+ const x=Math.max(-6.7,Math.min(6.7,(p.x-420)/40)),y=Math.max(-3.05,Math.min(3.05,(240-p.y)/40));
+ $("robot-x").value=x.toFixed(2);$("robot-y").value=y.toFixed(2);
+ poseDrag={id:evt.pointerId,x:420+n("robot-x")*40,y:240-n("robot-y")*40};
+ poseMap.setPointerCapture(evt.pointerId);updateRobotDot();
+});
+function poseHeading(evt){
+ if(!poseDrag||evt.pointerId!==poseDrag.id)return;
+ const p=posePoint(evt),dx=p.x-poseDrag.x,dy=poseDrag.y-p.y;
+ if(Math.hypot(dx,dy)>4){$("robot-yaw").value=(Math.atan2(dy,dx)*180/Math.PI).toFixed(1);updateRobotDot();}
+}
+poseMap.addEventListener("pointermove",poseHeading);
+poseMap.addEventListener("pointerup",evt=>{poseHeading(evt);poseDrag=null;});
+poseMap.addEventListener("pointercancel",()=>{poseDrag=null;});
+for(const id of ["robot-x","robot-y","robot-yaw"])$(id).addEventListener("input",updateRobotDot);
+updateRobotDot();
+async function spawnShuttles(){
+ await action("/api/shuttles",{count:n("shuttle-count"),seed:n("shuttle-seed"),density:$("shuttle-density").value},"spawn-btn");
+}
+function newSeed(){$("shuttle-seed").value=Math.floor(Math.random()*2147483647);}
+function captureFrame(key){
+ const img=$("img-"+key);
+ if(!img.complete||!img.naturalWidth){toast("No "+key+" camera frame available",true);return;}
+ const canvas=document.createElement("canvas");
+ canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+ canvas.getContext("2d").drawImage(img,0,0);
+ const a=document.createElement("a");
+ a.download="scrobot_"+key+"_"+new Date().toISOString().replace(/[:.]/g,"-")+".png";
+ a.href=canvas.toDataURL("image/png");a.click();
+ toast("Saved "+key+" frame in browser downloads");
+}
+const rtfHistory=[];
+function drawRtfTrend(){
+ const c=$("rtf-trend"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);
+ ctx.strokeStyle="#33475a";ctx.lineWidth=1;
+ for(const v of [.5,1.0]){
+  const y=h-v/1.5*h;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+ }
+ if(!rtfHistory.length)return;
+ ctx.strokeStyle="#4ae0b0";ctx.lineWidth=3;ctx.beginPath();
+ rtfHistory.forEach((v,i)=>{const x=i/59*w,y=h-Math.max(0,Math.min(1.5,v))/1.5*h;
+  if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+ });
+ ctx.stroke();
+}
+async function savePreset(){await action("/api/preset",{name:$("preset-name").value},null);}
+const performanceSamples=[];
+function downloadBenchmark(){
+ if(!performanceSamples.length){toast("No performance samples recorded yet",true);return;}
+ const payload={
+  recorded_utc:new Date().toISOString(),
+  purpose:"SCROBOT Gazebo Lighting Lab rendering/sensor performance samples",
+  note:"RTF and camera FPS are measured; GPU load is device-wide. Gazebo desktop GUI FPS is not measured.",
+  sample_interval_seconds:1.1,
+  light_configuration:lastStatus?.settings?.lights,
+  render_budget:lastStatus?.render_budget,
+  samples:performanceSamples,
+ };
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="scrobot_lighting_benchmark_"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
+ link.click();URL.revokeObjectURL(url);
+ toast("Downloaded "+performanceSamples.length+" performance samples");
+}
+let lastStatus=null;
+function lightingInfrastructureMessages(s){
+ if(!s)return ["Simulation status unavailable"];
+ const messages=[];
+ if(s.gazebo_alive===false)messages.push("Gazebo process exited");
+ else if(s.sim?.stats_age_s==null || s.sim.stats_age_s>=5)messages.push("Waiting for Gazebo simulation statistics");
+ if(s.gazebo_alive!==false && !s.feeds?.robot?.fps && !s.feeds?.robot?.wall_fps)messages.push("Waiting for robot RGB camera frames");
+ if(s.light_frames?.requested && !s.light_frames.active)messages.push(s.light_frames.error||"Waiting for Gazebo GUI marker service");
+ if(s.gui_camera?.following && !s.gui_camera.available)messages.push("Waiting for Gazebo GUI camera pose");
+ return messages;
+}
+function updateLightingInfrastructure(s){
+ const node=$("lighting-infrastructure-detail");
+ if(node){node.textContent=lightingInfrastructureMessages(s).join("\\n");node.hidden=!node.textContent;}
+ const errors=$("lighting-backend-errors");
+ if(errors)errors.textContent=(s?.errors||[]).join("\\n");
+}
+let statusBusy=false;
+async function getStatus(){
+ if(statusBusy)return;
+ statusBusy=true;
+ try{
+  const response=await scStatusRequest("/api/status",{cache:"no-store"});
+  if(!response.ok)throw Error("No backend");
+  const s=await response.json();lastStatus=s;
+  performanceSamples.push({
+   time_utc:s.status_utc, rtf:s.sim.rtf, stats_age_s:s.sim.stats_age_s,
+   rgb:s.feeds.robot, overhead:s.feeds.overhead, free:s.feeds.free,
+   gpu:s.gpu, cpu_load_1m:s.load_1m, shadow_lights:s.shadow_lights,
+   active_lights:s.lights, render_budget:s.render_budget,
+   light_command:s.updates?.lights, material_command:s.updates?.materials
+  });
+  if(performanceSamples.length>120)performanceSamples.shift();
+  if(!controlsHydrated && s.settings){
+   syncControls(s.settings);
+   controlsHydrated=true;
+  }
+  const rtf=s.sim.rtf,rtfGood=rtf!==undefined&&rtf>=0.85*(s.rtf_cap??1);
+  if(rtf!==undefined){
+   rtfHistory.push(rtf);if(rtfHistory.length>60)rtfHistory.shift();drawRtfTrend();
+  }
+  $("m-rtf").textContent=rtf===undefined?"—":rtf.toFixed(2)+"×";
+  $("m-rtf").style.color=rtf===undefined?"":(rtfGood?"var(--primary)":"var(--yellow)");
+  $("m-lights").textContent=s.lights;
+  $("m-shadow-summary").textContent=s.shadow_lights+" shadow-casting · "+
+   Math.max(0,s.lights-s.shadow_lights)+" fill lights";
+  $("m-robot-fps").textContent=s.feeds.robot.sim_fps==null?
+     (s.feeds.robot.wall_fps||0).toFixed(1)+" wall Hz":
+     s.feeds.robot.sim_fps.toFixed(1)+" sim Hz";
+  $("m-cpu").textContent=s.load_1m.toFixed(1);
+  $("m-cores").textContent="System load / "+s.cpu_cores+" CPU threads";
+  $("m-gpu").textContent=s.gpu?s.gpu.utilization_percent.toFixed(0)+"%":"—";
+  $("m-gpu-mem").textContent=s.gpu?(s.gpu.memory_used_mib+" / "+s.gpu.memory_total_mib+" MiB"):"NVIDIA data unavailable";
+  const exp=s.feeds.robot.exposure;
+  $("m-bright").textContent=exp?exp.mean+"%":"—";
+  $("detail-time").textContent=s.sim.sim_seconds===undefined?"—":s.sim.sim_seconds+" s";
+  $("detail-paused").textContent=s.sim.paused===undefined?"—":(s.sim.paused?"Yes":"No");
+  $("detail-fps").textContent=[s.feeds.overhead,s.feeds.free].map(f=>
+     f.sim_fps==null?(f.wall_fps+" wall Hz"):
+       (f.sim_fps+" sim / "+f.wall_fps+" wall Hz")).join(" · ");
+  $("detail-age").textContent=s.sim.stats_age_s===null?"—":s.sim.stats_age_s+" s";
+  $("detail-high").textContent=exp?exp.clipped_bright+"%":"—";
+  $("detail-low").textContent=exp?exp.clipped_dark+"%":"—";
+  const rgb=s.feeds.robot;
+  $("detail-robot-rates").textContent=(rgb.sim_fps==null?"—":rgb.sim_fps)+
+     " sim Hz / "+rgb.wall_fps+" wall Hz / "+rgb.preview_fps+" preview wall Hz";
+  $("detail-image-cost").textContent=rgb.jpeg_encode_ms===null?"—":
+   rgb.jpeg_encode_ms+" ms · "+rgb.jpeg_kib+" KiB";
+  $("detail-robot-age").textContent=rgb.age_s===null?"—":rgb.age_s+" s";
+  if(s.render_budget){
+   const b=s.render_budget;
+   if(document.activeElement!==$("inspection-profile"))$("inspection-profile").value=b.inspection_profile;
+   if(document.activeElement!==$("robot-visual-mode"))$("robot-visual-mode").value=b.robot_visual_mode;
+   if(document.activeElement!==$("enable-depth-camera"))$("enable-depth-camera").checked=b.depth_camera;
+   $("render-budget-status").textContent="Running: "+b.inspection_profile+
+    " inspection sensors · robot visuals "+b.robot_visual_mode+
+    " · depth "+(b.depth_camera?"on":"off")+
+    " · robot RGB remains 1280×720 at 15 Hz";
+  }
+  if(s.preview){
+   // Do not overwrite an actively changed selector while the request runs.
+   if(document.activeElement!==$("preview-mode"))$("preview-mode").value=s.preview.mode;
+   if(document.activeElement!==$("shadow-preview"))$("shadow-preview").checked=s.preview.shadow_free;
+  }
+  for(const [kind,id] of [["lights","light-update-timing"],["materials","material-update-timing"]]){
+   const m=s.updates?.[kind];
+   $(id).textContent=!m?"Last "+kind+" update: waiting":
+      kind+" update: "+m.total_ms+" ms · "+m.calls+" commands · "+
+      "max call "+m.max_call_ms+" ms"+
+      (m.skipped?" · no changes":"")+(m.error?" · ERROR: "+m.error:"");
+  }
+  if(s.light_extent){
+   const e=s.light_extent;
+   const x=(e.min_x.toFixed(2)+" … "+e.max_x.toFixed(2));
+   const y=(e.min_y.toFixed(2)+" … "+e.max_y.toFixed(2));
+   $("light-y-layout").textContent="Applied frame positions: X "+x+" m · Y "+y+
+    " m · Z "+e.height.toFixed(2)+" m · "+e.count+" lights"+
+    (!e.y_reach_active?" · Y reach inactive with 1 row (Y=0)":"")+
+    (!e.x_reach_active?" · X reach inactive with 1 column (X=0)":"");
+  }
+  if(s.light_frames){
+   const f=s.light_frames;
+   $("show-light-frames").checked=f.requested;
+   $("light-frame-status").textContent=f.error?"Frame overlay: "+f.error:
+    f.pending?"Frame overlay: updating Gazebo GUI…":
+    f.requested?(f.active?"XYZ frames and floor projection markers visible in Gazebo GUI":
+                 "Waiting for Gazebo GUI marker service"):
+    "XYZ frames hidden";
+  }
+  const gui=s.gui_camera;
+  if(gui){
+   $("orbit-state").textContent=gui.available?
+    "Gazebo orbit pose available · age "+gui.age_s+" s"+
+    (gui.following?" · following live":" · copy to align the free-camera view"):
+    "No /gui/camera/pose yet. Ensure Gazebo GUI is open and Camera Tracking plugin is loaded.";
+   $("follow-orbit").checked=gui.following;
+
+  }
+  gazeboGuiLive=!!s.gazebo_gui?.running;
+  $("toggleGazeboGui").textContent=gazeboGuiLive?"Close Gazebo UI":"Open Gazebo UI";
+  $("toggleGazeboGui").disabled=s.gazebo_alive===false;
+  $("labGazeboLog").textContent=s.logs?.gazebo||"No Gazebo log yet.";
+  $("labGuiLog").textContent=s.logs?.gazebo_gui||"Gazebo GUI has not been opened.";
+  const active=s.gazebo_alive!==false && s.sim.stats_age_s!==null&&s.sim.stats_age_s<5;
+  $("conn").textContent=s.gazebo_alive===false?"Gazebo exited":(active?"● Gazebo live":"◌ Connecting…");
+  $("conn").style.color=active?"var(--primary)":"var(--yellow)";
+  $("diagnosis").textContent=!exp?"Awaiting robot camera image to estimate clipping.":
+    exp.clipped_bright>10?"High clipped-highlight fraction: reduce intensity or change light angle.":
+    exp.clipped_dark>30?"Many dark pixels: inspect shadow coverage and exposure settings.":
+    rtf!==undefined&&rtf<.85*(s.rtf_cap??1)?"Measured RTF below the requested cap; inspect lighting, camera rendering and shadows.":
+    "Balanced image clipping proxy. Verify visual appearance and compare at a fixed robot pose.";
+  for(const key of ["robot","overhead","free"]){
+   const f=s.feeds[key];$("v-"+key).textContent=f.fps?f.fps+" Hz":"Waiting";
+   $("v-"+key+"-exp").textContent=f.exposure?("B "+f.exposure.mean+"% / dark "+f.exposure.clipped_dark+"%"):"—";
+  }
+  updateLightingInfrastructure(s);
+ }catch(e){$("conn").textContent="Disconnected";updateLightingInfrastructure(null);}
+ finally{statusBusy=false;}
+}
+let controlsHydrated=false;
+function syncControls(settings){
+ if(!settings)return;
+ const setValue=(id,value)=>{
+  const element=$(id);
+  if(!element || value===undefined || value===null)return;
+  element.value=String(value);
+  element.dispatchEvent(new Event("input"));
+ };
+ if(settings.lights){
+  const lights=settings.lights;
+  for(const spec of lightSpecs)setValue("li-"+spec[0],lights[spec[0]]);
+  if(lights.hsv)for(let k=0;k<3;k++)setValue("light-"+["h","s","v"][k],lights.hsv[k]);
+   if(lights.kind)$("light-kind").value=lights.kind;
+  if(typeof lights.shadows==="boolean")$("light-shadows").checked=lights.shadows;
+ }
+ if(settings.colors){
+  const colors=settings.colors;
+  for(const name of ["floor","walls","court","poles"]){
+   if(colors[name]){
+    for(let k=0;k<3;k++)setValue(name+"-"+["h","s","v"][k],colors[name][k]);
+   }
+  }
+  }
+ if(settings.venue){
+  setValue("venue-clearance_x",settings.venue.clearance_x);
+  setValue("venue-clearance_y",settings.venue.clearance_y);
+  updateVenueSize();
+ }
+ if(settings.robot){
+  for(const k of ["x","y","yaw"])setValue("robot-"+k,settings.robot[k]);
+  updateRobotDot();
+ }
+ if(settings.shuttles){
+  setValue("shuttle-count",settings.shuttles.count);
+  setValue("shuttle-seed",settings.shuttles.seed);
+  if(settings.shuttles.density)$("shuttle-density").value=settings.shuttles.density;
+ }
+ updateSwatches();
+}
+const activeImages={},frameBusy={robot:false,overhead:false,free:false};
+async function updateFeed(key){
+ if(frameBusy[key])return;
+ frameBusy[key]=true;
+ try{
+  const response=await scStatusRequest("/frame/"+key+"?t="+Date.now(),{cache:"no-store"});
+  if(!response.ok)return;
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob);
+  const img=$("img-"+key);
+  const previous=activeImages[key];
+  img.onload=()=>{if(previous)URL.revokeObjectURL(previous);};
+  img.src=url;
+  activeImages[key]=url;
+  $("feed-"+key).classList.add("has-frame");
+ }catch(e){}
+ finally{frameBusy[key]=false;}
+}
+setInterval(getStatus,1100);
+setInterval(()=>{
+ const minInterval=$("preview-mode").value==="fast"?600:380;
+ const now=Date.now();
+ if(!window.lastPreviewTick||now-window.lastPreviewTick>=minInterval){
+  window.lastPreviewTick=now;
+  for(const key of ["robot","overhead","free"])updateFeed(key);
+ }
+},190);
+getStatus();
+
+/* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
+(function(){
+  async function initRtfControl(){
+    if(typeof document.querySelector!=="function")return;
+    const main=document.querySelector("main");
+    if(!main || document.getElementById("lab-rtf-control"))return;
+    const box=document.createElement("section");
+    box.id="lab-rtf-control";
+    box.style.cssText="grid-column:1/-1;max-width:100%;background:var(--panel,#142331);border:1px solid var(--line,var(--border,#344457));border-radius:11px;padding:13px 17px;margin:10px 0 16px;color:inherit";
+    box.innerHTML='<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
+      '<strong style="min-width:150px">Gazebo speed cap</strong>'+
+      '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="1.00" aria-label="Maximum Gazebo real-time factor" style="flex:1;min-width:135px;accent-color:var(--mint,var(--teal,var(--accent,#34c8b2)))">'+
+      '<strong id="lab-rtf-value" style="min-width:54px;font-variant-numeric:tabular-nums">1.00×</strong>'+
+      '<button type="button" id="lab-rtf-save">Save RTF cap</button></div>'+
+      '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>';
+    main.insertBefore(box,main.firstChild);
+    const slider=box.querySelector("#lab-rtf-slider");
+    const value=box.querySelector("#lab-rtf-value");
+    const note=box.querySelector("#lab-rtf-note");
+    const btn=box.querySelector("#lab-rtf-save");
+    const show=()=>{
+      const cap=Number(slider.value);
+      value.textContent=cap.toFixed(2)+"×";
+      note.textContent="At this cap, 30 simulated Hz corresponds to up to "+
+        (30*cap).toFixed(2)+" wall Hz and 100 simulated Hz to up to "+
+        (100*cap).toFixed(2)+" wall Hz. Actual wall rates depend on measured RTF. Restart Gazebo after saving.";
+    };
+    slider.addEventListener("input",show);
+    try{
+      const r=await scStatusRequest("/api/sim-speed",{cache:"no-store"});
+      if(!r.ok)throw new Error("RTF settings HTTP "+r.status);
+      const info=await r.json();
+      slider.value=String(info.max_rtf);
+      show();
+    }catch(e){note.textContent="Unable to load RTF cap: "+e.message;}
+    btn.addEventListener("click",async()=>{
+      btn.disabled=true;
+      try{
+        const r=await scStatusRequest("/api/sim-speed",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({max_rtf:Number(slider.value)})
+        });
+        const result=await r.json();
+        if(!r.ok || result.error)throw new Error(result.error||"HTTP "+r.status);
+        note.textContent="Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
+          "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.";
+      }catch(e){note.textContent="Unable to save RTF cap: "+e.message;}
+      finally{btn.disabled=false;}
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initRtfControl);
+  else initRtfControl();
+})();
+</script>
+<!-- SCROBOT_LAB_LAYOUT_BEGIN -->
+<script id="scrobot-layout" data-lab="lighting">
+/* Shared Nav2-style layout. Moves original nodes; never clones controls or calls ROS APIs. */
+(() => {
+  'use strict';
+  const script = document.currentScript;
+  const lab = script && script.dataset.lab;
+  const names = {lighting:'Lighting',camera:'Camera & AprilTags',mobility:'Mobility',odometry:'Odometry',yolo:'YOLO',mesh:'Mesh',performance:'Performance'};
+  if (!names[lab]) return;
+  const q = (s, root=document) => root.querySelector(s);
+  const qa = (s, root=document) => [...root.querySelectorAll(s)];
+  const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.className=cls; if(text!==undefined)n.textContent=text; return n; };
+  const move = (parent, ...nodes) => { for(const node of nodes.flat()) if(node)parent.append(node); return parent; };
+  let sourceIds = null;
+  const byId = id => document.getElementById(id) || (sourceIds && sourceIds.get(id));
+  function rename(node, text) {
+    if (!node || node.querySelector('[id]')) return;
+    const old=node.textContent.trim(); if(old!==text && !node.title)node.title=old;
+    node.textContent=text;
+  }
+  function card(title, ...nodes) {return move(el('div','sc-card'),el('h2','',title),nodes);}
+  function grid(cls, ...nodes) {return move(el('div','sc-grid '+(cls||'')),nodes);}
+  function stack(...nodes) {return move(el('div','sc-stack'),nodes);}
+  function fromHeading(text, root=document) {
+    const h=qa('h2,h3',root).find(n=>n.textContent.includes(text));
+    return h && h.closest('.panel,.card');
+  }
+  function splitAt(parent, marker, title) {
+    if (!parent || !marker) return null;
+    const next=card(title); let node=marker.nextSibling;
+    while(node){const follow=node.nextSibling; next.append(node); node=follow;}
+    marker.remove(); return next;
+  }
+  // Shared shell factory: native controls are attached by each lab adapter.
+  function createShell(name){
+    const masthead=el('header','sc-masthead');
+    const brand=move(el('div','sc-brand'),el('div','sc-monogram','S\u00b7'),move(el('div'),el('strong','','SCROBOT'),el('small','','ROBOTICS LABORATORY')));
+    const family=el('div','sc-family',name.toUpperCase());
+    const headStatus=el('div','sc-head-status');
+    move(masthead,brand,family,headStatus);
+    const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
+    const status=el('div','sc-experiment-status sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const actions=el('div','sc-action-groups');move(footer,status,actions);
+    return {masthead,headStatus,footer,status,actions};
+  }
+  function init(){
+    const main=q('main'); if(!main || document.body.dataset.scLayout)return;
+    const originalIds=new Map(qa('[id]').map(n=>[n.id,n]));sourceIds=originalIds;
+    document.body.dataset.scLayout='nav2-v1';
+    document.body.classList.add('sc-lab','sc-'+lab); main.classList.add('sc-content');
+    const oldHeader=q('body > header') || q('.lab-head');
+    const oldTitle=q('h1');
+    const hero=el('div','sc-hero');
+    const title=oldTitle || el('h1'); rename(title,names[lab]+' Lab'); hero.append(title);
+    const {masthead,headStatus,footer,status,actions}=createShell(names[lab]);
+    document.body.prepend(masthead);document.body.append(footer);
+    main.prepend(hero);
+    const afterHero=[]; const paneGroups=[]; const nativeTabs=[];
+    function group(selector, specs){
+      const g=el('div','sc-action-group');
+      if(selector){g.dataset.scPane=selector;paneGroups.push(g);}
+      for(const spec of specs){
+        const [key,label]=Array.isArray(spec)?spec:[spec,null];
+        const node=typeof key==='string'?(key.startsWith('#')?q(key):byId(key)):key;
+        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)$/.test(label))node.classList.add('danger');}g.append(node);}
+      }
+      if(g.children.length)actions.append(g);
+      return g;
+    }
+    function putStatus(...ids){for(const id of ids){const n=byId(id);if(n)status.append(n);}}
+    function customViews(defs){
+      const nav=el('div','sc-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label',names[lab]+' sections');
+      const panes=[];
+      defs.forEach(([key,label,children],i)=>{
+        const pane=move(el('div','sc-view'),children);pane.id='sc-'+lab+'-'+key;pane.hidden=i!==0;pane.setAttribute('role','tabpanel');
+        const b=el('button',i===0?'active':'',label);b.type='button';b.id=pane.id+'-tab';b.setAttribute('role','tab');b.setAttribute('aria-controls',pane.id);pane.setAttribute('aria-labelledby',b.id);
+        nav.append(b);panes.push(pane);
+        b.addEventListener('click',()=>{panes.forEach(p=>p.hidden=p!==pane);qa('button',nav).forEach(x=>x.classList.toggle('active',x===b));refresh();});
+      });
+      afterHero.push(nav,...panes);nativeTabs.push(nav);
+    }
+    function existingTabs(nav, defs){
+      if(!nav)return;
+      nav.classList.add('sc-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label',names[lab]+' sections');
+      defs.forEach(([button,selector,label])=>{
+        const b=typeof button==='string'?q(button):button,p=q(selector);if(!b||!p)return;
+        if(label)rename(b,label);if(!b.id)b.id='sc-'+lab+'-'+p.id+'-tab';
+        b.setAttribute('role','tab');b.setAttribute('aria-controls',p.id);p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',b.id);p.classList.add('sc-view');
+      });
+      afterHero.push(nav);nativeTabs.push(nav);
+    }
+    function diagnostics(nodes){
+      const d=move(el('details','sc-diagnostics'),el('summary','','Runtime logs'));
+      nodes.filter(Boolean).forEach(n=>{n.classList.add('sc-log-content');d.append(n);});
+      main.append(d);return d;
+    }
+    // Reparent all common actions once, retaining the original IDs and listeners.
+    if(lab==='lighting'){
+      const metrics=q('main > .metrics');if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
+      const panels=qa('.panelgrid > .panel',main), views=q('.views',main);
+      if(views)views.classList.add('sc-light-feeds');
+      const [lights,materials,pose,shuttles,rendering]=panels;
+      if(pose && shuttles){
+        const viewport=byId('courtmap'), heading=q('.paneltitle h2',pose);
+        rename(heading,'Robot positioner');
+        const oldSub=qa('h3',pose).find(n=>n.textContent.trim()==='Robot camera position');if(oldSub)oldSub.remove();
+        const right=el('div','sc-positioner-controls');
+        const header=q('.paneltitle',pose);
+        for(const child of Array.from(pose.children))if(child!==header && child!==viewport)right.append(child);
+        const shuttleHeading=q('.paneltitle h2',shuttles);
+        const shuttleTitle=el('h3',null,shuttleHeading?.textContent||'Shuttle distribution');
+        right.append(el('div','divider'),shuttleTitle);
+        for(const child of Array.from(shuttles.children))if(!child.matches('.paneltitle'))right.append(child);
+        shuttles.remove();
+        pose.classList.add('sc-robot-positioner');
+        pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+      }
+      customViews([
+        ['scene','Scene',[views,pose]],
+        ['lighting','Lighting',[grid('sc-two',lights,materials)]],
+        ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
+      ]);
+      putStatus('toast'); group(null,[['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
+      const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
+      // Remove only now-empty grid wrappers, not any lab controls.
+      qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
+      const s=byId('worldlabel');if(s)headStatus.append(s);
+      const conn=byId('conn');if(conn)headStatus.append(conn);
+      if(rendering){rendering.classList.add('sc-rendering');}
+    }else if(lab==='mobility'){
+      const columns=qa(':scope > section:not(#lab-rtf-control)',main);const left=columns[0],right=columns[1];
+      const controls=left?qa(':scope > .panel',left):[];
+      const live=right&&q(':scope > .panel',right);
+      const result=right&&qa(':scope > .panel',right)[1];
+      const metrics=live&&q('.metrics',live);if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
+      const trajectory=live&&q('.trajectory-section',live);
+      if(trajectory)trajectory.classList.add('sc-card','sc-trajectory-card');
+      const reference=result&&splitAt(result,q('hr',result),'Reference dataset');
+      if(reference){const repeated=q('h2',reference);if(repeated && repeated.nextElementSibling && repeated.nextElementSibling.tagName==='H2')repeated.nextElementSibling.remove();}
+      if(live)live.classList.add('sc-wheel-card');
+      customViews([
+        ['experiment','Experiment',[grid('sc-workspace',stack(controls[0],trajectory),live)]],
+        ['calibration','Calibration',[grid('sc-two',controls[1],controls[2]),controls[3]]],
+        ['results','Results',[grid('sc-two',result,reference)]],
+      ]);
+      const actionError=byId('actionError');if(actionError)hero.append(actionError);
+      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save result'],['csv','Export CSV'],['run','Run'],['abort','Stop'],['toggleGazeboGui','Gazebo']]);
+      const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
+      [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
+      const ready=byId('readyDot');if(ready)headStatus.append(ready);
+    }else if(lab==='odometry'){
+      const aside=q(':scope > aside',main), data=q(':scope > section:not(#lab-rtf-control)',main);
+      const controls=aside?qa(':scope > .panel',aside):[],panels=data?qa(':scope > .panel',data):[];
+      if(panels[1])panels[1].classList.add('sc-trajectory-card');
+      if(panels[2])panels[2].classList.add('sc-heading-card');
+      customViews([
+        ['experiment','Experiment',[grid('sc-workspace',controls[0],panels[1])]],
+        ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
+        ['analysis','Analysis',[panels[2]]],
+      ]);
+      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save report'],['run','Run'],['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      const error=byId('error');if(error)hero.append(error);
+      const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
+      [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
+    }else if(lab==='camera'){
+      const nav=q('main > .tabs');existingTabs(nav,[['#cameraTab','#cameraPane','Camera'],['#tagTab','#tagPane','AprilTags']]);
+      const camera=byId('cameraPane');if(camera)camera.classList.add('sc-camera-grid');
+      const settings=camera&&q(':scope > .card',camera);
+      if(settings){
+        const fields=el('div','sc-fields-two');const heading=q('h2',settings);heading.after(fields);
+        for(const id of ['color','color_fps','depth','depth_fps']){
+          const input=byId(id), label=q('label[for="'+id+'"]',settings);
+          if(input)fields.append(move(el('div','sc-field'),label,input));
+        }
+      }
+      const tags=byId('tagPane');if(tags){
+        tags.classList.add('sc-unboxed');
+        const tagLayout=q('.tag-layout',tags);if(tagLayout){
+          tagLayout.classList.add('sc-camera-grid');
+          const cols=qa(':scope > div',tagLayout);cols.forEach(n=>n.classList.add('sc-card'));
+          // Geometry and robot placement are separate cards rather than one long column.
+          const left=cols[0],marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
+          const pose=marker&&splitAt(left,marker,'Robot pose');
+          if(pose){const holder=el('div','sc-stack');left.replaceWith(holder);move(holder,left,pose);pose.classList.add('sc-tag-pose');}
+          if(cols[1])cols[1].classList.add('sc-tag-preview');
+        }
+      }
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish'],['save','Save report'],['start','Start']]);
+      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish'],['startTag','Start / restart']]);
+      group(null,[['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      const message=byId('message');if(message)hero.append(message);
+      putStatus('gazeboGuiStatus');
+      diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
+    }else if(lab==='yolo'){
+      const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
+      const controls=fromHeading('Lab controls',main);if(controls){
+        const msg=byId('message');if(msg)hero.append(msg);
+        const cfg=byId('configStatus');if(cfg)hero.append(cfg);
+      }
+      const throughput=fromHeading('Actual ROS camera throughput',main);
+      if(throughput){
+        const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
+        if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
+        if(bridge){bridge.hidden=true;hero.append(bridge);}
+        throughput.remove();
+        const cameraGrid=q('#cameraPane > .grid');if(cameraGrid)cameraGrid.classList.remove('grid');
+      }
+      const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
+      if(scene&&spawn&&preview){
+        const [pose,rgb]=qa(':scope > .card',preview);
+        const viewport=byId('robotPoseMap'),header=q('h2',pose),fields=q('.fields',pose);
+        rename(header,'Robot positioner');pose.classList.add('sc-positioner','sc-robot-positioner');
+        viewport.classList.add('sc-court-viewport');fields.classList.add('sc-pose-fields');
+        const right=el('div','sc-positioner-controls');right.append(el('h3',null,'Current pose'));
+        for(const child of Array.from(pose.children))if(child!==header&&child!==viewport)right.append(child);
+        const spawnHeader=q('h2',spawn);right.append(el('div','divider'),el('h3',null,'Shuttle distribution'));
+        for(const child of Array.from(spawn.children))if(child!==spawnHeader)right.append(child);
+        spawn.remove();pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+        preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
+      }
+      ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
+      group('#cameraPane',[['saveCamera','Save YAML']]);group('#yoloPane',[['saveYolo','Save YAML']]);
+      group('#datasetPane',[['saveDatasetSettings','Save settings']]);group('#trainPane',[['saveTrainingSettings','Save settings']]);
+      group('#comparePane',[['saveValidationSettings','Save validation'],['saveLiveSettings','Save live settings']]);
+      group(null,[['startScene','Start / restart'],['stopScene','Stop'],['toggleGui','Gazebo']]);
+      const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
+      if(controls && !qa('[id]',controls).length)controls.remove();
+    }else if(lab==='mesh'){
+      const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');
+      const [inspection,frames]=qa(':scope > .grid > .panel',geometry);
+      const [preset,workload]=qa(':scope > .grid > .panel',lighting);
+      const [setup,telemetryCard]=qa(':scope > .grid > .panel',benchmark);
+      const audit=q(':scope > .panel',geometry),result=q(':scope > .panel',benchmark);
+      const metrics=byId('metrics');metrics.classList.add('sc-telemetry');afterHero.push(metrics);
+      group(null,[[q('#geometry button[onclick="apply()"]'),'Apply scene'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
+      group(null,[[q('button[onclick="save()"]'),'Save YAML']]);
+      group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
+      putStatus('notice');q('body > footer.statusbar')?.remove();
+      const connection=byId('connection');if(connection)headStatus.append(connection);
+      qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
+      qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
+      const notes=q('p.muted',telemetryCard);if(notes)setup.append(notes);
+      const columns=grid('sc-mesh-columns',stack(inspection),stack(frames),stack(preset,workload),stack(setup,result));
+      main.append(columns,audit);
+      q('body > nav')?.remove();geometry.remove();lighting.remove();benchmark.remove();
+      const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
+    }else if(lab==='performance'){
+      const nav=q('.lab-head nav');existingTabs(nav,qa('button',nav).map(b=>[b,'#tab-'+b.dataset.tab,b.textContent]));
+      const overview=byId('tab-overview');const metric=overview&&q(':scope > .metric-grid',overview);if(metric){metric.classList.add('sc-telemetry');afterHero.unshift(metric);}
+      if(overview){
+        const cards=qa(':scope > .panel',overview);const layout=grid('sc-two',cards[0],stack(cards[1],cards[2]));overview.prepend(layout);
+      }
+      const sync=byId('tab-synchronization');if(sync){const cards=qa(':scope > .panel',sync);if(cards[2]&&cards[3]){const row=grid('sc-two',cards[2],cards[3]);sync.append(row);}}
+      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
+      putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
+      const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
+    }
+    // Place common telemetry and navigation before the work area, in a stable order.
+    let anchor=hero;for(const n of afterHero){if(n){anchor.after(n);anchor=n;}}
+    const speed=byId('lab-rtf-control');if(speed){speed.classList.add('sc-speed');speed.style.cssText='';hero.before(speed);}
+    // Preserve any remaining live header fields, then discard decorative old branding.
+    if(oldHeader){
+      qa('[id]',oldHeader).filter(n=>!n.parentElement.closest('[id]')).forEach(n=>headStatus.append(n));
+      if(!qa('[id]',oldHeader).length)oldHeader.remove();
+    }
+    const oldHero=q('.hero',main);if(oldHero&&!qa('[id]',oldHero).length)oldHero.remove();
+    if(lab==='camera'){qa(':scope > p.hint',main).filter(n=>!n.id).forEach(n=>n.remove());}
+    // Empty original button rows and layout wrappers should not create visual gaps.
+    qa('.buttons,.buttonrow,.button-row,.actions,.statusbar,.statusline',main).filter(n=>!n.id && !n.children.length && !n.textContent.trim()).forEach(n=>n.remove());
+    qa('body > .wrap,body > .shell').filter(n=>n!==main && !n.children.length).forEach(n=>n.remove());
+    qa('.panel,.card',main).forEach(n=>n.classList.add('sc-card'));
+    qa('.sc-card h2,.sc-card h3',main).forEach(n=>{
+      if(!n.querySelector('[id]'))rename(n,n.textContent.trim().replace(/^\d+\s*[\u00b7.]\s*/,''));
+    });
+    qa('table',main).forEach(table=>{
+      if(!table.parentElement.matches('.scroll,.table-wrap,.sc-table-wrap,#geometryRows,#jointRows')){
+        const wrap=el('div','sc-table-wrap');table.replaceWith(wrap);wrap.append(table);
+      }
+    });
+    qa('.sc-actionbar button').forEach(b=>{b.type='button';});
+    // Keep the original GUI toggle handler while displaying Nav2's compact label.
+    ['toggleGazeboGui','toggleGui'].forEach(id=>{
+      const b=byId(id);if(!b)return;
+      const syncLabel=()=>{
+        const text=b.textContent.trim();
+        if(/^(Open|Close) Gazebo/i.test(text)){
+          b.title=text;b.setAttribute('aria-label',text);
+          b.setAttribute('aria-pressed',String(/^Close/.test(text)));b.textContent='Gazebo';
+        }
+      };
+      new MutationObserver(syncLabel).observe(b,{childList:true,characterData:true,subtree:true});syncLabel();
+    });
+    const activePane = selector => {const p=q(selector);return !!p&&!p.hidden&&getComputedStyle(p).display!=='none';};
+    let queued=false;
+    function refresh(){
+      if(queued)return;queued=true;
+      requestAnimationFrame(()=>{
+        queued=false;
+        paneGroups.forEach(g=>{g.hidden=!activePane(g.dataset.scPane);});
+        nativeTabs.forEach(nav=>qa('button[role="tab"]',nav).forEach(b=>{
+          const active=activePane('#'+b.getAttribute('aria-controls'));
+          b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;
+        }));
+        document.documentElement.style.setProperty('--sc-footer-height',Math.ceil(footer.getBoundingClientRect().height)+'px');
+        window.dispatchEvent(new Event('resize'));
+      });
+    }
+    nativeTabs.forEach(nav=>{
+      nav.addEventListener('click',refresh);
+      nav.addEventListener('keydown',e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        const buttons=qa('button[role="tab"]',nav),i=buttons.indexOf(document.activeElement);if(i<0)return;
+        e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowLeft'?-1:1)+buttons.length)%buttons.length;
+        buttons[j].click();buttons[j].focus();
+      });
+      qa('button[aria-controls]',nav).forEach(b=>{const pane=byId(b.getAttribute('aria-controls'));if(pane)new MutationObserver(refresh).observe(pane,{attributes:true,attributeFilter:['hidden','class','style']});});
+    });
+    if(window.ResizeObserver)new ResizeObserver(()=>{
+      document.documentElement.style.setProperty('--sc-footer-height',Math.ceil(footer.getBoundingClientRect().height)+'px');
+    }).observe(footer);
+    // Protect control identity across future markup changes.
+    const missing=[...originalIds].filter(([id,node])=>!node.isConnected);
+    if(missing.length)console.error('SCROBOT layout detached original controls:',missing.map(([id])=>id));
+    document.dispatchEvent(new CustomEvent('scrobot:layout-ready',{detail:{lab,missingIds:missing.map(([id])=>id)}}));
+    refresh();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+<!-- SCROBOT_LAB_LAYOUT_END -->
+<!-- SCROBOT_LAB_COMPONENTS_BEGIN -->
+<script id="scrobot-components">
+/* SCROBOT Laboratory shared interface controls.
+ * Presentation only: existing run, ROS, viewer, publish and recorder handlers
+ * remain with their owning lab. No HTTP writes are performed here.
+ */
+(() => {
+  'use strict';
+  if (window.__scrobotComponentsInstalled) return;
+  window.__scrobotComponentsInstalled = true;
+  const q = (s, root = document) => root.querySelector(s);
+  const qa = (s, root = document) => Array.from(root.querySelectorAll(s));
+  const create = (tag, className, label) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (label !== undefined) node.textContent = label;
+    return node;
+  };
+  const key = 'scrobot.lab.descriptions.v1';
+  let showDescriptions = false;
+  try {showDescriptions = window.localStorage.getItem(key) === 'true';} catch (_) {}
+
+  function descriptions() {
+    const hero = q('.sc-hero, .content > .hero, .hero');
+    if (!hero || q('.sc-description-toggle', hero)) return;
+    const title = q('h1', hero);
+    if (!title) return;
+    const row = create('div', 'sc-lab-title-row');
+    title.parentElement.insertBefore(row, title);
+    row.append(title);
+    const control = create('label', 'sc-description-toggle');
+    const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
+    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
+    control.append(check, document.createTextNode(' Description'));
+    row.append(control);
+    const rpp = q('#rpp-description');
+    if (rpp) {
+      const original = rpp.closest('label');
+      if (original) original.classList.add('sc-original-description-toggle');
+    }
+    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
+      '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
+      '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
+    const mark = () => {
+      const work = q('main') || document.body;
+      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
+        if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
+        if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
+        const str = (node.textContent || '').trim();
+        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
+        // Never conceal an active diagnostic or validation warning.
+        if (node.classList.contains('warning') || node.classList.contains('error')) return;
+        node.dataset.scDescription = '1';
+      });
+      if(document.body.classList.contains('sc-lighting')){
+        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
+          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
+          node.dataset.scDescription='1';
+        });
+      }
+      qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
+    };
+    const apply = () => {
+      document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
+      if (rpp && rpp.checked !== check.checked) {
+        rpp.checked = check.checked;
+        rpp.dispatchEvent(new Event('change', {bubbles:true}));
+      }
+      try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
+    };
+    mark();
+    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
+    check.addEventListener('change', apply);
+    apply();
+    // Some controller editors build explanatory rows after initialization.
+    if (rpp) {
+      const editor = q('#card-rpp');
+      if (editor) new MutationObserver(() => {
+        qa('.rpp-desc,.rpp-field-description', editor).forEach(n => {n.dataset.scDescription = '1';});
+      }).observe(editor, {childList:true,subtree:true});
+    }
+  }
+
+  const actionGroup = button => {
+    const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
+    if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
+    if (/^(?:open |close |toggle )?(?:gazebo|rviz)(?: gui)?$/.test(text) || /toggle(gui|gazebo)|(?:gazebo|gz|rviz)-toggle/.test(id)) return 'viewers';
+    if (/publish|save|load|preset|export|csv|config/.test(id + ' ' + text)) return 'config';
+    if (/run|batch|bench|cancel|abort|capture|train|validat/.test(id + ' ' + text)) return 'experiment';
+    if (/start|stop|restart|reset|respawn/.test(id + ' ' + text)) return 'session';
+    return 'other';
+  };
+  function actionBar() {
+    const container = q('.sc-actionbar .sc-action-groups, .actionbar .actions');
+    if (!container || container.dataset.scOrganized) return;
+    container.dataset.scOrganized = 'true';
+    const original = Array.from(container.children);
+    const grouped = new Map(['session','experiment','config','viewers','other'].map(x=>[x,create('div','sc-action-cluster')]));
+    grouped.forEach((node,name) => node.dataset.scGroup=name);
+    for (const node of original) {
+      if (node.matches('button')) grouped.get(actionGroup(node)).append(node);
+      else if (node.matches('.sc-action-group')) {
+        // Pane-bound groups must remain intact so the native layout can show
+        // the right actions for the selected experiment tab.
+        if (node.dataset.scPane) {
+          const names=new Set(qa('button',node).map(actionGroup));
+          grouped.get(names.size===1 ? names.values().next().value : 'other').append(node);
+        } else {
+          for (const button of Array.from(node.children)) {
+            if (button.matches('button')) grouped.get(actionGroup(button)).append(button);
+            else grouped.get('other').append(button);
+          }
+          node.remove();
+        }
+      } else if (node.querySelector('button[id*="publish"]')) grouped.get('config').append(node);
+      else grouped.get('other').append(node);
+    }
+    const rank=button=>{const n=button.dataset.scActionOrder;if(n!==undefined && Number.isFinite(Number(n)))return Number(n);const t=button.textContent.trim().toLowerCase();return /^(start|run|load|gazebo|open gazebo)/.test(t)?10:/^(stop|cancel|abort|save|close gazebo)/.test(t)?20:/^(reset|publish|rviz|open rviz|close rviz)/.test(t)?30:40;};
+    grouped.forEach(cluster=>{const nodes=Array.from(cluster.children);if(nodes.every(n=>n.matches('button')))nodes.sort((a,b)=>rank(a)-rank(b)).forEach(n=>cluster.append(n));});
+    container.replaceChildren(...Array.from(grouped.values()).filter(x=>x.childNodes.length));
+    const syncClusters=()=>{for(const cluster of container.children){if(cluster.classList.contains('sc-action-cluster')){const hidden=!Array.from(cluster.children).some(n=>!n.hidden && n.style.display!=='none' && (n.matches('button')||n.querySelector('button:not([hidden])')));if(cluster.hidden!==hidden)cluster.hidden=hidden;}}};
+    new MutationObserver(syncClusters).observe(container,{subtree:true,attributes:true,attributeFilter:['hidden','style']});
+    syncClusters();
+    qa('button',container).forEach(button => {
+      if (/^(gazebo|rviz)$/i.test(button.textContent.trim()) && button.hasAttribute('aria-pressed')) {
+        button.classList.add('sc-viewer-toggle');
+      }
+    });
+  }
+
+  const logSelector = '.sc-diagnostics,.run-diagnostics .lab-logs,.lab-logs,.runtime-logs,#logs-view';
+  function logs() {
+    // Nested native log groups belong to their outer inspector.
+    qa(logSelector).filter(panel => !panel.parentElement?.closest(logSelector)).forEach(installLogInspector);
+  }
+  function installLogInspector(panel) {
+    if (!panel || q('.sc-log-controls',panel)) return;
+    const logs = qa('pre',panel).filter(pre => !pre.closest('.sc-log-controls'));
+    if (!logs.length) return;
+    panel.classList.add('sc-standard-diagnostics');
+    const summary=q(':scope > summary',panel);
+    if (summary) summary.textContent = 'Diagnostics';
+    const toolbar=create('div','sc-log-controls');
+    const chooser=create('select'); chooser.setAttribute('aria-label','Log source');
+    logs.forEach((pre,i) => {
+      const source=pre.closest('details');
+      const label=(source && q(':scope > summary',source)?.textContent.trim()) || pre.id || 'Log '+(i+1);
+      const opt=create('option','',label); opt.value=String(i);chooser.append(opt);
+    });
+    const search=create('input');search.type='search';search.placeholder='Filter log lines';search.setAttribute('aria-label','Filter log lines');
+    const paused=create('button','sc-log-pause','Pause');paused.type='button';paused.setAttribute('aria-pressed','false');
+    const copy=create('button','','Copy');copy.type='button';
+    const exportBtn=create('button','','Export');exportBtn.type='button';
+    const count=create('small','sc-log-match','');
+    toolbar.append(chooser,search,paused,copy,exportBtn,count);
+    const preview=create('pre','sc-log-preview','');preview.tabIndex=0;
+    const body=create('div','sc-log-inspector');body.append(toolbar,preview);
+    if (summary) summary.after(body);else panel.prepend(body);
+    const snapshot = () => logs[Number(chooser.value) || 0]?.textContent || '';
+    let pausedText = '', isPaused = false, previous=null;
+    const render = () => {
+      if (panel.matches('details:not([open])')) return;
+      const raw=isPaused?pausedText:snapshot();
+      const term=search.value.trim().toLowerCase();
+      if (raw===previous && preview.dataset.filter===term) return;
+      previous=raw;preview.dataset.filter=term;
+      if (term) {
+        const matching=raw.split('\n').filter(line=>line.toLowerCase().includes(term));
+        preview.textContent=matching.join('\n') || 'No matching log lines.';
+        count.textContent=matching.length+' matching lines';
+      } else {preview.textContent=raw || 'No log output yet.';count.textContent=raw ? raw.split('\n').length+' lines' : '';}
+    };
+    chooser.addEventListener('change',()=>{previous=null;if(isPaused)pausedText=snapshot();render();});
+    search.addEventListener('input',render);
+    paused.addEventListener('click',()=>{isPaused=!isPaused;if(isPaused)pausedText=snapshot();paused.textContent=isPaused?'Resume':'Pause';paused.setAttribute('aria-pressed',String(isPaused));previous=null;render();});
+    copy.addEventListener('click',()=>{
+      const value=isPaused?pausedText:snapshot();
+      if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).catch(()=>{});
+      else {const selection=document.createRange();selection.selectNodeContents(preview);window.getSelection().removeAllRanges();window.getSelection().addRange(selection);}
+    });
+    exportBtn.addEventListener('click',()=>{
+      const source=chooser.selectedOptions[0]?.textContent || 'log';
+      const value=isPaused?pausedText:snapshot();
+      const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
+      const a=create('a');a.href=url;a.download='scrobot-'+source.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.log';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    panel.classList.add('sc-log-native-collapsed');
+    // Mirror only: existing log elements remain alive for native subscribers.
+    if(panel.tagName==='DETAILS')panel.addEventListener('toggle',render);
+    render();
+    const timer=window.setInterval(()=>{
+      if(!body.isConnected){clearInterval(timer);return;}
+      if(!isPaused && !document.hidden)render();
+    },800);
+  }
+
+  function topics() {
+    qa('table',document).filter(table => {
+      const headers=qa('thead th',table).map(n=>n.textContent.trim().toLowerCase());
+      return headers.length>=3 && headers.some(x=>/topic|stream/.test(x)) && headers.some(x=>/hz/.test(x));
+    }).forEach((table,i)=>{
+      if(table.dataset.scTopics) return;
+      table.dataset.scTopics='true';table.classList.add('sc-topic-table');
+      const headings=qa('thead th',table).map(n=>n.textContent.trim());
+      const advanced=headings.map((s,i) => /jitter|header|unique|offset|gap|repeats|qos|frame/i.test(s)?i:-1).filter(i=>i>=0);
+      const wrap=table.closest('.table-wrap,.sc-table-wrap,.scroll')||table.parentElement;
+      const controls=create('div','sc-topic-controls');
+      const caption=create('span','sc-topic-caption','Topic rates · simulated and wall time are distinct');
+      controls.append(caption);
+      const check=create('input');check.type='checkbox';check.id='sc-topic-advanced-'+i;
+      const label=create('label','sc-topic-advanced-toggle');label.append(check,document.createTextNode(' Advanced'));
+      if(advanced.length) controls.append(label);
+      wrap.before(controls);
+      const tbody=table.tBodies[0];
+      let busy=false;
+      const format=()=>{
+        if(busy)return;busy=true;
+        const rows=qa('tr',table);
+        rows.forEach(row=>{
+          if(row.cells.length===1 && row.cells[0].colSpan>1)return;
+          Array.from(row.cells).forEach((cell,index)=>{
+            if(advanced.includes(index)){
+              const hidden=!check.checked;
+              if(cell.hidden!==hidden)cell.hidden=hidden;
+              cell.classList.toggle('sc-topic-advanced-cell',true);
+            }
+          });
+        });
+        busy=false;
+      };
+      check.addEventListener('change',format);
+      format();
+      if(tbody) new MutationObserver(format).observe(tbody,{childList:true,subtree:false});
+    });
+  }
+
+  function plotTools() {
+    qa('canvas.plot,canvas[aria-label*="trajectory" i],canvas[aria-label*="plot" i],canvas[aria-label*="error" i]',document).forEach((canvas,i)=>{
+      if(canvas.dataset.scPlotControls)return;
+      canvas.dataset.scPlotControls='true';
+      const tools=create('div','sc-plot-tools');
+      const expand=create('button','','Expand');expand.type='button';expand.title='Fullscreen plot';
+      expand.addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else (canvas.closest('.sc-card,.panel')||canvas).requestFullscreen?.().catch(()=>{});});
+      const exportBtn=create('button','','PNG');exportBtn.type='button';exportBtn.title='Export current plot as PNG';
+      exportBtn.addEventListener('click',()=>{try{const a=create('a');a.download='scrobot-plot-'+(canvas.id||i)+'.png';a.href=canvas.toDataURL('image/png');a.click();}catch(_){}});
+      tools.append(expand,exportBtn);
+      canvas.before(tools);
+    });
+  }
+  // Semantic hooks shared by native Nav2/Hub pages and standalone layouts.
+  // Do not move or recreate native headers, cards, or action controls here.
+  function shellRoles() {
+    const roles = [
+      ['brand', '.sc-brand, .sidebar > header'],
+      ['actionbar', '.sc-actionbar, .actionbar'],
+      ['card', 'main .sc-card, main .panel, main .card'],
+    ];
+    for (const [role, selector] of roles) {
+      qa(selector).forEach(node => {node.dataset.scComponent = role;});
+    }
+  }
+  function cardContract() {
+    qa('[data-sc-component="card"]').forEach(card=>{
+      const header=Array.from(card.children).find(n=>n.matches('h2,.paneltitle,.panel-head,.between')&&(n.matches('h2')||n.querySelector('h2')));
+      if(header)header.dataset.scCardHeader='';
+      Array.from(card.children).filter(n=>n.matches('h3')&&n!==header?.nextElementSibling&&!n.previousElementSibling?.matches('.divider,hr')).forEach(n=>n.dataset.scSubheader='');
+    });
+    qa('main .grid-two,main .grid').filter(n=>n.children.length===2&&Array.from(n.children).every(child=>child.matches('.panel,.card,.sc-card'))).forEach(n=>n.dataset.scGrid='12');
+    qa('.sc-robot-positioner').forEach(n=>n.classList.add('sc-positioner'));
+  }
+  function telemetry() {
+    // Native lab polling remains authoritative; never duplicate requests or values.
+    qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
+      group.dataset.scComponent = 'telemetry';
+      qa('.metric, .stat, .metric-card', group).forEach(metric => {
+        metric.dataset.scComponent = 'measurement';
+      });
+    });
+  }
+  function masthead() {
+    let head=q('.sc-masthead');
+    if(!head){
+      const original=q('.sidebar > header');
+      if(!original)return;
+      head=create('header','sc-masthead');
+      const family=q('.sidebar > .label-upper');
+      const name=family ? family.textContent.trim() : 'LAB HUB';
+      original.className='sc-brand';
+      const logo=q('.monogram',original);if(logo)logo.className='sc-monogram';
+      // Move the brand contents, not the sidebar navigation.
+      const brand=create('div','sc-brand');brand.append(...original.childNodes);
+      original.remove();if(family)family.remove();
+      head.append(brand,create('div','sc-family',name),create('div','sc-head-status'));
+      document.body.prepend(head);
+    }
+    const family=q('.sc-family',head);
+    const nav=q('.sidebar > nav');
+    if(family && /^NAV2 LAB/i.test(family.textContent) && nav){
+      family.textContent='NAV2 LAB';
+      nav.classList.add('sc-masthead-nav');
+      nav.setAttribute('aria-label','Nav2 labs');
+      qa('a',nav).forEach(a=>{if(a.classList.contains('active'))a.setAttribute('aria-current','page');});
+      family.after(nav);
+      document.body.classList.add('sc-nav2-masthead');
+    }
+    const slot=q('.sc-head-status',head);
+    if(!slot)return;
+    // Existing runtime indicators remain available; connection has its own badge.
+    const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
+    badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+    // Keep original status nodes alive for their native update handlers.
+    const hero=q('.sc-hero, .content > .hero, .hero');
+    const messages=create('div','sc-infrastructure-status sc-status-messages');
+    messages.setAttribute('aria-live','polite');
+    if(hero){
+      hero.append(messages);
+      const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
+      if(telemetry)hero.after(telemetry);
+      const rtf=document.getElementById('lab-rtf-control');
+      if(rtf)hero.append(rtf);
+      hero.append(messages);
+      if(document.body.classList.contains('sc-performance')){
+        const notice=document.getElementById('notice');if(notice){notice.classList.add('sc-infrastructure-message');messages.append(notice);}
+      }
+      if(document.body.classList.contains('sc-mesh')){
+        messages.classList.add('sc-infrastructure-status');
+        const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
+        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
+        renderMeshInfrastructure();
+      }
+      for(const id of ['message','configStatus','actionError','error']){
+        const node=document.getElementById(id);
+        if(node && hero.contains(node)){node.classList.add('sc-infrastructure-message','sc-status-message');messages.append(node);}
+      }
+      const row=hero.querySelector('h1');if(row)hero.prepend(row);
+    }
+    const sources = {
+      conn:'Simulation',readiness:'Controller',health:'Simulation',
+      sceneStatus:'Scene','top-status':'Simulation','stack-state':'Simulation',
+      'ros-state':'ROS','session-state':'Session'
+    };
+    function normalize(raw,label){
+      const t=raw.toLowerCase();
+      if(/not sourced/.test(t))return 'Not sourced';
+      if(/fail|error|disconnect|exited|aborted/.test(t))return 'Failed';
+      if(/not running|not started|no .*scene|start .*scene|start .*simulation|stopped|not generated/.test(t))return 'Stopped';
+      if(/stopping/.test(t))return 'Stopping';
+      if(/starting|loading|initializ/.test(t))return 'Starting';
+      if(/waiting|connecting|unknown|checking/.test(t))return 'Waiting';
+      if(/completed|finished|success/.test(t))return 'Ready';
+      if(/idle|no session/.test(t))return 'Idle';
+      if(/running|live|active/.test(t))return 'Running';
+      if(/ready|online|sourced/.test(t))return label==='ROS'?'Sourced':'Ready';
+      return 'Unknown';
+    }
+    const legacy = create('div','sc-status-sources');
+    legacy.hidden=true;head.append(legacy);
+    const makeBadge = (label, read) => {
+      const item=create('span','sc-infrastructure-badge sc-status-badge sc-runtime-badge');
+      slot.append(item);
+      const refresh=()=>{
+        const value=read();item.hidden=!value;
+        if(!value)return;
+        item.textContent=label ? label+': '+value : value;
+        item.dataset.state=/fail|error|disconnect|exited/i.test(value)?'failed':
+          /stopped|closed|not running|not opened|idle/i.test(value)?'stopped':
+          /waiting|connecting|starting|stopping|unknown|not sourced/i.test(value)?'pending':
+          /live|running|ready|open|sourced/i.test(value)?'ready':'stopped';
+      };
+      refresh();return refresh;
+    };
+    for(const [id,label] of Object.entries(sources)){
+      const source=document.getElementById(id);if(!source)continue;
+      if(hero && ['readiness','health','sceneStatus'].includes(id)){
+        source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
+      }else legacy.append(source);
+      const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
+      new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
+    }
+    for(const id of ['gazeboGuiStatus','sidebar-state']){
+      const source=document.getElementById(id);if(!source)continue;
+      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);}
+      else legacy.append(source);
+    }
+    const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
+    connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
+    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
+      const source=document.getElementById(id);if(source)legacy.append(source);
+    }
+    for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
+      const button=ids.map(id=>document.getElementById(id)).find(Boolean);
+      if(!button)continue;
+      const refresh=makeBadge(label,()=>{
+        const pressed=button.getAttribute('aria-pressed');
+        if(pressed!==null)return pressed==='true'?'Open':'Closed';
+        const text=button.textContent+' '+button.title;
+        return /close/i.test(text)?'Open':/open/i.test(text)?'Closed':'Unknown';
+      });
+      new MutationObserver(refresh).observe(button,{attributes:true,childList:true,characterData:true,subtree:true});
+    }
+    slot.append(badge);
+    const update=()=>{
+      const state=window.__scConnection;
+      badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
+      badge.textContent=state?.ok===true?'Connected':state?.ok===false?'Disconnected':'Connecting…';
+      connectionMessage.textContent=state?.ok===false?(state.message||'Backend unavailable'):'';
+      connectionMessage.hidden=state?.ok!==false;
+    };
+    window.addEventListener('scrobot:connection',update);update();
+  }
+  function init() {
+    masthead();
+    const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
+    shellRoles();cardContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    qa('.actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
+    const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
+    if(stage&&experiment&&!experiment.contains(stage))experiment.append(stage);
+    const footerState=document.getElementById('footer-state');if(footerState)footerState.classList.add('sc-experiment-status');
+    document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
+<!-- SCROBOT_LAB_COMPONENTS_END -->
+</body>
+</html>
