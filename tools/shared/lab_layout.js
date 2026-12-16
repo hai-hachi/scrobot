@@ -197,7 +197,16 @@
       }
       const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
       if(scene&&spawn&&preview){
-        const parts=qa(':scope > .card',preview);move(preview,stack(spawn,parts[0]),parts[1]);preview.classList.add('sc-grid','sc-workspace');scene.prepend(preview);
+        const [pose,rgb]=qa(':scope > .card',preview);
+        const viewport=byId('robotPoseMap'),header=q('h2',pose),fields=q('.fields',pose);
+        rename(header,'Robot positioner');pose.classList.add('sc-positioner','sc-robot-positioner');
+        viewport.classList.add('sc-court-viewport');fields.classList.add('sc-pose-fields');
+        const right=el('div','sc-positioner-controls');right.append(el('h3',null,'Current pose'));
+        for(const child of Array.from(pose.children))if(child!==header&&child!==viewport)right.append(child);
+        const spawnHeader=q('h2',spawn);right.append(el('div','divider'),el('h3',null,'Shuttle distribution'));
+        for(const child of Array.from(spawn.children))if(child!==spawnHeader)right.append(child);
+        spawn.remove();pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+        preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
       group('#cameraPane',[['saveCamera','Save YAML']]);group('#yoloPane',[['saveYolo','Save YAML']]);
