@@ -773,18 +773,11 @@ function drawCourt(){
  const marker=$("robotMarker");marker.replaceChildren();
  const group=$("courtTags");group.replaceChildren();
  for(let id=0;id<4;id++){
-  const p=tagPosition(id),dot=document.createElementNS(svgNS,"circle");
-  dot.setAttribute("cx",toX(p.x));dot.setAttribute("cy",toY(p.y));
-  dot.setAttribute("r",id===val.tag_id?8:5);
-  dot.setAttribute("fill",id===val.tag_id?"#ffe78b":"#e7faff");
-  group.append(dot);
-  const label=document.createElementNS(svgNS,"text");
-  label.setAttribute("x",toX(p.x)+12);
-  label.setAttribute("y",toY(p.y)+4);
-  label.setAttribute("font-size",14);
-  label.setAttribute("fill","#ffffff");
-  label.textContent="Tag "+id;
-  group.append(label);
+  const p=tagPosition(id),half=val.size*8/6/2;
+  const dx=-Math.sin(p.yaw)*half,dy=Math.cos(p.yaw)*half;
+  const plate=document.createElementNS(svgNS,"line");
+  for(const [k,v] of Object.entries({x1:toX(p.x-dx),y1:toY(p.y-dy),x2:toX(p.x+dx),y2:toY(p.y+dy),stroke:id===val.tag_id?"#ffe78b":"#ffffff","stroke-width":.006*Math.min(630/venue.floor_x,320/venue.floor_y)}))plate.setAttribute(k,v);
+  group.append(plate);
  }
  const arrow=document.createElementNS(svgNS,"path");
  arrow.setAttribute("d","M 18 0 L -10 -9 L -6 0 L -10 9 Z");
