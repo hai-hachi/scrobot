@@ -29,3 +29,18 @@ def stop_process(proc, *, timeouts=(15, 5, 5)):
         except (ProcessLookupError, subprocess.TimeoutExpired):
             continue
     return not is_running(proc)
+
+
+def signal_group(pid, sig, *, missing_ok=True):
+    """Signal an owned process group; an already absent group is harmless."""
+    try:
+        os.killpg(pid, sig)
+    except ProcessLookupError:
+        if not missing_ok:
+            raise
+
+
+def interrupt_process(proc, sig=signal.SIGINT):
+    """Nonblocking signal for a running owned process group."""
+    if is_running(proc):
+        signal_group(proc.pid, sig)

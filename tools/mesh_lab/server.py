@@ -23,6 +23,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
+from tools.shared.processes import signal_group as process_tree
 from tools.shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from tools.mesh_lab.audit import audit
 from tools.mesh_lab.scene import build_world
@@ -42,11 +43,6 @@ def local_environment():
     return env
 
 
-def process_tree(pid, sig):
-    try:
-        os.killpg(pid, sig)
-    except ProcessLookupError:
-        pass
 
 
 def proc_stats(pid):

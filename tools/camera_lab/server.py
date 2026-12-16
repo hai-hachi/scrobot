@@ -33,6 +33,7 @@ from lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
 from lighting_source import calibration as lighting_calibration
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from log_text import tail as clean_tail
+from shared.processes import stop_process as stop_owned_process
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -68,21 +69,7 @@ def usage(pid):
 
 
 def stop_process(proc):
-    if proc is None or proc.poll() is not None:
-        return
-    try:
-        os.killpg(proc.pid, signal.SIGINT)
-        proc.wait(timeout=2)
-    except (ProcessLookupError, subprocess.TimeoutExpired):
-        try:
-            os.killpg(proc.pid, signal.SIGTERM)
-            proc.wait(timeout=2)
-        except (ProcessLookupError, subprocess.TimeoutExpired):
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-                proc.wait(timeout=1)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
-                pass
+    stop_owned_process(proc, timeouts=(2, 2, 1))
 
 
 class Lab:

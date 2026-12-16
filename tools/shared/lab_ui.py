@@ -12,6 +12,7 @@ import signal
 import subprocess
 
 from .log_text import clean
+from .processes import signal_group
 
 
 def log_tail(path, max_bytes=6000):
@@ -72,13 +73,13 @@ class GazeboGUI:
                 if not self.running:
                     break
                 try:
-                    os.killpg(self.proc.pid, sig)
+                    signal_group(self.proc.pid, sig, missing_ok=False)
                     self.proc.wait(timeout=timeout)
                 except (ProcessLookupError, subprocess.TimeoutExpired):
                     continue
             if self.running:
                 try:
-                    os.killpg(self.proc.pid, signal.SIGKILL)
+                    signal_group(self.proc.pid, signal.SIGKILL, missing_ok=False)
                     self.proc.wait(timeout=2)
                 except (ProcessLookupError, subprocess.TimeoutExpired):
                     pass

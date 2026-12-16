@@ -43,6 +43,7 @@ LAB=HERE.parent
 REPO=HERE.parents[2]
 sys.path.insert(0,str(REPO/"tools"))
 from shared.lab_ui import GazeboGUI
+from shared.processes import is_running as running, interrupt_process as interrupt
 from shared.log_text import clean as clean_log
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world
 from shared.lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
@@ -75,14 +76,6 @@ def log_tail(path,limit=6000):
         return sanitize_log(f.read().decode("utf-8","replace"))[-limit:]
 
 
-def running(proc):
-    return proc is not None and proc.poll() is None
-
-
-def interrupt(proc,sig=signal.SIGINT):
-    if running(proc):
-        try:os.killpg(proc.pid,sig)
-        except ProcessLookupError:pass
 
 
 def preflight(env):

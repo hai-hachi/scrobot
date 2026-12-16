@@ -21,6 +21,7 @@ TOOLS=ROOT/"tools"
 sys.path.insert(0,str(TOOLS))
 from shared.lab_configs import read as read_lab,save as save_lab,path_for
 from shared.lab_ui import GazeboGUI,log_tail
+from shared.processes import is_running as running, interrupt_process as interrupt
 from shared.sim_speed import get as speed_get,save as speed_save
 from planning.process_metrics import ProcessSampler
 from tracking.core import (defaults,validate,reference,initial_pose,
@@ -48,14 +49,6 @@ RUN_PATTERN=re.compile(
 )
 
 
-def running(proc):
-    return proc is not None and proc.poll() is None
-
-
-def interrupt(proc,sig=signal.SIGINT):
-    if running(proc):
-        try:os.killpg(proc.pid,sig)
-        except ProcessLookupError:pass
 
 
 def read_json(file):

@@ -36,26 +36,14 @@ from settle import snapshot
 from distribution import geometry as spawn_geometry
 from workflow import Workflow
 from log_text import tail as clean_tail
+from shared.processes import stop_process
 
 OUTPUT = ROOT / "evaluation_results/yolo_lab"
 CAMERA_METER = ROOT / "tools/camera_lab/monitor.py"
 
 
 def terminate(proc):
-    if proc is None or proc.poll() is not None:
-        return
-    for sig, seconds in ((signal.SIGINT, 2), (signal.SIGTERM, 1)):
-        try:
-            os.killpg(proc.pid, sig)
-            proc.wait(timeout=seconds)
-            return
-        except (ProcessLookupError, subprocess.TimeoutExpired):
-            continue
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)
-        proc.wait(timeout=1)
-    except (ProcessLookupError, subprocess.TimeoutExpired):
-        pass
+    stop_process(proc, timeouts=(2, 1, 1))
 
 
 def tail(path, max_bytes=3500):

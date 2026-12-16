@@ -27,6 +27,7 @@ from core import DEFAULTS, RATE_NAMES, validate
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lab_configs import path_for as lab_yaml_path, read as read_lab_yaml, save as save_lab_yaml
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
+from shared.processes import signal_group
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
 HERE=Path(__file__).resolve().parent
@@ -155,13 +156,13 @@ class Lab:
                 if proc.poll() is not None:
                     break
                 try:
-                    os.killpg(proc.pid,sig)
+                    signal_group(proc.pid, sig, missing_ok=False)
                     proc.wait(timeout=timeout)
                 except (ProcessLookupError,subprocess.TimeoutExpired):
                     pass
             if proc.poll() is None:
                 try:
-                    os.killpg(proc.pid,signal.SIGKILL)
+                    signal_group(proc.pid, signal.SIGKILL, missing_ok=False)
                 except ProcessLookupError:
                     pass
         if self.log is not None:

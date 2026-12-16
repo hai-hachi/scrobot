@@ -32,6 +32,7 @@ from tools.performance_lab.settings import (
     calibration_snapshot,
 )
 from tools.shared.lab_ui import GazeboGUI,log_tail
+from tools.shared.processes import is_running as running, signal_group
 from tools.nav2_lab.planning.process_metrics import ProcessSampler
 from tools.performance_lab.thread_metrics import ThreadSampler
 from tools.performance_lab.nav2_timing import (
@@ -48,8 +49,6 @@ ACTIVE=RESULTS/"_active"
 RUN_NAME=re.compile(r"performance_[0-9]{8}T[0-9]{6}_[0-9a-f]{6}\.json\Z")
 
 
-def running(proc):
-    return bool(proc and proc.poll() is None)
 
 
 def kill_group(proc):
@@ -57,7 +56,7 @@ def kill_group(proc):
     for sig,delay in ((signal.SIGINT,5),(signal.SIGTERM,4),(signal.SIGKILL,2)):
         if not running(proc):break
         try:
-            os.killpg(proc.pid,sig)
+            signal_group(proc.pid,sig, missing_ok=False)
             proc.wait(timeout=delay)
         except (ProcessLookupError,subprocess.TimeoutExpired):
             pass

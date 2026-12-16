@@ -17,6 +17,7 @@ import time
 from typing import Callable
 
 from .catalog import BY_KEY, ROOT
+from tools.shared.processes import signal_group
 
 class Busy(RuntimeError):
     pass
@@ -99,21 +100,21 @@ class Runtime:
                 # finally blocks and close their own Gazebo/RViz processes.
                 # Escalation is a last resort, restricted to this owned group.
                 try:
-                    os.killpg(proc.pid, signal.SIGINT)
+                    signal_group(proc.pid, signal.SIGINT, missing_ok=False)
                 except ProcessLookupError:
                     pass
                 try:
                     proc.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     try:
-                        os.killpg(proc.pid, signal.SIGTERM)
+                        signal_group(proc.pid, signal.SIGTERM, missing_ok=False)
                     except ProcessLookupError:
                         pass
                     try:
                         proc.wait(timeout=3)
                     except subprocess.TimeoutExpired:
                         try:
-                            os.killpg(proc.pid, signal.SIGKILL)
+                            signal_group(proc.pid, signal.SIGKILL, missing_ok=False)
                         except ProcessLookupError:
                             pass
                         proc.wait(timeout=3)
