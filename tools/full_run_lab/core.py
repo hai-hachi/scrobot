@@ -23,10 +23,10 @@ DEFAULT = {
     "lab": "full_run_case_a",
     "settings": {
         "presets": [
-            {"id": "a", "name": "A · Near left baseline", "x": -5.1, "y": 1.3, "yaw_deg": 0.0, "enabled": True},
-            {"id": "b", "name": "B · Center left", "x": -2.2, "y": -1.2, "yaw_deg": 115.0, "enabled": True},
-            {"id": "c", "name": "C · Right baseline", "x": 5.1, "y": -1.2, "yaw_deg": 180.0, "enabled": True},
-            {"id": "d", "name": "D · Center right", "x": 2.1, "y": 1.3, "yaw_deg": -90.0, "enabled": True},
+            {"id": "a", "name": "A", "x": -5.1, "y": 1.3, "yaw_deg": 0.0, "enabled": True},
+            {"id": "b", "name": "B", "x": -2.2, "y": -1.2, "yaw_deg": 115.0, "enabled": True},
+            {"id": "c", "name": "C", "x": 5.1, "y": -1.2, "yaw_deg": 180.0, "enabled": True},
+            {"id": "d", "name": "D", "x": 2.1, "y": 1.3, "yaw_deg": -90.0, "enabled": True},
         ],
         "selected_preset": "a",
         "xy_tolerance_m": 0.10,
