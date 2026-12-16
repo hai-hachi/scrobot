@@ -47,10 +47,10 @@ def test_four_path_geometries_are_deterministic():
         assert max(math.dist(x,y) for x,y in zip(pts,pts[1:]))<=.05+1e-8
     assert reference("straight")[-1]==pytest.approx((8.,0.))
     assert lengths["straight"]==pytest.approx(8,rel=.001)
-    # Open 300-degree arc, radius 2 m, measured from origin.
+    # Open 300-degree arc, radius 3 m, measured from origin.
     assert reference("circle")[-1]==pytest.approx(
-        (2*math.sin(5*math.pi/3),2*(1-math.cos(5*math.pi/3))),abs=.001)
-    assert lengths["circle"]==pytest.approx(2*5*math.pi/3,rel=.001)
+        (3*math.sin(5*math.pi/3),3*(1-math.cos(5*math.pi/3))),abs=.001)
+    assert lengths["circle"]==pytest.approx(3*5*math.pi/3,rel=.001)
     # Python SMC's four exact 90-degree corners, not smoothed arcs.
     assert lengths["right_angles"]==pytest.approx(10.,rel=.001)
     assert reference("right_angles")[-1]==pytest.approx((6.,0.))
@@ -556,7 +556,7 @@ def test_shared_xy_goal_tolerance_controls_comparison_settling():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     assert 'id="convergence-tolerance"' not in html
     assert 'id="convergence-value"' not in html
     assert 'id="goal-xy"' in html
@@ -585,7 +585,7 @@ def test_rmse_plots_and_results_use_one_accumulator_not_rolling_window():
     runner=(HERE/"runner.py").read_text()
     app=(HERE/"web/app.js").read_text()
     html=(HERE/"web/index.html").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     assert "self.tracking_metrics=TrackingMetrics(self.points)" in runner
     assert "data=self.tracking_metrics.report(include_series=False)" in runner
     assert "series=self.tracking_metrics.series" in runner
@@ -669,7 +669,7 @@ def test_batch_matrix_multirun_analysis_and_production_publish_sources():
     app=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
     service=(HERE/"service.py").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     cpp=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
     assert html.count('class="tracker-view"')==4
     assert 'data-view="experiments"' in html
@@ -807,7 +807,7 @@ def test_heading_metrics_progress_checker_and_saved_batch_deletion(tmp_path):
 def test_saved_runs_manager_is_the_only_saved_run_action_surface():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     assert 'id="saved-batch-list"' in html
     assert 'id="saved-runs-manager"' in html
     assert 'id="history-body"' not in html
@@ -1164,7 +1164,7 @@ def test_complete_rpp_jazzy_tuning_and_migration(tmp_path):
 def test_tuning_ui_has_five_cards_and_source_math():
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     for name in ("rpp","smc_ey_1st","smc_ey_2nd","smc_ex_1st","smc_ex_2nd"):
         assert 'id="card-'+name+'"' in html
         assert 'id="reset-'+name+'"' in html
@@ -1467,7 +1467,7 @@ def test_trajectory_group_inspector_five_twelfths_axis_label_sizes():
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     for item in ("trajectory-run-list","timeline-slider","timeline-map",
                  "analysis-ex","analysis-ey","analysis-etheta",
                  "analysis-surfaces","analysis-singularity","analysis-rates",
@@ -1490,7 +1490,7 @@ def test_trajectory_group_inspector_five_twelfths_axis_label_sizes():
 def test_physical_speed_limits_shown_read_only_and_via_backend():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     plugin=(REPO/"src/scrobot_tracker_controller/src/smc_controller.cpp").read_text()
     assert '"/api/tracker/physical-limits"' in server
     assert "self.tracking.physical_limits()" in server
@@ -1515,7 +1515,7 @@ def test_history_timeline_has_equal_xy_metres_and_real_circle():
     app=(HERE/"web/app.js").read_text()
     css=(HERE/"web/style.css").read_text()
     helper=(HERE/"web/timeline_geometry.js").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     assert 'id="timeline-map" class="tracker-plot tracker-xy-plot"' in html
     assert 'src="/tracker/timeline_geometry.js"' in html
     assert '"/tracker/timeline_geometry.js"' in server
@@ -1539,7 +1539,7 @@ def test_complete_math_rendering_and_tunable_parameter_binding():
     html=(HERE/"web/index.html").read_text()
     js=(HERE/"web/app.js").read_text()
     math=(HERE/"web/math_formulas.js").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     assert 'src="/tracker/math_formulas.js"' in html
     assert '"/tracker/math_formulas.js"' in server
     for formula in (
@@ -1639,7 +1639,7 @@ def test_saved_run_trace_rejects_symlinks_and_bad_payloads(tmp_path):
 def test_plot_comparison_route_controls_and_saved_chart_bindings():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     for name in ("plot-cross-track","plot-ex","plot-ey","plot-etheta",
                  "plot-status","saved-batch-list","saved-runs-manager",
                  "saved-manager-count","clear-history"):
@@ -1664,7 +1664,7 @@ def test_tracker_ui_routes_and_controls():
     html=(HERE/"web/index.html").read_text()
     launch=(HERE/"launch/tracking.launch.py").read_text()
     planner=(HERE.parent/"planning/web/index.html").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     assert 'href="/tracker"' in planner
     assert 'href="/"' in html
     assert '"/api/tracker/status"' in server
@@ -1956,7 +1956,7 @@ def test_goal_stop_respects_active_checker_and_heading_phases_are_visible():
 def test_tracker_uses_local_plotly_for_every_plot():
     html=(HERE/"web/index.html").read_text()
     app=(HERE/"web/app.js").read_text()
-    server=(HERE.parent/"planning/web_server.py").read_text()
+    server=(HERE.parent/"planning/web_server.py").read_text() + (HERE.parent/"planning/http_api.py").read_text()
     bundle=HERE/"web/plotly-basic-3.1.0.min.js"
     assert bundle.stat().st_size>500000
     assert "v3.1.0" in bundle.read_text()[:200]
