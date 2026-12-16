@@ -59,7 +59,9 @@
 .integration-lab .score-tally .metric strong{font-variant-numeric:tabular-nums}
 @media(max-width:850px){.integration-lab .trace-layout{grid-template-columns:1fr}}
 
-.integration-lab .planner-live-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}
+.integration-lab .planner-live-metrics{grid-template-columns:repeat(7,minmax(0,1fr))}
+.integration-lab .collision-hit{color:#f59e91;font-weight:650}
+.integration-lab .collision-unverified{color:var(--muted)}
 .integration-lab .planner-live-metrics .metric{min-width:0}
 .integration-lab .planner-live-metrics .metric strong{font-variant-numeric:tabular-nums}
 @media(max-width:1150px){.integration-lab .planner-live-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
