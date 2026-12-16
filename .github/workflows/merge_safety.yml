@@ -3,13 +3,13 @@ on:
   pull_request:
     paths:
       - 'src/scrobot_control/**'
-      - 'tools/test_merge_safety.py'
+      - 'tools/tests/test_merge_safety.py'
       - '.github/workflows/merge_safety.yml'
   push:
     branches: [main]
     paths:
       - 'src/scrobot_control/**'
-      - 'tools/test_merge_safety.py'
+      - 'tools/tests/test_merge_safety.py'
       - '.github/workflows/merge_safety.yml'
 jobs:
   safety:
@@ -21,6 +21,6 @@ jobs:
           python-version: '3.12'
       - run: pip install pytest pyyaml
       - name: Check merged command pipeline
-        run: python -m unittest -v tools.test_merge_safety
+        run: python -m unittest -v tools.tests.test_merge_safety
       - name: Check physical wheel envelope
         run: python -m pytest -q src/scrobot_control/tests/test_wheel_speed_limiter.py

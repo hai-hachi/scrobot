@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'tools/shared/**'
-      - 'tools/test_lab_visual_style.py'
+      - 'tools/tests/test_lab_visual_style.py'
       - 'tools/lighting_lab/**'
       - 'tools/camera_lab/**'
       - 'tools/mobility_lab/**'
@@ -17,7 +17,7 @@ on:
     branches: [main]
     paths:
       - 'tools/shared/**'
-      - 'tools/test_lab_visual_style.py'
+      - 'tools/tests/test_lab_visual_style.py'
       - 'tools/lighting_lab/**'
       - 'tools/camera_lab/**'
       - 'tools/mobility_lab/**'
@@ -50,7 +50,7 @@ jobs:
         run: |
           python tools/shared/sync_lab_theme.py --check
           node --check tools/shared/lab_layout.js
-          python -m unittest tools.test_lab_visual_style tools.test_lab_wide_layout tools.test_lab_ui_consistency tools.test_lab_cleanup -q
+          python -m unittest tools.tests.test_lab_visual_style tools.tests.test_lab_wide_layout tools.tests.test_lab_ui_consistency tools.tests.test_lab_cleanup -q
           node tools/lighting_lab/tests/test_dashboard_boot.js
       - name: Check 23 views at six widths (including 2K) with original scripts
         run: python tools/shared/browser_layout_check.py --screenshots /tmp/lab-layout-review

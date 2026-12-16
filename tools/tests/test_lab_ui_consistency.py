@@ -1,7 +1,7 @@
 """Static developer-lab UI conventions (no Gazebo/ROS installation required).
 
 Run from the repository root:
-    python3 -m unittest tools.test_lab_ui_consistency -v
+    python3 -m unittest tools.tests.test_lab_ui_consistency -v
 """
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import re
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 LABS = ["lighting_lab", "camera_lab", "mobility_lab", "odometry_lab",
         "yolo_lab", "mesh_lab", "nav2_lab", "performance_lab"]
 HTML = {
