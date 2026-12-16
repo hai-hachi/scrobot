@@ -29,6 +29,18 @@
     while(node){const follow=node.nextSibling; next.append(node); node=follow;}
     marker.remove(); return next;
   }
+  // Shared shell factory: native controls are attached by each lab adapter.
+  function createShell(name){
+    const masthead=el('header','sc-masthead');
+    const brand=move(el('div','sc-brand'),el('div','sc-monogram','S\u00b7'),move(el('div'),el('strong','','SCROBOT'),el('small','','ROBOTICS LABORATORY')));
+    const family=el('div','sc-family',name.toUpperCase());
+    const headStatus=el('div','sc-head-status');
+    move(masthead,brand,family,headStatus);
+    const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
+    const status=el('div','sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const actions=el('div','sc-action-groups');move(footer,status,actions);
+    return {masthead,headStatus,footer,status,actions};
+  }
   function init(){
     const main=q('main'); if(!main || document.body.dataset.scLayout)return;
     const originalIds=new Map(qa('[id]').map(n=>[n.id,n]));sourceIds=originalIds;
@@ -38,14 +50,8 @@
     const oldTitle=q('h1');
     const hero=el('div','sc-hero');
     const title=oldTitle || el('h1'); rename(title,names[lab]+' Lab'); hero.append(title);
-    const masthead=el('header','sc-masthead');
-    const brand=move(el('div','sc-brand'),el('div','sc-monogram','S\u00b7'),move(el('div'),el('strong','','SCROBOT'),el('small','','ROBOTICS LABORATORY')));
-    const family=el('div','sc-family',names[lab].toUpperCase());
-    const headStatus=el('div','sc-head-status');
-    move(masthead,brand,family,headStatus);document.body.prepend(masthead);
-    const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',names[lab]+' simulation actions');
-    const status=el('div','sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-    const actions=el('div','sc-action-groups');move(footer,status,actions);document.body.append(footer);
+    const {masthead,headStatus,footer,status,actions}=createShell(names[lab]);
+    document.body.prepend(masthead);document.body.append(footer);
     main.prepend(hero);
     const afterHero=[]; const paneGroups=[]; const nativeTabs=[];
     function group(selector, specs){

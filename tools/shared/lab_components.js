@@ -229,8 +229,20 @@
       canvas.before(tools);
     });
   }
+  // Semantic hooks shared by native Nav2/Hub pages and standalone layouts.
+  // Do not move or recreate native headers, cards, or action controls here.
+  function shellRoles() {
+    const roles = [
+      ['brand', '.sc-brand, .sidebar > header'],
+      ['actionbar', '.sc-actionbar, .actionbar'],
+      ['card', 'main .sc-card, main .panel, main .card'],
+    ];
+    for (const [role, selector] of roles) {
+      qa(selector).forEach(node => {node.dataset.scComponent = role;});
+    }
+  }
   function init() {
-    descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();descriptions();actionBar();logs();topics();plotTools();
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
