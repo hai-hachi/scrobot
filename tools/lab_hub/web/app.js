@@ -54,6 +54,8 @@
     if (view === 'runs') {setHero('Saved runs', 'EXPERIMENTS', 'One read-only file index. Use the originating lab for specialized analysis.'); loadRuns();}
     if (view === 'logs') {setHero('Process diagnostics', 'RUNTIME', 'Logs of the Hub-managed server and its process group.'); loadLogs();}
     if (view === 'lab' && lab()) setHero(lab().label, lab().group.toUpperCase(), lab().summary);
+    document.body.classList.toggle('hub-lab-view', view === 'lab');
+    document.body.classList.toggle('hub-lab-active', view === 'lab' && active());
     controls();
   }
   function selectLab(key, page = '/') {
@@ -151,6 +153,7 @@
       metric('RTF cap', String(s.speed?.[chosen.key] ?? '0.25') + '×', 'Requested ceiling, not measured RTF'),
       metric('Port', String(chosen.port), '127.0.0.1 only'),
       metric('ROS domain', String(s.workspace?.ros_domain_id ?? '—'), 'Inherited from Hub environment'));
+    document.body.classList.toggle('hub-lab-active', state.view === 'lab' && active());
     $('lab-offline').hidden = active();
     $('lab-frame-box').hidden = !active();
     if (!active()) {
