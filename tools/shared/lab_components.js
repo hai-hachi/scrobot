@@ -75,7 +75,8 @@
 
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
-    if (/gazebo|rviz|toggle(gui|gazebo)/.test(id + ' ' + text)) return 'viewers';
+    if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
+    if (/^(?:open |close |toggle )?(?:gazebo|rviz)(?: gui)?$/.test(text) || /toggle(gui|gazebo)|(?:gazebo|gz|rviz)-toggle/.test(id)) return 'viewers';
     if (/publish|save|load|preset|export|csv|config/.test(id + ' ' + text)) return 'config';
     if (/run|batch|bench|cancel|abort|capture|train|validat/.test(id + ' ' + text)) return 'experiment';
     if (/start|stop|restart|reset|respawn/.test(id + ' ' + text)) return 'session';
@@ -106,7 +107,12 @@
       } else if (node.querySelector('button[id*="publish"]')) grouped.get('config').append(node);
       else grouped.get('other').append(node);
     }
+    const rank=button=>{const n=button.dataset.scActionOrder;if(n!==undefined && Number.isFinite(Number(n)))return Number(n);const t=button.textContent.trim().toLowerCase();return /^(start|run|load|gazebo|open gazebo)/.test(t)?10:/^(stop|cancel|abort|save|close gazebo)/.test(t)?20:/^(reset|publish|rviz|open rviz|close rviz)/.test(t)?30:40;};
+    grouped.forEach(cluster=>{const nodes=Array.from(cluster.children);if(nodes.every(n=>n.matches('button')))nodes.sort((a,b)=>rank(a)-rank(b)).forEach(n=>cluster.append(n));});
     container.replaceChildren(...Array.from(grouped.values()).filter(x=>x.childNodes.length));
+    const syncClusters=()=>{for(const cluster of container.children){if(cluster.classList.contains('sc-action-cluster')){const hidden=!Array.from(cluster.children).some(n=>!n.hidden && n.style.display!=='none' && (n.matches('button')||n.querySelector('button:not([hidden])')));if(cluster.hidden!==hidden)cluster.hidden=hidden;}}};
+    new MutationObserver(syncClusters).observe(container,{subtree:true,attributes:true,attributeFilter:['hidden','style']});
+    syncClusters();
     qa('button',container).forEach(button => {
       if (/^(gazebo|rviz)$/i.test(button.textContent.trim()) && button.hasAttribute('aria-pressed')) {
         button.classList.add('sc-viewer-toggle');

@@ -380,6 +380,22 @@ body #lab-rtf-control #lab-rtf-save {font:600 12px/1.5 Inter,system-ui,sans-seri
 body #lab-rtf-control #lab-rtf-note,body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note {font:400 11px/1.5 Inter,system-ui,sans-serif!important;margin:8px 0 0!important;padding:0!important;opacity:1!important;color:#a6b6c4!important}
 body :is(.sc-hero,.hero) > .sc-status-messages {margin:0!important}
 body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics) {gap:var(--sc-space-md)}
+
+/* Shared workspace and action bar rhythm. */
+body.sc-lab .sc-content,body.sc-nav2-masthead .shell main .content {padding-inline:24px!important}
+body.sc-lab .sc-card,body.sc-nav2-masthead main .panel {padding:12px;margin-bottom:12px;border-radius:6px}
+body.sc-lab :is(.sc-grid,.sc-stack)>.sc-card {margin:0}
+body.sc-nav2-masthead main .panel>.between {min-height:30px;align-items:center;gap:8px;margin:0 0 8px;padding-bottom:8px}
+body.sc-lab .sc-actionbar,body.sc-nav2-masthead .shell .actionbar {position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;padding:12px!important;gap:8px!important;align-items:center;justify-content:space-between;border-radius:0}
+body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {display:flex!important;justify-content:flex-end!important;align-items:center;gap:8px!important;margin-left:auto!important;min-width:0;max-width:100%}
+body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {gap:8px;border-left:0;padding-left:0;align-items:center}
+body :is(.sc-actionbar,.actionbar) .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {border-left:1px solid #344457;padding-left:8px}
+body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group)[hidden] {display:none!important}
+body :is(.sc-actionbar,.actionbar) button {min-height:30px!important;padding:6px 10px!important;border-radius:6px!important;margin:0!important;font-size:11px!important;white-space:nowrap}
+@media(max-width:900px){body.sc-lab .sc-content,body.sc-nav2-masthead .shell main .content {padding-inline:12px!important}body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {width:100%;flex-wrap:nowrap!important;overflow-x:auto;justify-content:safe flex-end!important}body :is(.sc-actionbar,.actionbar) .sc-action-cluster {flex:0 0 auto;flex-wrap:nowrap}}
+/* Common court palette, independent of coordinate system. */
+:root {--sc-court-floor:#152b36;--sc-court-mat:#203e46;--sc-court-line:#9bb7c7;--sc-court-net:#d8d0aa;--sc-court-post:#f1b77b}
+body :is(#courtMap,#courtmap,#robotPoseMap) {background:var(--sc-court-floor)!important;border-radius:6px!important}
 /* SCROBOT_LAB_THEME_END */
 </style><script>
 // Report the existing status request; no additional network polling.
@@ -1080,7 +1096,8 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
 
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
-    if (/gazebo|rviz|toggle(gui|gazebo)/.test(id + ' ' + text)) return 'viewers';
+    if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
+    if (/^(?:open |close |toggle )?(?:gazebo|rviz)(?: gui)?$/.test(text) || /toggle(gui|gazebo)|(?:gazebo|gz|rviz)-toggle/.test(id)) return 'viewers';
     if (/publish|save|load|preset|export|csv|config/.test(id + ' ' + text)) return 'config';
     if (/run|batch|bench|cancel|abort|capture|train|validat/.test(id + ' ' + text)) return 'experiment';
     if (/start|stop|restart|reset|respawn/.test(id + ' ' + text)) return 'session';
@@ -1111,7 +1128,12 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       } else if (node.querySelector('button[id*="publish"]')) grouped.get('config').append(node);
       else grouped.get('other').append(node);
     }
+    const rank=button=>{const n=button.dataset.scActionOrder;if(n!==undefined && Number.isFinite(Number(n)))return Number(n);const t=button.textContent.trim().toLowerCase();return /^(start|run|load|gazebo|open gazebo)/.test(t)?10:/^(stop|cancel|abort|save|close gazebo)/.test(t)?20:/^(reset|publish|rviz|open rviz|close rviz)/.test(t)?30:40;};
+    grouped.forEach(cluster=>{const nodes=Array.from(cluster.children);if(nodes.every(n=>n.matches('button')))nodes.sort((a,b)=>rank(a)-rank(b)).forEach(n=>cluster.append(n));});
     container.replaceChildren(...Array.from(grouped.values()).filter(x=>x.childNodes.length));
+    const syncClusters=()=>{for(const cluster of container.children){if(cluster.classList.contains('sc-action-cluster')){const hidden=!Array.from(cluster.children).some(n=>!n.hidden && n.style.display!=='none' && (n.matches('button')||n.querySelector('button:not([hidden])')));if(cluster.hidden!==hidden)cluster.hidden=hidden;}}};
+    new MutationObserver(syncClusters).observe(container,{subtree:true,attributes:true,attributeFilter:['hidden','style']});
+    syncClusters();
     qa('button',container).forEach(button => {
       if (/^(gazebo|rviz)$/i.test(button.textContent.trim()) && button.hasAttribute('aria-pressed')) {
         button.classList.add('sc-viewer-toggle');
