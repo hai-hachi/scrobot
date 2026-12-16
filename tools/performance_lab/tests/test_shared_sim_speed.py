@@ -118,15 +118,13 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
         else:
             assert 'id="lab-rtf-slider"' in browser, lab
             assert "30 simulated Hz" in browser and "100 simulated Hz" in browser, lab
-            # The application still has one original script. The second,
-            # named script is the canonical layout adapter, not duplicated
-            # RTF logic. Check its exact contents before excluding it.
+            # Verify the canonical layout adapter before excluding it.
             layout = layout_block(lab)
             assert browser.count(layout) == 1, lab
             application = browser.replace(layout, "")
-            # Exactly one native application script plus the separate,
-            # generated UI components (layout was removed above).
-            assert application.count("<script>") == (2 if lab == "lighting" else 1), lab
+            # Each standalone page has two native scripts and the shared
+            # components script after the layout adapter is removed.
+            assert application.count("<script>") == 2, lab
             assert application.count("</script>") == application.count("<script"), lab
             assert application.count('id="scrobot-components"') == 1, lab
 
