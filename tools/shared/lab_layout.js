@@ -195,6 +195,14 @@
         const msg=byId('message');if(msg)hero.append(msg);
         const cfg=byId('configStatus');if(cfg)hero.append(cfg);
       }
+      const throughput=fromHeading('Actual ROS camera throughput',main);
+      if(throughput){
+        const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
+        if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
+        if(bridge){bridge.hidden=true;hero.append(bridge);}
+        throughput.remove();
+        const cameraGrid=q('#cameraPane > .grid');if(cameraGrid)cameraGrid.classList.remove('grid');
+      }
       const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
       if(scene&&spawn&&preview){
         const [pose,rgb]=qa(':scope > .card',preview);
