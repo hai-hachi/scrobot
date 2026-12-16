@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
                          save as save_lab_yaml, matches as matches_lab_yaml)
 from lighting_source import calibration as lighting_calibration
+from shared.experiment_results import run_metadata, write_result
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from shared.web_assets import read_web_asset
 from log_text import tail as clean_tail
@@ -551,7 +552,8 @@ class Lab:
                 filename=folder/(
                     f'apriltag_{kind}_'+datetime.now(timezone.utc).strftime(
                         "%Y%m%dT%H%M%S%fZ")+'.json')
-                filename.write_text(json.dumps(report,indent=2)+"\n")
+                report["run_metadata"] = run_metadata("camera", "apriltag_sweep", filename.stem, outcome="completed", created_at_utc=report["created_utc"])
+                write_result(filename, report)
                 self.sweep["file"]=str(filename)
                 self.sweep["state"]="complete"
         except (OSError,ValueError,RuntimeError,subprocess.TimeoutExpired) as exc:
@@ -761,7 +763,8 @@ class Lab:
             report = self.status()
             path = RESULTS / ("benchmark_" +
                 datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json")
-            path.write_text(json.dumps(report, indent=2) + "\n")
+            report["run_metadata"] = run_metadata("camera", "benchmark", path.stem, outcome="completed")
+            write_result(path, report)
             return {"file": str(path)}
 
     def publish(self):
