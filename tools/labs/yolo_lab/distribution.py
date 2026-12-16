@@ -12,7 +12,7 @@ import random
 
 import yaml
 
-SOURCE = (Path(__file__).resolve().parents[2] /
+SOURCE = (Path(__file__).resolve().parents[3] /
           "src/scrobot_simulation/config/shuttle_spawn.yaml")
 ROW_KEYS = (
     "side_a_singles_long", "side_a_doubles_long", "side_a_short", "net",
