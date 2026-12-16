@@ -4,6 +4,7 @@
 <title>SCROBOT | Nav2 Integration Lab</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/integration/style.css">
+<script defer src="/tracker/plotly-basic-3.1.0.min.js"></script>
 <script defer src="/integration/app.js"></script>
 <script defer src="/lab-rtf.js"></script>
 <link rel="stylesheet" href="/lab-components.css"><script defer src="/lab-components.js"></script>
@@ -153,10 +154,10 @@
   <pre id="trace-error-detail"></pre>
  </div>
  <div class="trace-layout">
-  <div><h3>Planned paths and actual trajectory</h3><svg id="trace-map" viewBox="0 0 360 230" role="img" aria-label="Saved planned path versions and robot trajectory"></svg></div>
-  <div><h3>Goal position and heading errors</h3><svg id="trace-errors" viewBox="0 0 360 230" role="img" aria-label="Time series of position and heading errors relative to the goal"></svg></div>
-  <div><h3>Linear velocity v (m/s)</h3><svg id="trace-v" viewBox="0 0 360 230" role="img" aria-label="Commanded and actual linear velocity over simulation time"></svg></div>
-  <div><h3>Angular velocity ω (rad/s)</h3><svg id="trace-w" viewBox="0 0 360 230" role="img" aria-label="Commanded and actual angular velocity over simulation time"></svg></div>
+  <div><h3>Planned paths and actual trajectory</h3><div id="trace-map" class="trace-plot" role="img" aria-label="trace-map interactive Plotly chart"></div></div>
+  <div><h3>Goal position and heading errors</h3><div id="trace-errors" class="trace-plot" role="img" aria-label="trace-errors interactive Plotly chart"></div></div>
+  <div><h3>Linear velocity v (m/s)</h3><div id="trace-v" class="trace-plot" role="img" aria-label="trace-v interactive Plotly chart"></div></div>
+  <div><h3>Angular velocity ω (rad/s)</h3><div id="trace-w" class="trace-plot" role="img" aria-label="trace-w interactive Plotly chart"></div></div>
  </div>
  <p class="fineprint">Velocity plots: cyan = command to wheel router, amber = measured ground-truth twist, teal dashed = SMC request before physical limits. Gaps indicate unavailable or stale commands. Historical runs may have no velocity telemetry.</p>
  <p class="fineprint" id="trace-meta">Original path, latest active path and ground-truth trajectory; goal errors aim for zero.</p>
