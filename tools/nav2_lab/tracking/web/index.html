@@ -404,7 +404,7 @@
 <section class="tracker-view" data-view="experiments" hidden>
 <div class="panel batch-experiments">
 <div class="between"><h2>Batches</h2><span id="batch-selection-summary">0 runs selected</span></div>
-<div class="batch-control-bar"><strong id="batch-progress" aria-live="polite">Ready</strong></div>
+
 <div id="batch-results" class="batch-results"></div>
 <div class="batch-group-section">
   <div class="between"><h3>Groups</h3><small id="batch-group-count">0 groups</small></div>
@@ -515,7 +515,7 @@
 </details>
 </div></details>
 </div>
-<footer class="actionbar"><div id="action-state">Tracker stopped</div>
+<footer class="actionbar"><div class="action-status"><div id="action-state">Tracker stopped</div><small id="batch-progress" aria-live="polite">Ready</small></div>
 <div class="actions">
 <div class="publish-tracker-control">
 <select id="publish-controller" aria-label="Controller to publish">
