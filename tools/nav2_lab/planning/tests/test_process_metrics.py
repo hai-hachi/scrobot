@@ -102,7 +102,7 @@ def test_performance_shows_processes_and_bottleneck():
     root=Path(__file__).resolve().parents[1]
     page=(root/"web"/"index.html").read_text()
     js=(root/"web"/"app.js").read_text()
-    status=(root/"web_server.py").read_text()
+    status=(root/"backend/runtime.py").read_text()
     assert 'id="process-rows"' in page
     assert 'id="rtf-value"' in page
     assert 'id="depth-diagnosis"' in page
