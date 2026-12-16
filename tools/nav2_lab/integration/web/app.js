@@ -46,10 +46,10 @@ function drawCourt(){
 }
 function readPose(prefix){return{x:n(prefix+'-x'),y:n(prefix+'-y'),yaw_deg:n(prefix+'-yaw')};}
 function drawPose(group,pose,color,title){
- const [x,y]=addCircle(group,pose.x,pose.y,8,color);
+ const [x,y]=addCircle(group,pose.x,pose.y,4,color);
  const yaw=pose.yaw_deg*Math.PI/180;
- group.append(tag('line',{x1:x,y1:y,x2:x+23*Math.cos(yaw),y2:y-23*Math.sin(yaw),stroke:color,'stroke-width':2.5,'stroke-linecap':'round'}));
- group.append(tag('text',{x:x+10,y:y-11,fill:'#d6e4ee','font-size':11},title));
+ group.append(tag('line',{x1:x,y1:y,x2:x+12*Math.cos(yaw),y2:y-12*Math.sin(yaw),stroke:color,'stroke-width':2.5,'stroke-linecap':'round'}));
+
 }
 function draw(){
  if(!settings)return;
@@ -62,18 +62,18 @@ function draw(){
    obstacles.append(tag('rect',{x:pxx-item.size*680/21/2,y:pyy-item.size*340/12/2,
     width:item.size*680/21,height:item.size*340/12,fill:'#ba8154',
     stroke:'#f6d1a3','stroke-width':2}));
-   plotLabel(obstacles,item.x,item.y,'Cube '+(index+1));
+
   }else{
    const [ax,ay]=px(item.point_a.x,item.point_a.y),[bx,by]=px(item.point_b.x,item.point_b.y);
    obstacles.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:'#7aabfa',
     'stroke-width':3,'stroke-dasharray':'8 5'}));
    addCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
    addCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
-   plotLabel(obstacles,item.point_a.x,item.point_a.y,'Cylinder '+(index+1));
+
   }
  }
  const robot=readPose('robot'),goal=readPose('goal');
- if(Object.values(robot).every(Number.isFinite))drawPose(draft,robot,'#f2bf71','Robot');
+ if(Object.values(robot).every(Number.isFinite))drawPose(draft,robot,'#4ae0b0','Robot');
  if(Object.values(goal).every(Number.isFinite))drawPose(draft,goal,'#5bd7b6','Goal');
  if(selected!=='empty'){
   const [cx,cy]=px(n('obstacle-x'),n('obstacle-y')),size=n('box-size');
