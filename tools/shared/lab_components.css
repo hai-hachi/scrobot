@@ -158,3 +158,16 @@ body :is(.sc-hero,.hero) > .sc-status-messages,body :is(.sc-hero,.hero) > .sc-st
 /* Normalize the speed-cap slider independently of legacy lab input margins. */
 body #lab-rtf-control > div:first-child {display:flex!important;align-items:center!important}
 body #lab-rtf-control #lab-rtf-slider {display:block!important;align-self:center!important;flex:1 1 135px!important;width:auto!important;min-width:135px!important;height:20px!important;min-height:20px!important;max-height:20px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;border:0!important;background:transparent!important;vertical-align:middle}
+
+/* Canonical spacing and speed-cap geometry; overrides legacy inline and lab-local rules. */
+:root {--sc-space-xs:4px;--sc-space-sm:8px;--sc-space-md:12px;--sc-space-lg:24px}
+body :is(.sc-hero,.hero):has(> #lab-rtf-control) {display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:var(--sc-space-md)!important;margin:0 0 var(--sc-space-md)!important;padding:0!important}
+body :is(.sc-hero,.hero):has(> #lab-rtf-control) > * {margin-block:0!important;flex-basis:auto!important}
+body #lab-rtf-control.sc-rtf-card,body.sc-lab #lab-rtf-control.sc-speed {display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;padding:12px!important;margin:0!important;border:1px solid #344457!important;border-radius:6px!important;background:#15202b!important;box-shadow:none!important;color:#edf5fa!important;font:12px/1.5 Inter,system-ui,sans-serif!important}
+body #lab-rtf-control > div:first-child {gap:8px!important;margin:0!important;padding:0!important;min-height:30px;flex-wrap:wrap!important}
+body #lab-rtf-control > div:first-child > strong {font:600 12px/1.5 Inter,system-ui,sans-serif!important;margin:0!important;padding:0!important;color:#edf5fa!important}
+body #lab-rtf-control #lab-rtf-value {min-width:54px!important;text-align:right!important;font-variant-numeric:tabular-nums!important}
+body #lab-rtf-control #lab-rtf-save {font:600 12px/1.5 Inter,system-ui,sans-serif!important;box-sizing:border-box!important;height:30px!important;min-height:30px!important;margin:0!important;padding:4px 12px!important;width:auto!important;flex:0 0 auto!important}
+body #lab-rtf-control #lab-rtf-note,body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note {font:400 11px/1.5 Inter,system-ui,sans-serif!important;margin:8px 0 0!important;padding:0!important;opacity:1!important;color:#a6b6c4!important}
+body :is(.sc-hero,.hero) > .sc-status-messages {margin:0!important}
+body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics) {gap:var(--sc-space-md)}

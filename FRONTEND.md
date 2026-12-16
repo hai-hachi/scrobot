@@ -36,3 +36,5 @@ Nav2 family navigation (Planner, Tracker, Integration) belongs in the first Mast
 Latest header order: Lab Name and Description switch, YOLO-style Gazebo speed cap, Status Message card, telemetry, section tabs. Configuration loading messages are status messages, not descriptions.
 
 The Status Message card is a persistent full-width placeholder, with at least one text line plus padding and border (approximately 36px), even when empty. It grows vertically for additional messages.
+
+Canonical spacing scale: 4px related text, 8px controls, 12px card padding and card/header gaps, 24px desktop workspace inset (responsive exceptions). Speed cap geometry is shared regardless of legacy sc-speed or Nav2 styles.
