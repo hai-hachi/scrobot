@@ -914,6 +914,15 @@
       qa(selector).forEach(node => {node.dataset.scComponent = role;});
     }
   }
+  function cardContract() {
+    qa('[data-sc-component="card"]').forEach(card=>{
+      const header=Array.from(card.children).find(n=>n.matches('h2,.paneltitle,.panel-head,.between')&&(n.matches('h2')||n.querySelector('h2')));
+      if(header)header.dataset.scCardHeader='';
+      Array.from(card.children).filter(n=>n.matches('h3')&&n!==header?.nextElementSibling&&!n.previousElementSibling?.matches('.divider,hr')).forEach(n=>n.dataset.scSubheader='');
+    });
+    qa('main .grid-two,main .grid').filter(n=>n.children.length===2&&Array.from(n.children).every(child=>child.matches('.panel,.card,.sc-card'))).forEach(n=>n.dataset.scGrid='12');
+    qa('.sc-robot-positioner').forEach(n=>n.classList.add('sc-positioner'));
+  }
   function telemetry() {
     // Native lab polling remains authoritative; never duplicate requests or values.
     qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
@@ -1054,7 +1063,7 @@
   function init() {
     masthead();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
-    shellRoles();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();cardContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
     if(stage&&experiment&&!experiment.contains(stage))experiment.append(stage);
