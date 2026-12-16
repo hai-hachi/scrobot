@@ -1,9 +1,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const NS="http://www.w3.org/2000/svg";
-const FIELDS=["spawn_mode","search_strategy","count","seed","xy_tolerance_m","yaw_tolerance_deg","stable_sec","timeout_sim_sec","sample_count","search_omega","maintenance_sec","rtf"];
-const NUM=new Set(FIELDS.filter(x=>!["spawn_mode","search_strategy"].includes(x)));
-let settings={},history=[],selectedBatch="",selectedTrace=null,selectedRun=null,selectedTraceData=null,latest={};
+const FIELDS=["xy_tolerance_m","yaw_tolerance_deg","stable_sec","timeout_sim_sec","sample_count","search_omega","maintenance_sec","rtf"];
+let settings={},presets=[],selectedPreset="a",history=[],selectedBatch="",selectedTrace=null,selectedRun=null,selectedTraceData=null,latest={},activeYaml="lab";
 const request=async(path,body)=>{
   const opts=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
   const response=await fetch(path,opts);
@@ -13,19 +12,128 @@ const request=async(path,body)=>{
 };
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function notice(error){$("notice").hidden=!error;$("notice").textContent=error||""}
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 function readSettings(){
-  let result={};
-  for(const name of FIELDS)result[name]=NUM.has(name)?Number($(name).value):$(name).value;
-  result.fixed_pose={x:Number($("fixed_x").value),y:Number($("fixed_y").value),yaw_deg:Number($("fixed_yaw_deg").value)};
+  updatePoseFromFields();
+  const result={};
+  for(const name of FIELDS)result[name]=Number($(name).value);
+  result.presets=presets.map(p=>({...p}));
+  result.selected_preset=selectedPreset;
   return result;
 }
 function applySettings(s){
   settings=s;
+  presets=s.presets.map(p=>({...p}));
+  selectedPreset=s.selected_preset;
   for(const name of FIELDS)$(name).value=s[name];
-  $("fixed_x").value=s.fixed_pose.x;
-  $("fixed_y").value=s.fixed_pose.y;
-  $("fixed_yaw_deg").value=s.fixed_pose.yaw_deg;
-  updateSpawnControls();
+  $("rtf-value").textContent=Number(s.rtf).toFixed(2)+"×";
+  renderPresets();
+}
+function currentPreset(){return presets.find(p=>p.id===selectedPreset)||presets[0];}
+function updatePoseFromFields(){
+  const p=currentPreset();
+  if(!p)return;
+  const x=Number($("fixed_x").value),y=Number($("fixed_y").value),yaw=Number($("fixed_yaw_deg").value);
+  if([x,y,yaw].every(Number.isFinite)){
+    p.x=clamp(x,-6.05,6.05);p.y=clamp(y,-2.4,2.4);
+    p.yaw_deg=clamp(yaw,-180,180);
+  }
+  const label=$("preset-name").value.trim();
+  if(label)p.name=label;
+}
+function renderPresets(){
+  const selected=currentPreset();
+  if(!selected)return;
+  $("preset-name").value=selected.name;
+  $("fixed_x").value=selected.x;
+  $("fixed_y").value=selected.y;
+  $("fixed_yaw_deg").value=selected.yaw_deg;
+  $("preset-count").textContent=presets.filter(p=>p.enabled).length+" checked / "+presets.length+" presets";
+  $("preset-list").replaceChildren();
+  for(const [i,p] of presets.entries()){
+    const item=document.createElement("div");
+    item.className="preset-entry"+(p.id===selectedPreset?" active":"");
+    const check=document.createElement("input");
+    check.type="checkbox";check.checked=p.enabled;check.disabled=!!latest.busy;
+    check.setAttribute("aria-label","Include "+p.name+" in batch");
+    check.addEventListener("change",()=>{p.enabled=check.checked;renderPresets();});
+    const pick=document.createElement("button");
+    pick.type="button";pick.className="preset-pick";pick.textContent=p.name;
+    pick.addEventListener("click",()=>{updatePoseFromFields();selectedPreset=p.id;renderPresets();});
+    const meta=document.createElement("small");
+    meta.textContent=[p.x,p.y,p.yaw_deg].map((v,k)=>Number(v).toFixed(k===2?0:2)).join(" / ")+"°";
+    item.append(check,pick,meta);
+    $("preset-list").append(item);
+  }
+  renderSpawnCourt();
+}
+function renderSpawnCourt(){
+  const svg=$("spawn-court");
+  if(!svg)return;
+  const points=presets.map(p=>({kind:"pose",x:p.x,y:p.y,yaw_deg:p.yaw_deg,
+    color:p.id===selectedPreset?"#42d0c2":p.enabled?"#7aa9e9":"#64748b",
+    opacity:p.enabled?1:.48}));
+  court(svg,points);
+  const selected=currentPreset();
+  if(selected){
+    const cx=390+selected.x*23.5,cy=205-selected.y*46;
+    svg.append(tag("circle",{cx,cy,r:12,fill:"none",stroke:"#42d0c2","stroke-width":1.8}));
+  }
+}
+function addPreset(){
+  if(presets.length>=100)return notice("Maximum 100 spawn presets");
+  updatePoseFromFields();
+  const base=currentPreset()||{x:0,y:0,yaw_deg:0};
+  let id="p"+Date.now().toString(36);
+  while(presets.some(p=>p.id===id))id+="x";
+  const p={id,name:"New spawn "+(presets.length+1),x:base.x,y:base.y,yaw_deg:base.yaw_deg,enabled:true};
+  presets.push(p);selectedPreset=id;renderPresets();
+}
+function deletePreset(){
+  if(presets.length===1)return notice("Keep at least one spawn preset");
+  presets=presets.filter(p=>p.id!==selectedPreset);selectedPreset=presets[0].id;renderPresets();notice(null);
+}
+function attachSpawnEditor(){
+  const svg=$("spawn-court");let dragging=false,origin=null;
+  function local(event){
+    const pt=svg.createSVGPoint();pt.x=event.clientX;pt.y=event.clientY;
+    const inv=svg.getScreenCTM()?.inverse();
+    return inv?pt.matrixTransform(inv):{x:390,y:205};
+  }
+  function place(event,turn){
+    const pt=local(event),p=currentPreset();if(!p)return;
+    if(!turn){
+      p.x=Math.round(clamp((pt.x-390)/23.5,-6.05,6.05)*100)/100;
+      p.y=Math.round(clamp((205-pt.y)/46,-2.4,2.4)*100)/100;
+      origin={x:390+p.x*23.5,y:205-p.y*46};
+    }else if(origin){
+      const dx=pt.x-origin.x,dy=origin.y-pt.y;
+      if(Math.hypot(dx,dy)>7)p.yaw_deg=Math.round(Math.atan2(dy,dx)*180/Math.PI);
+    }
+    $("fixed_x").value=p.x;$("fixed_y").value=p.y;$("fixed_yaw_deg").value=p.yaw_deg;
+    renderPresets();
+  }
+  svg.addEventListener("pointerdown",ev=>{if(latest.busy)return;dragging=true;svg.setPointerCapture(ev.pointerId);place(ev,false);});
+  svg.addEventListener("pointermove",ev=>{if(dragging)place(ev,true);});
+  svg.addEventListener("pointerup",ev=>{if(dragging){place(ev,true);dragging=false;}});
+  svg.addEventListener("pointercancel",()=>{dragging=false;});
+  svg.addEventListener("keydown",ev=>{
+    if(latest.busy)return;
+    const p=currentPreset();if(!p)return;
+    const move={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[ev.key];
+    if(!move)return;
+    ev.preventDefault();p.x=Math.round(clamp(p.x+move[0],-6.05,6.05)*100)/100;
+    p.y=Math.round(clamp(p.y+move[1],-2.4,2.4)*100)/100;renderPresets();
+  });
+}
+async function previewYaml(source=activeYaml){
+  activeYaml=source;
+  document.querySelectorAll(".source-select").forEach(el=>el.classList.toggle("active",el.dataset.source===source));
+  try{
+    const data=await request("/api/preview?source="+encodeURIComponent(source));
+    $("yaml-source-title").textContent=data.source;
+    $("yaml-preview").textContent=data.text;
+  }catch(e){$("yaml-preview").textContent=e.message;}
 }
 function tag(name,attrs={},text){
   const e=document.createElementNS(NS,name);
@@ -132,7 +240,7 @@ function renderLive(status){
   const live=status.live||{};
   $("state").textContent=status.phase||"Idle";
   $("action-detail").textContent=status.detail||"Case A · Ready";
-  $("rtf-metric").textContent=Number.isFinite(settings.rtf)?settings.rtf.toFixed(2)+"×":"—";
+  $("rtf-metric").textContent=Number.isFinite(Number($("rtf").value))?Number($("rtf").value).toFixed(2)+"×":"—";
   $("stack-state").textContent=status.busy?"Simulation running":"Simulation stopped";
   $("stack-dot").classList.toggle("on",!!status.busy);
   $("progress").textContent=(status.index||0)+" / "+(status.total||0);
@@ -145,6 +253,7 @@ function renderLive(status){
   $("run").disabled=!!status.busy;
   $("batch").disabled=!!status.busy;
   $("save").disabled=!!status.busy;
+  for(const id of ["add-preset","delete-preset"])$(id).disabled=!!status.busy;
   $("stop").disabled=!status.busy;
   $("gazebo").disabled=!status.busy;
   $("gazebo").textContent=status.gui_open?"Close Gazebo UI":"Open Gazebo UI";
@@ -235,11 +344,6 @@ async function refreshLogs(){
     $("logs-info").textContent=batch+" · run_"+String(run).padStart(3,"0")+" · "+source+".log";
   } catch(e){$("log-lines").textContent=e.message;}
 }
-function updateSpawnControls(){
-  const disabled=$("spawn_mode").value!=="fixed";
-  for(const id of ["fixed_x","fixed_y","fixed_yaw_deg"])$(id).disabled=disabled;
-  $("fixed-pose-note").textContent=disabled?"Used only in Fixed mode":"Active fixed pose";
-}
 async function refreshHistory(){
   try{history=await request("/api/results");renderHistory()}catch(e){notice(e.message)}
 }
@@ -252,7 +356,7 @@ function selectTab(name){
     const active=t.id===name;t.classList.toggle("active",active);t.hidden=!active;
   });
   if(name==="experiments"&&selectedTraceData)renderTrace(selectedTraceData);
-  if(name==="logs")refreshLogs();
+
   if(name==="live")renderChart($("error-chart"),latest.live?.samples||[]);
 }
 async function load(){
@@ -262,7 +366,7 @@ async function load(){
     $("provenance").innerHTML=Object.entries(data.provenance).map(([path,detail])=>
       '<div class="source '+(detail.missing?"missing":"")+'">'+esc(path)+
       '<small>'+esc(detail.missing?"Missing from checked-out workspace":detail.sha256.slice(0,16)+" · SHA-256")+"</small></div>").join("");
-    $("source-count").textContent=Object.keys(data.provenance).length+" sources";
+    $("source-count").textContent=(Object.keys(data.provenance).length+1)+" sources";
     notice(null);
   }catch(e){notice(e.message)}
 }
@@ -270,7 +374,7 @@ async function execute(mode){
   try{
     notice(null);
     let data={settings:readSettings()};
-    if(mode==="single")data.index=0;
+    data.single=mode==="single";
     await request("/api/start",data);
     selectTab("live");
     await poll();
@@ -289,7 +393,15 @@ async function poll(){
   }catch(e){notice(e.message)}
 }
 document.querySelectorAll(".section-tabs button").forEach(t=>t.addEventListener("click",()=>selectTab(t.dataset.tab)));
-$("spawn_mode").addEventListener("change",updateSpawnControls);
+$("rtf").addEventListener("input",ev=>{$("rtf-value").textContent=Number(ev.target.value).toFixed(2)+"×";});
+$("add-preset").addEventListener("click",addPreset);
+$("delete-preset").addEventListener("click",deletePreset);
+$("preset-name").addEventListener("input",ev=>{const p=currentPreset();if(p){p.name=ev.target.value;const active=$("preset-list").querySelector(".preset-entry.active .preset-pick");if(active)active.textContent=p.name;}});
+for(const id of ["fixed_x","fixed_y","fixed_yaw_deg"]){
+  $(id).addEventListener("change",()=>{updatePoseFromFields();renderPresets();});
+}
+$("refresh-yaml").addEventListener("click",()=>previewYaml(activeYaml));
+attachSpawnEditor();
 $("refresh-logs").addEventListener("click",refreshLogs);
 $("log-source").addEventListener("change",refreshLogs);
 $("run").addEventListener("click",()=>execute("single"));
@@ -297,7 +409,7 @@ $("batch").addEventListener("click",()=>execute("batch"));
 $("stop").addEventListener("click",async()=>{try{await request("/api/stop",{});await poll()}catch(e){notice(e.message)}});
 $("gazebo").addEventListener("click",async()=>{try{await request("/api/gazebo",{});await poll()}catch(e){notice(e.message)}});
 $("save").addEventListener("click",async()=>{
-  try{const resp=await request("/api/config",{settings:readSettings()});applySettings(resp.settings);notice(null)}
+  try{const resp=await request("/api/config",{settings:readSettings()});applySettings(resp.settings);await previewYaml("lab");notice(null)}
   catch(e){notice(e.message)}
 });
 $("reload").addEventListener("click",load);
@@ -305,4 +417,4 @@ $("refresh").addEventListener("click",refreshHistory);
 $("batch-select").addEventListener("change",ev=>{selectedBatch=ev.target.value;selectedRun=null;selectedTrace=null;selectedTraceData=null;$("trace-panel").hidden=true;renderHistory()});
 load().then(refreshHistory).then(poll);
 setInterval(poll,1000);
-setInterval(()=>{if(!$("logs").hidden)refreshLogs();},3000);
+setInterval(()=>{if($("diagnostics").open)refreshLogs();},3000);
