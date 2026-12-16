@@ -14,7 +14,7 @@ class MeshRecorderTests(unittest.TestCase):
     def test_benchmark_finishes_without_any_status_request(self):
         with tempfile.TemporaryDirectory() as folder:
             with patch('tools.mesh_lab.server.RESULT_DIR', Path(folder)):
-                runtime = Runtime(Path(folder), launch=False)
+                runtime = Runtime(Path(folder), launch=False, subscribe_stats=False)
                 runtime.proc = SimpleNamespace(poll=lambda: None)
                 runtime.settings['benchmark_seconds'] = .8
                 runtime.sample = lambda: {'rtf': .25, 'cpu_percent': 40.0,
@@ -33,7 +33,7 @@ class MeshRecorderTests(unittest.TestCase):
     def test_stop_cancels_inflight_recorder_without_writing_result(self):
         with tempfile.TemporaryDirectory() as folder:
             with patch('tools.mesh_lab.server.RESULT_DIR', Path(folder)):
-                runtime = Runtime(Path(folder), launch=False)
+                runtime = Runtime(Path(folder), launch=False, subscribe_stats=False)
                 runtime.proc = SimpleNamespace(poll=lambda: None, pid=0)
                 runtime.settings['benchmark_seconds'] = 10
                 runtime.sample = lambda: {'rtf': .25, 'cpu_percent': 0,
