@@ -295,6 +295,15 @@
     $('action-logs').addEventListener('click', () => activate('logs'));
     $('action-start').addEventListener('click', start); $('btn-quick-start').addEventListener('click', start);
     $('action-stop').addEventListener('click', stop); $('action-restart').addEventListener('click', restart);
+    $('open-all-visual').addEventListener('click', () => run(async () => {
+      const result = await post('/api/visual/open-all', {});
+      const links = $('visual-links'); links.replaceChildren();
+      result.urls.forEach(url => {
+        const a = node('a', url.split('/').pop()); a.href=url; a.target='_blank'; a.rel='noopener';
+        links.append(a, document.createTextNode(' · '));
+      });
+      notice('Requested '+result.opened+' of '+result.urls.length+' preview tabs. Individual links are available below.');
+    }));
     $('action-standalone').addEventListener('click', () => {if (active()) window.open($('lab-frame').src, '_blank', 'noopener');});
     $('rtf-save').addEventListener('click', saveSpeed);
     $('capture-profile').addEventListener('click', captureProfile);

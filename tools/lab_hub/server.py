@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
 
 from tools.shared.browser_assets import browser_asset
 from tools.lab_hub.catalog import BY_KEY, catalog
+from tools.lab_hub.visual_preview import PAGES, preview
 from tools.lab_hub.profiles import Profiles
 from tools.lab_hub.runs import Runs
 from tools.lab_hub.provenance import production_status
@@ -86,6 +87,8 @@ class Handler(BaseHTTPRequestHandler):
         q = parse_qs(parsed.query, keep_blank_values=True)
         path = parsed.path
         try:
+            if path.startswith('/visual/') and path[8:] in PAGES:
+                return self._send(preview(path[8:]).encode('utf-8'), mime='text/html; charset=utf-8')
             if path == '/api/catalog':
                 return self.reply(catalog())
             if path == '/api/status':
@@ -136,6 +139,10 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError('Expected a JSON object')
             path = urlsplit(self.path).path
+            if path == '/api/visual/open-all':
+                urls = [f'http://127.0.0.1:{self.server.server_port}/visual/{key}' for key in PAGES]
+                opened = sum(bool(webbrowser.open_new_tab(url)) for url in urls)
+                return self.reply({'opened': opened, 'urls': urls})
             if path == '/api/lab/start':
                 return self.reply(self.hub.runtime.start(data.get('lab')))
             if path == '/api/lab/stop':
