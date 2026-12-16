@@ -40,6 +40,7 @@ HERE=Path(__file__).resolve().parent
 LAB=HERE.parent
 REPO=HERE.parents[2]
 sys.path.insert(0,str(REPO/"tools"))
+from shared.browser_assets import browser_asset
 from shared.process_metrics import ProcessSampler
 from shared.gpu_metrics import GPUSampler
 from shared.lab_ui import GazeboGUI
@@ -693,11 +694,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.service.calibration_status())
             if path=="/api/status":return self.json_reply(self.service.status())
             if path=="/api/history":return self.json_reply(self.service.history())
-            if path in ("/lab-components.js", "/lab-components.css", "/plotly-theme.js", "/config-inspector.js", "/court-map.js", "/batch-scorecard.js"):
-                source=REPO/"tools"/"shared"/{"/lab-components.js":"lab_components.js", "/lab-components.css":"lab_components.css", "/plotly-theme.js":"plotly_theme.js", "/config-inspector.js":"config_inspector.js", "/court-map.js":"court_map.js", "/batch-scorecard.js":"batch_scorecard.js"}[path]
+            asset=browser_asset(path,nav2=True)
+            if asset:
+                source,mime=asset
                 body=source.read_bytes()
                 self.send_response(200)
-                self.send_header("Content-Type",("application/javascript" if path.endswith(".js") else "text/css")+"; charset=utf-8")
+                self.send_header("Content-Type",mime)
                 self.send_header("Cache-Control","no-store")
                 self.send_header("X-Content-Type-Options","nosniff")
                 self.send_header("Content-Length",str(len(body)))

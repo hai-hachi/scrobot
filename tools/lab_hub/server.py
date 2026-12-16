@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from tools.shared.browser_assets import browser_asset
 from tools.lab_hub.catalog import BY_KEY, catalog
 from tools.lab_hub.profiles import Profiles
 from tools.lab_hub.runs import Runs
@@ -104,10 +105,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({'text': self.hub.runtime.log()})
             if path in ('/', '/index.html'):
                 path = '/index.html'
-            if path in ('/lab-components.js', '/lab-components.css'):
-                filename = 'lab_components.js' if path.endswith('.js') else 'lab_components.css'
-                source = ROOT / 'tools/shared' / filename
-                mime = 'application/javascript; charset=utf-8' if path.endswith('.js') else 'text/css; charset=utf-8'
+            asset = browser_asset(path)
+            if asset:
+                source, mime = asset
                 return self._send(source.read_bytes(), mime=mime)
             if path in ('/index.html', '/app.js', '/style.css'):
                 media = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8'}
