@@ -308,6 +308,12 @@
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
       hero.append(messages);
+      if(document.body.classList.contains('sc-mesh')){
+        messages.classList.add('sc-infrastructure-status');
+        const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
+        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
+        renderMeshInfrastructure();
+      }
       for(const id of ['message','configStatus','actionError','error']){
         const node=document.getElementById(id);
         if(node && hero.contains(node)){node.classList.add('sc-status-message');messages.append(node);}
