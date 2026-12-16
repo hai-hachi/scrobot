@@ -1,0 +1,325 @@
+# SCROBOT frontend standard
+
+## 1. Scope and philosophy
+Seven standalone labs, Nav2 Planner/Tracker/Integration and Lab Hub. Full Run is excluded. Engineering instrument, compact dark navy, no decorative gradients or shadows. Preserve backend semantics and accessibility.
+
+## 2. Vocabulary and naming
+Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Infrastructure Badge, Infrastructure Status, Experiment Status, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.
+Shared CSS sc- kebab-case; lab-specific classes lab prefix; HTML IDs kebab-case; data-sc-component roles; JS camelCase functions and SC PascalCase modules; filenames and Python functions snake_case; Python classes PascalCase. Do not rename live IDs just for style.
+
+## 3. Design tokens
+- Cyan/teal interaction, green success, amber warning, red failure, neutral stopped. Green buttons use white text.
+- Tabular numerals and explicit units. Body 12px, secondary 11px, card titles 14px, metric values 20px.
+- Workspace inset 24px desktop / 12px narrow; card padding, section gaps and both card gutters 12px; controls and divider spacing 8px; related text 4px. Card margin zero.
+- Radius 6px, border 1px, fields 34px, buttons 30px, toolbar buttons 28px, slider track 5px, thumb 14px.
+
+## 4. Layout and alignment
+
+- Use a shared 12-column CSS Grid for workspace cards: `grid-template-columns: repeat(12, minmax(0, 1fr))`.
+- Use a uniform 12px gutter in both axes (`gap: 12px`) between cards at the same hierarchy level. Nested card grids follow the same gutter rule.
+- Parent layouts own external spacing. Cards have zero external margin, 12px internal padding and `min-width: 0`. Avoid accumulated margins, independent percentage widths and compensating offsets.
+- Snap card edges to shared column boundaries across rows. Stretch cards within the same row to align top and bottom edges; row heights may vary with content. Preserve aligned outer workspace edges.
+- For available content width W and gutter g = 12px, each track is (W - 11g)/12; an n-column card spans n tracks plus n-1 internal gutters. CSS Grid should calculate this automatically.
+- Preserve existing proportions: halves = 6+6, thirds = 4+4+4, quarters = 3+3+3+3, sixths = 2 each, Positioner = 9+3, narrow sidebar = 2+10. Sibling layouts share tracks; internal padded card grids may be independent.
+- At responsive breakpoints adjust spans or stack cards without changing the gutter. Keep internal content top-aligned.
+- Left-align labels, right-align numeric values, center mixed controls. Reserve clearance for the actual fixed action bar height.
+
+## 5. Application shell
+- Full-width masthead, 24px horizontal inset, 39px logo, 17px brand, 10px subtitle and lab identity. Nav2 family navigation between brand and badges. Preserve native links and active state.
+- Workspace order: Lab Name and Description switch, shared compact single-row Gazebo speed cap (YOLO reference), Infrastructure Status, telemetry, section tabs.
+- Description switch affects static explanatory text only. Prefer overlay scrollbars without reserved gutter; retain accessible scrolling.
+- Fixed full-width action bar: Experiment Status left, actions right even without status. Use card padding and control gap tokens.
+- Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups leave no separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference during migration. Preserve pane-specific controls.
+
+## 6. Status and message convention
+
+Use three shared elements across all labs. Class names below are the canonical target names; preserve live IDs and backend semantics during migration.
+
+### Infrastructure Badge (`.sc-infrastructure-badge`)
+- Top-right masthead slot; connection is a specialized infrastructure badge. Compact overview of backend service, process and dependency health (e.g. Gazebo, ROS, Nav2, RViz, camera).
+- Use short normalized states: stopped (neutral), initializing (cyan), healthy/running (green), degraded (amber), failed (red). Connection status reflects HTTP connectivity, not simulation readiness.
+- Never represent individual experiment outcomes.
+
+### Infrastructure Status (`.sc-infrastructure-status`)
+- Persistent full-width headerless card immediately below the Gazebo speed cap, even when empty. Minimum height accommodates one text line plus card padding and border; wrap and grow for additional messages.
+- Detailed backend state: initialization, process lifecycle, Gazebo/world/rendering, RViz, ROS nodes, topics, TF, sensors, action servers, required configuration and dependency readiness, resource warnings and infrastructure errors.
+- May show multiple concurrent conditions; update or remove resolved conditions. Derive badges and detailed status from the same underlying infrastructure state without extra polling.
+- Connection errors belong here, not in badge labels.
+
+### Experiment Status (`.sc-experiment-status`)
+- Bottom-left of the Action Bar; actions remain right-aligned.
+- User action feedback, configuration save/load/publish, presets, experiment targets, parameter application, execution stages, live run/batch progress, cancellation and outcomes.
+- Update dynamically during execution (e.g. 3/8 · SMC-y1 · Arc · B · Tracking). Consolidate redundant standalone live progress messages into this element.
+- Do not display unrelated infrastructure state. An experiment failure does not necessarily imply infrastructure failure; if Gazebo crashes, infrastructure status explains the crash and experiment status reports the aborted run.
+
+### Boundaries and migration
+- Infrastructure describes the environment required to run the lab; experiment status describes the operation performed within it.
+- Raw chronological logs remain in Diagnostics; historical results remain in experiment records; numerical measurements remain in telemetry and plots. Local field validation and empty-state hints may remain beside their controls.
+- Legacy naming: `sc-status-badge` → `sc-infrastructure-badge`; `sc-status-messages` → `sc-infrastructure-status`; `sc-action-status` → `sc-experiment-status`.
+
+
+## 7. Component standards
+Slider: precise numeric editing where needed. Toggle: boolean feature enablement; checkbox: item selection; radio: exclusive selection; segmented control: mode selection. Parameter fields may be stacked or inline. Shared focus, hover, disabled and loading states. Preserve native accessibility and event handlers.
+
+- Every card with a header must have a horizontal divider immediately below its main title row, separating the header from the Card Body.
+- Every subsection header within a card must have a horizontal divider immediately above it (e.g. Sync with Gazebo GUI orbit camera, Venue floor clearance · per side).
+- Use shared border and divider spacing tokens. Do not duplicate dividers where the Card Header divider already separates the first subsection.
+- Keep dividers visible when descriptions are hidden. Use the same treatment across all labs.
+
+## 8. Engineering views
+Court: one geometry source, equal physical scale, consistent footprint/heading, goal, obstacles, net/posts and AprilTags; lab-specific overlays. External legend. Shared pose selection, pan/zoom/reset where applicable. Plotly preferred for interactive plots; shared dark plot theme, units, consistent signal colors, horizontal legend, independent axis zoom, equal numerical trajectory tick intervals without locking aspect ratio, hover, reset, PNG and fullscreen. Static training images may remain images. Diagnostics: source, search, pause, copy, export. Configuration: source list left, read-only preview right; distinguish resolved JSON from original YAML. Tables and experiment tools share compact styling.
+- Production court geometry is authoritative; documented dimensions are reference values. Preserve existing transforms and overlays until migration is verified.
+
+## 9. Recurring components
+
+### Positioner
+
+Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and Nav2. This is the target design contract; migrate existing implementations without changing backend semantics.
+
+#### Card and layout
+- Card header: Robot positioner. Full workspace width by default. Header selectors sit flush with the inner right edge (12px card inset), without oversized wrappers. In Nav2 Integration, Case precedes the court-pick selector.
+- Court Viewport: 9/12 grid span; Positioner Controls: 3/12. Top-align internal content.
+- Use shared card padding and section gap tokens. Avoid unnecessary nested cards and borders.
+- Use side-by-side fields wherever practical; stack responsively when space is insufficient.
+
+#### Court Viewport
+- Orthographic top-down view, origin at court center, +X right and +Y up.
+- Default venue extent 21 x 12 m; use actual configured venue clearance edge to edge.
+- Equal physical scale on both axes; preserve accurate transforms at every viewport size.
+- Court mat 15.4 x 7.2 m; doubles court 13.4 x 6.1 m; singles width 5.18 m; short service lines 1.98 m from net; doubles long service lines 0.76 m from baseline.
+- Draw net, poles and four AprilTag plates at their physical locations and dimensions. Source tag geometry from production court_landmarks.yaml and the model generator, including quiet border, mount radius and orientation. Current reference: 150mm active edge, 200mm full plate width, 3mm thickness, 110mm mount radius, headings -45/+45/-135/+135 degrees.
+- Draw tags as top-down lines at physical plate length, with a 6 mm equivalent display stroke (twice the physical 3 mm thickness) for visibility. No text inside viewport; keep legends outside and omit redundant venue-size and placement captions. Border radius 6px.
+
+| Surface or marker | Color |
+| --- | --- |
+| Venue floor | #152b36 |
+| Court mat | #203e46 |
+| Court markings | #9bb7c7 |
+| Net | #d8d0aa |
+| Net poles | #f1b77b |
+| AprilTag plates | #ffffff |
+| Robot pose marker | #4ae0b0 |
+
+#### Pose marker and interaction
+- Small filled circle and straight heading line from its center. Use the compact Lighting reference marker (4.5 SVG-unit radius and 13-unit heading line in an 840 x 480 viewBox).
+- Click to select position; hold and drag to select heading; release to confirm selection.
+- Update fields continuously during interaction; editing fields also updates the marker.
+- Positive heading is counterclockwise from +X.
+- Selecting a pose does not automatically move the robot. Preserve lab-specific valid placement bounds and explicit apply actions.
+
+#### Positioner Controls
+- Section header: Current pose.
+- X (m), Y (m), theta (degrees) in a single three-column row, in that order; shared field height and control gap, left-aligned numeric values (Positioner exception to the general numeric alignment rule).
+- Action button below fields (Move robot where applicable).
+- Saved poses, where supported, named A, B, C, etc.
+- Lab-specific extensions below Current pose, separated by horizontal dividers. Nav2 Cylinder has four coordinate fields on one row; Obstacles follows Cylinder as a collapsible subsection with Clear all on the same header row, accessible when collapsed. Use the shared primary teal button with white text for Move robot.
+
+| Lab | Extensions |
+| --- | --- |
+| Lighting | Gazebo GUI orbit, shuttle distribution |
+| AprilTags | Tag selection, head-on pose presets |
+| YOLO | Shuttle distribution, camera positioning |
+| Nav2 Planner | Start pose, goal pose, obstacles |
+| Nav2 Tracker | Initial pose, saved poses |
+| Nav2 Integration | Start pose, goal pose, saved poses |
+
+Shuttle distribution: keep all five primary fields on one row when space permits; use `Rand fraction` for the mixed random fraction label. Physics settling is a normal subsection above collapsible Cluster weights. Preserve mode-dependent visibility.
+
+#### Shared implementation
+Target component names: `.sc-positioner`, `.sc-positioner-grid`, `.sc-court-viewport`, `.sc-positioner-controls`, `.sc-pose-fields`, `.sc-pose-marker`, `.sc-pose-presets`.
+Target shared modules: `positioner.js` for interaction and `court_map.js` for geometry and coordinate transforms. Keep one canonical geometry, palette, transform and interaction implementation; labs supply configuration, overlays, additional controls and backend callbacks. Preserve existing live IDs during migration.
+
+
+## 10. Implementation and validation
+Canonical CSS: tools/shared/lab_theme.css and lab_components.css. Standalone snapshots synchronized with sync_lab_theme.py. Nav2 and Hub load lab_components.css directly. Existing Plotly and court modules are partial shared implementations. R3.9 first pass standardizes control primitives and viewport frames; status badge adoption, semantic control classification, court geometry migration, plot renderer migration, specialized components and complete visual regression remain pending. Run shared unit tests, snapshot check, browser_layout_check.py and manual Hub inspection. No production configuration or simulation changes for visual work.
+Migration progress is tracked separately from this permanent design contract.
+
+
+## 11. Frontend architecture for new labs
+
+The following is the target architecture, not a claim that every existing lab has completed migration. Prefer native HTML, CSS and JavaScript; do not introduce a framework or build pipeline solely to reproduce existing components.
+
+### HTML: semantic structure and component contracts
+- New labs author the canonical shell directly: masthead, workspace, hero, infrastructure status, telemetry, section navigation, section panels, diagnostics and action bar. Legacy DOM rearrangement in lab_layout.js is a compatibility adapter, not the authoring pattern for new labs.
+- Use semantic header/main/nav/section/footer, real buttons, labels associated with unique input IDs, native details/summary for disclosure, and accessible tab selection. Keep hidden panes and conditional fields hidden from layout and keyboard navigation. Use type="button" for non-submit actions.
+- Use data-sc-component for component identity, data-sc-card-header and data-sc-subheader for header roles, and explicit action group/order attributes. Prefer stable IDs or role selectors over matching visible headings, child indices or button text. Keep existing backend-bound IDs intact.
+- Reuse card, stack, grid, metric, field, viewport, toolbar, status, configuration inspector, diagnostics and experiment table structures. Do not duplicate an element simply to move it between sections.
+- Keep the seven Integration telemetry tiles in a single equal-track desktop row; telemetry and control rows may use their own equal-track grids rather than forcing the 12-column card grid.
+- The Hub is a launcher, not a second experiment dashboard. Its stopped state panel fills the available workspace. When a selected lab is running, maximize the native iframe; hide duplicate telemetry, RTF controls, configuration provenance, descriptions and banners. Retain lab selection, stop/restart, standalone opening and access to process diagnostics. Native labs own their experiment controls.
+
+### CSS: one owner per styling rule
+- Shared tokens and primitive styling belong in lab_theme.css; shared shell, component and semantic-role styling belongs in lab_components.css. Lab CSS contains only domain-specific layouts, visualization sizes and genuine exceptions.
+- Prefer CSS custom properties and reusable component classes over inline style attributes, copied palettes, fixed pixel offsets, per-lab copies and increasingly specific override chains. Consolidate conflicting rules rather than appending a new override for every correction. Reserve !important for documented legacy compatibility.
+- Use grid/flex gap for spacing; never combine sibling margins with parent gutters. Set min-width:0 on shrinkable grid/flex children; use minmax(0,1fr), box-sizing:border-box and width constraints. Right-aligned header controls must align the actual control edge, not merely the wrapper edge.
+- Keep breakpoints and responsive behavior consistent: cards stack when required, controls wrap without clipping, tables scroll within their own containers, and fixed action bars reserve their actual height. Do not impose a desktop maximum width on the engineering workspace.
+- Use shared primary, secondary, outline and danger button treatments. Use semantic state classes for success, warning, failure, active, disabled and loading rather than writing colors from JavaScript. Avoid styling by live IDs unless a domain-specific exception requires it.
+
+### JavaScript: shared behavior, lab-owned logic
+- lab_components.js owns shared shell behavior, descriptions, status presentation, action grouping, telemetry roles, log inspector, topic monitor and plot tools. lab_layout.js owns legacy shell/layout adaptation. Keep initialization idempotent; bind listeners and observers once and clean up when a view is disposed.
+- Use small explicit component interfaces (element/root, configuration, callbacks, update/dispose). Avoid global state collisions and dependencies on the order of unrelated DOM nodes. Keep state separate from rendering; render from the latest authoritative state.
+- Standardize repeated request/status helpers, polling lifecycle, error normalization, busy/disabled states, and save/load/publish feedback in shared utilities when contracts match. Existing labs have different API payloads: adapters must preserve them. Do not create extra polling loops for badges, telemetry or status text; prevent overlapping requests and stale responses.
+- Keep lab-specific API routes, experiment orchestration, controller parameters, sensor interpretation, validation and data transforms in the owning lab. UI components must not silently write production configuration or start/stop simulation.
+- Use textContent or DOM construction for untrusted logs, errors and configuration values. Do not inject backend strings as HTML. Preserve keyboard interaction and focus when refreshing controls.
+- Use shared RTF semantics and the existing Nav2 rtf_control.js for the Nav2 family; consolidate duplicated standalone speed controls into a shared adapter when compatible. Preserve Save RTF cap wording.
+- Reuse court_map.js, plotly_theme.js, config_inspector.js and batch_scorecard.js where applicable. Complete the shared Positioner interaction module before introducing another pose selector. Reuse plot rendering and toolbar behavior while keeping domain-specific series and metrics in the lab.
+
+### Asset delivery and source of truth
+| File | Responsibility |
+| --- | --- |
+| tools/shared/lab_theme.css | Tokens and common visual primitives |
+| tools/shared/lab_components.css | Shared shell and component styling |
+| tools/shared/lab_components.js | Shared UI behavior |
+| tools/shared/lab_layout.js | Legacy standalone layout adapters |
+| tools/shared/court_map.js | Court geometry and transforms (migration target) |
+| tools/shared/plotly_theme.js | Common Plotly theme |
+| tools/shared/config_inspector.js | Configuration inspection |
+| tools/shared/batch_scorecard.js | Batch comparison utilities |
+| tools/shared/browser_assets.py | Explicit allowlist and MIME types for served shared assets |
+| tools/shared/web_assets.py | Refresh generated standalone asset blocks at HTTP response time |
+| tools/shared/sync_lab_theme.py | Generate and verify checked-in offline snapshots |
+
+- Prefer external shared assets and separate lab HTML/CSS/JS for new served labs. Self-contained offline previews may use generated snapshots. Register new assets explicitly in the allowlist and extend snapshot registration only when needed.
+- Never hand-edit generated SCROBOT_LAB_THEME, SCROBOT_LAB_LAYOUT or SCROBOT_LAB_COMPONENTS blocks. Edit canonical sources, run the generator, and commit the resulting snapshots together. Runtime refresh can overwrite manual edits to these blocks.
+- Load shared dependencies in a documented order, initialize only after the DOM and required dependencies are ready, and keep offline preview behavior working without a live ROS backend.
+
+### Acceptance checklist for new labs and refactors
+- Shared components reused; no duplicate generic implementation or unexplained local overrides.
+- Verify shell order, equal gutters, header alignment, status routing, responsive overflow and actual action bar clearance at desktop, 2K and narrow widths.
+- Test stopped, starting, ready, failed, disconnected and active-experiment states; test tab switching, disclosure, keyboard focus and configuration actions.
+- Test court round-trip coordinates, physical aspect ratio, edge-to-edge clearance and pose interactions; test plot zoom/reset/export and empty data.
+- Run JavaScript syntax checks, relevant shared unit tests, python3 tools/shared/sync_lab_theme.py --write followed by --check, and browser layout/component checks. Verify live simulation interactions separately when affected. Source inspection and syntax checks are not substitutes for rendered browser validation.
+
+### Remaining consolidation candidates
+Observed across the current tools: duplicated API/status/poll helpers, speed-cap initialization, pose transforms and drawing, canvas/Plotly chart setup, notices, configuration actions and local layout overrides. Consolidate by behavior and stable interface, not by similar function names alone. Migrate one family at a time with regression tests; do not treat this list as completed work.
+
+
+## 12. Existing component implementation and regression reference
+
+The design rules above take precedence over historical implementation descriptions below.
+
+### SCROBOT lab layout and component system
+
+The seven non-Nav2 labs use the current Nav2 Planner/Tracker components as their
+reference, not just a common color palette. Nav2 itself is left unchanged.
+
+## Canonical sources
+
+- `lab_theme.css`: Nav2-derived surfaces, borders, typography, spacing, tabs,
+  cards, fields, telemetry, tables, fixed action bar and responsive layouts.
+- `lab_layout.js`: moves each lab's existing controls into the common shell.
+  It never clones controls, calls a ROS/API endpoint, or replaces application
+  handlers. Existing IDs, input values, plots and saved configuration remain
+  owned by the original lab.
+- `sync_lab_theme.py`: embeds both canonical sources into the six standalone
+  HTML pages and Performance Lab's HTML/CSS. No shared HTTP asset route or
+  additional runtime dependency is required.
+
+Nav2 reference tokens are navy `#0b121b`, panel `#15202b`, border `#344457`,
+text `#edf5fa`, muted text `#a6b6c4`, and action accent `#42d0c2`. Cards use a
+6 px radius and 12 px spacing/padding. Controls, selected tabs, card headings,
+telemetry numerals and bottom actions follow the same visual hierarchy.
+Original canvas/SVG plot series and units are not recolored or recalculated.
+
+## Layout by lab
+
+| Lab | Views and placement |
+| --- | --- |
+| Lighting | Scene: three camera feeds, then pose and shuttle controls. Lighting: light array beside materials. Rendering: performance and presets. |
+| Mobility | Experiment: motion controls and trajectory beside wheel response plots. Calibration: motor and contact parameters. Results: validation beside reference data. |
+| Odometry | Experiment: motion controls beside trajectory. Sensors: rates beside stream health. Analysis: heading and accuracy. |
+| Camera / AprilTags | Retains native tabs. Compact settings column beside telemetry or live preview; tag geometry and robot pose are separate cards, sweeps below. |
+| YOLO | Retains Camera, Scene, Dataset, Training and Comparison. Scene controls sit beside the camera preview; dataset/training/comparison cards use aligned grids. |
+| Mesh | Retains Geometry, Lighting and Benchmark. Paired instrument cards and contained geometry tables. |
+| Performance | Retains native tabs. Overview setup beside the RTF plot and calibration provenance; telemetry and diagnostic cards share the same grid rhythm. |
+
+Common ordering is masthead, speed cap when present, title/feedback, live
+telemetry, section tabs, work area and collapsible runtime logs. Global actions
+stay in a fixed bottom bar; native-tab actions are shown only in the relevant
+view. Footer height is measured so it cannot cover the last content row.
+On smaller screens, columns stack and action buttons scroll within the bar,
+not the entire page. Arrow keys, Home and End navigate the section tabs.
+
+## Updating and checking
+
+Edit the canonical files, not their generated copies, then run:
+
+```bash
+python3 tools/shared/sync_lab_theme.py --write
+python3 tools/shared/sync_lab_theme.py --check
+node --check tools/shared/lab_layout.js
+python3 -m unittest tools.tests.test_lab_visual_style tools.tests.test_lab_ui_consistency -v
+```
+
+Optional development-only browser regression:
+
+```bash
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tools/shared/browser_layout_check.py --screenshots /tmp/scrobot-layout
+```
+
+The check uses original application scripts with offline, intercepted reads.
+It checks all 23 views at 1440, 1024, 768 and 390 px widths: original control
+identity, handlers, values, tab state/keyboard navigation, card containment,
+overlap, page overflow, footer clearance and absence of write requests.
+Screenshots are stopped/empty UI fixtures, not evidence of a successful
+Gazebo experiment. Live ROS/Gazebo and populated-results validation still
+belongs on the workstation.
+
+## Unified interaction components (December 2026)
+
+The SCROBOT interface contract is implemented by `lab_components.js` and
+`lab_components.css`. These are the canonical sources for all lab dashboards;
+standalone HTML embeds them using `sync_lab_theme.py`, while Nav2 and the Hub
+serve the shared assets from read-only static routes.
+
+- **Description:** the one checkbox at the right of the lab heading controls
+  optional text (`data-sc-description`). Default off, preference retained per
+  browser; required warnings, status indicators and calibration provenance
+  remain visible. Tracker's former RPP-only checkbox is coordinated with it.
+- **Viewer controls:** one Gazebo and one RViz toggle, using the owning lab's
+  existing start/stop URLs and actual backend running state. Opening a viewer
+  never implicitly starts Gazebo or RViz simulations. Mesh and Performance
+  previously had separate RViz/Gazebo buttons; they now follow Nav2.
+- **Diagnostics:** a common expandable inspector with source selection, log
+  filtering, pause of *display* (not recording), copy and export. The original
+  native log text elements remain the read-only sources. Backend log files are
+  untouched, sanitized and still bounded by the existing lab backend.
+- **Topics:** tables share typography and spacing. Advanced timing columns
+  are collapsed initially on Odometry and Performance and can be shown via
+  Advanced; no value is recomputed or renamed. Sim Hz and wall Hz are distinct.
+- **Action footer:** Session, Experiment, Configuration and Viewer controls
+  are grouped using their current handlers. Tab-specific control groups keep
+  their original view ownership and cannot trigger hidden tabs.
+- **Plot utilities:** existing canvas plots can expand and export PNG without
+  replacing the lab-owned renderer. Plotly retains its original toolbar.
+
+The component layer never calls ROS or HTTP endpoints. Individual lab handlers
+and their validated config/save/publish paths remain authoritative. The Lab Hub
+still owns only the managed process session: native Run/Cancel operate on a run.
+
+Run the regression checks after any shared component change:
+
+```bash
+python3 tools/shared/sync_lab_theme.py --write
+python3 tools/shared/sync_lab_theme.py --check
+node --check tools/shared/lab_components.js
+python3 -m unittest tools.shared.tests.test_components tools.tests.test_lab_visual_style -v
+python3 tools/shared/tests/browser_components.py
+python3 tools/shared/browser_layout_check.py --screenshots /tmp/scrobot-ui-qa
+```
+
+The Mesh Lab benchmark now samples in a background recorder rather than from
+HTTP status polling; switching tabs no longer changes the sample count. Its
+measurement scope and original result format are unchanged.
+
+## Full-width 2K desktop layout
+
+All lab pages now use a fluid 100% content area rather than the historical
+1610px/1800px hard caps. The fixed Sidebar/Hub navigation remains, while the
+remaining available width is assigned to instrument panels, plots, previews
+and result tables. Nav2 action bars and diagnostics follow their page width.
+At viewport widths of 1900px and above, settings columns stay comparatively
+narrow and preview/plot columns receive the extra space; compact controls
+are not stretched arbitrarily. Tablet and mobile breakpoints are unchanged.
+The offline browser regression checks 2560, 1920, 1440, 1024, 768 and 390px.
