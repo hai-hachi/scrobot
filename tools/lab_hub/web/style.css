@@ -12,3 +12,25 @@
   .lab-head>div:first-child{max-width:65%}
   iframe{width:100%;min-width:0}
 }
+
+/* Launcher-first Hub: native labs own experiment controls and telemetry. */
+#overview-view>section.panel,#overview-metrics{display:none!important}
+#overview-view .group-cards{margin:0;gap:12px}
+#overview-view .group-card{padding:12px;border-radius:6px}
+body.hub-lab-view .main{height:100dvh;min-height:0;display:flex;flex-direction:column;padding-bottom:66px}
+body.hub-lab-view .content{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 24px}
+body.hub-lab-view .content>.hero{display:none!important}
+body.hub-lab-view #lab-view:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+body.hub-lab-view #lab-metrics,body.hub-lab-view #lab-dependencies{display:none!important}
+body.hub-lab-view .lab-head{margin:0;padding:12px;border-radius:6px}
+body.hub-lab-view .state-panel:not([hidden]){flex:1;min-height:0;margin:0;border-radius:6px}
+body.hub-lab-active .lab-head,body.hub-lab-active .frame-banner{display:none!important}
+body.hub-lab-active #lab-frame-box:not([hidden]){flex:1;min-height:0;display:flex;border:0;border-radius:0}
+body.hub-lab-active #lab-frame{flex:1;width:100%;height:100%;min-height:0}
+body.hub-lab-active .content{padding:0}
+body.hub-lab-active .topline,body.hub-lab-active #notice:not(.error){display:none!important}
+body.hub-lab-active :is(#action-start,#action-settings,#action-logs,#rtf-cap,#rtf-save,label[for="rtf-cap"]){display:none!important}
+body.hub-lab-active .sidebar-bottom>:is(#nav-profiles,#nav-runs){display:none!important}
+body.hub-lab-active .actionbar{min-height:54px}
+@media(max-width:900px){body.hub-lab-view .content{padding:12px}body.hub-lab-active .content{padding:0}}
+@media(max-width:620px){body.hub-lab-view .main{height:85dvh;padding-bottom:110px}}
