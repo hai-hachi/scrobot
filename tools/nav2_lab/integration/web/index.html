@@ -109,6 +109,8 @@
 <section class="panel"><div class="between"><h2>Controllers</h2><span>Tracker Lab parameters</span></div>
 <div class="controller-rows"><div class="controller-entry"><small>Controller A · fixed</small><strong>RPP</strong></div>
 <div class="controller-entry"><label for="controller-b">Controller B · SMC</label><select id="controller-b"><option value="SMC_EY_1ST">SMC-y1</option><option value="SMC_EY_2ND">SMC-y2</option><option value="SMC_EX_1ST">SMC-x1</option><option value="SMC_EX_2ND">SMC-x2</option></select></div></div>
+<label class="toggle-label integration-rpp-collision"><input id="rpp-collision-detection" type="checkbox"> RPP predictive collision checking</label>
+<p class="fineprint">Off for this test. Gazebo collision monitoring remains active for both controllers, including failed runs. This setting overrides Tracker RPP only inside Integration.</p>
 <div class="completion-controls">
 <h3>Completion tolerance</h3>
 <div class="completion-grid">
@@ -120,7 +122,7 @@
 </div>
 <p class="fineprint" id="tracker-parameters">Checking saved Tracker Lab YAML…</p>
 <div class="tracker-sync-panel"><small>Heading controller source · Tracker Lab</small><div id="tracker-heading-modes">Waiting for Tracker parameters…</div><small id="tracker-sync-note">Save YAML in Tracker Lab after changing gains or heading settings. A batch snapshots those values when it starts.</small></div>
-<p class="fineprint">Integration inherits RPP and SMC gains, velocity limits, and initial/terminal heading controls from the saved Tracker Lab configuration. Integration only overrides completion acceptance tolerances.</p></section>
+<p class="fineprint">Integration inherits RPP and SMC gains, velocity limits, and initial/terminal heading controls from the saved Tracker Lab configuration. Integration overrides completion acceptance tolerances and the experimental RPP collision-check toggle; all other Tracker tuning remains unchanged.</p></section>
 <section class="panel"><div class="between"><h2>Disturbance</h2><label class="toggle-label"><input id="disturbance-enabled" type="checkbox"> Enable</label></div>
 <p class="fineprint">Single setting for the batch; not a second experiment dimension. External planar force in the world frame and yaw torque.</p>
 <div id="disturbance-fields">
