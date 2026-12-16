@@ -797,22 +797,10 @@ function resetPlotViews(prefix){
   if(prefix==='analysis-')syncedRanges.delete('analysis');
 }
 function plotLayout(xLabel,yLabel,xy=false){
-  const axis=title=>({title:{text:title,font:{size:10}},tickfont:{size:9},
-    gridcolor:'#344457',zeroline:true,zerolinecolor:'#91a6b5',zerolinewidth:1,
-    showline:true,linecolor:'#516b7b',automargin:true,showspikes:true,
-    spikecolor:'#849daa',spikethickness:1,spikemode:'across',spikesnap:'cursor',autorange:true});
-  const xaxis=axis(xLabel),yaxis=axis(yLabel);
-  // All Tracker plots, including XY maps, permit independent X/Y zoom.
-  // The plotted geometry stays in physical metres, but the viewport is
-  // never forced to 1:1; Plotly box zoom and wheel zoom work freely.
-  xaxis.fixedrange=false;yaxis.fixedrange=false;
-  xaxis.constrain='range';yaxis.constrain='range';
-  return {autosize:true,margin:{l:48,r:12,t:42,b:36},
-    paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#101d2a',
-    font:{family:'Inter, system-ui, sans-serif',size:10,color:'#edf5fa'},xaxis,yaxis,
-    hovermode:xy?'closest':'x unified',dragmode:'zoom',
-    hoverlabel:{bgcolor:'#1f2d3c',bordercolor:'#344457',font:{color:'#edf5fa',size:11}},
-    legend:{orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:10}},showlegend:true};
+  // Independent X/Y zoom; no scaleanchor or fixed aspect ratio.
+  return window.SCPlotlyTheme.layout(xLabel,yLabel,xy,{
+    axisOptions:{zerolinewidth:1,spikethickness:1,autorange:true,fixedrange:false,constrain:'range'}
+  });
 }
 // Match metric grid intervals without locking the viewport aspect ratio.
 // Box zoom and axis-specific zoom must remain independent.

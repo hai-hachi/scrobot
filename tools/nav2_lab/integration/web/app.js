@@ -451,21 +451,10 @@ function drawGrid(g,width,height){
 const inspectorPlotIds=['trace-map','trace-errors','trace-v','trace-w'];
 const inspectorPlotConfig={responsive:true,displaylogo:false,scrollZoom:true,
  modeBarButtonsToRemove:['lasso2d','select2d']};
-function inspectorAxis(title){
- return {title:{text:title,font:{size:10}},tickfont:{size:9},
-  gridcolor:'#344457',zeroline:true,zerolinecolor:'#91a6b5',
-  showline:true,linecolor:'#516b7b',automargin:true,showspikes:true,
-  spikecolor:'#849daa',spikemode:'across',spikesnap:'cursor'};
-}
 function inspectorLayout(x,y,xy=false){
- return {autosize:true,margin:{l:54,r:14,t:48,b:45},
-  paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#101d2a',
-  font:{family:'Inter, system-ui, sans-serif',size:10,color:'#edf5fa'},
-  xaxis:inspectorAxis(x),yaxis:inspectorAxis(y),
-  hovermode:xy?'closest':'x unified',dragmode:'zoom',
-  hoverlabel:{bgcolor:'#1f2d3c',bordercolor:'#344457',font:{size:11,color:'#edf5fa'}},
-  legend:{orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:10}},
-  showlegend:true,uirevision:'inspector'};
+ return window.SCPlotlyTheme.layout(x,y,xy,{
+  margin:{l:54,r:14,t:48,b:45},extra:{uirevision:'inspector'}
+ });
 }
 function inspectorLine(name,x,y,color,dash='solid'){
  return {type:'scatter',mode:'lines',name,x,y,connectgaps:false,

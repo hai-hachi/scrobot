@@ -693,8 +693,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.service.calibration_status())
             if path=="/api/status":return self.json_reply(self.service.status())
             if path=="/api/history":return self.json_reply(self.service.history())
-            if path in ("/lab-components.js", "/lab-components.css"):
-                source=REPO/"tools"/"shared"/("lab_components.js" if path.endswith(".js") else "lab_components.css")
+            if path in ("/lab-components.js", "/lab-components.css", "/plotly-theme.js"):
+                source=REPO/"tools"/"shared"/{"/lab-components.js":"lab_components.js", "/lab-components.css":"lab_components.css", "/plotly-theme.js":"plotly_theme.js"}[path]
                 body=source.read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type",("application/javascript" if path.endswith(".js") else "text/css")+"; charset=utf-8")
