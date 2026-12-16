@@ -33,6 +33,7 @@ from tools.performance_lab.settings import (
 )
 from tools.shared.lab_ui import GazeboGUI,log_tail
 from tools.shared.web_assets import read_web_asset
+from tools.shared.experiment_results import run_metadata, write_result
 from tools.shared.processes import is_running as running, signal_group
 from tools.shared.process_metrics import ProcessSampler
 from tools.performance_lab.thread_metrics import ThreadSampler
@@ -660,9 +661,10 @@ class Runtime:
             }
             RESULTS.mkdir(parents=True,exist_ok=True)
             filename=RESULTS/(result["run_id"]+".json")
-            tmp=filename.with_suffix(".tmp")
-            tmp.write_text(json.dumps(result,indent=2)+"\n")
-            tmp.replace(filename)
+            result["run_metadata"] = run_metadata(
+                "performance", "benchmark", result["run_id"], outcome=outcome,
+                created_at_utc=result["created_at_utc"])
+            write_result(filename, result)
             result["file"]=str(filename)
             with self.lock:
                 self.last_result={
