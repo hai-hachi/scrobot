@@ -48,7 +48,7 @@ def test_thread_profiler_is_visible_and_separate_from_clock_pass():
     root=Path(__file__).resolve().parents[1]
     html=(root/"web/index.html").read_text()
     js=(root/"web/app.js").read_text()
-    server=(root/"server.py").read_text()
+    server=(root/"backend/runtime.py").read_text()
     assert 'id="thread-rows"' in html
     assert "renderThreads(result.threads)" in js
     assert "ThreadSampler(psutil" in server
