@@ -86,9 +86,9 @@ function errorTraces(samples){
   const x=rows.map(s=>s.t);
   return [
     {name:"XY error (m)",x,y:rows.map(s=>Number.isFinite(s.xy_error)?s.xy_error:null),
-     type:"scattergl",mode:"lines",connectgaps:false,line:{color:COLORS.xy,width:2},hovertemplate:"%{y:.3f} m<extra></extra>"},
+     type:"scatter",mode:"lines",connectgaps:false,line:{color:COLORS.xy,width:2},hovertemplate:"%{y:.3f} m<extra></extra>"},
     {name:"Yaw error (°)",x,y:rows.map(s=>Number.isFinite(s.yaw_error_rad)?
-      Math.abs(s.yaw_error_rad)*180/Math.PI:null),type:"scattergl",mode:"lines",connectgaps:false,
+      Math.abs(s.yaw_error_rad)*180/Math.PI:null),type:"scatter",mode:"lines",connectgaps:false,
      yaxis:"y2",line:{color:COLORS.yaw,width:2},hovertemplate:"%{y:.2f}°<extra></extra>"}
   ];
 }
