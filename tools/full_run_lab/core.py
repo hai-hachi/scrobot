@@ -7,7 +7,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,11 +21,13 @@ DEFAULT = {
     "schema_version": 1,
     "lab": "full_run_case_a",
     "settings": {
-        "spawn_mode": "random",
-        "search_strategy": "rotate",
-        "count": 10,
-        "seed": 20261215,
-        "fixed_pose": {"x": 2.0, "y": 1.0, "yaw_deg": 90.0},
+        "presets": [
+            {"id": "a", "name": "A · Near left baseline", "x": -5.1, "y": 1.3, "yaw_deg": 0.0, "enabled": True},
+            {"id": "b", "name": "B · Center left", "x": -2.2, "y": -1.2, "yaw_deg": 115.0, "enabled": True},
+            {"id": "c", "name": "C · Right baseline", "x": 5.1, "y": -1.2, "yaw_deg": 180.0, "enabled": True},
+            {"id": "d", "name": "D · Center right", "x": 2.1, "y": 1.3, "yaw_deg": -90.0, "enabled": True},
+        ],
+        "selected_preset": "a",
         "xy_tolerance_m": 0.10,
         "yaw_tolerance_deg": 10.0,
         "stable_sec": 1.0,
@@ -61,17 +62,16 @@ def wrap(angle):
 
 
 def validate(raw):
-    """Reject ambiguous, nonfinite and unsafe test configurations."""
+    """Validate explicit selectable court poses and the localization criteria.
+
+    Legacy generated seeds/counts are intentionally ignored; the user owns the
+    starting positions. The active set is the source of truth for a batch.
+    """
     if not isinstance(raw, dict):
         raise ValueError("settings must be an object")
-    s = dict(DEFAULT["settings"])
-    s.update(raw)
-    if s["spawn_mode"] not in {"random", "grid", "fixed"}:
-        raise ValueError("invalid spawn_mode")
-    if s["search_strategy"] not in {"stationary", "rotate", "approach"}:
-        raise ValueError("invalid search_strategy")
+    defaults = DEFAULT["settings"]
+    s = {k: raw.get(k, value) for k, value in defaults.items()}
     for name, low, high in (
-        ("count", 1, 200), ("seed", 0, 2147483647),
         ("xy_tolerance_m", 0.01, 0.50),
         ("yaw_tolerance_deg", 1, 30),
         ("stable_sec", 0.2, 10),
@@ -81,56 +81,61 @@ def validate(raw):
         ("maintenance_sec", 0, 120),
         ("rtf", 0.05, 1),
     ):
-        val = s.get(name)
-        if isinstance(val, bool) or not isinstance(val, (float, int)):
+        value = s[name]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(name + " must be numeric")
-        if not math.isfinite(val) or not low <= val <= high:
+        if not math.isfinite(value) or not low <= value <= high:
             raise ValueError(name + " out of range")
-        if name in {"count", "seed", "sample_count"} and int(val) != val:
-            raise ValueError(name + " must be an integer")
-    pose = s.get("fixed_pose")
-    if not isinstance(pose, dict):
-        raise ValueError("fixed_pose must be an object")
-    for key, limit in (("x", SAFE_X), ("y", SAFE_Y), ("yaw_deg", 180)):
-        val = pose.get(key)
-        if isinstance(val, bool) or not isinstance(val, (float, int)):
-            raise ValueError("fixed_pose." + key + " must be numeric")
-        if not math.isfinite(val) or abs(val) > limit:
-            raise ValueError("fixed_pose." + key + " outside allowed court pose")
-    s["count"] = int(s["count"])
-    s["seed"] = int(s["seed"])
+    if int(s["sample_count"]) != s["sample_count"]:
+        raise ValueError("sample_count must be an integer")
     s["sample_count"] = int(s["sample_count"])
-    s["fixed_pose"] = {k: float(pose[k]) for k in ("x", "y", "yaw_deg")}
+
+    poses = s["presets"]
+    if not isinstance(poses, list) or not 1 <= len(poses) <= 100:
+        raise ValueError("Presets must contain 1 to 100 poses")
+    seen = set()
+    validated = []
+    for i, pose in enumerate(poses):
+        if not isinstance(pose, dict):
+            raise ValueError("Each preset must be an object")
+        pid = pose.get("id")
+        if not isinstance(pid, str) or not pid or len(pid) > 40 or not pid.replace("_", "").replace("-", "").isalnum() or pid in seen:
+            raise ValueError("Preset IDs must be unique and alphanumeric")
+        seen.add(pid)
+        label = pose.get("name")
+        if not isinstance(label, str) or not 1 <= len(label.strip()) <= 64:
+            raise ValueError("Preset requires a name (max 64 characters)")
+        if type(pose.get("enabled")) is not bool:
+            raise ValueError("Preset enabled must be a checkbox value")
+        coords = {}
+        for field, limit in (("x", SAFE_X), ("y", SAFE_Y), ("yaw_deg", 180)):
+            value = pose.get(field)
+            if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or abs(value) > limit:
+                raise ValueError(f"Preset {pid}: {field} must be inside the allowed court pose")
+            coords[field] = float(value)
+        validated.append({"id": pid, "name": label.strip(), **coords, "enabled": pose["enabled"]})
+    s["presets"] = validated
+    if s["selected_preset"] not in seen:
+        raise ValueError("Selected preset must exist")
     return s
 
 
 def scenarios(settings):
-    """Produce reproducible poses; grid yaw is also seeded, not always north."""
+    """Exactly the checked presets, in user-defined order; no random spawning."""
     s = validate(settings)
-    rng = random.Random(s["seed"])
-    output = []
-    n = s["count"]
-    if s["spawn_mode"] == "grid":
-        nx = math.ceil(math.sqrt(n * SAFE_X / SAFE_Y))
-        ny = math.ceil(n / nx)
-        points = [
-            (-SAFE_X + (2 * SAFE_X) * (i + 0.5) / nx,
-             -SAFE_Y + (2 * SAFE_Y) * (j + 0.5) / ny)
-            for j in range(ny) for i in range(nx)
-        ][:n]
-    else:
-        points = [
-            (rng.uniform(-SAFE_X, SAFE_X), rng.uniform(-SAFE_Y, SAFE_Y))
-            for _ in range(n)
-        ]
-    for i in range(n):
-        x, y = (s["fixed_pose"]["x"], s["fixed_pose"]["y"]) if s["spawn_mode"] == "fixed" else points[i]
-        yaw = s["fixed_pose"]["yaw_deg"] if s["spawn_mode"] == "fixed" else rng.uniform(-180, 180)
-        output.append({
-            "index": i + 1, "seed": s["seed"], "x": round(x, 5),
-            "y": round(y, 5), "yaw_deg": round(yaw, 5),
-        })
-    return output
+    return [
+        {"index": i + 1, "preset_id": p["id"], "name": p["name"],
+         "x": p["x"], "y": p["y"], "yaw_deg": p["yaw_deg"]}
+        for i, p in enumerate(s["presets"]) if p["enabled"]
+    ]
+
+
+def single_scenario(settings):
+    """Selected preset can be tested even if its batch checkbox is off."""
+    s = validate(settings)
+    p = next(p for p in s["presets"] if p["id"] == s["selected_preset"])
+    return {"index": s["presets"].index(p) + 1, "preset_id": p["id"],
+            "name": p["name"], "x": p["x"], "y": p["y"], "yaw_deg": p["yaw_deg"]}
 
 
 def snapshot_files():
