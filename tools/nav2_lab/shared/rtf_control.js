@@ -6,7 +6,6 @@
   let saved = null;
   let dirty = false;
   let saving = false;
-  let current = null;
   let lastMessage = '';
 
   const label = (number) =>
@@ -25,41 +24,25 @@
       '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="1.00" aria-label="Maximum Gazebo real-time factor" style="flex:1;min-width:135px;accent-color:var(--mint,var(--teal,var(--accent,#34c8b2)))">'+
       '<strong id="lab-rtf-value" style="min-width:54px;font-variant-numeric:tabular-nums">1.00×</strong>'+
       '<button type="button" id="lab-rtf-save">Save RTF cap</button></div>'+
-      '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>'+ '<p id="lab-rtf-applied" class="fineprint" aria-live="polite"></p>';
+      '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>';
     container.insertBefore(section, container.firstChild);
 
     const slider = section.querySelector('#lab-rtf-slider');
     const value = section.querySelector('#lab-rtf-value');
     const button = section.querySelector('#lab-rtf-save');
     const note = section.querySelector('#lab-rtf-note');
-    const appliedText = section.querySelector('#lab-rtf-applied');
 
     function show() {
       const requested = Number(slider.value);
       value.textContent = label(requested);
       const pending = dirty && saved !== null && Math.abs(saved - requested) > 1e-6;
       button.disabled = saving || !pending || saved === null;
-      const equivalent = 'At cap: 30 sim-Hz → ' + (30 * requested).toFixed(2) +
-        ' wall-Hz; 100 sim-Hz → ' + (100 * requested).toFixed(2) + ' wall-Hz.';
+      const equivalent = 'At this cap, 30 simulated Hz corresponds to up to ' + (30 * requested).toFixed(2) +
+        ' wall Hz and 100 simulated Hz to up to ' + (100 * requested).toFixed(2) + ' wall Hz. Actual wall rates depend on measured RTF. Restart Gazebo after saving.';
       note.textContent = lastMessage +
         (pending ? 'Unsaved slider setting. ' : '') +
         equivalent;
 
-      if (current) {
-        const states = ['planner', 'tracker', 'integration'].map((tab) => {
-          const applied = current.applied?.[tab];
-          const title = tab === 'planner' ? 'Planner' : (tab === 'tracker' ? 'Tracker' : 'Integration');
-          if (typeof applied !== 'number') return title + ': stopped';
-          const needsRestart =
-            Math.abs(applied - current.max_rtf) > 1e-6;
-          return title + ': running with ' + label(applied) +
-            ' cap' + (needsRestart ? ' (restart required)' : '');
-        });
-        appliedText.textContent = states.join(' · ') +
-          '.';
-        appliedText.classList.toggle('lab-rtf-warning',
-          states.some(text => text.includes('restart required')));
-      }
     }
 
     async function refresh() {
@@ -68,7 +51,6 @@
         const response = await fetch(api, {cache: 'no-store'});
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'HTTP ' + response.status);
-        current = result;
         saved = Number(result.max_rtf);
         if (!dirty) slider.value = String(saved);
         else if (Math.abs(Number(slider.value) - saved) <= 1e-6)
@@ -96,7 +78,6 @@
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'HTTP ' + response.status);
-        current = result;
         saved = Number(result.max_rtf);
         dirty = false;
         slider.value = String(saved);
