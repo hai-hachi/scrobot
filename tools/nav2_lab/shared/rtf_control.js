@@ -18,17 +18,14 @@
     if (!container || document.getElementById('lab-rtf-control')) return;
     const section = document.createElement('section');
     section.id = 'lab-rtf-control';
-    section.className = 'panel lab-rtf-panel';
-    section.innerHTML =
-      '<div class="lab-rtf-row">' +
-      '<strong class="lab-rtf-label" style="min-width:150px">Gazebo speed cap</strong>' +
-      '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="0.25" ' +
-      'aria-label="Shared maximum Gazebo real-time factor" />' +
-      '<strong id="lab-rtf-value">0.25×</strong>' +
-      '<button type="button" class="btn secondary" id="lab-rtf-save">Save RTF cap</button></div>' +
-      '<p id="lab-rtf-note" class="fineprint">Loading shared Nav2 speed cap…</p>' +
-      '<p id="lab-rtf-applied" class="fineprint" aria-live="polite">' +
-      'Checking which Gazebo sessions need a restart…</p>';
+    section.className = 'sc-rtf-card';
+    section.style.cssText="grid-column:1/-1;max-width:100%;background:var(--panel,#142331);border:1px solid var(--line,var(--border,#344457));border-radius:11px;padding:13px 17px;margin:10px 0 16px;color:inherit";
+    section.innerHTML='<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
+      '<strong style="min-width:150px">Gazebo speed cap</strong>'+
+      '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="1.00" aria-label="Maximum Gazebo real-time factor" style="flex:1;min-width:135px;accent-color:var(--mint,var(--teal,var(--accent,#34c8b2)))">'+
+      '<strong id="lab-rtf-value" style="min-width:54px;font-variant-numeric:tabular-nums">1.00×</strong>'+
+      '<button type="button" id="lab-rtf-save">Save RTF cap</button></div>'+
+      '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>'+ '<p id="lab-rtf-applied" class="fineprint" aria-live="polite"></p>';
     container.insertBefore(section, container.firstChild);
 
     const slider = section.querySelector('#lab-rtf-slider');

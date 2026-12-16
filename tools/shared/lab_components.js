@@ -294,7 +294,12 @@
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
       if(telemetry)hero.after(telemetry);
       const rtf=document.getElementById('lab-rtf-control');
-      if(rtf)(telemetry||hero).after(rtf);
+      if(rtf)hero.append(rtf);
+      hero.append(messages);
+      for(const id of ['message','configStatus','actionError','error']){
+        const node=document.getElementById(id);
+        if(node && hero.contains(node)){node.classList.add('sc-status-message');messages.append(node);}
+      }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
     const sources = {

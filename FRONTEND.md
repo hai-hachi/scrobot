@@ -32,3 +32,5 @@ Masthead badges use short normalized states. General lab messages appear as unbo
 The first workspace row is Lab Name and Description switch. A simple rectangular Status Message card follows, then telemetry and speed cap. Description visibility applies to static explanatory text, including dynamically inserted descriptions, but never live status, warnings or diagnostics. The root scrollbar must not reserve width; hide the native root track when overlay behavior is unavailable. Nav2 speed cap follows the Lighting compact single-row control while preserving its shared settings semantics.
 
 Nav2 family navigation (Planner, Tracker, Integration) belongs in the first Masthead, between the brand/family and status badges. Section tabs remain in the workspace. Preserve native navigation links and active page state.
+
+Latest header order: Lab Name and Description switch, YOLO-style Gazebo speed cap, Status Message card, telemetry, section tabs. Configuration loading messages are status messages, not descriptions.

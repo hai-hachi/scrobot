@@ -357,6 +357,12 @@ body.sc-nav2-masthead .sc-masthead-nav > a.tab {display:inline-flex!important;fl
 /* Keep the description switch and its label on one baseline in every lab. */
 body .sc-lab-title-row > label.sc-description-toggle {display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end;flex:0 0 auto;width:auto!important;min-width:0;gap:8px;margin:0 0 0 auto!important;padding:0;white-space:nowrap;line-height:18px;align-self:center}
 body .sc-lab-title-row > label.sc-description-toggle > input[type=checkbox] {display:inline-block!important;flex:0 0 32px;width:32px!important;min-width:32px!important;max-width:32px;height:18px!important;min-height:18px;margin:0!important;padding:0!important;vertical-align:middle;align-self:center}
+
+/* Header order: title, speed cap, status messages. */
+body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > .sc-status-messages {width:100%;flex:0 0 100%;box-sizing:border-box}
+body :is(.sc-hero,.hero) > #lab-rtf-control {margin:0 0 8px!important}
+body #lab-rtf-control #lab-rtf-save {min-height:30px;padding:6px 12px;border:1px solid #344457;border-radius:6px;background:#27394b;color:#edf5fa;font-size:12px;font-weight:600}
+body #lab-rtf-control #lab-rtf-note,body #lab-rtf-control #lab-rtf-applied {font-size:12px;line-height:1.45;margin:8px 0 0;color:#a6b6c4}
 /* SCROBOT_LAB_THEME_END */
 </style>
 <script>
@@ -1263,7 +1269,12 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
       if(telemetry)hero.after(telemetry);
       const rtf=document.getElementById('lab-rtf-control');
-      if(rtf)(telemetry||hero).after(rtf);
+      if(rtf)hero.append(rtf);
+      hero.append(messages);
+      for(const id of ['message','configStatus','actionError','error']){
+        const node=document.getElementById(id);
+        if(node && hero.contains(node)){node.classList.add('sc-status-message');messages.append(node);}
+      }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
     const sources = {
