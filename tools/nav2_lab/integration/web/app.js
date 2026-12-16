@@ -326,6 +326,18 @@ function singularityLabel(entry){
  if(entry.singularity_events==null)return '—';
  return entry.singularity_events>0?'Yes · '+entry.singularity_events:'No · 0';
 }
+function collisionLabel(entry){
+ if(entry?.collision_monitor_available===false)return "No sensor data";
+ if(entry?.collision_count==null)return "—";
+ return entry.collision_count>0?"Hit · "+entry.collision_count:"No · 0";
+}
+function addCollisionColumn(row,entry){
+ const cell=document.createElement("td");
+ cell.textContent=collisionLabel(entry);
+ if(entry?.collision_count>0)cell.className="collision-hit";
+ else if(entry?.collision_monitor_available===false)cell.className="collision-unverified";
+ row.append(cell);
+}
 function metricValue(value,metric){
  if(typeof value!=='number'||!Number.isFinite(value))return '—';
  const [,,digits]=UNITS[metric];return ((metric==='final_heading_rad'||metric==='goal_heading_rmse_rad')?value*180/Math.PI:value).toFixed(digits);
@@ -366,6 +378,7 @@ async function refreshResults(){
     }
     addFailureColumns(tr,entry);
     addCells(tr,[singularityLabel(entry)]);
+    addCollisionColumn(tr,entry);
     for(const key of data.metrics){
      const td=document.createElement('td');td.textContent=metricValue(entry[key],key);
      if(group.wins[controller]?.includes(key))td.className='best';
@@ -376,6 +389,7 @@ async function refreshResults(){
     addCells(row,[group.case,PLANNERS[group.planner],controller,outcomeLabel(entry)]);
     addFailureColumns(row,entry);
     addCells(row,[singularityLabel(entry)]);
+    addCollisionColumn(row,entry);
     addCells(row,[metricValue(entry.goal_position_rmse_m,'goal_position_rmse_m'),
       metricValue(entry.goal_heading_rmse_rad,'goal_heading_rmse_rad'),
       metricValue(entry.final_position_m,'final_position_m'),
@@ -391,12 +405,12 @@ async function refreshResults(){
   }
   if(!tbody.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=18;td.textContent='No saved runs in selected batch.';
+   td.colSpan=19;td.textContent='No saved runs in selected batch.';
    row.append(td);tbody.append(row);
   }
   if(!saved.children.length){
    const row=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=14;td.textContent='No saved runs.';row.append(td);saved.append(row);
+   td.colSpan=15;td.textContent='No saved runs.';row.append(td);saved.append(row);
   }
   $('rpp-wins').textContent=data.total_wins.RPP;
   $('smc-wins').textContent=data.total_wins.SMC;
@@ -475,10 +489,21 @@ function drawTraceMap(trace){
    latest.points.map(p=>p[1]),'#2dd4bf','dash'));
  if(series.length)lines.push(inspectorLine('Actual trajectory',
   series.map(p=>p.x),series.map(p=>p.y),'#f59e0b'));
+ const contactPoints=(trace.contacts||[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+ if(contactPoints.length)lines.push({type:'scatter',mode:'markers',name:'Physical contact',
+  x:contactPoints.map(p=>p.x),y:contactPoints.map(p=>p.y),
+  text:contactPoints.map(p=>p.obstacle+' · '+Number(p.t||0).toFixed(2)+' s'),
+  marker:{color:'#ef6464',size:10,symbol:'x',line:{width:2}},
+  hovertemplate:'%{text}<br>(%{x:.3f}, %{y:.3f})<extra>Collision</extra>'});
  const layout=inspectorLayout('X (m)','Y (m)',true);
  // Physical coordinates, independently zoomable axes, same as Tracker.
  layout.uirevision='inspector-map';
  return renderInspectorPlot('trace-map',lines,layout);
+}
+function addContactLines(layout,contacts){
+ layout.shapes=(contacts||[]).filter(p=>Number.isFinite(p.t)).slice(0,100)
+  .map(p=>({type:'line',xref:'x',yref:'paper',x0:p.t,x1:p.t,y0:0,y1:1,
+   line:{color:'#ef6464',width:1,dash:'dot'}}));
 }
 function drawTraceError(trace){
  const series=trace.series||[],goal=trace.summary?.goal;
@@ -499,9 +524,10 @@ function drawTraceError(trace){
   side:'right',showgrid:false};
  layout.margin.r=57;
  layout.uirevision='inspector-error';
+ addContactLines(layout,trace.contacts);
  return renderInspectorPlot('trace-errors',traces,layout);
 }
-function drawVelocityPlot(id,series,suffix){
+function drawVelocityPlot(id,series,suffix,contacts=[]){
  const valid=(series||[]).filter(p=>Number.isFinite(p.t));
  const t=valid.map(p=>p.t);
  const lines=[
@@ -515,6 +541,7 @@ function drawVelocityPlot(id,series,suffix){
  const layout=inspectorLayout('Simulation time (s)',
   suffix==='v'?'Linear velocity (m/s)':'Angular velocity (rad/s)');
  layout.uirevision='inspector-'+id;
+ addContactLines(layout,contacts);
  if(!valid.length)layout.annotations=[{text:'No velocity telemetry saved',
   xref:'paper',yref:'paper',x:.5,y:.5,showarrow:false,
   font:{color:'#94a3b8',size:12}}];
@@ -552,6 +579,7 @@ async function inspectRun(name,entry=null){
    'trace-error-reason','trace-error-detail',entry);
  $('trace-meta').textContent='Loading saved run details…';
  $('trace-phase-meta').textContent='';
+ $('trace-collision-meta').textContent='Loading physical collision events…';
  try{
   const data=await api('/api/integration/trace?name='+encodeURIComponent(name));
   graphs.hidden=false;
@@ -560,8 +588,8 @@ async function inspectRun(name,entry=null){
    window.Plotly.purge($(id));
   await Promise.all([
    drawTraceMap(data),drawTraceError(data),
-   drawVelocityPlot('trace-v',data.velocity,'v'),
-   drawVelocityPlot('trace-w',data.velocity,'w')]);
+   drawVelocityPlot('trace-v',data.velocity,'v',data.contacts),
+   drawVelocityPlot('trace-w',data.velocity,'w',data.contacts)]);
   showFailure('trace-failure-panel','trace-error-source',
     'trace-error-reason','trace-error-detail',data.summary||entry);
   $('trace-meta').textContent='Status: '+outcomeLabel(data.summary)+
@@ -569,11 +597,18 @@ async function inspectRun(name,entry=null){
     (data.paths?.length||0)+' accepted path versions · '+
     'fixed-goal errors in simulation time.';
   $('trace-phase-meta').textContent=describeHeadingStages(data.summary);
+  const contacts=data.contacts||[];
+  $('trace-collision-meta').textContent='Gazebo physical contacts: '+
+   collisionLabel(data.summary)+' · '+
+   (contacts.length?contacts.map(p=>p.obstacle+' at '+Number(p.t||0).toFixed(2)+' s').join(' · ')
+    :'No contact events recorded')+' · RPP predictive collision check '+
+   (data.summary?.rpp_collision_detection?'ON':'OFF')+'.';
  }catch(e){
   // Startup failures may have no trace folder. Preserve their saved error
   // cause rather than making the Inspect button useless.
   $('trace-meta').textContent='No trajectory available for this run. '+
     (entry?.error||e.message);
+  $('trace-collision-meta').textContent='Gazebo physical contacts: '+collisionLabel(entry);
   $('trace-phase-meta').textContent=entry?.heading_controller_profile?
     describeHeadingStages(entry):'';
  }
@@ -622,6 +657,8 @@ function displayStatus(data){
  const goalStatus=data.live||data.summary||{};
  $('perf-final-pos').textContent=goalStatus.final_position_m==null
    ?'—':fmt(goalStatus.final_position_m,3)+' m';
+ $('perf-collisions').textContent=collisionLabel(goalStatus);
+ $('perf-collisions').classList.toggle('collision-hit',goalStatus.collision_count>0);
  $('perf-final-heading').textContent=goalStatus.final_heading_rad==null
    ?'—':fmt(goalStatus.final_heading_rad*180/Math.PI,2)+'°';
  $('perf-cpu').textContent=res.totals?.cpu_percent_one_core==null?'—':fmt(res.totals.cpu_percent_one_core)+'%';
@@ -704,7 +741,7 @@ function displayStatus(data){
    ' m · Goal yaw RMSE '+fmt((live.goal_heading_rmse_rad??NaN)*180/Math.PI,2)+
    '° · Final pos '+fmt(live.final_position_m,3)+
    ' m · Final yaw '+fmt((live.final_heading_rad??NaN)*180/Math.PI,2)+
-   '° · Replans '+(live.replans??0);
+   '° · Replans '+(live.replans??0)+' · Collisions '+collisionLabel(live);
   $('results-state').textContent=desc;
  }
  if(data.last_error&&lastBatchId!==data.batch_id){
