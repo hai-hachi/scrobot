@@ -437,4 +437,8 @@ body #lab-rtf-control #lab-rtf-note,body #lab-rtf-control #lab-rtf-applied {font
 
 /* Persistent full-width status message placeholder, even when empty. */
 body :is(.sc-hero,.hero) > .sc-status-messages,body :is(.sc-hero,.hero) > .sc-status-messages:empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
+
+/* Normalize the speed-cap slider independently of legacy lab input margins. */
+body #lab-rtf-control > div:first-child {display:flex!important;align-items:center!important}
+body #lab-rtf-control #lab-rtf-slider {display:block!important;align-self:center!important;flex:1 1 135px!important;width:auto!important;min-width:135px!important;height:20px!important;min-height:20px!important;max-height:20px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;border:0!important;background:transparent!important;vertical-align:middle}
 /* SCROBOT_LAB_THEME_END */
