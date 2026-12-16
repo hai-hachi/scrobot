@@ -119,10 +119,10 @@ function tag(name,attrs={},text=''){
   return element;
 }
 function worldToPixel(x,y){
-  return [380+680*x/venue.x,215-340*y/venue.y];
+  return window.SCCourtMap.toPixel(x,y,venue);
 }
 function pixelToWorld(x,y){
-  return [+(venue.x*(x-380)/680).toFixed(2),+(venue.y*(215-y)/340).toFixed(2)];
+  return window.SCCourtMap.toWorld(x,y,venue);
 }
 function plotCircle(g,x,y,r,fill,stroke='#f7f7f7'){
   const [px,py]=worldToPixel(x,y);
@@ -135,28 +135,7 @@ function plotLabel(g,x,y,text,color='#c9dce8'){
                        'font-weight':600},text));
 }
 function createCourt(){
-  const g=$('courtSurface');g.replaceChildren();
-  g.append(tag('rect',{x:40,y:45,width:680,height:340,rx:7,fill:'#152b36',
-                       stroke:'#456477','stroke-width':2}));
-  const [left,top]=worldToPixel(-7.7,3.6);
-  const width=15.4*680/venue.x,height=7.2*340/venue.y;
-  g.append(tag('rect',{x:left,y:top,width,height,fill:'#203e46',stroke:'#9bb7c7',
-                       'stroke-width':2}));
-  // Standard official court and service lines, selector only (not Nav2 map).
-  for(const y of [-3.05,0,3.05]){
-    const a=worldToPixel(-7.7,y),b=worldToPixel(7.7,y);
-    g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-                         stroke:'#9bb7c7','stroke-opacity':.65,'stroke-width':1}));
-  }
-  for(const x of [-7.7,-5.94,-1.98,0,1.98,5.94,7.7]){
-    const a=worldToPixel(x,-3.6),b=worldToPixel(x,3.6);
-    g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-                         stroke:'#91a6b5','stroke-opacity':.42,'stroke-width':1}));
-  }
-  for(const y of [-3.05,3.05])plotCircle(g,0,y,4,'#f1b77b','#815730');
-  const [a,b]=worldToPixel(-venue.x/2,-venue.y/2);
-  g.append(tag('text',{x:47,y:38,fill:'#a6b6c4','font-size':10},
-               'Court-fixed map coordinates (+Y up)'));
+  window.SCCourtMap.drawSurface($('courtSurface'),venue,tag,plotCircle);
 }
 function showScene(){
   if(!scene)return;

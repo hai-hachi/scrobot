@@ -31,8 +31,9 @@ function tag(type,attributes={},text){
  Object.entries(attributes).forEach(([key,value])=>node.setAttribute(key,String(value)));
  if(text!==undefined)node.textContent=text;return node;
 }
-const px=(x,y)=>[380+680*x/21,215-340*y/12];
-const world=(x,y)=>[+(21*(x-380)/680).toFixed(2),+(12*(215-y)/340).toFixed(2)];
+const courtVenue={x:21,y:12};
+const px=(x,y)=>window.SCCourtMap.toPixel(x,y,courtVenue);
+const world=(x,y)=>window.SCCourtMap.toWorld(x,y,courtVenue);
 function addCircle(group,x,y,r,fill,stroke='#f7f7f7'){
  const [cx,cy]=px(x,y);group.append(tag('circle',{cx,cy,r,fill,stroke,'stroke-width':1.3}));return [cx,cy];
 }
@@ -41,28 +42,7 @@ function plotLabel(group,x,y,text,color='#c9dce8'){
  group.append(tag('text',{x:pxx+9,y:pyy-9,fill:color,'font-size':10,'font-weight':600},text));
 }
 function drawCourt(){
-  const g=$('courtSurface');g.replaceChildren();
-  g.append(tag('rect',{x:40,y:45,width:680,height:340,rx:7,fill:'#152b36',
-                       stroke:'#456477','stroke-width':2}));
-  const [left,top]=px(-7.7,3.6);
-  const width=15.4*680/21,height=7.2*340/12;
-  g.append(tag('rect',{x:left,y:top,width,height,fill:'#203e46',stroke:'#9bb7c7',
-                       'stroke-width':2}));
-  // Standard official court and service lines, selector only (not Nav2 map).
-  for(const y of [-3.05,0,3.05]){
-    const a=px(-7.7,y),b=px(7.7,y);
-    g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-                         stroke:'#9bb7c7','stroke-opacity':.65,'stroke-width':1}));
-  }
-  for(const x of [-7.7,-5.94,-1.98,0,1.98,5.94,7.7]){
-    const a=px(x,-3.6),b=px(x,3.6);
-    g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-                         stroke:'#91a6b5','stroke-opacity':.42,'stroke-width':1}));
-  }
-  for(const y of [-3.05,3.05])addCircle(g,0,y,4,'#f1b77b','#815730');
-  const [a,b]=px(-21/2,-12/2);
-  g.append(tag('text',{x:47,y:38,fill:'#a6b6c4','font-size':10},
-               'Court-fixed map coordinates (+Y up)'));
+  window.SCCourtMap.drawSurface($('courtSurface'),courtVenue,tag,addCircle);
 }
 function readPose(prefix){return{x:n(prefix+'-x'),y:n(prefix+'-y'),yaw_deg:n(prefix+'-yaw')};}
 function drawPose(group,pose,color,title){
