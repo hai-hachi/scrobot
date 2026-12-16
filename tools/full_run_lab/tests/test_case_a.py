@@ -2,11 +2,15 @@
 import math
 import unittest
 from html.parser import HTMLParser
+from http.server import ThreadingHTTPServer
+from threading import Thread
+from urllib.request import urlopen
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from tools.full_run_lab.core import DEFAULT, scenarios, single_scenario, time_weighted_metrics, validate, wrap
+from tools.full_run_lab.core import DEFAULT, court_geometry, scenarios, single_scenario, time_weighted_metrics, validate, wrap
 from tools.full_run_lab import server
 
 
@@ -36,6 +40,24 @@ class SettingsTests(unittest.TestCase):
             validate({**s,"presets":[{**s["presets"][0],"enabled":1}]})
         self.assertNotIn("search_strategy",validate(s))
         self.assertNotIn("seed",validate(s))
+
+    def test_court_and_apriltags_match_production_geometry(self):
+        g=court_geometry()
+        self.assertAlmostEqual(g["court_length_m"],13.40)
+        self.assertAlmostEqual(g["court_width_m"],6.10)
+        self.assertAlmostEqual(g["mat_length_m"],15.4)
+        self.assertAlmostEqual(g["mat_width_m"],7.2)
+        self.assertAlmostEqual(g["short_service_x_m"],1.98)
+        self.assertAlmostEqual(g["long_service_x_m"],5.94)
+        self.assertAlmostEqual(g["singles_half_width_m"],2.59)
+        self.assertEqual([t["id"] for t in g["tag_plates"]],[0,1,2,3])
+        for tag in g["tag_plates"]:
+            self.assertAlmostEqual(tag["marker_edge_m"],0.15)
+            self.assertAlmostEqual(tag["plate_edge_m"],0.20)
+            self.assertAlmostEqual(tag["height_m"],0.20)
+            self.assertAlmostEqual(math.hypot(tag["x2"]-tag["x1"],
+                                              tag["y2"]-tag["y1"]),0.20)
+        self.assertAlmostEqual(g["tag_plates"][0]["y"],3.05-.11/math.sqrt(2))
 
     def test_metrics_and_heading_wrap(self):
         rows=[{"localized":True,"t":i,"xy_error":1,"yaw_error_rad":.1} for i in range(3)]
@@ -85,6 +107,43 @@ class UiContractTests(unittest.TestCase):
         self.assertIn('left:0;right:0;bottom:0;width:100%',css)
         self.assertTrue((root/"tools/nav2_lab/planning/web/style.css").is_file())
         self.assertTrue((root/"tools/nav2_lab/tracking/web/plotly-basic-3.1.0.min.js").is_file())
+
+    def test_clickable_config_and_six_column_layout(self):
+        root=Path(__file__).resolve().parents[3]
+        html=(root/"tools/full_run_lab/web/index.html").read_text()
+        script=(root/"tools/full_run_lab/web/app.js").read_text()
+        css=(root/"tools/full_run_lab/web/style.css").read_text()
+        self.assertIn('<textarea id="yaml-preview" readonly',html)
+        self.assertIn('source source-select',script)
+        self.assertIn('addEventListener("click",event=>',script)
+        self.assertIn('previewYaml(source.dataset.source)',script)
+        self.assertIn('loadGeometry();',script)
+        self.assertNotIn('Court coordinates · X',script)
+        self.assertIn('const MAP={cx:390,cy:205,scale:44}',script)
+        self.assertIn('grid-template-columns:minmax(0,1fr) minmax(0,5fr)',css)
+        self.assertIn('grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr)',css)
+        self.assertIn('class="panel localization-panel"',html)
+        self.assertIn('class="spawn-saved-controls"',html)
+
+    def test_http_geometry_and_yaml_preview_endpoints(self):
+        httpd=ThreadingHTTPServer(("127.0.0.1",0),server.Handler)
+        thread=Thread(target=httpd.serve_forever,daemon=True)
+        thread.start()
+        base=f"http://127.0.0.1:{httpd.server_port}"
+        try:
+            with urlopen(base+"/api/geometry") as response:
+                payload=json.load(response)
+            self.assertEqual(len(payload["tag_plates"]),4)
+            with urlopen(base+"/api/preview?source=lab") as response:
+                text=json.load(response)["text"]
+            self.assertIn("presets:",text)
+            with urlopen(base+"/api/preview?source=src%2Fscrobot_localization%2Fconfig%2Fcourt_landmarks.yaml") as response:
+                text=json.load(response)["text"]
+            self.assertIn("tag_edge_size: 0.150",text)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=3)
 
     def test_safe_saved_run_inspector_paths(self):
         with TemporaryDirectory() as folder,patch.object(server,"RESULTS",Path(folder)):
