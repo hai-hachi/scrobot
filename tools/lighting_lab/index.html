@@ -1470,9 +1470,12 @@ getStatus();
     });
   }
 
-  const getLogGroup = () => q('.sc-diagnostics,.run-diagnostics .lab-logs,.lab-logs,.runtime-logs,#logs-view');
+  const logSelector = '.sc-diagnostics,.run-diagnostics .lab-logs,.lab-logs,.runtime-logs,#logs-view';
   function logs() {
-    const panel = getLogGroup();
+    // Nested native log groups belong to their outer inspector.
+    qa(logSelector).filter(panel => !panel.parentElement?.closest(logSelector)).forEach(installLogInspector);
+  }
+  function installLogInspector(panel) {
     if (!panel || q('.sc-log-controls',panel)) return;
     const logs = qa('pre',panel).filter(pre => !pre.closest('.sc-log-controls'));
     if (!logs.length) return;
@@ -1496,7 +1499,7 @@ getStatus();
     const body=create('div','sc-log-inspector');body.append(toolbar,preview);
     if (summary) summary.after(body);else panel.prepend(body);
     const snapshot = () => logs[Number(chooser.value) || 0]?.textContent || '';
-    let pausedText = '', isPaused = false, previous='';
+    let pausedText = '', isPaused = false, previous=null;
     const render = () => {
       if (panel.matches('details:not([open])')) return;
       const raw=isPaused?pausedText:snapshot();
@@ -1509,9 +1512,9 @@ getStatus();
         count.textContent=matching.length+' matching lines';
       } else {preview.textContent=raw || 'No log output yet.';count.textContent=raw ? raw.split('\n').length+' lines' : '';}
     };
-    chooser.addEventListener('change',()=>{previous='';if(isPaused)pausedText=snapshot();render();});
+    chooser.addEventListener('change',()=>{previous=null;if(isPaused)pausedText=snapshot();render();});
     search.addEventListener('input',render);
-    paused.addEventListener('click',()=>{isPaused=!isPaused;if(isPaused)pausedText=snapshot();paused.textContent=isPaused?'Resume':'Pause';paused.setAttribute('aria-pressed',String(isPaused));previous='';render();});
+    paused.addEventListener('click',()=>{isPaused=!isPaused;if(isPaused)pausedText=snapshot();paused.textContent=isPaused?'Resume':'Pause';paused.setAttribute('aria-pressed',String(isPaused));previous=null;render();});
     copy.addEventListener('click',()=>{
       const value=isPaused?pausedText:snapshot();
       if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).catch(()=>{});
@@ -1598,8 +1601,17 @@ getStatus();
       qa(selector).forEach(node => {node.dataset.scComponent = role;});
     }
   }
+  function telemetry() {
+    // Native lab polling remains authoritative; never duplicate requests or values.
+    qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
+      group.dataset.scComponent = 'telemetry';
+      qa('.metric, .stat, .metric-card', group).forEach(metric => {
+        metric.dataset.scComponent = 'measurement';
+      });
+    });
+  }
   function init() {
-    shellRoles();descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();telemetry();descriptions();actionBar();logs();topics();plotTools();
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
