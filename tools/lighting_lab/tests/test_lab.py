@@ -307,9 +307,10 @@ class SceneTests(unittest.TestCase):
             self.assertIn(f'self.call("{name}"', text)
         self.assertIn('"/camera/color"', text)
         self.assertIn('"/gui/camera/pose"', text)
-        self.assertIn('"/api/venue"', text)
-        self.assertIn('"/api/orbit"', text)
-        self.assertIn('"/api/config"', text)
+        http = (ROOT / "tools/lighting_lab/http_api.py").read_text()
+        self.assertIn("from http_api import Handler", text)
+        for route in ("/api/venue", "/api/orbit", "/api/config"):
+            self.assertIn(f'"{route}"', http)
 
     def test_dashboard_has_three_cameras_and_actions(self):
         text = HTML.read_text()
