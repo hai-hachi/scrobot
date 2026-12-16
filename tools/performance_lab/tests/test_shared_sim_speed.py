@@ -114,7 +114,10 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
             assert 'src="/lab-rtf.js"' in browser
             assert 'src="/lab-rtf.js"' in tracker_html
             assert 'id="lab-rtf-slider"' in shared
-            assert "30 sim-Hz" in shared and "100 sim-Hz" in shared
+            assert "30 simulated Hz" in shared and "100 simulated Hz" in shared
+            assert "(30 * requested).toFixed(2)" in shared
+            assert "(100 * requested).toFixed(2)" in shared
+            assert "wall Hz" in shared
         else:
             assert 'id="lab-rtf-slider"' in browser, lab
             assert "30 simulated Hz" in browser and "100 simulated Hz" in browser, lab
