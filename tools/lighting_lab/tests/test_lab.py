@@ -300,7 +300,7 @@ class SceneTests(unittest.TestCase):
             self.assertEqual(module.install_workspace_tools(repo, workspace), target)
 
     def test_harmonic_service_names_documented_in_backend(self):
-        text = (ROOT / "tools/lighting_lab/server.py").read_text()
+        text = (ROOT / "tools/lighting_lab/backend/runtime.py").read_text()
         for name in ("light_config", "create", "remove"):
             self.assertIn(f'timed_call("{name}"', text)
         for name in ("visual_config", "set_pose"):
