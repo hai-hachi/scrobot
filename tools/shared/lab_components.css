@@ -229,3 +229,11 @@ body.integration-lab .metrics.planner-live-metrics>.metric{min-width:0}
  body.integration-lab .metrics.planner-live-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:520px){body.integration-lab .metrics.planner-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-row:1}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-map{grid-row:1}
+body.planner-lab #scene-panel #courtMap{display:block;width:100%;height:auto;aspect-ratio:2/1;max-height:none}
+body.planner-lab #scene-panel :is(#court-coordinates,#pick-next){display:none!important}
+body.planner-lab #scene-panel .sc-court-pick{margin:0;min-width:160px}
+body.planner-lab #scene-panel .scene-obstacle-list>summary{cursor:pointer;font-weight:600;display:list-item;margin-bottom:8px}
+@media(max-width:900px){body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-row:2}}
