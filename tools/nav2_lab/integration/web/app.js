@@ -779,6 +779,7 @@ $('rviz-toggle').addEventListener('click',()=>command(runtimeStatus?.rviz_runnin
 let trackerProfile=null,loadingTrackerProfile=false,trackerSignature='';
 function renderTrackerProfile(profile){
  trackerProfile=profile;
+ window.SCConfigInspector.render($('tracker-config-preview'),profile);
  const head=profile.heading_smc||{},rpp=profile.rpp||{},shared=profile.shared||{};
  const mode=$('controller-b').value.toLowerCase(),smc=profile[mode]||{};
  const source=profile.saved?'Saved Tracker YAML':'Tracker Lab defaults (no YAML saved)';
@@ -814,6 +815,8 @@ async function refreshTrackerProfile(){
   if(key!==trackerSignature){trackerSignature=key;renderTrackerProfile(profile);}
  }catch(error){
   $('tracker-parameters').textContent='Tracker configuration unavailable: '+error.message;
+  $('tracker-config-preview').textContent='Unavailable: '+error.message;
+  trackerSignature=null;
  }finally{loadingTrackerProfile=false;}
 }
 $('controller-b').addEventListener('change',()=>{if(trackerProfile)renderTrackerProfile(trackerProfile);});
