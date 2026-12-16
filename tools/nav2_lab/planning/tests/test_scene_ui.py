@@ -10,7 +10,7 @@ RVIZ=yaml.safe_load((ROOT/"config"/"planning.rviz").read_text())
 
 def test_single_page_scene_and_benchmark():
     assert PAGE.count('class="pane"')==0
-    assert '<section class="panel" id="scene-panel">' in PAGE
+    assert '<section class="panel sc-positioner" id="scene-panel">' in PAGE
     assert '<section class="panel" id="planning-panel">' in PAGE
     assert 'id="benchmarks"' in PAGE
     assert 'id="courtMap"' in PAGE
@@ -175,7 +175,7 @@ def test_court_painted_lines_reuse_fixed_sdf_box_dimensions():
 
 
 def test_width_aware_scene_and_monitor_layout():
-    assert PAGE.index('class="scene-controls"') < PAGE.index('id="robot-x"') < PAGE.index('id="goal-x"') < PAGE.index('id="obstacle-x"') < PAGE.index('id="human-ax"') < PAGE.index('id="courtMap"') < PAGE.index('id="obstacle-list"')
+    assert PAGE.index('class="scene-controls sc-positioner-controls"') < PAGE.index('id="robot-x"') < PAGE.index('id="goal-x"') < PAGE.index('id="obstacle-x"') < PAGE.index('id="human-ax"') < PAGE.index('id="obstacle-list"') < PAGE.index('id="courtMap"')
     css=(ROOT/"web"/"style.css").read_text()
     assert 'grid-template-areas:"map controls" "obstacles controls"' in css
     assert 'grid-template-areas:"map" "controls" "obstacles"' in css
