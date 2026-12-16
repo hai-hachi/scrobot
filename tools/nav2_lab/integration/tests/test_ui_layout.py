@@ -136,6 +136,18 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn('"velocity":velocity', service)
         self.assertIn('No velocity telemetry saved', app)
 
+    def test_inspector_uses_shared_plotly_bundle(self):
+        page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
+        app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
+        style = (INTEGRATION / "style.css").read_text(encoding="utf-8")
+        self.assertIn('/tracker/plotly-basic-3.1.0.min.js',page)
+        for element in ('trace-map','trace-errors','trace-v','trace-w'):
+            self.assertIn('id="' + element + '" class="trace-plot"',page)
+        self.assertIn('window.Plotly.react',app)
+        self.assertIn('scrollZoom:true',app)
+        self.assertIn('inspectorLayout',app)
+        self.assertIn('.trace-plot',style)
+
     def test_y2_controller_is_selectable_and_shares_tracker_tuning(self):
         page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
         app = (INTEGRATION / "app.js").read_text(encoding="utf-8")
