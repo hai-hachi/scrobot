@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const NS="http://www.w3.org/2000/svg";
 const FIELDS=["spawn_mode","search_strategy","count","seed","xy_tolerance_m","yaw_tolerance_deg","stable_sec","timeout_sim_sec","sample_count","search_omega","maintenance_sec","rtf"];
 const NUM=new Set(FIELDS.filter(x=>!["spawn_mode","search_strategy"].includes(x)));
-let settings={},history=[],selectedBatch="",selectedTrace=null,latest={};
+let settings={},history=[],selectedBatch="",selectedTrace=null,selectedRun=null,selectedTraceData=null,latest={};
 const request=async(path,body)=>{
   const opts=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
   const response=await fetch(path,opts);
@@ -25,6 +25,7 @@ function applySettings(s){
   $("fixed_x").value=s.fixed_pose.x;
   $("fixed_y").value=s.fixed_pose.y;
   $("fixed_yaw_deg").value=s.fixed_pose.yaw_deg;
+  updateSpawnControls();
 }
 function tag(name,attrs={},text){
   const e=document.createElementNS(NS,name);
@@ -69,34 +70,60 @@ function court(svg,points=[],flags={}){
   plot(flags.estimate,"#52d8bc");
   svg.append(tag("text",{x:390,y:395,fill:"#8da7ba","font-size":11,"text-anchor":"middle"},"Court coordinates · X (length) / Y (width) · meters"));
 }
-function renderChart(svg,samples){
-  svg.replaceChildren();
-  const w=350,h=190,margin=27;
-  svg.append(tag("rect",{x:0,y:0,width:w,height:h,fill:"#0c1928"}));
-  for(let i=0;i<=4;i++){
-    const y=12+(h-12-margin)*i/4;
-    svg.append(tag("line",{x1:margin,y1:y,x2:w-5,y2:y,stroke:"#2e4156"}));
-  }
-  const series=[{key:"xy_error",color:"#5cd6e7"},{key:"yaw_error_rad",color:"#f6b769",transform:v=>Math.abs(v)*180/Math.PI}];
-  const end=Math.max(1,...samples.map(s=>s.t||0));
-  const maxVal=Math.max(.1,...samples.map(s=>Math.max(s.xy_error||0,Math.abs(s.yaw_error_rad||0)*180/Math.PI)));
-  for(const s of series){
-    let d="",open=false;
-    for(const p of samples){
-      const v=p[s.key];
-      if(v===null||v===undefined||!Number.isFinite(v)){open=false;continue}
-      const val=s.transform?s.transform(v):v;
-      const x=margin+(w-margin-5)*p.t/end;
-      const y=h-margin-val/maxVal*(h-margin-12);
-      d+=(open?" L":" M")+x.toFixed(1)+" "+y.toFixed(1);
-      open=true;
-    }
-    svg.append(tag("path",{d,fill:"none",stroke:s.color,"stroke-width":2}));
-  }
-  svg.append(tag("text",{x:w/2,y:h-4,fill:"#9ab0c3","text-anchor":"middle","font-size":10},"Simulation time (s)"));
-  svg.append(tag("text",{x:margin+3,y:20,fill:"#8fd9e8","font-size":10},"XY m"));
-  svg.append(tag("text",{x:margin+56,y:20,fill:"#f6b769","font-size":10},"Yaw °"));
-  svg.append(tag("text",{x:3,y:16,fill:"#97aabe","font-size":10},maxVal.toFixed(2)));
+
+const PLOT_CFG={responsive:true,displaylogo:false,scrollZoom:true,
+  modeBarButtonsToRemove:["lasso2d","select2d","toggleSpikelines"]};
+const COLORS={truth:"#f9c56c",estimate:"#52d8bc",odom:"#b7a1ff",xy:"#5cd6e7",yaw:"#f6b769"};
+function baseLayout(extra={}){
+  return {paper_bgcolor:"#101d2a",plot_bgcolor:"#101d2a",font:{family:"Inter,system-ui,sans-serif",size:10,color:"#9db1c5"},
+    margin:{l:52,r:58,t:14,b:40},hovermode:"x unified",showlegend:true,
+    legend:{orientation:"h",x:0,y:1.17,font:{size:10}},
+    xaxis:{title:"Sim time (s)",showgrid:true,gridcolor:"#304559",zeroline:false,autorange:true},
+    yaxis:{showgrid:true,gridcolor:"#304559",zeroline:false,autorange:true},...extra};
+}
+function errorTraces(samples){
+  const rows=samples.filter(s=>Number.isFinite(s.t));
+  const x=rows.map(s=>s.t);
+  return [
+    {name:"XY error (m)",x,y:rows.map(s=>Number.isFinite(s.xy_error)?s.xy_error:null),
+     type:"scattergl",mode:"lines",connectgaps:false,line:{color:COLORS.xy,width:2},hovertemplate:"%{y:.3f} m<extra></extra>"},
+    {name:"Yaw error (°)",x,y:rows.map(s=>Number.isFinite(s.yaw_error_rad)?
+      Math.abs(s.yaw_error_rad)*180/Math.PI:null),type:"scattergl",mode:"lines",connectgaps:false,
+     yaxis:"y2",line:{color:COLORS.yaw,width:2},hovertemplate:"%{y:.2f}°<extra></extra>"}
+  ];
+}
+function errorLayout(){
+  return baseLayout({yaxis:{title:"Position (m)",showgrid:true,gridcolor:"#304559",zeroline:false,rangemode:"tozero"},
+    yaxis2:{title:"Yaw (°)",overlaying:"y",side:"right",showgrid:false,zeroline:false,rangemode:"tozero"}});
+}
+function renderChart(node,samples){
+  if(!window.Plotly){node.textContent="Plotly asset unavailable";return;}
+  window.Plotly.react(node,errorTraces(samples),errorLayout(),PLOT_CFG);
+}
+function renderTrace(trace){
+  const node=$("trajectory-plot"),err=$("run-error-plot");
+  if(!window.Plotly){node.textContent=err.textContent="Plotly asset unavailable";return;}
+  const rows=(trace?.samples||[]).filter(s=>Number.isFinite(s.t));
+  const line=(key,name,color)=>{
+    const coords=rows.map(s=>s[key]).filter(p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
+    return {type:"scattergl",mode:"lines",name,x:coords.map(p=>p[0]),y:coords.map(p=>p[1]),
+      line:{color,width:2},hovertemplate:"X %{x:.2f} m · Y %{y:.2f} m<extra></extra>"};
+  };
+  const curves=[
+    line("truth","Ground truth",COLORS.truth),line("estimated","Global estimate",COLORS.estimate),
+    line("odom","Local odometry",COLORS.odom)
+  ];
+  const courtShapes=[
+    {type:"rect",x0:-6.7,x1:6.7,y0:-3.05,y1:3.05,line:{color:"#43606f",width:1.1}},
+    {type:"line",x0:0,x1:0,y0:-3.05,y1:3.05,line:{color:"#43606f",width:1}},
+    ...[-2.59,2.59].map(y=>({type:"line",x0:-6.7,x1:6.7,y0:y,y1:y,
+      line:{color:"#43606f",width:1}}))
+  ];
+  window.Plotly.react(node,curves,baseLayout({margin:{l:49,r:15,t:12,b:44},hovermode:"closest",
+      xaxis:{title:"X (m)",showgrid:true,gridcolor:"#304559",zeroline:false,range:[-7.1,7.1]},
+      yaxis:{title:"Y (m)",showgrid:true,gridcolor:"#304559",zeroline:false,range:[-3.5,3.5]},
+      shapes:courtShapes}),PLOT_CFG);
+  window.Plotly.react(err,errorTraces(rows),errorLayout(),PLOT_CFG);
 }
 const showNum=(v,n=2)=>Number.isFinite(v)?Number(v).toFixed(n):"—";
 const STATUS_STEPS=["startup","searching","approaching","localizing","validating","converged","maintenance"];
@@ -104,6 +131,10 @@ function renderLive(status){
   latest=status;
   const live=status.live||{};
   $("state").textContent=status.phase||"Idle";
+  $("action-detail").textContent=status.detail||"Case A · Ready";
+  $("rtf-metric").textContent=Number.isFinite(settings.rtf)?settings.rtf.toFixed(2)+"×":"—";
+  $("stack-state").textContent=status.busy?"Simulation running":"Simulation stopped";
+  $("stack-dot").classList.toggle("on",!!status.busy);
   $("progress").textContent=(status.index||0)+" / "+(status.total||0);
   $("phase").textContent=status.detail||status.phase||"Idle";
   $("time").textContent=showNum(live.sim_time,1);
@@ -147,9 +178,12 @@ function renderHistory(){
   const old=selectedBatch||select.value;
   select.replaceChildren(new Option("Select saved batch",""));
   for(const b of history)select.add(new Option(b.name+" · "+b.runs.length+" runs",b.name));
-  selectedBatch=history.some(b=>b.name===old)?old:(history[0]?.name||"");
+  const next=history.some(b=>b.name===old)?old:(history[0]?.name||"");
+  if(next!==selectedBatch){selectedRun=null;selectedTrace=null;selectedTraceData=null;$("trace-panel").hidden=true;}
+  selectedBatch=next;
   select.value=selectedBatch;
   const batch=history.find(b=>b.name===selectedBatch);
+  $("analysis-batch-label").textContent=selectedBatch||"No batch selected";
   const rows=batch?.runs||[];
   $("runs").innerHTML=rows.length?rows.map((r,i)=>{
     const pose=r.pose||{};
@@ -162,9 +196,8 @@ function renderHistory(){
     '</td><td>'+showNum(r.travel_m,2)+'</td><td><button data-inspect="'+i+'">Inspect</button></td></tr>';
   }).join(""):'<tr><td colspan="13">No finished trials in selected batch</td></tr>';
   $("runs").querySelectorAll("[data-inspect]").forEach(el=>el.addEventListener("click",()=>{
-    selectedTrace=rows[Number(el.dataset.inspect)];
-    $("inspected").textContent=JSON.stringify(selectedTrace,null,2);
-    selectTab("analysis");
+    const pos=Number(el.dataset.inspect);
+    inspectRun(rows[pos]).catch(e=>notice(e.message));
   }));
   const success=rows.filter(r=>r.status==="success");
   const failed=rows.filter(r=>r.status==="error");
@@ -177,12 +210,53 @@ function renderHistory(){
     r.status==="success"?"#52d8bc":r.status==="error"?"#fa8798":"#7ec4ff"}));
   court($("heatmap"),points);
 }
+
+async function inspectRun(result){
+  if(!result?.pose?.index||!selectedBatch)throw Error("Run reference unavailable");
+  const run=Number(result.pose.index);
+  const url="/api/trace?batch="+encodeURIComponent(selectedBatch)+"&run="+run;
+  selectedRun=run;selectedTrace=result;selectedTraceData=await request(url);
+  $("trace-title").textContent=selectedBatch+" · Run "+run+" · "+(result.status||"unknown");
+  $("inspected").textContent=JSON.stringify(result,null,2);
+  $("trace-panel").hidden=false;
+  renderTrace(selectedTraceData);
+  selectTab("experiments");
+  $("trace-panel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function refreshLogs(){
+  const current=latest.run?.index;
+  const run=selectedRun??current;
+  const batch=selectedRun!==null?selectedBatch:latest.batch;
+  if(!batch||!run){
+    $("log-lines").textContent="Select a saved run from Experiments or start a new trial.";
+    return;
+  }
+  const source=$("log-source").value;
+  try {
+    const resp=await request("/api/log?batch="+encodeURIComponent(batch)+"&run="+run+"&source="+source);
+    $("log-lines").textContent=resp.text||"Log is empty";
+    $("logs-info").textContent=batch+" · run_"+String(run).padStart(3,"0")+" · "+source+".log";
+  } catch(e){$("log-lines").textContent=e.message;}
+}
+function updateSpawnControls(){
+  const disabled=$("spawn_mode").value!=="fixed";
+  for(const id of ["fixed_x","fixed_y","fixed_yaw_deg"])$(id).disabled=disabled;
+  $("fixed-pose-note").textContent=disabled?"Used only in Fixed mode":"Active fixed pose";
+}
 async function refreshHistory(){
   try{history=await request("/api/results");renderHistory()}catch(e){notice(e.message)}
 }
 function selectTab(name){
-  document.querySelectorAll(".tabs button").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));
-  document.querySelectorAll(".tab-content").forEach(t=>t.classList.toggle("active",t.id===name));
+  document.querySelectorAll(".section-tabs button").forEach(t=>{
+    const active=t.dataset.tab===name;t.classList.toggle("active",active);
+    t.setAttribute("aria-selected",String(active));
+  });
+  document.querySelectorAll(".tab-content").forEach(t=>{
+    const active=t.id===name;t.classList.toggle("active",active);t.hidden=!active;
+  });
+  if(name==="experiments"&&selectedTraceData)renderTrace(selectedTraceData);
+  if(name==="logs")refreshLogs();
+  if(name==="live")renderChart($("error-chart"),latest.live?.samples||[]);
 }
 async function load(){
   try{
@@ -216,7 +290,10 @@ async function poll(){
     prevBatch=status.batch||"";
   }catch(e){notice(e.message)}
 }
-document.querySelectorAll(".tabs button").forEach(t=>t.addEventListener("click",()=>selectTab(t.dataset.tab)));
+document.querySelectorAll(".section-tabs button").forEach(t=>t.addEventListener("click",()=>selectTab(t.dataset.tab)));
+$("spawn_mode").addEventListener("change",updateSpawnControls);
+$("refresh-logs").addEventListener("click",refreshLogs);
+$("log-source").addEventListener("change",refreshLogs);
 $("run").addEventListener("click",()=>execute("single"));
 $("batch").addEventListener("click",()=>execute("batch"));
 $("stop").addEventListener("click",async()=>{try{await request("/api/stop",{});await poll()}catch(e){notice(e.message)}});
@@ -227,6 +304,6 @@ $("save").addEventListener("click",async()=>{
 });
 $("reload").addEventListener("click",load);
 $("refresh").addEventListener("click",refreshHistory);
-$("batch-select").addEventListener("change",ev=>{selectedBatch=ev.target.value;renderHistory()});
+$("batch-select").addEventListener("change",ev=>{selectedBatch=ev.target.value;selectedRun=null;selectedTrace=null;selectedTraceData=null;$("trace-panel").hidden=true;renderHistory()});
 load().then(refreshHistory).then(poll);
 setInterval(poll,1000);
