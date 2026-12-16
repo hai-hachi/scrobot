@@ -153,7 +153,7 @@ class IntegrationTests(unittest.TestCase):
 class GoalConvergenceTests(unittest.TestCase):
     def test_acceptance_tolerance_only_overrides_goal_checker(self):
         from integration.runtime import configure_goal_convergence
-        modes=("SMC_EY_1ST","SMC_EX_1ST","SMC_EX_2ND")
+        modes=("SMC_EY_1ST","SMC_EY_2ND","SMC_EX_1ST","SMC_EX_2ND")
         cfg={"controller_server":{"ros__parameters":{
             "goal_checker":{"xy_goal_tolerance":.12,
                             "yaw_goal_tolerance":.16,"stateful":True},
