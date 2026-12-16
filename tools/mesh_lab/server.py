@@ -24,6 +24,7 @@ if __package__ in (None, ""):
 
 from tools.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from tools.shared.web_assets import read_web_asset
+from tools.shared.experiment_results import run_metadata, write_result
 from tools.shared.processes import signal_group as process_tree
 from tools.shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from tools.mesh_lab.audit import audit
@@ -333,7 +334,10 @@ class Runtime:
         RESULT_DIR.mkdir(parents=True, exist_ok=True)
         file = RESULT_DIR / ("mesh_benchmark_" +
                              datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json")
-        file.write_text(json.dumps(result, indent=2) + "\n")
+        result["run_metadata"] = run_metadata("mesh", "benchmark", file.stem,
+                                              outcome="completed",
+                                              created_at_utc=result["timestamp_utc"])
+        write_result(file, result)
         result["file"] = str(file)
         self.result = result
         self.benchmark = None
