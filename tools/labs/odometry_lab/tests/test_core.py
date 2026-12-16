@@ -8,7 +8,7 @@ import unittest
 import yaml
 
 LAB=Path(__file__).resolve().parents[1]
-REPO=LAB.parents[1]
+REPO=LAB.parents[2]
 sys.path.insert(0,str(LAB))
 sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 
@@ -78,7 +78,7 @@ class CoreTests(unittest.TestCase):
         self.assertAlmostEqual(profile_wheel_limit(s),0.468)
 
     def test_odometry_lab_gui_all_profiles_available(self):
-        ui=(REPO/"tools/odometry_lab/index.html").read_text()
+        ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
         for profile in ("stationary","straight","reverse","spin90",
                         "spin180","spin360","square","figure8"):
             self.assertIn('value="'+profile+'"',ui)
