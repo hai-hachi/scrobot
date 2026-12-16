@@ -308,7 +308,9 @@ class SceneTests(unittest.TestCase):
         self.assertIn('"/camera/color"', text)
         self.assertIn('"/gui/camera/pose"', text)
         http = (ROOT / "tools/lighting_lab/http_api.py").read_text()
-        self.assertIn("from http_api import Handler", text)
+        launcher = (ROOT / "tools/lighting_lab/server.py").read_text()
+        self.assertIn("from lighting_lab.http_api import Handler", launcher)
+        self.assertIn("from lighting_lab.backend.runtime import", launcher)
         for route in ("/api/venue", "/api/orbit", "/api/config"):
             self.assertIn(f'"{route}"', http)
 
