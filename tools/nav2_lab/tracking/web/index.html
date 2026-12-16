@@ -40,10 +40,10 @@
 </div>
 
 <section class="tracker-view" data-view="setup">
-<div class="panel">
-<div class="between"><h2>Scene</h2></div>
-<div class="grid setup-grid">
-  <div class="setup-path-panel">
+<div class="panel sc-positioner">
+<div class="between"><h2>Robot positioner</h2></div>
+<div class="grid setup-grid sc-positioner-grid">
+  <div class="setup-path-panel sc-court-viewport">
     <div class="field"><label for="path-kind">Path</label>
       <select id="path-kind">
         <option value="straight" title="Straight · (0,0) → (8,0)">Str</option>
@@ -58,8 +58,8 @@
     </div>
     <div id="tracker-map" class="tracker-plot tracker-xy-plot" role="region" aria-label="Setup map"></div>
   </div>
-  <div class="setup-pose-panel">
-    <h3 title="Set X/Y/θ directly or click and drag on the map to set position and heading.">Pose</h3>
+  <div class="setup-pose-panel sc-positioner-controls">
+    <h3 title="Set X/Y/θ directly or click and drag on the map to set position and heading.">Current pose</h3>
     
     <input id="spawn-mode" type="hidden" value="manual">
     <div id="relative-fields" hidden>
@@ -74,7 +74,7 @@
       <button id="new-seed" type="button" hidden>New seed</button>
     </div>
     <div id="manual-fields">
-      <div class="triplet">
+      <div class="triplet sc-pose-fields">
         <label>X (m)<input id="pose-x" type="number" min="-7" max="7" step=".01" value="0"></label>
         <label>Y (m)<input id="pose-y" type="number" min="-6" max="6" step=".01" value=".4"></label>
         <label>θ (°)<input id="pose-yaw" type="number" min="-360" max="360" step="1" value="12"></label>
