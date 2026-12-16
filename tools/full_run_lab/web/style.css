@@ -127,3 +127,70 @@
  .full-run-lab .section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
  .full-run-lab .timeline{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Case A engineering UI refinements: full-width toolbar and Nav2 green buttons. */
+.full-run-lab .shell main>.actionbar{left:0;right:0;bottom:0;width:100%;max-width:none;margin:0;border-radius:0;
+  padding:10px clamp(16px,1.25vw,40px) calc(10px + env(safe-area-inset-bottom,0px));
+  background:var(--side);border:0;border-top:1px solid var(--line);box-shadow:none;z-index:100;}
+.full-run-lab .actionbar .btn.primary,.full-run-lab .btn.primary,
+.full-run-lab .actionbar button.primary{background:#0c7c75;border-color:#12b2a5;color:#fff;}
+.full-run-lab .actionbar .btn.primary:hover:not(:disabled){background:#0a9188;color:#fff;}
+.full-run-lab .lab-rtf-panel{padding:12px;margin-bottom:12px;background:var(--panel);border-radius:var(--lab-radius);}
+.full-run-lab .lab-rtf-panel .between{min-height:30px;padding-bottom:8px;margin:0 0 9px;border-bottom:1px solid var(--line)}
+.full-run-lab .lab-rtf-panel .between h2{font-size:16px;margin:0}
+.full-run-lab .lab-rtf-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:0}
+.full-run-lab .lab-rtf-row label{min-width:160px;font-size:11px;font-weight:600;color:var(--text)}
+.full-run-lab .lab-rtf-row input[type="range"]{flex:1;min-width:160px;accent-color:var(--accent);height:auto;padding:0}
+.full-run-lab #rtf-value{font-size:17px;min-width:70px;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+.full-run-lab .spawn-editor-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:12px}
+.full-run-lab .spawn-map-wrap{min-width:0}
+.full-run-lab #spawn-court{display:block;width:100%;height:auto;aspect-ratio:780/410;touch-action:none;
+  border:1px solid var(--line);background:var(--lab-inset);border-radius:6px;cursor:crosshair}
+.full-run-lab .spawn-editor-controls{display:flex;flex-direction:column;gap:9px;min-width:0}
+.full-run-lab .spawn-editor-controls .triplet{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.full-run-lab .spawn-editor-controls .button-row{display:flex;gap:7px;flex-wrap:wrap}
+.full-run-lab .spawn-editor-controls .button-row button{min-height:30px;padding:6px 9px;font-size:11px}
+.full-run-lab .preset-heading{margin-top:12px;padding-top:9px;border-top:1px solid var(--line)}
+.full-run-lab .preset-heading h3{margin:0}
+.full-run-lab .preset-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:270px;overflow:auto}
+.full-run-lab .preset-entry{display:flex;align-items:center;gap:9px;min-width:0;padding:7px 9px;
+  border:1px solid var(--line);background:var(--lab-inset);border-radius:6px}
+.full-run-lab .preset-entry.active{border-color:var(--lab-selected-border,#258679);background:var(--lab-selected,#153b3c)}
+.full-run-lab .preset-entry input{width:16px;height:16px;flex:none;accent-color:var(--accent)}
+.full-run-lab .preset-entry .preset-pick{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border:0;background:transparent;text-align:left;color:var(--text);padding:2px;font-size:11px;font-weight:600}
+.full-run-lab .preset-entry.active .preset-pick{color:#a9ffed}
+.full-run-lab .preset-entry small{flex:none;font:10px ui-monospace,SFMono-Regular,monospace;color:var(--muted)}
+.full-run-lab .hint{color:var(--muted);font-size:11px;cursor:help}
+.full-run-lab .config-split{display:grid;grid-template-columns:minmax(250px,.75fr) minmax(0,1.25fr);gap:12px}
+.full-run-lab .config-source-panel,.full-run-lab .config-preview-panel{min-width:0;padding:10px;border-radius:6px;
+  background:var(--lab-inset);border:1px solid var(--line)}
+.full-run-lab .config-split .between{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.full-run-lab .config-split h3{margin:0;font-size:12px;overflow-wrap:anywhere}
+.full-run-lab .config-source-panel .sources{display:flex;flex-direction:column;gap:4px;max-height:390px;overflow:auto;padding:0}
+.full-run-lab .source-select{display:block;width:100%;text-align:left;padding:8px 9px;min-height:40px;border-radius:5px;
+  background:var(--sub);border:1px solid var(--line);white-space:normal;cursor:pointer}
+.full-run-lab .source-select:hover{border-color:var(--accent)}
+.full-run-lab .source-select.active{background:#153b3c;border-color:#258679}
+.full-run-lab .source-select strong{display:block;color:var(--text);font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.full-run-lab .source-select small{font-size:10px;color:var(--muted);margin-top:2px}
+.full-run-lab #yaml-preview{max-height:390px;min-height:315px;margin:0;background:#0c1927;overflow:auto;
+  color:#c9d8e5;white-space:pre;word-break:normal;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.full-run-lab .diagnostics-box{margin:12px 0 24px;padding:12px;border-radius:var(--lab-radius);
+  background:var(--panel);border:1px solid var(--line)}
+.full-run-lab .diagnostics-box>summary{font-size:12px;font-weight:650;cursor:pointer}
+.full-run-lab .diagnostics-box>summary .diagnostic-caption{margin-left:12px;color:var(--muted);font-weight:400;font-size:11px}
+.full-run-lab .diagnostics-box .diagnostics-content{padding-top:12px}
+.full-run-lab .diagnostics-box .between{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.full-run-lab .diagnostics-box .between h2{font-size:14px;margin:0}
+.full-run-lab .diagnostics-box .log-lines{background:#0c1927;max-height:330px;min-height:150px}
+.full-run-lab .diagnostics-box .log-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+@media(max-width:1450px){.full-run-lab .spawn-editor-grid{grid-template-columns:1fr}}
+@media(max-width:960px){
+  .full-run-lab .config-split{grid-template-columns:1fr}
+  .full-run-lab .preset-list{grid-template-columns:1fr}
+  .full-run-lab .config-source-panel .sources{max-height:230px}
+  .full-run-lab .actionbar{padding:8px 12px}
+}
