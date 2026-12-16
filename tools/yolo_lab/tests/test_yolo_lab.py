@@ -19,7 +19,7 @@ sys.path.insert(0, str(LAB))
 
 import lab_configs
 import modes
-import server
+from yolo_lab.backend import runtime as server
 import world
 from lighting_source import calibration
 from yolo_settings import DEFAULT, validate
