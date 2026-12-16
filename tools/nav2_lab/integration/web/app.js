@@ -135,6 +135,7 @@ function fill(){
   for(const [key,suffix] of [['x','x'],['y','y'],['yaw_deg','yaw']])$(prefix+'-'+suffix).value=pose[key];
  }
  $('controller-b').value=settings.controller_b;
+ $('rpp-collision-detection').checked=Boolean(settings.rpp_collision_detection);
  $('completion-position').value=settings.completion_tolerance.position_m;
  $('completion-heading').value=settings.completion_tolerance.heading_deg;
  $('steady-timeout').value=settings.steady_state_timeout_s;
@@ -183,6 +184,7 @@ function syncDisturbance(){
 function collect(){
  settings.start=readPose('robot');settings.goal=readPose('goal');
  settings.controller_b=$('controller-b').value;
+ settings.rpp_collision_detection=$('rpp-collision-detection').checked;
  settings.completion_tolerance={position_m:n('completion-position'),heading_deg:n('completion-heading')};
  settings.steady_state_timeout_s=n('steady-timeout');
  settings.disturbance={enabled:$('disturbance-enabled').checked,delay_s:n('delay-s'),
@@ -244,6 +246,7 @@ for(const id of ['robot-x','robot-y','robot-yaw','goal-x','goal-y','goal-yaw',
  'controller-b','completion-position','completion-heading','steady-timeout','delay-s','duration-s','force-n','direction-deg','torque-nm']){
  $(id).addEventListener('input',()=>{collect();markDirty();syncDisturbance();syncCompletionSummary();draw();});
 }
+$('rpp-collision-detection').addEventListener('change',()=>{collect();markDirty();});
 $('disturbance-enabled').addEventListener('change',()=>{collect();markDirty();syncDisturbance();});
 $('add-box').addEventListener('click',()=>{
  if(selected==='empty')return;
