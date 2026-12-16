@@ -341,17 +341,7 @@ class Experiment(Node):
                 if time.monotonic() - start_wall > 90:
                     raise TimeoutError("Startup: missing /clock, ground truth or EKF")
             # We do not publish /initialpose or truth to any estimator.
-            mode = self.settings["search_strategy"]
-            if mode == "rotate":
-                self.rotation_search(sim_limit)
-            elif mode == "approach":
-                goal = ApproachTag.Goal()
-                goal.preferred_tag_id = -1
-                goal.target_distance = .9
-                goal.timeout_sec = float(sim_limit)
-                self.action(self.approach, goal, "approaching",
-                            max(90, sim_limit / self.settings["rtf"] * 2),
-                            sim_limit)
+            self.rotation_search(sim_limit)
             goal = Relocalize.Goal()
             goal.preferred_tag_id = -1
             goal.sample_count = int(self.settings["sample_count"])
