@@ -18,7 +18,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -42,6 +41,7 @@ from light_frames import GEOMETRY_KEYS, create_marker_batch, extent
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
+from shared.processes import stop_process
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
 
@@ -782,20 +782,7 @@ class Lab:
 
     def _stop_simulation(self):
         self.gui.close()
-        if self.proc is not None and self.proc.poll() is None:
-            try:
-                os.killpg(self.proc.pid, signal.SIGINT)
-                self.proc.wait(timeout=15)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
-                try:
-                    os.killpg(self.proc.pid, signal.SIGTERM)
-                    self.proc.wait(timeout=5)
-                except (ProcessLookupError, subprocess.TimeoutExpired):
-                    try:
-                        os.killpg(self.proc.pid, signal.SIGKILL)
-                        self.proc.wait(timeout=5)
-                    except (ProcessLookupError, subprocess.TimeoutExpired):
-                        pass
+        stop_process(self.proc, timeouts=(15, 5, 5))
         if self.loghandle is not None:
             self.loghandle.close()
             self.loghandle = None
