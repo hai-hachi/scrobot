@@ -241,6 +241,50 @@ html[data-sc-descriptions="hidden"] [data-sc-description="1"]{display:none!impor
 .sc-plot-tools{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:4px 0}
 .sc-log-controls button:focus-visible,.sc-plot-tools button:focus-visible,.sc-description-toggle input:focus-visible{outline:2px solid var(--sc-ui-action);outline-offset:2px}
 @media(max-width:720px){.sc-description-toggle{margin-left:auto}.sc-log-controls select,.sc-log-controls input{max-width:100%;flex:1 1 120px}.sc-log-match{width:100%;margin:0}.sc-action-cluster{flex-wrap:nowrap}}
+
+/* R3.9: canonical controls across standalone, Nav2 and Hub pages. */
+:root {
+  --sc-control-bg:#1f2d3c; --sc-control-border:#344457;
+  --sc-control-text:#edf5fa; --sc-control-accent:#42d0c2;
+  --sc-control-radius:6px; --sc-control-height:34px;
+}
+body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
+  box-sizing:border-box; min-height:var(--sc-control-height);
+  border:1px solid var(--sc-control-border); border-radius:var(--sc-control-radius);
+  background:var(--sc-control-bg); color:var(--sc-control-text);
+  font:12px/1.45 Inter,system-ui,sans-serif; padding:6px 9px;
+}
+body input[type=range] {
+  appearance:none; -webkit-appearance:none; background:transparent;
+  height:20px; min-height:20px; padding:0; border:0; box-shadow:none;
+  accent-color:var(--sc-control-accent); cursor:pointer;
+}
+body input[type=range]::-webkit-slider-runnable-track {height:5px;background:#344457;border-radius:3px}
+body input[type=range]::-moz-range-track {height:5px;background:#344457;border-radius:3px}
+body input[type=range]::-webkit-slider-thumb {appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-4.5px;border:1px solid #a9ffed;border-radius:50%;background:#42d0c2}
+body input[type=range]::-moz-range-thumb {width:12px;height:12px;border:1px solid #a9ffed;border-radius:50%;background:#42d0c2}
+body input:is([type=checkbox],[type=radio]) {accent-color:var(--sc-control-accent);width:16px;height:16px;min-height:0;flex-shrink:0}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox] {
+  appearance:none; width:32px;height:18px;border-radius:10px;
+  background:#344457;border:1px solid #607487;position:relative;cursor:pointer;margin:0;
+}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]::after {
+  content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa;
+}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]:checked {background:#0c7c75;border-color:#42d0c2}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]:checked::after {left:16px}
+body :is(input,select,textarea,button):disabled {opacity:.5;cursor:not-allowed}
+body :is(input,select,textarea,button):focus-visible {outline:2px solid #42d0c2;outline-offset:2px}
+body :is(button,.btn).primary {color:#fff}
+body [data-sc-component="card"] {border-radius:6px;box-shadow:none}
+body [data-sc-component="measurement"] {border-radius:6px;box-shadow:none;font-variant-numeric:tabular-nums}
+body [data-sc-component="measurement"] > :is(b,strong) {font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
+body :is(canvas.chart,canvas.plot,#tagCharts canvas,#rtf-trend,.trace-plot,.plot-image) {border:1px solid #344457;border-radius:6px;background:#101d2a}
+body :is(#courtMap,#courtmap,#robotPoseMap) {border:1px solid #344457;border-radius:6px}
+.sc-status-badge {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
+.sc-status-badge[data-state="running"],.sc-status-badge[data-state="ready"],.sc-status-badge[data-state="completed"] {background:#19382e;color:#91efb5}
+.sc-status-badge[data-state="pending"],.sc-status-badge[data-state="warning"] {background:#3b3225;color:#f3c779}
+.sc-status-badge[data-state="failed"] {background:#422830;color:#ff9aa0}
 /* SCROBOT_LAB_THEME_END */
 </style></head><body>
 <header><div><div class="eyebrow">SCROBOT · REAL COMPARISON</div><h1>Odometry Lab</h1><p>Wheel encoders · D435i IMU · magnetic heading · Madgwick · EKF · independent Gazebo truth</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>

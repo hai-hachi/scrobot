@@ -1,0 +1,21 @@
+# SCROBOT frontend standard
+
+Scope: seven standalone labs, Nav2 Planner/Tracker/Integration and Lab Hub. Full Run is excluded from this branch.
+
+## Vocabulary
+Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Status Badge, Status Message, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.
+
+## Design
+Engineering instrument, compact dark navy, no decorative gradients or shadows. Cyan/teal for interaction, green for success, amber for warning, red for failure. Green buttons have white text. Use tabular numerals and explicit units. Target 12px workspace/card padding and gaps, 6px radius, 1px border, 34px fields, 30px buttons, 28px toolbar buttons, 12px body, 11px secondary, 14px card titles, 20px metric values. Six-column conceptual layout; preserve responsive behavior.
+
+## Controls
+Slider: 5px track, 14px thumb, precise numeric editing where needed. Toggle: boolean feature enablement; checkbox: item selection; radio: exclusive selection; segmented control: mode selection. Parameter fields may be stacked or inline. Shared focus, hover, disabled and loading states. Preserve native accessibility and event handlers.
+
+## Engineering views
+Court: one geometry source, equal physical scale, consistent footprint/heading, goal, obstacles, net/posts and AprilTags; lab-specific overlays. External legend. Shared pose selection, pan/zoom/reset where applicable. Plotly preferred for interactive plots; shared dark plot theme, units, consistent signal colors, horizontal legend, independent axis zoom, equal trajectory grid spacing, hover, reset, PNG and fullscreen. Static training images may remain images. Diagnostics: source, search, pause, copy, export. Configuration: source list left, read-only preview right; distinguish resolved JSON from original YAML. Tables and experiment tools share compact styling.
+
+## Naming
+Shared CSS sc- kebab-case; lab-specific classes lab prefix; HTML IDs kebab-case; data-sc-component roles; JS camelCase functions and SC PascalCase modules; filenames and Python functions snake_case; Python classes PascalCase. Do not rename live IDs just for style.
+
+## Implementation and validation
+Canonical CSS: tools/shared/lab_theme.css and lab_components.css. Standalone snapshots synchronized with sync_lab_theme.py. Nav2 and Hub load lab_components.css directly. Existing Plotly and court modules are partial shared implementations. R3.9 first pass standardizes control primitives and viewport frames; status badge adoption, semantic control classification, court geometry migration, plot renderer migration, specialized components and complete visual regression remain pending. Run shared unit tests, snapshot check, browser_layout_check.py and manual Hub inspection. No production configuration or simulation changes for visual work.
