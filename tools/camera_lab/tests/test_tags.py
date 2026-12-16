@@ -20,7 +20,7 @@ ROOT=Path(__file__).resolve().parents[3]
 LAB=ROOT/"tools/camera_lab"
 sys.path.insert(0,str(LAB))
 import modes
-import server
+from camera_lab.backend import runtime as server
 import tag_math as geom
 import tags_scene
 
@@ -307,7 +307,7 @@ class TagLabTests(TestCase):
             html)
 
     def test_server_opens_browser_tab_by_default_with_opt_out(self):
-        source=((LAB/"server.py").read_text() + (LAB/"http_api.py").read_text())
+        source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         self.assertIn('parser.add_argument("--no-browser", action="store_true")',source)
         self.assertIn("if not args.no_browser:",source)
         self.assertIn("webbrowser.open_new_tab(url)",source)
@@ -315,7 +315,7 @@ class TagLabTests(TestCase):
 
     def test_apriltag_detector_receives_exact_timestamp_camera_pair(self):
         monitor=(LAB/"tag_monitor.py").read_text()
-        server_text=((LAB/"server.py").read_text() + (LAB/"http_api.py").read_text())
+        server_text=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         ui=(LAB/"index.html").read_text()
 
         # image_transport::CameraSubscriber resolves camera_info from the
@@ -440,7 +440,7 @@ class TagLabTests(TestCase):
             self.assertTrue(Path(lab.sweep["file"]).is_file())
 
     def test_apriltag_dashboard_reports_tf_rejections_and_sweep_errors(self):
-        source=((LAB/"server.py").read_text() + (LAB/"http_api.py").read_text())
+        source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         monitor=(LAB/"tag_monitor.py").read_text()
         html=(LAB/"index.html").read_text()
         for key in ("tf_tag_messages","tf_parent_rejected","tf_last_parent",
@@ -456,7 +456,7 @@ class TagLabTests(TestCase):
 
     def test_apriltag_gui_venue_map_and_twelve_meter_sliders(self):
         html=(LAB/"index.html").read_text()
-        server_code=((LAB/"server.py").read_text() + (LAB/"http_api.py").read_text())
+        server_code=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         for name in ("distanceMin","distanceMax","fixedDistance"):
             self.assertRegex(html,
                 rf'id="{name}" type="number"[^>]+max="12"')
@@ -564,7 +564,7 @@ class TagLabTests(TestCase):
         self.assertIn("obs.preview_fps",html)
         self.assertIn('id="publishTags"',html)
         self.assertIn('/api/tag/publish',html)
-        self.assertIn('"/api/tag/publish"',((LAB/"server.py").read_text() + (LAB/"http_api.py").read_text()))
+        self.assertIn('"/api/tag/publish"',((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text()))
 
     def test_relocation_resets_accuracy_epoch_and_discards_stale_summary(self):
         # The server must blank old RMSE immediately, before the observer's
@@ -642,7 +642,7 @@ class TagLabTests(TestCase):
                       monitor)
         self.assertIn("if stamp_key(tf.header) not in self.fresh_image_stamps:",
                       monitor)
-        server_code=((LAB/"server.py").read_text() + (LAB/"http_api.py").read_text())
+        server_code=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         self.assertIn('"tag_epoch": self.tag_epoch',server_code)
         self.assertIn('"accuracy_reset": True',server_code)
         html=(LAB/"index.html").read_text()
@@ -714,7 +714,7 @@ class TagLabTests(TestCase):
 
     def test_gazebo_ui_button_uses_independent_host_endpoints(self):
         html=(LAB/"index.html").read_text()
-        source=((LAB/"server.py").read_text() + (LAB/"http_api.py").read_text())
+        source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         for required in ('id="toggleGazeboGui"','id="gazeboGuiStatus"',
                          'id="gazeboGuiLog"'):
             self.assertIn(required,html)
@@ -734,7 +734,7 @@ class TagLabTests(TestCase):
             self.assertIn(f'id="{key}"',html)
         for endpoint in ("/api/tag/start","/api/tag/pose","/api/tag/noise",
                          "/api/tag/sweep","/api/tag/cancel","/api/tag/image"):
-            self.assertIn(endpoint,((LAB/"server.py").read_text() + (LAB/"http_api.py").read_text())+html)
+            self.assertIn(endpoint,((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())+html)
         if shutil.which("node"):
             code=html.split("<script>",1)[1].split("</script>",1)[0]
             with tempfile.TemporaryDirectory() as td:
