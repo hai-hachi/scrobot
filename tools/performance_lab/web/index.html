@@ -906,6 +906,16 @@
       head.append(brand,create('div','sc-family',name),create('div','sc-head-status'));
       document.body.prepend(head);
     }
+    const family=q('.sc-family',head);
+    const nav=q('.sidebar > nav');
+    if(family && /^NAV2 LAB/i.test(family.textContent) && nav){
+      family.textContent='NAV2 LAB';
+      nav.classList.add('sc-masthead-nav');
+      nav.setAttribute('aria-label','Nav2 labs');
+      qa('a',nav).forEach(a=>{if(a.classList.contains('active'))a.setAttribute('aria-current','page');});
+      family.after(nav);
+      document.body.classList.add('sc-nav2-masthead');
+    }
     const slot=q('.sc-head-status',head);
     if(!slot)return;
     // Existing runtime indicators remain available; connection has its own badge.

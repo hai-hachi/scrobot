@@ -512,6 +512,16 @@ body .sc-rtf-card #lab-rtf-value {min-width:54px;font-variant-numeric:tabular-nu
    Hide the root native track in that case; scrolling remains available. */
 html {scrollbar-width:none!important;scrollbar-gutter:auto!important}
 html::-webkit-scrollbar {width:0;height:0}
+
+/* Nav2 family navigation lives in the first masthead. */
+body .sc-masthead-nav {display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+body .sc-masthead-nav a.tab {display:inline-flex;align-items:center;white-space:nowrap;padding:7px 12px;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#a6b6c4;font-size:12px;font-weight:600;text-decoration:none}
+body .sc-masthead-nav a.tab:hover {background:#27394b;color:#edf5fa}
+body .sc-masthead-nav a.tab.active {background:#174841;border-color:#347c78;color:#edf5fa}
+body.sc-nav2-masthead .sidebar {display:none!important}
+body.sc-nav2-masthead .shell {grid-template-columns:minmax(0,1fr)!important}
+body.sc-nav2-masthead main {min-width:0;width:100%;margin-left:0}
+@media(max-width:900px){body .sc-masthead-nav{order:3;width:100%}body.sc-nav2-masthead .sc-masthead{flex-wrap:wrap}}
 /* SCROBOT_LAB_THEME_END */
 </style><script>
 // Report the existing status request; no additional network polling.
@@ -1281,6 +1291,16 @@ poll();refreshAudit();setInterval(poll,1000);
       original.remove();if(family)family.remove();
       head.append(brand,create('div','sc-family',name),create('div','sc-head-status'));
       document.body.prepend(head);
+    }
+    const family=q('.sc-family',head);
+    const nav=q('.sidebar > nav');
+    if(family && /^NAV2 LAB/i.test(family.textContent) && nav){
+      family.textContent='NAV2 LAB';
+      nav.classList.add('sc-masthead-nav');
+      nav.setAttribute('aria-label','Nav2 labs');
+      qa('a',nav).forEach(a=>{if(a.classList.contains('active'))a.setAttribute('aria-current','page');});
+      family.after(nav);
+      document.body.classList.add('sc-nav2-masthead');
     }
     const slot=q('.sc-head-status',head);
     if(!slot)return;
