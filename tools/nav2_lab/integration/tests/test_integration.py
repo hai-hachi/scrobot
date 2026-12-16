@@ -19,6 +19,18 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(value["controller_b"], "SMC_EX_2ND")
         self.assertNotEqual(value["start"]["x"], value["goal"]["x"])
 
+    def test_rpp_collision_prediction_defaults_off_and_migrates(self):
+        self.assertFalse(validate_settings(copy.deepcopy(DEFAULT))["rpp_collision_detection"])
+        old=copy.deepcopy(DEFAULT)
+        old.pop("rpp_collision_detection")
+        self.assertFalse(validate_settings(old)["rpp_collision_detection"])
+        enabled=copy.deepcopy(DEFAULT)
+        enabled["rpp_collision_detection"]=True
+        self.assertTrue(validate_settings(enabled)["rpp_collision_detection"])
+        enabled["rpp_collision_detection"]="false"
+        with self.assertRaises(ValueError):
+            validate_settings(enabled)
+
     def test_completion_tolerance_defaults_and_validation(self):
         defaults=validate_settings(copy.deepcopy(DEFAULT))
         self.assertEqual(defaults["completion_tolerance"],
