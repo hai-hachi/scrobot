@@ -209,7 +209,7 @@ def test_history_name_cannot_escape_run_root():
 def test_clock_observer_restart_is_separate_from_full_simulation():
     server=(HERE/"server.py").read_text()
     assert "def observer_restart(self):" in server
-    assert '"/api/observer/restart"' in server
+    assert '"/api/observer/restart"' in (HERE/"http_api.py").read_text()
     assert 'kill_group(self.observer)' in server
     assert 'self.monitor_file.unlink(missing_ok=True)' in server
     assert "Clock observer stopped unexpectedly" in server
