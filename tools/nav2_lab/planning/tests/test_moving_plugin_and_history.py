@@ -119,7 +119,7 @@ def test_clear_history_only_timestamped_planner_dirs(tmp_path):
 def test_delete_history_ui_and_api_have_confirmation():
     js=(LAB/"web/app.js").read_text()
     html=(LAB/"web/index.html").read_text()
-    service=(LAB/"web_server.py").read_text()
+    service=(LAB/"backend/runtime.py").read_text() + (LAB/"web_server.py").read_text()
     assert 'id="clear-history"' in html
     assert "/api/history/delete" in js
     assert "/api/history/clear" in js
