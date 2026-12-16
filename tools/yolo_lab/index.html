@@ -380,6 +380,10 @@ body.sc-nav2-masthead .sidebar {display:none!important}
 body.sc-nav2-masthead .shell {grid-template-columns:minmax(0,1fr)!important}
 body.sc-nav2-masthead main {min-width:0;width:100%;margin-left:0}
 @media(max-width:900px){body .sc-masthead-nav{order:3;width:100%}body.sc-nav2-masthead .sc-masthead{flex-wrap:wrap}}
+
+/* Keep Nav2 family links horizontal regardless of legacy tab width rules. */
+body.sc-nav2-masthead .sc-masthead-nav {display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;flex:0 0 auto;width:auto!important;gap:6px;order:0}
+body.sc-nav2-masthead .sc-masthead-nav > a.tab {display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:nowrap}
 /* SCROBOT_LAB_THEME_END */
 </style><script>
 // Report the existing status request; no additional network polling.
