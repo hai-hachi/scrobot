@@ -486,7 +486,14 @@ async function scStatusRequest(url, options) {
   try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
   catch(error){report(false,error.message||'Disconnected');throw error;}
 }
-</script><style>body.sc-yolo .sc-positioner .sc-pose-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}body.sc-yolo .sc-pose-fields input{min-width:0;width:100%;text-align:right}body.sc-yolo .yolo-plot-comparisons>div>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}body.sc-yolo .yolo-plot-comparisons .card{margin:0;min-width:0}body.sc-yolo .sc-positioner-controls{min-width:0}body.sc-yolo .sc-positioner-grid>#robotPoseMap{width:100%;align-self:start}</style></head><body>
+</script><style>body.sc-yolo .sc-positioner .sc-pose-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}body.sc-yolo .sc-pose-fields input{min-width:0;width:100%;text-align:right}body.sc-yolo .yolo-plot-comparisons>div>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}body.sc-yolo .yolo-plot-comparisons .card{margin:0;min-width:0}body.sc-yolo .sc-positioner-controls{min-width:0}body.sc-yolo .sc-positioner-grid>#robotPoseMap{width:100%;align-self:start}</style><style id="yolo-comparison-layout">
+body.sc-yolo .yolo-shuttle-fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+body.sc-yolo .yolo-shuttle-fields :is(input,select){width:100%;min-width:0}
+body.sc-yolo :is(#spawnSourceInfo,#yoloFile,#lightingInfo){display:none!important}
+body.sc-yolo #comparePane .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
+@media(max-width:700px){body.sc-yolo #comparePane .grid{grid-template-columns:minmax(0,1fr)}body.sc-yolo .yolo-shuttle-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
 <header>
 <div><h1>SCROBOT <span style="color:var(--accent)">YOLO Lab</span></h1>
 <div class="muted">Standalone shuttlecock perception lab · Gazebo Harmonic · ROS 2 Jazzy</div></div>
@@ -547,7 +554,7 @@ async function scStatusRequest(url, options) {
 <section class="card" id="shuttleSpawnCard">
   <h2>Shuttle spawning</h2>
   <p class="muted">Change the distribution, seed, count, fraction or zone weights. All court dimensions, line coordinates, centers, spread and single-shuttle pose are read from the existing <code>src/scrobot_simulation/config/shuttle_spawn.yaml</code>.</p>
-  <div class="fields">
+  <div class="fields yolo-shuttle-fields">
     <label>Spawn mode<select id="spawn_mode"><option value="single">Single</option><option value="random">Random</option><option value="cluster">Cluster</option><option value="mixed">Mixed</option></select></label>
     <label>Shuttle count<input id="shuttle_count" type="number" min="1" max="60" step="1"></label>
     <label>Random seed<input id="seed" type="number" min="0" max="2147483647" step="1"></label>
@@ -566,10 +573,10 @@ async function scStatusRequest(url, options) {
     <label>Dynamic settling before static freeze (seconds)<input id="settle_seconds" type="number" min=".5" max="15" step=".5" style="max-width:100%;min-width:280px"></label>
     <p class="muted">Shuttles fall using the real collision model. The scene then checks stability and recreates them as static models at their measured final poses.</p>
   </details>
-  <p id="spawnSourceInfo" class="muted">Loading source court geometry…</p>
+  <p id="spawnSourceInfo" class="muted" hidden>Loading source court geometry…</p>
   <div class="buttons"><button id="saveYolo" class="primary">Save YOLO Lab YAML</button></div>
-  <p class="muted" id="yoloFile">Loading YOLO Lab YAML…</p>
-  <p class="muted" id="lightingInfo">Loading saved Lighting Lab configuration…</p>
+  <p class="muted" id="yoloFile" hidden>Loading YOLO Lab YAML…</p>
+  <p class="muted" id="lightingInfo" hidden>Loading saved Lighting Lab configuration…</p>
 </section>
 <div class="grid" id="scenePosePreview">
   <section class="card">
