@@ -283,7 +283,7 @@ class IntegrationService:
 
     def _preflight(self,env):
         tracker_preflight(env)
-        for pkg in ("nav2_planner","nav2_map_server","nav2_navfn_planner",
+        for pkg in ("ros_gz_interfaces","nav2_planner","nav2_map_server","nav2_navfn_planner",
                     "nav2_smac_planner","nav2_theta_star_planner"):
             result=subprocess.run(["ros2","pkg","prefix",pkg],env=env,
                                   capture_output=True,text=True,timeout=10)
@@ -692,9 +692,14 @@ class IntegrationService:
             velocity=limited("velocity_series.json")
         except FileNotFoundError:
             velocity=[]
+        # Older runs have no contact-monitoring trace.
+        try:
+            contacts=limited("contact_events.json")
+        except FileNotFoundError:
+            contacts=[]
         history=limited("path_history.json")
         summary=limited("summary.json")
-        if not isinstance(series,list) or not isinstance(history,list) or not isinstance(velocity,list):
+        if not all(isinstance(items,list) for items in (series,history,velocity,contacts)):
             raise ValueError("Invalid saved trace")
         step=max(1,math.ceil(len(series)/1500))
         return {"name":name,"summary":summary,
@@ -702,7 +707,8 @@ class IntegrationService:
                     (len(series)-1)%step!=0 else []),
                 "velocity":velocity[::max(1,math.ceil(len(velocity)/1500))]+
                     ([velocity[-1]] if velocity and (len(velocity)-1)%max(1,math.ceil(len(velocity)/1500))!=0 else []),
-                "paths":history[:120]}
+                "paths":history[:120],
+                "contacts":contacts[:500]}
 
     def delete_batch(self,body):
         if not isinstance(body,dict) or set(body)!={"batch_id"}:
