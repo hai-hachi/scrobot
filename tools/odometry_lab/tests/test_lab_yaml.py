@@ -29,7 +29,7 @@ class OdometryYamlTests(unittest.TestCase):
             self.assertEqual(path_for("odometry").name,"odometry_lab.yaml")
 
     def test_publish_uses_lab_yaml_not_interactive_json(self):
-        code=(ROOT/"tools/odometry_lab/server.py").read_text() + (ROOT/"tools/odometry_lab/http_api.py").read_text()
+        code=(ROOT/"tools/odometry_lab/backend/runtime.py").read_text() + (ROOT/"tools/odometry_lab/server.py").read_text() + (ROOT/"tools/odometry_lab/http_api.py").read_text()
         self.assertIn('read_lab_yaml("odometry")',code)
         self.assertIn('save_lab_yaml("odometry"',code)
         self.assertIn('"/api/config/save"',code)
