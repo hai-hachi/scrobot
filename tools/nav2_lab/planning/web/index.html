@@ -28,13 +28,13 @@
   <button class="tab" data-view="experiments" role="tab" aria-selected="false" aria-controls="planner-experiments" type="button">Experiments</button>
 </div>
 <section class="planner-view" id="planner-setup" data-view="setup" role="tabpanel">
- <section class="panel" id="scene-panel">
-   <div class="between"><h2>Scene</h2><span>Court frame · m / °</span></div>
+ <section class="panel sc-positioner" id="scene-panel">
+   <div class="between"><h2>Robot positioner</h2><span>Court frame · m / °</span></div>
    
-   <div class="scene-layout">
-   <div class="scene-controls">
-      <div class="scene-subsection scene-pose"><h3>Start pose</h3>
-      <div class="triplet">
+   <div class="scene-layout sc-positioner-grid">
+   <div class="scene-controls sc-positioner-controls">
+      <div class="scene-subsection scene-pose"><h3>Current pose · Start</h3>
+      <div class="triplet sc-pose-fields">
         <label>X (m)<input id="robot-x" type="number" min="-8.5" max="8.5" step="any"></label>
         <label>Y (m)<input id="robot-y" type="number" min="-4.5" max="4.5" step="any"></label>
         <label>θ (°)<input id="robot-yaw" type="number" min="-180" max="180" step="any"></label>
@@ -71,7 +71,7 @@
        
      </div>
    </div>
-    <div class="scene-map">
+    <div class="scene-map sc-court-viewport">
       <div class="field"><label for="court-pick">Place</label><select id="court-pick">
         <option value="robot">Start pose</option>
         <option value="goal">Goal pose</option>
@@ -86,7 +86,7 @@
       <p class="fineprint" id="court-coordinates">Court dimensions</p>
       <p class="fineprint" id="pick-next">Click to place · drag to set heading</p>
       <div class="legend">
-        <span><i style="background:#f2bf71"></i> Robot</span>
+        <span><i style="background:#4ae0b0"></i> Robot</span>
         <span><i style="background:#5bd7b6"></i> Goal</span>
         <span><i style="background:#cd9d71"></i> Cube</span>
         <span><i style="background:#7aabfa"></i> Cylinder route</span>
