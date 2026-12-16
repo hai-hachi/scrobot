@@ -24,7 +24,7 @@ from urllib.parse import urlsplit, parse_qs
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-from core import CONFIG, DEFAULT, RESULTS, ROOT as REPO, atomic_json, scenarios, snapshot_files, validate
+from core import CONFIG, DEFAULT, RESULTS, ROOT as REPO, PROVENANCE, atomic_json, scenarios, single_scenario, snapshot_files, validate
 
 PORT = 8775
 BRANCH = "Case A - Global Localization"
@@ -150,14 +150,17 @@ def set_state(**values):
         STATE.update(values)
 
 
-def run_batch(settings, selected):
+def run_batch(settings, single):
     global LIVE_PATH, ACTIVE_ENV
     batch = time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:6]
     folder = RESULTS / batch
     folder.mkdir(parents=True, exist_ok=False)
     trials = scenarios(settings)
-    if selected is not None:
-        trials = [trials[selected]]
+    if single:
+        trials = [single_scenario(settings)]
+    if not trials:
+        set_state(busy=False, phase="error", detail="Select at least one checked spawn preset")
+        return
     manifest = {
         "name": batch, "case": "A", "settings": settings,
         "sources": snapshot_files(), "scenarios": trials,
@@ -245,18 +248,19 @@ def run_batch(settings, selected):
         STOP.clear()
 
 
-def start_batch(settings, selected=None):
+def start_batch(settings, single=False):
     settings = validate(settings)
-    if selected is not None and (not isinstance(selected, int) or isinstance(selected, bool)
-                                 or not 0 <= selected < settings["count"]):
-        raise ValueError("Invalid run index")
+    if type(single) is not bool:
+        raise ValueError("single must be true or false")
+    if not single and not scenarios(settings):
+        raise ValueError("Check at least one spawn preset before running a batch")
     with LOCK:
         if STATE["busy"]:
             raise ValueError("A Case A experiment is already running")
         STOP.clear()
         STATE.update(busy=True, phase="queued", detail="Preparing experiments",
                      index=0, total=0, batch=None, run=None)
-    threading.Thread(target=run_batch, args=(settings, selected), daemon=True).start()
+    threading.Thread(target=run_batch, args=(settings, single), daemon=True).start()
 
 
 def results():
@@ -342,6 +346,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"settings": load_config(), "provenance": snapshot_files()})
             except Exception as exc:
                 return self.reply({"error": str(exc)}, 500)
+        if path == "/api/preview":
+            import yaml
+            source = query.get("source", ["lab"])[0]
+            if source == "lab":
+                candidate = CONFIG
+                label = "tools/configs/labs/full_run_case_a.yaml"
+            elif source in PROVENANCE:
+                candidate = REPO / source
+                label = source
+            else:
+                return self.reply({"error": "Unsupported config source"}, 400)
+            if not candidate.is_file():
+                return self.reply({"source": label, "text": "Source file is missing."})
+            return self.reply({"source": label, "text": candidate.read_text(encoding="utf-8")[:180000]})
         if path == "/api/results":
             return self.reply(results())
         if path == "/":
@@ -386,7 +404,7 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Cannot save configuration during a batch")
                 return self.reply({"settings": save_config(data["settings"])})
             if path == "/api/start":
-                start_batch(data["settings"], data.get("index"))
+                start_batch(data["settings"], data.get("single", False))
                 return self.reply({"started": True})
             if path == "/api/gazebo":
                 return self.reply(toggle_gazebo())
