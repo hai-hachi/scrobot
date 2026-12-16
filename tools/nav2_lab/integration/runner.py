@@ -21,6 +21,7 @@ from integration.metrics import GoalPoseMetrics, distance_to_goal, within_goal_t
 from integration.convergence import SteadyStateMonitor
 from integration.failure import classify_failure
 from integration.controller_diagnostics import describe_follow_path
+from integration.collisions import CollisionMonitor
 
 from integration.service import PLANNERS, SMC
 from tracking.core import wrap
@@ -30,6 +31,7 @@ import rclpy
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped, TwistStamped
 from nav_msgs.msg import Odometry, Path as NavPath
+from ros_gz_interfaces.msg import Contacts
 from std_msgs.msg import Float64MultiArray
 from lifecycle_msgs.srv import GetState
 from lifecycle_msgs.msg import State
@@ -145,6 +147,9 @@ class Trial(Node):
                                  self.on_smc_diag,10)
         self.create_subscription(TwistStamped,"/tracker/cmd_vel_raw",
                                  self.on_cmd,10)
+        self.create_subscription(Contacts,"/nav2_lab/integration/contacts",
+                                 self.on_contacts,qos_profile_sensor_data)
+        self.collisions=CollisionMonitor(job.get("obstacle_count",0))
         self.latest_command=None
         self.latest_smc_request=None
         self.velocity_series=[]
@@ -184,6 +189,7 @@ class Trial(Node):
             "status":"initializing",
             "disturbance":job["disturbance"],
             "rtf_cap":job["rtf_cap"],
+            "rpp_collision_detection":job.get("rpp_collision_detection"),
             "start":job["start"],"goal":job["goal"],
             "replan_interval_s":job["replan_interval_s"],
             "replanning_frozen":False,
@@ -209,6 +215,15 @@ class Trial(Node):
         if self.active:
             self.latest_command={"t":stamp,"v":msg.twist.linear.x,
                                  "w":msg.twist.angular.z}
+
+    def on_contacts(self,msg):
+        if not self.active or not self.metrics.path:
+            return
+        new=self.collisions.add(msg.contacts,self.clock(),self.latest_gt,self.start_sim)
+        for contact in new:
+            # A physical collision is diagnostic only: never change FollowPath
+            # outcome or suppress the event on an aborted trial.
+            self.events.append({"event":"obstacle_collision",**contact})
 
     def on_gt(self,msg):
         self.gt_count+=1
@@ -351,6 +366,7 @@ class Trial(Node):
             max(0.,self.clock()-self.start_sim) if self.start_sim is not None else None)
         return {**self.record,**metrics,"sim_time_s":self.clock(),
                 "ground_truth_samples":self.gt_count,
+                **self.collisions.summary(),
                 "planner_state":self.planner_state,
                 "controller_state":self.controller_state,
                 "smc_phase":self.phase if self.job["controller_id"]!="RPP" else None,
@@ -626,6 +642,7 @@ class Trial(Node):
             self.record["elapsed_s"]=elapsed
             self.record["events"]=self.events
             self.record["ground_truth_samples"]=self.gt_count
+            self.record.update(self.collisions.summary())
             self.record["smc_diag_samples"]=self.smc_diag_samples
             self.record["singularity_encountered"]=self.singularity_counts["events"]>0
             self.record["singularity_events"]=self.singularity_counts["events"]
@@ -639,6 +656,7 @@ class Trial(Node):
                     self.record["error"],stage="navigation"))
             atomic_json(self.output/"series.json",self.metrics.series)
             atomic_json(self.output/"velocity_series.json",self.velocity_series)
+            atomic_json(self.output/"contact_events.json",self.collisions.episodes)
             atomic_json(self.output/"path_history.json",self.metrics.path_history)
             atomic_json(self.output/"summary.json",self.record)
             self.write_progress(True)
