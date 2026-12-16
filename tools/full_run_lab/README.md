@@ -41,6 +41,10 @@ node --check tools/full_run_lab/web/app.js
 
 Full end-to-end Gazebo/ROS runtime validation must be done on the ROS 2 Jazzy workstation; it cannot be claimed from these offline tests.
 
+## UI consistency
+
+The Case A dashboard uses the Nav2 Planner Lab base CSS, the same dark navy / teal compact panels, top SCROBOT navigation, full-width layout, metric strip, section tabs and fixed bottom action bar. Both live localization error and saved-run trajectory/error inspectors use the same vendored Plotly asset as the Nav2 Tracker Lab (with independent XY/Yaw axes and unrestricted plot zoom). Logs and saved trace data are read from the owning Case A backend, not generated in the browser. The corresponding GET endpoints accept only verified batch/run identifiers.
+
 ## Current limits
 
 The UI includes live pose/odometry overlays and error plots including a low-rate real RGB camera preview where OpenCV is available, but not direct-click court spawn or an RViz toggle yet. A Gazebo UI open/close toggle is available during an active run. These can be added after the actual localization workflow is verified. The existing production /relocalize action uses a wall-clock timeout internally, while overall run metrics use simulation time; failures caused by a slow simulation are preserved in the diagnostics.
