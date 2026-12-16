@@ -20,7 +20,7 @@ import sys
 
 # Allow direct invocation: python3 tools/mesh_lab/server.py
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
 from tools.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from tools.shared.web_assets import read_web_asset

@@ -20,7 +20,7 @@ import sys
 
 # Allow direct invocation: python3 tools/mesh_lab/server.py
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from tools.mesh_lab.backend.runtime import Runtime as _Runtime, WORLD_FILE, HTML_FILE, RESULT_DIR, WORLD_NAME, local_environment, proc_stats, pid_and_descendants
 
