@@ -63,6 +63,18 @@ class Runs:
                        'type': path.suffix.lower()[1:], 'size': stat.st_size,
                        'modified_at': stat.st_mtime, '_file': path}
 
+    @staticmethod
+    def _metadata(item):
+        # Keep index reads bounded; legacy and large results remain accessible.
+        if item["type"] != "json" or item["size"] > MAX_PREVIEW:
+            return None
+        try:
+            payload = json.loads(item["_file"].read_text(encoding="utf-8"))
+            metadata = payload.get("run_metadata") if isinstance(payload, dict) else None
+            return metadata if isinstance(metadata, dict) else None
+        except (OSError, ValueError):
+            return None
+
     def list(self, lab=None, limit=100):
         if lab is not None and lab not in BY_KEY:
             raise ValueError('Unknown lab')
@@ -70,7 +82,8 @@ class Runs:
             raise ValueError('Limit must be 1–200')
         rows = [row for key in ([lab] if lab else BY_KEY) for row in self._scan(key)]
         rows.sort(key=lambda item: item['modified_at'], reverse=True)
-        return [{key: val for key, val in item.items() if key != '_file'} for item in rows[:limit]]
+        return [{**{key: val for key, val in item.items() if key != '_file'},
+                 'run_metadata': self._metadata(item)} for item in rows[:limit]]
 
     def detail(self, lab, identifier):
         if not isinstance(identifier, str) or len(identifier) != 24 or any(c not in '0123456789abcdef' for c in identifier):
@@ -92,6 +105,7 @@ class Runs:
                 else:
                     preview = {'text': raw[:4000]}
             result = {key: val for key, val in item.items() if key != '_file'}
+            result['run_metadata'] = self._metadata(item)
             result['preview'] = preview
             result['note'] = 'Metrics are defined by the owning lab; do not compare unlike RMSE or timebases.'
             return result
