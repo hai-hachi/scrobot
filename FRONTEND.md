@@ -77,7 +77,7 @@ Court: one geometry source, equal physical scale, consistent footprint/heading, 
 Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and Nav2. This is the target design contract; migrate existing implementations without changing backend semantics.
 
 #### Card and layout
-- Card header: Robot positioner. Full workspace width by default.
+- Card header: Robot positioner. Full workspace width by default. Header selectors sit flush with the inner right edge (12px card inset), without oversized wrappers. In Nav2 Integration, Case precedes the court-pick selector.
 - Court Viewport: 9/12 grid span; Positioner Controls: 3/12. Top-align internal content.
 - Use shared card padding and section gap tokens. Avoid unnecessary nested cards and borders.
 - Use side-by-side fields wherever practical; stack responsively when space is insufficient.
@@ -88,7 +88,7 @@ Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and
 - Equal physical scale on both axes; preserve accurate transforms at every viewport size.
 - Court mat 15.4 x 7.2 m; doubles court 13.4 x 6.1 m; singles width 5.18 m; short service lines 1.98 m from net; doubles long service lines 0.76 m from baseline.
 - Draw net, poles and four AprilTag plates at their physical locations and dimensions. Source tag geometry from production court_landmarks.yaml and the model generator, including quiet border, mount radius and orientation. Current reference: 150mm active edge, 200mm full plate width, 3mm thickness, 110mm mount radius, headings -45/+45/-135/+135 degrees.
-- Draw tags as top-down lines at physical plate length, with a 6 mm equivalent display stroke (twice the physical 3 mm thickness) for visibility. No unnecessary text inside viewport. Border radius 6px.
+- Draw tags as top-down lines at physical plate length, with a 6 mm equivalent display stroke (twice the physical 3 mm thickness) for visibility. No text inside viewport; keep legends outside and omit redundant venue-size and placement captions. Border radius 6px.
 
 | Surface or marker | Color |
 | --- | --- |
@@ -109,10 +109,10 @@ Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and
 
 #### Positioner Controls
 - Section header: Current pose.
-- X (m), Y (m), theta (degrees) in a single three-column row, in that order; shared field height and control gap, right-aligned numeric values.
+- X (m), Y (m), theta (degrees) in a single three-column row, in that order; shared field height and control gap, left-aligned numeric values (Positioner exception to the general numeric alignment rule).
 - Action button below fields (Move robot where applicable).
 - Saved poses, where supported, named A, B, C, etc.
-- Lab-specific extensions below Current pose, separated by horizontal dividers.
+- Lab-specific extensions below Current pose, separated by horizontal dividers. Nav2 Cylinder has four coordinate fields on one row; Obstacles follows Cylinder as a collapsible subsection with Clear all on the same header row, accessible when collapsed. Use the shared primary teal button with white text for Move robot.
 
 | Lab | Extensions |
 | --- | --- |
@@ -123,7 +123,7 @@ Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and
 | Nav2 Tracker | Initial pose, saved poses |
 | Nav2 Integration | Start pose, goal pose, saved poses |
 
-Shuttle distribution fields: count, random seed, distribution in a single three-column row.
+Shuttle distribution: keep all five primary fields on one row when space permits; use `Rand fraction` for the mixed random fraction label. Physics settling is a normal subsection above collapsible Cluster weights. Preserve mode-dependent visibility.
 
 #### Shared implementation
 Target component names: `.sc-positioner`, `.sc-positioner-grid`, `.sc-court-viewport`, `.sc-positioner-controls`, `.sc-pose-fields`, `.sc-pose-marker`, `.sc-pose-presets`.
@@ -133,3 +133,61 @@ Target shared modules: `positioner.js` for interaction and `court_map.js` for ge
 ## 10. Implementation and validation
 Canonical CSS: tools/shared/lab_theme.css and lab_components.css. Standalone snapshots synchronized with sync_lab_theme.py. Nav2 and Hub load lab_components.css directly. Existing Plotly and court modules are partial shared implementations. R3.9 first pass standardizes control primitives and viewport frames; status badge adoption, semantic control classification, court geometry migration, plot renderer migration, specialized components and complete visual regression remain pending. Run shared unit tests, snapshot check, browser_layout_check.py and manual Hub inspection. No production configuration or simulation changes for visual work.
 Migration progress is tracked separately from this permanent design contract.
+
+
+## 11. Frontend architecture for new labs
+
+The following is the target architecture, not a claim that every existing lab has completed migration. Prefer native HTML, CSS and JavaScript; do not introduce a framework or build pipeline solely to reproduce existing components.
+
+### HTML: semantic structure and component contracts
+- New labs author the canonical shell directly: masthead, workspace, hero, infrastructure status, telemetry, section navigation, section panels, diagnostics and action bar. Legacy DOM rearrangement in lab_layout.js is a compatibility adapter, not the authoring pattern for new labs.
+- Use semantic header/main/nav/section/footer, real buttons, labels associated with unique input IDs, native details/summary for disclosure, and accessible tab selection. Keep hidden panes and conditional fields hidden from layout and keyboard navigation. Use type="button" for non-submit actions.
+- Use data-sc-component for component identity, data-sc-card-header and data-sc-subheader for header roles, and explicit action group/order attributes. Prefer stable IDs or role selectors over matching visible headings, child indices or button text. Keep existing backend-bound IDs intact.
+- Reuse card, stack, grid, metric, field, viewport, toolbar, status, configuration inspector, diagnostics and experiment table structures. Do not duplicate an element simply to move it between sections.
+- Keep the seven Integration telemetry tiles in a single equal-track desktop row; telemetry and control rows may use their own equal-track grids rather than forcing the 12-column card grid.
+- The Hub is a launcher, not a second experiment dashboard. Its stopped state panel fills the available workspace. When a selected lab is running, maximize the native iframe; hide duplicate telemetry, RTF controls, configuration provenance, descriptions and banners. Retain lab selection, stop/restart, standalone opening and access to process diagnostics. Native labs own their experiment controls.
+
+### CSS: one owner per styling rule
+- Shared tokens and primitive styling belong in lab_theme.css; shared shell, component and semantic-role styling belongs in lab_components.css. Lab CSS contains only domain-specific layouts, visualization sizes and genuine exceptions.
+- Prefer CSS custom properties and reusable component classes over inline style attributes, copied palettes, fixed pixel offsets, per-lab copies and increasingly specific override chains. Consolidate conflicting rules rather than appending a new override for every correction. Reserve !important for documented legacy compatibility.
+- Use grid/flex gap for spacing; never combine sibling margins with parent gutters. Set min-width:0 on shrinkable grid/flex children; use minmax(0,1fr), box-sizing:border-box and width constraints. Right-aligned header controls must align the actual control edge, not merely the wrapper edge.
+- Keep breakpoints and responsive behavior consistent: cards stack when required, controls wrap without clipping, tables scroll within their own containers, and fixed action bars reserve their actual height. Do not impose a desktop maximum width on the engineering workspace.
+- Use shared primary, secondary, outline and danger button treatments. Use semantic state classes for success, warning, failure, active, disabled and loading rather than writing colors from JavaScript. Avoid styling by live IDs unless a domain-specific exception requires it.
+
+### JavaScript: shared behavior, lab-owned logic
+- lab_components.js owns shared shell behavior, descriptions, status presentation, action grouping, telemetry roles, log inspector, topic monitor and plot tools. lab_layout.js owns legacy shell/layout adaptation. Keep initialization idempotent; bind listeners and observers once and clean up when a view is disposed.
+- Use small explicit component interfaces (element/root, configuration, callbacks, update/dispose). Avoid global state collisions and dependencies on the order of unrelated DOM nodes. Keep state separate from rendering; render from the latest authoritative state.
+- Standardize repeated request/status helpers, polling lifecycle, error normalization, busy/disabled states, and save/load/publish feedback in shared utilities when contracts match. Existing labs have different API payloads: adapters must preserve them. Do not create extra polling loops for badges, telemetry or status text; prevent overlapping requests and stale responses.
+- Keep lab-specific API routes, experiment orchestration, controller parameters, sensor interpretation, validation and data transforms in the owning lab. UI components must not silently write production configuration or start/stop simulation.
+- Use textContent or DOM construction for untrusted logs, errors and configuration values. Do not inject backend strings as HTML. Preserve keyboard interaction and focus when refreshing controls.
+- Use shared RTF semantics and the existing Nav2 rtf_control.js for the Nav2 family; consolidate duplicated standalone speed controls into a shared adapter when compatible. Preserve Save RTF cap wording.
+- Reuse court_map.js, plotly_theme.js, config_inspector.js and batch_scorecard.js where applicable. Complete the shared Positioner interaction module before introducing another pose selector. Reuse plot rendering and toolbar behavior while keeping domain-specific series and metrics in the lab.
+
+### Asset delivery and source of truth
+| File | Responsibility |
+| --- | --- |
+| tools/shared/lab_theme.css | Tokens and common visual primitives |
+| tools/shared/lab_components.css | Shared shell and component styling |
+| tools/shared/lab_components.js | Shared UI behavior |
+| tools/shared/lab_layout.js | Legacy standalone layout adapters |
+| tools/shared/court_map.js | Court geometry and transforms (migration target) |
+| tools/shared/plotly_theme.js | Common Plotly theme |
+| tools/shared/config_inspector.js | Configuration inspection |
+| tools/shared/batch_scorecard.js | Batch comparison utilities |
+| tools/shared/browser_assets.py | Explicit allowlist and MIME types for served shared assets |
+| tools/shared/web_assets.py | Refresh generated standalone asset blocks at HTTP response time |
+| tools/shared/sync_lab_theme.py | Generate and verify checked-in offline snapshots |
+
+- Prefer external shared assets and separate lab HTML/CSS/JS for new served labs. Self-contained offline previews may use generated snapshots. Register new assets explicitly in the allowlist and extend snapshot registration only when needed.
+- Never hand-edit generated SCROBOT_LAB_THEME, SCROBOT_LAB_LAYOUT or SCROBOT_LAB_COMPONENTS blocks. Edit canonical sources, run the generator, and commit the resulting snapshots together. Runtime refresh can overwrite manual edits to these blocks.
+- Load shared dependencies in a documented order, initialize only after the DOM and required dependencies are ready, and keep offline preview behavior working without a live ROS backend.
+
+### Acceptance checklist for new labs and refactors
+- Shared components reused; no duplicate generic implementation or unexplained local overrides.
+- Verify shell order, equal gutters, header alignment, status routing, responsive overflow and actual action bar clearance at desktop, 2K and narrow widths.
+- Test stopped, starting, ready, failed, disconnected and active-experiment states; test tab switching, disclosure, keyboard focus and configuration actions.
+- Test court round-trip coordinates, physical aspect ratio, edge-to-edge clearance and pose interactions; test plot zoom/reset/export and empty data.
+- Run JavaScript syntax checks, relevant shared unit tests, python3 tools/shared/sync_lab_theme.py --write followed by --check, and browser layout/component checks. Verify live simulation interactions separately when affected. Source inspection and syntax checks are not substitutes for rendered browser validation.
+
+### Remaining consolidation candidates
+Observed across the current tools: duplicated API/status/poll helpers, speed-cap initialization, pose transforms and drawing, canvas/Plotly chart setup, notices, configuration actions and local layout overrides. Consolidate by behavior and stable interface, not by similar function names alone. Migrate one family at a time with regression tests; do not treat this list as completed work.
