@@ -16,7 +16,7 @@ import yaml
 
 # Use the Lighting Lab's CALIBRATED venue clearance and avoid positioning
 # beyond the floor already published in the court SDF.
-WS = Path(__file__).resolve().parents[2]
+WS = Path(__file__).resolve().parents[3]
 LIGHTING_CONFIG = WS / "tools/configs/labs/lighting_lab.yaml"
 PUBLISHED_COURT = WS / "src/scrobot_simulation/worlds/badminton_court.sdf"
 COURT_LENGTH, COURT_WIDTH = 15.4, 7.2
