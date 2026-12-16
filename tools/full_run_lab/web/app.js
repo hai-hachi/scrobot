@@ -3,6 +3,29 @@ const $=id=>document.getElementById(id);
 const NS="http://www.w3.org/2000/svg";
 const FIELDS=["xy_tolerance_m","yaw_tolerance_deg","stable_sec","timeout_sim_sec","sample_count","search_omega","maintenance_sec","rtf"];
 let settings={},presets=[],selectedPreset="a",history=[],selectedBatch="",selectedTrace=null,selectedRun=null,selectedTraceData=null,latest={},activeYaml="lab";
+const MAP={cx:390,cy:205,scale:44}; // uniform metres-to-pixels for X and Y
+let courtGeometry={
+  court_length_m:13.40,court_width_m:6.10,singles_half_width_m:2.59,
+  short_service_x_m:1.98,long_service_x_m:5.94,mat_length_m:15.4,mat_width_m:7.2,
+  tag_plates:[]
+};
+const X=x=>MAP.cx+x*MAP.scale,Y=y=>MAP.cy-y*MAP.scale;
+function presetLetter(n){
+  let value=n+1,label="";
+  while(value>0){value--;label=String.fromCharCode(65+value%26)+label;value=Math.floor(value/26);}
+  return label;
+}
+async function loadGeometry(){
+  try{
+    courtGeometry=await request("/api/geometry");
+    const g=courtGeometry;
+    $("court-dimensions").textContent=g.court_length_m.toFixed(2)+" × "+g.court_width_m.toFixed(2)+" m · 1:1 axes";
+    renderSpawnCourt();
+    court($("court"),[],{truth:latest.live?.truth,estimate:latest.live?.estimate,odom:latest.live?.odom});
+    court($("heatmap"),[]);
+  }catch(e){notice("Court/tag geometry: "+e.message);}
+}
+
 const request=async(path,body)=>{
   const opts=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
   const response=await fetch(path,opts);
@@ -76,7 +99,7 @@ function renderSpawnCourt(){
   court(svg,points);
   const selected=currentPreset();
   if(selected){
-    const cx=390+selected.x*23.5,cy=205-selected.y*46;
+    const cx=X(selected.x),cy=Y(selected.y);
     svg.append(tag("circle",{cx,cy,r:12,fill:"none",stroke:"#42d0c2","stroke-width":1.8}));
   }
 }
@@ -103,9 +126,9 @@ function attachSpawnEditor(){
   function place(event,turn){
     const pt=local(event),p=currentPreset();if(!p)return;
     if(!turn){
-      p.x=Math.round(clamp((pt.x-390)/23.5,-6.05,6.05)*100)/100;
-      p.y=Math.round(clamp((205-pt.y)/46,-2.4,2.4)*100)/100;
-      origin={x:390+p.x*23.5,y:205-p.y*46};
+      p.x=Math.round(clamp((pt.x-MAP.cx)/MAP.scale,-6.05,6.05)*100)/100;
+      p.y=Math.round(clamp((MAP.cy-pt.y)/MAP.scale,-2.4,2.4)*100)/100;
+      origin={x:X(p.x),y:Y(p.y)};
     }else if(origin){
       const dx=pt.x-origin.x,dy=origin.y-pt.y;
       if(Math.hypot(dx,dy)>7)p.yaw_deg=Math.round(Math.atan2(dy,dx)*180/Math.PI);
@@ -142,41 +165,64 @@ function tag(name,attrs={},text){
   return e;
 }
 function court(svg,points=[],flags={}){
+  if(!svg)return;
   svg.replaceChildren();
-  const X=x=>390+x*23.5,Y=y=>205-y*46;
-  svg.append(tag("rect",{x:4,y:4,width:772,height:402,fill:"#0c1827",rx:5}));
-  const c=tag("g",{stroke:"#678b96","stroke-width":"1.2",fill:"none"});
-  c.append(tag("rect",{x:X(-6.7),y:Y(3.05),width:2*6.7*23.5,height:2*3.05*46}));
-  c.append(tag("path",{d:"M"+X(0)+" "+Y(3.05)+"V"+Y(-3.05)}));
-  for(const x of [-5.94,5.94])c.append(tag("path",{d:"M"+X(x)+" "+Y(3.05)+"V"+Y(-3.05)}));
-  for(const y of [-2.59,2.59])c.append(tag("path",{d:"M"+X(-6.7)+" "+Y(y)+"H"+X(6.7)}));
-  svg.append(c);
-  for(const [x,y,id] of [[0,3.05,0],[0,-3.05,2]]){
-    for(let offset of [-.12,.12]){
-      const cx=X(x+offset),cy=Y(y);
-      svg.append(tag("rect",{x:cx-4,y:cy-4,width:8,height:8,fill:"#56a9dc",opacity:.5}));
-    }
+  const g=courtGeometry;
+  const halfX=g.court_length_m/2,halfY=g.court_width_m/2;
+  svg.append(tag("rect",{x:2,y:2,width:776,height:406,fill:"#0c1827",rx:5}));
+  // The Gazebo 15.4 × 7.2 m mat and actual 13.4 × 6.1 m court use
+  // exactly the same X/Y pixel scale. No stretched court geometry.
+  svg.append(tag("rect",{x:X(-g.mat_length_m/2),y:Y(g.mat_width_m/2),
+    width:g.mat_length_m*MAP.scale,height:g.mat_width_m*MAP.scale,
+    fill:"#14372e",stroke:"#254f45","stroke-width":1}));
+  const lines=tag("g",{stroke:"#b9dad3","stroke-width":1.5,fill:"none"});
+  lines.append(tag("rect",{x:X(-halfX),y:Y(halfY),width:g.court_length_m*MAP.scale,
+    height:g.court_width_m*MAP.scale}));
+  for(const y of [-g.singles_half_width_m,g.singles_half_width_m]){
+    lines.append(tag("line",{x1:X(-halfX),y1:Y(y),x2:X(halfX),y2:Y(y)}));
+  }
+  for(const x of [-g.long_service_x_m,-g.short_service_x_m,
+                    g.short_service_x_m,g.long_service_x_m]){
+    lines.append(tag("line",{x1:X(x),y1:Y(halfY),x2:X(x),y2:Y(-halfY)}));
+  }
+  for(const [x1,x2] of [[-halfX,-g.short_service_x_m],[g.short_service_x_m,halfX]]){
+    lines.append(tag("line",{x1:X(x1),y1:Y(0),x2:X(x2),y2:Y(0)}));
+  }
+  svg.append(lines);
+  // Net and 25 mm radius posts are from Gazebo's net_assembly.
+  svg.append(tag("line",{x1:X(0),y1:Y(halfY),x2:X(0),y2:Y(-halfY),
+    stroke:"#a5c4d6","stroke-width":1.5,"stroke-dasharray":"5 3"}));
+  for(const poleY of [halfY,-halfY]){
+    svg.append(tag("circle",{cx:X(0),cy:Y(poleY),r:Math.max(1.2,.025*MAP.scale),
+      fill:"#e0ba72",stroke:"#977951","stroke-width":.6}));
+  }
+  // Draw the real four vertical tag plates as horizontal-plane line segments.
+  // Each segment is 0.20 m long for the current 0.15 m active tag.
+  for(const t of g.tag_plates||[]){
+    svg.append(tag("line",{x1:X(t.x1),y1:Y(t.y1),x2:X(t.x2),y2:Y(t.y2),
+      stroke:"#ffb96b","stroke-width":2.1,"stroke-linecap":"butt",
+      "data-tag-id":t.id}));
   }
   const plot=(p,color,opacity=1)=>{
     if(!p)return;
-    const [x,y,yaw]=p;
-    if(![x,y,yaw].every(Number.isFinite))return;
-    const cx=X(x),cy=Y(y),theta=-yaw;
+    const [px,py,yaw]=p;
+    if(![px,py,yaw].every(Number.isFinite))return;
+    const cx=X(px),cy=Y(py);
     svg.append(tag("circle",{cx,cy,r:5,fill:color,opacity}));
-    svg.append(tag("path",{d:"M"+cx+" "+cy+"L"+(cx+20*Math.cos(theta))+" "+(cy+20*Math.sin(theta)),
-                           stroke:color,"stroke-width":2.5,"stroke-linecap":"round",opacity}));
+    svg.append(tag("line",{x1:cx,y1:cy,
+      x2:cx+19*Math.cos(yaw),y2:cy-19*Math.sin(yaw),
+      stroke:color,"stroke-width":2.5,"stroke-linecap":"round",opacity}));
   };
   for(const p of points){
-    if(p.kind==="pose"){
-      plot([p.x,p.y,p.yaw_deg*Math.PI/180],p.color,p.opacity||1);
-    }else if(p.kind==="circle"){
-      svg.append(tag("circle",{cx:X(p.x),cy:Y(p.y),r:Math.max(3,p.r||6),fill:p.color,opacity:.7}));
+    if(p.kind==="pose")plot([p.x,p.y,p.yaw_deg*Math.PI/180],p.color,p.opacity||1);
+    else if(p.kind==="circle"&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
+      svg.append(tag("circle",{cx:X(p.x),cy:Y(p.y),r:Math.max(3,p.r||6),
+        fill:p.color,opacity:.75}));
     }
   }
   plot(flags.odom,"#b7a1ff",.7);
   plot(flags.truth,"#f9c56c");
   plot(flags.estimate,"#52d8bc");
-  svg.append(tag("text",{x:390,y:395,fill:"#8da7ba","font-size":11,"text-anchor":"middle"},"Court coordinates · X (length) / Y (width) · meters"));
 }
 
 const PLOT_CFG={responsive:true,displaylogo:false,scrollZoom:true,
