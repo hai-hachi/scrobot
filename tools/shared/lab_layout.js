@@ -37,7 +37,7 @@
     const headStatus=el('div','sc-head-status');
     move(masthead,brand,family,headStatus);
     const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
-    const status=el('div','sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const status=el('div','sc-experiment-status sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
   }
