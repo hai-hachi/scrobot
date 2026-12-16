@@ -114,10 +114,10 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn("entry.follow_path_error_code", app)
         self.assertIn("showFailure('run-error-panel'", app)
         self.assertIn("showFailure('trace-failure-panel'", app)
-        self.assertIn("td.colSpan=18", app)
-        self.assertIn("td.colSpan=14", app)
-        self.assertIn('colspan="18"', page)
-        self.assertIn('colspan="14"', page)
+        self.assertIn("td.colSpan=19", app)
+        self.assertIn("td.colSpan=15", app)
+        self.assertIn('colspan="19"', page)
+        self.assertIn('colspan="15"', page)
 
 
     def test_velocity_command_and_ground_truth_inspector(self):
@@ -147,6 +147,25 @@ class IntegrationLayoutTests(unittest.TestCase):
         self.assertIn('scrollZoom:true',app)
         self.assertIn('inspectorLayout',app)
         self.assertIn('.trace-plot',style)
+
+    def test_collision_monitor_and_rpp_switch_visible_even_on_failure(self):
+        page=(INTEGRATION/"index.html").read_text(encoding="utf-8")
+        app=(INTEGRATION/"app.js").read_text(encoding="utf-8")
+        runner=(INTEGRATION.parent/"runner.py").read_text(encoding="utf-8")
+        runtime=(INTEGRATION.parent/"runtime.py").read_text(encoding="utf-8")
+        launch=(INTEGRATION.parent/"launch"/"integration.launch.py").read_text(encoding="utf-8")
+        self.assertIn('id="rpp-collision-detection"',page)
+        self.assertIn("settings.rpp_collision_detection",app)
+        self.assertIn('id="perf-collisions"',page)
+        self.assertEqual(page.count("<th>Collision</th>"),2)
+        self.assertIn('id="trace-collision-meta"',page)
+        self.assertIn("collisionLabel(entry)",app)
+        self.assertIn("drawTraceMap(data)",app)
+        self.assertIn('contact_events.json',runner)
+        self.assertIn('self.record.update(self.collisions.summary())',runner)
+        self.assertIn('on_contacts(self,msg)',runner)
+        self.assertIn('gz-sim-contact-system',runtime)
+        self.assertIn('integration_contacts_bridge',launch)
 
     def test_y2_controller_is_selectable_and_shares_tracker_tuning(self):
         page = (INTEGRATION / "index.html").read_text(encoding="utf-8")
