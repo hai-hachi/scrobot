@@ -66,6 +66,13 @@ def world_with_wrench(world_path):
             "filename": "gz-sim-apply-link-wrench-system",
             "name": "gz::sim::systems::ApplyLinkWrench",
         })
+    # Required to publish actual fixture contact sensor messages in Gazebo.
+    if not any("gz::sim::systems::Contact" in (node.get("name") or "")
+               for node in world.findall("plugin")):
+        ET.SubElement(world, "plugin", {
+            "filename": "gz-sim-contact-system",
+            "name": "gz::sim::systems::Contact",
+        })
     ET.indent(document, space="  ")
     document.write(world_path, encoding="utf-8", xml_declaration=True)
 
