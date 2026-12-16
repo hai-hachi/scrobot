@@ -24,7 +24,7 @@ from urllib.parse import urlsplit, parse_qs
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-from core import CONFIG, DEFAULT, RESULTS, ROOT as REPO, PROVENANCE, atomic_json, scenarios, single_scenario, snapshot_files, validate
+from core import CONFIG, DEFAULT, RESULTS, ROOT as REPO, PROVENANCE, atomic_json, court_geometry, scenarios, single_scenario, snapshot_files, validate
 
 PORT = 8775
 BRANCH = "Case A - Global Localization"
@@ -341,6 +341,11 @@ class Handler(BaseHTTPRequestHandler):
             payload["live"] = current_live()
             payload["gui_open"] = GUI_PROC is not None and GUI_PROC.poll() is None
             return self.reply(payload)
+        if path == "/api/geometry":
+            try:
+                return self.reply(court_geometry())
+            except (ValueError, OSError, KeyError) as exc:
+                return self.reply({"error": str(exc)}, 500)
         if path == "/api/config":
             try:
                 return self.reply({"settings": load_config(), "provenance": snapshot_files()})
