@@ -266,3 +266,14 @@
   .full-run-lab #spawn-panel .spawn-editor-controls .triplet{grid-template-columns:repeat(3,minmax(0,1fr))}
   .full-run-lab .localization-panel .form-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Preserve the exact requested sixths throughout desktop widths. */
+.full-run-lab .section-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:981px){
+  .full-run-lab .setup-layout{grid-template-columns:minmax(0,1fr) minmax(0,5fr)}
+  .full-run-lab #spawn-panel .spawn-editor-grid{
+    grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:720px){
+  .full-run-lab .section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
