@@ -485,11 +485,11 @@ async function scStatusRequest(url, options) {
 </script><style>
 body.sc-lighting .sc-robot-positioner{width:100%;max-width:none;box-sizing:border-box}
 body.sc-lighting .sc-positioner-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:12px;align-items:start}
-body.sc-lighting .sc-positioner-grid #courtmap{width:100%;height:auto;max-height:none;aspect-ratio:2;touch-action:none;cursor:crosshair;display:block}
+body.sc-lighting .sc-positioner-grid #courtmap{width:100%;height:auto;max-height:none;aspect-ratio:21/12;touch-action:none;cursor:crosshair;display:block}
 body.sc-lighting .sc-positioner-controls{min-width:0;display:flex;flex-direction:column;gap:8px}
 body.sc-lighting .sc-positioner-controls :is(.coord,.fields){display:grid;gap:8px}
 body.sc-lighting .sc-positioner-controls .coord{grid-template-columns:repeat(3,minmax(0,1fr))}
-body.sc-lighting .sc-positioner-controls .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.sc-lighting .sc-positioner-controls .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
 @media(max-width:1000px){body.sc-lighting .sc-positioner-grid{grid-template-columns:1fr}}
 </style></head>
@@ -600,18 +600,23 @@ body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
     <article class="panel">
       <div class="paneltitle"><h2>Camera positioning</h2><small>Gazebo set_pose</small></div>
       <h3>Robot camera position</h3>
-      <svg id="courtmap" class="map" viewBox="0 0 800 400" role="img" aria-label="Click to select robot position, drag to select heading">
-        <rect width="800" height="400" fill="#152b36"/>
-        <g transform="translate(400 200) scale(48 -48)" stroke="#9bb7c7" stroke-width=".04" fill="none">
+      <svg id="courtmap" class="map" viewBox="0 0 840 480" role="img" aria-label="Click to select robot position, drag to select heading">
+        <rect width="840" height="480" fill="#152b36"/>
+        <g transform="translate(420 240) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
           <rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
           <rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
           <path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
           <path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
-          <circle cx="0" cy="-3.05" r=".045" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".045" fill="#f1b77b"/>
+          <circle cx="0" cy="-3.05" r=".025" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".025" fill="#f1b77b"/>
+        <line x1="0.007071" y1="2.901508" x2="0.148492" y2="3.042929" stroke="#ffffff" stroke-width=".003" />
+          <line x1="0.148492" y1="-3.042929" x2="0.007071" y2="-2.901508" stroke="#ffffff" stroke-width=".003" />
+          <line x1="-0.148492" y1="3.042929" x2="-0.007071" y2="2.901508" stroke="#ffffff" stroke-width=".003" />
+          <line x1="-0.007071" y1="-2.901508" x2="-0.148492" y2="-3.042929" stroke="#ffffff" stroke-width=".003" />
         </g>
-        <circle id="robotdot" cx="496" cy="53.6" r="9" fill="#4ae0b0" stroke="#101820" stroke-width="2"/>
-        <path id="robothdg" d="M496 53.6L470 53.6" stroke="#4ae0b0" stroke-width="3"/>
+        <circle id="robotdot" cx="496" cy="53.6" r="4.5" fill="#4ae0b0" stroke="#101820" stroke-width="1"/>
+        <path id="robothdg" d="M496 53.6L470 53.6" stroke="#4ae0b0" stroke-width="1.5"/>
       </svg>
+      <h3>Current pose</h3>
       <div class="coord">
         <label>X (m)<input type="number" id="robot-x" min="-7" max="7" step=".1" value="2"></label>
         <label>Y (m)<input type="number" id="robot-y" min="-3.5" max="3.5" step=".1" value="3.05"></label>
@@ -634,14 +639,14 @@ body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
       <div class="fields">
         <label>Shuttle count<input id="shuttle-count" type="number" min="1" max="100" value="20"></label>
         <label>Random seed<input id="shuttle-seed" type="number" min="0" max="2147483647" value="20261003"></label>
-      </div>
-      <label style="margin-top:10px">Distribution
+        <label>Distribution
         <select id="shuttle-density">
           <option value="uniform">Uniform across court</option>
           <option value="center">Center-biased</option>
           <option value="net">Near the net</option>
         </select>
       </label>
+      </div>
       <div class="buttonrow">
         <button class="primary" id="spawn-btn" onclick="spawnShuttles()">Replace shuttle layout</button>
         <button onclick="newSeed()">New random seed</button>
@@ -700,7 +705,7 @@ body.sc-lighting .sc-positioner-controls :is(h3,.buttonrow,.divider){margin:0}
       <p class="note">Brightness and clipping are image-based proxies, NOT calibrated lux. Compare the same robot pose, camera settings and shuttle layout before choosing an illumination profile. RTF and FPS indicate computational cost, not illumination quality.</p>
     </article>
   </section>
-<div class="status"><span id="toast">Open Gazebo camera feeds and adjust calibration sliders. No mission is started.</span><span class="scope" id="worldlabel">WORLD: badminton_court</span></div>
+<div hidden><span id="toast">Open Gazebo camera feeds and adjust calibration sliders. No mission is started.</span><span class="scope" id="worldlabel">WORLD: badminton_court</span></div>
  <section class="panel" style="margin-top:16px">
    <div class="paneltitle"><h2>Runtime logs</h2><small>Most recent process output · opt-in Gazebo desktop</small></div>
    <details><summary>Gazebo server / ROS launch</summary><pre id="labGazeboLog" class="lablog">No Gazebo log yet.</pre></details>
@@ -921,9 +926,9 @@ async function publishSimulation(){
 }
 function updateRobotDot(){
  const x=n("robot-x"),y=n("robot-y"),yaw=n("robot-yaw")*Math.PI/180;
- const cx=400+x*48,cy=200-y*48;
+ const cx=420+x*40,cy=240-y*40;
  $("robotdot").setAttribute("cx",cx);$("robotdot").setAttribute("cy",cy);
- $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+26*Math.cos(yaw))+" "+(cy-26*Math.sin(yaw)));
+ $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+13*Math.cos(yaw))+" "+(cy-13*Math.sin(yaw)));
 }
 const poseMap=$("courtmap");
 let poseDrag=null;
@@ -934,9 +939,9 @@ function posePoint(evt){
 poseMap.addEventListener("pointerdown",evt=>{
  if(evt.button!==0)return;
  const p=posePoint(evt);
- const x=Math.max(-6.7,Math.min(6.7,(p.x-400)/48)),y=Math.max(-3.05,Math.min(3.05,(200-p.y)/48));
+ const x=Math.max(-6.7,Math.min(6.7,(p.x-420)/40)),y=Math.max(-3.05,Math.min(3.05,(240-p.y)/40));
  $("robot-x").value=x.toFixed(2);$("robot-y").value=y.toFixed(2);
- poseDrag={id:evt.pointerId,x:400+n("robot-x")*48,y:200-n("robot-y")*48};
+ poseDrag={id:evt.pointerId,x:420+n("robot-x")*40,y:240-n("robot-y")*40};
  poseMap.setPointerCapture(evt.pointerId);updateRobotDot();
 });
 function poseHeading(evt){
