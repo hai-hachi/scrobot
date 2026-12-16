@@ -12,6 +12,9 @@ import time
 import zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from shared.experiment_results import run_metadata, write_result
 
 import cv2
 import numpy as np
@@ -1118,9 +1121,8 @@ class FastYoloDatasetCapture(Node):
             'output_dir': str(self.output_dir),
         }
 
-        (self.output_dir / 'dataset_summary.json').write_text(
-            json.dumps(summary, indent=2, sort_keys=True) + '\n'
-        )
+        summary["run_metadata"] = run_metadata("yolo", "dataset_capture", self.output_dir.name, outcome="completed" if reason == "complete" else "stopped")
+        write_result(self.output_dir / "dataset_summary.json", summary)
         if self.status_json is not None:
             self.state = 'COMPLETE' if reason == 'complete' else 'STOPPED'
             self.publish_status(force=True)
