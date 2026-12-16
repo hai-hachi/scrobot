@@ -33,7 +33,7 @@ from tools.performance_lab.settings import (
 )
 from tools.shared.lab_ui import GazeboGUI,log_tail
 from tools.shared.processes import is_running as running, signal_group
-from tools.nav2_lab.planning.process_metrics import ProcessSampler
+from tools.shared.process_metrics import ProcessSampler
 from tools.performance_lab.thread_metrics import ThreadSampler
 from tools.performance_lab.nav2_timing import (
     ControllerWarningMeter,installed_controller_frequency,

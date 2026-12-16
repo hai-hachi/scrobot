@@ -23,7 +23,7 @@ from shared.lab_configs import read as read_lab,save as save_lab,path_for
 from shared.lab_ui import GazeboGUI,log_tail
 from shared.processes import is_running as running, interrupt_process as interrupt
 from shared.sim_speed import get as speed_get,save as speed_save
-from planning.process_metrics import ProcessSampler
+from shared.process_metrics import ProcessSampler
 from tracking.core import (defaults,validate,reference,initial_pose,
                            downsample_error_series,integrate_squared_error,
                            convergence_time)

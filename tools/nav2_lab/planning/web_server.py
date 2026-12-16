@@ -25,8 +25,6 @@ from planning.map_builder import write_court_map
 from planning.history_store import (list_runs as saved_runs,
                                     delete_run as remove_run,
                                     delete_all as remove_all_runs)
-from planning.process_metrics import ProcessSampler
-from planning.gpu_metrics import GPUSampler
 from tracking.service import TrackingService
 from integration.service import IntegrationService
 from planning.publish import (production_status as read_production_planners,
@@ -42,6 +40,8 @@ HERE=Path(__file__).resolve().parent
 LAB=HERE.parent
 REPO=HERE.parents[2]
 sys.path.insert(0,str(REPO/"tools"))
+from shared.process_metrics import ProcessSampler
+from shared.gpu_metrics import GPUSampler
 from shared.lab_ui import GazeboGUI
 from shared.processes import is_running as running, interrupt_process as interrupt
 from shared.log_text import clean as clean_log

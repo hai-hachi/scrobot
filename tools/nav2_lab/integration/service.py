@@ -177,8 +177,8 @@ from datetime import datetime
 
 from planning.calibration import saved_summary
 from integration.failure import classify_failure
-from planning.process_metrics import ProcessSampler
-from planning.gpu_metrics import GPUSampler
+from shared.process_metrics import ProcessSampler
+from shared.gpu_metrics import GPUSampler
 from tracking.service import (
     running, interrupt, read_json, preflight as tracker_preflight,
     choose_tracking_domain, cleanup_owned_session,
