@@ -55,30 +55,8 @@
       </div>
       <section id="setup" class="tab-content planner-view active" role="tabpanel">
         <div class="setup-layout">
-          <section class="panel" id="spawn-panel">
-            <div class="between"><h2>Spawn &amp; search</h2><span>Spin to acquire AprilTags</span></div>
-            <div class="spawn-editor-grid">
-              <div class="spawn-map-wrap"><svg id="spawn-court" viewBox="0 0 780 410" role="img" aria-label="Click to place spawn pose and drag to set heading" tabindex="0"></svg>
-                <p class="fineprint">Click to position. Drag toward the desired heading. The selected pose is outlined in teal.</p></div>
-              <div class="spawn-editor-controls">
-                <div class="field"><label for="preset-name">Preset name</label><input type="text" id="preset-name" maxlength="64" placeholder="Spawn name"></div>
-                <div class="triplet">
-                  <label for="fixed_x">X (m)<input id="fixed_x" type="number" min="-6.05" max="6.05" step=".05"></label>
-                  <label for="fixed_y">Y (m)<input id="fixed_y" type="number" min="-2.40" max="2.40" step=".05"></label>
-                  <label for="fixed_yaw_deg">Yaw (°)<input id="fixed_yaw_deg" type="number" min="-180" max="180" step="1"></label>
-                </div>
-                <div class="button-row"><button class="btn secondary small" id="add-preset" type="button">Add preset</button>
-                  <button class="btn danger small" id="delete-preset" type="button">Delete selected</button></div>
-                <div class="field"><label for="search_omega">Search angular speed (rad/s)</label><input id="search_omega" type="number" min=".05" max=".6" step=".05"></div>
-                <p class="fineprint">Search strategy: rotate in place until a valid AprilTag is detected, then collect stationary samples.</p>
-              </div>
-            </div>
-            <div class="between preset-heading"><h3>Saved spawn positions</h3><span id="preset-count">0 checked</span></div>
-            <div class="preset-list" id="preset-list" role="group" aria-label="Spawn presets to include in batch"></div>
-            <p class="fineprint">Run uses the selected preset. Run batch tests the checked presets in list order. Save YAML to keep pose names, coordinates, headings and selections.</p>
-          </section>
-          <section class="panel">
-            <div class="between"><h2>Localization acceptance</h2><span>Independent ground-truth check</span></div>
+          <section class="panel localization-panel">
+            <div class="between"><h2>Localization</h2><span>Independent ground-truth check</span></div>
             <div class="form-grid">
               <div class="field"><label for="xy_tolerance_m">XY tolerance (m)</label><input id="xy_tolerance_m" type="number" min=".01" max=".5" step=".01"></div>
               <div class="field"><label for="yaw_tolerance_deg">Heading tolerance (°)</label><input id="yaw_tolerance_deg" type="number" min="1" max="30" step="1"></div>
@@ -89,6 +67,37 @@
             </div>
             <p class="fineprint">AprilTag samples: valid stationary observations used for one pose correction (default 15). Post-localization hold: optional stationary stability test; 0 s skips it. The production localizer must commit a pose before success.</p>
           </section>
+
+          <section class="panel" id="spawn-panel">
+            <div class="between"><h2>Spawn &amp; search</h2><span>Click the court to place a robot; drag for heading · spin-to-search</span></div>
+            <div class="spawn-editor-grid">
+              <div class="spawn-map-wrap">
+                <div class="between compact-head"><h3>Court map</h3><span id="court-dimensions">13.40 × 6.10 m · true scale</span></div>
+                <svg id="spawn-court" viewBox="0 0 780 410" role="img" aria-label="Accurately scaled badminton court with four tag plates; click to place spawn pose and drag for heading" tabindex="0"></svg>
+                <div class="legend"><span><i style="background:#42d0c2"></i>Selected spawn</span><span><i style="background:#7aa9e9"></i>Enabled spawn</span><span><i style="background:#ffb96b"></i>AprilTag plates · true 0.20 m</span></div>
+              </div>
+              <div class="spawn-editor-controls">
+                <div class="between compact-head"><h3>Spawn pose</h3><span>Selected</span></div>
+                <div class="field"><label for="preset-name">Name</label><input type="text" id="preset-name" maxlength="64" placeholder="A"></div>
+                <div class="triplet">
+                  <label for="fixed_x">X (m)<input id="fixed_x" type="number" min="-6.05" max="6.05" step=".05"></label>
+                  <label for="fixed_y">Y (m)<input id="fixed_y" type="number" min="-2.40" max="2.40" step=".05"></label>
+                  <label for="fixed_yaw_deg">Yaw (°)<input id="fixed_yaw_deg" type="number" min="-180" max="180" step="1"></label>
+                </div>
+                <div class="button-row">
+                  <button class="btn secondary small" id="add-preset" type="button">Add preset</button>
+                  <button class="btn danger small" id="delete-preset" type="button">Delete</button>
+                </div>
+                <div class="field"><label for="search_omega">Spin speed (rad/s)</label><input id="search_omega" type="number" min=".05" max=".6" step=".05"></div>
+                <p class="fineprint">Search: rotate in place until a valid tag is visible, then collect stationary samples.</p>
+              </div>
+              <div class="spawn-saved-controls">
+                <div class="between compact-head"><h3>Saved spawn</h3><span id="preset-count">0 checked</span></div>
+                <div class="preset-list" id="preset-list" role="group" aria-label="Spawn presets to include in batch"></div>
+                <p class="fineprint">Run: highlighted pose. Batch: checked poses. Save YAML to keep changes.</p>
+              </div>
+            </div>
+          </section>
         </div>
         <section class="panel">
           <div class="between"><h2>Configuration inspector</h2><span>Saved lab YAML and source parameters · read-only preview</span></div>
@@ -97,8 +106,8 @@
               <div id="provenance" class="sources" role="listbox" aria-label="Select YAML source"></div>
             </div>
             <div class="config-preview-panel"><div class="between"><h3 id="yaml-source-title">Case A YAML</h3>
-               <button class="btn outline small" type="button" id="refresh-yaml">Reload preview</button></div>
-              <pre id="yaml-preview">Select a source to inspect its YAML values.</pre>
+               <div class="preview-actions"><button class="btn outline small" type="button" id="copy-yaml">Copy</button><button class="btn outline small" type="button" id="refresh-yaml">Reload</button></div></div>
+              <textarea id="yaml-preview" readonly spellcheck="false" aria-label="Selected YAML source content">Select a source to inspect its YAML values.</textarea><div id="yaml-feedback" class="fineprint" role="status">Click a source on the left to view its parameters.</div>
             </div>
           </div>
           <p class="fineprint">The lab YAML is editable through the setup fields and Save YAML; source production configurations are display-only. Draft unsaved settings are not silently applied to production.</p>
