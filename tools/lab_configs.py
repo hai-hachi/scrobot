@@ -1,4 +1,4 @@
-"""Compatibility import. Canonical lab YAML registry: tools/shared/lab_configs.py.
+"""Compatibility import. Canonical lab YAML registry: tools/labs/shared/lab_configs.py.
 
 Use shared.lab_configs in new code; existing lab entrypoints keep working.
 """
