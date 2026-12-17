@@ -244,7 +244,18 @@
       const notes=q('p.muted',telemetryCard);if(notes)setup.append(notes);
       const columns=grid('sc-mesh-columns',stack(inspection),stack(frames),stack(preset,workload),stack(setup,result));
       main.append(columns,audit);
-      q('body > nav')?.remove();geometry.remove();lighting.remove();benchmark.remove();
+      q('body > nav')?.remove();
+      // Keep the original section nodes connected after moving their panels.
+      // Shared layout contracts preserve the identity of every source ID;
+      // these empty, hidden shells retain that contract without rendering the
+      // old tab panes alongside the combined Mesh workspace.
+      for(const section of [geometry,lighting,benchmark]){
+        section.replaceChildren();
+        section.classList.remove('active');
+        section.hidden=true;
+        section.setAttribute('aria-hidden','true');
+        main.append(section);
+      }
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
     }else if(lab==='performance'){
       const nav=q('.lab-head nav');existingTabs(nav,qa('button',nav).map(b=>[b,'#tab-'+b.dataset.tab,b.textContent]));
