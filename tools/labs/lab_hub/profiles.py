@@ -14,8 +14,8 @@ import threading
 from datetime import datetime, timezone
 
 import yaml
-from tools.shared.lab_configs import FILES, CONFIG_DIR
-from tools.shared.sim_speed import LABS as SPEED_LABS, validate as validate_speed
+from tools.labs.shared.lab_configs import FILES, CONFIG_DIR
+from tools.labs.shared.sim_speed import LABS as SPEED_LABS, validate as validate_speed
 from .catalog import ROOT
 
 REGISTRY = dict(FILES)
