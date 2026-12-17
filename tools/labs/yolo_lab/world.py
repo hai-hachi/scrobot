@@ -15,7 +15,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "tools/camera_lab"))
+sys.path.insert(0, str(ROOT / "tools/labs/camera_lab"))
 from modes import validate as validate_camera, world as camera_world
 from lighting_source import apply_court_world, calibration as load_lighting
 from tag_math import CAMERA_OFFSET, CAMERA_PITCH
