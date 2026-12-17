@@ -1,7 +1,7 @@
 """Static developer-lab UI conventions (no Gazebo/ROS installation required).
 
 Run from the repository root:
-    python3 -m unittest tools.tests.test_lab_ui_consistency -v
+    python3 -m unittest tools.labs.tests.test_lab_ui_consistency -v
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ HTML = {
 }
 SERVERS = {
     "nav2_lab": ROOT / "tools/labs/nav2_lab/planning/web_server.py",
-    **{name: ROOT / f"tools/{name}/server.py" for name in LABS if name != "nav2_lab"},
+    **{name: ROOT / f"tools/labs/{name}/server.py" for name in LABS if name != "nav2_lab"},
 }
 
 
@@ -32,7 +32,7 @@ class LabInterfaceTests(unittest.TestCase):
     def test_server_entrypoints(self):
         for lab in LABS:
             with self.subTest(lab=lab):
-                self.assertTrue((ROOT / f"tools/{lab}/server.py").is_file())
+                self.assertTrue((ROOT / f"tools/labs/{lab}/server.py").is_file())
                 source = SERVERS[lab].read_text(encoding="utf-8")
                 self.assertIn("open_new_tab", source)
                 self.assertIn("--no-browser", source)
