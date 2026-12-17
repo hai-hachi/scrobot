@@ -6,9 +6,7 @@
 - `log_text.py` — normalize CR progress output and strip terminal control bytes from browser log tails,
   leaving original log files unchanged.
 
-These modules are imported by individual labs. Compatibility import files
-`tools/lab_configs.py` and `tools/log_text.py` remain so older scripts
-do not need an immediate rewrite.
+Individual labs import these shared modules directly.
 
 - `sim_speed.py` — shared RTF caps; the Planner, Tracker and Integration aliases use one Nav2 setting.
 - `lab_ui.py` — optional Gazebo GUI lifecycle and bounded, cleaned log tails.
