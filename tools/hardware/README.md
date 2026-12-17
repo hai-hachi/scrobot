@@ -4,5 +4,4 @@
 serial protocol. This is **not** a Gazebo lab. For wheel testing, elevate
 the drive wheels and keep the emergency stop reachable.
 
-Existing command `python3 tools/stm32_drive_test.py` still works through
-a compatibility wrapper. The maintained implementation lives here.
+Run `python3 tools/hardware/stm32_drive_test.py` from the repository root.
