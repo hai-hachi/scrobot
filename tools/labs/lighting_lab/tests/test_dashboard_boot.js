@@ -183,8 +183,15 @@ assert.match(html, /queueApply\("lights",lightPayload\(\)\)/);
 assert(registry.has("publish-simulation"), "Missing main simulation publish button");
 assert.match(html, /\/api\/publish/);
 
-// The court click/robot camera pose selection must be wired.
-assert((registry.get("courtmap").listeners.click || []).length >= 1);
+// The court positioner uses one pointer gesture: pointerdown selects the
+// robot position, pointermove updates heading, and pointerup ends the drag.
+const court = registry.get("courtmap");
+for (const event of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) {
+  assert((court.listeners[event] || []).length >= 1,
+    "Missing court-map " + event + " handler");
+}
+// The free-camera pose controls are intentionally hidden; no drag handler
+// should be attached to the free-camera feed.
 assert.equal((registry.get("feed-free").listeners.pointerup || []).length, 0);
 
 console.log("Lighting lab browser initialization, HSV lights, orbit sync, YAML action: OK");
