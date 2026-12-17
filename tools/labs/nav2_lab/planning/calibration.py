@@ -12,7 +12,7 @@ import sys
 import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
-TOOLS = ROOT / "tools"
+TOOLS = ROOT / "tools" / "labs"
 for directory in (TOOLS, TOOLS / "lighting_lab", TOOLS / "camera_lab"):
     if str(directory) not in sys.path:
         sys.path.insert(0, str(directory))
