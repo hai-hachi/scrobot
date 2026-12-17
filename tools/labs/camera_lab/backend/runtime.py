@@ -28,13 +28,13 @@ from tags_scene import (generate_tags, tag_world, detector_yaml,
 from tag_publish import publish as publish_tag_geometry, status as tag_publish_status
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
+from shared.lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
                          save as save_lab_yaml, matches as matches_lab_yaml)
 from lighting_source import calibration as lighting_calibration
 from shared.experiment_results import run_metadata, write_result
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from shared.web_assets import read_web_asset
-from log_text import tail as clean_tail
+from shared.log_text import tail as clean_tail
 from shared.processes import stop_process as stop_owned_process
 
 HERE = Path(__file__).resolve().parents[1]
