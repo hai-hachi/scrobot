@@ -15,14 +15,14 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from tools.lab_hub.catalog import BY_KEY, GROUPS, Lab, catalog, ROOT
-from tools.lab_hub.profiles import Profiles
-from tools.lab_hub.runs import Runs
-from tools.lab_hub.runtime import Runtime, Busy
-from tools.lab_hub.server import Handler, Hub
-from tools.lab_hub import speed as hub_speed
-from tools.shared import lab_configs, sim_speed
-from tools.performance_lab.settings import DEFAULTS as PERFORMANCE_DEFAULTS, validate as validate_performance
+from tools.labs.lab_hub.catalog import BY_KEY, GROUPS, Lab, catalog, ROOT
+from tools.labs.lab_hub.profiles import Profiles
+from tools.labs.lab_hub.runs import Runs
+from tools.labs.lab_hub.runtime import Runtime, Busy
+from tools.labs.lab_hub.server import Handler, Hub
+from tools.labs.lab_hub import speed as hub_speed
+from tools.labs.shared import lab_configs, sim_speed
+from tools.labs.performance_lab.settings import DEFAULTS as PERFORMANCE_DEFAULTS, validate as validate_performance
 
 
 class CatalogTests(unittest.TestCase):
@@ -145,7 +145,7 @@ class RuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1', 0)); port = sock.getsockname()[1]
-            spec = Lab('testlocal','Mock','World',port,'tools/lab_hub/server.py',(('Mock','/'),),(),'Mock')
+            spec = Lab('testlocal','Mock','World',port,'tools/labs/lab_hub/server.py',(('Mock','/'),),(),'Mock')
             def fake_spawn(command, **kwargs):
                 return subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1'], **kwargs)
             with patch.dict(BY_KEY, {'testlocal': spec}):
@@ -179,7 +179,7 @@ class RuntimeTests(unittest.TestCase):
 
 class SharedComponentAssetTests(unittest.TestCase):
     def test_hub_can_serve_shared_components(self):
-        entry = (ROOT/'tools/lab_hub/web/index.html').read_text()
+        entry = (ROOT/'tools/labs/lab_hub/web/index.html').read_text()
         self.assertIn('/lab-components.js', entry)
         self.assertIn('/lab-components.css', entry)
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
@@ -189,7 +189,7 @@ class SharedComponentAssetTests(unittest.TestCase):
             for route, filename in (('/lab-components.js', 'lab_components.js'),
                                     ('/lab-components.css', 'lab_components.css')):
                 with urlopen(f'http://127.0.0.1:{server.server_port}' + route) as response:
-                    self.assertEqual(response.read(), (ROOT/'tools/shared'/filename).read_bytes())
+                    self.assertEqual(response.read(), (ROOT/'tools/labs/shared'/filename).read_bytes())
         finally:
             server.shutdown()
             server.server_close()
