@@ -11,14 +11,14 @@ on:
       - "tools/labs/camera_lab/tag_math.py"
       - "tools/labs/lighting_lab/scene.py"
       - "tools/labs/lighting_lab/config.py"
-      - "tools/lab_configs.py"
+      - "tools/labs/shared/**"
       - ".github/workflows/yolo_lab.yml"
   pull_request:
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"
       - "tools/labs/yolo_lab/**"
-      - "tools/lab_configs.py"
+      - "tools/labs/shared/**"
       - ".github/workflows/yolo_lab.yml"
 jobs:
   offline-yolo-lab:
