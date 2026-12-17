@@ -11,7 +11,7 @@ import threading
 import re
 from modes import COLOR, DEPTH, DEFAULT, validate
 from tag_math import TAG_DEFAULT, VENUE, validate as validate_tag
-from lab_configs import read as read_lab_yaml, path_for as lab_yaml_path
+from shared.lab_configs import read as read_lab_yaml, path_for as lab_yaml_path
 from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
 HERE = Path(__file__).resolve().parents[1]
