@@ -3,8 +3,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 import pytest
 
-from tools.shared import sim_speed
-from tools.shared.sync_lab_theme import layout_block
+from tools.labs.shared import sim_speed
+from tools.labs.shared.sync_lab_theme import layout_block
 
 
 def test_speed_setting_is_lab_specific_atomic_and_validated(tmp_path, monkeypatch):
@@ -111,8 +111,8 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
         if lab == "nav2":
             # Planner and Tracker now load one JS control; do not duplicate
             # their slider logic as two separate inline HTML snippets.
-            tracker_html = (root / "tools/nav2_lab/tracking/web/index.html").read_text()
-            shared = (root / "tools/nav2_lab/shared/rtf_control.js").read_text()
+            tracker_html = (root / "tools/labs/nav2_lab/tracking/web/index.html").read_text()
+            shared = (root / "tools/labs/nav2_lab/shared/rtf_control.js").read_text()
             assert 'src="/lab-rtf.js"' in browser
             assert 'src="/lab-rtf.js"' in tracker_html
             assert 'id="lab-rtf-slider"' in shared
@@ -136,9 +136,9 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
 
 def test_frequency_labels_are_both_domains_not_scaled_targets():
     root = Path(__file__).resolve().parents[4]
-    nav = (root / "tools/nav2_lab/planning/web/index.html").read_text()
-    odom = (root / "tools/odometry_lab/index.html").read_text()
-    light = (root / "tools/lighting_lab/backend/runtime.py").read_text()
+    nav = (root / "tools/labs/nav2_lab/planning/web/index.html").read_text()
+    odom = (root / "tools/labs/odometry_lab/index.html").read_text()
+    light = (root / "tools/labs/lighting_lab/backend/runtime.py").read_text()
     assert "<th>Wall Hz</th><th>Sim Hz</th>" in nav
     assert "<th>Measured sim Hz</th><th>Wall Hz</th>" in odom
     assert '"wall_fps"' in light and '"sim_fps"' in light
