@@ -9,12 +9,12 @@ import subprocess
 import time
 import threading
 import re
-from tools.shared.browser_assets import browser_asset
-from tools.lab_hub.catalog import BY_KEY, catalog
-from tools.lab_hub.visual_preview import PAGES, preview
-from tools.lab_hub.provenance import production_status
-from tools.lab_hub.runtime import Busy
-from tools.lab_hub.speed import save as save_speed
+from tools.labs.shared.browser_assets import browser_asset
+from tools.labs.lab_hub.catalog import BY_KEY, catalog
+from tools.labs.lab_hub.visual_preview import PAGES, preview
+from tools.labs.lab_hub.provenance import production_status
+from tools.labs.lab_hub.runtime import Busy
+from tools.labs.lab_hub.speed import save as save_speed
 WEB = Path(__file__).resolve().parents[1] / 'web'
 MAX_BODY = 32768
 
