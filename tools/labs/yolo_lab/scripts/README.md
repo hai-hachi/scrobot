@@ -1,8 +1,8 @@
 # YOLO Lab scripts — ownership
 
-These are child programs of `tools/yolo_lab/workflow.py` and are not
+These are child programs of `tools/labs/yolo_lab/workflow.py` and are not
 standalone production robot nodes. Launch the complete Lab with
-`bash tools/yolo_lab/start.sh`.
+`bash tools/labs/yolo_lab/start.sh`.
 
 | Responsibility | Script(s) |
 |---|---|
