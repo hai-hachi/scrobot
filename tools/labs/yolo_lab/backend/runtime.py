@@ -24,7 +24,7 @@ from urllib.parse import urlsplit, parse_qs
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-sys.path.insert(0, str(ROOT / "tools/camera_lab"))
+sys.path.insert(0, str(ROOT / "tools/labs/camera_lab"))
 from lab_configs import read as read_lab, save as save_lab, path_for
 from modes import (COLOR, DEPTH, DEFAULT as CAMERA_DEFAULT,
                    validate as validate_camera, expected_mb_s)
@@ -40,7 +40,7 @@ from log_text import tail as clean_tail
 from shared.processes import stop_process
 
 OUTPUT = ROOT / "evaluation_results/yolo_lab"
-CAMERA_METER = ROOT / "tools/camera_lab/monitor.py"
+CAMERA_METER = ROOT / "tools/labs/camera_lab/monitor.py"
 
 
 def terminate(proc):
