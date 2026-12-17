@@ -5,9 +5,9 @@ import copy
 import unittest
 import xml.etree.ElementTree as ET
 
-from tools.mesh_lab.audit import mesh_path, shuttle_audit
-from tools.mesh_lab.scene import build_world, shuttle_poses
-from tools.mesh_lab.settings import DEFAULTS, read_lighting, validate, ROOT
+from tools.labs.mesh_lab.audit import mesh_path, shuttle_audit
+from tools.labs.mesh_lab.scene import build_world, shuttle_poses
+from tools.labs.mesh_lab.settings import DEFAULTS, read_lighting, validate, ROOT
 
 
 class MeshLabTests(unittest.TestCase):
