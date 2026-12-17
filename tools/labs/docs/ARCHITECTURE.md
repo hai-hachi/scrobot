@@ -20,7 +20,7 @@ Scope: tools only; Full Run and production ROS packages excluded.
 | tools/labs/nav2_lab/core.py and runner.py | Legacy experiment implementation; retain until imports, tests and direct CLI usage are verified |
 | tools/labs/nav2_lab/web and launch | Retain until asset and launch references are audited |
 | tools/labs/odometry_lab/web_server.py and web | Alternate implementation; retain until feature parity and callers are verified |
-| tools/lab_configs.py and log_text.py | Retain compatibility imports |
+| Shared configuration and log helpers | Use canonical modules under tools/labs/shared/ |
 | tools/labs/mesh_lab/http_api.py | Retain compatibility import for backend package |
 
 R4–R6 regression suites passed according to workstation validation. R5 auxiliary writers and live simulation checks remain outstanding. Do not delete compatibility modules or generated frontend snapshots while callers still depend on them. Before deletion, audit repository references, direct launch commands, tests and runtime behavior. Preserve historical results and saved configurations. No destructive cleanup has been approved by this inventory alone.
