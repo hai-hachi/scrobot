@@ -1,6 +1,6 @@
 """Shared, versioned *lab* YAML handoff, separate from production config.
 
-Each active lab owns one saved YAML file under tools/configs/labs/.
+Each active lab owns one saved YAML file under tools/labs/configs/labs/.
 Readers can consume other labs' saved values without copying or publishing
 production files. Producers must validate settings before saving. Readers must
 validate again with their own source-domain validators.
@@ -14,7 +14,7 @@ import tempfile
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-CONFIG_DIR = ROOT / "tools/configs/labs"
+CONFIG_DIR = ROOT / "tools/labs/configs/labs"
 LEGACY_CONFIG_DIR = ROOT / "src/scrobot_simulation/config"
 FILES = {
     "lighting": CONFIG_DIR / "lighting_lab.yaml",  # legacy top-level schema
