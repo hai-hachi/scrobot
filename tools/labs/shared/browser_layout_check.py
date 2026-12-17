@@ -20,6 +20,7 @@ import re
 import shutil
 
 ROOT = Path(__file__).resolve().parents[3]
+LAB_ROOT = ROOT / "tools" / "labs"
 LABS = ("lighting", "camera", "mobility", "odometry", "yolo", "mesh", "performance")
 WIDTHS = (2560, 1920, 1440, 1024, 768, 390)
 STUB = """<script>
@@ -39,7 +40,7 @@ document.addEventListener('scrobot:layout-ready',e=>window.__layoutReady=e.detai
 
 
 def source_page(lab: str) -> str:
-    path = ROOT / "tools" / (lab + "_lab") / (
+    path = LAB_ROOT / (lab + "_lab") / (
         "web/index.html" if lab == "performance" else "index.html")
     html = path.read_text(encoding="utf-8")
     if lab == "performance":
@@ -57,7 +58,7 @@ def offline_state(page, lab: str) -> None:
     """Exercise real chart renderers with an explicitly stopped, empty test state."""
     if lab not in {"mobility", "odometry"}:
         return
-    path = ROOT / "tools" / (lab + "_lab") / "core.py"
+    path = LAB_ROOT / (lab + "_lab") / "core.py"
     spec = importlib.util.spec_from_file_location(lab + "_layout_fixture", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
