@@ -73,7 +73,7 @@ def preflight(env):
     if not installed_sim_clock_overlay()["active"]:
         raise RuntimeError(
           "Nav2 ROS-clock controller overlay is not active. "
-          "Run: python3 tools/performance_lab/prepare_nav2_sim_clock.py --build; "
+          "Run: python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build; "
           "source install/setup.bash. Unpatched Jazzy WallRate would invalidate 0.25 RTF tracking.")
 
 
