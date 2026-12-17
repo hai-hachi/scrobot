@@ -11,7 +11,7 @@ from planning.scene import validate_scene
 from tracking.core import CONTROLLERS
 
 ROOT = Path(__file__).resolve().parents[4]
-SETTINGS = ROOT / "tools/configs/labs/nav2_integration.yaml"
+SETTINGS = ROOT / "tools/labs/configs/labs/nav2_integration.yaml"
 RESULTS = ROOT / "evaluation_results/nav2_lab/integration"
 PLANNERS = ("NavFnAStar", "SmacLattice", "ThetaStar")
 CASES = ("empty", "static", "dynamic")
