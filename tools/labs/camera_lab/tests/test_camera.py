@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[4]
-LAB=ROOT/"tools/camera_lab"
+LAB=ROOT/"tools/labs/camera_lab"
 sys.path.insert(0,str(LAB))
 import modes
 from camera_lab.backend import runtime as server
