@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import unittest
 
-from tools.shared.sync_lab_theme import (
+from tools.labs.shared.sync_lab_theme import (
     INLINE, EXTERNAL, PERFORMANCE_HTML, ROOT, START, END,
     LAYOUT_START, LAYOUT_END, expected_for,
 )
