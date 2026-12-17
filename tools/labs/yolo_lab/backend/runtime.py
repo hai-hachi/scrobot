@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools/labs/camera_lab"))
-from lab_configs import read as read_lab, save as save_lab, path_for
+from shared.lab_configs import read as read_lab, save as save_lab, path_for
 from modes import (COLOR, DEPTH, DEFAULT as CAMERA_DEFAULT,
                    validate as validate_camera, expected_mb_s)
 from lighting_source import calibration as lighting_calibration
@@ -36,7 +36,7 @@ from world import build
 from settle import snapshot
 from distribution import geometry as spawn_geometry
 from workflow import Workflow
-from log_text import tail as clean_tail
+from shared.log_text import tail as clean_tail
 from shared.processes import stop_process
 
 OUTPUT = ROOT / "evaluation_results/yolo_lab"
