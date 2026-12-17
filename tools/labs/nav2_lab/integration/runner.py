@@ -11,7 +11,7 @@ import math
 import os
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from shared.experiment_results import run_metadata, write_result
 import signal
 import subprocess
