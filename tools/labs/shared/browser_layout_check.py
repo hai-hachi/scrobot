@@ -24,7 +24,7 @@ LAB_ROOT = ROOT / "tools" / "labs"
 LABS = ("lighting", "camera", "mobility", "odometry", "yolo", "mesh", "performance")
 # Mesh intentionally renders Geometry, Lighting and Benchmark as one combined
 # responsive workspace, rather than exposing the original three native tabs.
-TABLESS_LABS = frozenset({"mesh"})
+SINGLE_WORKSPACE_LABS = frozenset({"mesh"})
 WIDTHS = (2560, 1920, 1440, 1024, 768, 390)
 STUB = """<script>
 window.__layoutRequests=[];window.__layoutReady=null;window.__layoutOriginal=[];
@@ -134,7 +134,7 @@ def run(labs, screenshots=None, chromium=None):
                 initial_values = page.evaluate(MEASURE)["inputs"]
                 tabs = page.locator('.sc-section-tabs > button')
                 tab_count = tabs.count()
-                if lab in TABLESS_LABS:
+                if lab in SINGLE_WORKSPACE_LABS:
                     # Mesh deliberately places its three former tab panels in
                     # one responsive workspace, so verify that workspace once.
                     assert tab_count == 0, (lab, tab_count)
@@ -184,7 +184,8 @@ def run(labs, screenshots=None, chromium=None):
                     page.wait_for_timeout(50)
                     assert tabs.first.get_attribute("aria-selected") == "true", lab
                 page.close()
-            print(f"{lab}: {len(WIDTHS)} widths, all tabs, original controls and keyboard navigation passed", flush=True)
+            navigation = "single workspace" if lab in SINGLE_WORKSPACE_LABS else "all tabs and keyboard navigation"
+            print(f"{lab}: {len(WIDTHS)} widths, {navigation}, original controls passed", flush=True)
         browser.close()
     return records
 
