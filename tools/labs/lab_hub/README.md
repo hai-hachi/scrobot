@@ -41,7 +41,7 @@ A direct launch of a particular lab may start Gazebo as before. The Hub alone is
 ## Verification
 
 ```bash
-python3 -m unittest tools.lab_hub.tests.test_hub -v
+python3 -m unittest tools.labs.lab_hub.tests.test_hub -v
 node --check tools/labs/lab_hub/web/app.js
 python3 -m compileall -q tools/labs/lab_hub
 python3 tools/labs/lab_hub/tests/browser_smoke.py  # Requires Python Playwright + Chromium
