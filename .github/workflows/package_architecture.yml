@@ -14,6 +14,7 @@ on:
     paths:
       - "src/**"
       - "tools/**"
+      - "docs/real_comparison/**"
       - ".github/workflows/package_architecture.yml"
   workflow_dispatch:
 

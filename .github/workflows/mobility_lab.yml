@@ -2,7 +2,27 @@ name: SCROBOT Mobility Lab
 
 on:
   push:
-    branches: [real-comparison]
+    branches: [main, real-comparison]
+    paths:
+      - "tools/labs/shared/**"
+      - "tools/labs/configs/labs/**"
+      - 'tools/labs/mobility_lab/**'
+      - 'src/scrobot_description/urdf/scrobot.urdf.xacro'
+      - 'src/scrobot_description/urdf/wheels.xacro'
+      - 'src/scrobot_simulation/urdf/scrobot_sim.urdf.xacro'
+      - 'src/scrobot_simulation/urdf/physics_gazebo.xacro'
+      - 'src/scrobot_simulation/launch/mobility_lab.launch.py'
+      - 'src/scrobot_simulation/launch/simulation.launch.py'
+      - 'src/scrobot_simulation/launch/spawn_robot.launch.py'
+      - 'src/scrobot_simulation/config/mobility_calibration.yaml'
+      - 'src/scrobot_simulation/scripts/sim_motor_response.py'
+      - 'src/scrobot_simulation/CMakeLists.txt'
+      - 'src/scrobot_simulation/package.xml'
+      - 'src/scrobot_bringup/launch/sim.launch.py'
+      - 'src/scrobot_bringup/package.xml'
+      - 'src/scrobot_control/launch/control_stack.launch.py'
+      - '.github/workflows/mobility_lab.yml'
+  pull_request:
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"
@@ -51,16 +71,39 @@ jobs:
                        'rightChart', 'matlabFile', 'publish', 'publishStatus'):
               assert name in ui, name
           PY
-      - name: Syntax-check embedded browser JavaScript
+      - name: Syntax-check all inline browser JavaScript
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
-          text = Path('tools/labs/mobility_lab/index.html').read_text()
-          assert text.count('<script>') == 1 and text.count('</script>') == 1
-          Path('/tmp/mobility-lab-browser.js').write_text(
-              text.split('<script>', 1)[1].split('</script>', 1)[0]
+
+          html = Path('tools/labs/mobility_lab/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(
+              r'<script\b([^>]*)>([\s\S]*?)</script\s*>',
+              html,
+              re.IGNORECASE,
           )
+          inline = [
+              (attrs, body) for attrs, body in scripts
+              if not re.search(r'\bsrc\s*=', attrs, re.IGNORECASE)
+          ]
+          assert inline, 'No inline JavaScript blocks found in Mobility Lab'
+          checked = 0
+          for index, (attrs, body) in enumerate(inline, start=1):
+              kind = re.search(
+                  r'\btype\s*=\s*["\']?([^"\'>\s]+)',
+                  attrs,
+                  re.IGNORECASE,
+              )
+              if kind and kind.group(1).lower() not in (
+                  'text/javascript', 'application/javascript', 'module'
+              ):
+                  continue
+              Path(f'/tmp/mobility-lab-inline-{index}.js').write_text(body)
+              checked += 1
+          assert checked, 'No executable inline JavaScript blocks found'
+          print(f'Checked {checked} inline JavaScript block(s)')
           PY
-          node --check /tmp/mobility-lab-browser.js
+          for script in /tmp/mobility-lab-inline-*.js; do node --check "$script"; done
       - name: Run headless system-identification tests
         run: python3 -m unittest discover -s tools/labs/mobility_lab/tests -p 'test_*.py' -v

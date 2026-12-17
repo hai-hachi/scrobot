@@ -1,7 +1,7 @@
 name: SCROBOT YOLO Lab
 on:
   push:
-    branches: [real-comparison]
+    branches: [main, real-comparison]
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"
@@ -11,14 +11,17 @@ on:
       - "tools/labs/camera_lab/tag_math.py"
       - "tools/labs/lighting_lab/scene.py"
       - "tools/labs/lighting_lab/config.py"
-      - "tools/labs/shared/**"
       - ".github/workflows/yolo_lab.yml"
   pull_request:
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"
       - "tools/labs/yolo_lab/**"
-      - "tools/labs/shared/**"
+      - "tools/labs/camera_lab/modes.py"
+      - "tools/labs/camera_lab/lighting_source.py"
+      - "tools/labs/camera_lab/tag_math.py"
+      - "tools/labs/lighting_lab/scene.py"
+      - "tools/labs/lighting_lab/config.py"
       - ".github/workflows/yolo_lab.yml"
 jobs:
   offline-yolo-lab:

@@ -2,8 +2,16 @@ name: SCROBOT drive wheel velocity limits
 
 on:
   push:
-    branches:
-      - real-comparison
+    branches: [main, real-comparison]
+    paths:
+      - "src/scrobot_control/**"
+      - "src/scrobot_navigation/config/nav2_params.yaml"
+      - "src/scrobot_collection/config/local_collect.yaml"
+      - "src/scrobot_mission/config/local_collect.yaml"
+      - "src/scrobot_description/urdf/ros2_control_real.xacro"
+      - "src/scrobot_debug/config/controllers_control_stack_check.yaml"
+      - ".github/workflows/drive_limits.yml"
+  pull_request:
     paths:
       - "src/scrobot_control/**"
       - "src/scrobot_navigation/config/nav2_params.yaml"

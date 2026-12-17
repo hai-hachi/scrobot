@@ -84,6 +84,6 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
-          python3 tools/test_package_architecture.py -v
+          python3 tools/labs/tests/test_package_architecture.py -v
           python3 -m unittest discover -s src/scrobot_mission/test -v
           python3 -m unittest discover -s tools/real_comparison -p 'test_*.py' -v

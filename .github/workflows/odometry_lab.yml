@@ -2,7 +2,22 @@ name: SCROBOT Odometry Lab
 
 on:
   push:
-    branches: [real-comparison]
+    branches: [main, real-comparison]
+    paths:
+      - "tools/labs/shared/**"
+      - "tools/labs/configs/labs/**"
+      - "tools/labs/odometry_lab/**"
+      - "src/scrobot_simulation/config/odometry_calibration.yaml"
+      - "src/scrobot_simulation/urdf/sensors_gazebo.xacro"
+      - "src/scrobot_simulation/urdf/scrobot_sim.urdf.xacro"
+      - "src/scrobot_simulation/launch/simulation.launch.py"
+      - "src/scrobot_simulation/launch/spawn_robot.launch.py"
+      - "src/scrobot_simulation/launch/odometry_lab.launch.py"
+      - "src/scrobot_simulation/launch/odometry_rate_config.py"
+      - "src/scrobot_bringup/launch/sim.launch.py"
+      - "src/scrobot_localization/launch/localization.launch.py"
+      - ".github/workflows/odometry_lab.yml"
+  pull_request:
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"
@@ -24,25 +39,48 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install YAML support
-        run: sudo apt-get update -qq && sudo apt-get install -y python3-yaml
+      - name: Install YAML, numerical, and test dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y python3-yaml python3-numpy python3-pytest
       - name: Check Python and launch syntax
         run: |
           python3 -m compileall -q tools/labs/odometry_lab src/scrobot_simulation/launch/odometry_rate_config.py src/scrobot_simulation/launch/odometry_lab.launch.py src/scrobot_simulation/launch/spawn_robot.launch.py src/scrobot_simulation/launch/simulation.launch.py src/scrobot_bringup/launch/sim.launch.py src/scrobot_localization/launch/localization.launch.py
-      - name: Check Xacro XML and browser JS
+      - name: Check Xacro XML and all inline browser JavaScript
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
           from xml.etree import ElementTree
+
           for path in ('src/scrobot_simulation/urdf/sensors_gazebo.xacro',
                        'src/scrobot_simulation/urdf/scrobot_sim.urdf.xacro'):
               ElementTree.parse(path)
-          text=Path('tools/labs/odometry_lab/index.html').read_text()
-          assert text.count('<script>')==1 and text.count('</script>')==1
-          Path('/tmp/odometry-lab.js').write_text(
-              text.split('<script>',1)[1].split('</script>',1)[0]
+          html = Path('tools/labs/odometry_lab/index.html').read_text()
+          scripts = re.findall(
+              r'<script\b([^>]*)>([\s\S]*?)</script\s*>',
+              html,
+              re.IGNORECASE,
           )
+          inline = [
+              (attrs, body) for attrs, body in scripts
+              if not re.search(r'\bsrc\s*=', attrs, re.IGNORECASE)
+          ]
+          assert inline, 'No inline JavaScript blocks found in Odometry Lab'
+          checked = 0
+          for index, (attrs, body) in enumerate(inline, start=1):
+              kind = re.search(
+                  r'\btype\s*=\s*["\']?([^"\'>\s]+)',
+                  attrs,
+                  re.IGNORECASE,
+              )
+              if kind and kind.group(1).lower() not in (
+                  'text/javascript', 'application/javascript', 'module'
+              ):
+                  continue
+              Path(f'/tmp/odometry-lab-inline-{index}.js').write_text(body)
+              checked += 1
+          assert checked, 'No executable inline JavaScript blocks found'
+          print(f'Checked {checked} inline JavaScript block(s)')
           PY
-          node --check /tmp/odometry-lab.js
+          for script in /tmp/odometry-lab-inline-*.js; do node --check "$script"; done
       - name: Run rate and estimator contract tests
         run: python3 -m unittest discover -s tools/labs/odometry_lab/tests -p 'test_*.py' -v

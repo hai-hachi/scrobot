@@ -48,18 +48,34 @@ class DriveLimitsTests(unittest.TestCase):
                 self.assertAlmostEqual(controller[prefix + ".max_velocity"], max_speed)
                 self.assertAlmostEqual(controller[prefix + ".min_velocity"], -max_speed)
 
-    def test_nav2_baseline_for_half_meter_curves(self):
+    def test_nav2_smc_controller_respects_configured_wheel_limits(self):
         config = params("src/scrobot_navigation/config/nav2_params.yaml", "controller_server")
-        rpp = config["FollowPath"]
-        cruise = rpp["desired_linear_vel"]
-        radius = rpp["regulated_linear_scaling_min_radius"]
+        smc = config["FollowPath"]
         self.assertEqual(config["controller_frequency"], 25.0)
-        self.assertLessEqual(cruise * (1 + WHEEL_SEPARATION / (2 * radius)),
-                             MAX_WHEEL_M_S)
-        self.assertEqual(cruise, 0.35)
-        effective_lookahead = round(cruise * rpp["lookahead_time"], 6)
-        self.assertLessEqual(rpp["min_lookahead_dist"], effective_lookahead)
-        self.assertGreaterEqual(rpp["max_lookahead_dist"], effective_lookahead)
+        self.assertEqual(smc["plugin"], "scrobot_tracker_controller::SMCController")
+        self.assertEqual(smc["smc_variant"], "SMC_EX_1ST")
+        self.assertAlmostEqual(smc["wheel_radius_m"], WHEEL_RADIUS)
+        self.assertAlmostEqual(smc["wheel_separation_m"], WHEEL_SEPARATION)
+
+        rpm_limit = (
+            2.0 * math.pi * smc["wheel_radius_m"] * smc["wheel_max_rpm"] / 60.0
+        )
+        wheel_limit = min(smc["rated_wheel_max_mps"], rpm_limit)
+        self.assertAlmostEqual(smc["wheel_max_rpm"], 100.0)
+        self.assertAlmostEqual(wheel_limit, rpm_limit)
+        self.assertAlmostEqual(smc["linear_speed"], 0.4)
+        self.assertLessEqual(smc["linear_speed"], wheel_limit)
+        self.assertAlmostEqual(smc["lookahead_radius_m"], 0.2)
+
+        half_separation = smc["wheel_separation_m"] / 2.0
+        self.assertLessEqual(
+            smc["max_angular_cmd"], wheel_limit / half_separation + 1e-9
+        )
+        wheel_accel = wheel_limit / 0.25
+        self.assertLessEqual(smc["max_linear_accel"], wheel_accel + 1e-9)
+        self.assertLessEqual(
+            smc["max_angular_accel"], wheel_accel / half_separation + 1e-9
+        )
 
     def test_smc_maxima_respect_combined_wheel_limit(self):
         for config in (

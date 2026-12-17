@@ -20,7 +20,7 @@ colcon build --symlink-install --packages-up-to scrobot_scenarios
 source install/setup.bash
 
 cd ~/scrobot_ws/src
-python3 tools/test_package_architecture.py -v
+python3 tools/labs/tests/test_package_architecture.py -v
 python3 tools/real_comparison/run_full_mission.py \
   --model /home/sea/Desktop/yoloshuttle/artifacts/models/gazebo_simple_v2.pt \
   --profile october_baseline
