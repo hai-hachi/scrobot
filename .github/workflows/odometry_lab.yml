@@ -2,7 +2,22 @@ name: SCROBOT Odometry Lab
 
 on:
   push:
-    branches: [real-comparison]
+    branches: [main, real-comparison]
+    paths:
+      - "tools/labs/shared/**"
+      - "tools/labs/configs/labs/**"
+      - "tools/labs/odometry_lab/**"
+      - "src/scrobot_simulation/config/odometry_calibration.yaml"
+      - "src/scrobot_simulation/urdf/sensors_gazebo.xacro"
+      - "src/scrobot_simulation/urdf/scrobot_sim.urdf.xacro"
+      - "src/scrobot_simulation/launch/simulation.launch.py"
+      - "src/scrobot_simulation/launch/spawn_robot.launch.py"
+      - "src/scrobot_simulation/launch/odometry_lab.launch.py"
+      - "src/scrobot_simulation/launch/odometry_rate_config.py"
+      - "src/scrobot_bringup/launch/sim.launch.py"
+      - "src/scrobot_localization/launch/localization.launch.py"
+      - ".github/workflows/odometry_lab.yml"
+  pull_request:
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"

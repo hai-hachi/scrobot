@@ -2,8 +2,7 @@ name: SCROBOT Gazebo Lighting Lab
 
 on:
   push:
-    branches:
-      - real-comparison
+    branches: [main, real-comparison]
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"
@@ -12,7 +11,17 @@ on:
       - "src/scrobot_simulation/urdf/**"
       - "src/scrobot_simulation/launch/**"
       - "src/scrobot_simulation/worlds/badminton_court.sdf"
-      - "tools/labs/configs/labs/lighting_lab.yaml"
+      - "docs/real_comparison/lighting_lab.md"
+      - ".github/workflows/lighting_lab.yml"
+  pull_request:
+    paths:
+      - "tools/labs/shared/**"
+      - "tools/labs/configs/labs/**"
+      - "tools/labs/lighting_lab/**"
+      - "src/scrobot_description/urdf/**"
+      - "src/scrobot_simulation/urdf/**"
+      - "src/scrobot_simulation/launch/**"
+      - "src/scrobot_simulation/worlds/badminton_court.sdf"
       - "docs/real_comparison/lighting_lab.md"
       - ".github/workflows/lighting_lab.yml"
   workflow_dispatch:

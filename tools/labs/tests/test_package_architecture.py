@@ -2,7 +2,7 @@
 """Offline architecture/compatibility contracts.
 
 No ROS/Gazebo/PyYAML dependency. Run with:
-    python3 tools/test_package_architecture.py -v
+    python3 tools/labs/tests/test_package_architecture.py -v
 
 These checks protect the packaging and entrypoints, NOT dynamic ROS behavior.
 """

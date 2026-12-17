@@ -7,7 +7,6 @@ on:
       - 'tools/labs/lab_hub/**'
       - 'tools/labs/nav2_lab/**'
       - 'tools/labs/tests/**'
-      - 'tools/labs/tests/test_lab_visual_style.py'
       - 'tools/labs/lighting_lab/**'
       - 'tools/labs/camera_lab/**'
       - 'tools/labs/mobility_lab/**'
@@ -20,7 +19,9 @@ on:
     branches: [main]
     paths:
       - 'tools/labs/shared/**'
-      - 'tools/labs/tests/test_lab_visual_style.py'
+      - 'tools/labs/lab_hub/**'
+      - 'tools/labs/nav2_lab/**'
+      - 'tools/labs/tests/**'
       - 'tools/labs/lighting_lab/**'
       - 'tools/labs/camera_lab/**'
       - 'tools/labs/mobility_lab/**'

@@ -53,7 +53,7 @@ regression restores the original process set and launch delays.
 
 ## Validation levels
 
-1. **Offline:** `python3 tools/test_package_architecture.py -v`;
+1. **Offline:** `python3 tools/labs/tests/test_package_architecture.py -v`;
    `python3 -m unittest discover -s src/scrobot_mission/test -v`.
 2. **ROS build:** `colcon build --symlink-install --packages-up-to scrobot_scenarios`.
 3. **Graph smoke:** Gazebo robot spawn, bridge, camera, EKF, collection action,

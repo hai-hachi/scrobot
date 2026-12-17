@@ -2,7 +2,27 @@ name: SCROBOT Mobility Lab
 
 on:
   push:
-    branches: [real-comparison]
+    branches: [main, real-comparison]
+    paths:
+      - "tools/labs/shared/**"
+      - "tools/labs/configs/labs/**"
+      - 'tools/labs/mobility_lab/**'
+      - 'src/scrobot_description/urdf/scrobot.urdf.xacro'
+      - 'src/scrobot_description/urdf/wheels.xacro'
+      - 'src/scrobot_simulation/urdf/scrobot_sim.urdf.xacro'
+      - 'src/scrobot_simulation/urdf/physics_gazebo.xacro'
+      - 'src/scrobot_simulation/launch/mobility_lab.launch.py'
+      - 'src/scrobot_simulation/launch/simulation.launch.py'
+      - 'src/scrobot_simulation/launch/spawn_robot.launch.py'
+      - 'src/scrobot_simulation/config/mobility_calibration.yaml'
+      - 'src/scrobot_simulation/scripts/sim_motor_response.py'
+      - 'src/scrobot_simulation/CMakeLists.txt'
+      - 'src/scrobot_simulation/package.xml'
+      - 'src/scrobot_bringup/launch/sim.launch.py'
+      - 'src/scrobot_bringup/package.xml'
+      - 'src/scrobot_control/launch/control_stack.launch.py'
+      - '.github/workflows/mobility_lab.yml'
+  pull_request:
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"

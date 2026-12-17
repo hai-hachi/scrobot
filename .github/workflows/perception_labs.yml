@@ -2,8 +2,23 @@ name: SCROBOT Camera and AprilTags Compatibility
 
 on:
   push:
-    branches: [real-comparison]
+    branches: [main, real-comparison]
     paths:
+      - 'tools/labs/shared/**'
+      - 'tools/labs/configs/labs/**'
+      - 'tools/labs/camera_lab/**'
+      - 'src/scrobot_simulation/config/camera_calibration.yaml'
+      - 'src/scrobot_simulation/launch/simulation.launch.py'
+      - 'src/scrobot_simulation/launch/spawn_robot.launch.py'
+      - 'src/scrobot_simulation/urdf/scrobot_sim.urdf.xacro'
+      - 'src/scrobot_simulation/urdf/sensors_gazebo.xacro'
+      - 'src/scrobot_debug/launch/yolo_dataset_capture.launch.py'
+      - 'src/scrobot_simulation/worlds/badminton_court.sdf'
+      - '.github/workflows/perception_labs.yml'
+  pull_request:
+    paths:
+      - 'tools/labs/shared/**'
+      - 'tools/labs/configs/labs/**'
       - 'tools/labs/camera_lab/**'
       - 'src/scrobot_simulation/config/camera_calibration.yaml'
       - 'src/scrobot_simulation/launch/simulation.launch.py'
