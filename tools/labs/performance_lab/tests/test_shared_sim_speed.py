@@ -99,12 +99,12 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
         "nav2": ("nav2_lab/planning", "web_server.py", "web/index.html"),
     }
     for lab, (folder, backend, html) in paths.items():
-        api = (root / "tools" / folder / backend).read_text()
+        api = (root / "tools" / "labs" / folder / backend).read_text()
         transport = "backend/http_api.py" if lab == "mesh" else "http_api.py"
-        api += (root / "tools" / folder / transport).read_text()
+        api += (root / "tools" / "labs" / folder / transport).read_text()
         if lab in {"mesh", "lighting", "mobility", "odometry", "camera", "yolo", "nav2"}:
-            api += (root / "tools" / folder / "backend/runtime.py").read_text()
-        browser = (root / "tools" / folder / html).read_text()
+            api += (root / "tools" / "labs" / folder / "backend/runtime.py").read_text()
+        browser = (root / "tools" / "labs" / folder / html).read_text()
         assert '"/api/sim-speed"' in api, lab
         assert "read_speed" in api and "save_speed" in api, lab
         assert "cap_world" in api, lab
