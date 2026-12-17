@@ -10,9 +10,10 @@ from unittest import mock
 from xml.etree import ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[4]
-sys.path.insert(0,str(ROOT/"tools"))
+sys.path.insert(0,str(ROOT/"tools/labs"))
+from shared import lab_configs
 sys.path.insert(0,str(ROOT/"tools/labs/camera_lab"))
-from lab_configs import read, save, path_for, matches
+from shared.lab_configs import read, save, path_for, matches
 from modes import DEFAULT as CAMERA_DEFAULT, world
 from tag_math import TAG_DEFAULT, validate as validate_tag
 from tags_scene import tag_world
@@ -21,7 +22,7 @@ from lighting_source import calibration
 class LabYamlContracts(unittest.TestCase):
     def test_registered_labs_independent_yaml_paths_and_atomic_reload(self):
         expected={"lighting","camera","apriltags","mobility","odometry","yolo","nav2","mesh","performance","nav2_integration","tracking"}
-        self.assertEqual(set(__import__("lab_configs").FILES),expected)
+        self.assertEqual(set(lab_configs.FILES),expected)
         self.assertEqual(path_for("lighting").name,"lighting_lab.yaml")
         with tempfile.TemporaryDirectory() as d:
             camera=Path(d)/"camera.yaml"
@@ -42,7 +43,6 @@ class LabYamlContracts(unittest.TestCase):
             self.assertEqual(camera.read_bytes(),old)
 
     def test_lab_yaml_ownership_is_outside_production_ros_packages(self):
-        import lab_configs
         expected={"lighting","camera","apriltags","mobility","odometry","yolo","nav2","mesh","performance","nav2_integration","tracking"}
         self.assertEqual(set(lab_configs.FILES),expected)
         labdir=ROOT/"tools/labs/configs/labs"
@@ -59,13 +59,6 @@ class LabYamlContracts(unittest.TestCase):
                      "odometry_calibration.yaml","shuttle_spawn.yaml"):
             self.assertTrue(
                 (ROOT/"src/scrobot_simulation/config"/name).is_file())
-
-    def test_shared_config_compatibility_reexports_same_registry(self):
-        import tools.labs.shared.lab_configs as shared
-        import lab_configs as legacy
-        self.assertIs(legacy.FILES,shared.FILES)
-        for lab in shared.FILES:
-            self.assertEqual(shared.path_for(lab),legacy.path_for(lab))
 
     def test_cross_lab_yaml_rejects_cross_label_and_bad_schema(self):
         with tempfile.TemporaryDirectory() as d:
