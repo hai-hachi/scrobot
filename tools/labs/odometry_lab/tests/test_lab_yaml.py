@@ -6,7 +6,7 @@ import unittest
 
 ROOT=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(ROOT/"tools"))
-sys.path.insert(0,str(ROOT/"tools/odometry_lab"))
+sys.path.insert(0,str(ROOT/"tools/labs/odometry_lab"))
 sys.path.insert(0,str(ROOT/"src/scrobot_simulation/launch"))
 from lab_configs import read, save, path_for
 from core import DEFAULTS, validate, RATE_NAMES
@@ -29,12 +29,12 @@ class OdometryYamlTests(unittest.TestCase):
             self.assertEqual(path_for("odometry").name,"odometry_lab.yaml")
 
     def test_publish_uses_lab_yaml_not_interactive_json(self):
-        code=(ROOT/"tools/odometry_lab/backend/runtime.py").read_text() + (ROOT/"tools/odometry_lab/server.py").read_text() + (ROOT/"tools/odometry_lab/http_api.py").read_text()
+        code=(ROOT/"tools/labs/odometry_lab/backend/runtime.py").read_text() + (ROOT/"tools/labs/odometry_lab/server.py").read_text() + (ROOT/"tools/labs/odometry_lab/http_api.py").read_text()
         self.assertIn('read_lab_yaml("odometry")',code)
         self.assertIn('save_lab_yaml("odometry"',code)
         self.assertIn('"/api/config/save"',code)
         self.assertIn('read_lab_yaml("mobility")',code)
-        ui=(ROOT/"tools/odometry_lab/index.html").read_text()
+        ui=(ROOT/"tools/labs/odometry_lab/index.html").read_text()
         self.assertIn('Save Odometry Lab YAML',ui)
 if __name__=="__main__":
     unittest.main()
