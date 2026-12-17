@@ -4,11 +4,12 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
+const scorecard=require('../../../shared/batch_scorecard.js');
 const app=fs.readFileSync(path.resolve(__dirname,'../web/app.js'),'utf8');
 const begin=app.indexOf('const BATCH_METRICS=[');
 const end=app.indexOf('function renderBatchTally(groups){',begin);
 assert.ok(begin>=0 && end>begin,'Tracker scoring helpers missing');
-const sandbox=vm.createContext({});
+const sandbox=vm.createContext({window:{SCBatchScorecard:scorecard}});
 vm.runInContext(app.slice(begin,end),sandbox);
 const tally=(groups)=>JSON.parse(JSON.stringify(sandbox.batchMetricTally(groups)));
 const placement=(g)=>Object.fromEntries(

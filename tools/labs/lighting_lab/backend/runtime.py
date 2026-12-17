@@ -39,7 +39,7 @@ from publish import publish_saved_calibration
 from performance import PREVIEW_PROFILES, changed_fields, dirty_material_groups, preview_world_settings
 from light_frames import GEOMETRY_KEYS, create_marker_batch, extent
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
@@ -51,7 +51,7 @@ SOURCE = Path(__file__).resolve().parents[4] / (
     "src/scrobot_simulation/worlds/badminton_court.sdf"
 )
 HTML = Path(__file__).resolve().parents[1] / "index.html"
-LAB_CONFIG = Path(__file__).resolve().parents[3] / "configs/labs/lighting_lab.yaml"
+LAB_CONFIG = Path(__file__).resolve().parents[2] / "configs/labs/lighting_lab.yaml"
 PRESSTS = Path.home() / "scrobot_ws/evaluation_results/lighting_lab/presets"
 CAMERAS = {
     "robot": "/camera/color",

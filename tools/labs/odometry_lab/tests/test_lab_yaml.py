@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[4]
-sys.path.insert(0,str(ROOT/"tools"))
+sys.path.insert(0,str(ROOT/"tools/labs"))
 sys.path.insert(0,str(ROOT/"tools/labs/odometry_lab"))
 sys.path.insert(0,str(ROOT/"src/scrobot_simulation/launch"))
 from shared.lab_configs import read, save, path_for

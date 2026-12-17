@@ -20,7 +20,11 @@ import re
 import shutil
 
 ROOT = Path(__file__).resolve().parents[3]
+LAB_ROOT = ROOT / "tools" / "labs"
 LABS = ("lighting", "camera", "mobility", "odometry", "yolo", "mesh", "performance")
+# Mesh intentionally renders Geometry, Lighting and Benchmark as one combined
+# responsive workspace, rather than exposing the original three native tabs.
+SINGLE_WORKSPACE_LABS = frozenset({"mesh"})
 WIDTHS = (2560, 1920, 1440, 1024, 768, 390)
 STUB = """<script>
 window.__layoutRequests=[];window.__layoutReady=null;window.__layoutOriginal=[];
@@ -39,7 +43,7 @@ document.addEventListener('scrobot:layout-ready',e=>window.__layoutReady=e.detai
 
 
 def source_page(lab: str) -> str:
-    path = ROOT / "tools" / (lab + "_lab") / (
+    path = LAB_ROOT / (lab + "_lab") / (
         "web/index.html" if lab == "performance" else "index.html")
     html = path.read_text(encoding="utf-8")
     if lab == "performance":
@@ -57,7 +61,7 @@ def offline_state(page, lab: str) -> None:
     """Exercise real chart renderers with an explicitly stopped, empty test state."""
     if lab not in {"mobility", "odometry"}:
         return
-    path = ROOT / "tools" / (lab + "_lab") / "core.py"
+    path = LAB_ROOT / (lab + "_lab") / "core.py"
     spec = importlib.util.spec_from_file_location(lab + "_layout_fixture", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -129,12 +133,28 @@ def run(labs, screenshots=None, chromium=None):
                 page.wait_for_timeout(50)
                 initial_values = page.evaluate(MEASURE)["inputs"]
                 tabs = page.locator('.sc-section-tabs > button')
-                for index in range(tabs.count()):
-                    tabs.nth(index).click()
-                    page.mouse.move(0, 0)
-                    page.wait_for_timeout(50)
+                tab_count = tabs.count()
+                if lab in SINGLE_WORKSPACE_LABS:
+                    # Mesh deliberately places its three former tab panels in
+                    # one responsive workspace, so verify that workspace once.
+                    assert tab_count == 0, (lab, tab_count)
+                    view_indices = (None,)
+                else:
+                    # Every other standalone lab must expose shared section tabs.
+                    assert tab_count > 0, lab
+                    view_indices = range(tab_count)
+
+                for index in view_indices:
+                    if index is not None:
+                        tabs.nth(index).click()
+                        page.mouse.move(0, 0)
+                        page.wait_for_timeout(50)
                     result = page.evaluate(MEASURE)
-                    result.update(lab=lab, width=width, tab=tabs.nth(index).inner_text())
+                    result.update(
+                        lab=lab,
+                        width=width,
+                        tab=tabs.nth(index).inner_text() if index is not None else "workspace",
+                    )
                     result["input_values_preserved"] = initial_values == result.pop("inputs")
                     result["errors"] = errors.copy()
                     records.append(result)
@@ -146,23 +166,26 @@ def run(labs, screenshots=None, chromium=None):
                     if width >= 1900:
                         assert result["mainWidth"] >= width - 2, result
                     assert result["contentBottomPadding"] >= result["footerHeight"] + 15, result
-                    assert result["selectedTabs"] == 1 and not result["writes"], result
+                    expected_selected_tabs = 0 if index is None else 1
+                    assert result["selectedTabs"] == expected_selected_tabs and not result["writes"], result
                     assert result["input_values_preserved"], result
                     if result["card"]:
                         assert result["card"]["background"] == "rgb(21, 32, 43)", result
                         assert result["card"]["radius"] == "6px", result
-                    if screenshots and width in {2560, 1440, 390} and index == 0:
+                    if screenshots and width in {2560, 1440, 390} and index in {0, None}:
                         page.screenshot(path=str(screenshots / f"{lab}-{width}.png"))
-                # Same tab objects support standard keyboard navigation.
-                tabs.first.focus()
-                page.keyboard.press("End")
-                page.wait_for_timeout(50)
-                assert tabs.last.get_attribute("aria-selected") == "true", lab
-                page.keyboard.press("Home")
-                page.wait_for_timeout(50)
-                assert tabs.first.get_attribute("aria-selected") == "true", lab
+                # Tabbed labs must also support standard keyboard navigation.
+                if tab_count:
+                    tabs.first.focus()
+                    page.keyboard.press("End")
+                    page.wait_for_timeout(50)
+                    assert tabs.last.get_attribute("aria-selected") == "true", lab
+                    page.keyboard.press("Home")
+                    page.wait_for_timeout(50)
+                    assert tabs.first.get_attribute("aria-selected") == "true", lab
                 page.close()
-            print(f"{lab}: {len(WIDTHS)} widths, all tabs, original controls and keyboard navigation passed", flush=True)
+            navigation = "single workspace" if lab in SINGLE_WORKSPACE_LABS else "all tabs and keyboard navigation"
+            print(f"{lab}: {len(WIDTHS)} widths, {navigation}, original controls passed", flush=True)
         browser.close()
     return records
 

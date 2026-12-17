@@ -1623,9 +1623,13 @@ getStatus();
         viewport.classList.add('sc-court-viewport');fields.classList.add('sc-pose-fields');
         const right=el('div','sc-positioner-controls');right.append(el('h3',null,'Current pose'));
         for(const child of Array.from(pose.children))if(child!==header&&child!==viewport)right.append(child);
-        const spawnHeader=q('h2',spawn);right.append(el('div','divider'),el('h3',null,'Shuttle distribution'));
-        for(const child of Array.from(spawn.children))if(child!==spawnHeader)right.append(child);
-        spawn.remove();pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+        const spawnHeader=q('h2',spawn);
+        rename(spawnHeader,'Shuttle distribution');
+        spawn.classList.add('sc-shuttle-controls');
+        // Keep the original control card connected: other lab code may retain
+        // references to it, and the layout contract requires stable DOM identity.
+        right.append(el('div','divider'),spawn);
+        pose.append(move(el('div','sc-positioner-grid'),viewport,right));
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
@@ -1652,7 +1656,18 @@ getStatus();
       const notes=q('p.muted',telemetryCard);if(notes)setup.append(notes);
       const columns=grid('sc-mesh-columns',stack(inspection),stack(frames),stack(preset,workload),stack(setup,result));
       main.append(columns,audit);
-      q('body > nav')?.remove();geometry.remove();lighting.remove();benchmark.remove();
+      q('body > nav')?.remove();
+      // Keep the original section nodes connected after moving their panels.
+      // Shared layout contracts preserve the identity of every source ID;
+      // these empty, hidden shells retain that contract without rendering the
+      // old tab panes alongside the combined Mesh workspace.
+      for(const section of [geometry,lighting,benchmark]){
+        section.replaceChildren();
+        section.classList.remove('active');
+        section.hidden=true;
+        section.setAttribute('aria-hidden','true');
+        main.append(section);
+      }
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
     }else if(lab==='performance'){
       const nav=q('.lab-head nav');existingTabs(nav,qa('button',nav).map(b=>[b,'#tab-'+b.dataset.tab,b.textContent]));

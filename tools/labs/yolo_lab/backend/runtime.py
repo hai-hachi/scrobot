@@ -23,7 +23,7 @@ from urllib.parse import urlsplit, parse_qs
 
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools/labs"))
 sys.path.insert(0, str(ROOT / "tools/labs/camera_lab"))
 from shared.lab_configs import read as read_lab, save as save_lab, path_for
 from modes import (COLOR, DEPTH, DEFAULT as CAMERA_DEFAULT,

@@ -6,8 +6,10 @@ import sys
 import yaml
 
 ROOT=Path(__file__).resolve().parents[4]
-TOOLS=ROOT/"tools"
+TOOLS=ROOT/"tools"/"labs"
+NAV2=TOOLS/"nav2_lab"
 sys.path.insert(0,str(TOOLS))
+sys.path.insert(0,str(NAV2))
 from planning.calibration import (
     _validate_mobility,_validate_odometry,generate_rate_profiles)
 from shared.lab_configs import read as read_lab,path_for

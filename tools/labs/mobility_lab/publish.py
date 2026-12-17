@@ -19,7 +19,7 @@ import yaml
 from core import DEFAULTS, validate_settings
 
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from shared.lab_configs import path_for as lab_yaml_path, read as read_lab_yaml
 
 REPO = Path(__file__).resolve().parents[3]

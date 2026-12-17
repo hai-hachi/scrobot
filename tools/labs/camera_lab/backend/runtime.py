@@ -27,7 +27,7 @@ from tags_scene import (generate_tags, tag_world, detector_yaml,
                         camera_info_bridge_yaml)
 from tag_publish import publish as publish_tag_geometry, status as tag_publish_status
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from shared.lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
                          save as save_lab_yaml, matches as matches_lab_yaml)
 from lighting_source import calibration as lighting_calibration

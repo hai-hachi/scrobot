@@ -247,7 +247,7 @@ Edit the canonical files, not their generated copies, then run:
 python3 tools/labs/shared/sync_lab_theme.py --write
 python3 tools/labs/shared/sync_lab_theme.py --check
 node --check tools/labs/shared/lab_layout.js
-python3 -m unittest tools.tests.test_lab_visual_style tools.tests.test_lab_ui_consistency -v
+python3 -m unittest tools.labs.tests.test_lab_visual_style tools.labs.tests.test_lab_ui_consistency -v
 ```
 
 Optional development-only browser regression:
@@ -304,7 +304,7 @@ Run the regression checks after any shared component change:
 python3 tools/labs/shared/sync_lab_theme.py --write
 python3 tools/labs/shared/sync_lab_theme.py --check
 node --check tools/labs/shared/lab_components.js
-python3 -m unittest tools.shared.tests.test_components tools.tests.test_lab_visual_style -v
+python3 -m unittest tools.labs.shared.tests.test_components tools.labs.tests.test_lab_visual_style -v
 python3 tools/labs/shared/tests/browser_components.py
 python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/scrobot-ui-qa
 ```
