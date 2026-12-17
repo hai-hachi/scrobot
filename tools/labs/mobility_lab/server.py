@@ -2,7 +2,7 @@
 """SCROBOT Mobility Lab: isolated floor-loaded Gazebo + web calibration GUI.
 
 Usage, from a sourced ROS 2 Jazzy / SCROBOT workspace:
-    python3 ~/scrobot_ws/tools/mobility_lab/server.py
+    python3 ~/scrobot_ws/tools/labs/mobility_lab/server.py
 
 This is localhost only, makes no production URDF edits, and saves data under
 ~/scrobot_ws/evaluation_results/mobility_lab/.
