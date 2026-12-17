@@ -12,7 +12,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from tools.mesh_lab.settings import ROOT
+from tools.labs.mesh_lab.settings import ROOT
 
 ROBOT_XACRO = ROOT / "src/scrobot_simulation/urdf/scrobot_sim.urdf.xacro"
 SHUTTLE_SDF = ROOT / "src/scrobot_simulation/models/shuttle/model.sdf"
