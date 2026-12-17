@@ -2,7 +2,7 @@
 
 - `lab_configs.py` — canonical lab YAML registry, validation-aware
   atomic read/save and fallback for old saved paths. YAMLs are under
-  `tools/configs/labs/`.
+  `tools/labs/configs/labs/`.
 - `log_text.py` — normalize CR progress output and strip terminal control bytes from browser log tails,
   leaving original log files unchanged.
 
