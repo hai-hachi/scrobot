@@ -13,7 +13,7 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[4]
 LAB = ROOT / "tools/labs/yolo_lab"
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools/labs"))
 sys.path.insert(0, str(ROOT / "tools/labs/camera_lab"))
 sys.path.insert(0, str(LAB))
 
