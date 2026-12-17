@@ -14,11 +14,11 @@ git pull --ff-only origin real-comparison
 source /opt/ros/jazzy/setup.bash
 # Upstream Jazzy Nav2 schedules controller and smoother in wall time.
 # Required once (or after an installed Nav2 apt version update):
-python3 tools/performance_lab/prepare_nav2_sim_clock.py --build
+python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build
 colcon build --symlink-install --packages-up-to scrobot_bringup
 source install/setup.bash
 sudo apt install python3-yaml python3-psutil
-python3 tools/performance_lab/server.py
+python3 tools/labs/performance_lab/server.py
 ```
 
 Opens a new browser tab at **http://127.0.0.1:8774**; optional
@@ -106,7 +106,7 @@ cycles/second instead of 25. Rescaling either YAML frequency to 6.25 is
 **not** correct: the smoother divides configured acceleration by that
 frequency and would change the physical acceleration envelope.
 
-Run `python3 tools/performance_lab/prepare_nav2_sim_clock.py --build`
+Run `python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build`
 before launching synchronized mode. This script checks the installed Jazzy
 Nav2 versions, downloads exactly those release-tag source packages into an
 ignored workspace overlay and changes **only scheduling**: controller uses
@@ -202,8 +202,8 @@ node clock audit.
 
 ## Files and ownership
 
-- Launch: `python3 tools/performance_lab/server.py`.
-- Saved lab experiment preferences: `tools/configs/labs/performance_lab.yaml`.
+- Launch: `python3 tools/labs/performance_lab/server.py`.
+- Saved lab experiment preferences: `tools/labs/configs/labs/performance_lab.yaml`.
 - Temporary world, logs and observer status:
   `evaluation_results/performance_lab/_active/`.
 - Benchmark JSON:
@@ -239,9 +239,9 @@ testing even if slowed simulation is logically correct.
 ## Tests
 
 ```bash
-python3 -m pytest -q tools/performance_lab/tests
+python3 -m pytest -q tools/labs/performance_lab/tests
 python3 -m unittest tools.test_lab_ui_consistency -v
-node --check tools/performance_lab/web/app.js
+node --check tools/labs/performance_lab/web/app.js
 ```
 
 These are offline tests: they do not assert that Gazebo/ROS, graphics,
