@@ -12,7 +12,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools/labs"))
 sys.path.insert(0, str(ROOT / "tools/labs/lighting_lab"))
 from shared.lab_configs import lighting_for_consumer, path_for  # noqa: E402
 from config import validated_calibration  # noqa: E402
