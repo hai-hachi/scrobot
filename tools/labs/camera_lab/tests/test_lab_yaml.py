@@ -61,7 +61,7 @@ class LabYamlContracts(unittest.TestCase):
                 (ROOT/"src/scrobot_simulation/config"/name).is_file())
 
     def test_shared_config_compatibility_reexports_same_registry(self):
-        import shared.lab_configs as shared
+        import tools.labs.shared.lab_configs as shared
         import lab_configs as legacy
         self.assertIs(legacy.FILES,shared.FILES)
         for lab in shared.FILES:
