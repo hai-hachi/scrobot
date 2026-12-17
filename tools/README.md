@@ -6,17 +6,17 @@ backend, tests and resources should remain inside the owning folder.
 
 | Folder | Owner / main entrypoint |
 |---|---|
-| [lighting_lab/](lighting_lab/) | Court illumination, materials, shadows: `python3 tools/lighting_lab/server.py` |
-| [camera_lab/](camera_lab/) | D435i modes, frames and AprilTags: `python3 tools/camera_lab/server.py` |
-| [mobility_lab/](mobility_lab/) | Wheel contact/motor and PID calibration: `python3 tools/mobility_lab/server.py` |
-| [odometry_lab/](odometry_lab/) | Wheel/IMU/magnetometer odometry experiments: `python3 tools/odometry_lab/server.py` |
-| [yolo_lab/](yolo_lab/) | Shuttle datasets, labels, training, comparison: `python3 tools/yolo_lab/server.py` |
-| [mesh_lab/](mesh_lab/) | Gazebo visual/collision/frame inspection, optional RViz and benchmark: `python3 tools/mesh_lab/server.py` |
-| [nav2_lab/](nav2_lab/) | Nav2 Planner, Tracker and Integration comparisons: `python3 tools/nav2_lab/server.py` |
-| [performance_lab/](performance_lab/) | Full-stack simulated-time synchronization, CPU/GPU profiling and timed benchmarks: `python3 tools/performance_lab/server.py` |
+| [lighting_lab/](labs/lighting_lab/) | Court illumination, materials, shadows: `python3 tools/labs/lighting_lab/server.py` |
+| [camera_lab/](labs/camera_lab/) | D435i modes, frames and AprilTags: `python3 tools/labs/camera_lab/server.py` |
+| [mobility_lab/](labs/mobility_lab/) | Wheel contact/motor and PID calibration: `python3 tools/labs/mobility_lab/server.py` |
+| [odometry_lab/](labs/odometry_lab/) | Wheel/IMU/magnetometer odometry experiments: `python3 tools/labs/odometry_lab/server.py` |
+| [yolo_lab/](labs/yolo_lab/) | Shuttle datasets, labels, training, comparison: `python3 tools/labs/yolo_lab/server.py` |
+| [mesh_lab/](labs/mesh_lab/) | Gazebo visual/collision/frame inspection, optional RViz and benchmark: `python3 tools/labs/mesh_lab/server.py` |
+| [nav2_lab/](labs/nav2_lab/) | Nav2 Planner, Tracker and Integration comparisons: `python3 tools/labs/nav2_lab/server.py` |
+| [performance_lab/](labs/performance_lab/) | Full-stack simulated-time synchronization, CPU/GPU profiling and timed benchmarks: `python3 tools/labs/performance_lab/server.py` |
 | [real_comparison/](real_comparison/) | Full mission evaluation runner; no lab YAML ownership |
 | [hardware/](hardware/) | Physical STM32/serial bench diagnostics, not a Gazebo lab |
-| [shared/](shared/) | Common YAML registry, path ownership and log formatting |
+| [shared/](labs/shared/) | Common YAML registry, path ownership and log formatting |
 | [configs/labs/](configs/labs/) | Saved lab-only YAML state; **not** production ROS settings |
 
 ## Dashboard ports
@@ -55,7 +55,7 @@ Labs that support production publication place **Save Lab YAML** next to
 Production `ros2 launch scrobot_bringup sim.launch.py` still opens Gazebo's
 GUI as before; the headless option is enabled **only by the lab launchers**.
 
-**Configuration boundary**: `tools/configs/labs/*_lab.yaml` is working lab
+**Configuration boundary**: `tools/labs/configs/labs/*_lab.yaml` is working lab
 state. Production simulation/robot YAML remains under `src/*/config/`.
 A Save operation changes lab state; a Publish operation explicitly copies
 validated data into its production destination. Details:
@@ -67,28 +67,28 @@ validated data into its production destination. Details:
 compact masthead, equal-width section tabs, aligned cards and controls,
 fixed global action bar, and collapsible runtime logs. Each lab keeps its
 own experiment workflow, input IDs, handlers, plots, and ROS processes.
-The canonical sources are `tools/shared/lab_theme.css` and
-`tools/shared/lab_layout.js`; see [LAB_VISUAL_STYLE.md](shared/LAB_VISUAL_STYLE.md).
-After edits, run `python3 tools/shared/sync_lab_theme.py --write` and `--check`.
-The optional `tools/shared/browser_layout_check.py` checks responsive fit and
+The canonical sources are `tools/labs/shared/lab_theme.css` and
+`tools/labs/shared/lab_layout.js`; see [LAB_VISUAL_STYLE.md](labs/shared/LAB_VISUAL_STYLE.md).
+After edits, run `python3 tools/labs/shared/sync_lab_theme.py --write` and `--check`.
+The optional `tools/labs/shared/browser_layout_check.py` checks responsive fit and
 control preservation in Chromium without starting ROS/Gazebo.
 
 **Compatibility**: Existing `tools/lab_configs.py`,
 `tools/log_text.py`, and `tools/stm32_drive_test.py` remain thin
 entrypoints for old imports/commands. Their maintained implementations
-live in `shared/` and `hardware/`. The old `tools/yolo_lab/legacy_debug/`
+live in `shared/` and `hardware/`. The old `tools/labs/yolo_lab/legacy_debug/`
 copies were removed because originals are still in `src/scrobot_debug/`.
 
 **Tests** (headless wherever possible):
 
 ```bash
-python3 -m unittest discover -s tools/lighting_lab -p 'test_*.py' -v
-python3 -m unittest discover -s tools/camera_lab/tests -p 'test_*.py' -v
-python3 -m unittest discover -s tools/mobility_lab/tests -p 'test_*.py' -v
-python3 -m unittest discover -s tools/odometry_lab/tests -p 'test_*.py' -v
-python3 -m unittest discover -s tools/yolo_lab/tests -p 'test_*.py' -v
-python3 -m unittest discover -s tools/mesh_lab/tests -p 'test_*.py' -v
-node tools/lighting_lab/tests/test_dashboard_boot.js
+python3 -m unittest discover -s tools/labs/lighting_lab -p 'test_*.py' -v
+python3 -m unittest discover -s tools/labs/camera_lab/tests -p 'test_*.py' -v
+python3 -m unittest discover -s tools/labs/mobility_lab/tests -p 'test_*.py' -v
+python3 -m unittest discover -s tools/labs/odometry_lab/tests -p 'test_*.py' -v
+python3 -m unittest discover -s tools/labs/yolo_lab/tests -p 'test_*.py' -v
+python3 -m unittest discover -s tools/labs/mesh_lab/tests -p 'test_*.py' -v
+node tools/labs/lighting_lab/tests/test_dashboard_boot.js
 ```
 
 Run lab-specific commands only after sourcing ROS 2 Jazzy and your workspace.
@@ -98,14 +98,14 @@ from Git by the root and per-lab `.gitignore` files.
 ## Shared component consistency
 
 All labs (including Planner, Tracker, Integration and Lab Hub) use
-`tools/shared/lab_components.js` and `.css` for optional descriptions,
+`tools/labs/shared/lab_components.js` and `.css` for optional descriptions,
 viewers, diagnostic log inspection, topic tables and common action ordering.
 Standalone HTML files receive generated snapshots through
-`tools/shared/sync_lab_theme.py --write`, while the Nav2 server and Hub serve
+`tools/labs/shared/sync_lab_theme.py --write`, while the Nav2 server and Hub serve
 read-only copies of the canonical assets. Do not edit generated copies of the
-shared assets directly. See `tools/shared/LAB_VISUAL_STYLE.md` for the full
+shared assets directly. See `tools/labs/shared/LAB_VISUAL_STYLE.md` for the full
 component behavior and offline tests.
 
 ## Repository-wide maintenance
 
-Shared documentation lives in [docs/](docs/). Cross-lab regression tests live in [tests/](tests/); run `python3 -m pytest tools/tests -q` from the repository root. Module-specific tests stay with their owners.
+Shared documentation lives in [docs/](docs/). Cross-lab regression tests live in [tests/](labs/tests/); run `python3 -m pytest tools/labs/tests -q` from the repository root. Module-specific tests stay with their owners.
