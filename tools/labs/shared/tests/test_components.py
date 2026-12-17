@@ -4,8 +4,8 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from tools.shared.browser_assets import browser_asset
-from tools.shared.sync_lab_theme import INLINE, PERFORMANCE_HTML, ROOT, expected_for
+from tools.labs.shared.browser_assets import browser_asset
+from tools.labs.shared.sync_lab_theme import INLINE, PERFORMANCE_HTML, ROOT, expected_for
 
 
 class SharedComponentContracts(unittest.TestCase):
