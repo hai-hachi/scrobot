@@ -13,17 +13,17 @@ ROOT = Path(__file__).resolve().parents[3]
 LABS = ["lighting_lab", "camera_lab", "mobility_lab", "odometry_lab",
         "yolo_lab", "mesh_lab", "nav2_lab", "performance_lab"]
 HTML = {
-    "lighting_lab": ROOT / "tools/lighting_lab/index.html",
-    "camera_lab": ROOT / "tools/camera_lab/index.html",
-    "mobility_lab": ROOT / "tools/mobility_lab/index.html",
-    "odometry_lab": ROOT / "tools/odometry_lab/index.html",
-    "yolo_lab": ROOT / "tools/yolo_lab/index.html",
-    "mesh_lab": ROOT / "tools/mesh_lab/index.html",
-    "nav2_lab": ROOT / "tools/nav2_lab/planning/web/index.html",
-    "performance_lab": ROOT / "tools/performance_lab/web/index.html",
+    "lighting_lab": ROOT / "tools/labs/lighting_lab/index.html",
+    "camera_lab": ROOT / "tools/labs/camera_lab/index.html",
+    "mobility_lab": ROOT / "tools/labs/mobility_lab/index.html",
+    "odometry_lab": ROOT / "tools/labs/odometry_lab/index.html",
+    "yolo_lab": ROOT / "tools/labs/yolo_lab/index.html",
+    "mesh_lab": ROOT / "tools/labs/mesh_lab/index.html",
+    "nav2_lab": ROOT / "tools/labs/nav2_lab/planning/web/index.html",
+    "performance_lab": ROOT / "tools/labs/performance_lab/web/index.html",
 }
 SERVERS = {
-    "nav2_lab": ROOT / "tools/nav2_lab/planning/web_server.py",
+    "nav2_lab": ROOT / "tools/labs/nav2_lab/planning/web_server.py",
     **{name: ROOT / f"tools/{name}/server.py" for name in LABS if name != "nav2_lab"},
 }
 
@@ -61,9 +61,9 @@ class LabInterfaceTests(unittest.TestCase):
             self.assertIn("headless", (launch / name).read_text())
         # Planner Lab invokes gz -s directly rather than passing a
         # headless argument into gazebo.launch.py.
-        nav2 = (ROOT / "tools/nav2_lab/planning/launch/planning.launch.py").read_text()
+        nav2 = (ROOT / "tools/labs/nav2_lab/planning/launch/planning.launch.py").read_text()
         self.assertIn('"gz_args": ["-r -s -v 3 "', nav2)
-        performance = (ROOT / "tools/performance_lab/backend/runtime.py").read_text()
+        performance = (ROOT / "tools/labs/performance_lab/backend/runtime.py").read_text()
         self.assertIn('"use_sim_time:=true","headless:=true"', performance)
 
     def test_optional_viewer_routes(self):
