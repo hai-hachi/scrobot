@@ -5,8 +5,8 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from tools.shared.experiment_results import run_metadata, write_result
-from tools.lab_hub.runs import Runs
+from tools.labs.shared.experiment_results import run_metadata, write_result
+from tools.labs.lab_hub.runs import Runs
 
 
 def test_metadata_and_atomic_roundtrip(tmp_path):
