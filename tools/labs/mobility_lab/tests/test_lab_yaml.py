@@ -7,7 +7,7 @@ import unittest
 ROOT=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(ROOT/"tools"))
 sys.path.insert(0,str(ROOT/"tools/labs/mobility_lab"))
-from lab_configs import read, save, path_for
+from shared.lab_configs import read, save, path_for
 from core import DEFAULTS, validate_settings
 from publish import publish_saved_calibration, SIM_CONFIG, read_production_config
 
