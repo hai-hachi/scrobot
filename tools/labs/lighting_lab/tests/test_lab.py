@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline contract tests: run with python3 -m unittest discover -s tools/lighting_lab -v."""
+"""Offline contract tests: run with python3 -m unittest discover -s tools/labs/lighting_lab -v."""
 import importlib.util
 import tempfile
 import unittest
@@ -20,7 +20,7 @@ from server import configure_warp_safe_network
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf"
-HTML = ROOT / "tools/lighting_lab/index.html"
+HTML = ROOT / "tools/labs/lighting_lab/index.html"
 
 
 class IdParser(HTMLParser):
@@ -147,7 +147,7 @@ class SceneTests(unittest.TestCase):
 
     def test_lab_config_yaml_roundtrip_and_validation(self):
         source_bytes = SOURCE.read_bytes()
-        config_file = ROOT / "tools/configs/labs/lighting_lab.yaml"
+        config_file = ROOT / "tools/labs/configs/labs/lighting_lab.yaml"
         defaults = read_lab_config(config_file)
         self.assertEqual(defaults["lights"]["hsv"], [55.0, 3.0, 95.0])
         # Production/light-lab presets are user-calibrated, not immutable
@@ -300,15 +300,15 @@ class SceneTests(unittest.TestCase):
             self.assertEqual(module.install_workspace_tools(repo, workspace), target)
 
     def test_harmonic_service_names_documented_in_backend(self):
-        text = (ROOT / "tools/lighting_lab/backend/runtime.py").read_text()
+        text = (ROOT / "tools/labs/lighting_lab/backend/runtime.py").read_text()
         for name in ("light_config", "create", "remove"):
             self.assertIn(f'timed_call("{name}"', text)
         for name in ("visual_config", "set_pose"):
             self.assertIn(f'self.call("{name}"', text)
         self.assertIn('"/camera/color"', text)
         self.assertIn('"/gui/camera/pose"', text)
-        http = (ROOT / "tools/lighting_lab/http_api.py").read_text()
-        launcher = (ROOT / "tools/lighting_lab/server.py").read_text()
+        http = (ROOT / "tools/labs/lighting_lab/http_api.py").read_text()
+        launcher = (ROOT / "tools/labs/lighting_lab/server.py").read_text()
         self.assertIn("from lighting_lab.http_api import Handler", launcher)
         self.assertIn("from lighting_lab.backend.runtime import", launcher)
         for route in ("/api/venue", "/api/orbit", "/api/config"):
