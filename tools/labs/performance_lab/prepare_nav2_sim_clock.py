@@ -10,9 +10,9 @@ release tag, changes scheduling only when use_sim_time=true and adds installed
 provenance markers. The original system packages remain untouched.
 
 Run after sourcing /opt/ros/jazzy/setup.bash:
-    python3 tools/performance_lab/prepare_nav2_sim_clock.py --build
+    python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build
     source install/setup.bash
-    python3 tools/performance_lab/server.py
+    python3 tools/labs/performance_lab/server.py
 """
 from __future__ import annotations
 
