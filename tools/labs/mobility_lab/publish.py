@@ -20,7 +20,7 @@ from core import DEFAULTS, validate_settings
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from lab_configs import path_for as lab_yaml_path, read as read_lab_yaml
+from shared.lab_configs import path_for as lab_yaml_path, read as read_lab_yaml
 
 REPO = Path(__file__).resolve().parents[3]
 SIM_CONFIG = REPO / "src/scrobot_simulation/config/mobility_calibration.yaml"
