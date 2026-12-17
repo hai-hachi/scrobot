@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools/labs/lighting_lab"))
-from lab_configs import lighting_for_consumer, path_for  # noqa: E402
+from shared.lab_configs import lighting_for_consumer, path_for  # noqa: E402
 from config import validated_calibration  # noqa: E402
 from scene import (centered_positions, make_light, configure_model,
                    configure_venue, hsv_rgb, material_for)  # noqa: E402
