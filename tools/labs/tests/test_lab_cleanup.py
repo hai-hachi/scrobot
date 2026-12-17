@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.shared import lab_configs, log_text, sim_speed
-from tools.shared.lab_ui import log_tail
+from tools.labs.shared import lab_configs, log_text, sim_speed
+from tools.labs.shared.lab_ui import log_tail
 
 ROOT = Path(__file__).resolve().parents[3]
 
