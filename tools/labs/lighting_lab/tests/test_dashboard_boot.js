@@ -10,8 +10,13 @@ const vm = require("node:vm");
 const path = require("node:path");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const match = html.match(/<script>([\s\S]*?)<\/script>/);
-assert(match, "Missing inline application script");
+// The page has a small shared status helper before the application script.
+ // Select the actual Lighting Lab app by its stable initialization marker rather
+ // than assuming the first inline script owns the dashboard.
+const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+const appScript = scripts.find(([, source]) => source.includes("const lightSpecs = ["));
+assert(appScript, "Missing Lighting Lab application script");
+const statusScript = scripts.find(([, source]) => source.includes("async function scStatusRequest("));
 
 const registry = new Map();
 class Element {
@@ -74,7 +79,7 @@ const document = {
   createElement(tag) {const elem = new Element();elem.tagName=tag.toUpperCase();return elem;},
   activeElement: {tagName: "BODY"},
 };
-const win = {addEventListener() {}, lastErr: ""};
+const win = {addEventListener() {}, dispatchEvent() {}, lastErr: ""};
 const context = vm.createContext({
   document, window: win,
   Event: class {constructor(type) {this.type = type;}},
@@ -84,7 +89,8 @@ const context = vm.createContext({
   fetch() {return Promise.reject(new Error("expected: no server in DOM smoke test"));},
   Math, Number, Object, Array, Date, JSON, console, URL,
 });
-vm.runInContext(match[1], context, {timeout: 4000});
+if (statusScript) vm.runInContext(statusScript[1], context, {timeout: 4000});
+vm.runInContext(appScript[1], context, {timeout: 4000});
 
 // Initialization must render every control without referencing an absent id.
 for (const id of [
