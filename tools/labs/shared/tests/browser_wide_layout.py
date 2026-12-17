@@ -7,23 +7,23 @@ import re
 
 ROOT=Path(__file__).resolve().parents[4]
 TARGETS={
-    "hub":("tools/lab_hub/web/index.html",{
-        "/style.css":"tools/lab_hub/web/style.css",
-        "/lab-components.css":"tools/shared/lab_components.css",
+    "hub":("tools/labs/lab_hub/web/index.html",{
+        "/style.css":"tools/labs/lab_hub/web/style.css",
+        "/lab-components.css":"tools/labs/shared/lab_components.css",
     }),
-    "planner":("tools/nav2_lab/planning/web/index.html",{
-        "/style.css":"tools/nav2_lab/planning/web/style.css",
-        "/lab-components.css":"tools/shared/lab_components.css",
+    "planner":("tools/labs/nav2_lab/planning/web/index.html",{
+        "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
+        "/lab-components.css":"tools/labs/shared/lab_components.css",
     }),
-    "tracker":("tools/nav2_lab/tracking/web/index.html",{
-        "/style.css":"tools/nav2_lab/planning/web/style.css",
-        "/tracker/style.css":"tools/nav2_lab/tracking/web/style.css",
-        "/lab-components.css":"tools/shared/lab_components.css",
+    "tracker":("tools/labs/nav2_lab/tracking/web/index.html",{
+        "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
+        "/tracker/style.css":"tools/labs/nav2_lab/tracking/web/style.css",
+        "/lab-components.css":"tools/labs/shared/lab_components.css",
     }),
-    "integration":("tools/nav2_lab/integration/web/index.html",{
-        "/style.css":"tools/nav2_lab/planning/web/style.css",
-        "/integration/style.css":"tools/nav2_lab/integration/web/style.css",
-        "/lab-components.css":"tools/shared/lab_components.css",
+    "integration":("tools/labs/nav2_lab/integration/web/index.html",{
+        "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
+        "/integration/style.css":"tools/labs/nav2_lab/integration/web/style.css",
+        "/lab-components.css":"tools/labs/shared/lab_components.css",
     }),
 }
 WIDTHS=(2560,1920,1440)
