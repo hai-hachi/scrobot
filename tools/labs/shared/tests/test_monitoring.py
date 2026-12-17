@@ -1,6 +1,6 @@
 import unittest
-from tools.shared.process_metrics import ProcessSampler, classify, cpu_one_core
-from tools.shared.gpu_metrics import numeric
+from tools.labs.shared.process_metrics import ProcessSampler, classify, cpu_one_core
+from tools.labs.shared.gpu_metrics import numeric
 
 
 class MonitoringTests(unittest.TestCase):
