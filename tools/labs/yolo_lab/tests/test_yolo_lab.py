@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools/labs/camera_lab"))
 sys.path.insert(0, str(LAB))
 
-import lab_configs
+from shared import lab_configs
 import modes
 from yolo_lab.backend import runtime as server
 import world
