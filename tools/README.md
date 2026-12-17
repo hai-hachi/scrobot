@@ -73,10 +73,7 @@ After edits, run `python3 tools/labs/shared/sync_lab_theme.py --write` and `--ch
 The optional `tools/labs/shared/browser_layout_check.py` checks responsive fit and
 control preservation in Chromium without starting ROS/Gazebo.
 
-**Compatibility**: Existing `tools/lab_configs.py`,
-`tools/log_text.py`, and `tools/stm32_drive_test.py` remain thin
-entrypoints for old imports/commands. Their maintained implementations
-live in `shared/` and `hardware/`. The old `tools/labs/yolo_lab/legacy_debug/`
+**Canonical entrypoints**: Shared helpers live in `labs/shared/`; hardware commands live in `hardware/`. The old `tools/labs/yolo_lab/legacy_debug/`
 copies were removed because originals are still in `src/scrobot_debug/`.
 
 **Tests** (headless wherever possible):
