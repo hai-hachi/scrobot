@@ -25,7 +25,7 @@ import yaml
 from core import DEFAULTS, RATE_NAMES, validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from lab_configs import path_for as lab_yaml_path, read as read_lab_yaml, save as save_lab_yaml
+from shared.lab_configs import path_for as lab_yaml_path, read as read_lab_yaml, save as save_lab_yaml
 from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
