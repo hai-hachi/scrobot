@@ -81,7 +81,7 @@ footer{text-align:center;font-size:10px;letter-spacing:1.5px;color:#7893a6;paddi
 @media(max-width:680px){.form-grid,.metric-grid{grid-template-columns:1fr}.split{gap:8px}.hero{flex-direction:column;align-items:flex-start}.panel{padding:13px}.panel-heading{flex-direction:column;align-items:flex-start}.connection{margin-left:0}.tab{padding:7px 9px}.content{padding:15px 10px}}
 
 /* SCROBOT_LAB_THEME_BEGIN */
-/* Nav2 component parity: tools/nav2_lab/planning/web/style.css + tracking/web/style.css.
+/* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
  * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
 :root{
   color-scheme:dark;
