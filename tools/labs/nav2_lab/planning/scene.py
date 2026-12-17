@@ -11,7 +11,7 @@ import tempfile
 import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
-SCENE_PATH = ROOT / "tools/configs/labs/nav2_scene.yaml"
+SCENE_PATH = ROOT / "tools/labs/configs/labs/nav2_scene.yaml"
 DEFAULT = {
     "robot": {"x": -3.0, "y": 0.0, "yaw_deg": 0.0},
     "obstacles": [],
