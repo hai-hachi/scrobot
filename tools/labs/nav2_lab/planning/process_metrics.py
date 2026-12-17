@@ -1,4 +1,4 @@
-"""Compatibility import; canonical implementation lives in tools/shared."""
+"""Compatibility import; canonical implementation lives in tools/labs/shared."""
 import sys
 from pathlib import Path
 
