@@ -29,6 +29,8 @@ on:
 jobs:
   offline-world-and-gui:
     runs-on: ubuntu-24.04
+    env:
+      PYTHONPATH: tools/labs
     steps:
       - uses: actions/checkout@v4
       - name: Install YAML parser for Lighting Lab config
@@ -37,17 +39,40 @@ jobs:
         run: python3 -m compileall -q tools/labs/lighting_lab
       - name: Verify SDF generator, YAML persistence, HSV, geometry, and dashboard
         run: python3 -m unittest discover -s tools/labs/lighting_lab -p "test_*.py" -v
-      - name: Syntax-check embedded three-view dashboard JavaScript
+      - name: Syntax-check all inline browser JavaScript
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
-          doc = Path("tools/labs/lighting_lab/index.html").read_text()
-          assert doc.count("<script>") == 1
-          assert doc.count("</script>") == 1
-          script = doc.split("<script>", 1)[1].split("</script>", 1)[0]
-          Path("/tmp/scrobot_lighting_lab_ui.js").write_text(script)
+
+          html = Path('tools/labs/lighting_lab/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(
+              r'<script\b([^>]*)>([\s\S]*?)</script\s*>',
+              html,
+              re.IGNORECASE,
+          )
+          inline = [
+              (attrs, body) for attrs, body in scripts
+              if not re.search(r'\bsrc\s*=', attrs, re.IGNORECASE)
+          ]
+          assert inline, 'No inline JavaScript blocks found in Lighting Lab'
+          checked = 0
+          for index, (attrs, body) in enumerate(inline, start=1):
+              kind = re.search(
+                  r'\btype\s*=\s*["\']?([^"\'>\s]+)',
+                  attrs,
+                  re.IGNORECASE,
+              )
+              if kind and kind.group(1).lower() not in (
+                  'text/javascript', 'application/javascript', 'module'
+              ):
+                  continue
+              Path(f'/tmp/lighting-lab-inline-{index}.js').write_text(body)
+              checked += 1
+          assert checked, 'No executable inline JavaScript blocks found'
+          print(f'Checked {checked} inline JavaScript block(s)')
           PY
-          node --check /tmp/scrobot_lighting_lab_ui.js
+          for script in /tmp/lighting-lab-inline-*.js; do node --check "$script"; done
       - name: Smoke-test dashboard control initialization and actions
         run: node tools/labs/lighting_lab/tests/test_dashboard_boot.js
       - name: Generate example lighting world and check complete camera layout
