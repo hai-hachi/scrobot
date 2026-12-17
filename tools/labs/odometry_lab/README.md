@@ -32,7 +32,7 @@ cd ~/scrobot_ws
 colcon build --symlink-install --packages-up-to scrobot_simulation scrobot_bringup
 source /opt/ros/jazzy/setup.bash
 source ~/scrobot_ws/install/setup.bash
-python3 ~/scrobot_ws/tools/odometry_lab/server.py
+python3 ~/scrobot_ws/tools/labs/odometry_lab/server.py
 ```
 
 Open **http://127.0.0.1:8767**. Gazebo is started automatically.
@@ -205,7 +205,7 @@ convention, magnetic declination and hardware calibration.
 ## Save, restart, and Publish to Simulation
 
 Click **Save Odometry Lab YAML** to persist the authoritative GUI values at:
-`~/scrobot_ws/tools/configs/labs/odometry_lab.yaml`.
+`~/scrobot_ws/tools/labs/configs/labs/odometry_lab.yaml`.
 The older `evaluation_results/odometry_lab/settings.json` remains
 an internal working draft / migration fallback, never the production
 publication source.
@@ -264,7 +264,7 @@ These are subsequent calibration stages after a trusted baseline.
 ## Offline tests
 
 ```bash
-python3 -m unittest discover -s ~/scrobot_ws/tools/odometry_lab/tests -p 'test_*.py' -v
+python3 -m unittest discover -s ~/scrobot_ws/tools/labs/odometry_lab/tests -p 'test_*.py' -v
 ```
 
 CI checks Python syntax, simulated sensor XML, web JavaScript, rate-profile
