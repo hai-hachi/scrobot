@@ -28,7 +28,7 @@ git switch real-comparison
 git pull --ff-only origin real-comparison
 colcon build --symlink-install --packages-up-to scrobot_tracker_controller scrobot_simulation
 source install/setup.bash
-python3 tools/nav2_lab/server.py
+python3 tools/labs/nav2_lab/server.py
 ```
 
 Open **http://127.0.0.1:8772/tracker** or select **Tracker** in the Planner
@@ -73,7 +73,7 @@ and sourced, starting the simulator fails with actionable instructions
 instead of silently running 25 wall Hz at 0.25 RTF:
 
 ```bash
-python3 tools/performance_lab/prepare_nav2_sim_clock.py --build
+python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build
 source install/setup.bash
 ```
 
@@ -184,7 +184,7 @@ teleporting the displaced robot without resetting wheel/odom state.
 
 The lab uses the same `use_sim_time` synchronization contract as the
 Performance Lab. The **Planner and Tracker tabs share one Gazebo speed cap**
-in `tools/configs/labs/simulation_speed.yaml` (the canonical `nav2`
+in `tools/labs/configs/labs/simulation_speed.yaml` (the canonical `nav2`
 entry, default **0.25**). Both tabs display the **same control above the Lab
 heading**. Saving in either tab updates the common value, but a running
 Planner or Tracker keeps its own applied RTF cap until that specific Gazebo
@@ -561,7 +561,7 @@ supports individual deletion and Delete all, while preserving active
 **Buttons:** Save Lab YAML, Load Saved YAML, Start, Reset/Respawn, Run,
 Cancel, Stop, Open/Close Gazebo, Open/Close RViz; all four log windows are
 at the bottom. Saved settings live in
-`tools/configs/labs/tracking_lab.yaml`.
+`tools/labs/configs/labs/tracking_lab.yaml`.
 
 ## Saved runs manager and comparison
 
@@ -759,9 +759,9 @@ Rerun RPP and both SMCs to obtain the verified full-resolution values.
 ## Tests and limitations
 
 ```bash
-python3 -m pytest -q tools/nav2_lab/tracking/tests
-python3 -m compileall -q tools/nav2_lab/tracking
-node --check tools/nav2_lab/tracking/web/app.js
+python3 -m pytest -q tools/labs/nav2_lab/tracking/tests
+python3 -m compileall -q tools/labs/nav2_lab/tracking
+node --check tools/labs/nav2_lab/tracking/web/app.js
 ```
 
 The offline checks cover path geometry, random seed reproducibility,
