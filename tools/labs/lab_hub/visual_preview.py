@@ -1,8 +1,8 @@
 """Read-only standalone frontend previews; never launch a lab backend."""
 from pathlib import Path
 import re
-from tools.shared.browser_assets import browser_asset
-from tools.shared.web_assets import read_web_asset
+from tools.labs.shared.browser_assets import browser_asset
+from tools.labs.shared.web_assets import read_web_asset
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = {name: ROOT / (name + '_lab') / 'web' / ('dashboard.html' if name == 'odometry' else 'index.html')
