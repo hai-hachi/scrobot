@@ -39,7 +39,7 @@ except ImportError: psutil=None
 HERE=Path(__file__).resolve().parents[1]
 LAB=HERE.parent
 REPO=HERE.parents[3]
-sys.path.insert(0,str(REPO/"tools"))
+sys.path.insert(0,str(REPO/"tools"/"labs"))
 from shared.browser_assets import browser_asset
 from shared.process_metrics import ProcessSampler
 from shared.gpu_metrics import GPUSampler
