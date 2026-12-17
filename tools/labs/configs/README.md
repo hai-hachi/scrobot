@@ -28,7 +28,6 @@ The `mobility_lab.yaml` and `odometry_lab.yaml` records are created by
 their dashboards on first save if they do not exist; they are not invented
 during repository cleanup.
 
-New code uses `tools/labs/shared/lab_configs.py`. The root-level
-`tools/lab_configs.py` provides compatibility for older imports.
+The canonical registry is `tools/labs/shared/lab_configs.py`.
 The reader has a legacy-path fallback for old workspaces, but all
 new saved lab settings use `tools/labs/configs/labs/`.
