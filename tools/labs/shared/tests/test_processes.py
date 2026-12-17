@@ -3,11 +3,11 @@ import subprocess
 import unittest
 from unittest.mock import Mock, patch
 
-from tools.shared.processes import stop_process
+from tools.labs.shared.processes import stop_process
 
 
 class ProcessTests(unittest.TestCase):
-    @patch("tools.shared.processes.os.killpg")
+    @patch("tools.labs.shared.processes.os.killpg")
     def test_missing_or_exited(self, kill):
         self.assertTrue(stop_process(None))
         proc = Mock()
@@ -15,7 +15,7 @@ class ProcessTests(unittest.TestCase):
         self.assertTrue(stop_process(proc))
         kill.assert_not_called()
 
-    @patch("tools.shared.processes.os.killpg")
+    @patch("tools.labs.shared.processes.os.killpg")
     def test_graceful(self, kill):
         proc = Mock(pid=123)
         proc.poll.return_value = None
@@ -23,7 +23,7 @@ class ProcessTests(unittest.TestCase):
         kill.assert_called_once_with(123, signal.SIGINT)
         proc.wait.assert_called_once_with(timeout=15)
 
-    @patch("tools.shared.processes.os.killpg")
+    @patch("tools.labs.shared.processes.os.killpg")
     def test_escalation(self, kill):
         proc = Mock(pid=123)
         proc.poll.return_value = None
@@ -35,7 +35,7 @@ class ProcessTests(unittest.TestCase):
         self.assertEqual([c.kwargs["timeout"] for c in proc.wait.call_args_list],
                          [15, 5, 5])
 
-    @patch("tools.shared.processes.os.killpg")
+    @patch("tools.labs.shared.processes.os.killpg")
     def test_exhausted(self, kill):
         proc = Mock(pid=123)
         proc.poll.return_value = None
