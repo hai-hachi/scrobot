@@ -194,7 +194,7 @@ class Service:
             return self.scene_status()
 
     def config(self):
-        # Nav2 owns an independently saved YAML under tools/configs/labs/.
+        # Nav2 owns an independently saved YAML under tools/labs/configs/labs/.
         # Until first Save, use its bundled template rather than production.
         if self.config_path == CONFIG:
             data=read_lab_yaml("nav2")
