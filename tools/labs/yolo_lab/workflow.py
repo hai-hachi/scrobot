@@ -16,11 +16,11 @@ import time
 import yaml
 
 from dataset_world import build_dataset
-from lab_configs import read as read_lab
+from shared.lab_configs import read as read_lab
 from modes import validate as validate_camera
 from yolo_settings import validate as validate_yolo
 from lighting_source import calibration as lighting_calibration
-from log_text import tail as clean_tail
+from shared.log_text import tail as clean_tail
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
