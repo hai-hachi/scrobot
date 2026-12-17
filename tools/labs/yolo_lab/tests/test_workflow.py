@@ -10,8 +10,8 @@ from unittest import mock
 from xml.etree import ElementTree as ET
 
 ROOT=pathlib.Path(__file__).resolve().parents[4]
-LAB=ROOT/"tools/yolo_lab"
-sys.path[:0]=[str(ROOT/"tools"),str(ROOT/"tools/camera_lab"),
+LAB=ROOT/"tools/labs/yolo_lab"
+sys.path[:0]=[str(ROOT/"tools"),str(ROOT/"tools/labs/camera_lab"),
               str(LAB),str(LAB/"scripts")]
 from modes import DEFAULT as CAMERA_DEFAULT
 from yolo_settings import DEFAULT as YOLO_DEFAULT
