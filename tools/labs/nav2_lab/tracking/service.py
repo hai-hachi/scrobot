@@ -17,7 +17,7 @@ import time
 import uuid
 
 ROOT=Path(__file__).resolve().parents[4]
-TOOLS=ROOT/"tools"
+TOOLS=ROOT/"tools"/"labs"
 sys.path.insert(0,str(TOOLS))
 from shared.lab_configs import read as read_lab,save as save_lab,path_for
 from shared.lab_ui import GazeboGUI,log_tail
