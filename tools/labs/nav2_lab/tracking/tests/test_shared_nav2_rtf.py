@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 HERE = Path(__file__).resolve().parents[1]
-TOOLS = HERE.parents[2]
+TOOLS = HERE.parents[1]
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(HERE.parent))
 
