@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(ROOT/"tools"))
-sys.path.insert(0,str(ROOT/"tools/camera_lab"))
+sys.path.insert(0,str(ROOT/"tools/labs/camera_lab"))
 from lab_configs import read, save, path_for, matches
 from modes import DEFAULT as CAMERA_DEFAULT, world
 from tag_math import TAG_DEFAULT, validate as validate_tag
@@ -45,7 +45,7 @@ class LabYamlContracts(unittest.TestCase):
         import lab_configs
         expected={"lighting","camera","apriltags","mobility","odometry","yolo","nav2","mesh","performance","nav2_integration","tracking"}
         self.assertEqual(set(lab_configs.FILES),expected)
-        labdir=ROOT/"tools/configs/labs"
+        labdir=ROOT/"tools/labs/configs/labs"
         for lab in expected:
             with self.subTest(lab=lab):
                 saved=path_for(lab)
