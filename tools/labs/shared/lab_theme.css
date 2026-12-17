@@ -1,4 +1,4 @@
-/* Nav2 component parity: tools/nav2_lab/planning/web/style.css + tracking/web/style.css.
+/* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
  * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
 :root{
   color-scheme:dark;
