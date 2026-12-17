@@ -7,10 +7,10 @@ from pathlib import Path
 import subprocess
 from urllib.parse import urlparse
 
-from tools.shared.web_assets import read_web_asset
-from tools.shared.sim_speed import save as save_speed, response as speed_response
-from tools.mesh_lab.audit import audit
-from tools.mesh_lab.settings import save_settings
+from tools.labs.shared.web_assets import read_web_asset
+from tools.labs.shared.sim_speed import save as save_speed, response as speed_response
+from tools.labs.mesh_lab.audit import audit
+from tools.labs.mesh_lab.settings import save_settings
 
 HTML_FILE = Path(__file__).resolve().parents[1] / "index.html"
 
