@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 import threading
 import time
-from tools.shared.experiment_results import run_metadata, write_result
+from tools.labs.shared.experiment_results import run_metadata, write_result
 
 
 class BenchmarkMixin:

@@ -37,7 +37,7 @@ git pull --ff-only origin real-comparison
 sudo apt install ros-jazzy-navigation2 python3-yaml python3-psutil
 colcon build --symlink-install
 source install/setup.bash
-python3 tools/nav2_lab/server.py
+python3 tools/labs/nav2_lab/server.py
 ```
 
 Open **http://127.0.0.1:8772**. The UI is **one page**: scene setup,
@@ -62,9 +62,9 @@ performance, results and logs remain on one page.
 - Use the **Cell size** numeric field (0.02 to 0.20 m per cell) for the
   planner costmap. Changing it requires restarting the simulation.
 
-**Save Scene YAML** writes tools/configs/labs/nav2_scene.yaml (robot pose,
+**Save Scene YAML** writes tools/labs/configs/labs/nav2_scene.yaml (robot pose,
 cube dimensions, cylinder endpoints and speed). **Save Lab YAML** writes
-tools/configs/labs/nav2_lab.yaml (planner options, goal, cell size, depth
+tools/labs/configs/labs/nav2_lab.yaml (planner options, goal, cell size, depth
 layer). Neither button publishes to the production simulation.
 
 ## Publish tested planners to the main simulation
@@ -142,7 +142,7 @@ ANSI color escape codes are stripped from all four log windows.
 
 The Planner Lab follows the same shared speed contract as the newer
 Performance Lab. It reads the **Nav2 entry** from
-`tools/configs/labs/simulation_speed.yaml`, defaulting to **0.25**, and
+`tools/labs/configs/labs/simulation_speed.yaml`, defaulting to **0.25**, and
 sets the maximum real-time factor in **a copy of its generated Gazebo SDF**.
 This does not change any saved Lighting/Camera/Mobility/Odometry calibration
 or publish to the production simulation. A changed slider cap requires
@@ -188,7 +188,7 @@ frequent full maps as a performance failure.
 
 The **Planner and Tracker tabs share the same Nav2 speed slider**, positioned
 above the main heading in both pages and persisted in
-`tools/configs/labs/simulation_speed.yaml`. The Planner's `nav2` value
+`tools/labs/configs/labs/simulation_speed.yaml`. The Planner's `nav2` value
 is canonical if older files contain both `nav2` and `tracking` with
 different values. Saving in either tab updates both legacy keys without
 changing any other lab. The slider displays each tab's **applied** cap and
@@ -231,7 +231,7 @@ These are now integer values. The other important correction is the frame:
   `/global_costmap/costmap` display (reliable/volatile QoS).
 - The Nav2 static layer reads `/map` using transient-local QoS.
   The map and live costmap have independent display layers and opacity.
-- `tools/nav2_lab/planning/map_status.py` subscribes to the actual
+- `tools/labs/nav2_lab/planning/map_status.py` subscribes to the actual
   `/map`, `/global_costmap/costmap`, `/clock` and TF. Its results appear in
   **RViz map readiness** on the dashboard; no success is claimed merely
   because RViz opened.
@@ -270,7 +270,7 @@ git switch real-comparison
 git pull --ff-only origin real-comparison
 colcon build --symlink-install --packages-select scrobot_simulation
 source install/setup.bash
-python3 tools/nav2_lab/server.py
+python3 tools/labs/nav2_lab/server.py
 ```
 
 The production robot/court configuration is unchanged; the new plugin
@@ -309,11 +309,11 @@ files.
 
 | Lab | Source | How Nav2 consumes it |
 | --- | --- | --- |
-| Lighting | `tools/configs/labs/lighting_lab.yaml` | Court color, lighting, shadows, floor/venue dimensions |
-| Camera | `tools/configs/labs/camera_lab.yaml` | D435i RGB/depth resolutions/FPS; FOV unchanged |
-| AprilTags | `tools/configs/labs/apriltags_lab.yaml` | Canonical meshes and tag geometry regenerated |
-| Mobility | `tools/configs/labs/mobility_lab.yaml` | Wheel contact/physics calibration; motor dynamics reserved for tracking |
-| Odometry | `tools/configs/labs/odometry_lab.yaml` | Odom/IMU/magnetometer/ground-truth/EKF rates |
+| Lighting | `tools/labs/configs/labs/lighting_lab.yaml` | Court color, lighting, shadows, floor/venue dimensions |
+| Camera | `tools/labs/configs/labs/camera_lab.yaml` | D435i RGB/depth resolutions/FPS; FOV unchanged |
+| AprilTags | `tools/labs/configs/labs/apriltags_lab.yaml` | Canonical meshes and tag geometry regenerated |
+| Mobility | `tools/labs/configs/labs/mobility_lab.yaml` | Wheel contact/physics calibration; motor dynamics reserved for tracking |
+| Odometry | `tools/labs/configs/labs/odometry_lab.yaml` | Odom/IMU/magnetometer/ground-truth/EKF rates |
 
 The currently committed Camera Lab settings are RGB **1920×1080 @30 FPS**,
 depth **1280×720 @30 FPS**. The lab uses **your locally saved files** if
@@ -446,8 +446,8 @@ be recovered without a backup.
 ## Test and limitations
 
 ```bash
-python3 -m pytest -q tools/nav2_lab/tests tools/nav2_lab/planning/tests
-python3 -m compileall -q tools/nav2_lab
+python3 -m pytest -q tools/labs/nav2_lab/tests tools/labs/nav2_lab/planning/tests
+python3 -m compileall -q tools/labs/nav2_lab
 ```
 
 CI covers Python, JavaScript, calibration sourcing, generated scene

@@ -2,8 +2,8 @@
 """Synchronize shared Nav2-style components into self-contained lab pages.
 
 Usage:
-    python3 tools/shared/sync_lab_theme.py --check
-    python3 tools/shared/sync_lab_theme.py --write
+    python3 tools/labs/shared/sync_lab_theme.py --check
+    python3 tools/labs/shared/sync_lab_theme.py --write
 """
 from __future__ import annotations
 
@@ -12,20 +12,20 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[3]
-THEME = ROOT / "tools/shared/lab_theme.css"
-LAYOUT = ROOT / "tools/shared/lab_layout.js"
-COMPONENTS = ROOT / "tools/shared/lab_components.js"
-COMPONENT_CSS = ROOT / "tools/shared/lab_components.css"
-PERFORMANCE_HTML = ROOT / "tools/performance_lab/web/index.html"
+THEME = ROOT / "tools/labs/shared/lab_theme.css"
+LAYOUT = ROOT / "tools/labs/shared/lab_layout.js"
+COMPONENTS = ROOT / "tools/labs/shared/lab_components.js"
+COMPONENT_CSS = ROOT / "tools/labs/shared/lab_components.css"
+PERFORMANCE_HTML = ROOT / "tools/labs/performance_lab/web/index.html"
 LAYOUT_START = "<!-- SCROBOT_LAB_LAYOUT_BEGIN -->"
 LAYOUT_END = "<!-- SCROBOT_LAB_LAYOUT_END -->"
 COMPONENT_START = "<!-- SCROBOT_LAB_COMPONENTS_BEGIN -->"
 COMPONENT_END = "<!-- SCROBOT_LAB_COMPONENTS_END -->"
-INLINE = tuple(ROOT / ("tools/" + name + "/web/" + ("dashboard.html" if name == "odometry_lab" else "index.html")) for name in (
+INLINE = tuple(ROOT / ("tools/labs/" + name + "/web/" + ("dashboard.html" if name == "odometry_lab" else "index.html")) for name in (
     "lighting_lab", "camera_lab", "mobility_lab", "odometry_lab",
     "yolo_lab", "mesh_lab",
 ))
-EXTERNAL = ROOT / "tools/performance_lab/web/style.css"
+EXTERNAL = ROOT / "tools/labs/performance_lab/web/style.css"
 START = "/* SCROBOT_LAB_THEME_BEGIN */"
 END = "/* SCROBOT_LAB_THEME_END */"
 

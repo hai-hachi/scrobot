@@ -10,10 +10,10 @@ import random
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from tools.lighting_lab.scene import (
+from tools.labs.lighting_lab.scene import (
     WORLD, centered_positions, configure_model, configure_venue, make_light,
 )
-from tools.mesh_lab.settings import validate
+from tools.labs.mesh_lab.settings import validate
 
 
 def shuttle_poses(count, seed):

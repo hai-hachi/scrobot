@@ -1,11 +1,11 @@
 """Hub composition: process ownership, profiles, runs and workspace status."""
 from pathlib import Path
 import os
-from tools.lab_hub.catalog import BY_KEY
-from tools.lab_hub.profiles import Profiles
-from tools.lab_hub.runs import Runs
-from tools.lab_hub.runtime import Runtime
-from tools.lab_hub.speed import get as get_speed
+from tools.labs.lab_hub.catalog import BY_KEY
+from tools.labs.lab_hub.profiles import Profiles
+from tools.labs.lab_hub.runs import Runs
+from tools.labs.lab_hub.runtime import Runtime
+from tools.labs.lab_hub.speed import get as get_speed
 
 ROOT = Path(__file__).resolve().parents[4]
 

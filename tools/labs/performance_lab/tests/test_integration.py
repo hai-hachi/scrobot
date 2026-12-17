@@ -11,10 +11,10 @@ ROOT=Path(__file__).resolve().parents[4]
 HERE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 
-from tools.performance_lab.settings import (
+from tools.labs.performance_lab.settings import (
     DEFAULTS,validate,prepare_world,WORLD,
 )
-from tools.performance_lab.server import (
+from tools.labs.performance_lab.server import (
     summary_of_samples,Runtime,RUN_NAME,local_environment,
 )
 
@@ -78,10 +78,10 @@ def test_expected_pub_rates_are_production_not_saved_drafts():
     assert "self.create_subscription(" in mon
     assert "Clock,\"/clock\"" in mon
     settings=yaml.safe_load(
-        (ROOT/"tools/configs/labs/performance_lab.yaml").read_text())
+        (ROOT/"tools/labs/configs/labs/performance_lab.yaml").read_text())
     assert settings["lab"]=="performance"
     assert settings["settings"]["profile"]=="full_idle"
-    registry=(ROOT/"tools/shared/lab_configs.py").read_text()
+    registry=(ROOT/"tools/labs/shared/lab_configs.py").read_text()
     assert '"performance": CONFIG_DIR / "performance_lab.yaml"' in registry
 
 

@@ -1,6 +1,6 @@
 # SCROBOT Lab YAML architecture
 
-Every active calibration lab owns one **saved lab YAML**. Lab YAML files live in `tools/configs/labs/` and are
+Every active calibration lab owns one **saved lab YAML**. Lab YAML files live in `tools/labs/configs/labs/` and are
 working calibration records; the **normal simulation** has separate production
 SDF/ROS YAMLs. A lab's Save button only writes its own YAML. A lab's Publish
 button copies the **saved, validated YAML values** into the specific production
@@ -11,15 +11,15 @@ into their own YAML or having to publish to main simulation first.
 
 | Lab | Persistent saved YAML | Production publication |
 | --- | --- | --- |
-| Lighting | `tools/configs/labs/lighting_lab.yaml` | `src/scrobot_simulation/worlds/badminton_court.sdf` (lights, colors, venue) |
-| Camera | `tools/configs/labs/camera_lab.yaml` | `src/scrobot_simulation/config/camera_calibration.yaml` |
-| AprilTags | `tools/configs/labs/apriltags_lab.yaml` | `src/scrobot_localization/config/court_landmarks.yaml` and `src/scrobot_perception/config/perception.yaml` |
-| Mobility | `tools/configs/labs/mobility_lab.yaml` | `src/scrobot_simulation/config/mobility_calibration.yaml` |
-| Odometry | `tools/configs/labs/odometry_lab.yaml` | `src/scrobot_simulation/config/odometry_calibration.yaml` |
-| YOLO | `tools/configs/labs/yolo_lab.yaml` | No automatic production publication; model training, validation and live inference run locally |
-| Nav2 | `tools/configs/labs/nav2_lab.yaml` (planner), `tools/configs/labs/nav2_scene.yaml` (scene) | No production publication; consumes saved Lighting/Camera/AprilTags/Mobility/Odometry lab YAMLs |
-| Mesh | `tools/configs/labs/mesh_lab.yaml` | No production publication; inspects existing robot/shuttle geometry and consumes saved Lighting YAML |
-| Performance | `tools/configs/labs/performance_lab.yaml` | No production publication; benchmarks the actual full-stack launch with copied RTF-capped court and snapshots published + saved calibration |
+| Lighting | `tools/labs/configs/labs/lighting_lab.yaml` | `src/scrobot_simulation/worlds/badminton_court.sdf` (lights, colors, venue) |
+| Camera | `tools/labs/configs/labs/camera_lab.yaml` | `src/scrobot_simulation/config/camera_calibration.yaml` |
+| AprilTags | `tools/labs/configs/labs/apriltags_lab.yaml` | `src/scrobot_localization/config/court_landmarks.yaml` and `src/scrobot_perception/config/perception.yaml` |
+| Mobility | `tools/labs/configs/labs/mobility_lab.yaml` | `src/scrobot_simulation/config/mobility_calibration.yaml` |
+| Odometry | `tools/labs/configs/labs/odometry_lab.yaml` | `src/scrobot_simulation/config/odometry_calibration.yaml` |
+| YOLO | `tools/labs/configs/labs/yolo_lab.yaml` | No automatic production publication; model training, validation and live inference run locally |
+| Nav2 | `tools/labs/configs/labs/nav2_lab.yaml` (planner), `tools/labs/configs/labs/nav2_scene.yaml` (scene) | No production publication; consumes saved Lighting/Camera/AprilTags/Mobility/Odometry lab YAMLs |
+| Mesh | `tools/labs/configs/labs/mesh_lab.yaml` | No production publication; inspects existing robot/shuttle geometry and consumes saved Lighting YAML |
+| Performance | `tools/labs/configs/labs/performance_lab.yaml` | No production publication; benchmarks the actual full-stack launch with copied RTF-capped court and snapshots published + saved calibration |
 
 ## Rules
 
@@ -61,7 +61,7 @@ into their own YAML or having to publish to main simulation first.
    temporary JSON draft, but publication now **requires** the explicit
    `Save <Lab> YAML` action. Once YAML exists, it wins on the next launch.
 9. **Performance authority:** The full-stack Performance Lab uses the **published** production camera/physics/odometry settings and production world, while recording saved lab YAML checksums. Speed capping only modifies an isolated copied world; it never silently publishes unvalidated draft calibration.
-10. **Shared library:** `tools/shared/lab_configs.py` is the one path registry and
+10. **Shared library:** `tools/labs/shared/lab_configs.py` is the one path registry and
    YAML reader/writer used for the modern labs. Lighting Lab retains its
    historic unwrapped `lights/colors/venue` YAML schema for compatibility;
    other lab YAMLs use `schema_version: 1`, `lab: <id>`, and `settings:`.
@@ -96,7 +96,7 @@ Its saved YAML contains inspection preferences, not mesh edits.
 `tools/perception_labs/` is the **older Perception Labs v3** implementation,
 retained for historical comparison. It has a legacy camera benchmark
 publication flow and does not own the modern Camera/AprilTags saved YAML.
-Use `tools/camera_lab/` for RGB, AprilTags and tag publication. Do not run
+Use `tools/labs/camera_lab/` for RGB, AprilTags and tag publication. Do not run
 the legacy Perception Labs publisher alongside the modern camera workflow.
 
 The ROS debug/scenario launch files in `src/scrobot_scenarios/` are test
@@ -105,7 +105,7 @@ simulation configuration only. The `tools/real_comparison/` session
 evaluation scripts likewise do not own calibration YAML.
 
 The old `src/scrobot_simulation/config/*_lab.yaml` location is deprecated. On
-upgraded checkouts, saved lab YAMLs are tracked in `tools/configs/labs/`.
+upgraded checkouts, saved lab YAMLs are tracked in `tools/labs/configs/labs/`.
 Missing Mobility/Odometry saved YAMLs are created on first save. The shared
 registry supports reading older files when a new file has not yet been saved.
 Production YAMLs (`camera_calibration.yaml`, `mobility_calibration.yaml`,

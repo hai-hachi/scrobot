@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Python 3 architecture contracts
-        run: python3 tools/tests/test_package_architecture.py -v
+        run: python3 tools/labs/tests/test_package_architecture.py -v
       - name: Pure sweep geometry tests
         run: python3 -m unittest discover -s src/scrobot_mission/test -v
       - name: Dry-run full mission runner for both profiles
@@ -38,11 +38,11 @@ jobs:
         run: python3 -m unittest tools.tests.test_lab_ui_consistency -v
       - name: Verify synchronized compact lab visual styles
         run: |
-          python3 tools/shared/sync_lab_theme.py --check
+          python3 tools/labs/shared/sync_lab_theme.py --check
           python3 -m unittest tools.tests.test_lab_visual_style -v
       - name: Shared UI component consistency
         run: |
-          node --check tools/shared/lab_components.js
+          node --check tools/labs/shared/lab_components.js
           python3 -m unittest tools.shared.tests.test_components tools.mesh_lab.tests.test_recorder -v
       - name: Compile Python source and launch files
         run: python3 -m compileall -q src tools

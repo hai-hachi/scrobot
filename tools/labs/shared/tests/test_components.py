@@ -4,8 +4,8 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from tools.shared.browser_assets import browser_asset
-from tools.shared.sync_lab_theme import INLINE, PERFORMANCE_HTML, ROOT, expected_for
+from tools.labs.shared.browser_assets import browser_asset
+from tools.labs.shared.sync_lab_theme import INLINE, PERFORMANCE_HTML, ROOT, expected_for
 
 
 class SharedComponentContracts(unittest.TestCase):
@@ -18,7 +18,7 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertEqual(expected_for(path, source), source)
 
     def test_nav2_sections_use_same_assets(self):
-        root = ROOT / 'tools/nav2_lab'
+        root = ROOT / 'tools/labs/nav2_lab'
         for path in [root / 'planning/web/index.html', root / 'tracking/web/index.html', root / 'integration/web/index.html']:
             with self.subTest(path=path):
                 html = path.read_text()
@@ -39,20 +39,20 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertEqual(content_type, mime + '; charset=utf-8')
 
     def test_single_native_viewer_buttons(self):
-        html = (ROOT / 'tools/mesh_lab/index.html').read_text()
+        html = (ROOT / 'tools/labs/mesh_lab/index.html').read_text()
         self.assertIn('id="rviz-toggle"', html)
         self.assertNotIn('>Open RViz</button><button', html)
-        performance = (ROOT / 'tools/performance_lab/web/index.html').read_text()
+        performance = (ROOT / 'tools/labs/performance_lab/web/index.html').read_text()
         for item in ('gazebo-toggle', 'rviz-toggle'):
             self.assertIn(f'id="{item}"', performance)
         for old in ('gazebo-open', 'gazebo-close', 'rviz-open', 'rviz-close'):
             self.assertNotIn(f'id="{old}"', performance)
-        js = (ROOT / 'tools/performance_lab/web/app.js').read_text()
+        js = (ROOT / 'tools/labs/performance_lab/web/app.js').read_text()
         self.assertIn('Boolean(status?.gazebo_gui?.running)', js)
         self.assertIn('Boolean(status?.rviz_running)', js)
 
     def test_components_do_not_issue_ros_or_setting_requests(self):
-        js = (ROOT / 'tools/shared/lab_components.js').read_text()
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
         self.assertNotIn('fetch(', js)
         self.assertNotIn('XMLHttpRequest', js)
         self.assertIn('scrobot.lab.descriptions.v1', js)

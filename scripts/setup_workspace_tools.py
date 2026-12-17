@@ -3,7 +3,7 @@
 
 The Git repository is checked out at ~/scrobot_ws/src. Git cannot check out
 files into its parent, so a persistent symlink avoids copying the tools and
-allows the tools/lighting_lab/server.py command to run at workspace root.
+allows the tools/labs/lighting_lab/server.py command to run at workspace root.
 
 Run once after checkout; the symlink persists across reboots and git pulls.
 """
@@ -57,7 +57,7 @@ def main():
     args = parser.parse_args()
     target = install_workspace_tools(repo_root, args.workspace)
     print(f"Workspace tools ready: {target} -> {target.resolve()}")
-    print(f"Run: cd {target.parent} && python3 tools/lighting_lab/server.py")
+    print(f"Run: cd {target.parent} && python3 tools/labs/lighting_lab/server.py")
 
 
 if __name__ == "__main__":

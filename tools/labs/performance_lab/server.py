@@ -27,11 +27,11 @@ import webbrowser
 if __package__ in (None,""):
     sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 
-from tools.performance_lab.backend.runtime import (
+from tools.labs.performance_lab.backend.runtime import (
     Runtime, RUN_NAME, local_environment, summary_of_samples, kill_group,
     json_file, gpu_metrics, HERE, WEB, ACTIVE, ROOT, WORLD, RESULTS,
 )
-from tools.performance_lab.http_api import Handler
+from tools.labs.performance_lab.http_api import Handler
 
 
 def main():

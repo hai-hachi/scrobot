@@ -26,7 +26,7 @@ cd ~/scrobot_ws
 colcon build --symlink-install --packages-up-to scrobot_simulation
 source /opt/ros/jazzy/setup.bash
 source ~/scrobot_ws/install/setup.bash
-python3 ~/scrobot_ws/tools/mobility_lab/server.py
+python3 ~/scrobot_ws/tools/labs/mobility_lab/server.py
 ```
 
 Open **http://127.0.0.1:8766**. A separate Gazebo GUI starts automatically
@@ -104,7 +104,7 @@ first-order tau is about 0.0668 s.
 ### Bundled real floor-loaded 90 RPM PID validation (2026-09-22)
 
 Two original STM32 logs are committed under
-`tools/mobility_lab/data/raw/`:
+`tools/labs/mobility_lab/data/raw/`:
 
 - `WL_pid_validation_p90_0rpm_20260922_121710.csv` — **903** left-wheel
   samples; independent left-wheel-only test
@@ -226,7 +226,7 @@ writes to the production badminton court, the main robot URDF defaults,
 Lighting Lab calibration, or the normal control pipeline. Live JSON drafts
 still persist at `evaluation_results/mobility_lab/settings.json`, but
 **Save Mobility Lab YAML** writes the authoritative shared settings to
-`tools/configs/labs/mobility_lab.yaml`.
+`tools/labs/configs/labs/mobility_lab.yaml`.
 
 ## Save vs Publish calibration to the NORMAL simulation
 
@@ -234,7 +234,7 @@ The dashboard now has **two distinct actions**:
 
 | Action | Writes | When values take effect |
 | --- | --- | --- |
-| **Save Mobility Lab YAML** | `~/scrobot_ws/tools/configs/labs/mobility_lab.yaml` | Changes motor surrogate settings on the next lab run; contact physics after restarting lab Gazebo |
+| **Save Mobility Lab YAML** | `~/scrobot_ws/tools/labs/configs/labs/mobility_lab.yaml` | Changes motor surrogate settings on the next lab run; contact physics after restarting lab Gazebo |
 | **Publish to Simulation** | `~/scrobot_ws/src/scrobot_simulation/config/mobility_calibration.yaml` | After rebuilding/sourcing if needed and restarting NORMAL Gazebo |
 
 **Publish** only reads the saved Mobility Lab YAML, validates it and
@@ -320,7 +320,7 @@ rebuild/sync the installed config and restart Gazebo. The lab's local
 ## Offline tests
 
 ```bash
-python3 -m unittest discover -s ~/scrobot_ws/tools/mobility_lab/tests -p 'test_*.py' -v
+python3 -m unittest discover -s ~/scrobot_ws/tools/labs/mobility_lab/tests -p 'test_*.py' -v
 ```
 
 The repository's `SCROBOT Mobility Lab` GitHub Action also checks Python

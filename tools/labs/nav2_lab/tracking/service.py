@@ -17,7 +17,7 @@ import time
 import uuid
 
 ROOT=Path(__file__).resolve().parents[4]
-TOOLS=ROOT/"tools"
+TOOLS=ROOT/"tools"/"labs"
 sys.path.insert(0,str(TOOLS))
 from shared.lab_configs import read as read_lab,save as save_lab,path_for
 from shared.lab_ui import GazeboGUI,log_tail
@@ -73,7 +73,7 @@ def preflight(env):
     if not installed_sim_clock_overlay()["active"]:
         raise RuntimeError(
           "Nav2 ROS-clock controller overlay is not active. "
-          "Run: python3 tools/performance_lab/prepare_nav2_sim_clock.py --build; "
+          "Run: python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build; "
           "source install/setup.bash. Unpatched Jazzy WallRate would invalidate 0.25 RTF tracking.")
 
 

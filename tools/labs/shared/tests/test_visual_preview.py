@@ -1,5 +1,5 @@
 import unittest
-from tools.lab_hub.visual_preview import PAGES, preview
+from tools.labs.lab_hub.visual_preview import PAGES, preview
 
 class VisualPreviewTests(unittest.TestCase):
     def test_all_pages_inline_local_assets(self):

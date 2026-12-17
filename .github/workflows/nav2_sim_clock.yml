@@ -4,8 +4,8 @@ on:
   push:
     branches: [real-comparison]
     paths:
-      - 'tools/performance_lab/prepare_nav2_sim_clock.py'
-      - 'tools/performance_lab/tests/test_nav2_clock_overlay.py'
+      - 'tools/labs/performance_lab/prepare_nav2_sim_clock.py'
+      - 'tools/labs/performance_lab/tests/test_nav2_clock_overlay.py'
       - '.github/workflows/nav2_sim_clock.yml'
   workflow_dispatch:
 
@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           source /opt/ros/jazzy/setup.bash
-          python3 tools/performance_lab/prepare_nav2_sim_clock.py --build
+          python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build
 
       - name: Verify overlay precedes apt and has provenance markers
         shell: bash

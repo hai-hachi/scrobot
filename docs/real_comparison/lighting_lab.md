@@ -175,8 +175,8 @@ Stop other Gazebo simulation sessions first:
 cd ~/scrobot_ws
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-python3 -m unittest discover -s tools/lighting_lab -v
-python3 tools/lighting_lab/server.py
+python3 -m unittest discover -s tools/labs/lighting_lab -v
+python3 tools/labs/lighting_lab/server.py
 ```
 
 Open <http://127.0.0.1:8765>. The Gazebo desktop GUI opens in its own window.
@@ -189,12 +189,12 @@ The **Update lab config YAML** button in **Performance and presets** saves
 the *current light, material, and venue slider values* to this tracked file:
 
 ```text
-~/scrobot_ws/src/tools/configs/labs/lighting_lab.yaml
+~/scrobot_ws/src/tools/labs/configs/labs/lighting_lab.yaml
 ```
 
 The first `src` is your Git checkout; the second `src` belongs to the ROS
 workspace layout inside the repository. When launched from
-`~/scrobot_ws/tools/lighting_lab/server.py`, the same path is used.
+`~/scrobot_ws/tools/labs/lighting_lab/server.py`, the same path is used.
 
 The file is loaded automatically as the lab's defaults on each launch, so
 the settings survive restarts. CLI `--preset` JSON values override the
@@ -220,7 +220,7 @@ After obtaining a good result in the lab:
    does not hot-reload its source SDF.
 
 The second button reads only the saved
-`tools/configs/labs/lighting_lab.yaml`, validates it, then
+`tools/labs/configs/labs/lighting_lab.yaml`, validates it, then
 **atomically updates** `src/scrobot_simulation/worlds/badminton_court.sdf`.
 It transfers the complete light array (count, center-based positions, HSV
 color, intensity, type, shadow settings and attenuation), venue and wall
@@ -243,8 +243,8 @@ There is also a command-line equivalent:
 
 ```bash
 cd ~/scrobot_ws
-python3 tools/lighting_lab/publish.py --check   # preview without writing
-python3 tools/lighting_lab/publish.py           # apply saved YAML to SDF
+python3 tools/labs/lighting_lab/publish.py --check   # preview without writing
+python3 tools/labs/lighting_lab/publish.py           # apply saved YAML to SDF
 colcon build --symlink-install --packages-select scrobot_simulation
 source install/setup.bash
 ```
@@ -281,8 +281,8 @@ gz service -l | grep '/world/badminton_court'
 Other commands:
 
 ```bash
-python3 tools/lighting_lab/server.py --port 8766 --no-browser
-python3 tools/lighting_lab/server.py --preset /path/to/saved_preset.json
+python3 tools/labs/lighting_lab/server.py --port 8766 --no-browser
+python3 tools/labs/lighting_lab/server.py --preset /path/to/saved_preset.json
 ```
 
 ## Actual Gazebo sensor and robot rendering budget

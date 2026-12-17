@@ -10,7 +10,7 @@ git switch real-comparison
 colcon build --symlink-install
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-python3 tools/mesh_lab/server.py
+python3 tools/labs/mesh_lab/server.py
 ```
 
 Dashboard: http://127.0.0.1:8771. Gazebo starts headlessly and the desktop is an optional 3D viewer.
@@ -39,8 +39,8 @@ Hold viewpoint and machine conditions constant for comparisons.
 
 ## Isolation and ownership
 
-- Reads tools/configs/labs/lighting_lab.yaml using canonical Lighting Lab checks.
-- Owns tools/configs/labs/mesh_lab.yaml; the Save button only edits that file.
+- Reads tools/labs/configs/labs/lighting_lab.yaml using canonical Lighting Lab checks.
+- Owns tools/labs/configs/labs/mesh_lab.yaml; the Save button only edits that file.
 - The original model files and production court SDF are never modified.
 - Uses simulation.launch.py for robot modes and gazebo.launch.py for
   shuttle-only mode; requires a built/sourced ROS 2 Jazzy workspace.
@@ -52,7 +52,7 @@ Hold viewpoint and machine conditions constant for comparisons.
 ## Offline tests
 
 ```bash
-python3 -m unittest discover -s tools/mesh_lab/tests -p 'test_*.py' -v
+python3 -m unittest discover -s tools/labs/mesh_lab/tests -p 'test_*.py' -v
 ```
 
 Gazebo and RViz integration need a real ROS/Gazebo workstation for verification.

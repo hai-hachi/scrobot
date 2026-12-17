@@ -283,11 +283,11 @@ class FastYoloDatasetCapture(Node):
         requested_session = str(self.get_parameter('session_name').value).strip()
         self.session_name = requested_session or time.strftime('s%Y%m%d_%H%M%S')
 
-        # Source-of-truth for YOLO resources now lives in tools/yolo_lab,
+        # Source-of-truth for YOLO resources now lives in tools/labs/yolo_lab,
         # rather than relying on installed legacy scrobot_debug resources.
         repo_root = Path(__file__).resolve().parents[4]
         sim_share = repo_root / 'src/scrobot_simulation'
-        debug_share = repo_root / 'tools/yolo_lab'
+        debug_share = repo_root / 'tools/labs/yolo_lab'
 
         # Use the exact visual mesh for labels, but deduplicate its triangle
         # vertices and keep all projection math vectorized. We first reject

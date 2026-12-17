@@ -1904,7 +1904,7 @@ def test_plot_navigation_and_disclosure_markers():
     css=(HERE/"web/style.css").read_text()
     assert "function renderPlot(graph,data,layout,options={})" in app
     assert "scrollZoom:true" in app
-    assert "dragmode:'zoom'" in (REPO/"tools/shared/plotly_theme.js").read_text()
+    assert "dragmode:'zoom'" in (REPO/"tools/labs/shared/plotly_theme.js").read_text()
     assert "P.react(graph,next.data,next.layout" in app
     assert 'src="/tracker/plotly-basic-3.1.0.min.js"' in html
     assert "resetPlotViews('analysis-')" in app
@@ -1926,11 +1926,11 @@ def test_phase_portraits_use_saved_manifolds_and_zero_reference():
     assert "longitudinalGuides.push({slope:-c})" in app
     assert "longitudinalGuides.push({vertical:0})" in app
     assert "f.phase==='follow_path'" in app
-    assert "zeroline:true,zerolinecolor:" in (REPO/"tools/shared/plotly_theme.js").read_text()
+    assert "zeroline:true,zerolinecolor:" in (REPO/"tools/labs/shared/plotly_theme.js").read_text()
     assert "plots[6][3]=[-guard,guard]" in app
     assert "plots[7][2].push" in app
     assert "renderPhasePortraits(analysisData)" in app
-    assert "tickfont:{size:9}" in (REPO/"tools/shared/plotly_theme.js").read_text()
+    assert "tickfont:{size:9}" in (REPO/"tools/labs/shared/plotly_theme.js").read_text()
 
 
 def test_goal_stop_respects_active_checker_and_heading_phases_are_visible():
@@ -1988,7 +1988,7 @@ def test_plotly_layout_full_width_free_zoom_and_square_phase_grid():
     assert "scaleanchor" not in "\n".join(line for line in app[app.index("function plotLayout("):app.index("function visiblePlot(")].splitlines() if not line.strip().startswith("//"))
     assert "fixedrange:false" in app
     assert "constrain:'range'" in app
-    assert "hoverlabel:{bgcolor:'#1f2d3c'" in (REPO/"tools/shared/plotly_theme.js").read_text()
+    assert "hoverlabel:{bgcolor:'#1f2d3c'" in (REPO/"tools/labs/shared/plotly_theme.js").read_text()
     assert "new ResizeObserver(" in app
     assert ".modebar-btn svg{display:block;width:18px;height:18px" in css
 
@@ -2307,19 +2307,19 @@ def test_batch_performance_groups_and_highlights_only_successful_runs(tmp_path):
     app=(HERE/"web/app.js").read_text()
     html=(HERE/"web/index.html").read_text()
     assert 'id="batch-performance-panel"' in html
-    assert "run.status==='success'&&hasData" in (REPO/"tools/shared/batch_scorecard.js").read_text()
-    assert "value===group.best[key]" in (REPO/"tools/shared/batch_scorecard.js").read_text()
+    assert "run.status==='success'&&hasData" in (REPO/"tools/labs/shared/batch_scorecard.js").read_text()
+    assert "value===group.best[key]" in (REPO/"tools/labs/shared/batch_scorecard.js").read_text()
 
 
 def test_batch_tally_uses_detail_winners_and_case_denominator():
     app=(HERE/"web/app.js").read_text()
     assert "view.append(summary,renderBatchTally(groups))" in app
     assert "if(isBatchMetricBest(run,group,key))" in app
-    assert "runs.some(run=>isBatchMetricBest(run,group,key))" in (REPO/"tools/shared/batch_scorecard.js").read_text()
+    assert "runs.some(run=>isBatchMetricBest(run,group,key))" in (REPO/"tools/labs/shared/batch_scorecard.js").read_text()
     assert "row.score+'/'+maximum" in app
     assert "maximum=groups.length*3" in app
     assert "row.successfulCases+'/'+groups.length" in app
-    assert "rows.findIndex(r=>r.score===row.score)+1" in (REPO/"tools/shared/batch_scorecard.js").read_text()
+    assert "rows.findIndex(r=>r.score===row.score)+1" in (REPO/"tools/labs/shared/batch_scorecard.js").read_text()
 
 
 def test_tracker_visual_system_and_controller_identity():
@@ -2591,7 +2591,7 @@ def test_tracker_xy_plots_allow_independent_axis_zoom():
     assert "scaleratio" not in layout
     assert "fixedrange:false" in layout
     assert "constrain:'range'" in layout
-    assert "dragmode:'zoom'" in (REPO/"tools/shared/plotly_theme.js").read_text()
+    assert "dragmode:'zoom'" in (REPO/"tools/labs/shared/plotly_theme.js").read_text()
     assert "scrollZoom:true" in js
 
 
@@ -2632,8 +2632,8 @@ def test_tracker_group_scoreboard_is_group_first_3_2_1():
     app=(HERE/"web/app.js").read_text()
     assert "function groupControllerPlacements(group)" in app
     assert "function batchMetricTally(groups)" in app
-    assert "row.score+=placement.points" in (REPO/"tools/shared/batch_scorecard.js").read_text()
-    assert "row.podium[placement.place-1]++" in (REPO/"tools/shared/batch_scorecard.js").read_text()
-    assert "const placements=groupControllerPlacements(group,BATCH_METRICS)" in (REPO/"tools/shared/batch_scorecard.js").read_text()
+    assert "row.score+=placement.points" in (REPO/"tools/labs/shared/batch_scorecard.js").read_text()
+    assert "row.podium[placement.place-1]++" in (REPO/"tools/labs/shared/batch_scorecard.js").read_text()
+    assert "const placements=groupControllerPlacements(group,BATCH_METRICS)" in (REPO/"tools/labs/shared/batch_scorecard.js").read_text()
     assert "column('Podium',3)" in app
     assert "column('Total pts',1,2)" in app

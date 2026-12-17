@@ -3,7 +3,7 @@
 Run from the sourced SCROBOT ROS 2 Jazzy workspace root:
 
 ```bash
-python3 tools/lab_hub/server.py
+python3 tools/labs/lab_hub/server.py
 ```
 
 The local dashboard opens at `http://127.0.0.1:8760`. Pass `--no-browser` to suppress browser launch, or `--port` if 8760 is occupied. Existing `python3 tools/<lab>/server.py` entrypoints remain supported; the Hub is additive.
@@ -42,9 +42,9 @@ A direct launch of a particular lab may start Gazebo as before. The Hub alone is
 
 ```bash
 python3 -m unittest tools.lab_hub.tests.test_hub -v
-node --check tools/lab_hub/web/app.js
-python3 -m compileall -q tools/lab_hub
-python3 tools/lab_hub/tests/browser_smoke.py  # Requires Python Playwright + Chromium
+node --check tools/labs/lab_hub/web/app.js
+python3 -m compileall -q tools/labs/lab_hub
+python3 tools/labs/lab_hub/tests/browser_smoke.py  # Requires Python Playwright + Chromium
 ```
 
 The browser smoke test uses mocked Hub API data and never starts ROS/Gazebo. Full physical Gazebo/ROS Nav2 validation must run on the actual workstation. A sourced ROS environment is recommended. A missing ROS environment is shown in the Hub and may cause the chosen backend to exit.
@@ -52,7 +52,7 @@ The browser smoke test uses mocked Hub API data and never starts ROS/Gazebo. Ful
 ## Performance Lab RTF ownership
 
 The Hub RTF control uses the existing Performance Lab `settings.max_rtf` in
-`tools/configs/labs/performance_lab.yaml`. Other standalone lab RTF caps live
+`tools/labs/configs/labs/performance_lab.yaml`. Other standalone lab RTF caps live
 in `simulation_speed.yaml` (Planner, Tracker and Integration share the Nav2
 cap). No second Performance RTF key is created. Saving changes the lab-owned
 YAML, not the currently running Gazebo process: restart the Performance Lab
@@ -61,7 +61,7 @@ performance" error on Hub startup.
 
 ## Shared Nav2-style interaction controls
 
-The Hub and the owning lab pages share `tools/shared/lab_components.js` and
+The Hub and the owning lab pages share `tools/labs/shared/lab_components.js` and
 `lab_components.css` through read-only local routes. Description visibility is
 stored in the browser and does not hide errors or configuration provenance.
 Diagnostics offer selectable sources, log-line filtering, pause-display, copy

@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.shared import lab_configs, log_text, sim_speed
-from tools.shared.lab_ui import log_tail
+from tools.labs.shared import lab_configs, log_text, sim_speed
+from tools.labs.shared.lab_ui import log_tail
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 class LabCleanupTests(unittest.TestCase):
     def test_integration_registry_roundtrip(self):
         self.assertEqual(lab_configs.path_for("nav2_integration"),
-                         ROOT / "tools/configs/labs/nav2_integration.yaml")
+                         ROOT / "tools/labs/configs/labs/nav2_integration.yaml")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "integration.yaml"
             self.assertIsNone(lab_configs.read("nav2_integration", path=path))
@@ -46,7 +46,7 @@ class LabCleanupTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), raw.encode())
 
     def test_mesh_both_launch_profiles_are_headless(self):
-        script = (ROOT / "tools/mesh_lab/backend/runtime.py").read_text()
+        script = (ROOT / "tools/labs/mesh_lab/backend/runtime.py").read_text()
         self.assertEqual(script.count('"headless:=true"'), 2)
         self.assertNotIn('"headless:=true", "headless:=true"', script)
 

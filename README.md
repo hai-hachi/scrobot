@@ -79,13 +79,13 @@ it. After a stable pre-pose, collection is a straight 0.30 m/s pass plus a
 The optional developer dashboards and scripts are organized by module under
 [tools/](tools/README.md). Each lab owns its own launcher, source and tests.
 
-- **Lab-only saved YAML:** `tools/configs/labs/*_lab.yaml`
+- **Lab-only saved YAML:** `tools/labs/configs/labs/*_lab.yaml`
 - **Production ROS/simulation config:** `src/*/config/*.yaml`
-- **Shared lab code:** `tools/shared/`
+- **Shared lab code:** `tools/labs/shared/`
 
 Saving a lab configuration does not change the main simulation. Publishing
 selected, validated lab values is an explicit separate operation; see
-[configuration ownership](tools/LAB_CONFIGS.md).
+[configuration ownership](tools/labs/docs/CONFIGURATION.md).
 
 ## Build
 
@@ -121,7 +121,7 @@ sudo apt install python3-gz-transport13 python3-gz-msgs10 python3-pil
 cd ~/scrobot_ws/src
 python3 scripts/setup_workspace_tools.py  # once; persistent across reboot
 cd ~/scrobot_ws
-python3 tools/lighting_lab/server.py
+python3 tools/labs/lighting_lab/server.py
 ```
 
 Open http://127.0.0.1:8765. WARP-safe loopback transport is enforced

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import unittest
 
-from tools.shared.sync_lab_theme import (
+from tools.labs.shared.sync_lab_theme import (
     INLINE, EXTERNAL, PERFORMANCE_HTML, ROOT, START, END,
     LAYOUT_START, LAYOUT_END, expected_for,
 )
@@ -25,7 +25,7 @@ class LabVisualStyleTests(unittest.TestCase):
                     self.assertEqual(text.count('id="scrobot-layout"'), 1)
 
     def test_nav2_component_dimensions_and_colors(self):
-        css = (ROOT / 'tools/shared/lab_theme.css').read_text()
+        css = (ROOT / 'tools/labs/shared/lab_theme.css').read_text()
         for token in ('--sc-bg:#0b121b', '--sc-panel:#15202b',
                       '--sc-line:#344457', '--sc-action:#42d0c2',
                       '--sc-radius:6px', '--sc-space:12px',
@@ -38,7 +38,7 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertNotIn('radial-gradient', css)
 
     def test_layout_keeps_existing_controls_and_does_not_call_services(self):
-        js = (ROOT / 'tools/shared/lab_layout.js').read_text()
+        js = (ROOT / 'tools/labs/shared/lab_layout.js').read_text()
         self.assertNotIn('cloneNode(', js)
         self.assertNotIn('.innerHTML', js)
         self.assertNotRegex(js, r'\b(?:fetch|XMLHttpRequest|WebSocket)\s*\(')

@@ -18,18 +18,18 @@ from urllib.parse import urlparse
 import webbrowser
 import sys
 
-# Allow direct invocation: python3 tools/mesh_lab/server.py
+# Allow direct invocation: python3 tools/labs/mesh_lab/server.py
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
-from tools.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
-from tools.shared.web_assets import read_web_asset
-from tools.shared.experiment_results import run_metadata, write_result
-from tools.shared.processes import signal_group as process_tree
-from tools.shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
-from tools.mesh_lab.audit import audit
-from tools.mesh_lab.scene import build_world
-from tools.mesh_lab.settings import DEFAULTS, ROOT, read_lighting, read_settings, save_settings, validate
+from tools.labs.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
+from tools.labs.shared.web_assets import read_web_asset
+from tools.labs.shared.experiment_results import run_metadata, write_result
+from tools.labs.shared.processes import signal_group as process_tree
+from tools.labs.shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
+from tools.labs.mesh_lab.audit import audit
+from tools.labs.mesh_lab.scene import build_world
+from tools.labs.mesh_lab.settings import DEFAULTS, ROOT, read_lighting, read_settings, save_settings, validate
 
 WORLD_FILE = ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf"
 HTML_FILE = Path(__file__).resolve().parents[1] / "web/index.html"
@@ -77,7 +77,7 @@ def pid_and_descendants(root_pid):
     return nodes
 
 
-from tools.mesh_lab.backend.experiments import BenchmarkMixin
+from tools.labs.mesh_lab.backend.experiments import BenchmarkMixin
 
 
 class Runtime(BenchmarkMixin):

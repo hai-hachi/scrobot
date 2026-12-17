@@ -19,7 +19,7 @@ MOCK = """() => {
   const data = {
     '/api/catalog':{labs,groups:['World','Robot','Perception','Navigation'],recipes:[{group:'World',name:'Lighting calibration',lab:'lighting',path:'/',description:'World scene'},{group:'Navigation',name:'Tracking validation',lab:'nav2',path:'/',description:'Controller comparison'}]},
     '/api/status':{lab:null,state:'stopped',ready:false,speed:Object.fromEntries(labs.map(x=>[x.key,.25])),workspace:{ros_sourced:false,ros_domain_id:'default'}},
-    '/api/configs':{files:labs.map(x=>({key:x.key,valid:true,saved:true,path:'tools/configs/labs/'+x.key+'_lab.yaml',sha256:'abcdef0123456'})), production:[{key:'camera',source_sha256:'12345678901234',installed_exists:false,matches_installed:null}]} ,
+    '/api/configs':{files:labs.map(x=>({key:x.key,valid:true,saved:true,path:'tools/labs/configs/labs/'+x.key+'_lab.yaml',sha256:'abcdef0123456'})), production:[{key:'camera',source_sha256:'12345678901234',installed_exists:false,matches_installed:null}]} ,
     '/api/profiles':{profiles:[]}, '/api/runs?limit=100':{runs:[]}, '/api/logs':{text:''}
   };
   window.fetch = async url => ({ok:true,json:async()=>data[url]||{runs:[]},status:200});

@@ -27,17 +27,17 @@ import webbrowser
 if __package__ in (None,""):
     sys.path.insert(0,str(Path(__file__).resolve().parents[4]))
 
-from tools.performance_lab.settings import (
+from tools.labs.performance_lab.settings import (
     ROOT,WORLD,RESULTS,validate,read_settings,save_settings,prepare_world,
     calibration_snapshot,
 )
-from tools.shared.lab_ui import GazeboGUI,log_tail
-from tools.shared.web_assets import read_web_asset
-from tools.shared.experiment_results import run_metadata, write_result
-from tools.shared.processes import is_running as running, signal_group
-from tools.shared.process_metrics import ProcessSampler
-from tools.performance_lab.thread_metrics import ThreadSampler
-from tools.performance_lab.nav2_timing import (
+from tools.labs.shared.lab_ui import GazeboGUI,log_tail
+from tools.labs.shared.web_assets import read_web_asset
+from tools.labs.shared.experiment_results import run_metadata, write_result
+from tools.labs.shared.processes import is_running as running, signal_group
+from tools.labs.shared.process_metrics import ProcessSampler
+from tools.labs.performance_lab.thread_metrics import ThreadSampler
+from tools.labs.performance_lab.nav2_timing import (
     ControllerWarningMeter,installed_controller_frequency,
     nav2_scheduler_expectations,installed_sim_clock_overlay,
 )
@@ -376,7 +376,7 @@ class Runtime:
                 raise RuntimeError(
                     "Synchronized mode requires the ROS-time Nav2 controller "
                     "AND velocity smoother overlay. Run: "
-                    "python3 tools/performance_lab/prepare_nav2_sim_clock.py --build; "
+                    "python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build; "
                     "source install/setup.bash; restart this lab server. "
                     "The installed upstream Jazzy packages still use wall clocks."
                 )

@@ -1,1 +1,0 @@
-docs/LAB_CONFIGS.md

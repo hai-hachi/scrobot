@@ -25,7 +25,7 @@ Move scenario implementations and their assets in a later test-verified step.
 - Hardware-vs-simulation evidence belongs in `docs/real_comparison/`.
 
 A separate optional **three-camera lighting calibration GUI** is available
-at `tools/lighting_lab/server.py`. It runs the standard simulator without
+at `tools/labs/lighting_lab/server.py`. It runs the standard simulator without
 autonomous mission nodes. See
 [`docs/real_comparison/lighting_lab.md`](../../../docs/real_comparison/lighting_lab.md).
 

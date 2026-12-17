@@ -2,7 +2,7 @@
 """SCROBOT Laboratory Hub: one local entrypoint, on-demand isolated labs.
 
 Usage from the workspace root:
-    python3 tools/lab_hub/server.py
+    python3 tools/labs/lab_hub/server.py
 
 The Hub itself never launches Gazebo, RViz or another lab at startup.
 """
@@ -21,9 +21,9 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.lab_hub.backend.service import Hub
-from tools.lab_hub.runtime import Busy, Runtime
-from tools.lab_hub.http_api import Handler
+from tools.labs.lab_hub.backend.service import Hub
+from tools.labs.lab_hub.runtime import Busy, Runtime
+from tools.labs.lab_hub.http_api import Handler
 
 
 def main():

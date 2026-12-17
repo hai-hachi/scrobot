@@ -13,7 +13,7 @@ and `scrobot_debug`, without requiring a second source checkout.
 cd ~/scrobot_ws
 git switch real-comparison
 git pull --ff-only
-python3 tools/yolo_lab/server.py
+python3 tools/labs/yolo_lab/server.py
 ```
 
 Dashboard (opens a new tab by default): **http://127.0.0.1:8770**.
@@ -29,7 +29,7 @@ The server and Gazebo use ROS domain **83** and isolated Gazebo partition
   `ros_gz_bridge`, and `ros_gz_sim`.
 - `PyYAML`, `numpy`, `opencv-python`, `ultralytics`, `torch`, and
   `matplotlib` for the full detector/training pipeline.
-- `python3 -m pip install -r tools/yolo_lab/requirements.txt` in your
+- `python3 -m pip install -r tools/labs/yolo_lab/requirements.txt` in your
   intended environment.
 - When using a separate Python environment for training, set
   `SCROBOT_YOLO_PYTHON=/absolute/path/to/venv/bin/python` before
@@ -40,16 +40,16 @@ The server and Gazebo use ROS domain **83** and isolated Gazebo partition
   Jazzy packages if versions are compatible.
 - Existing compiled `scrobot_simulation` and `ros_gz_sim` packages
   must be installed for Gazebo to resolve models and `ros2 run`.
-- Directly use `python3 tools/yolo_lab/server.py` after sourcing ROS and
-  the workspace. `bash tools/yolo_lab/start.sh` remains a compatible wrapper.
+- Directly use `python3 tools/labs/yolo_lab/server.py` after sourcing ROS and
+  the workspace. `bash tools/labs/yolo_lab/start.sh` remains a compatible wrapper.
 
 ## Ownership and shared YAML
 
 | Owner | Saved source | Consumer |
 |---|---|---|
-| Camera tab | `tools/configs/labs/camera_lab.yaml` | All YOLO RGB/depth modes, camera scene and capture sensor |
-| Lighting Lab | `tools/configs/labs/lighting_lab.yaml` | YOLO court lights, shadows, HSV materials and venue |
-| YOLO tabs | `tools/configs/labs/yolo_lab.yaml` | Scene spawning, dataset capture, training, validation, and live inference settings, saved independently by stage |
+| Camera tab | `tools/labs/configs/labs/camera_lab.yaml` | All YOLO RGB/depth modes, camera scene and capture sensor |
+| Lighting Lab | `tools/labs/configs/labs/lighting_lab.yaml` | YOLO court lights, shadows, HSV materials and venue |
+| YOLO tabs | `tools/labs/configs/labs/yolo_lab.yaml` | Scene spawning, dataset capture, training, validation, and live inference settings, saved independently by stage |
 
 **Save Camera Lab YAML** and the YOLO per-tab **Save settings** actions are distinct.
 A scene/capture is generated from the saved YAMLs, **not unsaved sliders**.
@@ -60,7 +60,7 @@ start a fresh dataset to take the new snapshot.
 ## The five tabs
 
 **Camera.** Reuses the same D435i RGB/depth mode table and validator as
-`tools/camera_lab/modes.py`. Measures raw ROS wall FPS, timestamp/sim FPS,
+`tools/labs/camera_lab/modes.py`. Measures raw ROS wall FPS, timestamp/sim FPS,
 and image throughput *after* the `ros_gz_image` bridge.
 
 **Scene.** Generates a full Lighting Lab-calibrated court and deterministic
@@ -119,8 +119,8 @@ visually reviewed.
 `scripts/train_finetune.py`; uses saved epochs/batch/imgsz and an
 explicitly selected model checkpoint. Default training recipe uses
 AdamW with a configurable initial learning rate (`lr0`), optimizer (AdamW, SGD, Adam, RMSProp or auto), early-stopping patience, mosaic augmentation and rectangular batches (`rect`). Defaults are lr0=0.0001, AdamW, patience=8, mosaic=1.0 and rect disabled. It saves raw experiments
-under `tools/yolo_lab/runs/detect/<run_name>/` and copies the
-best checkpoint to `tools/yolo_lab/artifacts/models/<run_name>.pt`,
+under `tools/labs/yolo_lab/runs/detect/<run_name>/` and copies the
+best checkpoint to `tools/labs/yolo_lab/artifacts/models/<run_name>.pt`,
 updating `artifacts/latest_model.txt`. Training stops Gazebo to avoid
 competing GPU load. Use **Stop training** to interrupt an active run.
 Monitor epochs, recall and mAP from the actual `results.csv`.
@@ -194,7 +194,7 @@ shared saved YOLO Lab YAML and stage-specific Save buttons.
 
 ## Original source migration map
 
-The authoritative *active* sources are under `tools/yolo_lab/`:
+The authoritative *active* sources are under `tools/labs/yolo_lab/`:
 
 | Old source | Migrated location |
 |---|---|
@@ -237,7 +237,7 @@ production launch.
 ## Test
 
 ```bash
-python3 -m unittest discover -s tools/yolo_lab/tests -p 'test_*.py' -v
+python3 -m unittest discover -s tools/labs/yolo_lab/tests -p 'test_*.py' -v
 ```
 
 Generated images, `.pt` imports, run logs and artifacts remain local and
@@ -273,8 +273,8 @@ active. Run on the workstation to verify physical settling and camera pose:
 cd ~/scrobot_ws
 git switch real-comparison
 git pull --ff-only
-python3 -m unittest discover -s tools/yolo_lab/tests -p 'test_*.py' -v
-bash tools/yolo_lab/start.sh
+python3 -m unittest discover -s tools/labs/yolo_lab/tests -p 'test_*.py' -v
+bash tools/labs/yolo_lab/start.sh
 ```
 
 
@@ -306,4 +306,4 @@ against small-object label quality before adopting.
 
 **Script ownership:** see [scripts/README.md](scripts/README.md) for the
 capture, label inspection, fine-tuning, validation and live inference entry
-points. Shared configuration and log handling live under `tools/shared/`.
+points. Shared configuration and log handling live under `tools/labs/shared/`.

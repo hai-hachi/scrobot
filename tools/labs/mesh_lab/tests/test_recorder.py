@@ -7,13 +7,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from tools.mesh_lab.server import Runtime
+from tools.labs.mesh_lab.server import Runtime
 
 
 class MeshRecorderTests(unittest.TestCase):
     def test_benchmark_finishes_without_any_status_request(self):
         with tempfile.TemporaryDirectory() as folder:
-            with patch('tools.mesh_lab.server.RESULT_DIR', Path(folder)):
+            with patch('tools.labs.mesh_lab.server.RESULT_DIR', Path(folder)):
                 runtime = Runtime(Path(folder), launch=False, subscribe_stats=False)
                 runtime.proc = SimpleNamespace(poll=lambda: None)
                 runtime.settings['benchmark_seconds'] = .8
@@ -32,7 +32,7 @@ class MeshRecorderTests(unittest.TestCase):
 
     def test_stop_cancels_inflight_recorder_without_writing_result(self):
         with tempfile.TemporaryDirectory() as folder:
-            with patch('tools.mesh_lab.server.RESULT_DIR', Path(folder)):
+            with patch('tools.labs.mesh_lab.server.RESULT_DIR', Path(folder)):
                 runtime = Runtime(Path(folder), launch=False, subscribe_stats=False)
                 runtime.proc = SimpleNamespace(poll=lambda: None, pid=0)
                 runtime.settings['benchmark_seconds'] = 10

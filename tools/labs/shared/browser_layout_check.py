@@ -5,7 +5,7 @@ No ROS server is started. fetch is intercepted before application code runs;
 only the RTF read gets a response. Other reads remain pending, and any write
 request makes the check fail. These are layout/DOM tests, not simulation tests.
 
-    python3 tools/shared/browser_layout_check.py --screenshots /tmp/lab-layout
+    python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/lab-layout
 
 Requires the development-only Playwright package and a Chromium installation.
 """

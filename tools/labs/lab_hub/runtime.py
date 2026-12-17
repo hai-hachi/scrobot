@@ -17,7 +17,7 @@ import time
 from typing import Callable
 
 from .catalog import BY_KEY, ROOT
-from tools.shared.processes import signal_group
+from tools.labs.shared.processes import signal_group
 
 class Busy(RuntimeError):
     pass
@@ -153,7 +153,7 @@ class Runtime:
             path = self.current.log_path if self.current else self.last_log
         if path is None or not path.is_file():
             return ''
-        from tools.shared.log_text import clean
+        from tools.labs.shared.log_text import clean
         with path.open('rb') as stream:
             stream.seek(max(0, path.stat().st_size - limit))
             return clean(stream.read().decode('utf-8', errors='replace'))

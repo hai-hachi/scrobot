@@ -3,28 +3,28 @@ name: Lab layout and browser regression
 on:
   pull_request:
     paths:
-      - 'tools/shared/**'
-      - 'tools/tests/test_lab_visual_style.py'
-      - 'tools/lighting_lab/**'
-      - 'tools/camera_lab/**'
-      - 'tools/mobility_lab/**'
-      - 'tools/odometry_lab/**'
-      - 'tools/yolo_lab/**'
-      - 'tools/mesh_lab/**'
-      - 'tools/performance_lab/**'
+      - 'tools/labs/shared/**'
+      - 'tools/labs/tests/test_lab_visual_style.py'
+      - 'tools/labs/lighting_lab/**'
+      - 'tools/labs/camera_lab/**'
+      - 'tools/labs/mobility_lab/**'
+      - 'tools/labs/odometry_lab/**'
+      - 'tools/labs/yolo_lab/**'
+      - 'tools/labs/mesh_lab/**'
+      - 'tools/labs/performance_lab/**'
       - '.github/workflows/lab_layout_review.yml'
   push:
     branches: [main]
     paths:
-      - 'tools/shared/**'
-      - 'tools/tests/test_lab_visual_style.py'
-      - 'tools/lighting_lab/**'
-      - 'tools/camera_lab/**'
-      - 'tools/mobility_lab/**'
-      - 'tools/odometry_lab/**'
-      - 'tools/yolo_lab/**'
-      - 'tools/mesh_lab/**'
-      - 'tools/performance_lab/**'
+      - 'tools/labs/shared/**'
+      - 'tools/labs/tests/test_lab_visual_style.py'
+      - 'tools/labs/lighting_lab/**'
+      - 'tools/labs/camera_lab/**'
+      - 'tools/labs/mobility_lab/**'
+      - 'tools/labs/odometry_lab/**'
+      - 'tools/labs/yolo_lab/**'
+      - 'tools/labs/mesh_lab/**'
+      - 'tools/labs/performance_lab/**'
       - '.github/workflows/lab_layout_review.yml'
   workflow_dispatch:
 
@@ -48,14 +48,14 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Check generated assets and UI contracts
         run: |
-          python tools/shared/sync_lab_theme.py --check
-          node --check tools/shared/lab_layout.js
+          python tools/labs/shared/sync_lab_theme.py --check
+          node --check tools/labs/shared/lab_layout.js
           python -m unittest tools.tests.test_lab_visual_style tools.tests.test_lab_wide_layout tools.tests.test_lab_ui_consistency tools.tests.test_lab_cleanup -q
-          node tools/lighting_lab/tests/test_dashboard_boot.js
+          node tools/labs/lighting_lab/tests/test_dashboard_boot.js
       - name: Check 23 views at six widths (including 2K) with original scripts
-        run: python tools/shared/browser_layout_check.py --screenshots /tmp/lab-layout-review
+        run: python tools/labs/shared/browser_layout_check.py --screenshots /tmp/lab-layout-review
       - name: Check 2K full-width Hub and Nav2 layout without ROS
-        run: python tools/shared/tests/browser_wide_layout.py --screenshots /tmp/lab-layout-review
+        run: python tools/labs/shared/tests/browser_wide_layout.py --screenshots /tmp/lab-layout-review
       - name: Record exact reviewed source
         if: always()
         run: |

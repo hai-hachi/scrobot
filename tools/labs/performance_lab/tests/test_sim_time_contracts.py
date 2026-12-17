@@ -32,7 +32,7 @@ def test_yolo_source_stamped_throttle():
 
 
 def test_command_timing_observer_topics():
-    source = (ROOT / "tools/performance_lab/monitor.py").read_text()
+    source = (ROOT / "tools/labs/performance_lab/monitor.py").read_text()
     for topic in ("/cmd_vel_nav", "/cmd_vel_approach", "/cmd_vel_auto",
                   "/cmd_vel_smoothed", "/cmd_vel_motor_target",
                   "/diff_drive_controller/cmd_vel"):

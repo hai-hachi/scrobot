@@ -1,4 +1,4 @@
-"""Run without ROS: python3 -m pytest -q tools/nav2_lab/tests"""
+"""Run without ROS: python3 -m pytest -q tools/labs/nav2_lab/tests"""
 import math
 import sys
 from pathlib import Path

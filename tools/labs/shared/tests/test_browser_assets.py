@@ -1,5 +1,5 @@
 import unittest
-from tools.shared.browser_assets import browser_asset
+from tools.labs.shared.browser_assets import browser_asset
 
 
 class BrowserAssetsTests(unittest.TestCase):

@@ -131,7 +131,7 @@ Target shared modules: `positioner.js` for interaction and `court_map.js` for ge
 
 
 ## 10. Implementation and validation
-Canonical CSS: tools/shared/lab_theme.css and lab_components.css. Standalone snapshots synchronized with sync_lab_theme.py. Nav2 and Hub load lab_components.css directly. Existing Plotly and court modules are partial shared implementations. R3.9 first pass standardizes control primitives and viewport frames; status badge adoption, semantic control classification, court geometry migration, plot renderer migration, specialized components and complete visual regression remain pending. Run shared unit tests, snapshot check, browser_layout_check.py and manual Hub inspection. No production configuration or simulation changes for visual work.
+Canonical CSS: tools/labs/shared/lab_theme.css and lab_components.css. Standalone snapshots synchronized with sync_lab_theme.py. Nav2 and Hub load lab_components.css directly. Existing Plotly and court modules are partial shared implementations. R3.9 first pass standardizes control primitives and viewport frames; status badge adoption, semantic control classification, court geometry migration, plot renderer migration, specialized components and complete visual regression remain pending. Run shared unit tests, snapshot check, browser_layout_check.py and manual Hub inspection. No production configuration or simulation changes for visual work.
 Migration progress is tracked separately from this permanent design contract.
 
 
@@ -166,17 +166,17 @@ The following is the target architecture, not a claim that every existing lab ha
 ### Asset delivery and source of truth
 | File | Responsibility |
 | --- | --- |
-| tools/shared/lab_theme.css | Tokens and common visual primitives |
-| tools/shared/lab_components.css | Shared shell and component styling |
-| tools/shared/lab_components.js | Shared UI behavior |
-| tools/shared/lab_layout.js | Legacy standalone layout adapters |
-| tools/shared/court_map.js | Court geometry and transforms (migration target) |
-| tools/shared/plotly_theme.js | Common Plotly theme |
-| tools/shared/config_inspector.js | Configuration inspection |
-| tools/shared/batch_scorecard.js | Batch comparison utilities |
-| tools/shared/browser_assets.py | Explicit allowlist and MIME types for served shared assets |
-| tools/shared/web_assets.py | Refresh generated standalone asset blocks at HTTP response time |
-| tools/shared/sync_lab_theme.py | Generate and verify checked-in offline snapshots |
+| tools/labs/shared/lab_theme.css | Tokens and common visual primitives |
+| tools/labs/shared/lab_components.css | Shared shell and component styling |
+| tools/labs/shared/lab_components.js | Shared UI behavior |
+| tools/labs/shared/lab_layout.js | Legacy standalone layout adapters |
+| tools/labs/shared/court_map.js | Court geometry and transforms (migration target) |
+| tools/labs/shared/plotly_theme.js | Common Plotly theme |
+| tools/labs/shared/config_inspector.js | Configuration inspection |
+| tools/labs/shared/batch_scorecard.js | Batch comparison utilities |
+| tools/labs/shared/browser_assets.py | Explicit allowlist and MIME types for served shared assets |
+| tools/labs/shared/web_assets.py | Refresh generated standalone asset blocks at HTTP response time |
+| tools/labs/shared/sync_lab_theme.py | Generate and verify checked-in offline snapshots |
 
 - Prefer external shared assets and separate lab HTML/CSS/JS for new served labs. Self-contained offline previews may use generated snapshots. Register new assets explicitly in the allowlist and extend snapshot registration only when needed.
 - Never hand-edit generated SCROBOT_LAB_THEME, SCROBOT_LAB_LAYOUT or SCROBOT_LAB_COMPONENTS blocks. Edit canonical sources, run the generator, and commit the resulting snapshots together. Runtime refresh can overwrite manual edits to these blocks.
@@ -187,7 +187,7 @@ The following is the target architecture, not a claim that every existing lab ha
 - Verify shell order, equal gutters, header alignment, status routing, responsive overflow and actual action bar clearance at desktop, 2K and narrow widths.
 - Test stopped, starting, ready, failed, disconnected and active-experiment states; test tab switching, disclosure, keyboard focus and configuration actions.
 - Test court round-trip coordinates, physical aspect ratio, edge-to-edge clearance and pose interactions; test plot zoom/reset/export and empty data.
-- Run JavaScript syntax checks, relevant shared unit tests, python3 tools/shared/sync_lab_theme.py --write followed by --check, and browser layout/component checks. Verify live simulation interactions separately when affected. Source inspection and syntax checks are not substitutes for rendered browser validation.
+- Run JavaScript syntax checks, relevant shared unit tests, python3 tools/labs/shared/sync_lab_theme.py --write followed by --check, and browser layout/component checks. Verify live simulation interactions separately when affected. Source inspection and syntax checks are not substitutes for rendered browser validation.
 
 ### Remaining consolidation candidates
 Observed across the current tools: duplicated API/status/poll helpers, speed-cap initialization, pose transforms and drawing, canvas/Plotly chart setup, notices, configuration actions and local layout overrides. Consolidate by behavior and stable interface, not by similar function names alone. Migrate one family at a time with regression tests; do not treat this list as completed work.
@@ -244,9 +244,9 @@ not the entire page. Arrow keys, Home and End navigate the section tabs.
 Edit the canonical files, not their generated copies, then run:
 
 ```bash
-python3 tools/shared/sync_lab_theme.py --write
-python3 tools/shared/sync_lab_theme.py --check
-node --check tools/shared/lab_layout.js
+python3 tools/labs/shared/sync_lab_theme.py --write
+python3 tools/labs/shared/sync_lab_theme.py --check
+node --check tools/labs/shared/lab_layout.js
 python3 -m unittest tools.tests.test_lab_visual_style tools.tests.test_lab_ui_consistency -v
 ```
 
@@ -255,7 +255,7 @@ Optional development-only browser regression:
 ```bash
 python3 -m pip install playwright
 python3 -m playwright install chromium
-python3 tools/shared/browser_layout_check.py --screenshots /tmp/scrobot-layout
+python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/scrobot-layout
 ```
 
 The check uses original application scripts with offline, intercepted reads.
@@ -301,12 +301,12 @@ still owns only the managed process session: native Run/Cancel operate on a run.
 Run the regression checks after any shared component change:
 
 ```bash
-python3 tools/shared/sync_lab_theme.py --write
-python3 tools/shared/sync_lab_theme.py --check
-node --check tools/shared/lab_components.js
+python3 tools/labs/shared/sync_lab_theme.py --write
+python3 tools/labs/shared/sync_lab_theme.py --check
+node --check tools/labs/shared/lab_components.js
 python3 -m unittest tools.shared.tests.test_components tools.tests.test_lab_visual_style -v
-python3 tools/shared/tests/browser_components.py
-python3 tools/shared/browser_layout_check.py --screenshots /tmp/scrobot-ui-qa
+python3 tools/labs/shared/tests/browser_components.py
+python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/scrobot-ui-qa
 ```
 
 The Mesh Lab benchmark now samples in a background recorder rather than from

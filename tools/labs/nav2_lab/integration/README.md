@@ -10,7 +10,7 @@ Open http://127.0.0.1:8772/integration using the existing Nav2 server:
 git switch main
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-python3 tools/nav2_lab/server.py
+python3 tools/labs/nav2_lab/server.py
 ```
 
 ## Architecture
@@ -43,7 +43,7 @@ Start and goal are shared across all runs.
 
 Save independent **Empty**, **Static** (cubes), and **Dynamic**
 (cubes and moving cylinders) presets in
-`tools/configs/labs/nav2_integration.yaml`. The court editor retains
+`tools/labs/configs/labs/nav2_integration.yaml`. The court editor retains
 Planner Lab's click-to-place / drag-to-orient controls. The initial start
 and goal are identical in all saved cases.
 
@@ -93,7 +93,7 @@ The Integration Lab provides two editable **Completion tolerance** inputs in
 the Controllers panel: position in metres (default **0.02 m**) and heading
 in degrees (default **1°**). The position range is 0.005–0.30 m and the
 heading range is 0.1–30°. Values are saved in
-`tools/configs/labs/nav2_integration.yaml`; older YAML files without the
+`tools/labs/configs/labs/nav2_integration.yaml`; older YAML files without the
 fields load the defaults. The selected values configure the actual Nav2
 goal checker and disable XY latching. RPP rotation-to-heading,
 approach speed, and SMC initial/terminal heading enable flags, gains,
@@ -318,9 +318,9 @@ Stack/FollowPath/Gazebo/RViz logs.
 
 The focused CI workflow:
 ```bash
-python3 -m compileall -q tools/nav2_lab/integration
-node --check tools/nav2_lab/integration/web/app.js
-python3 -m pytest -q tools/nav2_lab/integration/tests
+python3 -m compileall -q tools/labs/nav2_lab/integration
+node --check tools/labs/nav2_lab/integration/web/app.js
+python3 -m pytest -q tools/labs/nav2_lab/integration/tests
 ```
 
 These checks cover config/scene validation, goal-pose errors and convergence,

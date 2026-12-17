@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.shared import lab_configs
-from tools.lighting_lab.scene import checked_lights, checked_colors, checked_venue
+from tools.labs.shared import lab_configs
+from tools.labs.lighting_lab.scene import checked_lights, checked_colors, checked_venue
 
 DEFAULTS = {
     "model": "both",

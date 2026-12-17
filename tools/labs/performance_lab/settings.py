@@ -65,12 +65,12 @@ def validate(value):
 
 
 def read_settings():
-    from tools.shared.lab_configs import read
+    from tools.labs.shared.lab_configs import read
     return validate(read("performance") or DEFAULTS)
 
 
 def save_settings(settings):
-    from tools.shared.lab_configs import save
+    from tools.labs.shared.lab_configs import save
     return str(save("performance",settings,validator=validate))
 
 
@@ -126,7 +126,7 @@ def calibration_snapshot():
         path=installed_simulation_config(name)
         if path:
             files["installed_"+name.replace("_calibration.yaml","")]=path
-    from tools.shared.lab_configs import FILES
+    from tools.labs.shared.lab_configs import FILES
     files.update({"saved_"+name:path for name,path in FILES.items()
                   if name not in ("performance",)})
     result={}

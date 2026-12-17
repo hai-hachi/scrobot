@@ -39,7 +39,7 @@ except ImportError: psutil=None
 HERE=Path(__file__).resolve().parents[1]
 LAB=HERE.parent
 REPO=HERE.parents[3]
-sys.path.insert(0,str(REPO/"tools"))
+sys.path.insert(0,str(REPO/"tools"/"labs"))
 from shared.browser_assets import browser_asset
 from shared.process_metrics import ProcessSampler
 from shared.gpu_metrics import GPUSampler
@@ -194,7 +194,7 @@ class Service:
             return self.scene_status()
 
     def config(self):
-        # Nav2 owns an independently saved YAML under tools/configs/labs/.
+        # Nav2 owns an independently saved YAML under tools/labs/configs/labs/.
         # Until first Save, use its bundled template rather than production.
         if self.config_path == CONFIG:
             data=read_lab_yaml("nav2")

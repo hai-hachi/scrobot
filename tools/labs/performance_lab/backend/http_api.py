@@ -9,7 +9,7 @@ import subprocess
 import time
 import threading
 import re
-from tools.shared.web_assets import read_web_asset
+from tools.labs.shared.web_assets import read_web_asset
 WEB = Path(__file__).resolve().parents[1] / 'web'
 
 class Handler(BaseHTTPRequestHandler):

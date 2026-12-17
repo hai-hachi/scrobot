@@ -21,8 +21,8 @@ def test_components():
             errors=[]
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.set_content(FIXTURE)
-            page.add_style_tag(path=str(ROOT / 'tools/shared/lab_components.css'))
-            page.add_script_tag(path=str(ROOT / 'tools/shared/lab_components.js'))
+            page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
+            page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
             assert page.locator('#sc-description-visible').count()==1
             assert page.locator('[data-sc-description="1"]').first.is_hidden()
             assert page.get_by_text('Warning: sensor calibration is missing.').is_visible()
