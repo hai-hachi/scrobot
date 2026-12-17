@@ -1,9 +1,9 @@
 """Pure Python checks for Nav2 Jazzy ROS-time source overlay."""
-from tools.performance_lab.prepare_nav2_sim_clock import (
+from tools.labs.performance_lab.prepare_nav2_sim_clock import (
     patch_controller, patch_smoother, replace_exact,
 )
-from tools.performance_lab.nav2_timing import nav2_scheduler_expectations
-from tools.performance_lab.metrics import ClockMeter
+from tools.labs.performance_lab.nav2_timing import nav2_scheduler_expectations
+from tools.labs.performance_lab.metrics import ClockMeter
 import pytest
 
 
