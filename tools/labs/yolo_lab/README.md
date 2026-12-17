@@ -261,7 +261,7 @@ settings. The Scene tab now puts shuttle spawning in one box, with a separate
 robot pose map next to the actual robot camera preview.
 
 The browser strips ANSI terminal control sequences and truncated partial
-log lines using `tools/log_text.py`, while the original `*.log` files
+log lines using `tools/labs/shared/log_text.py`, while the original `*.log` files
 remain untouched for full diagnostics. The same shared sanitizer is used
 by the Camera Lab and the YOLO workflow task logs.
 
