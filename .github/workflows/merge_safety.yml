@@ -3,13 +3,13 @@ on:
   pull_request:
     paths:
       - 'src/scrobot_control/**'
-      - 'tools/tests/test_merge_safety.py'
+      - 'tools/labs/tests/test_merge_safety.py'
       - '.github/workflows/merge_safety.yml'
   push:
     branches: [main]
     paths:
       - 'src/scrobot_control/**'
-      - 'tools/tests/test_merge_safety.py'
+      - 'tools/labs/tests/test_merge_safety.py'
       - '.github/workflows/merge_safety.yml'
 jobs:
   safety:
