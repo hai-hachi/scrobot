@@ -41,7 +41,7 @@ a{color:#65dfd1}.note{border-left:2px solid var(--alert);padding-left:11px;color
 [hidden]{display:none!important}
 @media(max-width:850px){main{padding:12px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* SCROBOT_LAB_THEME_BEGIN */
-/* Nav2 component parity: tools/nav2_lab/planning/web/style.css + tracking/web/style.css.
+/* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
  * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
 :root{
   color-scheme:dark;
@@ -684,13 +684,13 @@ body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
 </div>
 <section class="card">
   <h2>Integrated workflow from the original <code>yoloshuttle</code> repository</h2>
-  <p class="muted">The scripts below have been consolidated under <code>tools/yolo_lab/</code>. Dataset collection and label inspection share one tab. The dataset label inspector is required before training. The original training scripts remain available for reproducible direct command-line use.</p>
+  <p class="muted">The scripts below have been consolidated under <code>tools/labs/yolo_lab/</code>. Dataset collection and label inspection share one tab. The dataset label inspector is required before training. The original training scripts remain available for reproducible direct command-line use.</p>
   <table><thead><tr><th>Stage</th><th>Original implementation</th><th>Key check</th></tr></thead><tbody>
-    <tr><td>Generate images</td><td><code>tools/yolo_lab/scripts/dataset_capture.py</code></td><td>Camera pose, deterministic shuttles and fresh Ogre render</td></tr>
+    <tr><td>Generate images</td><td><code>tools/labs/yolo_lab/scripts/dataset_capture.py</code></td><td>Camera pose, deterministic shuttles and fresh Ogre render</td></tr>
     <tr><td>Label automatically</td><td>Same capture script, exact shuttle STL projected using CameraInfo</td><td>One YOLO <code>.txt</code> per image; empty negative frames</td></tr>
-    <tr><td>Validate dataset</td><td><code>tools/yolo_lab/scripts/validate_generated_dataset.py</code></td><td>Train/val/test pairs, duplicates, bbox previews</td></tr>
-    <tr><td>Train</td><td><code>tools/yolo_lab/scripts/train_finetune.py</code></td><td>Fine-tune baseline <code>best.pt</code>; export stable model</td></tr>
-    <tr><td>Validate</td><td><code>tools/yolo_lab/scripts/validate_model.py</code></td><td>Precision, recall and mAP; compare on real D435i</td></tr>
+    <tr><td>Validate dataset</td><td><code>tools/labs/yolo_lab/scripts/validate_generated_dataset.py</code></td><td>Train/val/test pairs, duplicates, bbox previews</td></tr>
+    <tr><td>Train</td><td><code>tools/labs/yolo_lab/scripts/train_finetune.py</code></td><td>Fine-tune baseline <code>best.pt</code>; export stable model</td></tr>
+    <tr><td>Validate</td><td><code>tools/labs/yolo_lab/scripts/validate_model.py</code></td><td>Precision, recall and mAP; compare on real D435i</td></tr>
   </tbody></table>
   <p class="muted"><a href="https://github.com/hai-hachi/yoloshuttle" target="_blank" rel="noopener noreferrer">Open original yoloshuttle repository</a>
   · <a href="https://github.com/hai-hachi/scrobot/blob/real-comparison/src/scrobot_debug/scripts/yolo_dataset_fast_capture.py" target="_blank" rel="noopener noreferrer">Open original Gazebo capture code</a></p>
@@ -811,7 +811,7 @@ body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
 <button id="stopTraining" class="danger">Stop training</button>
 </div>
 <h3>Available starting models</h3>
-<p class="muted">The Starting checkpoint dropdown above automatically discovers your three renamed originals in <code>tools/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Pretrained files are protected and will never be renamed or deleted here.</p>
+<p class="muted">The Starting checkpoint dropdown above automatically discovers your three renamed originals in <code>tools/labs/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Pretrained files are protected and will never be renamed or deleted here.</p>
 <details id="modelManager">
   <summary>Manage user-trained models and artifacts</summary>
   <p class="muted">Checkboxes are only available for files in <code>models/trained/</code> and <code>artifacts/models/</code>. Original pretrains and training-run checkpoints are read-only.</p>
@@ -1609,7 +1609,7 @@ function renderWorkflow(s){
  $("deleteModels").disabled=datasetBusy||checkedModels.size===0;
  $("modelStatus").textContent=available.length?
    available.length+" checkpoints found. Original pretrains are protected.":
-   "No checkpoint: put your renamed .pt files in tools/yolo_lab/models/pretrains/.";
+   "No checkpoint: put your renamed .pt files in tools/labs/yolo_lab/models/pretrains/.";
  const training=w.training||{},m=training.last_metrics||{};
  function metricRow(name){
    const x=Object.entries(m).find(([k])=>k.trim()===name);
