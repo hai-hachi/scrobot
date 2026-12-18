@@ -2,7 +2,7 @@ name: Nav2 Jazzy ROS Clock Overlay Build
 
 on:
   push:
-    branches: [real-comparison]
+    branches: [main]
     paths:
       - 'tools/labs/performance_lab/prepare_nav2_sim_clock.py'
       - 'tools/labs/performance_lab/tests/test_nav2_clock_overlay.py'

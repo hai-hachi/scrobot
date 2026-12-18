@@ -3,7 +3,7 @@ name: SCROBOT ROS 2 Jazzy Package Build
 on:
   push:
     branches:
-      - real-comparison
+      - main
     paths:
       - "src/**"
       - "tools/**"
