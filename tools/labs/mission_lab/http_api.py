@@ -122,9 +122,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/runtime/stop":
                 return self.reply({"runtime": self.runtime.stop()})
             if path == "/api/batch/start":
-                settings = save(data.get("settings"))
+                settings = data.get("settings")
+                save(settings)
                 pose_names = data.get("pose_names")
-                return self.reply({"batch": self.runtime.start_batch(settings, pose_names)}, 202)
+                return self.reply({"batch": self.runtime.start_batch(load(), pose_names)}, 202)
             if path == "/api/batch/abort":
                 return self.reply({"batch": self.runtime.abort_batch()})
             if path == "/api/batch/delete":
