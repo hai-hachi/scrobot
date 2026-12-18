@@ -448,6 +448,15 @@
       state==="failed"?"ROS failed":"ROS not started";
     $("start-runtime").disabled=state==="running"||batchRunning;
     $("stop-runtime").disabled=state!=="running"&&!batchRunning;
+    const viewersAvailable=state==="running";
+    const gazeboOpen=Boolean(runtime.gazebo_gui?.running);
+    const rvizOpen=Boolean(runtime.rviz_running);
+    $("gz-toggle").disabled=!viewersAvailable;
+    $("gz-toggle").setAttribute("aria-pressed",String(gazeboOpen));
+    $("gz-toggle").title=gazeboOpen?"Close Gazebo":"Open Gazebo";
+    $("rviz-toggle").disabled=!viewersAvailable;
+    $("rviz-toggle").setAttribute("aria-pressed",String(rvizOpen));
+    $("rviz-toggle").title=rvizOpen?"Close RViz":"Open RViz";
     const details=state==="running"
       ? "Mission Lab owns ROS launch PID "+runtime.pid+
         ". ROS_DOMAIN_ID="+runtime.ros_domain_id+
@@ -488,6 +497,134 @@
     }
   }
 
+  function meanMetric(rows,key) {
+    const values=rows.map(row=>row.metrics?.[key]).filter(value=>
+      typeof value==="number"&&Number.isFinite(value));
+    return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+  }
+
+  function renderExperimentTracks(rows) {
+    const completed=Array.isArray(rows)?rows:[];
+    const navRows=completed.filter(row=>
+      typeof row.metrics?.navigation_position_rmse_m==="number");
+    const tagRows=completed.filter(row=>
+      typeof row.metrics?.tag_estimation_samples==="number"&&row.metrics.tag_estimation_samples>0);
+
+    $("navigation-position-rmse").textContent=display(meanMetric(navRows,"navigation_position_rmse_m"),4)+" m";
+    $("navigation-position-ise").textContent=display(meanMetric(navRows,"navigation_position_ise_m2_s"),4)+" m²·s";
+    $("navigation-heading-rmse").textContent=display(meanMetric(navRows,"navigation_heading_rmse_deg"),3)+"°";
+    $("navigation-finish-time").textContent=display(meanMetric(navRows,"navigation_finishing_time_sim_s"),2)+" s";
+    $("navigation-cross-track-rmse").textContent=display(meanMetric(navRows,"navigation_path_cross_track_rmse_m"),4)+" m";
+    $("navigation-track-state").textContent=navRows.length
+      ?navRows.length+" trial"+(navRows.length===1?"":"s")+" with a planned path"
+      :"Waiting for a completed Nav2 path-following trial";
+
+    const navBody=$("navigation-results-rows");navBody.replaceChildren();
+    if(!navRows.length) {
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=9;td.textContent="No Nav2 path-following measurements yet.";
+      tr.append(td);navBody.append(tr);
+    } else {
+      for(const row of [...navRows].reverse()) {
+        const metrics=row.metrics||{};
+        const values=[
+          row.trial_name||("Trial "+(row.trial??"—")),
+          display(metrics.navigation_position_rmse_m,4),
+          display(metrics.navigation_position_ise_m2_s,4),
+          display(metrics.navigation_heading_rmse_deg,3),
+          display(metrics.navigation_heading_ise_deg2_s,3),
+          display(metrics.navigation_path_cross_track_rmse_m,4),
+          display(metrics.navigation_finishing_time_sim_s,2),
+          display(metrics.navigation_final_position_error_m,4),
+          display(metrics.navigation_final_heading_error_deg,3),
+        ];
+        const tr=document.createElement("tr");
+        for(const value of values) {
+          const td=document.createElement("td");td.textContent=value;tr.append(td);
+        }
+        navBody.append(tr);
+      }
+    }
+
+    let totalSamples=0,positionSquared=0,headingSquared=0,marginSum=0,marginCount=0;
+    const bins=new Map();
+    for(const row of tagRows) {
+      const metrics=row.metrics||{};
+      const count=Number(metrics.tag_estimation_samples)||0;
+      totalSamples+=count;
+      if(typeof metrics.tag_estimation_position_rmse_m==="number")
+        positionSquared+=metrics.tag_estimation_position_rmse_m**2*count;
+      if(typeof metrics.tag_estimation_heading_rmse_deg==="number")
+        headingSquared+=metrics.tag_estimation_heading_rmse_deg**2*count;
+      if(typeof metrics.tag_estimation_mean_decision_margin==="number") {
+        marginSum+=metrics.tag_estimation_mean_decision_margin*count;
+        marginCount+=count;
+      }
+      for(const bin of (metrics.tag_estimation_distance_bins||[])) {
+        const key=Number(bin.lower_distance_m).toFixed(1);
+        const target=bins.get(key)||{
+          lower:Number(bin.lower_distance_m),upper:Number(bin.upper_distance_m),
+          samples:0,positionSquared:0,headingSquared:0,marginSum:0,
+        };
+        const n=Number(bin.sample_count)||0;
+        target.samples+=n;
+        target.positionSquared+=Number(bin.position_rmse_m)**2*n;
+        target.headingSquared+=Number(bin.heading_rmse_deg)**2*n;
+        target.marginSum+=Number(bin.mean_decision_margin||0)*n;
+        bins.set(key,target);
+      }
+    }
+    $("tag-position-rmse").textContent=totalSamples
+      ?display(Math.sqrt(positionSquared/totalSamples),4)+" m":"—";
+    $("tag-heading-rmse").textContent=totalSamples
+      ?display(Math.sqrt(headingSquared/totalSamples),3)+"°":"—";
+    $("tag-estimation-samples").textContent=totalSamples?String(totalSamples):"—";
+    $("tag-decision-margin").textContent=marginCount
+      ?display(marginSum/marginCount,1):"—";
+    $("tag-estimation-track-state").textContent=totalSamples
+      ?totalSamples+" time-aligned visible-tag samples"
+      :"Waiting for time-aligned visible-tag samples";
+
+    const tagBody=$("tag-distance-rows");tagBody.replaceChildren();
+    if(!bins.size) {
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=5;td.textContent="No time-aligned visible-tag samples yet.";
+      tr.append(td);tagBody.append(tr);
+    } else {
+      for(const bin of [...bins.values()].sort((a,b)=>a.lower-b.lower)) {
+        const tr=document.createElement("tr");
+        const values=[
+          bin.lower.toFixed(1)+"–"+bin.upper.toFixed(1),
+          String(bin.samples),
+          display(Math.sqrt(bin.positionSquared/bin.samples),4),
+          display(Math.sqrt(bin.headingSquared/bin.samples),3),
+          display(bin.marginSum/bin.samples,1),
+        ];
+        for(const value of values) {
+          const td=document.createElement("td");td.textContent=value;tr.append(td);
+        }
+        tagBody.append(tr);
+      }
+    }
+  }
+
+  async function toggleViewer(buttonId,openPath,closePath,isOpen,message) {
+    const button=$(buttonId);
+    button.disabled=true;
+    try {
+      const closing=Boolean(isOpen());
+      const result=await request(closing?closePath:openPath,{});
+      renderRuntime(result.runtime,"");
+      inform(closing?message+" closed.":"Opening "+message+"…");
+      await refresh();
+    } catch(error) {
+      inform("Could not toggle "+message+": "+error.message);
+      await refresh();
+    } finally {
+      if(currentRuntime?.state!=="running")button.disabled=true;
+    }
+  }
+
   function renderBatch(batch) {
     if(!batch)return;
     const state=batch.state||batch.status||"idle";
@@ -513,12 +650,13 @@
     $("stop-runtime").disabled=!active&&currentRuntime?.state!=="running";
     if(active) {
       inform(batch.message||"Mission Lab batch running");
-      $("publish-state").textContent="Fresh production simulation per trial · /approach_tag → /relocalize → independent ground-truth scoring";
+      $("publish-state").textContent="Fresh simulation per trial · tag lock → /relocalize → Nav2 /navigate_to_pose · separate path and tag-accuracy scoring";
     }
     const rows=summary?.trials||batch.trial_results||
       (batch.last_result?[batch.last_result]:[]);
     if(rows.length)renderTrialRows(rows);
     else if(!active&&state==="idle")renderTrialRows([]);
+    renderExperimentTracks(rows);
   }
 
   async function refresh() {
@@ -688,6 +826,14 @@
         inform(error.message);
       }
     });
+    $("gz-toggle").addEventListener("click",()=>toggleViewer(
+      "gz-toggle","/api/gazebo-gui/open","/api/gazebo-gui/close",
+      ()=>Boolean(currentRuntime?.gazebo_gui?.running),"Gazebo"
+    ));
+    $("rviz-toggle").addEventListener("click",()=>toggleViewer(
+      "rviz-toggle","/api/rviz/open","/api/rviz/close",
+      ()=>Boolean(currentRuntime?.rviz_running),"RViz"
+    ));
     $("refresh-runtime").addEventListener("click",refresh);
   }
 
