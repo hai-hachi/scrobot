@@ -25,7 +25,6 @@ jobs:
     runs-on: [self-hosted, linux, x64, ros2-jazzy, gazebo-harmonic]
     timeout-minutes: 90
     env:
-      SCROBOT_COLCON_CACHE: ${{ runner.workspace }}/.cache/scrobot/colcon
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
       GZ_IP: 127.0.0.1
       QT_QPA_PLATFORM: offscreen
@@ -40,6 +39,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           command -v ros2
           command -v colcon
           command -v gz
@@ -59,6 +59,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           mkdir -p "$SCROBOT_COLCON_CACHE"/{build,install,log}
           colcon list --base-paths src --names-only
           colcon build --base-paths src --symlink-install \
@@ -72,6 +73,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           test "$(colcon list --base-paths src --names-only | grep -c '^scrobot_')" -eq 15
           ros2 pkg prefix scrobot_collection
