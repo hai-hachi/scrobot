@@ -225,6 +225,8 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertNotIn('id="save-config"', html[:footer_start])
         self.assertIn('id="experiment-message"', html[footer_start:footer_end])
         self.assertIn('aria-live="polite"', html[footer_start:footer_end])
+        self.assertIn(".mission-lab .actionbar #experiment-message", style)
+        self.assertNotIn("#action-detail", style)
 
         # Mouse focus should not leave the accent focus halo; keyboard users
         # retain a visible focus indicator.
