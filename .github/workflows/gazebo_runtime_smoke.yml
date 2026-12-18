@@ -75,7 +75,7 @@ jobs:
       - name: Resolve workspace ROS dependencies
         shell: bash
         run: |
-          set -euo pipefail
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           rosdep update --rosdistro jazzy
           rosdep install \
@@ -86,7 +86,7 @@ jobs:
       - name: Build the simulation package and its workspace dependencies
         shell: bash
         run: |
-          set -euo pipefail
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           colcon build --base-paths src --symlink-install \
             --packages-up-to scrobot_simulation --parallel-workers 2
@@ -94,7 +94,7 @@ jobs:
       - name: Launch Gazebo and verify live ROS messages
         shell: bash
         run: |
-          set -euo pipefail
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
           python3 -m py_compile tools/real_comparison/gazebo_runtime_smoke.py
