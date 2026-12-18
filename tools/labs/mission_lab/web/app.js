@@ -4,6 +4,8 @@
   const venue = {x:21,y:12};
   let settings = null;
   let refreshInFlight = false;
+  let selectedPoseNames = new Set();
+  let currentRuntime = null;
   const fields = {
     "spawn-x":["spawn","x"],"spawn-y":["spawn","y"],
     "search-speed":["localization","search_angular_speed"],"timeout-s":["localization","timeout_s"],
@@ -37,12 +39,19 @@
     return radians*180/Math.PI;
   }
 
+  function poseNames() {
+    return Object.keys(settings?.pose_presets || {}).sort((a,b)=>
+      a.length-b.length || a.localeCompare(b));
+  }
+
   function populate() {
     for (const [id,path] of Object.entries(fields)) {
       $(id).value = settings[path[0]][path[1]];
     }
     $("spawn-yaw").value = yawDegrees(settings.spawn.yaw);
+    if (!settings.pose_presets) settings.pose_presets = {};
     drawSpawn();
+    renderPoseManager();
   }
 
   function collect() {
@@ -54,6 +63,14 @@
     return next;
   }
 
+  async function persist(candidate,message) {
+    const result=await request("/api/config/save",{settings:candidate});
+    settings=candidate;
+    $("config-message").textContent=message || ("Saved "+result.path);
+    renderPoseManager();
+    return result;
+  }
+
   function svgNode(name,attrs) {
     const node = document.createElementNS("http://www.w3.org/2000/svg",name);
     for (const [key,value] of Object.entries(attrs || {})) {
@@ -62,8 +79,6 @@
     return node;
   }
 
-  // SCCourtMap.drawSurface supplies these points in world coordinates,
-  // matching the Nav2 Planner plotCircle contract.
   function plotCircle(group,x,y,radius,fill,stroke) {
     const point=window.SCCourtMap.toPixel(x,y,venue);
     group.append(svgNode("circle",{
@@ -139,41 +154,308 @@
     });
   }
 
+  function updatePoseSelectionSummary() {
+    const count=selectedPoseNames.size;
+    const repeats=Math.max(1,Number($("batch-trials").value)||1);
+    const planned=count*repeats;
+    $("batch-selection-summary").textContent=count+" starting pose"+(count===1?"":"s")+
+      " selected · "+planned+" planned trial"+(planned===1?"":"s")+
+      (planned>100?" · maximum is 100":"");
+    $("run-batch").disabled=planned===0||planned>100||
+      Boolean(currentRuntime?.batch?.state==="running"||currentRuntime?.batch?.state==="starting");
+  }
+
+  function renderPoseManager() {
+    const select=$("pose-preset"),list=$("batch-pose-list");
+    if(!select||!list||!settings)return;
+    const names=poseNames();
+    select.replaceChildren();
+    for(const name of names) {
+      const p=settings.pose_presets[name];
+      const option=document.createElement("option");
+      option.value=name;
+      option.textContent=name+" · ("+Number(p.x).toFixed(2)+", "+
+        Number(p.y).toFixed(2)+", "+Number(p.yaw_deg).toFixed(1)+"°)";
+      select.append(option);
+    }
+    if(!names.length) {
+      const option=document.createElement("option");
+      option.value="";option.textContent="No saved poses";select.append(option);
+    }
+    $("load-pose").disabled=!select.value;
+    $("delete-pose").disabled=!select.value;
+
+    const allowed=new Set(["Current",...names]);
+    selectedPoseNames=new Set([...selectedPoseNames].filter(name=>allowed.has(name)));
+    if(!selectedPoseNames.size) {
+      (names.length?names:["Current"]).forEach(name=>selectedPoseNames.add(name));
+    }
+    list.replaceChildren();
+    const items=[["Current","Current spawn · use fields above"]];
+    for(const name of names) {
+      const p=settings.pose_presets[name];
+      items.push([name,"("+Number(p.x).toFixed(2)+", "+Number(p.y).toFixed(2)+
+        ", "+Number(p.yaw_deg).toFixed(1)+"°)"]);
+    }
+    for(const [name,detail] of items) {
+      const label=document.createElement("label");
+      label.className="batch-pose-option";
+      const check=document.createElement("input");
+      check.type="checkbox";check.value=name;check.checked=selectedPoseNames.has(name);
+      check.addEventListener("change",()=>{
+        if(check.checked)selectedPoseNames.add(name);
+        else selectedPoseNames.delete(name);
+        updatePoseSelectionSummary();
+      });
+      const strong=document.createElement("strong");strong.textContent=name;
+      const span=document.createElement("span");span.textContent=detail;
+      label.append(check,strong,span);list.append(label);
+    }
+    updatePoseSelectionSummary();
+  }
+
+  async function savePose() {
+    try {
+      const candidate=collect();
+      const presets=candidate.pose_presets || {};
+      let name="";
+      for(let i=0;i<26;i++) {
+        const label=String.fromCharCode(65+i);
+        if(!Object.hasOwn(presets,label)){name=label;break;}
+      }
+      if(!name)throw new Error("All 26 saved pose slots A–Z are in use.");
+      presets[name]={
+        x:candidate.spawn.x,y:candidate.spawn.y,
+        yaw_deg:Number($("spawn-yaw").value)
+      };
+      candidate.pose_presets=presets;
+      await persist(candidate,"Saved starting pose "+name+" to Mission Lab YAML.");
+      selectedPoseNames.add(name);
+      renderPoseManager();
+      $("pose-preset").value=name;
+      $("load-pose").disabled=false;
+      $("delete-pose").disabled=false;
+      inform("Starting pose "+name+" saved");
+    } catch(error) {
+      $("config-message").textContent=error.message;
+      inform("Could not save starting pose");
+    }
+  }
+
+  function loadPose() {
+    const name=$("pose-preset").value,p=settings?.pose_presets?.[name];
+    if(!p)return;
+    $("spawn-x").value=p.x;
+    $("spawn-y").value=p.y;
+    $("spawn-yaw").value=p.yaw_deg;
+    drawSpawn();
+    inform("Loaded starting pose "+name);
+  }
+
+  async function deletePose() {
+    const name=$("pose-preset").value;
+    if(!name||!settings?.pose_presets?.[name])return;
+    try {
+      const candidate=collect();
+      delete candidate.pose_presets[name];
+      selectedPoseNames.delete(name);
+      await persist(candidate,"Deleted starting pose "+name+" from Mission Lab YAML.");
+      populate();
+      inform("Starting pose "+name+" deleted");
+    } catch(error) {
+      $("config-message").textContent=error.message;
+      inform("Could not delete starting pose");
+    }
+  }
+
+  function display(value,digits=2) {
+    if(value===null||value===undefined||value==="")return "—";
+    if(typeof value==="boolean")return value?"Enabled":"Disabled";
+    if(typeof value==="number")return Number.isFinite(value)?value.toFixed(digits):"—";
+    return String(value);
+  }
+
+  function configCard(title,rows) {
+    const card=document.createElement("section");card.className="production-config-card";
+    const heading=document.createElement("h3");heading.textContent=title;card.append(heading);
+    const dl=document.createElement("dl");
+    for(const [label,value] of rows) {
+      const row=document.createElement("div");row.className="production-config-row";
+      const dt=document.createElement("dt");dt.textContent=label;
+      const dd=document.createElement("dd");dd.textContent=value;
+      row.append(dt,dd);dl.append(row);
+    }
+    card.append(dl);return card;
+  }
+
+  function renderProductionConfig(cfg) {
+    const grid=$("production-config-grid"),sources=$("production-config-sources");
+    grid.replaceChildren();sources.replaceChildren();
+    const color=cfg.camera?.color||{},depth=cfg.camera?.depth||{};
+    const detector=cfg.apriltags?.detector||{},localizer=cfg.apriltags?.localizer||{};
+    const approach=cfg.apriltags?.approach||{},odom=cfg.odometry||{},mobility=cfg.mobility||{};
+    grid.append(
+      configCard("Camera Lab · simulation camera",[
+        ["Color frame",display(color.resolution,0)],
+        ["Color rate",display(color.fps,0)+" Hz"],
+        ["Depth frame",display(depth.resolution,0)],
+        ["Depth rate",display(depth.fps,0)+" Hz"],
+        ["Depth stream",display(depth.enabled)],
+      ]),
+      configCard("AprilTags Lab · detector",[
+        ["Family",display(detector.family)],
+        ["Tag edge",display(detector.tag_size_m,3)+" m"],
+        ["Detector threads",display(detector.threads,0)],
+        ["Image decimation",display(detector.decimate)],
+        ["Refine edges",display(detector.refine)],
+        ["Max Hamming",display(detector.max_hamming,0)],
+      ]),
+      configCard("AprilTag localization · acceptance",[
+        ["Max detector distance",display(localizer.max_tag_distance_m)+" m"],
+        ["Relocalization distance",display(localizer.relocalization_max_distance_m)+" m"],
+        ["Minimum decision margin",display(localizer.min_decision_margin,0)],
+        ["Maximum view angle",display(localizer.max_view_angle_deg)+"°"],
+        ["Default samples",display(localizer.default_sample_count,0)],
+        ["Processing / publish",display(localizer.processing_rate_hz,0)+" / "+display(localizer.publish_rate_hz,0)+" Hz"],
+      ]),
+      configCard("AprilTag approach · production",[
+        ["Target stand-off",display(approach.target_standoff_m)+" m"],
+        ["Search angular speed",display(approach.search_angular_velocity_rad_s)+" rad/s"],
+        ["Search rotation",display(approach.search_rotation_rad)+" rad"],
+        ["Max detection distance",display(approach.max_detection_distance_m)+" m"],
+        ["Max linear / angular",display(approach.max_linear_velocity_m_s)+" m/s · "+display(approach.max_angular_velocity_rad_s)+" rad/s"],
+      ]),
+      configCard("Odometry Lab · published rates",[
+        ["Wheel odometry",display(odom.wheel_odom_hz,0)+" Hz"],
+        ["IMU / magnetometer",display(odom.imu_hz,0)+" / "+display(odom.magnetometer_hz,0)+" Hz"],
+        ["Ground truth",display(odom.ground_truth_hz,0)+" Hz"],
+        ["EKF",display(odom.ekf_hz,0)+" Hz"],
+      ]),
+      configCard("Mobility Lab · published plant",[
+        ["Motor model",display(mobility.motor?.model)],
+        ["Motor time constants",display(mobility.motor?.tau_left,3)+" / "+display(mobility.motor?.tau_right,3)+" s"],
+        ["Motor gains",display(mobility.motor?.gain_left,3)+" / "+display(mobility.motor?.gain_right,3)],
+        ["Drive / caster friction",display(mobility.physics?.drive_contact_mu)+" / "+display(mobility.physics?.caster_contact_mu)],
+        ["Wheel joint damping",display(mobility.physics?.wheel_joint_damping)],
+      ])
+    );
+    $("production-config-status").textContent=
+      cfg.configuration_basis+" Values reflect the installed package files when available.";
+    for(const warning of (cfg.warnings||[])) {
+      const note=document.createElement("p");note.className="production-config-warning";
+      note.textContent=warning;sources.append(note);
+    }
+    const summary=document.createElement("details");summary.className="production-config-source-list";
+    const title=document.createElement("summary");title.textContent="Configuration sources and build parity";
+    summary.append(title);
+    const list=document.createElement("ul");
+    for(const [name,source] of Object.entries(cfg.sources||{})) {
+      const item=document.createElement("li");
+      item.textContent=name+" · "+source.mode+" · "+
+        (source.build_matches_source===false?"installed differs from workspace":"workspace parity verified")+
+        " · "+source.path;
+      list.append(item);
+    }
+    summary.append(list);sources.append(summary);
+  }
+
+  async function refreshProductionConfig() {
+    try {
+      const data=await request("/api/production-config");
+      renderProductionConfig(data.configuration);
+    } catch(error) {
+      $("production-config-status").textContent="Could not read published configuration: "+error.message;
+    }
+  }
+
   function renderRuntime(runtime,logText) {
+    currentRuntime=runtime;
     const state=runtime.state || "stopped";
+    const batchRunning=["starting","running"].includes(runtime.batch?.state);
     $("metric-runtime").textContent=state.toUpperCase();
     $("metric-domain").textContent=runtime.ros_domain_id || "81";
     $("metric-partition").textContent=runtime.gazebo_partition || "—";
     $("metric-pid").textContent=runtime.pid || "—";
-
-    // These source nodes are consumed by lab_components.js to create the
-    // standard Simulation and ROS infrastructure badges.
     $("stack-state").textContent=state==="running"?"Simulation running":
       state==="failed"?"Simulation failed":"Simulation stopped";
     $("ros-state").textContent=state==="running"?"ROS startup pending":
       state==="failed"?"ROS failed":"ROS not started";
-
-    $("start-runtime").disabled=state==="running";
-    $("stop-runtime").disabled=state!=="running";
+    $("start-runtime").disabled=state==="running"||batchRunning;
+    $("stop-runtime").disabled=state!=="running"&&!batchRunning;
     $("action-detail").textContent=state==="running"
-      ?"Launch process is alive; ROS node, topic and TF readiness has not been verified."
+      ?"Launch process is alive; ROS node, topic and TF readiness are verified by the Case A action runner."
       :state==="failed"?(runtime.error || "Inspect runtime diagnostics.")
       :"Case A · no active experiment";
-
     const details=state==="running"
       ? "Mission Lab owns ROS launch PID "+runtime.pid+
         ". ROS_DOMAIN_ID="+runtime.ros_domain_id+
         " · GZ_PARTITION="+runtime.gazebo_partition+
-        ". Process liveness is not a readiness or localization pass."
+        ". Process liveness alone is not a localization pass."
       :state==="failed"
         ? (runtime.error || "ROS launch failed. Inspect runtime diagnostics.")
-        : "Simulation is stopped. Start launches the production stack in Mission Lab's isolated ROS and Gazebo domains.";
+        : "Simulation is stopped. Batch trials launch the production stack in Mission Lab's isolated ROS and Gazebo domains.";
     $("readiness").textContent=details;
     $("runtime-log").textContent=logText || "No runtime output yet.";
+    if(!batchRunning) {
+      if(state==="running") inform("Simulation started · ready for a Case A batch");
+      else if(state==="failed") inform("Simulation failed · inspect Diagnostics");
+      else inform("Mission Lab setup · simulation stopped");
+    }
+  }
 
-    if(state==="running") inform("Simulation started · Case A runner pending");
-    else if(state==="failed") inform("Simulation failed · inspect Diagnostics");
-    else inform("Mission Lab setup · simulation stopped");
+  function renderTrialRows(rows) {
+    const body=$("saved-run-rows");body.replaceChildren();
+    if(!rows?.length) {
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=5;td.textContent="No Case A experiments recorded.";
+      tr.append(td);body.append(tr);return;
+    }
+    for(const row of [...rows].reverse()) {
+      const tr=document.createElement("tr");
+      const cells=[
+        row.trial_name||("Trial "+(row.trial??"—")),
+        row.pose_name||"—",
+        display(row.metrics?.position_rmse_m,4),
+        display(row.metrics?.heading_rmse_deg,3),
+        row.status||"—",
+      ];
+      for(const value of cells) {
+        const td=document.createElement("td");td.textContent=value;tr.append(td);
+      }
+      body.append(tr);
+    }
+  }
+
+  function renderBatch(batch) {
+    if(!batch)return;
+    const state=batch.state||batch.status||"idle";
+    const active=["starting","running"].includes(state);
+    const summary=batch.summary||((batch.trials&&batch.total_planned!==undefined)?batch:null);
+    const total=batch.total||batch.total_planned||summary?.total_planned||0;
+    const completed=batch.completed??batch.total_recorded??summary?.total_recorded??0;
+    const success=summary?.successes;
+    $("case-a-state").textContent=state.toUpperCase();
+    $("batch-progress-count").textContent=completed+" / "+total;
+    $("batch-progress-detail").textContent=batch.current_trial
+      ?"Pose "+(batch.current_pose||"—")+" · trial "+batch.current_trial
+      :(success!==undefined?success+" accepted":"");
+    $("batch-progress-fill").style.width=(total?Math.min(100,100*completed/total):0)+"%";
+    $("batch-success-count").textContent=success===undefined?"—":success+" / "+total;
+    $("localization-position-error").textContent=display(summary?.position_error_mean_m,4);
+    $("localization-heading-error").textContent=display(summary?.heading_error_mean_deg,3)+"°";
+    $("batch-message").textContent=batch.message||summary?.message||"No batch submitted.";
+    $("run-batch").disabled=active||selectedPoseNames.size===0||
+      selectedPoseNames.size*(Number($("batch-trials").value)||1)>100;
+    $("abort-batch").disabled=!active;
+    $("start-runtime").disabled=active||currentRuntime?.state==="running";
+    $("stop-runtime").disabled=!active&&currentRuntime?.state!=="running";
+    if(active) {
+      inform(batch.message||"Mission Lab batch running");
+      $("action-detail").textContent="Fresh production simulation per trial · /approach_tag → /relocalize → independent ground-truth scoring";
+    }
+    if(summary?.trials)renderTrialRows(summary.trials);
+    else if(batch.last_result)renderTrialRows([batch.last_result]);
+    else if(!active&&state==="idle")renderTrialRows([]);
   }
 
   async function refresh() {
@@ -183,6 +465,20 @@
       const data=await request("/api/status");
       setConnection(true);
       renderRuntime(data.runtime,data.log);
+      const batch=data.runtime.batch||{};
+      if(batch.state==="idle") {
+        try {
+          const saved=await request("/api/batch/results");
+          if(saved.batch?.trials) {
+            renderBatch({
+              state:saved.batch.status,
+              total:saved.batch.total_planned,
+              completed:saved.batch.total_recorded,
+              summary:saved.batch,
+            });
+          } else renderBatch(batch);
+        } catch(_) {renderBatch(batch);}
+      } else renderBatch(batch);
     } catch(error) {
       setConnection(false,error.message);
       $("readiness").textContent="Mission Lab backend unavailable: "+error.message;
@@ -195,9 +491,7 @@
   async function saveConfig() {
     try {
       const candidate=collect();
-      const result=await request("/api/config/save",{settings:candidate});
-      settings=candidate;
-      $("config-message").textContent="Saved "+result.path;
+      await persist(candidate,"Saved "+"/tools/labs/configs/labs/mission_lab.yaml");
       $("action-detail").textContent="Configuration saved · experiment has not run";
       inform("Case A configuration saved");
     } catch(error) {
@@ -210,6 +504,7 @@
     try {
       const result=await request("/api/config");
       settings=result.settings;
+      selectedPoseNames=new Set();
       populate();
       $("config-message").textContent="Loaded saved Case A YAML";
       inform("Case A configuration loaded");
@@ -234,15 +529,61 @@
     });
   }
 
+  function activate(view) {
+    const button=document.querySelector('.section-tabs [data-view="'+view+'"]');
+    if(button)button.click();
+  }
+
+  async function runBatch() {
+    try {
+      const names=[...selectedPoseNames];
+      const candidate=collect();
+      if(!names.length)throw new Error("Select at least one starting pose.");
+      if(names.length*candidate.batch.trials>100)throw new Error("A batch is limited to 100 trials.");
+      inform("Submitting Mission Lab batch…");
+      const result=await request("/api/batch/start",{
+        settings:candidate,pose_names:names
+      });
+      activate("experiments");
+      renderBatch(result.batch);
+      inform("Mission Lab batch accepted");
+      await refresh();
+    } catch(error) {
+      inform("Could not start batch: "+error.message);
+    }
+  }
+
+  async function abortBatch() {
+    try {
+      inform("Stopping the active trial and simulation…");
+      const result=await request("/api/batch/abort",{});
+      renderBatch(result.batch);
+      await refresh();
+    } catch(error) {
+      inform("Could not abort batch: "+error.message);
+    }
+  }
+
   function bindActions() {
     $("save-config").addEventListener("click",saveConfig);
     $("load-config").addEventListener("click",loadConfig);
+    $("save-pose").addEventListener("click",savePose);
+    $("load-pose").addEventListener("click",loadPose);
+    $("delete-pose").addEventListener("click",deletePose);
+    $("pose-preset").addEventListener("change",()=>{
+      $("load-pose").disabled=!$("pose-preset").value;
+      $("delete-pose").disabled=!$("pose-preset").value;
+    });
+    $("batch-trials").addEventListener("input",updatePoseSelectionSummary);
+    $("refresh-production-config").addEventListener("click",refreshProductionConfig);
+    $("run-batch").addEventListener("click",runBatch);
+    $("abort-batch").addEventListener("click",abortBatch);
     $("start-runtime").addEventListener("click",async()=>{
       try {
         inform("Starting the isolated production stack…");
         const result=await request("/api/runtime/start",{});
         renderRuntime(result.runtime,"");
-        inform("ROS launch requested · waiting for runtime output");
+        inform("ROS launch requested · waiting for production action servers");
       } catch(error) {
         inform(error.message);
         await refresh();
@@ -276,7 +617,7 @@
       $("readiness").textContent="Mission Lab backend unavailable: "+error.message;
       inform(error.message);
     }
-    await refresh();
+    await Promise.all([refreshProductionConfig(),refresh()]);
     window.setInterval(()=>{
       if(document.visibilityState==="visible") refresh();
     },2000);
