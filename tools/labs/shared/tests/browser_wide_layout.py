@@ -32,7 +32,7 @@ TARGETS={
     }),
 }
 WIDTHS=(2560,1920,1440,1024,768,390)
-MISSION_WIDTHS=(2560,1920)
+MISSION_VIEWPORTS=((2560,1440),(1920,1080))
 
 
 def page_html(name):
@@ -100,11 +100,11 @@ SPACING_SNAPSHOT="""data => {
  return result;
 }"""
 
-def audit_spacing(browser,width):
+def audit_spacing(browser,width,height):
     pages={}
     try:
         for name in ("planner","mission"):
-            page=browser.new_page(viewport={"width":width,"height":1440})
+            page=browser.new_page(viewport={"width":width,"height":height})
             page.route("**/*",lambda route:route.abort())
             page.set_content(page_html(name),wait_until="domcontentloaded")
             pages[name]=page
@@ -150,12 +150,12 @@ def run(screenshots=None):
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True,args=["--no-sandbox"])
         try:
-            for width in MISSION_WIDTHS:
-                audit_spacing(browser,width)
+            for width,height in MISSION_VIEWPORTS:
+                audit_spacing(browser,width,height)
             for name in TARGETS:
-                target_widths=MISSION_WIDTHS if name=="mission" else WIDTHS
-                for width in target_widths:
-                    page=browser.new_page(viewport={"width":width,"height":1440})
+                target_viewports=MISSION_VIEWPORTS if name=="mission" else tuple((width,1440) for width in WIDTHS)
+                for width,height in target_viewports:
+                    page=browser.new_page(viewport={"width":width,"height":height})
                     page.route("**/*",lambda route:route.abort())
                     page.set_content(page_html(name),wait_until="domcontentloaded")
                     result=page.evaluate(GEOMETRY)
