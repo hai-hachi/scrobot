@@ -135,6 +135,10 @@
       <div class="metric"><small>Visible-tag samples</small><strong id="tag-estimation-samples">—</strong></div>
       <div class="metric"><small>Mean decision margin</small><strong id="tag-decision-margin">—</strong></div>
     </div>
+    <div class="mission-tag-charts">
+      <div><h3>Position error vs tag range</h3><svg id="tag-position-chart" viewBox="0 0 520 190" role="img" aria-label="Position RMSE by robot-to-tag distance"></svg></div>
+      <div><h3>Heading error vs tag range</h3><svg id="tag-heading-chart" viewBox="0 0 520 190" role="img" aria-label="Heading RMSE by robot-to-tag distance"></svg></div>
+    </div>
     <div class="table-wrap"><table class="mission-results-table mission-tag-table">
       <thead><tr><th>Tag range (m)</th><th>Samples</th><th>Position RMSE (m)</th><th>Heading RMSE (°)</th><th>Mean decision margin</th></tr></thead>
       <tbody id="tag-distance-rows"><tr><td colspan="5">No time-aligned visible-tag samples yet.</td></tr></tbody>
