@@ -76,3 +76,130 @@
   }
   .mission-lab .actionbar #action-state{white-space:normal}
 }
+
+
+/* Mission Lab: pose collection, read-only published config, and batch results. */
+.mission-lab .mission-pose-manager .pose-manager-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:var(--sc-space-sm);
+  align-items:end;
+}
+.mission-lab .pose-manager-row>label{min-width:0}
+.mission-lab .pose-preset-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--sc-space-xs);
+  align-items:center;
+}
+.mission-lab .pose-preset-actions button{white-space:nowrap}
+.mission-lab .batch-pose-list{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--sc-space-xs);
+  margin-top:var(--sc-space-sm);
+}
+.mission-lab .batch-pose-option{
+  display:grid;
+  grid-template-columns:16px 22px minmax(0,1fr);
+  align-items:center;
+  gap:var(--sc-space-xs);
+  min-width:0;
+  padding:6px 8px;
+  border:1px solid var(--line);
+  border-radius:var(--sc-radius);
+  background:var(--raised);
+  cursor:pointer;
+}
+.mission-lab .batch-pose-option input{margin:0}
+.mission-lab .batch-pose-option strong{color:var(--sc-text);font-size:11px}
+.mission-lab .batch-pose-option span{
+  min-width:0;
+  color:var(--muted);
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.mission-lab .production-config-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--sc-space-md);
+  margin-top:var(--sc-space-md);
+}
+.mission-lab .production-config-card{
+  min-width:0;
+  padding:var(--sc-space-md);
+  border:1px solid var(--line);
+  border-radius:var(--sc-radius);
+  background:var(--raised);
+}
+.mission-lab .production-config-card h3{
+  margin:0 0 var(--sc-space-sm);
+  padding:0 0 var(--sc-space-sm);
+  border-bottom:1px solid var(--line);
+  color:var(--sc-text);
+  font-size:12px;
+}
+.mission-lab .production-config-card dl{display:grid;gap:6px;margin:0}
+.mission-lab .production-config-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:baseline;
+  gap:var(--sc-space-sm);
+}
+.mission-lab .production-config-row dt{
+  color:var(--muted);
+  font-size:10px;
+  overflow-wrap:anywhere;
+}
+.mission-lab .production-config-row dd{
+  margin:0;
+  color:var(--sc-text);
+  font-size:11px;
+  font-weight:650;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.mission-lab .production-config-sources{margin-top:var(--sc-space-md)}
+.mission-lab .production-config-source-list summary{
+  color:var(--muted);
+  font-size:11px;
+  cursor:pointer;
+}
+.mission-lab .production-config-source-list ul{
+  display:grid;
+  gap:5px;
+  padding-left:18px;
+  color:var(--muted);
+  font-size:10px;
+  overflow-wrap:anywhere;
+}
+.mission-lab .production-config-warning{
+  margin:4px 0;
+  color:var(--sc-warning);
+  font-size:11px;
+}
+.mission-lab .batch-progress-track{
+  width:100%;
+  height:6px;
+  margin:var(--sc-space-sm) 0;
+  overflow:hidden;
+  border-radius:99px;
+  background:var(--raised);
+}
+.mission-lab .batch-progress-track>div{
+  width:0;
+  height:100%;
+  background:var(--sc-action);
+  transition:width .2s ease;
+}
+.mission-lab .mission-results-table{min-width:620px}
+.mission-lab .mission-results-table td{font-variant-numeric:tabular-nums}
+.mission-lab .mission-production-config{margin-top:var(--sc-space-md)}
+@media(max-width:1300px){
+  .mission-lab .production-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:850px){
+  .mission-lab .production-config-grid{grid-template-columns:1fr}
+  .mission-lab .mission-pose-manager .pose-manager-row{grid-template-columns:1fr}
+}
