@@ -1,5 +1,4 @@
 from copy import deepcopy
-import math
 from pathlib import Path
 
 import pytest
@@ -142,9 +141,9 @@ def test_batch_aggregation_reports_only_successful_trial_metrics():
     assert summary["status"] == "complete"
     assert summary["successes"] == 2
     assert summary["failures"] == 1
-    assert summary["success_rate"] == pytest.approx(2 / 3)
-    assert summary["position_error_mean_m"] == pytest.approx(0.06)
-    assert summary["heading_error_max_deg"] == 4.0
+    assert summary["success_rate"] == pytest.approx(2 / 3)\n    assert summary["execution_rate"] == pytest.approx(1.0)
+    assert summary["position_rmse_mean_m"] == pytest.approx(0.06)
+    assert summary["heading_rmse_max_deg"] == 4.0
 
 
 def test_production_global_localization_actions_are_optional_in_full_sim_launch():
