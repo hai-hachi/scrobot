@@ -1,33 +1,5 @@
 /* Only Case A domain layout remains here. Nav2's exact stylesheet and
    shared components own all common layout, padding and spacing. */
-.mission-lab .mission-runtime-contract .contract-rows{
-  display:grid;
-  gap:var(--sc-space-sm);
-}
-.mission-lab .mission-runtime-contract .contract-rows>div{
-  display:flex;
-  justify-content:space-between;
-  gap:var(--sc-space-md);
-  padding:var(--sc-space-sm) 0;
-  border-bottom:1px solid var(--line);
-}
-.mission-lab .mission-runtime-contract .contract-rows>div:last-child{border-bottom:0}
-.mission-lab .mission-runtime-contract .contract-rows span{
-  color:var(--muted);
-  font-size:11px;
-}
-.mission-lab .mission-runtime-contract .contract-rows strong{
-  font-size:11px;
-  text-align:right;
-  font-weight:600;
-}
-.mission-lab .mission-evaluation-contract ul{
-  margin:var(--sc-space-xs) 0 0;
-  padding-left:18px;
-  color:var(--muted);
-  font-size:11px;
-  line-height:1.8;
-}
 .mission-lab .mission-readiness{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mission-lab .mission-readiness .metric{
   min-width:0;
@@ -40,7 +12,6 @@
 }
 @media(max-width:720px){
   .mission-lab .mission-readiness{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .mission-lab .mission-runtime-contract .contract-rows>div{align-items:flex-start}
 }
 
 /* Keep state text on one line at desktop widths; Nav2 still owns the
@@ -58,7 +29,7 @@
   white-space:nowrap;
   line-height:1.5;
 }
-.mission-lab .actionbar #experiment-message{
+.mission-lab .actionbar #publish-state{
   display:block;
   min-width:0;
   margin:0;
@@ -122,7 +93,7 @@
 }
 .mission-lab .production-config-grid{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(6,minmax(0,1fr));
   gap:var(--sc-space-md);
   margin-top:var(--sc-space-md);
 }
@@ -196,10 +167,13 @@
 .mission-lab .mission-results-table{min-width:620px}
 .mission-lab .mission-results-table td{font-variant-numeric:tabular-nums}
 .mission-lab .mission-production-config{margin-top:var(--sc-space-md)}
-@media(max-width:1300px){
+@media(max-width:1500px){
+  .mission-lab .production-config-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:1050px){
   .mission-lab .production-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:850px){
+@media(max-width:650px){
   .mission-lab .production-config-grid{grid-template-columns:1fr}
   .mission-lab .mission-pose-manager .pose-manager-row{grid-template-columns:1fr}
 }
@@ -291,4 +265,13 @@
   width:100%;
   min-width:0;
   margin-left:auto;
+}
+
+/* Fine-print helper shown beside Mission Lab's shared Description toggle. */
+body.mission-lab .sc-description-toggle .sc-description-help{
+  color:var(--muted);
+  font-size:10px;
+  font-weight:400;
+  line-height:1.3;
+  white-space:normal;
 }
