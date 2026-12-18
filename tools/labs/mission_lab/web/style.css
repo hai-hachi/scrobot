@@ -203,3 +203,34 @@
   .mission-lab .production-config-grid{grid-template-columns:1fr}
   .mission-lab .mission-pose-manager .pose-manager-row{grid-template-columns:1fr}
 }
+
+
+.mission-lab .production-config-advanced{margin-top:var(--sc-space-md)}
+.mission-lab .production-config-advanced>summary{
+  color:var(--muted);font-size:11px;cursor:pointer;
+}
+.mission-lab .production-config-raw-group{
+  margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm);
+  border-top:1px solid var(--line);min-width:0;
+}
+.mission-lab .production-config-raw-group h3{
+  margin:0 0 var(--sc-space-sm);font-size:11px;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--sc-text);
+}
+.mission-lab .production-config-raw-group table{
+  width:100%;border-collapse:collapse;table-layout:fixed;
+}
+.mission-lab .production-config-raw-group tr{
+  border-bottom:1px solid var(--line);
+}
+.mission-lab .production-config-raw-group th,
+.mission-lab .production-config-raw-group td{
+  padding:5px 8px;vertical-align:top;font-size:10px;text-align:left;
+  overflow-wrap:anywhere;word-break:break-word;
+}
+.mission-lab .production-config-raw-group th{
+  width:34%;font-weight:500;color:var(--muted);
+}
+.mission-lab .production-config-raw-group td{
+  color:var(--sc-text);font-variant-numeric:tabular-nums;
+}
