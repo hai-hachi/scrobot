@@ -503,6 +503,48 @@
     return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
   }
 
+  function renderTagRangeChart(id,bins,valueForPoint,yLabel) {
+    const svg=$(id);
+    svg.replaceChildren();
+    const ns="http://www.w3.org/2000/svg";
+    const width=520,height=190,left=54,right=16,top=12,bottom=42;
+    const create=(tag,attrs={},content=null)=>{
+      const node=document.createElementNS(ns,tag);
+      for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));
+      if(content!==null)node.textContent=content;
+      svg.append(node);return node;
+    };
+    if(!bins.length) {
+      create("text",{x:width/2,y:height/2,"text-anchor":"middle","class":"chart-empty"},"Waiting for visible-tag samples");
+      return;
+    }
+    const maxX=Math.max(0.5,...bins.map(bin=>bin.upper));
+    const rawValues=bins.map(valueForPoint).filter(value=>Number.isFinite(value));
+    const maxY=Math.max(0.01,...rawValues)*1.15;
+    const plotWidth=width-left-right,plotHeight=height-top-bottom;
+    const x=value=>left+(value/maxX)*plotWidth;
+    const y=value=>top+plotHeight-(value/maxY)*plotHeight;
+    for(let tick=0;tick<=2;tick++) {
+      const value=maxY*tick/2,py=y(value);
+      create("line",{x1:left,y1:py,x2:width-right,y2:py,"class":"chart-grid"});
+      create("text",{x:left-8,y:py+4,"text-anchor":"end","class":"chart-tick"},value.toFixed(2));
+    }
+    create("line",{x1:left,y1:top,x2:left,y2:top+plotHeight,"class":"chart-axis"});
+    create("line",{x1:left,y1:top+plotHeight,x2:width-right,y2:top+plotHeight,"class":"chart-axis"});
+    const points=bins.map(bin=>{
+      const value=valueForPoint(bin);
+      return {x:x((bin.lower+bin.upper)/2),y:y(value),value};
+    }).filter(point=>Number.isFinite(point.value));
+    if(points.length) {
+      create("polyline",{points:points.map(point=>point.x+","+point.y).join(" "),"class":"chart-series"});
+      for(const point of points)create("circle",{cx:point.x,cy:point.y,r:3.5,"class":"chart-point"});
+      create("text",{x:Math.max(left,points[0].x),y:height-24,"text-anchor":"middle","class":"chart-tick"},bins[0].lower.toFixed(1));
+      create("text",{x:Math.min(width-right,points[points.length-1].x),y:height-24,"text-anchor":"middle","class":"chart-tick"},bins[bins.length-1].upper.toFixed(1)+" m");
+    }
+    create("text",{x:(left+width-right)/2,y:height-5,"text-anchor":"middle","class":"chart-label"},"Distance to tag");
+    create("text",{x:14,y:(top+plotHeight/2),transform:"rotate(-90 14 "+(top+plotHeight/2)+")","text-anchor":"middle","class":"chart-label"},yLabel);
+  }
+
   function renderExperimentTracks(rows) {
     const completed=Array.isArray(rows)?rows:[];
     const navRows=completed.filter(row=>
@@ -586,12 +628,17 @@
       :"Waiting for time-aligned visible-tag samples";
 
     const tagBody=$("tag-distance-rows");tagBody.replaceChildren();
+    const orderedBins=[...bins.values()].sort((a,b)=>a.lower-b.lower);
+    renderTagRangeChart("tag-position-chart",orderedBins,
+      bin=>Math.sqrt(bin.positionSquared/bin.samples),"Position RMSE (m)");
+    renderTagRangeChart("tag-heading-chart",orderedBins,
+      bin=>Math.sqrt(bin.headingSquared/bin.samples),"Heading RMSE (°)");
     if(!bins.size) {
       const tr=document.createElement("tr"),td=document.createElement("td");
       td.colSpan=5;td.textContent="No time-aligned visible-tag samples yet.";
       tr.append(td);tagBody.append(tr);
     } else {
-      for(const bin of [...bins.values()].sort((a,b)=>a.lower-b.lower)) {
+      for(const bin of orderedBins) {
         const tr=document.createElement("tr");
         const values=[
           bin.lower.toFixed(1)+"–"+bin.upper.toFixed(1),
