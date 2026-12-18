@@ -195,13 +195,15 @@
       (names.length?names:["Current"]).forEach(name=>selectedPoseNames.add(name));
     }
     list.replaceChildren();
-    const items=[["Current","Current spawn · use fields above"]];
+    // Keep the backend token "Current" for compatibility, but present this
+    // built-in live spawn choice to users as the M pose.
+    const items=[["Current","Current spawn · use fields above","M"]];
     for(const name of names) {
       const p=settings.pose_presets[name];
       items.push([name,"("+Number(p.x).toFixed(2)+", "+Number(p.y).toFixed(2)+
         ", "+Number(p.yaw_deg).toFixed(1)+"°)"]);
     }
-    for(const [name,detail] of items) {
+    for(const [name,detail,displayName] of items) {
       const label=document.createElement("label");
       label.className="batch-pose-option";
       const check=document.createElement("input");
@@ -211,7 +213,7 @@
         else selectedPoseNames.delete(name);
         updatePoseSelectionSummary();
       });
-      const strong=document.createElement("strong");strong.textContent=name;
+      const strong=document.createElement("strong");strong.textContent=displayName||name;
       const span=document.createElement("span");span.textContent=detail;
       label.append(check,strong,span);list.append(label);
     }
@@ -473,7 +475,7 @@
       const tr=document.createElement("tr");
       const cells=[
         row.trial_name||("Trial "+(row.trial??"—")),
-        row.pose_name||"—",
+        row.pose_name==="Current"?"M":row.pose_name||"—",
         display(row.metrics?.position_rmse_m,4),
         display(row.metrics?.heading_rmse_deg,3),
         row.status||"—",
@@ -496,7 +498,7 @@
     $("case-a-state").textContent=state.toUpperCase();
     $("batch-progress-count").textContent=completed+" / "+total;
     $("batch-progress-detail").textContent=batch.current_trial
-      ?"Pose "+(batch.current_pose||"—")+" · trial "+batch.current_trial
+      ?"Pose "+(batch.current_pose==="Current"?"M":batch.current_pose||"—")+" · trial "+batch.current_trial
       :(success!==undefined?success+" accepted":"");
     $("batch-progress-fill").style.width=(total?Math.min(100,100*completed/total):0)+"%";
     $("batch-success-count").textContent=success===undefined?"—":success+" / "+total;
