@@ -56,14 +56,14 @@
           <h3>Saved starting poses</h3>
           <div class="pose-manager-row">
             <label for="pose-preset">Saved pose<select id="pose-preset"><option value="">No saved poses</option></select></label>
-            <div class="pose-preset-actions">
-              <button id="save-pose" class="btn outline" type="button">Save current</button>
-              <button id="load-pose" class="btn outline" type="button" disabled>Load</button>
-              <button id="delete-pose" class="btn danger" type="button" disabled>Delete</button>
-            </div>
           </div>
           <p class="fineprint">Pose labels A, B, C… are stored in Mission Lab YAML, separately from Tracker Lab.</p>
           <div id="batch-pose-list" class="batch-pose-list" aria-label="Starting poses selected for this batch"></div>
+          <div class="pose-preset-actions">
+            <button id="save-pose" class="btn outline" type="button">Save current</button>
+            <button id="load-pose" class="btn outline" type="button" disabled>Load</button>
+            <button id="delete-pose" class="btn danger" type="button" disabled>Delete</button>
+          </div>
         </div>
         <div class="scene-subsection"><h3>Localization acceptance</h3><div class="quad">
           <label>Search speed (rad/s)<input id="search-speed" type="number" min="0.05" max="1.5" step="0.01" value="0.35"></label>
@@ -148,7 +148,8 @@
 <footer class="actionbar">
   <div class="action-status"><div id="action-state">Case A · simulation stopped</div><small id="experiment-message" class="sc-experiment-message" aria-live="polite">Case A · configuration only; no active experiment</small></div>
   <div class="actions">
-    <button id="save-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="5" data-case-a-action>Save lab config YAML</button>
+    <button id="save-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="5" data-case-a-action>Save YAML</button>
+    <button id="load-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="6" data-case-a-action>Load YAML</button>
     <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10" data-case-a-action>Start</button>
     <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" data-case-a-action disabled>Stop</button>
     <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other" data-case-a-action>Refresh</button>
