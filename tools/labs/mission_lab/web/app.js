@@ -82,25 +82,21 @@
     const y=Number($("spawn-y").value);
     const yaw=Number($("spawn-yaw").value)*Math.PI/180;
     if (![x,y,yaw].every(Number.isFinite)) return;
-    const point=window.SCCourtMap.toPixel(x,y,venue);
-    const end=window.SCCourtMap.toPixel(
-      x+0.38*Math.cos(yaw),y+0.38*Math.sin(yaw),venue
+    window.SCCourtMap.drawPoseMarker(
+      group,x,y,Number($("spawn-yaw").value),venue,svgNode,"#4ae0b0"
     );
-    group.append(svgNode("line",{
-      x1:point[0],y1:point[1],x2:end[0],y2:end[1],
-      stroke:"#4ae0b0","stroke-width":5,"stroke-linecap":"round"
-    }));
-    group.append(svgNode("circle",{
-      cx:point[0],cy:point[1],r:8,fill:"#4ae0b0",
-      stroke:"#0d2028","stroke-width":3
-    }));
   }
 
   function eventToWorld(event) {
-    const rect=$("courtMap").getBoundingClientRect();
-    const px=40+(event.clientX-rect.left)*680/rect.width;
-    const py=45+(event.clientY-rect.top)*340/rect.height;
-    return window.SCCourtMap.toWorld(px,py,venue);
+    const svg=$("courtMap");
+    const matrix=svg.getScreenCTM();
+    if(!matrix)return null;
+    const point=svg.createSVGPoint();
+    point.x=event.clientX;
+    point.y=event.clientY;
+    const local=point.matrixTransform(matrix.inverse());
+    if(local.x<40||local.x>720||local.y<45||local.y>385)return null;
+    return window.SCCourtMap.toWorld(local.x,local.y,venue);
   }
 
   function bindPositioner() {
@@ -109,8 +105,9 @@
     let pointerStart=null;
     svg.addEventListener("pointerdown",event=>{
       if(event.button!==0) return;
-      pointerStart={clientX:event.clientX,clientY:event.clientY};
       const point=eventToWorld(event);
+      if(!point)return;
+      pointerStart={clientX:event.clientX,clientY:event.clientY};
       $("spawn-x").value=point[0];
       $("spawn-y").value=point[1];
       drawSpawn();
@@ -118,10 +115,16 @@
     });
     svg.addEventListener("pointermove",event=>{
       if(!pointerStart) return;
-      const dx=event.clientX-pointerStart.clientX;
-      const dy=event.clientY-pointerStart.clientY;
-      if(Math.hypot(dx,dy)<4) return;
-      $("spawn-yaw").value=(Math.atan2(-dy,dx)*180/Math.PI).toFixed(1);
+      const point=eventToWorld(event);
+      if(!point)return;
+      const start=eventToWorld({
+        clientX:pointerStart.clientX,clientY:pointerStart.clientY
+      });
+      if(!start)return;
+      const dx=point[0]-start[0];
+      const dy=point[1]-start[1];
+      if(Math.hypot(dx,dy)<0.08)return;
+      $("spawn-yaw").value=(Math.atan2(dy,dx)*180/Math.PI).toFixed(1);
       drawSpawn();
     });
     const stop=()=>{pointerStart=null;};

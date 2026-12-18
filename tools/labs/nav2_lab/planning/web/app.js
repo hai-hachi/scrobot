@@ -164,17 +164,11 @@ function showScene(){
   // Show editable robot pose instead of an unrelated imaginary start position.
   const robot=readRobot();
   if(Number.isFinite(robot.x)&&Number.isFinite(robot.y)&&Number.isFinite(robot.yaw_deg)){
-    const [x,y]=plotCircle(draft,robot.x,robot.y,4,'#4ae0b0');
-    const yaw=robot.yaw_deg*Math.PI/180;
-    draft.append(tag('line',{x1:x,y1:y,x2:x+12*Math.cos(yaw),
-      y2:y-12*Math.sin(yaw),stroke:'#4ae0b0','stroke-width':2.5,'stroke-linecap':'round'}));
-
+    window.SCCourtMap.drawPoseMarker(
+      draft,robot.x,robot.y,robot.yaw_deg,venue,tag,'#4ae0b0');
   }
-  const [gx,gy]=plotCircle(draft,n('goal-x'),n('goal-y'),4,'#5bd7b6');
-  const goalYaw=n('goal-yaw')*Math.PI/180;
-  draft.append(tag('line',{x1:gx,y1:gy,x2:gx+12*Math.cos(goalYaw),
-    y2:gy-12*Math.sin(goalYaw),stroke:'#5bd7b6','stroke-width':2.5,
-    'stroke-linecap':'round'}));
+  window.SCCourtMap.drawPoseMarker(
+    draft,n('goal-x'),n('goal-y'),n('goal-yaw'),venue,tag,'#5bd7b6');
 
   const [cx,cy]=worldToPixel(n('obstacle-x'),n('obstacle-y'));
   const size=n('box-size');

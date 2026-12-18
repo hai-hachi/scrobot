@@ -10,3 +10,26 @@
 .mission-lab .mission-readiness .metric{min-width:0;min-height:0;padding:9px}
 .mission-lab .mission-readiness .metric strong{font-size:15px;overflow-wrap:anywhere}
 @media(max-width:720px){.mission-lab .mission-readiness{grid-template-columns:repeat(2,minmax(0,1fr))}.mission-lab .mission-runtime-contract .contract-rows>div{align-items:flex-start}}
+
+/* Case A Positioner: keep the shared 12px rhythm and let the explanatory
+   caption sit clear of the map without changing Nav2's shared grid. */
+.mission-lab .planner-view #scene-panel>.fineprint{margin:8px 0 12px}
+
+/* Keep long runtime state copy on fewer lines so the fixed action bar stays
+   compact at desktop widths. */
+.mission-lab .action-status{
+  flex:0 1 440px;
+  min-width:300px;
+  max-width:min(42vw,520px);
+}
+.mission-lab #action-state{line-height:1.3;overflow-wrap:anywhere}
+.mission-lab #action-detail{line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:750px){
+  .mission-lab .action-status{
+    flex:0 0 auto;
+    min-width:0;
+    max-width:none;
+    display:grid;
+    gap:3px;
+  }
+}
