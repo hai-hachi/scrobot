@@ -250,3 +250,7 @@
   outline:2px solid var(--accent);
   outline-offset:3px;
 }
+
+/* Mission Lab's top-level Case A/B/C navigation. */
+.mission-lab .mission-case-view[hidden]{display:none!important}
+.mission-lab .mission-case-nav{flex:0 0 auto}
