@@ -70,11 +70,12 @@ removal/bridge a short grace period and records a physical capture check in:
 capture_verification.csv
 ```
 
-A final full-mission run should have:
-
-```text
-capture_checks_failed = 0
-```
+A final full-mission run should aim for zero failed capture checks. The
+current full-mission runner's hard acceptance threshold is
+`capture_checks_failed <= 1`, matching the historical accepted run, which
+completed all 50 pickups despite one failed individual capture attempt.
+Report the mission-level collection result and per-attempt capture reliability
+separately.
 
 Ground-truth count remains authoritative; the one-shot collected-event topic is
 kept as a diagnostic cross-check.

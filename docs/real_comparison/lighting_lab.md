@@ -1,6 +1,6 @@
 # SCROBOT Lighting Lab: Gazebo Harmonic calibration
 
-The **real-comparison** branch adds a local three-camera lighting and materials
+The repository includes a local three-camera lighting and materials
 calibration dashboard. It is a separate, optional experiment. Its
 regular adjustments operate on a temporary derivative world. Only the
 explicit **Apply saved YAML to main simulation** action changes the Git-tracked
@@ -138,8 +138,8 @@ The link survives reboot, Git pulls and branch switches.
 ```bash
 cd ~/scrobot_ws/src
 git fetch origin
-git switch real-comparison
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 python3 scripts/setup_workspace_tools.py
 
 cd ~/scrobot_ws

@@ -93,8 +93,10 @@ ros2 launch scrobot_mission sweep_mission.launch.py use_sim_time:=true
 - `scrobot_mission/sweep_mission_manager.py` - base mission state machine.
 - `scrobot_mission/runtime_sweep_mission_manager.py` - installed runtime extension.
 - `scrobot_mission/patrol_sweep_path.py` - continuous four-pass path geometry.
-- `scrobot_mission/shuttle_collection_filter.py` - mission eligibility gate.
-- `scrobot_mission/local_collect_controller.py` - local collection action.
+- The mission package retains compatibility forwarding entrypoints for the
+  historical `shuttle_collection_filter` and `local_collect_controller`
+  executables. Their canonical implementations and collection launch are in
+  [scrobot_collection](../scrobot_collection/README.md).
 - `config/sweep_params.yaml`
 - `config/local_collect.yaml`
 

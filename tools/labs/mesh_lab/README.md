@@ -6,7 +6,7 @@ Gazebo Harmonic native inspection, optional RViz2 and a small web dashboard.
 
 ```bash
 cd ~/scrobot_ws
-git switch real-comparison
+git switch main
 colcon build --symlink-install
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash

@@ -6,7 +6,7 @@ backend, tests and resources should remain inside the owning folder.
 
 | Folder | Owner / main entrypoint |
 |---|---|
-| [lighting_lab/](labs/lighting_lab/) | Court illumination, materials, shadows: `python3 tools/labs/lighting_lab/server.py` |
+| [lighting_lab/README.md](labs/lighting_lab/README.md) | Court illumination, materials, shadows: `python3 tools/labs/lighting_lab/server.py` |
 | [camera_lab/](labs/camera_lab/) | D435i modes, frames and AprilTags: `python3 tools/labs/camera_lab/server.py` |
 | [mobility_lab/](labs/mobility_lab/) | Wheel contact/motor and PID calibration: `python3 tools/labs/mobility_lab/server.py` |
 | [odometry_lab/](labs/odometry_lab/) | Wheel/IMU/magnetometer odometry experiments: `python3 tools/labs/odometry_lab/server.py` |
@@ -17,7 +17,7 @@ backend, tests and resources should remain inside the owning folder.
 | [real_comparison/](real_comparison/) | Full mission evaluation runner; no lab YAML ownership |
 | [hardware/](hardware/) | Physical STM32/serial bench diagnostics, not a Gazebo lab |
 | [shared/](labs/shared/) | Common YAML registry, path ownership and log formatting |
-| [configs/labs/](configs/labs/) | Saved lab-only YAML state; **not** production ROS settings |
+| [configs/labs/](labs/configs/labs/) | Saved lab-only YAML state; **not** production ROS settings |
 
 ## Dashboard ports
 
@@ -59,7 +59,8 @@ GUI as before; the headless option is enabled **only by the lab launchers**.
 state. Production simulation/robot YAML remains under `src/*/config/`.
 A Save operation changes lab state; a Publish operation explicitly copies
 validated data into its production destination. Details:
-[LAB_CONFIGS.md](LAB_CONFIGS.md) and [configs/README.md](configs/README.md).
+[lab configuration architecture](labs/docs/CONFIGURATION.md) and
+[configuration ownership index](labs/configs/README.md).
 
 **Nav2:** Planner, Tracker, and Integration are served from one entrypoint; the Integration dashboard is at `/integration`. Planner publishing is an explicit opt-in. Controller and experiment snapshots are not automatically deployed.
 
@@ -68,7 +69,8 @@ compact masthead, equal-width section tabs, aligned cards and controls,
 fixed global action bar, and collapsible runtime logs. Each lab keeps its
 own experiment workflow, input IDs, handlers, plots, and ROS processes.
 The canonical sources are `tools/labs/shared/lab_theme.css` and
-`tools/labs/shared/lab_layout.js`; see [LAB_VISUAL_STYLE.md](labs/shared/LAB_VISUAL_STYLE.md).
+`tools/labs/shared/lab_layout.js`; see the
+[frontend standard](labs/docs/FRONTEND.md).
 After edits, run `python3 tools/labs/shared/sync_lab_theme.py --write` and `--check`.
 The optional `tools/labs/shared/browser_layout_check.py` checks responsive fit and
 control preservation in Chromium without starting ROS/Gazebo.
@@ -103,6 +105,14 @@ read-only copies of the canonical assets. Do not edit generated copies of the
 shared assets directly. See `tools/labs/shared/LAB_VISUAL_STYLE.md` for the full
 component behavior and offline tests.
 
+## Documentation
+
+- [Lab documentation index](labs/docs/README.md)
+- [Lab architecture and compatibility](labs/docs/ARCHITECTURE.md)
+- [Lab configuration ownership](labs/docs/CONFIGURATION.md)
+- [Frontend design and implementation standard](labs/docs/FRONTEND.md)
+- [Repository-wide documentation index](../docs/README.md)
+
 ## Repository-wide maintenance
 
-Shared documentation lives in [docs/](docs/). Cross-lab regression tests live in [tests/](labs/tests/); run `python3 -m pytest tools/labs/tests -q` from the repository root. Module-specific tests stay with their owners.
+Shared documentation lives in [docs/](../docs/). Cross-lab regression tests live in [tests/](labs/tests/); run `python3 -m pytest tools/labs/tests -q` from the repository root. Module-specific tests stay with their owners.

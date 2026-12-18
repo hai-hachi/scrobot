@@ -11,8 +11,8 @@ and `scrobot_debug`, without requiring a second source checkout.
 
 ```bash
 cd ~/scrobot_ws
-git switch real-comparison
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 python3 tools/labs/yolo_lab/server.py
 ```
 
@@ -271,8 +271,8 @@ active. Run on the workstation to verify physical settling and camera pose:
 
 ```bash
 cd ~/scrobot_ws
-git switch real-comparison
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 python3 -m unittest discover -s tools/labs/yolo_lab/tests -p 'test_*.py' -v
 bash tools/labs/yolo_lab/start.sh
 ```

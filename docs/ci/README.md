@@ -1,6 +1,6 @@
 # SCROBOT CI Workflow Guide
 
-**Baseline reviewed:** `main` at `0ae5513553d3ea3bbcb82abd3dc40d55481b107d` (18 December 2026).  
+**Baseline reviewed:** `main` at `13adc40cfe61c2fa6cecdf95c4fee74591cc5e72` (18 December 2026).  
 **Scope:** Documentation of the existing workflow definitions. This guide does not change workflow behavior or branch protection.
 
 This document is the map of SCROBOT's GitHub Actions CI: what each workflow checks, which changes cause it to run, and what a green result does and does not prove.
@@ -28,8 +28,8 @@ The trigger descriptions below use these rules:
 
 - **PR:** A `pull_request` trigger with a `paths` list runs when a pull request changes at least one matching path. These workflows do not specify a PR target-branch filter, so the path-matching PR trigger is not limited to a particular target branch.
 - **Push to named branches:** When a push trigger has both `branches` and `paths`, both conditions must match. Both the branch condition and the path condition must match for a push workflow to start.
-- **Push branch filter:** The normal T1–T3 workflows use `branches: [main]`, so matching pushes to `main` run them. The two T4 platform workflows use `branches: [main]`; their manual dispatch can also be run against another selected branch.
-- **Manual:** `workflow_dispatch` allows a user to start the workflow manually and select a branch. A manual run is not waiting for a matching file change.
+- **Push branch filter:** The normal T1–T3 workflows use `branches: [main]`, so matching pushes to `main` run them. The two T4 platform workflows also push only to `main`.
+- **Manual:** `workflow_dispatch` allows a user to start a workflow manually. A manual run is not waiting for a matching file change. For workflows whose jobs include a `github.ref == 'refs/heads/main'` guard, dispatch them against `main`; choosing another branch can leave the guarded job skipped.
 - **Path patterns:** `/**` means files below a directory, while a named file matches that file. A negative pattern beginning with `!` excludes a path from a previously included pattern.
 
 For a PR, look at the changed files and compare them with the workflow's PR path list. For a push, check both the branch name and the path list. If neither event nor path matches, the workflow does not run.
@@ -45,7 +45,7 @@ These tiers describe the intended scope of a check. They are a classification fo
 | **T3 — Cross-component integration** | Several labs/packages or repository-wide contracts | Shared boundaries and component interactions remain consistent. |
 | **T4 — Platform/build validation** | ROS distribution setup, dependency resolution, overlays, full package build | The platform-specific build environment and compiled package workspace remain valid. |
 
-The tier is about validation scope, not a promise that a job has a particular runtime. The runtime acceptance workflows in Section 8 distinguish a hosted simulator smoke from a complete workstation mission.
+The tier is about validation scope, not a promise that a job has a particular runtime. Section 8 distinguishes the persistent-runner ROS build plus live-topic smoke, its manual diagnostic rerun, and the separate full 50-shuttle mission.
 
 ## 4. Workflow overview
 
@@ -66,7 +66,8 @@ The tier is about validation scope, not a promise that a job has a particular ru
 | `nav2_integration.yml` | Subsystem integration | T3 | `integration` | PR paths; push to `main`; manual |
 | `package_architecture.yml` | Cross-cutting architecture | T3 | `offline-contracts` | PR paths; push to `main`; manual |
 | `nav2_sim_clock.yml` | ROS/Nav2 platform overlay | T4 | `overlay-build` | Push to `main`; manual; no PR trigger |
-| `ros_package_build.yml` | Full ROS workspace build | T4 | `colcon-jazzy` | Push to `main`; manual; no PR trigger |
+| `ros_package_build.yml` | Full ROS workspace build + live Gazebo smoke | T4 | `ros-jazzy-build-and-gazebo-smoke` | Push to `main`; manual; no PR trigger |
+| `gazebo_runtime_smoke.yml` | Manual cached-workspace diagnostic | T4 | `verify-local-runner`; `headless-gazebo-runtime` | Manual dispatch on `main`; no PR or push trigger |
 
 ## 5. Workflow-by-workflow reference
 
@@ -347,18 +348,18 @@ The tier is about validation scope, not a promise that a job has a particular ru
 
 #### SCROBOT ROS 2 Jazzy Package Build — `ros_package_build.yml`
 
-**Check:** `colcon-jazzy`
+**Check:** `ros-jazzy-build-and-gazebo-smoke`
 
-**What it checks:** Sets up ROS 2 Jazzy and Gazebo Harmonic dependencies, installs package dependencies with rosdep, builds all 15 SCROBOT ROS packages with colcon, checks installed packages/executables/launch entrypoints, and reruns architecture, mission geometry, and real-comparison acceptance tests in the installed workspace.
+**What it checks:** Verifies the pre-provisioned ROS 2 Jazzy and Gazebo Harmonic environment; runs `rosdep check` against the installed dependencies; builds all 15 SCROBOT ROS packages with colcon using the persistent build/install/log cache; checks installed packages, executables and launch entrypoints; runs architecture, mission and full-mission runner contract tests; then launches headless Gazebo and verifies live sensor/clock topics.
 
-**Important limit:** This proves the workspace can build and its installed interfaces pass the included tests. It does not launch a full Gazebo world or execute a live robot mission.
+**Important limit:** This workflow does launch the headless Gazebo world and verifies live `/clock`, camera IMU, magnetometer, and ground-truth odometry messages. It does not run YOLO inference, navigation, shuttle collection, or the full mission.
 
 **Changes that trigger it:**
 - `src/**`
 - `tools/**`
 - `.github/workflows/ros_package_build.yml`
 
-**When:** Matching push to `main`; manual dispatch. There is no PR trigger. The job has a 60-minute timeout.
+**When:** Matching push to `main`; manual dispatch. There is no PR trigger. The job has a 90-minute timeout.
 
 ## 6. What currently overlaps—and why
 
@@ -373,57 +374,75 @@ Overlap is not automatically bad. Keep it when the workflows prove different thi
 
 ## 7. Standard trigger policy
 
-The trigger policy implemented with this guide is:
+The trigger policy implemented by the current workflow definitions is:
 
-- **Normal validation (T1–T3):** run on matching pull requests and on matching pushes to `main`. All of these workflows also support manual dispatch.
-- **Long-running platform validation (T4):** `nav2_sim_clock.yml` and `ros_package_build.yml` run on matching pushes to `main` plus manual dispatch. They remain outside the ordinary PR loop because each can take 45–60 minutes.
-- **Pull request scope:** PR path filters remain target-branch agnostic. A matching PR can run the relevant tests before merging to either `main` or another intended base branch.
-- **Shared Hub assets:** Lab Hub tracks all of `tools/labs/shared/**`, not only the two Python helpers, because it serves shared browser assets too.
-- **Performance Lab:** push runs are limited to `main`, rather than running on every feature-branch push.
+- **Normal validation (T1–T3):** path-filtered PR checks and matching pushes
+  to `main`; the component workflows also support manual dispatch.
+- **Long-running platform validation (T4):** `nav2_sim_clock.yml` and
+  `ros_package_build.yml` run on matching pushes to `main` and by manual
+  dispatch. Neither has a PR trigger.
+- **Persistent runner security:** the ROS build, overlay build, manual smoke,
+  and full mission are guarded to run on `main`; the self-hosted runner is not
+  used for untrusted fork PR code.
+- **Shared lab code fans out:** changes under `tools/labs/shared/**` can
+  trigger the relevant lab regressions and cross-lab layout checks.
+- **Performance Lab:** push runs are limited to `main`, not arbitrary
+  feature-branch pushes.
 
 ### Why keep the T4 exception?
 
-The ROS package build has a 60-minute timeout and the Nav2 clock overlay build has a 45-minute timeout. Running these on every ordinary PR or every small push would make the normal feedback loop unnecessarily expensive. Keep them as an explicit platform-validation lane until there is a dedicated, appropriately provisioned integration runner and a decision to make that level of validation an automatic merge gate.
+The ROS workspace build and Nav2 clock overlay are expensive workstation
+jobs (90-minute and 45-minute job limits respectively). They are deliberately
+kept out of the ordinary PR loop. The ROS workspace job serializes access to
+the persistent colcon cache and includes the bounded live Gazebo topic smoke.
+Use manual dispatch when an explicit platform build is needed before merging
+a high-impact change.
 
-The T4 workflows now follow `main`, so a matching push validates the current canonical branch rather than a stale comparison branch. These workflows still do not run for pull requests; use manual dispatch when an explicit platform build is needed before merging a high-impact change.
+The full mission remains a separate manual acceptance workflow because it
+requires the trained YOLO model and the dedicated workstation environment.
+A successful build or topic smoke is not evidence that a 50-shuttle mission
+completed.
 
-### What this avoids
-
-- Routine component checks no longer run after direct pushes to a stale comparison branch.
-- Performance Lab no longer runs on every matching push to arbitrary feature branches.
-- The full ROS package build and clock overlay do not become mandatory 45–60 minute jobs on every PR.
-- Every workflow can be run manually for diagnosis, including the previously missing five workflows.
-
-These are trigger policy choices, not changes to what a test asserts.
 
 ## 8. Runtime system acceptance coverage
 
-Two separate workflows now provide live Gazebo evidence at different levels.
-Neither should be confused with the other.
+Three workflows provide live platform evidence at different levels. They
+must not be treated as interchangeable.
 
-### Headless Gazebo runtime smoke — `gazebo_runtime_smoke.yml`
+### ROS 2 Jazzy build and headless Gazebo topic smoke — `ros_package_build.yml`
 
-**When:** Matching PRs and pushes for simulation, description, control, or
-localization changes; manual dispatch. It runs on GitHub-hosted Ubuntu 24.04.
+**When:** A matching push to `main`, or manual dispatch against `main`.
+It runs on the persistent self-hosted runner labelled
+`self-hosted`, `linux`, `x64`, `ros2-jazzy`, and `gazebo-harmonic`.
 
-**What it does:** Installs ROS 2 Jazzy and Gazebo Harmonic, builds the
-`scrobot_simulation` package and its dependencies, launches the real
-badminton-court world and robot with Gazebo's server-only headless mode, then
-waits for a live message on each of these ROS topics:
+**What it does:** Verifies the installed ROS/Gazebo environment and rosdep
+dependencies; builds all SCROBOT ROS packages using the persistent colcon
+workspace; checks installed packages and launch entrypoints; runs Python
+architecture and mission acceptance tests; then launches the headless
+badminton-court simulation and waits for live messages on:
 
 - `/clock`
 - `/camera/camera/imu`
 - `/imu/mag`
 - `/evaluation/ground_truth_odom`
 
-It uploads the Gazebo launch log, a machine-readable manifest, and the first
-received message from each topic.
+It uploads build and runtime evidence as a GitHub Actions artifact.
 
-**Limit:** This proves that the hosted environment can start the Gazebo
-simulation and receive the selected clock, IMU, magnetometer, and ground-truth
-odometry messages. It does not verify a Nav2 goal, YOLO inference, shuttle
-collection, or completion of the 50-shuttle mission. It is supplementary
-feedback, not the required PR merge gate.
+**Limit:** This proves the workspace builds and the selected runtime topics
+are alive. It does not run YOLO inference, Nav2 navigation, shuttle pickup, or
+the 50-shuttle mission. It has no pull-request trigger.
+
+### Manual cached-workspace Gazebo smoke — `gazebo_runtime_smoke.yml`
+
+**When:** Manual dispatch from `main` only, on the same persistent runner.
+The diagnostic job reports runner identity and checks the persistent cache;
+the runtime job verifies that ROS 2 can discover `scrobot_simulation` from
+the isolated/merged colcon install and reruns the live-topic smoke.
+
+**Purpose:** This is a focused diagnostic rerun after the combined build has
+populated the cache. It does not rebuild the workspace or install
+dependencies. If the cached package is missing, run the main ROS build
+workflow and inspect its build/assertion steps.
 
 ### Full Gazebo 50-shuttle mission — `full_mission_self_hosted.yml`
 
@@ -438,20 +457,20 @@ ROS/Gazebo launch log, and build log as a GitHub Actions artifact.
 
 The runner validates `COMPLETE`, 50 eligible and 50 collected shuttles,
 zero remaining eligible shuttles, zero collection-event delta, position RMSE
-at or below 0.20 m, and at most one failed capture check. The default model
-path is the workstation path documented in
-`docs/real_comparison/full_mission_regression.md`; the manual input can
-override it with an absolute path on the runner.
+at or below 0.20 m, and at most one failed capture check. A zero-failure
+capture run is desirable; one failed attempt is within the current configured
+acceptance threshold.
 
 **Limit:** The workflow remains manual and only executes on `main` because
 the trained model and Gazebo workstation environment are not available on
-GitHub-hosted runners. A workflow definition is not evidence that a mission
-has passed. Treat the full system regression as proven only after a completed
-run has a `PASSED` runner manifest and matching evaluator results in its
-artifact.
+GitHub-hosted runners. A workflow definition is not evidence of a passed
+mission. Require a completed run with a `PASSED` runner manifest and matching
+evaluator results in its artifact.
 
-See [runtime acceptance setup](runtime-acceptance.md) before registering or
-dispatching the dedicated workstation runner.
+See [runtime acceptance setup](runtime-acceptance.md) and the
+[workstation full-mission runbook](../real_comparison/full_mission_regression.md)
+before registering or dispatching the dedicated workstation runner.
+
 
 ## 9. How to use this guide when changing code
 
@@ -466,18 +485,21 @@ Before opening a PR:
 
 When adding a new workflow, document its owner, category, tier, check name, trigger paths, validation scope, and known limitations here. When changing a workflow's `on:` or job steps, update this guide in the same PR.
 
-## 10. Recommended next steps
+## 10. Maintenance rules
 
-The stable PR merge gate is `PR Required Gate` in
-`.github/workflows/pr_gate.yml`. After that PR is merged, configure branch
-protection for `main` to require only that check; keep path-filtered subsystem
-workflows and the hosted Gazebo smoke as supplemental feedback.
+The stable pull-request job is `PR Required Gate` in
+`.github/workflows/pr_gate.yml`. It runs for every PR targeting `main`
+without a path filter and is the only workflow check suitable for a stable
+required-status context. Keep path-filtered subsystem checks supplemental:
+unrelated PRs may not create those checks.
 
-The hosted Gazebo smoke provides a bounded runtime startup and sensor-data
-check. For the full robot acceptance, register and maintain the dedicated
-self-hosted runner described in [runtime acceptance setup](runtime-acceptance.md),
-then manually dispatch `full_mission_self_hosted.yml` from `main`.
+When reviewing repository settings, verify that the `main` protection rule
+requires a pull request and the exact status check `PR Required Gate`.
+Do not assume a workflow is required merely because it exists or usually
+passes.
 
-The objective is not to make every expensive platform test run on every PR.
-It is to make the stable merge gate dependable while keeping real runtime
-evidence reproducible, explicit, and available when a change needs it.
+When a workflow's trigger, job name, runner, dependency preflight, or validation
+scope changes, update the relevant row and section in this guide in the same
+PR. Keep the trigger description grounded in `.github/workflows/*.yml`,
+including job-level branch guards as well as top-level events.
+

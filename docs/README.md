@@ -1,24 +1,67 @@
-# SC Robot Documentation
+# SCROBOT documentation index
 
-The root documentation is intentionally small. Package-specific implementation
-details belong in each package README; repeatable test commands belong in
-`src/scrobot_debug/debug_md/`.
+This index is the entry point for repository-wide documentation. Use the
+nearest owning README for package- or lab-specific instructions; this folder
+contains cross-cutting architecture, operations, CI, validation, and history.
 
-## Authoritative documents
+## Start here
 
-- [package_architecture.md](package_architecture.md) - package ownership,
-  production data flow, TF ownership, simulation/real boundary.
-- [interface_specification.md](interface_specification.md) - stable ROS topics,
-  actions, frames, and simulation-only truth interfaces.
-- [full_mission_validation.md](full_mission_validation.md) - final integrated
-  simulation result and acceptance criteria.
-- [repository_overhaul.md](repository_overhaul.md) - branch audit, retained
-  hardware work, and consolidation decisions.
-- [ci/README.md](ci/README.md) - CI architecture, workflow responsibilities,
-  exact change triggers, validation tiers, overlaps, and coverage gaps.
-- [ci/required-gate.md](ci/required-gate.md) - the stable PR gate, branch-protection
-  settings, and GitHub Actions security conventions.
+- [Project overview and quick start](../README.md) — platform, production flow,
+  normal simulation, full-mission entrypoints, and physical bringup.
+- [Documentation standards](documentation-standards.md) — ownership, status,
+  evidence levels, link rules, and review expectations.
+- [Developer tools and labs](../tools/README.md) — lab catalog, ports, common
+  behavior, configuration ownership, and test entrypoints.
 
-Historical systematic-test plans, old ROS graphs, and duplicate node
-specifications were removed after their results were folded into the package
-READMEs and current configuration.
+## System architecture and contracts
+
+- [Package architecture](package_architecture.md) — package responsibility,
+  data flow, TF ownership, production boundaries, and simulation-only truth.
+- [ROS interface specification](interface_specification.md) — frames, topics,
+  control interfaces, actions, and hardware interfaces.
+- Package-level details belong in each `src/<package>/README.md`.
+
+## Build, deployment, and operations
+
+- [CI workflow guide](ci/README.md) — workflow triggers, checks, validation
+  scope, evidence, and limitations.
+- [Required PR gate and Actions hardening](ci/required-gate.md) — stable
+  merge-check policy and GitHub settings guidance.
+- [Self-hosted ROS 2 Jazzy runner](development/self-hosted-ros-runner.md) —
+  persistent build cache, runner provisioning, security, and troubleshooting.
+- [Jetson Orin deployment](../docker/ORIN.md) — container, RealSense, UART,
+  startup checks, and physical bringup order.
+
+## Validation procedures and evidence
+
+- [Full-mission validation baseline](full_mission_validation.md) — the
+  historical 50-shuttle result, profile, measurements, and interpretation.
+- [Full-mission workstation runbook](real_comparison/full_mission_regression.md)
+  — how to reproduce and evaluate a new 50-shuttle run.
+- [Lighting calibration workflow](real_comparison/lighting_lab.md) — isolated
+  Gazebo calibration and explicit production-publication boundary.
+- [Simulation-to-real parameter matrix](real_comparison/parameter_matrix.md)
+  — parameters that require paired physical measurements.
+- [Package regression index](../src/scrobot_debug/debug_md/README.md) — repeatable
+  checks grouped by production package.
+
+## History and migration records
+
+These documents explain earlier decisions; they are not current setup
+procedures or a substitute for the present package and lab READMEs.
+
+- [Repository overhaul and branch disposition](repository_overhaul.md).
+- [12 December 2026 branch consolidation](branch_consolidation_20261212.md).
+- [Simulation-to-real architecture migration](real_comparison/architecture_migration.md).
+
+## Documentation ownership
+
+- Repository-wide or cross-package topics: `docs/`.
+- ROS package API, implementation, and launch behavior: `src/<package>/README.md`.
+- Repeatable debug/regression commands: `src/scrobot_debug/debug_md/`.
+- Developer tools and lab catalog: `tools/README.md`.
+- Individual lab procedures: `tools/labs/<lab>/README.md`.
+- Shared lab frontend, architecture, and configuration rules:
+  `tools/labs/docs/`.
+
+For edits, follow [documentation standards](documentation-standards.md).
