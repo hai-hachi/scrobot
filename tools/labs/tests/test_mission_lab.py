@@ -147,7 +147,8 @@ def test_batch_aggregation_reports_only_successful_trial_metrics():
     assert summary["status"] == "complete"
     assert summary["successes"] == 2
     assert summary["failures"] == 1
-    assert summary["success_rate"] == pytest.approx(2 / 3)\n    assert summary["execution_rate"] == pytest.approx(1.0)
+    assert summary["success_rate"] == pytest.approx(2 / 3)
+    assert summary["execution_rate"] == pytest.approx(1.0)
     assert summary["position_rmse_mean_m"] == pytest.approx(0.045)
     assert summary["heading_rmse_max_deg"] == 3.5
     assert summary["final_position_error_mean_m"] == pytest.approx(0.06)
@@ -157,12 +158,11 @@ def test_production_global_localization_actions_are_optional_in_full_sim_launch(
     root = Path(__file__).resolve().parents[3]
     sim_launch = (root / "src/scrobot_bringup/launch/sim.launch.py").read_text()
     global_launch = (root / "src/scrobot_localization/launch/global_localization.launch.py").read_text()
-    assert "global_localization_enabled', default_value='false'" in sim_launch
-    assert "'global_localization_enabled': global_localization_enabled" not in sim_launch
-    assert "'global_localization_enabled'" in sim_launch
+    assert "DeclareLaunchArgument('global_localization_enabled', default_value='false'" in sim_launch
+    assert "condition=IfCondition(global_localization_enabled)" in sim_launch
+    assert "global_localization = include(" in sim_launch
     assert "'global_localization.launch.py'" in sim_launch
     assert "'search_angular_velocity': ParameterValue(" in global_launch
-
 
 def test_case_a_trial_uses_production_actions_and_independent_truth():
     root = Path(__file__).resolve().parents[3]
