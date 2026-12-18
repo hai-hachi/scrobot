@@ -366,8 +366,11 @@ class MissionRuntime:
                 if isinstance(row.get("metrics", {}).get(key), (int, float))
                 and math.isfinite(row["metrics"][key])
             ]
-        positions = values("position_error_m")
-        headings = values("heading_error_deg")
+        positions = values("position_rmse_m")
+        headings = values("heading_rmse_deg")
+        final_positions = values("position_error_m")
+        final_headings = values("heading_error_deg")
+        planned = int(frozen["total_trials"])
         status = "cancelled" if aborted else "complete"
         return {
             "batch_id": frozen["batch_id"],
@@ -384,13 +387,16 @@ class MissionRuntime:
             "successes": len(successful),
             "failures": len(failed),
             "cancelled_trials": sum(row.get("status") == "cancelled" for row in trials),
-            "success_rate": len(successful) / len(trials) if trials else 0.0,
-            "position_error_mean_m": statistics.fmean(positions) if positions else None,
-            "position_error_median_m": statistics.median(positions) if positions else None,
-            "position_error_max_m": max(positions) if positions else None,
-            "heading_error_mean_deg": statistics.fmean(headings) if headings else None,
-            "heading_error_median_deg": statistics.median(headings) if headings else None,
-            "heading_error_max_deg": max(headings) if headings else None,
+            "success_rate": len(successful) / planned if planned else 0.0,
+            "execution_rate": len(trials) / planned if planned else 0.0,
+            "position_rmse_mean_m": statistics.fmean(positions) if positions else None,
+            "position_rmse_median_m": statistics.median(positions) if positions else None,
+            "position_rmse_max_m": max(positions) if positions else None,
+            "heading_rmse_mean_deg": statistics.fmean(headings) if headings else None,
+            "heading_rmse_median_deg": statistics.median(headings) if headings else None,
+            "heading_rmse_max_deg": max(headings) if headings else None,
+            "final_position_error_mean_m": statistics.fmean(final_positions) if final_positions else None,
+            "final_heading_error_mean_deg": statistics.fmean(final_headings) if final_headings else None,
             "trials": trials,
             "configuration_snapshot": "manifest.json",
         }
