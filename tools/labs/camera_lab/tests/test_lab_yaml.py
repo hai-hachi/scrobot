@@ -43,7 +43,7 @@ class LabYamlContracts(unittest.TestCase):
             self.assertEqual(camera.read_bytes(),old)
 
     def test_lab_yaml_ownership_is_outside_production_ros_packages(self):
-        expected={"lighting","camera","apriltags","mobility","odometry","yolo","nav2","mesh","performance","nav2_integration","tracking"}
+        expected={"lighting","camera","apriltags","mobility","odometry","yolo","nav2","mesh","performance","nav2_integration","tracking","mission"}
         self.assertEqual(set(lab_configs.FILES),expected)
         labdir=ROOT/"tools/labs/configs/labs"
         for lab in expected:
