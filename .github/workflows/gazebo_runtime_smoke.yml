@@ -77,9 +77,21 @@ jobs:
           SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           command -v gz
           command -v ros2
-          test -f "$SCROBOT_COLCON_CACHE/install/setup.bash"
-          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
+          test -f "$SCROBOT_COLCON_CACHE/install/setup.bash" || {
+            echo "::error::Colcon install setup is missing; run the main ROS build workflow first." >&2
+            exit 1
+          }
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
+          PACKAGE_MARKER="$SCROBOT_COLCON_CACHE/install/share/ament_index/resource_index/packages/scrobot_simulation"
+          if [[ ! -f "$PACKAGE_MARKER" ]]; then
+            echo "::error::scrobot_simulation is not installed in the persistent colcon workspace." >&2
+            echo "The setup.bash file exists, but the SCROBOT workspace build did not install this package." >&2
+            echo "Run 'SCROBOT ROS 2 Jazzy Build and Gazebo Acceptance' on main and fix its first failing step." >&2
+            echo "Installed SCROBOT package markers:" >&2
+            find "$SCROBOT_COLCON_CACHE/install/share/ament_index/resource_index/packages" \
+              -maxdepth 1 -type f -name 'scrobot_*' -printf '%f\\n' 2>/dev/null | sort >&2 || true
+            exit 1
+          fi
           ros2 pkg prefix scrobot_simulation
 
       - name: Launch Gazebo and verify live ROS messages
