@@ -8,7 +8,7 @@ import re
 from tools.labs.shared import lab_configs
 
 LAB_KEY = "mission"
-POSE_NAME = re.compile(r"^[A-Z]{1,2}$")
+POSE_NAME = re.compile(r"^[A-Z]$")
 DEFAULTS = {
     "spawn": {"x": 2.0, "y": 3.05, "yaw": 3.14159},
     "localization": {
@@ -83,7 +83,7 @@ def validate(settings):
     clean_presets = {}
     for name, pose in presets.items():
         if not isinstance(name, str) or not POSE_NAME.fullmatch(name):
-            raise ValueError("Saved pose names must be uppercase letters (A–Z, AA–ZZ)")
+            raise ValueError("Saved pose names must be uppercase letters A–Z")
         if not isinstance(pose, dict) or set(pose) != {"x", "y", "yaw_deg"}:
             raise ValueError(f"Pose {name} requires x, y and yaw_deg")
         clean_presets[name] = {
