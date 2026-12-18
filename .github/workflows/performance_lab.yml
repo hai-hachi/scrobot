@@ -16,6 +16,8 @@ on:
       - 'tools/labs/shared/lab_configs.py'
       - 'src/scrobot_bringup/launch/sim.launch.py'
       - '.github/workflows/performance_lab.yml'
+  workflow_dispatch:
+
 jobs:
   check:
     runs-on: ubuntu-latest
