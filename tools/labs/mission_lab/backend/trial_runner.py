@@ -6,6 +6,7 @@ from collections import deque
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import time
 import traceback
@@ -94,7 +95,15 @@ class MissionTrial(Node):
             raise RuntimeError(f"{phase} action goal was rejected")
         result_future = handle.get_result_async()
         try:
-            wrapped = wait_future(self, result_future, timeout_s + 20.0)
+            try:
+                rtf_factor = float(os.environ.get("SCROBOT_MISSION_RTF_WALL_FACTOR", "4.0"))
+            except ValueError:
+                rtf_factor = 4.0
+            # ApproachTag uses ROS simulation time for its deadline, so a
+            # 60 s action can require ~240 wall seconds at the 0.25 RTF cap.
+            wrapped = wait_future(
+                self, result_future, timeout_s * max(4.0, rtf_factor) + 30.0
+            )
         except Exception:
             try:
                 handle.cancel_goal_async()
@@ -191,7 +200,11 @@ class MissionTrial(Node):
             last_tf_stamp = None
             start_sim = self.get_clock().now().nanoseconds * 1e-9
             target_duration = float(loc["stable_duration_s"])
-            wall_deadline = time.monotonic() + max(30.0, target_duration * 12.0 + 10.0)
+            try:
+                rtf_factor = float(os.environ.get("SCROBOT_MISSION_RTF_WALL_FACTOR", "4.0"))
+            except ValueError:
+                rtf_factor = 4.0
+            wall_deadline = time.monotonic() + max(30.0, target_duration * max(4.0, rtf_factor) * 3.0 + 10.0)
             while rclpy.ok() and time.monotonic() < wall_deadline:
                 rclpy.spin_once(self, timeout_sec=0.05)
                 now_sim = self.get_clock().now().nanoseconds * 1e-9
