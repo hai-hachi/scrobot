@@ -250,6 +250,20 @@ class MissionLabBackendTests(unittest.TestCase):
                 self.assertGreater(pose_manager.index(f'id="{control_id}"'), actions)
         self.assertIn("grid-template-columns:minmax(0,1fr);", style)
 
+        # The saved-pose selector is right-aligned within its label row.
+        self.assertIn('<label for="pose-preset"><span>Saved pose</span>', html)
+        self.assertIn("grid-template-columns:minmax(0,1fr) minmax(160px,280px);", style)
+        self.assertIn(".mission-lab .mission-pose-manager #pose-preset", style)
+
+        # The live/current spawn is displayed as M while retaining the
+        # backend's stable "Current" token for batch submission.
+        self.assertIn('const items=[["Current","Current spawn · use fields above","M"]];', app)
+        self.assertIn("strong.textContent=displayName||name", app)
+        self.assertIn('batch.current_pose==="Current"?"M"', app)
+        self.assertIn('row.pose_name==="Current"?"M"', app)
+        runtime = (root / "tools/labs/mission_lab/backend/runtime.py").read_text()
+        self.assertIn('if name == "Current":', runtime)
+
         # Mouse focus should not leave the accent focus halo; keyboard users
         # retain a visible focus indicator.
         self.assertIn(".mission-lab #courtMap:focus{", style)
