@@ -307,16 +307,23 @@
         ["Tag edge",display(detector.tag_size_m,3)+" m"],
         ["Detector threads",display(detector.threads,0)],
         ["Image decimation",display(detector.decimate)],
+        ["Blur / sharpening",display(detector.blur)+" / "+display(detector.sharpening)],
         ["Refine edges",display(detector.refine)],
         ["Max Hamming",display(detector.max_hamming,0)],
       ]),
       configCard("AprilTag localization · acceptance",[
+        ["Tag edge / height",display(localizer.tag_edge_size_m,3)+" / "+display(localizer.tag_height_m,3)+" m"],
+        ["Mount radius",display(localizer.tag_mount_radius_m,3)+" m"],
         ["Max detector distance",display(localizer.max_tag_distance_m)+" m"],
         ["Relocalization distance",display(localizer.relocalization_max_distance_m)+" m"],
         ["Minimum decision margin",display(localizer.min_decision_margin,0)],
         ["Maximum view angle",display(localizer.max_view_angle_deg)+"°"],
-        ["Default samples",display(localizer.default_sample_count,0)],
+        ["Default samples / timeout",display(localizer.default_sample_count,0)+" / "+display(localizer.default_timeout_s)+" s"],
         ["Processing / publish",display(localizer.processing_rate_hz,0)+" / "+display(localizer.publish_rate_hz,0)+" Hz"],
+        ["Outlier position / yaw",display(localizer.batch_outlier_position_m)+" m / "+display(localizer.batch_outlier_yaw_deg)+"°"],
+        ["Max batch spread XY / yaw",display(localizer.max_batch_position_std_m)+" m / "+display(localizer.max_batch_yaw_std_deg)+"°"],
+        ["Minimum samples kept",display(localizer.minimum_batch_keep_ratio)],
+        ["Stationary settle",display(localizer.stationary_settle_time_s)+" s"],
       ]),
       configCard("AprilTag approach · production",[
         ["Target stand-off",display(approach.target_standoff_m)+" m"],
@@ -337,6 +344,8 @@
         ["Motor gains",display(mobility.motor?.gain_left,3)+" / "+display(mobility.motor?.gain_right,3)],
         ["Drive / caster friction",display(mobility.physics?.drive_contact_mu)+" / "+display(mobility.physics?.caster_contact_mu)],
         ["Wheel joint damping",display(mobility.physics?.wheel_joint_damping)],
+        ["Wheel collision width",display(mobility.physics?.wheel_collision_width,3)+" m"],
+        ["Drive slip 1 / 2",display(mobility.physics?.drive_slip1)+" / "+display(mobility.physics?.drive_slip2)],
       ])
     );
     $("production-config-status").textContent=
