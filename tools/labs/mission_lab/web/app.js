@@ -62,9 +62,13 @@
     return node;
   }
 
+  // SCCourtMap.drawSurface supplies these points in world coordinates,
+  // matching the Nav2 Planner plotCircle contract.
   function plotCircle(group,x,y,radius,fill,stroke) {
+    const point=window.SCCourtMap.toPixel(x,y,venue);
     group.append(svgNode("circle",{
-      cx:x,cy:y,r:radius,fill:fill,stroke:stroke,"stroke-width":1.5
+      cx:point[0],cy:point[1],r:radius,fill:fill,
+      stroke:stroke || "#f7f7f7","stroke-width":1.5
     }));
   }
 

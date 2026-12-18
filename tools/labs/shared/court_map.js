@@ -32,18 +32,7 @@ function drawSurface(g,venue,tag,plotCircle){
 
 }
 
-function drawPoseMarker(g,x,y,yawDeg,venue,tag,color){
-  const [px,py]=toPixel(x,y,venue);
-  const yaw=yawDeg*Math.PI/180;
-  g.append(tag('circle',{cx:px,cy:py,r:4,fill:color,stroke:'#f7f7f7',
-                         'stroke-width':1.3}));
-  g.append(tag('line',{x1:px,y1:py,x2:px+12*Math.cos(yaw),
-                       y2:py-12*Math.sin(yaw),stroke:color,
-                       'stroke-width':2.5,'stroke-linecap':'round'}));
-  return [px,py];
-}
-
-const api={toPixel,toWorld,drawSurface,drawPoseMarker};
+const api={toPixel,toWorld,drawSurface};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(root)root.SCCourtMap=api;
 })(typeof window!=='undefined'?window:null);

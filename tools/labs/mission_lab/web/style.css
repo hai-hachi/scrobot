@@ -33,3 +33,64 @@
     gap:3px;
   }
 }
+
+/* Mission workspace: use the full available engineering canvas, like the
+   Nav2 Planner rather than retaining a centered content-width cap. */
+.mission-lab .shell,
+.mission-lab .shell main{
+  width:100%;
+  max-width:none;
+  min-width:0;
+}
+.mission-lab .shell main .content{
+  width:100%;
+  max-width:none;
+  min-width:0;
+  margin-inline:0;
+  padding-inline:24px;
+  box-sizing:border-box;
+}
+@media(min-width:1900px){
+  .mission-lab .shell main .content{
+    padding-inline:clamp(16px,1.25vw,40px);
+  }
+}
+
+/* Keep the action row at Nav2's compact height. The state and detail share
+   the wide left-hand region instead of stacking and growing the footer. */
+.mission-lab .actionbar{
+  box-sizing:border-box;
+  min-height:56px;
+  padding:8px 18px!important;
+  gap:12px!important;
+}
+.mission-lab .actionbar .action-status{
+  display:flex;
+  flex:1 1 auto;
+  align-items:baseline;
+  gap:14px;
+  min-width:0;
+  max-width:none;
+}
+.mission-lab .actionbar #action-state{
+  flex:0 0 auto;
+  line-height:1.25;
+  white-space:nowrap;
+}
+.mission-lab .actionbar #action-detail{
+  flex:1 1 auto;
+  min-width:0;
+  margin:0;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+@media(max-width:750px){
+  .mission-lab .actionbar{min-height:0}
+  .mission-lab .actionbar .action-status{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:3px;
+    align-items:start;
+  }
+  .mission-lab .actionbar #action-state{white-space:normal}
+}

@@ -235,6 +235,11 @@ class MissionFrontendAssetTests(unittest.TestCase):
             self.assertIn('src="/lab-rtf.js"', html)
             self.assertNotIn('id="lab-rtf-slider"', html)
             self.assertIn('/mission-style.css', html)
+            mission_app = (ROOT/'tools/labs/mission_lab/web/app.js').read_text()
+            self.assertIn('window.SCCourtMap.toPixel(x,y,venue)', mission_app)
+            mission_style = (ROOT/'tools/labs/mission_lab/web/style.css').read_text()
+            self.assertIn('max-width:none', mission_style)
+            self.assertIn('min-height:56px', mission_style)
             with urlopen(base + '/api/status') as response:
                 self.assertEqual(json.load(response)['runtime']['state'], 'stopped')
             with urlopen(base + '/api/sim-speed') as response:
