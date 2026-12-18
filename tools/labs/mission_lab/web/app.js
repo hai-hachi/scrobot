@@ -450,8 +450,8 @@
       :(success!==undefined?success+" accepted":"");
     $("batch-progress-fill").style.width=(total?Math.min(100,100*completed/total):0)+"%";
     $("batch-success-count").textContent=success===undefined?"—":success+" / "+total;
-    $("localization-position-error").textContent=display(summary?.position_error_mean_m,4);
-    $("localization-heading-error").textContent=display(summary?.heading_error_mean_deg,3)+"°";
+    $("localization-position-error").textContent=display(summary?.position_rmse_mean_m,4);
+    $("localization-heading-error").textContent=display(summary?.heading_rmse_mean_deg,3)+"°";
     $("batch-message").textContent=batch.message||summary?.message||"No batch submitted.";
     $("run-batch").disabled=active||selectedPoseNames.size===0||
       selectedPoseNames.size*(Number($("batch-trials").value)||1)>100;
