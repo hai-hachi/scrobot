@@ -36,7 +36,7 @@ For a PR, look at the changed files and compare them with the workflow's PR path
 
 ## 3. Proposed validation tiers
 
-These tiers describe the intended scope of a check. They are a classification for people; they are **not currently a separate GitHub Actions gating mechanism**. All 16 current workflows support manual dispatch.
+These tiers describe the intended scope of a check. They are a classification for people; they are **not currently a separate GitHub Actions gating mechanism**. All 16 subsystem workflows support manual dispatch. The stable PR gate and both runtime acceptance workflows also support manual dispatch.
 
 | Tier | Scope | What it establishes |
 |---|---|---|
@@ -45,7 +45,7 @@ These tiers describe the intended scope of a check. They are a classification fo
 | **T3 — Cross-component integration** | Several labs/packages or repository-wide contracts | Shared boundaries and component interactions remain consistent. |
 | **T4 — Platform/build validation** | ROS distribution setup, dependency resolution, overlays, full package build | The platform-specific build environment and compiled package workspace remain valid. |
 
-The tier is about validation scope, not a promise that a job has a particular runtime. Tier 4 is also not synonymous with a live end-to-end robot simulation; see the known coverage gap below.
+The tier is about validation scope, not a promise that a job has a particular runtime. The runtime acceptance workflows in Section 8 distinguish a hosted simulator smoke from a complete workstation mission.
 
 ## 4. Workflow overview
 
@@ -396,20 +396,62 @@ The T4 workflows now follow `main`, so a matching push validates the current can
 
 These are trigger policy choices, not changes to what a test asserts.
 
-## 8. Current coverage gap: live system acceptance
+## 8. Runtime system acceptance coverage
 
-The existing workflows provide useful static, unit, browser, architecture, and build coverage. However, a green result does **not** yet establish that the complete simulated robot starts and completes a task.
+Two separate workflows now provide live Gazebo evidence at different levels.
+Neither should be confused with the other.
 
-There is currently no dedicated workflow that performs this complete runtime sequence:
+### Headless Gazebo runtime smoke — `gazebo_runtime_smoke.yml`
 
-1. Start Gazebo with the SCROBOT world and robot.
-2. Launch the ROS 2 simulation and navigation stack.
-3. Verify required ROS topics, sensor messages, and transforms at runtime.
-4. Run a bounded Nav2 navigation scenario.
-5. Run a small, bounded collection/shuttle mission.
-6. Preserve ROS/Gazebo logs and diagnostic artifacts on failure.
+**When:** Matching PRs and pushes for simulation, description, control, or
+localization changes; manual dispatch. It runs on GitHub-hosted Ubuntu 24.04.
 
-The next substantial CI capability should be a Tier 4 workflow such as `system_simulation_acceptance.yml`. It should be introduced only after selecting a runner with sufficient CPU/RAM and confirming that Gazebo can run reliably in that environment. Do not describe the existing dry-run or package-build jobs as substitutes for this runtime evidence.
+**What it does:** Installs ROS 2 Jazzy and Gazebo Harmonic, builds the
+`scrobot_simulation` package and its dependencies, launches the real
+badminton-court world and robot with Gazebo's server-only headless mode, then
+waits for a live message on each of these ROS topics:
+
+- `/clock`
+- `/camera/camera/imu`
+- `/imu/mag`
+- `/evaluation/ground_truth_odom`
+
+It uploads the Gazebo launch log, a machine-readable manifest, and the first
+received message from each topic.
+
+**Limit:** This proves that the hosted environment can start the Gazebo
+simulation and receive the selected clock, IMU, magnetometer, and ground-truth
+odometry messages. It does not verify a Nav2 goal, YOLO inference, shuttle
+collection, or completion of the 50-shuttle mission. It is supplementary
+feedback, not the required PR merge gate.
+
+### Full Gazebo 50-shuttle mission — `full_mission_self_hosted.yml`
+
+**When:** Manual dispatch from `main` only. It runs on a dedicated
+self-hosted workstation with the labels `self-hosted`, `linux`, `x64`,
+`ros2-jazzy`, `gazebo-harmonic`, and `yolo-shuttle-model`.
+
+**What it does:** Builds the ROS workspace, runs the actual
+`tools/real_comparison/run_full_mission.py` test with 50 shuttles and the
+selected sensor profile, and preserves the runner manifest, evaluator CSV,
+ROS/Gazebo launch log, and build log as a GitHub Actions artifact.
+
+The runner validates `COMPLETE`, 50 eligible and 50 collected shuttles,
+zero remaining eligible shuttles, zero collection-event delta, position RMSE
+at or below 0.20 m, and at most one failed capture check. The default model
+path is the workstation path documented in
+`docs/real_comparison/full_mission_regression.md`; the manual input can
+override it with an absolute path on the runner.
+
+**Limit:** The workflow remains manual and only executes on `main` because
+the trained model and Gazebo workstation environment are not available on
+GitHub-hosted runners. A workflow definition is not evidence that a mission
+has passed. Treat the full system regression as proven only after a completed
+run has a `PASSED` runner manifest and matching evaluator results in its
+artifact.
+
+See [runtime acceptance setup](runtime-acceptance.md) before registering or
+dispatching the dedicated workstation runner.
 
 ## 9. How to use this guide when changing code
 
@@ -426,10 +468,16 @@ When adding a new workflow, document its owner, category, tier, check name, trig
 
 ## 10. Recommended next steps
 
-The trigger policy is intentionally conservative: normal checks are predictable and fast enough for PR work, while the two expensive platform checks remain explicit.
+The stable PR merge gate is `PR Required Gate` in
+`.github/workflows/pr_gate.yml`. After that PR is merged, configure branch
+protection for `main` to require only that check; keep path-filtered subsystem
+workflows and the hosted Gazebo smoke as supplemental feedback.
 
-The next CI capability worth designing is a Tier 4 runtime Gazebo/system-acceptance workflow. It should start the simulation, verify live ROS topics and transforms, run a bounded navigation scenario, execute a small mission, and preserve logs. Before implementing it, choose a runner with enough CPU/RAM and confirm Gazebo reliability in CI.
+The hosted Gazebo smoke provides a bounded runtime startup and sensor-data
+check. For the full robot acceptance, register and maintain the dedicated
+self-hosted runner described in [runtime acceptance setup](runtime-acceptance.md),
+then manually dispatch `full_mission_self_hosted.yml` from `main`.
 
-The old `real-comparison` branch is no longer part of the validation policy. Workstation regression instructions now use `main`; the `docs/real_comparison/` directory remains as historical test documentation and tooling.
-
-The objective is not to reduce the workflow count. It is to make every workflow's ownership, trigger, validation scope, and limitations understandable and intentional.
+The objective is not to make every expensive platform test run on every PR.
+It is to make the stable merge gate dependable while keeping real runtime
+evidence reproducible, explicit, and available when a change needs it.
