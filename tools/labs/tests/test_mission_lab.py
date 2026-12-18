@@ -173,3 +173,4 @@ def test_case_a_trial_uses_production_actions_and_independent_truth():
     assert '"map", "base_footprint", Time()' in source
     assert "position_tolerance_m" in source
     assert "heading_tolerance_deg" in source
+    assert 'result["trajectory"] = observations' in source
