@@ -97,13 +97,42 @@
     const group = $("courtSpawn");
     if (!group || !window.SCCourtMap) return;
     group.replaceChildren();
+
     const x=Number($("spawn-x").value);
     const y=Number($("spawn-y").value);
-    const yaw=Number($("spawn-yaw").value)*Math.PI/180;
+    const yawDegreesValue=Number($("spawn-yaw").value);
+    const yaw=yawDegreesValue*Math.PI/180;
     if (![x,y,yaw].every(Number.isFinite)) return;
-    window.SCCourtMap.drawPoseMarker(
-      group,x,y,Number($("spawn-yaw").value),venue,svgNode,"#4ae0b0"
-    );
+
+    // The shared court-map module owns coordinate transforms and the court
+    // drawing, not pose glyphs. Draw the marker locally so it remains visible
+    // without relying on a helper that the shared module does not export.
+    const [cx,cy]=window.SCCourtMap.toPixel(x,y,venue);
+    const color="#4ae0b0";
+    const tipX=cx+17*Math.cos(yaw);
+    const tipY=cy-17*Math.sin(yaw);
+    const ux=Math.cos(yaw),uy=-Math.sin(yaw);
+    const baseX=tipX-6*ux,baseY=tipY-6*uy;
+    const px=-uy*3.5,py=ux*3.5;
+
+    group.append(svgNode("circle",{
+      cx,cy,r:8.5,fill:"#0b1420",stroke:color,"stroke-width":2.5
+    }));
+    group.append(svgNode("line",{
+      x1:cx,y1:cy,x2:tipX,y2:tipY,
+      stroke:color,"stroke-width":2.8,"stroke-linecap":"round"
+    }));
+    group.append(svgNode("polygon",{
+      points:[
+        tipX+","+tipY,
+        (baseX+px)+","+(baseY+py),
+        (baseX-px)+","+(baseY-py)
+      ].join(" "),
+      fill:color,stroke:"#0b1420","stroke-width":0.8
+    }));
+    group.append(svgNode("circle",{
+      cx,cy,r:2.5,fill:color
+    }));
   }
 
   function eventToWorld(event) {
