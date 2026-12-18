@@ -82,7 +82,7 @@ The existing full-mission acceptance workflow also requires `yolo-shuttle-model`
 
 After the runner is online, merge this CI change to `main`, then use **Actions → SCROBOT ROS 2 Jazzy Build and Gazebo Acceptance → Run workflow** for the first run.
 
-The first run builds the persistent colcon workspace under the runner's workspace cache directory. Later runs reuse the build/install/log directories and only rebuild packages whose inputs changed. The workflow checks dependencies with `rosdep check`; it does not run `apt install` or `rosdep update` on every build.
+The first run builds the persistent colcon workspace under `$HOME/.cache/scrobot/colcon` on the runner account. This path is outside the checked-out repository, so checkout cleanup does not erase it. Later runs reuse the build/install/log directories and only rebuild packages whose inputs changed. The workflow checks dependencies with `rosdep check`; it does not run `apt install` or `rosdep update` on every build.
 
 The combined ROS workflow performs:
 1. Environment and dependency verification.
