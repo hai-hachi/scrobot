@@ -31,10 +31,10 @@
   <p id="readiness" class="fineprint">Waiting for Mission Lab backend.</p>
 </section>
 <div class="metrics planner-live-metrics">
-  <div class="metric"><small>ROS launch</small><strong id="metric-runtime">STOPPED</strong><span>Owned process state</span></div>
-  <div class="metric"><small>ROS domain</small><strong id="metric-domain">81</strong><span>Mission Lab isolation</span></div>
-  <div class="metric"><small>Gazebo partition</small><strong id="metric-partition">—</strong><span>Transport isolation</span></div>
-  <div class="metric"><small>Process ID</small><strong id="metric-pid">—</strong><span>Mission Lab launch</span></div>
+  <div class="metric"><small>RTF</small><strong id="rtf-value">—</strong></div>
+  <div class="metric"><small>CPU</small><strong id="lab-cpu">—</strong></div>
+  <div class="metric"><small>RAM</small><strong id="lab-ram">—</strong></div>
+  <div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong></div>
 </div>
 <section class="mission-case-view" id="case-a-panel" data-case-panel="A" role="tabpanel" aria-labelledby="case-a-tab">
 <div class="section-tabs" role="tablist" aria-label="Case A sections">
@@ -59,6 +59,7 @@
           </div>
           <p class="fineprint">Pose labels A, B, C… are stored in Mission Lab YAML, separately from Tracker Lab.</p>
           <div id="batch-pose-list" class="batch-pose-list" aria-label="Starting poses selected for this batch"></div>
+          <p id="batch-selection-summary" class="fineprint">0 starting poses selected · one trial per pose</p>
           <div class="pose-preset-actions">
             <button id="save-pose" class="btn outline" type="button">Save current</button>
             <button id="load-pose" class="btn outline" type="button" disabled>Load</button>
@@ -73,7 +74,6 @@
           <label>Position tolerance (m)<input id="position-tolerance" type="number" min="0.01" max="0.5" step="0.01" value="0.10"></label>
           <label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5" value="10"></label>
         </div></div>
-        <div class="scene-subsection"><h3>Batch</h3><div class="field"><label for="batch-trials">Repeats per starting pose</label><input id="batch-trials" type="number" min="1" max="100" step="1" value="1"></div><p class="fineprint">Each repeat tears down and rebuilds the production simulation at the selected pose. Maximum 100 trials per batch.</p><div id="batch-selection-summary" class="fineprint">0 starting poses selected</div></div>
         <p class="fineprint" id="config-message" role="status"></p>
       </div>      <div class="scene-map sc-court-viewport">
         <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0" aria-label="Interactive court positioner. Click to place the robot spawn and drag to set its heading."><g id="courtSurface"></g><g id="courtSpawn"></g></svg>
@@ -91,25 +91,9 @@
     </div>
     <div id="production-config-sources" class="production-config-sources"></div>
   </section>
-  <div class="grid">
-    <section class="panel mission-runtime-contract"><div class="between"><h2>Runtime composition</h2><span>Production packages</span></div>
-      <div class="contract-rows">
-        <div><span>Gazebo world</span><strong>Production badminton court</strong></div>
-        <div><span>Robot stack</span><strong>Production ROS 2 composition</strong></div>
-        <div><span>Global localization</span><strong>Production AprilTag pipeline</strong></div>
-        <div><span>Mission manager</span><strong>Loaded · autostart disabled</strong></div>
-        <div><span>YOLO / shuttles</span><strong>Disabled / none</strong></div>
-        <div><span>ROS isolation</span><strong>Domain 81 · unique partition</strong></div>
-      </div>
-    </section>
-    <section class="panel mission-evaluation-contract"><div class="between"><h2>Evaluation boundary</h2><span>Case A rules</span></div>
-      <ul><li>Estimator starts without the Gazebo spawn pose.</li><li>Production AprilTag detection and relocalization are exercised.</li><li>Ground truth is read independently for scoring only.</li><li>Position, heading and stability are evaluated against configured tolerances.</li></ul>
-    </section>
-  </div>
-</section>
 <section class="planner-view" id="mission-experiments" data-view="experiments" role="tabpanel" hidden>
   <div class="grid">
-    <section class="panel"><div class="between"><h2>Case A · Batch execution</h2><span id="case-a-state">Idle</span></div>
+    <section class="panel"><div class="between"><h2>Case A · Pose batch</h2><span id="case-a-state">Idle</span></div>
       <div class="metrics readiness mission-readiness">
         <div class="metric"><small>Batch progress</small><strong id="batch-progress-count">0 / 0</strong><span id="batch-progress-detail">No batch submitted</span></div>
         <div class="metric"><small>Accepted trials</small><strong id="batch-success-count">—</strong><span>Production localization + truth check</span></div>
@@ -119,7 +103,7 @@
       <div class="batch-progress-track"><div id="batch-progress-fill"></div></div>
       <p class="fineprint" id="batch-message">Each trial starts a clean production simulation, approaches an AprilTag, requests /relocalize and compares map→base against independent Gazebo ground truth.</p>
       <div class="scene-actions">
-        <button id="run-batch" class="btn primary" type="button">Run batch</button>
+        <button id="run-batch" class="btn primary" type="button">Run pose batch</button>
         <button id="abort-batch" class="btn danger" type="button" disabled>Abort batch</button>
       </div>
     </section>
@@ -145,7 +129,7 @@
 </section>
 </div>
 <footer class="actionbar">
-  <div class="action-status"><div id="action-state">Case A · simulation stopped</div><small id="experiment-message" class="sc-experiment-message" aria-live="polite">Case A · configuration only; no active experiment</small></div>
+  <div class="action-status"><div id="action-state">Case A · simulation stopped</div><small id="publish-state" aria-live="polite">Case A · configuration only; no active experiment</small></div>
   <div class="actions">
     <button id="save-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="5" data-case-a-action>Save YAML</button>
     <button id="load-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="6" data-case-a-action>Load YAML</button>
