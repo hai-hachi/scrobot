@@ -218,15 +218,37 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertIn("function bindCaseTabs()", app)
         self.assertIn('button.hidden=activeCase!=="A"', app)
 
-        # Save YAML belongs in the shared footer action bar, not the setup card.
+        # Save and Load YAML belong in the shared footer action bar.
         footer_start = html.index('<footer class="actionbar">')
         footer_end = html.index("</footer>", footer_start)
-        self.assertIn('id="save-config"', html[footer_start:footer_end])
+        footer = html[footer_start:footer_end]
+        self.assertIn('id="save-config"', footer)
+        self.assertIn(">Save YAML</button>", footer)
+        self.assertIn('id="load-config"', footer)
+        self.assertIn(">Load YAML</button>", footer)
         self.assertNotIn('id="save-config"', html[:footer_start])
-        self.assertIn('id="experiment-message"', html[footer_start:footer_end])
-        self.assertIn('aria-live="polite"', html[footer_start:footer_end])
+        self.assertNotIn('id="load-config"', html[:footer_start])
+        self.assertIn('id="experiment-message"', footer)
+        self.assertIn('aria-live="polite"', footer)
         self.assertIn(".mission-lab .actionbar #experiment-message", style)
         self.assertNotIn("#action-detail", style)
+
+        # Case tabs remain side by side rather than wrapping into a column.
+        self.assertIn("flex-direction:row!important;", style)
+        self.assertIn("flex-wrap:nowrap!important;", style)
+        self.assertIn(".mission-lab .mission-case-nav>a.tab", style)
+
+        # Save/Load/Delete saved-pose controls sit after the batch pose options.
+        pose_manager_start = html.index('class="scene-subsection mission-pose-manager"')
+        pose_manager_end = html.index("</div>\\n        <div class=\"scene-subsection\"", pose_manager_start)
+        pose_manager = html[pose_manager_start:pose_manager_end]
+        batch_list = pose_manager.index('id="batch-pose-list"')
+        actions = pose_manager.index('class="pose-preset-actions"')
+        self.assertLess(batch_list, actions)
+        for control_id in ("save-pose", "load-pose", "delete-pose"):
+            with self.subTest(control_id=control_id):
+                self.assertGreater(pose_manager.index(f'id="{control_id}"'), actions)
+        self.assertIn("grid-template-columns:minmax(0,1fr);", style)
 
         # Mouse focus should not leave the accent focus halo; keyboard users
         # retain a visible focus indicator.
