@@ -1,16 +1,17 @@
-name: SCROBOT ROS 2 Jazzy Package Build
+name: SCROBOT ROS 2 Jazzy Build and Gazebo Acceptance
 
 permissions:
   contents: read
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# All ROS jobs share one persistent colcon workspace on the self-hosted runner.
+# Serialize access so build/install metadata is never modified concurrently.
+concurrency:
+  group: scrobot-local-ros-workspace
+  cancel-in-progress: false
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - "src/**"
       - "tools/**"
@@ -18,66 +19,60 @@ on:
   workflow_dispatch:
 
 jobs:
-  colcon-jazzy:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+  ros-jazzy:
+    if: github.ref == 'refs/heads/main'
+    name: ros-jazzy-build-and-gazebo-smoke
+    runs-on: [self-hosted, linux, x64, ros2-jazzy, gazebo-harmonic]
+    timeout-minutes: 90
+    env:
+      SCROBOT_COLCON_CACHE: ${{ runner.workspace }}/.cache/scrobot/colcon
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+      GZ_IP: 127.0.0.1
+      QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out main without persisting credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Prepare ROS 2 Jazzy and colcon
-        uses: ros-tooling/setup-ros@2d60e14bc521d89ecbf9b5a9703159fdae7b993e # v0.7.22
-        with:
-          required-ros-distributions: jazzy
 
-      # Minimal ROS setup does not necessarily install a concrete rosidl
-      # typesupport implementation. Without one, scrobot_interfaces fails
-      # to build even though rosidl_default_generators is installed.
-      # Noble runner + ROS setup do not include the OSRF Gazebo apt feed.
-      # Gazebo Harmonic's libgz-transport13-dev is hosted there; without this
-      # repository the workflow fails BEFORE colcon ever compiles a package.
-      # See https://gazebosim.org/docs/harmonic/install_ubuntu/
-      - name: Configure Gazebo Harmonic binary packages
+      - name: Verify persistent ROS 2 Jazzy and Gazebo environment
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y curl gnupg ca-certificates lsb-release
-          curl -fsSL https://packages.osrfoundation.org/gazebo.gpg |
-            sudo tee /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg > /dev/null
-          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" |
-            sudo tee /etc/apt/sources.list.d/gazebo-stable.list > /dev/null
-
-      - name: Install typesupport and Gazebo transport build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            ros-jazzy-ros-base \
-            ros-jazzy-rosidl-typesupport-fastrtps-c \
-            ros-jazzy-rosidl-typesupport-fastrtps-cpp \
-            libgz-transport13-dev
-
-      - name: Install package dependencies
-        run: |
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
-          # setup-ros initializes sources but does not always populate the
-          # per-runner rosdep cache; without update this job exits early.
-          rosdep update --rosdistro jazzy
-          # These two upstream keys are not resolved by the Jazzy rosdep
-          # index on Noble. Their installed prerequisites are supplied by
-          # ROS setup and the explicit apt command above.
-          rosdep install --from-paths src --ignore-src -r -y \
-            --rosdistro jazzy --skip-keys "ament_python gz-transport13"
+          command -v ros2
+          command -v colcon
+          command -v gz
+          gz sim --versions
+          dpkg-query -W -f='${Status}\n' ros-jazzy-rosidl-typesupport-fastrtps-cpp libgz-transport13-dev
 
-      - name: Build all 15 SCROBOT packages
+      - name: Verify workspace dependencies are already installed
+        shell: bash
         run: |
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          rosdep check --from-paths src --ignore-src -r -y --rosdistro jazzy \
+            --skip-keys "ament_python gz-transport13"
+
+      - name: Build all SCROBOT packages using persistent colcon artifacts
+        shell: bash
+        run: |
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          mkdir -p "$SCROBOT_COLCON_CACHE"/{build,install,log}
           colcon list --base-paths src --names-only
           colcon build --base-paths src --symlink-install \
+            --build-base "$SCROBOT_COLCON_CACHE/build" \
+            --install-base "$SCROBOT_COLCON_CACHE/install" \
+            --log-base "$SCROBOT_COLCON_CACHE/log" \
             --parallel-workers 2
 
-      - name: Assert installed packages, executables, and launch entrypoints
+      - name: Assert installed packages and launch entrypoints
+        shell: bash
         run: |
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
-          source install/setup.bash
+          source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           test "$(colcon list --base-paths src --names-only | grep -c '^scrobot_')" -eq 15
           ros2 pkg prefix scrobot_collection
           ros2 pkg prefix scrobot_navigation
@@ -89,10 +84,32 @@ jobs:
           ros2 launch scrobot_bringup sim.launch.py --show-args
           ros2 launch scrobot_scenarios full_mission_check.launch.py --show-args
 
-      - name: Python 3 architecture and regression acceptance tests
+      - name: Run Python architecture and regression acceptance tests
+        shell: bash
         run: |
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
-          source install/setup.bash
+          source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           python3 tools/labs/tests/test_package_architecture.py -v
           python3 -m unittest discover -s src/scrobot_mission/test -v
           python3 -m unittest discover -s tools/real_comparison -p 'test_*.py' -v
+
+      - name: Launch headless Gazebo and verify live ROS messages
+        shell: bash
+        run: |
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          source "$SCROBOT_COLCON_CACHE/install/setup.bash"
+          python3 -m py_compile tools/real_comparison/gazebo_runtime_smoke.py
+          python3 tools/real_comparison/gazebo_runtime_smoke.py \
+            --log-dir "$RUNNER_TEMP/gazebo-runtime-smoke" \
+            --topic-timeout 120
+
+      - name: Upload Gazebo runtime evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gazebo-runtime-smoke
+          path: ${{ runner.temp }}/gazebo-runtime-smoke/
+          if-no-files-found: warn
+          retention-days: 7
