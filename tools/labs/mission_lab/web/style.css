@@ -251,6 +251,30 @@
   outline-offset:3px;
 }
 
-/* Mission Lab's top-level Case A/B/C navigation. */
+/* Mission Lab's top-level Case A/B/C navigation stays in one horizontal row. */
 .mission-lab .mission-case-view[hidden]{display:none!important}
-.mission-lab .mission-case-nav{flex:0 0 auto}
+.mission-lab .mission-case-nav{
+  display:flex!important;
+  flex:0 0 auto;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.mission-lab .mission-case-nav>a.tab{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  white-space:nowrap;
+}
+
+/* Saved-pose actions follow the selectable batch pose list. */
+.mission-lab .mission-pose-manager .pose-manager-row{
+  grid-template-columns:minmax(0,1fr);
+}
+.mission-lab .mission-pose-manager .pose-preset-actions{
+  margin-top:var(--sc-space-sm);
+}
