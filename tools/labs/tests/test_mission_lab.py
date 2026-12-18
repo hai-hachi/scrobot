@@ -240,7 +240,7 @@ class MissionLabBackendTests(unittest.TestCase):
 
         # Save/Load/Delete saved-pose controls sit after the batch pose options.
         pose_manager_start = html.index('class="scene-subsection mission-pose-manager"')
-        pose_manager_end = html.index("</div>\\n        <div class=\"scene-subsection\"", pose_manager_start)
+        pose_manager_end = html.index('<div class="scene-subsection"', pose_manager_start)
         pose_manager = html[pose_manager_start:pose_manager_end]
         batch_list = pose_manager.index('id="batch-pose-list"')
         actions = pose_manager.index('class="pose-preset-actions"')
