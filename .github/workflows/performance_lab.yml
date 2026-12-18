@@ -2,6 +2,7 @@ name: Performance Lab pure-Python and UI checks
 
 on:
   push:
+    branches: [main]
     paths:
       - 'tools/labs/performance_lab/**'
       - 'tools/labs/configs/labs/performance_lab.yaml'
@@ -15,6 +16,8 @@ on:
       - 'tools/labs/shared/lab_configs.py'
       - 'src/scrobot_bringup/launch/sim.launch.py'
       - '.github/workflows/performance_lab.yml'
+  workflow_dispatch:
+
 jobs:
   check:
     runs-on: ubuntu-latest

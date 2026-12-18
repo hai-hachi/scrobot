@@ -2,7 +2,7 @@ name: SCROBOT drive wheel velocity limits
 
 on:
   push:
-    branches: [main, real-comparison]
+    branches: [main]
     paths:
       - "src/scrobot_control/**"
       - "src/scrobot_navigation/config/nav2_params.yaml"

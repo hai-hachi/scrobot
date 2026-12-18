@@ -1,7 +1,7 @@
 name: SCROBOT YOLO Lab
 on:
   push:
-    branches: [main, real-comparison]
+    branches: [main]
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"
@@ -23,6 +23,8 @@ on:
       - "tools/labs/lighting_lab/scene.py"
       - "tools/labs/lighting_lab/config.py"
       - ".github/workflows/yolo_lab.yml"
+  workflow_dispatch:
+
 jobs:
   offline-yolo-lab:
     runs-on: ubuntu-24.04
