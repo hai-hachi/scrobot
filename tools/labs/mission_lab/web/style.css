@@ -107,7 +107,7 @@
   min-width:0;
   padding:6px 8px;
   border:1px solid var(--line);
-  border-radius:var(--sc-radius);
+  border-radius:var(--sc-radius,6px);
   background:var(--raised);
   cursor:pointer;
 }
@@ -176,7 +176,7 @@
 }
 .mission-lab .production-config-warning{
   margin:4px 0;
-  color:var(--sc-warning);
+  color:var(--sc-warning,#e3b45d);
   font-size:11px;
 }
 .mission-lab .batch-progress-track{
