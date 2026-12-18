@@ -30,6 +30,11 @@
     const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
     check.id = 'sc-description-visible'; check.setAttribute('role','switch');
     control.append(check, document.createTextNode(' Description'));
+    if (document.body.classList.contains('mission-lab')) {
+      const helper = create('small', 'sc-description-help',
+        'Show or hide explanatory notes');
+      control.append(helper);
+    }
     row.append(control);
     const rpp = q('#rpp-description');
     if (rpp) {
