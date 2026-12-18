@@ -9,8 +9,7 @@ on:
     branches: [main]
     paths:
       - 'tools/labs/lab_hub/**'
-      - 'tools/labs/shared/lab_configs.py'
-      - 'tools/labs/shared/sim_speed.py'
+      - 'tools/labs/shared/**'
       - '.github/workflows/lab_hub.yml'
   workflow_dispatch:
 
