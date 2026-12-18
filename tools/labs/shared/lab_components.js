@@ -30,11 +30,6 @@
     const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
     check.id = 'sc-description-visible'; check.setAttribute('role','switch');
     control.append(check, document.createTextNode(' Description'));
-    if (document.body.classList.contains('mission-lab')) {
-      const note = create('small', 'sc-description-note',
-        'Installed ROS package-share YAML used by launch files when available. Values reflect the installed package files when available.');
-      control.append(note);
-    }
     row.append(control);
     const rpp = q('#rpp-description');
     if (rpp) {
