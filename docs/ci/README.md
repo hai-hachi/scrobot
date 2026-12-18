@@ -53,18 +53,18 @@ The tier is about validation scope, not a promise that a job has a particular ru
 |---|---|---:|---|---|
 | `lab_hub.yml` | Lab-specific | T1 | `offline` | PR paths; push to `main`; manual |
 | `lab_layout_review.yml` | Cross-lab UI | T2 | `browser-layout` | PR paths; push to `main`; manual |
-| `lighting_lab.yml` | Lab-specific | T2 | `offline-world-and-gui` | PR paths; push to `main`/`real-comparison`; manual |
-| `mobility_lab.yml` | Lab-specific | T2 | `headless-contracts` | PR paths; push to `main`/`real-comparison`; manual |
-| `odometry_lab.yml` | Lab-specific | T2 | `odometry-regressions` | PR paths; push to `main`/`real-comparison`; manual |
-| `perception_labs.yml` | Lab-specific / perception | T2 | `offline-camera-compatibility` | PR paths; push to `main`/`real-comparison`; manual |
-| `yolo_lab.yml` | Lab-specific | T2 | `offline-yolo-lab` | PR paths; push to `main`/`real-comparison`; no manual trigger |
-| `nav2_lab.yml` | Lab-specific | T2 | `check` | PR paths; push to `main`; no manual trigger |
-| `performance_lab.yml` | Lab-specific / performance | T2 | `check` | PR paths; push to any branch; no manual trigger |
-| `drive_limits.yml` | Safety/capability contract | T1 | `drive-kinematics-and-yaml` | PR paths; push to `main`/`real-comparison`; manual |
-| `merge_safety.yml` | Cross-cutting safety | T1 | `safety` | PR paths; push to `main`; no manual trigger |
+| `lighting_lab.yml` | Lab-specific | T2 | `offline-world-and-gui` | PR paths; push to `main`; manual |
+| `mobility_lab.yml` | Lab-specific | T2 | `headless-contracts` | PR paths; push to `main`; manual |
+| `odometry_lab.yml` | Lab-specific | T2 | `odometry-regressions` | PR paths; push to `main`; manual |
+| `perception_labs.yml` | Lab-specific / perception | T2 | `offline-camera-compatibility` | PR paths; push to `main`; manual |
+| `yolo_lab.yml` | Lab-specific | T2 | `offline-yolo-lab` | PR paths; push to `main`; manual |
+| `nav2_lab.yml` | Lab-specific | T2 | `check` | PR paths; push to `main`; manual |
+| `performance_lab.yml` | Lab-specific / performance | T2 | `check` | PR paths; push to `main`; manual |
+| `drive_limits.yml` | Safety/capability contract | T1 | `drive-kinematics-and-yaml` | PR paths; push to `main`; manual |
+| `merge_safety.yml` | Cross-cutting safety | T1 | `safety` | PR paths; push to `main`; manual |
 | `magnetometer.yml` | Simulated subsystem wiring | T2 | `python3-check` | PR paths; push to `main`; manual |
-| `nav2_integration.yml` | Subsystem integration | T3 | `integration` | PR paths; push to `main`; no manual trigger |
-| `package_architecture.yml` | Cross-cutting architecture | T3 | `offline-contracts` | PR paths; push to `main`/`real-comparison`; manual |
+| `nav2_integration.yml` | Subsystem integration | T3 | `integration` | PR paths; push to `main`; manual |
+| `package_architecture.yml` | Cross-cutting architecture | T3 | `offline-contracts` | PR paths; push to `main`; manual |
 | `nav2_sim_clock.yml` | ROS/Nav2 platform overlay | T4 | `overlay-build` | Push to `real-comparison`; manual; no PR trigger |
 | `ros_package_build.yml` | Full ROS workspace build | T4 | `colcon-jazzy` | Push to `real-comparison`; manual; no PR trigger |
 
@@ -80,8 +80,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 
 **Changes that trigger it:**
 - `tools/labs/lab_hub/**`
-- `tools/labs/shared/lab_configs.py`
-- `tools/labs/shared/sim_speed.py`
+- `tools/labs/shared/**`
 - `.github/workflows/lab_hub.yml`
 
 **When:** Matching PR; matching push to `main`; manual dispatch.
@@ -103,7 +102,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `docs/real_comparison/lighting_lab.md`
 - `.github/workflows/lighting_lab.yml`
 
-**When:** Matching PR; matching push to `main` or `real-comparison`; manual dispatch.
+**When:** Matching PR; matching push to `main`; manual dispatch.
 
 #### Mobility Lab — `mobility_lab.yml`
 
@@ -129,7 +128,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `src/scrobot_control/launch/control_stack.launch.py`
 - `.github/workflows/mobility_lab.yml`
 
-**When:** Matching PR; matching push to `main` or `real-comparison`; manual dispatch.
+**When:** Matching PR; matching push to `main`; manual dispatch.
 
 #### Odometry Lab — `odometry_lab.yml`
 
@@ -152,7 +151,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `src/scrobot_localization/launch/localization.launch.py`
 - `.github/workflows/odometry_lab.yml`
 
-**When:** Matching PR; matching push to `main` or `real-comparison`; manual dispatch.
+**When:** Matching PR; matching push to `main`; manual dispatch.
 
 #### Camera and AprilTags — `perception_labs.yml`
 
@@ -173,7 +172,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `src/scrobot_simulation/worlds/badminton_court.sdf`
 - `.github/workflows/perception_labs.yml`
 
-**When:** Matching PR; matching push to `main` or `real-comparison`; manual dispatch.
+**When:** Matching PR; matching push to `main`; manual dispatch.
 
 #### YOLO Lab — `yolo_lab.yml`
 
@@ -192,7 +191,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `tools/labs/lighting_lab/config.py`
 - `.github/workflows/yolo_lab.yml`
 
-**When:** Matching PR; matching push to `main` or `real-comparison`. There is no `workflow_dispatch` trigger.
+**When:** Matching PR; matching push to `main`. Manual dispatch is also available.
 
 #### Nav2 Lab — `nav2_lab.yml`
 
@@ -208,7 +207,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `src/scrobot_navigation/config/nav2_params.yaml`
 - `.github/workflows/nav2_lab.yml`
 
-**When:** Matching PR; matching push to `main`. There is no manual trigger. The integration subdirectory is intentionally excluded because it has its own workflow.
+**When:** Matching PR; matching push to `main`. Manual dispatch is also available. The integration subdirectory is intentionally excluded because it has its own workflow.
 
 #### Performance Lab — `performance_lab.yml`
 
@@ -223,7 +222,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `src/scrobot_bringup/launch/sim.launch.py`
 - `.github/workflows/performance_lab.yml`
 
-**When:** Matching PR; matching push to **any branch** (there is no push branch filter). There is no manual trigger.
+**When:** Matching PR; matching push to `main`. Manual dispatch is also available.
 
 ### Cross-cutting contracts and UI
 
@@ -263,7 +262,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `docs/real_comparison/**`
 - `.github/workflows/package_architecture.yml`
 
-**When:** Matching PR; matching push to `main` or `real-comparison`; manual dispatch.
+**When:** Matching PR; matching push to `main`; manual dispatch.
 
 #### Consolidated lab and wheel-safety regression — `merge_safety.yml`
 
@@ -276,7 +275,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `tools/labs/tests/test_merge_safety.py`
 - `.github/workflows/merge_safety.yml`
 
-**When:** Matching PR; matching push to `main`. There is no manual trigger.
+**When:** Matching PR; matching push to `main`. Manual dispatch is also available.
 
 ### Subsystem and integration validation
 
@@ -295,7 +294,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `src/scrobot_debug/config/controllers_control_stack_check.yaml`
 - `.github/workflows/drive_limits.yml`
 
-**When:** Matching PR; matching push to `main` or `real-comparison`; manual dispatch.
+**When:** Matching PR; matching push to `main`; manual dispatch.
 
 #### Simulated Magnetometer Wiring — `magnetometer.yml`
 
@@ -329,7 +328,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `tools/labs/tests/test_lab_cleanup.py`
 - `.github/workflows/nav2_integration.yml`
 
-**When:** Matching PR; matching push to `main`. There is no manual trigger. The workflow comment describes this as running on PR updates and then again on `main` after merge.
+**When:** Matching PR; matching push to `main`. Manual dispatch is also available. The workflow comment describes this as running on PR updates and then again on `main` after merge.
 
 ### ROS platform and build validation
 
@@ -372,18 +371,30 @@ Some changes intentionally start more than one workflow:
 
 Overlap is not automatically bad. Keep it when the workflows prove different things; consolidate only when the same test responsibility is genuinely duplicated.
 
-## 7. Trigger asymmetries to review
+## 7. Standard trigger policy
 
-These are observations, not changes made by this documentation update:
+The trigger policy implemented with this guide is:
 
-- **Performance Lab is the only workflow with a path-filtered push trigger and no branch filter.** It can therefore run on matching pushes to feature branches as well as shared branches. Confirm whether that is intentional.
-- **Several simulation/lab workflows push to both `main` and `real-comparison`, while Hub, layout review, magnetometer, merge safety, and Nav2 Lab/integration push only to `main`.** PR triggers are not similarly branch-limited. Confirm whether the post-merge branch coverage should be consistent or intentionally different.
-- **The two most expensive platform workflows do not run automatically on PRs.** `ros_package_build.yml` and `nav2_sim_clock.yml` run on `real-comparison` pushes or manual dispatch. That saves PR time, but their results are not pre-merge evidence for a PR targeting `main`.
-- **Manual dispatch is not available for five workflows:** `merge_safety.yml`, `nav2_integration.yml`, `nav2_lab.yml`, `performance_lab.yml`, and `yolo_lab.yml`. Their checks can still run through matching PR/push events.
-- **Lab Hub watches two named shared modules, not all of `tools/labs/shared/**`.** Confirm that this matches the Hub's actual imports and dependencies.
-- **Magnetometer wiring checks are main-only on push**, unlike several neighboring simulation lab checks that also run on `real-comparison`.
+- **Normal validation (T1–T3):** run on matching pull requests and on matching pushes to `main`. All of these workflows also support manual dispatch.
+- **Long-running platform validation (T4):** keep `nav2_sim_clock.yml` and `ros_package_build.yml` on matching pushes to `real-comparison` plus manual dispatch. Manual dispatch can select `main` when the current main branch needs an explicit platform build.
+- **Pull request scope:** PR path filters remain target-branch agnostic. A matching PR can run the relevant tests before merging to either `main` or another intended base branch.
+- **Shared Hub assets:** Lab Hub tracks all of `tools/labs/shared/**`, not only the two Python helpers, because it serves shared browser assets too.
+- **Performance Lab:** push runs are limited to `main`, rather than running on every feature-branch push.
 
-These should be reviewed as policy decisions before editing trigger YAML. A trigger change can either leave a regression undiscovered or spend CI time on checks that do not add useful evidence.
+### Why keep the T4 exception?
+
+The ROS package build has a 60-minute timeout and the Nav2 clock overlay build has a 45-minute timeout. Running these on every ordinary PR or every small push would make the normal feedback loop unnecessarily expensive. Keep them as an explicit platform-validation lane until there is a dedicated, appropriately provisioned integration runner and a decision to make that level of validation an automatic merge gate.
+
+The `real-comparison` branch currently has **708 commits behind `main` and zero commits ahead** (GitHub comparison at the time of this review). Repository workstation instructions still refer to it for the full Gazebo comparison procedure. Therefore, do not assume that a push-triggered T4 run on `real-comparison` validates the current `main` commit. Use manual dispatch with `main` selected when the goal is to validate current main. The branch's longer-term lifecycle should be reviewed separately.
+
+### What this avoids
+
+- Routine component checks no longer run after direct pushes to a stale comparison branch.
+- Performance Lab no longer runs on every matching push to arbitrary feature branches.
+- The full ROS package build and clock overlay do not become mandatory 45–60 minute jobs on every PR.
+- Every workflow can be run manually for diagnosis, including the previously missing five workflows.
+
+These are trigger policy choices, not changes to what a test asserts.
 
 ## 8. Current coverage gap: live system acceptance
 
@@ -415,11 +426,10 @@ When adding a new workflow, document its owner, category, tier, check name, trig
 
 ## 10. Recommended next steps
 
-This documentation pass deliberately leaves the 16 existing workflow definitions unchanged. The recommended follow-up sequence is:
+The trigger policy is intentionally conservative: normal checks are predictable and fast enough for PR work, while the two expensive platform checks remain explicit.
 
-1. Review the trigger asymmetries in Section 7 and decide which are intentional.
-2. Check for true test duplication between broad cross-cutting workflows and lab-specific workflows; retain overlap when it validates a different contract.
-3. Decide whether the expensive ROS build should remain post-merge/manual or gain a narrower PR strategy.
-4. Plan the runtime Gazebo/system-acceptance workflow as a separate capability, with an explicit runner and execution budget.
+The next CI capability worth designing is a Tier 4 runtime Gazebo/system-acceptance workflow. It should start the simulation, verify live ROS topics and transforms, run a bounded navigation scenario, execute a small mission, and preserve logs. Before implementing it, choose a runner with enough CPU/RAM and confirm Gazebo reliability in CI.
+
+Separately, decide whether `real-comparison` is still intended to be a maintained branch or only a historical/workstation reference. It is currently 708 commits behind `main`; avoid treating it as a current-main validation source until its lifecycle is clarified.
 
 The objective is not to reduce the workflow count. It is to make every workflow's ownership, trigger, validation scope, and limitations understandable and intentional.
