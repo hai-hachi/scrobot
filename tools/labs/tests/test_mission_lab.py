@@ -242,6 +242,7 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertNotIn('id="save-config"', html[:footer_start])
         self.assertNotIn('id="load-config"', html[:footer_start])
         self.assertIn('id="publish-state"', footer)
+        self.assertLess(footer.index('id="action-state"'), footer.index('id="publish-state"'))
         self.assertIn('aria-live="polite"', footer)
         self.assertIn(".mission-lab .actionbar #publish-state", style)
         self.assertNotIn("#action-detail", style)
@@ -307,8 +308,11 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertNotIn("Runtime composition", html)
         self.assertNotIn("Evaluation boundary", html)
 
-        # Published settings render six across on wide screens.
+        # Published settings render six across on wide screens and
+        # progressively collapse for narrower viewports.
         self.assertIn("grid-template-columns:repeat(6,minmax(0,1fr));", style)
+        self.assertIn("grid-template-columns:repeat(4,minmax(0,1fr))", style)
+        self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))", style)
 
         # The shared Description toggle gets a Mission-only fine-print hint.
         components = (root / "tools/labs/shared/lab_components.js").read_text()
