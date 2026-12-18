@@ -55,6 +55,15 @@ class MissionRuntime:
             "started_at": None, "finished_at": None, "summary": None,
         }
 
+    def _wall_factor(self):
+        # ApproachTag deadlines follow simulation time. Convert them to a
+        # conservative wall watchdog using the configured Gazebo RTF cap.
+        try:
+            cap = float(get_speed("mission"))
+        except (TypeError, ValueError):
+            cap = 0.25
+        return max(4.0, min(20.0, 1.0 / max(cap, 0.05)))
+
     def _environment(self):
         env = os.environ.copy()
         env.update({
@@ -62,6 +71,7 @@ class MissionRuntime:
             "GZ_PARTITION": f"scrobot_mission_lab_{os.getuid()}_{ROS_DOMAIN_ID}",
             "GZ_IP": "127.0.0.1",
             "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
+            "SCROBOT_MISSION_RTF_WALL_FACTOR": str(self._wall_factor()),
         })
         return env
 
@@ -273,7 +283,10 @@ class MissionRuntime:
                         )
                         with self.lock:
                             self.batch_process = child
-                        wall_limit = 2.0 * float(settings["localization"]["timeout_s"]) + 210.0
+                        wall_limit = (
+                            2.0 * float(settings["localization"]["timeout_s"]) *
+                            self._wall_factor() + 240.0
+                        )
                         deadline = time.monotonic() + wall_limit
                         while child.poll() is None:
                             if self.abort_event.is_set():
