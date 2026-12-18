@@ -99,6 +99,7 @@ def snapshot():
                 "sharpening": (detector.get("detector") or {}).get("sharpening"),
             },
             "localizer": {
+                "tag_edge_size_m": landmarks.get("tag_edge_size"),
                 "tag_height_m": landmarks.get("tag_height"),
                 "tag_mount_radius_m": landmarks.get("tag_mount_radius"),
                 "max_tag_distance_m": landmarks.get("max_tag_distance"),
@@ -109,6 +110,12 @@ def snapshot():
                 "default_timeout_s": landmarks.get("default_timeout"),
                 "processing_rate_hz": landmarks.get("processing_rate"),
                 "publish_rate_hz": landmarks.get("publish_rate"),
+                "batch_outlier_position_m": landmarks.get("batch_outlier_position"),
+                "batch_outlier_yaw_deg": landmarks.get("batch_outlier_yaw_deg"),
+                "max_batch_position_std_m": landmarks.get("max_batch_position_std"),
+                "max_batch_yaw_std_deg": landmarks.get("max_batch_yaw_std_deg"),
+                "minimum_batch_keep_ratio": landmarks.get("minimum_batch_keep_ratio"),
+                "stationary_settle_time_s": landmarks.get("stationary_settle_time"),
             },
             "approach": {
                 "max_detection_distance_m": approach.get("max_detection_distance"),
