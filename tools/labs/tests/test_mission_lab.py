@@ -164,6 +164,49 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertAlmostEqual(summary["heading_rmse_max_deg"], 3.5)
         self.assertAlmostEqual(summary["final_position_error_mean_m"], 0.06)
 
+    def test_navigation_and_tag_estimation_metrics_are_aggregated(self):
+        frozen = {
+            "batch_id": "20261219_010203_abcd",
+            "git_sha": "deadbeef",
+            "created_at_utc": "2026-12-19T01:02:03+00:00",
+            "total_trials": 2,
+        }
+        trials = [
+            {"status": "success", "metrics": {
+                "navigation_position_rmse_m": 0.12,
+                "navigation_position_ise_m2_s": 0.20,
+                "navigation_heading_rmse_deg": 3.0,
+                "navigation_finishing_time_sim_s": 35.0,
+                "navigation_path_cross_track_rmse_m": 0.04,
+                "tag_estimation_position_rmse_m": 0.05,
+                "tag_estimation_heading_rmse_deg": 2.0,
+            }},
+            {"status": "success", "metrics": {
+                "navigation_position_rmse_m": 0.18,
+                "navigation_position_ise_m2_s": 0.30,
+                "navigation_heading_rmse_deg": 5.0,
+                "navigation_finishing_time_sim_s": 45.0,
+                "navigation_path_cross_track_rmse_m": 0.06,
+                "tag_estimation_position_rmse_m": 0.03,
+                "tag_estimation_heading_rmse_deg": 4.0,
+            }},
+        ]
+        summary = MissionRuntime._aggregate(trials, frozen)
+        self.assertAlmostEqual(summary["navigation_position_rmse_mean_m"], 0.15)
+        self.assertAlmostEqual(summary["navigation_position_ise_mean_m2_s"], 0.25)
+        self.assertAlmostEqual(summary["navigation_finishing_time_mean_sim_s"], 40.0)
+        self.assertAlmostEqual(summary["navigation_path_cross_track_rmse_mean_m"], 0.05)
+        self.assertAlmostEqual(summary["tag_estimation_position_rmse_mean_m"], 0.04)
+        self.assertAlmostEqual(summary["tag_estimation_heading_rmse_mean_deg"], 3.0)
+
+    def test_mission_rviz_uses_production_map_costmaps_and_nav2_paths(self):
+        root = Path(__file__).resolve().parents[3]
+        rviz = (root / "tools/labs/mission_lab/config/mission.rviz").read_text()
+        for topic in ("/map", "/global_costmap/costmap", "/local_costmap/costmap", "/plan", "/local_plan"):
+            with self.subTest(topic=topic):
+                self.assertIn("Value: " + topic, rviz)
+        self.assertIn("Fixed Frame: map", rviz)
+
     def test_batch_refuses_to_reuse_a_simulation_that_did_not_exit(self):
         class RunningProcess:
             def poll(self):
@@ -318,9 +361,9 @@ class MissionLabBackendTests(unittest.TestCase):
 
         # The shared Description toggle gets a Mission-only fine-print hint.
         components = (root / "tools/labs/shared/lab_components.js").read_text()
-        self.assertIn("sc-description-help", components)
-        self.assertIn("Show or hide explanatory notes", components)
-        self.assertIn("body.mission-lab .sc-description-toggle .sc-description-help", style)
+        self.assertNotIn("sc-description-help", components)
+        self.assertNotIn("sc-description-note", components)
+        self.assertNotIn("sc-description-help", style)
 
     def test_production_global_localization_actions_are_optional_in_full_sim_launch(self):
         root = Path(__file__).resolve().parents[3]
@@ -347,6 +390,14 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertIn("position_tolerance_m", source)
         self.assertIn("heading_tolerance_deg", source)
         self.assertIn('result["trajectory"] = observations', source)
+        self.assertIn('ActionClient(self, NavigateToPose, "/navigate_to_pose")', source)
+        self.assertIn('AprilTagDetectionArray', source)
+        self.assertIn('"/apriltag/detections"', source)
+        self.assertIn('Path, "/plan"', source)
+        self.assertIn('navigation_position_ise_m2_s', source)
+        self.assertIn('navigation_finishing_time_sim_s', source)
+        self.assertIn('tag_estimation_distance_bins', source)
+        self.assertIn('cancelled_before_approach_motion', source)
 
 
 if __name__ == "__main__":
