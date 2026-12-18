@@ -121,6 +121,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"runtime": self.runtime.start(load())})
             if path == "/api/runtime/stop":
                 return self.reply({"runtime": self.runtime.stop()})
+            if path == "/api/gazebo-gui/open":
+                return self.reply({"runtime": self.runtime.open_gui()})
+            if path == "/api/gazebo-gui/close":
+                return self.reply({"runtime": self.runtime.close_gui()})
+            if path == "/api/rviz/open":
+                return self.reply({"runtime": self.runtime.open_rviz()})
+            if path == "/api/rviz/close":
+                return self.reply({"runtime": self.runtime.close_rviz()})
             if path == "/api/batch/start":
                 settings = data.get("settings")
                 save(settings)
