@@ -198,7 +198,7 @@ class MissionTrial(Node):
             # the estimator or either production action request.
             observations = []
             last_tf_stamp = None
-            start_sim = self.get_clock().now().nanoseconds * 1e-9
+            first_observation_stamp = None
             target_duration = float(loc["stable_duration_s"])
             try:
                 rtf_factor = float(os.environ.get("SCROBOT_MISSION_RTF_WALL_FACTOR", "4.0"))
@@ -213,13 +213,9 @@ class MissionTrial(Node):
                         "map", "base_footprint", Time()
                     )
                 except Exception:
-                    if observations and now_sim - start_sim >= target_duration:
-                        break
                     continue
                 tf_stamp = stamp_seconds(tf.header.stamp)
                 if last_tf_stamp is not None and tf_stamp <= last_tf_stamp:
-                    if now_sim - start_sim >= target_duration and observations:
-                        break
                     continue
                 estimate = tf.transform
                 est = {
@@ -233,6 +229,8 @@ class MissionTrial(Node):
                 truth = min(self.gt, key=lambda row: abs(row["stamp"] - tf_stamp))
                 if abs(truth["stamp"] - tf_stamp) > 0.25:
                     continue
+                if first_observation_stamp is None:
+                    first_observation_stamp = tf_stamp
                 observations.append({
                     "stamp": tf_stamp,
                     "estimated": est,
@@ -241,10 +239,19 @@ class MissionTrial(Node):
                     "heading_error_deg": abs(math.degrees(wrap(est["yaw"] - truth["yaw"]))),
                 })
                 last_tf_stamp = tf_stamp
-                if now_sim - start_sim >= target_duration and observations:
+                # Require new, time-aligned samples spanning the entire
+                # configured stability interval; one late TF sample is not
+                # enough to claim a stable observation window.
+                if (
+                    len(observations) >= 2
+                    and tf_stamp - first_observation_stamp >= target_duration
+                ):
                     break
 
-            if not observations:
+            if len(observations) < 2 or (
+                first_observation_stamp is not None
+                and observations[-1]["stamp"] - first_observation_stamp < target_duration
+            ):
                 raise RuntimeError(
                     "No time-aligned map->base_footprint TF and Gazebo ground-truth samples "
                     "were available after relocalization"
