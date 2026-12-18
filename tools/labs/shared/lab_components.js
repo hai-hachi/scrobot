@@ -31,9 +31,9 @@
     check.id = 'sc-description-visible'; check.setAttribute('role','switch');
     control.append(check, document.createTextNode(' Description'));
     if (document.body.classList.contains('mission-lab')) {
-      const helper = create('small', 'sc-description-help',
-        'Show or hide explanatory notes');
-      control.append(helper);
+      const note = create('small', 'sc-description-note',
+        'Installed ROS package-share YAML used by launch files when available. Values reflect the installed package files when available.');
+      control.append(note);
     }
     row.append(control);
     const rpp = q('#rpp-description');
