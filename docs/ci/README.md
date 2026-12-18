@@ -348,9 +348,9 @@ The tier is about validation scope, not a promise that a job has a particular ru
 
 #### SCROBOT ROS 2 Jazzy Package Build — `ros_package_build.yml`
 
-**Check:** `colcon-jazzy`
+**Check:** `ros-jazzy-build-and-gazebo-smoke`
 
-**What it checks:** Sets up ROS 2 Jazzy and Gazebo Harmonic dependencies, installs package dependencies with rosdep, builds all 15 SCROBOT ROS packages with colcon, checks installed packages/executables/launch entrypoints, and reruns architecture, mission geometry, and real-comparison acceptance tests in the installed workspace.
+**What it checks:** Verifies the pre-provisioned ROS 2 Jazzy and Gazebo Harmonic environment; runs `rosdep check` against the installed dependencies; builds all 15 SCROBOT ROS packages with colcon using the persistent build/install/log cache; checks installed packages, executables and launch entrypoints; runs architecture, mission and full-mission runner contract tests; then launches headless Gazebo and verifies live sensor/clock topics.
 
 **Important limit:** This workflow does launch the headless Gazebo world and verifies live `/clock`, camera IMU, magnetometer, and ground-truth odometry messages. It does not run YOLO inference, navigation, shuttle collection, or the full mission.
 
@@ -359,7 +359,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `tools/**`
 - `.github/workflows/ros_package_build.yml`
 
-**When:** Matching push to `main`; manual dispatch. There is no PR trigger. The job has a 60-minute timeout.
+**When:** Matching push to `main`; manual dispatch. There is no PR trigger. The job has a 90-minute timeout.
 
 ## 6. What currently overlaps—and why
 
