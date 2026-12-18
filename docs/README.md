@@ -14,6 +14,8 @@ details belong in each package README; repeatable test commands belong in
   simulation result and acceptance criteria.
 - [repository_overhaul.md](repository_overhaul.md) - branch audit, retained
   hardware work, and consolidation decisions.
+- [ci/README.md](ci/README.md) - CI architecture, workflow responsibilities,
+  exact change triggers, validation tiers, overlaps, and coverage gaps.
 
 Historical systematic-test plans, old ROS graphs, and duplicate node
 specifications were removed after their results were folded into the package
