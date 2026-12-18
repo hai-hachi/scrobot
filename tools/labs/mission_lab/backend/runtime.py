@@ -62,7 +62,7 @@ class MissionRuntime:
             cap = float(get_speed("mission"))
         except (TypeError, ValueError):
             cap = 0.25
-        return max(4.0, min(20.0, 1.0 / max(cap, 0.05)))
+        return max(10.0, min(20.0, 1.0 / max(cap, 0.05)))
 
     def _environment(self):
         env = os.environ.copy()
