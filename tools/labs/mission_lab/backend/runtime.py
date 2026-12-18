@@ -122,6 +122,7 @@ class MissionRuntime:
                     )
                 return self.status()
             if self.process is not None:
+                self._close_viewers()
                 self._stop_clock_monitor()
                 self.process = None
             if self.log_handle is not None:
