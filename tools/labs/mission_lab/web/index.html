@@ -1,23 +1,109 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCROBOT | Mission Lab</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lab-components.css"><script defer src="/lab-components.js"></script><script defer src="/app.js"></script></head>
-<body class="sc-lab mission-lab">
-<header class="sc-masthead"><div class="sc-brand"><div class="sc-monogram" aria-hidden="true">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></div><div class="sc-family">MISSION LAB · AUTONOMOUS SYSTEMS</div><div class="sc-head-status"><span id="infrastructure-badge" class="sc-infrastructure-badge" data-state="stopped">Backend connecting</span></div></header>
-<main class="mission-workspace">
-<div class="sc-lab-title-row"><h1>Mission <em>Lab</em></h1><label class="sc-description-toggle"><input id="description-toggle" type="checkbox" checked> Descriptions</label></div>
-<p class="lab-description" data-sc-description="1">Standalone validation of the production autonomous robot stack. Case A establishes global localization from an unknown initial pose.</p>
-<section class="lab-speed" aria-label="Gazebo speed cap" data-sc-component="parameter-group"><div class="lab-speed-label"><strong>Gazebo speed cap</strong><small>Maximum real-time factor · restart required to apply</small></div><input id="speed-cap" type="range" min="0.10" max="1.00" step="0.05" value="0.25" aria-label="Gazebo maximum real-time factor"><output id="speed-value" for="speed-cap">0.25×</output><button id="save-speed" class="btn secondary" type="button" data-sc-action-group="config">Save cap</button></section>
-<section id="infrastructure-status" class="sc-infrastructure-status" aria-live="polite"></section>
-<section class="lab-telemetry" aria-label="Runtime telemetry"><article class="lab-metric" data-sc-component="measurement"><small>ROS launch</small><strong id="metric-runtime">STOPPED</strong></article><article class="lab-metric" data-sc-component="measurement"><small>ROS domain</small><strong id="metric-domain">81</strong></article><article class="lab-metric" data-sc-component="measurement"><small>Gazebo partition</small><strong id="metric-partition">—</strong></article><article class="lab-metric" data-sc-component="measurement"><small>Process ID</small><strong id="metric-pid">—</strong></article></section>
-<nav class="section-tabs" aria-label="Mission Lab sections"><button class="tab active" type="button" data-panel="setup" aria-selected="true">Setup</button><button class="tab" type="button" data-panel="live" aria-selected="false">Live Run</button><button class="tab" type="button" data-panel="results" aria-selected="false">Results</button></nav>
-<section id="setup-panel" class="lab-panel active" data-panel-content="setup"><div class="lab-grid">
-<section class="lab-card span-8" data-sc-component="card"><div class="lab-card-header"><h2>Case A · Global Localization</h2><span class="lab-tag">CONFIGURATION</span></div><div class="lab-divider"></div><p data-sc-description="1">Spawn the robot at a known Gazebo pose while withholding that pose from localization. The production AprilTag and global-localization pipeline must recover the map pose.</p>
-<h3>Ground-truth spawn pose</h3><div class="field-grid three"><label>X (m)<input id="spawn-x" type="number" min="-8.5" max="8.5" step="0.01"></label><label>Y (m)<input id="spawn-y" type="number" min="-4.5" max="4.5" step="0.01"></label><label>Yaw (rad)<input id="spawn-yaw" type="number" min="-3.14159" max="3.14159" step="0.01"></label></div>
-<h3>Localization acceptance</h3><div class="field-grid three"><label>Search speed (rad/s)<input id="search-speed" type="number" min="0.05" max="1.5" step="0.01"></label><label>Timeout (sim s)<input id="timeout-s" type="number" min="5" max="300" step="1"></label><label>Stable duration (s)<input id="stable-duration" type="number" min="0.1" max="10" step="0.1"></label><label>Stable samples<input id="stable-samples" type="number" min="1" max="100" step="1"></label><label>Position tolerance (m)<input id="position-tolerance" type="number" min="0.01" max="0.5" step="0.01"></label><label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5"></label></div>
-<h3>Batch</h3><div class="field-grid three"><label>Trials<input id="batch-trials" type="number" min="1" max="100" step="1"></label></div><p class="lab-note">Gazebo spawn pose is ground truth only. It must not be injected into EKF or global localization. Each future trial will use a clean simulation.</p><div class="lab-inline-actions"><button id="save-config" class="btn primary" type="button" data-sc-action-group="config">Save configuration</button><span id="config-message" role="status"></span></div></section>
-<section class="lab-card span-4" data-sc-component="card"><div class="lab-card-header"><h2>Runtime contract</h2></div><div class="lab-divider"></div><dl class="contract-list"><dt>Simulation</dt><dd>Production Gazebo world</dd><dt>Robot stack</dt><dd>Production ROS 2 composition</dd><dt>Mission manager</dt><dd>Loaded · autostart disabled</dd><dt>YOLO</dt><dd>Disabled</dd><dt>Shuttles</dt><dd>0</dd><dt>ROS domain</dt><dd>81 · isolated</dd></dl><p class="lab-note">The runtime can be started here or through Lab Hub. It does not attach to or terminate another lab's simulation.</p></section>
-</div></section>
-<section id="live-panel" class="lab-panel" data-panel-content="live" hidden><div class="lab-grid"><section class="lab-card span-12" data-sc-component="card"><div class="lab-card-header"><h2>Live localization</h2><span class="lab-tag">CASE A</span></div><div class="lab-divider"></div><div class="empty-state">The production stack runtime is available. The Case A action runner, live pose observer and acceptance evaluator are the next implementation layer; no localization result is claimed yet.</div></section><section class="lab-card span-12" data-sc-component="card"><div class="lab-card-header"><h2>Runtime diagnostics</h2></div><div class="lab-divider"></div><pre id="runtime-log" class="diagnostics">No runtime output.</pre></section></div></section>
-<section id="results-panel" class="lab-panel" data-panel-content="results" hidden><section class="lab-card" data-sc-component="card"><div class="lab-card-header"><h2>Experiment results</h2></div><div class="lab-divider"></div><div class="empty-state">No Case A experiments have been executed. Runtime startup alone is not an experiment result.</div></section></section>
-</main>
-<footer class="sc-actionbar"><div class="sc-experiment-status" id="experiment-status" role="status" aria-live="polite">No active experiment</div><div class="sc-action-groups"><button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10">Start Simulation</button><button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" disabled>Stop Simulation</button><button id="refresh-runtime" class="btn secondary" type="button" data-sc-action-group="other">Refresh status</button></div></footer>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT | Mission Lab</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/mission-style.css">
+<link rel="stylesheet" href="/lab-components.css">
+<script defer src="/court-map.js"></script>
+<script defer src="/lab-components.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body class="planner-lab mission-lab">
+<header class="sc-masthead">
+  <div class="sc-brand"><div class="sc-monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></div>
+  <div class="sc-family">MISSION LAB</div>
+  <div class="sc-head-status"><span id="mission-runtime-badge" class="sc-infrastructure-badge" data-state="stopped">Simulation stopped</span></div>
+</header>
+<div class="shell"><main><div class="content">
+<section class="hero"><h1>Mission <em>Lab</em></h1><p>Production-stack validation · Case A: unknown-pose global localization.</p></section>
+<section id="lab-rtf-control" class="panel lab-rtf-panel">
+  <div class="between"><h2>Gazebo speed cap</h2><span>Mission Lab only · restart required to apply</span></div>
+  <div class="lab-rtf-row"><span class="lab-rtf-label">Maximum real-time factor</span><input id="lab-rtf-slider" type="range" min="0.10" max="1.00" step="0.05" value="0.25" aria-label="Maximum Gazebo real-time factor"><strong id="lab-rtf-value">0.25×</strong><button id="lab-rtf-save" class="btn secondary" type="button" data-sc-action-group="config">Save RTF cap</button></div>
+  <p id="lab-rtf-note" class="fineprint">The cap is applied to a temporary copy of the production world. Sensor and controller simulation-Hz settings are unchanged.</p>
+</section>
+<div class="metrics planner-live-metrics">
+  <div class="metric"><small>ROS launch</small><strong id="metric-runtime">STOPPED</strong><span>Owned process state</span></div>
+  <div class="metric"><small>ROS domain</small><strong id="metric-domain">81</strong><span>Mission Lab isolation</span></div>
+  <div class="metric"><small>Gazebo partition</small><strong id="metric-partition">—</strong><span>Transport isolation</span></div>
+  <div class="metric"><small>Process ID</small><strong id="metric-pid">—</strong><span>Mission Lab launch</span></div>
+</div>
+<div class="section-tabs" role="tablist" aria-label="Mission Lab sections">
+  <button class="tab active" data-view="setup" role="tab" aria-selected="true" aria-controls="mission-setup" type="button">Setup</button>
+  <button class="tab" data-view="experiments" role="tab" aria-selected="false" aria-controls="mission-experiments" type="button">Experiments</button>
+</div>
+<section class="planner-view" id="mission-setup" data-view="setup" role="tabpanel">
+  <section class="panel sc-positioner" id="scene-panel">
+    <div class="between"><h2>Case A · Global Localization</h2><span>Known Gazebo spawn · unknown estimator pose</span></div>
+    <p class="fineprint">Select the physical spawn pose. This ground-truth value is used only by Gazebo and the independent evaluator; it must never be passed to EKF or global localization.</p>
+    <div class="scene-layout sc-positioner-grid">
+      <div class="scene-map sc-court-viewport">
+        <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0" aria-label="Interactive court positioner. Click to place the robot spawn and drag to set its heading."><g id="courtSurface"></g><g id="courtSpawn"></g></svg>
+        <div class="legend"><span><i style="background:#4ae0b0"></i> Gazebo spawn pose</span><span><i style="background:#9bb7c7"></i> Production court geometry</span></div>
+        <p class="fineprint" id="court-position-hint">Click to place the spawn pose; drag from that point to set heading.</p>
+      </div>
+      <div class="scene-controls sc-positioner-controls">
+        <div class="scene-subsection scene-pose"><h3>Current pose · Spawn</h3><div class="triplet sc-pose-fields">
+          <label>X (m)<input id="spawn-x" type="number" min="-8.5" max="8.5" step="any"></label>
+          <label>Y (m)<input id="spawn-y" type="number" min="-4.5" max="4.5" step="any"></label>
+          <label>θ (°)<input id="spawn-yaw" type="number" min="-180" max="180" step="any"></label>
+        </div></div>
+        <div class="scene-subsection"><h3>Localization acceptance</h3><div class="quad">
+          <label>Search speed (rad/s)<input id="search-speed" type="number" min="0.05" max="1.5" step="0.01"></label>
+          <label>Timeout (sim s)<input id="timeout-s" type="number" min="5" max="300" step="1"></label>
+          <label>Stable duration (s)<input id="stable-duration" type="number" min="0.1" max="10" step="0.1"></label>
+          <label>Stable samples<input id="stable-samples" type="number" min="1" max="100" step="1"></label>
+          <label>Position tolerance (m)<input id="position-tolerance" type="number" min="0.01" max="0.5" step="0.01"></label>
+          <label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5"></label>
+        </div></div>
+        <div class="scene-subsection"><h3>Batch</h3><div class="field"><label for="batch-trials">Number of trials</label><input id="batch-trials" type="number" min="1" max="100" step="1"></div><p class="fineprint">Each trial must start from a clean simulation state and save its own configuration snapshot and result record.</p></div>
+        <div class="scene-actions"><button id="save-config" class="btn primary" type="button" data-sc-action-group="config">Save Case A YAML</button><button id="load-config" class="btn outline" type="button" data-sc-action-group="config">Reload YAML</button></div>
+        <p class="fineprint" id="config-message" role="status"></p>
+      </div>
+    </div>
+  </section>
+  <div class="grid">
+    <section class="panel mission-runtime-contract"><div class="between"><h2>Runtime composition</h2><span>Production packages</span></div>
+      <div class="contract-rows">
+        <div><span>Gazebo world</span><strong>Production badminton court</strong></div>
+        <div><span>Robot stack</span><strong>Production ROS 2 composition</strong></div>
+        <div><span>Global localization</span><strong>Production AprilTag pipeline</strong></div>
+        <div><span>Mission manager</span><strong>Loaded · autostart disabled</strong></div>
+        <div><span>YOLO / shuttles</span><strong>Disabled / none</strong></div>
+        <div><span>ROS isolation</span><strong>Domain 81 · unique partition</strong></div>
+      </div>
+    </section>
+    <section class="panel mission-evaluation-contract"><div class="between"><h2>Evaluation boundary</h2><span>Case A rules</span></div>
+      <ul><li>Estimator starts without the Gazebo spawn pose.</li><li>Production AprilTag detection and relocalization are exercised.</li><li>Ground truth is read independently for scoring only.</li><li>Position, heading and stability are evaluated against configured tolerances.</li></ul>
+    </section>
+  </div>
+</section>
+<section class="planner-view" id="mission-experiments" data-view="experiments" role="tabpanel" hidden>
+  <div class="grid">
+    <section class="panel"><div class="between"><h2>Case A · Live run</h2><span id="case-a-state">Runner not connected</span></div>
+      <div class="metrics readiness mission-readiness">
+        <div class="metric"><small>Localization state</small><strong id="localization-state">—</strong><span>Production pipeline</span></div>
+        <div class="metric"><small>Position error</small><strong id="localization-position-error">—</strong><span>Ground truth vs estimate</span></div>
+        <div class="metric"><small>Heading error</small><strong id="localization-heading-error">—</strong><span>Absolute yaw difference</span></div>
+      </div>
+      <p class="fineprint">The Case A action runner, live pose observer and independent acceptance evaluator are not connected yet. Starting the simulation does not count as a localization experiment or a pass.</p>
+    </section>
+    <section class="panel"><div class="between"><h2>Latest experiment</h2><span>Saved results</span></div>
+      <div class="table-wrap"><table class="mission-results-table"><thead><tr><th>Run</th><th>Git SHA</th><th>Spawn</th><th>Result</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="4">No Case A experiments recorded.</td></tr></tbody></table></div>
+      <p class="fineprint">Result history will include the full configuration hash, trial seed, trajectory, metrics and runtime logs.</p>
+    </section>
+  </div>
+  <details class="panel run-diagnostics"><summary>Diagnostics</summary><div class="diagnostics-content"><details class="lab-logs" open><summary>Mission Lab runtime log</summary><pre id="runtime-log">No runtime output yet.</pre></details></div></details>
+</section>
+<footer class="actionbar">
+  <div class="action-status"><div id="action-state">Mission Lab setup · simulation stopped</div><small id="action-detail">Case A · configuration only; no active experiment</small></div>
+  <div class="actions">
+    <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10">Start</button>
+    <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" disabled>Stop</button>
+    <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other">Refresh</button>
+  </div>
+</footer>
+</div></main></div>
 </body></html>
