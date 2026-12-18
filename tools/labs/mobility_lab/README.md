@@ -20,8 +20,8 @@ dependencies (browser/web server use Python standard library).
 
 ```bash
 cd ~/scrobot_ws/src
-git switch real-comparison
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 cd ~/scrobot_ws
 colcon build --symlink-install --packages-up-to scrobot_simulation
 source /opt/ros/jazzy/setup.bash

@@ -66,7 +66,8 @@ Boundary regression is provided by `yolo_range_gate_check.launch.py`.
 
 ## Full mission
 
-The only remaining major simulation acceptance test is the integrated run:
+For a new release or a change affecting mission, localization, perception,
+control, collection, or simulation behavior, rerun the integrated acceptance sequence:
 
 ```text
 initial tag localization

@@ -14,7 +14,7 @@ D435i rectified RGB
   -> robust inner-bbox depth
   -> deproject in camera_color_optical_frame
   -> /perception/shuttle_detections_3d
-  -> scrobot_mission/shuttle_collection_filter
+  -> scrobot_collection/shuttle_collection_filter
 ```
 
 Obstacle perception:

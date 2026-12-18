@@ -52,7 +52,7 @@ D435i + wheel feedback
         /perception/shuttle_detections_3d
                     |
                     v
-        shuttle_collection_filter
+        scrobot_collection / shuttle_collection_filter
                     |
                     v
         sweep mission / local collection
@@ -160,7 +160,10 @@ python3 tools/real_comparison/run_full_mission.py \
 ```
 
 It checks the evaluator's actual `summary.csv` for `COMPLETE`, all 50
-shuttle removals, and position RMSE. This mission run still requires your
+shuttle removals, zero remaining eligible shuttles, zero collection-event
+delta, position RMSE at or below 0.20 m, and no more than one failed capture
+check. A zero-failure capture run is the goal; one failed attempt is within
+the current runner acceptance threshold. This mission run still requires your
 ROS 2 Jazzy/Gazebo workstation and the real model artifact. See the
 [workstation regression procedure](docs/real_comparison/full_mission_regression.md).
 
@@ -190,7 +193,18 @@ Autonomous motion must be requested explicitly with `launch_mission:=true`.
 
 ## Documentation
 
+Start with the [documentation index](docs/README.md). The index separates
+system architecture, operational runbooks, validation evidence, CI, and
+historical decisions.
+
+- [Documentation standards](docs/documentation-standards.md)
 - [Package/system architecture](docs/package_architecture.md)
 - [ROS interfaces](docs/interface_specification.md)
-- [Final full-mission validation](docs/full_mission_validation.md)
-- [Repository overhaul / branch disposition](docs/repository_overhaul.md)
+- [CI workflows and required PR gate](docs/ci/README.md)
+- [Persistent ROS/Gazebo runner](docs/development/self-hosted-ros-runner.md)
+- [Final full-mission validation baseline](docs/full_mission_validation.md)
+- [Workstation full-mission runbook](docs/real_comparison/full_mission_regression.md)
+- [Physical Orin deployment](docker/ORIN.md)
+- [Developer labs](tools/README.md)
+- [Repository history and branch disposition](docs/repository_overhaul.md)
+

@@ -175,9 +175,11 @@ Mission-level acceptance:
 6. collision monitoring remains active;
 7. no manual intervention is required.
 
-Per-attempt capture checks are a reliability diagnostic. A failed attempt is
-reported as such, but it is not automatically a mission failure if the state
-machine recovers and later removes the shuttle. Report both the final mission
+Per-attempt capture checks are a reliability diagnostic. The ideal result is
+zero failed attempts; the current automated runner accepts at most one
+(`capture_checks_failed <= 1`), matching the historical run documented above.
+A failed attempt is not automatically a mission failure if the state machine
+recovers and later removes the shuttle. Report both the final mission
 collection rate and the verified pickup-attempt success rate.
 
 ## Optimization target

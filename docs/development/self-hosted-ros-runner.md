@@ -4,7 +4,7 @@ This repository uses a persistent, self-hosted GitHub Actions runner for ROS 2 J
 
 ## Security model
 
-- Register a dedicated Linux account for the runner (recommended: `github-runner`); do not run the runner as root.
+- Run the runner service under a dedicated, non-root Linux account with the required ROS/Gazebo access. The username is installation-specific; do not assume it is `github-runner` or change the service account during routine maintenance.
 - Do not expose this runner to fork pull requests or workflows from untrusted branches.
 - The ROS workflows in this setup run only for `main` pushes or manual dispatches on `main`. The PR Required Gate remains GitHub-hosted.
 - Keep the runner machine powered on and connected when you expect queued jobs to run.
@@ -57,7 +57,7 @@ rosdep install --from-paths src --ignore-src -r -y \
 
 ## 2. Reuse or register the GitHub Actions runner
 
-The existing full-mission workflow already targets a runner with the labels `ros2-jazzy`, `gazebo-harmonic`, and `yolo-shuttle-model`. If that runner is your development workstation and is online, reuse it; do not register a duplicate. Confirm it has the `ros2-jazzy` and `gazebo-harmonic` labels required by the regular ROS workflows. Only follow the registration steps below if no suitable runner is registered.
+The repository already has a persistent ROS/Gazebo runner. Reuse that registration and its systemd service; do not register a second runner on the same workstation. It must advertise `self-hosted`, `linux`, `x64`, `ros2-jazzy`, and `gazebo-harmonic`. The full-mission workflow additionally requires `yolo-shuttle-model` on the machine that has the trained model. Only follow the registration steps below if the existing runner has been intentionally retired or replaced.
 
 In GitHub, open **hai-hachi/scrobot → Settings → Actions → Runners → New self-hosted runner**. Select Linux and x64, then follow GitHub's displayed download, checksum, and configuration commands on the workstation.
 
@@ -69,7 +69,7 @@ ros2-jazzy,gazebo-harmonic
 
 The default labels `self-hosted`, `linux`, and `x64` are assigned automatically. If the runner is already configured, add the two custom labels from the runner settings UI or reconfigure it using GitHub's current instructions.
 
-Install the runner as a service using the commands GitHub displays (typically `sudo ./svc.sh install github-runner` followed by `sudo ./svc.sh start`). Run the service under the dedicated account that has ROS/Gazebo access.
+Install the runner as a service using GitHub's current instructions, under the same non-root account that owns the runner installation. For the existing installation, manage the systemd service rather than launching `./run.sh` in an interactive terminal. Check the repository's runner settings for its exact service name before changing it.
 
 ## 3. Verify the runner
 
@@ -85,7 +85,7 @@ The existing full-mission acceptance workflow also requires `yolo-shuttle-model`
 
 ## 4. Trigger and monitor CI
 
-After the runner is online, merge this CI change to `main`, then use **Actions → SCROBOT ROS 2 Jazzy Build and Gazebo Acceptance → Run workflow** for the first run.
+After the runner is online, use **Actions → SCROBOT ROS 2 Jazzy Build and Gazebo Acceptance → Run workflow** against `main` for a diagnostic build. Matching pushes to `main` also start this workflow automatically.
 
 The first run builds the persistent colcon workspace under `$HOME/.cache/scrobot/colcon` on the runner account. This path is outside the checked-out repository, so checkout cleanup does not erase it. Later runs reuse the build/install/log directories and only rebuild packages whose inputs changed. The workflow checks dependencies with `rosdep check`; it does not run `apt install` or `rosdep update` on every build.
 
@@ -115,4 +115,4 @@ The GitHub runner uses its own stable cache directory so its build artifacts do 
 - **Job queued / waiting for a runner:** check the runner is online and has the exact labels above; confirm the workflow was dispatched from `main`.
 - **`rosdep check` fails:** source ROS Jazzy, run `rosdep update --rosdistro jazzy`, install the missing system dependencies, and verify Gazebo development packages with `dpkg-query -W libgz-plugin2-dev libgz-sim8-dev libgz-msgs10-dev libgz-transport13-dev`, then retry.
 - **Gazebo cannot start headless:** verify `gz sim --versions`, `ros2 pkg prefix ros_gz_sim`, and that no stale Gazebo process is using the same ports.
-- **Build cache looks stale:** stop any active SCROBOT workflow first, then remove only the runner cache directory `$RUNNER_WORKSPACE/.cache/scrobot/colcon`; the next build will be a clean build.
+- **Build cache looks stale:** stop any active SCROBOT workflow first, then remove only `$HOME/.cache/scrobot/colcon`; the next build will be a clean build. The workflow's cache is under the runner account's home directory, not necessarily `$RUNNER_WORKSPACE`.

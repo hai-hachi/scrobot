@@ -1,6 +1,6 @@
 # SCROBOT Nav2 Tracker Lab — Phase 2
 
-Branch: `real-comparison`. This lab compares **real Nav2 `FollowPath`
+Current branch: `main`. This lab compares **real Nav2 `FollowPath`
 actions** using the **same calibrated physical Gazebo drivetrain**, reference
 paths, initial pose and simulated-time clock. It is not a 2D kinematic toy.
 
@@ -24,8 +24,8 @@ the new error should identify the exact rejected parameter.
 
 ```bash
 cd ~/scrobot_ws
-git switch real-comparison
-git pull --ff-only origin real-comparison
+git switch main
+git pull --ff-only origin main
 colcon build --symlink-install --packages-up-to scrobot_tracker_controller scrobot_simulation
 source install/setup.bash
 python3 tools/labs/nav2_lab/server.py

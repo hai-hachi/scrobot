@@ -13,8 +13,10 @@ ros2 action list | grep -E 'navigate_to_pose|follow_path|spin'
 ros2 topic hz /camera/camera/depth/scan
 ```
 
-The current controller is Regulated Pure Pursuit with 0.80 m/s desired cruise
-speed and a 0.50 m minimum regulated radius.
+The controller and its effective speed/regulated-radius settings are defined
+in `src/scrobot_navigation/config/nav2_params.yaml`. Treat that configuration
+as authoritative; avoid copying numeric tuning values into this procedure,
+where they can drift after calibration.
 
 ## Costmap / footprint
 

@@ -1,6 +1,6 @@
 # SCROBOT Performance Lab — full-stack clock synchronization and performance
 
-**Branch:** `real-comparison`. Run the *actual* `scrobot_bringup sim.launch.py`
+Run the *actual* `scrobot_bringup sim.launch.py`
 and monitor the complete Gazebo/ROS stack. This does **not** replace the
 standalone Camera, Mobility, Odometry or Nav2 labs; it validates whether their
 published calibration works concurrently in a full simulation.
@@ -9,8 +9,8 @@ published calibration works concurrently in a full simulation.
 
 ```bash
 cd ~/scrobot_ws
-git switch real-comparison
-git pull --ff-only origin real-comparison
+git switch main
+git pull --ff-only origin main
 source /opt/ros/jazzy/setup.bash
 # Upstream Jazzy Nav2 schedules controller and smoother in wall time.
 # Required once (or after an installed Nav2 apt version update):

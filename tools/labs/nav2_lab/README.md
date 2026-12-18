@@ -10,9 +10,10 @@ The older notes below describe the historical physical/depth-based workflow and 
 
 # SCROBOT Nav2 Lab — Phase 1 (path planning)
 
-**Branch:** `real-comparison`. Only the Nav2 **global planning** phase is
-enabled; the robot is stationary while paths are computed. Controllers and
-NavigateToPose integration are deferred.
+**Historical Phase 1 note:** the original planner-only version described
+below is superseded by the current Planner/Tracker/Integration workflows
+summarized at the top of this README. It is retained as design history, not as
+the current launch contract.
 
 ## Phase 2 · Tracker Lab
 
@@ -32,8 +33,8 @@ preflight requirements and current runtime-validation limitations.
 
 ```bash
 cd ~/scrobot_ws
-git switch real-comparison
-git pull --ff-only origin real-comparison
+git switch main
+git pull --ff-only origin main
 sudo apt install ros-jazzy-navigation2 python3-yaml python3-psutil
 colcon build --symlink-install
 source install/setup.bash
@@ -266,8 +267,8 @@ plugin to `scrobot_simulation`:
 
 ```bash
 cd ~/scrobot_ws
-git switch real-comparison
-git pull --ff-only origin real-comparison
+git switch main
+git pull --ff-only origin main
 colcon build --symlink-install --packages-select scrobot_simulation
 source install/setup.bash
 python3 tools/labs/nav2_lab/server.py

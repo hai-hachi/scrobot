@@ -15,8 +15,8 @@ uses a frozen Lighting calibration snapshot until restarted.
 
 ```bash
 cd ~/scrobot_ws
-git switch real-comparison
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 bash tools/labs/camera_lab/start.sh
 ```
 

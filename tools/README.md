@@ -6,7 +6,7 @@ backend, tests and resources should remain inside the owning folder.
 
 | Folder | Owner / main entrypoint |
 |---|---|
-| [lighting_lab/](labs/lighting_lab/) | Court illumination, materials, shadows: `python3 tools/labs/lighting_lab/server.py` |
+| [lighting_lab/README.md](labs/lighting_lab/README.md) | Court illumination, materials, shadows: `python3 tools/labs/lighting_lab/server.py` |
 | [camera_lab/](labs/camera_lab/) | D435i modes, frames and AprilTags: `python3 tools/labs/camera_lab/server.py` |
 | [mobility_lab/](labs/mobility_lab/) | Wheel contact/motor and PID calibration: `python3 tools/labs/mobility_lab/server.py` |
 | [odometry_lab/](labs/odometry_lab/) | Wheel/IMU/magnetometer odometry experiments: `python3 tools/labs/odometry_lab/server.py` |
