@@ -54,7 +54,7 @@ jobs:
           command -v ros2
           command -v gz
           command -v colcon
-          dpkg-query -W -f='${Status}\n' libgz-msgs10-dev libgz-transport13-dev
+          dpkg-query -W -f='${Status}\n' libgz-plugin2-dev libgz-sim8-dev libgz-msgs10-dev libgz-transport13-dev
           test -f "$MODEL_PATH" || {
             echo "YOLO model does not exist on this runner: $MODEL_PATH" >&2
             exit 1
@@ -70,7 +70,7 @@ jobs:
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           rosdep check --from-paths src --ignore-src -r -y --rosdistro jazzy \
-            --skip-keys "ament_python gz-msgs10 gz-transport13"
+            --skip-keys "ament_python gz-plugin2 gz-sim8 gz-msgs10 gz-transport13"
 
       - name: Build all SCROBOT ROS packages using persistent colcon artifacts
         shell: bash
