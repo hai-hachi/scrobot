@@ -89,7 +89,7 @@ jobs:
             echo "Run 'SCROBOT ROS 2 Jazzy Build and Gazebo Acceptance' on main and fix its first failing step." >&2
             echo "Installed SCROBOT package markers:" >&2
             find "$SCROBOT_COLCON_CACHE/install/share/ament_index/resource_index/packages" \
-              -maxdepth 1 -type f -name 'scrobot_*' -printf '%f\\n' 2>/dev/null | sort >&2 || true
+              -maxdepth 1 -type f -name 'scrobot_*' -printf '%f\n' 2>/dev/null | sort >&2 || true
             exit 1
           fi
           ros2 pkg prefix scrobot_simulation
