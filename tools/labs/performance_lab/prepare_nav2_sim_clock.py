@@ -186,7 +186,7 @@ def build(build_base=None, install_base=None, log_base=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", action="store_true",
-                        help="Build the prepared Nav2 overlay into workspace install/")
+                        help="Build the prepared Nav2 overlay into the selected colcon install directory")
     parser.add_argument("--force", action="store_true",
                         help="Regenerate an existing SCROBOT-managed source overlay")
     parser.add_argument("--build-base", type=Path,
