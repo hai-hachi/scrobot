@@ -2,7 +2,7 @@ name: SCROBOT Gazebo Lighting Lab
 
 on:
   push:
-    branches: [main, real-comparison]
+    branches: [main]
     paths:
       - "tools/labs/shared/**"
       - "tools/labs/configs/labs/**"
