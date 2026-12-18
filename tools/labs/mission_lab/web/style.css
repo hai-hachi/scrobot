@@ -1,17 +1,12 @@
-/* Mission Lab additions only. Base layout, typography, panels, controls,
-   section tabs, action bar and shared components come directly from Nav2. */
+/* Only Case A domain layout remains here. Shared Nav2 owns the shell,
+   typography, cards, controls, status, telemetry, RTF row and action bar. */
 .mission-lab .mission-runtime-contract .contract-rows{display:grid;gap:8px}
 .mission-lab .mission-runtime-contract .contract-rows>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
 .mission-lab .mission-runtime-contract .contract-rows>div:last-child{border-bottom:0}
 .mission-lab .mission-runtime-contract .contract-rows span{color:var(--muted);font-size:11px}
 .mission-lab .mission-runtime-contract .contract-rows strong{font-size:11px;text-align:right;font-weight:600}
 .mission-lab .mission-evaluation-contract ul{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:11px;line-height:1.8}
-.mission-lab .scene-map{min-width:0}
-.mission-lab #courtMap{display:block;width:100%;height:auto;max-width:none;aspect-ratio:2/1;cursor:crosshair;touch-action:none}
-.mission-lab #courtMap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mission-lab .mission-readiness{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mission-lab .mission-readiness .metric{min-width:0;min-height:0;padding:9px}
 .mission-lab .mission-readiness .metric strong{font-size:15px;overflow-wrap:anywhere}
-.mission-lab .lab-rtf-panel{margin:8px 0 12px}
-.mission-lab #lab-rtf-save{flex-shrink:0}
 @media(max-width:720px){.mission-lab .mission-readiness{grid-template-columns:repeat(2,minmax(0,1fr))}.mission-lab .mission-runtime-contract .contract-rows>div{align-items:flex-start}}

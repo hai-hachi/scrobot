@@ -12,6 +12,7 @@ from tools.labs.mission_lab.backend.config import load, save
 ROOT = Path(__file__).resolve().parents[3]
 WEB = Path(__file__).resolve().parent / "web"
 NAV2_STYLE = ROOT / "tools/labs/nav2_lab/planning/web/style.css"
+NAV2_RTF_CONTROL = ROOT / "tools/labs/nav2_lab/shared/rtf_control.js"
 MAX_BODY = 32768
 
 
@@ -54,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"runtime": self.runtime.status(), "log": self.runtime.log()})
             if path == "/api/config":
                 return self.reply({"settings": load()})
-            if path == "/api/speed":
+            if path in ("/api/speed", "/api/sim-speed"):
                 return self.reply({"max_rtf": get_speed("mission"),
                                    "running": self.runtime.status()["state"] == "running"})
             if path == "/api/log":
@@ -65,6 +66,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(NAV2_STYLE.read_bytes(), mime="text/css; charset=utf-8")
             if path == "/mission-style.css":
                 return self._send((WEB / "style.css").read_bytes(), mime="text/css; charset=utf-8")
+            if path == "/lab-rtf.js":
+                return self._send(NAV2_RTF_CONTROL.read_bytes(),
+                                  mime="text/javascript; charset=utf-8")
             asset = browser_asset(path, nav2=True)
             if asset:
                 source, mime = asset
@@ -86,7 +90,13 @@ class Handler(BaseHTTPRequestHandler):
         host, origin = self.headers.get("Host", ""), self.headers.get("Origin")
         if origin and origin != "http://" + host:
             return self.reply({"error": "Cross-origin request rejected"}, 403)
-        if self.headers.get("X-SCROBOT-LAB") != "mission" or self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+        path = urlsplit(self.path).path
+        if path == "/api/sim-speed":
+            if origin != "http://" + host:
+                return self.reply({"error": "Same-origin RTF request required"}, 403)
+        elif self.headers.get("X-SCROBOT-LAB") != "mission":
+            return self.reply({"error": "Mission Lab JSON request header required"}, 403)
+        if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
             return self.reply({"error": "Mission Lab JSON request header required"}, 403)
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -102,8 +112,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"runtime": self.runtime.start(load())})
             if path == "/api/runtime/stop":
                 return self.reply({"runtime": self.runtime.stop()})
-            if path == "/api/speed/save":
-                value = save_speed("mission", data.get("value"))
+            if path in ("/api/speed/save", "/api/sim-speed"):
+                if path == "/api/sim-speed":
+                    if set(data) != {"max_rtf"}:
+                        raise ValueError("Set only max_rtf")
+                    value = save_speed("mission", data["max_rtf"])
+                else:
+                    value = save_speed("mission", data.get("value"))
                 return self.reply({"max_rtf": value,
                     "restart_required": self.runtime.status()["state"] == "running"})
             return self.reply({"error": "Not found"}, 404)

@@ -223,6 +223,7 @@ class MissionFrontendAssetTests(unittest.TestCase):
                 ('/lab-components.js', ROOT/'tools/labs/shared/lab_components.js'),
                 ('/lab-components.css', ROOT/'tools/labs/shared/lab_components.css'),
                 ('/court-map.js', ROOT/'tools/labs/shared/court_map.js'),
+                ('/lab-rtf.js', ROOT/'tools/labs/nav2_lab/shared/rtf_control.js'),
             )
             for route, source in routes:
                 with urlopen(base + route) as response:
@@ -230,9 +231,23 @@ class MissionFrontendAssetTests(unittest.TestCase):
             with urlopen(base + '/') as response:
                 html = response.read().decode()
             self.assertIn('class="planner-lab mission-lab"', html)
+            self.assertIn('data-rtf-scope="Mission Lab"', html)
+            self.assertIn('src="/lab-rtf.js"', html)
+            self.assertNotIn('id="lab-rtf-slider"', html)
             self.assertIn('/mission-style.css', html)
             with urlopen(base + '/api/status') as response:
                 self.assertEqual(json.load(response)['runtime']['state'], 'stopped')
+            with urlopen(base + '/api/sim-speed') as response:
+                speed = json.load(response)
+                self.assertGreaterEqual(speed['max_rtf'], 0.10)
+                self.assertLessEqual(speed['max_rtf'], 1.00)
+            with patch('tools.labs.mission_lab.http_api.save_speed', return_value=0.5) as save_speed:
+                payload = json.dumps({'max_rtf': 0.5}).encode()
+                request = Request(base + '/api/sim-speed', data=payload,
+                    headers={'Content-Type':'application/json', 'Origin':base}, method='POST')
+                with urlopen(request) as response:
+                    self.assertEqual(json.load(response)['max_rtf'], 0.5)
+                save_speed.assert_called_once_with('mission', 0.5)
         finally:
             server.shutdown()
             server.server_close()

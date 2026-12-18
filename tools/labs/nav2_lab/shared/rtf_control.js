@@ -3,6 +3,7 @@
    which tab currently owns a Gazebo process. Never scales ROS simulated Hz. */
 (function() {
   const api = '/api/sim-speed';
+  const scope = document.body.dataset.rtfScope || '';
   let saved = null;
   let dirty = false;
   let saving = false;
@@ -57,7 +58,8 @@
           dirty = false;
         show();
       } catch (error) {
-        note.textContent = 'Unable to read shared Gazebo speed cap: ' + error.message;
+        note.textContent = 'Unable to read ' + (scope ? scope + ' ' : 'shared ') +
+          'Gazebo speed cap: ' + error.message;
       }
     }
 
@@ -82,11 +84,12 @@
         dirty = false;
         slider.value = String(saved);
         lastMessage = 'Saved ' + label(saved) +
-          ' for all three Nav2 labs. A running simulation with a different ' +
-          'applied cap needs its own restart. ';
+          ' for ' + (scope || 'all three Nav2 labs') +
+          '. A running simulation with a different applied cap needs its own restart. ';
         show();
       } catch (error) {
-        lastMessage = 'Unable to save shared Gazebo speed cap: ' + error.message + '. ';
+        lastMessage = 'Unable to save ' + (scope ? scope + ' ' : 'shared ') +
+          'Gazebo speed cap: ' + error.message + '. ';
         show();
       } finally {
         saving = false;

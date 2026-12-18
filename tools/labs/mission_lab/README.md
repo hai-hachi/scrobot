@@ -16,7 +16,7 @@ Open http://127.0.0.1:8775. Use --no-browser to suppress browser launch. The Lab
 
 Mission Lab serves the same Nav2 Planner stylesheet directly from tools/labs/nav2_lab/planning/web/style.css; it does not maintain a fork of the common Planner/Integration layout. It also loads the canonical lab_components.css, lab_components.js and court-map.js assets through the shared browser asset router.
 
-The page uses Nav2's content, hero, metrics, metric, section-tabs, planner-view, panel, between, scene-layout, scene-controls, scene-map, scene-subsection, triplet, quad, btn, actionbar, action-status and actions patterns. Mission-specific CSS is limited to the evaluation contract and a few Case A layout details. The speed-cap control reuses Nav2's markup and CSS conventions but keeps its own mission setting; Nav2's rtf_control.js remains scoped to the shared Nav2 speed cap.
+The page uses Nav2's content, hero, metrics, metric, section-tabs, planner-view, panel, between, scene-layout, scene-controls, scene-map, scene-subsection, triplet, quad, btn, actionbar, action-status and actions patterns. It loads the exact Nav2 `rtf_control.js` script; the only adapter is the `/api/sim-speed` endpoint, which reads/writes the Mission Lab-specific cap. The script accepts a page-level scope label so its save feedback correctly identifies Mission Lab. Mission-specific CSS is limited to Case A evaluation details.
 
 ## Runtime ownership
 
