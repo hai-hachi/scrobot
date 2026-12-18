@@ -32,7 +32,27 @@ function drawSurface(g,venue,tag,plotCircle){
 
 }
 
-const api={toPixel,toWorld,drawSurface};
+function drawPoseMarker(group,x,y,yawDeg,venue,tag,options={}){
+  if(!group||typeof tag!=='function')return null;
+  const values=[x,y,yawDeg,venue?.x,venue?.y];
+  if(!values.every(Number.isFinite)||venue.x<=0||venue.y<=0)return null;
+  const [cx,cy]=toPixel(x,y,venue);
+  const yaw=yawDeg*Math.PI/180;
+  const color=options.color||'#4ae0b0';
+  const radius=Number.isFinite(options.radius)?options.radius:4;
+  const length=Number.isFinite(options.length)?options.length:12;
+  const strokeWidth=Number.isFinite(options.strokeWidth)?options.strokeWidth:2.5;
+  const outline=options.outline||'#f7f7f7';
+  const outlineWidth=Number.isFinite(options.outlineWidth)?options.outlineWidth:1.3;
+  group.append(tag('circle',{cx,cy,r:radius,fill:color,stroke:outline,
+                           'stroke-width':outlineWidth}));
+  group.append(tag('line',{x1:cx,y1:cy,x2:cx+length*Math.cos(yaw),
+                           y2:cy-length*Math.sin(yaw),stroke:color,
+                           'stroke-width':strokeWidth,'stroke-linecap':'round'}));
+  return [cx,cy];
+}
+
+const api={toPixel,toWorld,drawSurface,drawPoseMarker};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(root)root.SCCourtMap=api;
 })(typeof window!=='undefined'?window:null);
