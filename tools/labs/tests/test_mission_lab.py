@@ -175,6 +175,46 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertEqual(payload["trial_results"][0]["trial"], 1)
         self.assertEqual(len(runtime.batch["summary"]["trials"]), 1)
 
+    def test_positioner_marker_focus_and_initial_parameter_values(self):
+        root = Path(__file__).resolve().parents[3]
+        html = (root / "tools/labs/mission_lab/web/index.html").read_text()
+        app = (root / "tools/labs/mission_lab/web/app.js").read_text()
+        style = (root / "tools/labs/mission_lab/web/style.css").read_text()
+
+        expected_values = {
+            "spawn-x": "2.0",
+            "spawn-y": "3.05",
+            "spawn-yaw": "180",
+            "search-speed": "0.35",
+            "timeout-s": "60",
+            "stable-duration": "1.0",
+            "stable-samples": "15",
+            "position-tolerance": "0.10",
+            "heading-tolerance": "10",
+            "batch-trials": "1",
+        }
+        for input_id, value in expected_values.items():
+            with self.subTest(input_id=input_id):
+                self.assertRegex(
+                    html,
+                    rf'id="{input_id}"[^>]*value="{value}"',
+                )
+
+        # SCCourtMap exports coordinate transforms, but not a pose-marker
+        # renderer. The Mission Lab app must construct the marker itself.
+        self.assertIn("SCCourtMap.toPixel(x,y,venue)", app)
+        self.assertIn('svgNode("circle"', app)
+        self.assertIn('svgNode("line"', app)
+        self.assertIn('svgNode("polygon"', app)
+        self.assertNotIn("SCCourtMap.drawPoseMarker", app)
+
+        # Mouse focus should not leave the accent focus halo; keyboard users
+        # retain a visible focus indicator.
+        self.assertIn(".mission-lab #courtMap:focus{", style)
+        self.assertIn("outline:none;", style)
+        self.assertIn(".mission-lab #courtMap:focus-visible{", style)
+        self.assertIn("outline:2px solid var(--accent);", style)
+
     def test_production_global_localization_actions_are_optional_in_full_sim_launch(self):
         root = Path(__file__).resolve().parents[3]
         sim_launch = (root / "src/scrobot_bringup/launch/sim.launch.py").read_text()
