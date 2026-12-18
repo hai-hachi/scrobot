@@ -46,6 +46,19 @@
           <label>Y (m)<input id="spawn-y" type="number" min="-4.5" max="4.5" step="any"></label>
           <label>θ (°)<input id="spawn-yaw" type="number" min="-180" max="180" step="any"></label>
         </div></div>
+        <div class="scene-subsection mission-pose-manager">
+          <h3>Saved starting poses</h3>
+          <div class="pose-manager-row">
+            <label for="pose-preset">Saved pose<select id="pose-preset"><option value="">No saved poses</option></select></label>
+            <div class="pose-preset-actions">
+              <button id="save-pose" class="btn outline" type="button">Save current</button>
+              <button id="load-pose" class="btn outline" type="button" disabled>Load</button>
+              <button id="delete-pose" class="btn danger" type="button" disabled>Delete</button>
+            </div>
+          </div>
+          <p class="fineprint">Pose labels A, B, C… are stored in Mission Lab YAML, separately from Tracker Lab.</p>
+          <div id="batch-pose-list" class="batch-pose-list" aria-label="Starting poses selected for this batch"></div>
+        </div>
         <div class="scene-subsection"><h3>Localization acceptance</h3><div class="quad">
           <label>Search speed (rad/s)<input id="search-speed" type="number" min="0.05" max="1.5" step="0.01"></label>
           <label>Timeout (sim s)<input id="timeout-s" type="number" min="5" max="300" step="1"></label>
@@ -54,7 +67,7 @@
           <label>Position tolerance (m)<input id="position-tolerance" type="number" min="0.01" max="0.5" step="0.01"></label>
           <label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5"></label>
         </div></div>
-        <div class="scene-subsection"><h3>Batch</h3><div class="field"><label for="batch-trials">Number of trials</label><input id="batch-trials" type="number" min="1" max="100" step="1"></div><p class="fineprint">Each trial must start from a clean simulation state and save its own configuration snapshot and result record.</p></div>
+        <div class="scene-subsection"><h3>Batch</h3><div class="field"><label for="batch-trials">Repeats per starting pose</label><input id="batch-trials" type="number" min="1" max="100" step="1"></div><p class="fineprint">Each repeat tears down and rebuilds the production simulation at the selected pose. Maximum 100 trials per batch.</p><div id="batch-selection-summary" class="fineprint">0 starting poses selected</div></div>
         <div class="scene-actions"><button id="save-config" class="btn primary" type="button" data-sc-action-group="config">Save Case A YAML</button><button id="load-config" class="btn outline" type="button" data-sc-action-group="config">Reload YAML</button></div>
         <p class="fineprint" id="config-message" role="status"></p>
       </div>      <div class="scene-map sc-court-viewport">
@@ -64,6 +77,14 @@
       </div>
 
     </div>
+  </section>
+  <section class="panel mission-production-config" id="production-config-panel">
+    <div class="between"><h2>Published full-simulation configuration</h2><button id="refresh-production-config" class="btn outline small" type="button">Refresh</button></div>
+    <p class="fineprint" id="production-config-status">Reading production package configuration…</p>
+    <div id="production-config-grid" class="production-config-grid">
+      <div class="fineprint">Loading camera, AprilTag, odometry and mobility configuration.</div>
+    </div>
+    <div id="production-config-sources" class="production-config-sources"></div>
   </section>
   <div class="grid">
     <section class="panel mission-runtime-contract"><div class="between"><h2>Runtime composition</h2><span>Production packages</span></div>
@@ -83,16 +104,22 @@
 </section>
 <section class="planner-view" id="mission-experiments" data-view="experiments" role="tabpanel" hidden>
   <div class="grid">
-    <section class="panel"><div class="between"><h2>Case A · Live run</h2><span id="case-a-state">Runner not connected</span></div>
+    <section class="panel"><div class="between"><h2>Case A · Batch execution</h2><span id="case-a-state">Idle</span></div>
       <div class="metrics readiness mission-readiness">
-        <div class="metric"><small>Localization state</small><strong id="localization-state">—</strong><span>Production pipeline</span></div>
-        <div class="metric"><small>Position error</small><strong id="localization-position-error">—</strong><span>Ground truth vs estimate</span></div>
-        <div class="metric"><small>Heading error</small><strong id="localization-heading-error">—</strong><span>Absolute yaw difference</span></div>
+        <div class="metric"><small>Batch progress</small><strong id="batch-progress-count">0 / 0</strong><span id="batch-progress-detail">No batch submitted</span></div>
+        <div class="metric"><small>Accepted trials</small><strong id="batch-success-count">—</strong><span>Production localization + truth check</span></div>
+        <div class="metric"><small>Position RMSE</small><strong id="localization-position-error">—</strong><span>Mean per-trial estimate error</span></div>
+        <div class="metric"><small>Heading RMSE</small><strong id="localization-heading-error">—</strong><span>Mean per-trial heading error</span></div>
       </div>
-      <p class="fineprint">The Case A action runner, live pose observer and independent acceptance evaluator are not connected yet. Starting the simulation does not count as a localization experiment or a pass.</p>
+      <div class="batch-progress-track"><div id="batch-progress-fill"></div></div>
+      <p class="fineprint" id="batch-message">Each trial starts a clean production simulation, approaches an AprilTag, requests /relocalize and compares map→base against independent Gazebo ground truth.</p>
+      <div class="scene-actions">
+        <button id="run-batch" class="btn primary" type="button">Run batch</button>
+        <button id="abort-batch" class="btn danger" type="button" disabled>Abort batch</button>
+      </div>
     </section>
     <section class="panel"><div class="between"><h2>Latest experiment</h2><span>Saved results</span></div>
-      <div class="table-wrap"><table class="mission-results-table"><thead><tr><th>Run</th><th>Git SHA</th><th>Spawn</th><th>Result</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="4">No Case A experiments recorded.</td></tr></tbody></table></div>
+      <div class="table-wrap"><table class="mission-results-table"><thead><tr><th>Trial</th><th>Pose</th><th>Position RMSE (m)</th><th>Heading RMSE (°)</th><th>Result</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="5">No Case A experiments recorded.</td></tr></tbody></table></div>
       <p class="fineprint">Result history will include the full configuration hash, trial seed, trajectory, metrics and runtime logs.</p>
     </section>
   </div>
