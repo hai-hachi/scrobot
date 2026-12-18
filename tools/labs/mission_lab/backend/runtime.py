@@ -1,19 +1,43 @@
-"""Owned standalone ROS 2/Gazebo runtime for Mission Lab."""
+"""Owned ROS 2/Gazebo runtime and sequential Case A batch runner."""
 from __future__ import annotations
+
+from copy import deepcopy
+from datetime import datetime, timezone
+import json
+import math
 import os
 from pathlib import Path
+import re
 import shutil
+import statistics
 import subprocess
+import sys
 import threading
 import time
+import uuid
+
 from tools.labs.shared.processes import stop_process
 from tools.labs.shared.sim_speed import cap_world, get as get_speed
+from tools.labs.mission_lab.backend.config import validate
+from tools.labs.mission_lab.backend.production_config import snapshot as production_snapshot
 
 ROOT = Path(__file__).resolve().parents[4]
 WORLD = ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf"
 RESULTS = ROOT / "evaluation_results/mission_lab"
 ACTIVE = RESULTS / "_active"
+BATCHES = RESULTS / "batches"
 ROS_DOMAIN_ID = 81
+BATCH_ID = re.compile(r"^[0-9]{8}_[0-9]{6}_[a-f0-9]{4}$")
+POSE_ID = re.compile(r"^[A-Z]{1,2}$")
+
+
+def _atomic_json(path, document):
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(document, indent=2, allow_nan=False), encoding="utf-8")
+    os.replace(temporary, target)
+
 
 class MissionRuntime:
     def __init__(self):
@@ -21,37 +45,65 @@ class MissionRuntime:
         self.process = self.log_handle = None
         self.log_path = self.started_at = self.world_path = None
         self.error = ""
+        self.batch_running = False
+        self.batch_worker = None
+        self.batch_process = None
+        self.abort_event = threading.Event()
+        self.batch = {
+            "state": "idle", "batch_id": None, "total": 0, "completed": 0,
+            "current_pose": None, "current_trial": None, "message": "No batch run",
+            "started_at": None, "finished_at": None, "summary": None,
+        }
 
     def _environment(self):
         env = os.environ.copy()
-        env.update({"ROS_DOMAIN_ID": str(ROS_DOMAIN_ID),
+        env.update({
+            "ROS_DOMAIN_ID": str(ROS_DOMAIN_ID),
             "GZ_PARTITION": f"scrobot_mission_lab_{os.getuid()}_{ROS_DOMAIN_ID}",
-            "GZ_IP": "127.0.0.1", "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST"})
+            "GZ_IP": "127.0.0.1",
+            "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
+        })
         return env
 
+    def _preflight(self):
+        if shutil.which("ros2") is None:
+            raise RuntimeError("ros2 was not found. Source ROS 2 Jazzy and the SCROBOT workspace first.")
+        if not os.environ.get("AMENT_PREFIX_PATH"):
+            raise RuntimeError("ROS 2 workspace is not sourced. Source install/setup.bash first.")
+        if not WORLD.is_file():
+            raise RuntimeError(f"Production simulation world is missing: {WORLD}")
+
     def start(self, settings):
+        checked = validate(settings)
+        with self.lock:
+            if self.batch_running:
+                raise RuntimeError("Cannot start a manual simulation while a batch is running")
+            return self._start_owned_stack(checked)
+
+    def _start_owned_stack(self, settings):
         with self.lock:
             if self.process is not None and self.process.poll() is None:
                 return self.status()
-            if shutil.which("ros2") is None:
-                raise RuntimeError("ros2 was not found. Source ROS 2 Jazzy and the SCROBOT workspace first.")
-            if not os.environ.get("AMENT_PREFIX_PATH"):
-                raise RuntimeError("ROS 2 workspace is not sourced. Source install/setup.bash first.")
-            if not WORLD.is_file():
-                raise RuntimeError(f"Production simulation world is missing: {WORLD}")
+            self._preflight()
             ACTIVE.mkdir(parents=True, exist_ok=True)
             self.world_path = cap_world(WORLD, ACTIVE / "mission_lab_world.sdf", get_speed("mission"))
             RESULTS.mkdir(parents=True, exist_ok=True)
             self.log_path = RESULTS / "mission_lab_runtime.log"
             pose = settings["spawn"]
-            command = ["ros2", "launch", "scrobot_bringup", "sim.launch.py",
+            command = [
+                "ros2", "launch", "scrobot_bringup", "sim.launch.py",
                 "headless:=true", "mission_enabled:=true", "mission_autostart:=false",
+                "global_localization_enabled:=true",
+                f"tag_search_angular_velocity:={settings['localization']['search_angular_speed']}",
                 "enable_yolo:=false", "shuttle_count:=0", f"world:={self.world_path}",
-                f"robot_x:={pose['x']}", f"robot_y:={pose['y']}", f"robot_yaw:={pose['yaw']}"]
+                f"robot_x:={pose['x']}", f"robot_y:={pose['y']}", f"robot_yaw:={pose['yaw']}",
+            ]
             handle = self.log_path.open("ab", buffering=0)
             try:
-                self.process = subprocess.Popen(command, cwd=str(ROOT), env=self._environment(),
-                    stdout=handle, stderr=subprocess.STDOUT, start_new_session=True)
+                self.process = subprocess.Popen(
+                    command, cwd=str(ROOT), env=self._environment(),
+                    stdout=handle, stderr=subprocess.STDOUT, start_new_session=True,
+                )
             except Exception:
                 handle.close()
                 raise
@@ -60,7 +112,7 @@ class MissionRuntime:
             self.error = ""
             return self.status()
 
-    def stop(self):
+    def _stop_owned_stack(self):
         with self.lock:
             if self.process is not None:
                 stop_process(self.process, timeouts=(12, 5, 3))
@@ -71,6 +123,318 @@ class MissionRuntime:
                 self.log_handle = None
             return self.status()
 
+    def stop(self):
+        with self.lock:
+            if self.batch_running:
+                self.abort_event.set()
+                if self.batch_process is not None:
+                    stop_process(self.batch_process, timeouts=(3, 2, 1))
+                    self.batch_process = None
+            self._stop_owned_stack()
+            return self.status()
+
+    def start_batch(self, settings, pose_names=None):
+        checked = validate(settings)
+        if pose_names is None:
+            pose_names = list(checked["pose_presets"]) or ["Current"]
+        if not isinstance(pose_names, list) or not pose_names:
+            raise ValueError("Select at least one saved starting pose")
+        if len(set(pose_names)) != len(pose_names):
+            raise ValueError("Duplicate starting poses are not allowed")
+
+        poses = []
+        for name in pose_names:
+            if name == "Current":
+                poses.append({
+                    "name": "Current",
+                    "pose": {
+                        "x": float(checked["spawn"]["x"]),
+                        "y": float(checked["spawn"]["y"]),
+                        "yaw_deg": math.degrees(float(checked["spawn"]["yaw"])),
+                    },
+                })
+            elif isinstance(name, str) and POSE_ID.fullmatch(name) and name in checked["pose_presets"]:
+                poses.append({"name": name, "pose": dict(checked["pose_presets"][name])})
+            else:
+                raise ValueError(f"Unknown saved starting pose: {name}")
+
+        total = len(poses) * checked["batch"]["trials"]
+        if total > 100:
+            raise ValueError("A batch is limited to 100 trials. Reduce repeats or selected poses.")
+
+        self._preflight()
+        with self.lock:
+            if self.batch_running:
+                raise RuntimeError("A Mission Lab batch is already running")
+            batch_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:4]
+            batch_dir = BATCHES / batch_id
+            batch_dir.mkdir(parents=True, exist_ok=False)
+            try:
+                production = production_snapshot()
+            except Exception as exc:
+                raise RuntimeError(f"Could not read the published full-simulation configuration: {exc}") from exc
+            git_sha = "unknown"
+            try:
+                git_sha = subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
+                    stderr=subprocess.DEVNULL, timeout=3,
+                ).strip()
+            except Exception:
+                pass
+            frozen = {
+                "batch_id": batch_id,
+                "created_at_utc": datetime.now(timezone.utc).isoformat(),
+                "git_sha": git_sha,
+                "settings": checked,
+                "production_configuration": production,
+                "poses": poses,
+                "total_trials": total,
+            }
+            _atomic_json(batch_dir / "manifest.json", frozen)
+            self.abort_event.clear()
+            self.batch_running = True
+            self.batch_process = None
+            self.batch = {
+                "state": "starting", "batch_id": batch_id, "total": total,
+                "completed": 0, "current_pose": None, "current_trial": None,
+                "message": "Preparing isolated simulation trials",
+                "started_at": time.time(), "finished_at": None, "summary": None,
+            }
+            self.batch_worker = threading.Thread(
+                target=self._batch_worker,
+                args=(checked, poses, frozen, batch_dir),
+                name="mission-lab-batch",
+                daemon=True,
+            )
+            self.batch_worker.start()
+            return self.batch_status()
+
+    def _batch_worker(self, settings, poses, frozen, batch_dir):
+        trials = []
+        index = 0
+        try:
+            for pose_item in poses:
+                for repeat in range(1, settings["batch"]["trials"] + 1):
+                    if self.abort_event.is_set():
+                        break
+                    index += 1
+                    pose_name = pose_item["name"]
+                    pose = pose_item["pose"]
+                    trial_name = f"trial_{index:03d}_{pose_name}_{repeat:02d}"
+                    trial_dir = batch_dir / trial_name
+                    trial_dir.mkdir(parents=True, exist_ok=False)
+                    trial_settings = deepcopy(settings)
+                    trial_settings["spawn"] = {
+                        "x": float(pose["x"]),
+                        "y": float(pose["y"]),
+                        "yaw": math.radians(float(pose["yaw_deg"])),
+                    }
+                    trial_config = {
+                        "batch_id": frozen["batch_id"],
+                        "trial": index,
+                        "repeat": repeat,
+                        "pose_name": pose_name,
+                        "spawn": dict(trial_settings["spawn"]),
+                        "settings": trial_settings,
+                        "git_sha": frozen["git_sha"],
+                        "configuration": frozen["production_configuration"],
+                    }
+                    _atomic_json(trial_dir / "config_snapshot.json", trial_config)
+                    with self.lock:
+                        self.batch.update({
+                            "state": "running", "current_pose": pose_name,
+                            "current_trial": index,
+                            "message": f"Trial {index}/{frozen['total_trials']} · pose {pose_name} · clean simulation restart",
+                        })
+                    self._stop_owned_stack()
+                    if self.abort_event.is_set():
+                        break
+                    self._start_owned_stack(trial_settings)
+                    output = trial_dir / "summary.json"
+                    config_path = trial_dir / "trial_config.json"
+                    _atomic_json(config_path, {
+                        "spawn": trial_settings["spawn"],
+                        "localization": trial_settings["localization"],
+                    })
+                    runner_log_path = trial_dir / "runner.log"
+                    with runner_log_path.open("wb") as log:
+                        child = subprocess.Popen(
+                            [
+                                sys.executable,
+                                str(ROOT / "tools/labs/mission_lab/backend/trial_runner.py"),
+                                "--config", str(config_path),
+                                "--output", str(output),
+                            ],
+                            cwd=str(ROOT), env=self._environment(),
+                            stdout=log, stderr=subprocess.STDOUT,
+                            start_new_session=True,
+                        )
+                        with self.lock:
+                            self.batch_process = child
+                        wall_limit = 2.0 * float(settings["localization"]["timeout_s"]) + 210.0
+                        deadline = time.monotonic() + wall_limit
+                        while child.poll() is None:
+                            if self.abort_event.is_set():
+                                stop_process(child, timeouts=(3, 2, 1))
+                                break
+                            if time.monotonic() >= deadline:
+                                stop_process(child, timeouts=(3, 2, 1))
+                                break
+                            time.sleep(0.2)
+                        try:
+                            child.wait(timeout=3)
+                        except subprocess.TimeoutExpired:
+                            stop_process(child, timeouts=(2, 1, 1))
+                        with self.lock:
+                            if self.batch_process is child:
+                                self.batch_process = None
+
+                    if output.is_file():
+                        try:
+                            summary = json.loads(output.read_text(encoding="utf-8"))
+                        except (ValueError, OSError):
+                            summary = {"status": "error", "error": "Trial result JSON is invalid"}
+                    else:
+                        summary = {
+                            "status": "cancelled" if self.abort_event.is_set() else "error",
+                            "error": (
+                                "Batch aborted by user" if self.abort_event.is_set()
+                                else "Trial runner exited without a result; inspect runner.log"
+                            ),
+                        }
+                    summary.update({
+                        "batch_id": frozen["batch_id"],
+                        "trial": index,
+                        "trial_name": trial_name,
+                        "pose_name": pose_name,
+                        "repeat": repeat,
+                        "spawn": trial_settings["spawn"],
+                        "git_sha": frozen["git_sha"],
+                        "config_snapshot": "config_snapshot.json",
+                    })
+                    _atomic_json(output, summary)
+                    trials.append(summary)
+                    with self.lock:
+                        self.batch["completed"] = len(trials)
+                        self.batch["last_result"] = summary
+                        self.batch["message"] = (
+                            f"Trial {index}/{frozen['total_trials']} · {summary['status'].upper()}"
+                        )
+                    self._stop_owned_stack()
+                    if self.abort_event.is_set():
+                        break
+        except Exception as exc:
+            trials.append({
+                "status": "error", "error": str(exc),
+                "trial": index + 1,
+            })
+        finally:
+            self._stop_owned_stack()
+            summary = self._aggregate(trials, frozen, aborted=self.abort_event.is_set())
+            _atomic_json(batch_dir / "summary.json", summary)
+            with self.lock:
+                self.batch_running = False
+                self.batch_process = None
+                self.batch["state"] = summary["status"]
+                self.batch["completed"] = len(trials)
+                self.batch["message"] = summary["message"]
+                self.batch["finished_at"] = time.time()
+                self.batch["summary"] = summary
+
+    @staticmethod
+    def _aggregate(trials, frozen, aborted=False):
+        successful = [row for row in trials if row.get("status") == "success"]
+        failed = [row for row in trials if row.get("status") in ("failed", "error")]
+        def values(key):
+            return [
+                float(row["metrics"][key]) for row in successful
+                if isinstance(row.get("metrics", {}).get(key), (int, float))
+                and math.isfinite(row["metrics"][key])
+            ]
+        positions = values("position_error_m")
+        headings = values("heading_error_deg")
+        status = "cancelled" if aborted else "complete"
+        return {
+            "batch_id": frozen["batch_id"],
+            "status": status,
+            "message": (
+                f"Batch cancelled · {len(trials)}/{frozen['total_trials']} trials recorded"
+                if aborted else
+                f"Batch complete · {len(successful)}/{frozen['total_trials']} accepted"
+            ),
+            "git_sha": frozen["git_sha"],
+            "created_at_utc": frozen["created_at_utc"],
+            "total_planned": frozen["total_trials"],
+            "total_recorded": len(trials),
+            "successes": len(successful),
+            "failures": len(failed),
+            "cancelled_trials": sum(row.get("status") == "cancelled" for row in trials),
+            "success_rate": len(successful) / len(trials) if trials else 0.0,
+            "position_error_mean_m": statistics.fmean(positions) if positions else None,
+            "position_error_median_m": statistics.median(positions) if positions else None,
+            "position_error_max_m": max(positions) if positions else None,
+            "heading_error_mean_deg": statistics.fmean(headings) if headings else None,
+            "heading_error_median_deg": statistics.median(headings) if headings else None,
+            "heading_error_max_deg": max(headings) if headings else None,
+            "trials": trials,
+            "configuration_snapshot": "manifest.json",
+        }
+
+    def abort_batch(self):
+        with self.lock:
+            if not self.batch_running:
+                return self.batch_status()
+            self.abort_event.set()
+            child = self.batch_process
+        if child is not None:
+            stop_process(child, timeouts=(3, 2, 1))
+        self._stop_owned_stack()
+        with self.lock:
+            self.batch["message"] = "Abort requested · stopping active trial"
+            return self.batch_status()
+
+    def batch_status(self):
+        with self.lock:
+            return deepcopy(self.batch)
+
+    def batch_results(self, batch_id=None):
+        if batch_id is not None and (not isinstance(batch_id, str) or not BATCH_ID.fullmatch(batch_id)):
+            raise ValueError("Invalid batch ID")
+        if batch_id is None:
+            current = self.batch.get("batch_id")
+            if current and (BATCHES / current / "summary.json").is_file():
+                batch_id = current
+            elif BATCHES.is_dir():
+                found = sorted(
+                    path.name for path in BATCHES.iterdir()
+                    if path.is_dir() and BATCH_ID.fullmatch(path.name)
+                    and (path / "summary.json").is_file()
+                )
+                batch_id = found[-1] if found else None
+        if batch_id is None:
+            return {"batch": None, "batches": []}
+        folder = BATCHES / batch_id
+        if not folder.is_dir() or folder.is_symlink():
+            raise FileNotFoundError("Saved batch not found")
+        summary_path = folder / "summary.json"
+        if not summary_path.is_file():
+            return {"batch": self.batch_status(), "batches": [batch_id]}
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        return {"batch": summary, "manifest": manifest, "batches": [batch_id]}
+
+    def delete_batch(self, batch_id):
+        if not isinstance(batch_id, str) or not BATCH_ID.fullmatch(batch_id):
+            raise ValueError("Invalid batch ID")
+        with self.lock:
+            if self.batch_running and batch_id == self.batch.get("batch_id"):
+                raise RuntimeError("Cannot delete the active batch")
+            folder = BATCHES / batch_id
+            if not folder.is_dir() or folder.is_symlink():
+                raise FileNotFoundError("Saved batch not found")
+            shutil.rmtree(folder)
+        return {"deleted": True, "batch_id": batch_id}
+
     def status(self):
         with self.lock:
             proc = self.process
@@ -79,10 +443,17 @@ class MissionRuntime:
             if state == "failed":
                 self.error = f"ROS launch exited with status {code}; inspect the runtime log."
             env = self._environment()
-            return {"state": state, "pid": proc.pid if proc is not None and code is None else None,
-                "exit_code": code, "started_at": self.started_at, "ros_domain_id": ROS_DOMAIN_ID,
+            return {
+                "state": state,
+                "pid": proc.pid if proc is not None and code is None else None,
+                "exit_code": code,
+                "started_at": self.started_at,
+                "ros_domain_id": ROS_DOMAIN_ID,
                 "gazebo_partition": env["GZ_PARTITION"],
-                "log": str(self.log_path.relative_to(ROOT)) if self.log_path else None, "error": self.error}
+                "log": str(self.log_path.relative_to(ROOT)) if self.log_path else None,
+                "error": self.error,
+                "batch": deepcopy(self.batch),
+            }
 
     def log(self, limit=12000):
         if self.log_path is None or not self.log_path.is_file():
@@ -92,4 +463,5 @@ class MissionRuntime:
             return stream.read().decode("utf-8", errors="replace")
 
     def close(self):
+        self.abort_batch()
         self.stop()
