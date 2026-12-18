@@ -22,6 +22,7 @@ from tools.labs.lab_hub.runtime import Runtime, Busy
 from tools.labs.lab_hub.server import Handler, Hub
 from tools.labs.lab_hub import speed as hub_speed
 from tools.labs.shared import lab_configs, sim_speed
+from tools.labs.mission_lab.http_api import Handler as MissionHandler
 from tools.labs.performance_lab.settings import DEFAULTS as PERFORMANCE_DEFAULTS, validate as validate_performance
 
 
@@ -194,6 +195,45 @@ class SharedComponentAssetTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(timeout=3)
+
+
+class MissionFrontendAssetTests(unittest.TestCase):
+
+    def test_mission_lab_serves_nav2_stylesheet_and_shared_assets(self):
+        class RuntimeStub:
+            def status(self):
+                return {'state': 'stopped', 'ros_domain_id': 81,
+                        'gazebo_partition': 'mission-test'}
+            def log(self):
+                return ''
+
+        MissionHandler.runtime = RuntimeStub()
+        server = ThreadingHTTPServer(('127.0.0.1', 0), MissionHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f'http://127.0.0.1:{server.server_port}'
+            routes = (
+                ('/style.css', ROOT/'tools/labs/nav2_lab/planning/web/style.css'),
+                ('/lab-components.js', ROOT/'tools/labs/shared/lab_components.js'),
+                ('/lab-components.css', ROOT/'tools/labs/shared/lab_components.css'),
+                ('/court-map.js', ROOT/'tools/labs/shared/court_map.js'),
+            )
+            for route, source in routes:
+                with urlopen(base + route) as response:
+                    self.assertEqual(response.read(), source.read_bytes(), route)
+            with urlopen(base + '/') as response:
+                html = response.read().decode()
+            self.assertIn('class="planner-lab mission-lab"', html)
+            self.assertIn('/mission-style.css', html)
+            with urlopen(base + '/api/status') as response:
+                self.assertEqual(json.load(response)['runtime']['state'], 'stopped')
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
+
 
 
 class HandlerTests(unittest.TestCase):

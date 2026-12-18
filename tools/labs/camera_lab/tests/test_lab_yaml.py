@@ -21,7 +21,7 @@ from lighting_source import calibration
 
 class LabYamlContracts(unittest.TestCase):
     def test_registered_labs_independent_yaml_paths_and_atomic_reload(self):
-        expected={"lighting","camera","apriltags","mobility","odometry","yolo","nav2","mesh","performance","nav2_integration","tracking"}
+        expected={"lighting","camera","apriltags","mobility","odometry","yolo","nav2","mesh","performance","nav2_integration","tracking","mission"}
         self.assertEqual(set(lab_configs.FILES),expected)
         self.assertEqual(path_for("lighting").name,"lighting_lab.yaml")
         with tempfile.TemporaryDirectory() as d:
