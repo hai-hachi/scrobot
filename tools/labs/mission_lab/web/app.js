@@ -392,7 +392,7 @@
     advancedTitle.textContent="Complete published YAML parameters";
     advanced.append(advancedTitle);
     const parameterGroups=cfg.published_parameters||{};
-    for(const [group,document] of Object.entries(parameterGroups)) {
+    for(const [group,configDoc] of Object.entries(parameterGroups)) {
       const section=document.createElement("section");
       section.className="production-config-raw-group";
       const heading=document.createElement("h3");
@@ -401,7 +401,7 @@
       const table=document.createElement("table");
       const body=document.createElement("tbody");
       const rows=[];
-      flattenParameters(document,"",rows);
+      flattenParameters(configDoc,"",rows);
       for(const [key,value] of rows) {
         const tr=document.createElement("tr");
         const name=document.createElement("th");name.scope="row";name.textContent=key;
