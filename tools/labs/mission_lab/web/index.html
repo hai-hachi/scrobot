@@ -15,6 +15,11 @@
 <header class="sc-masthead">
   <div class="sc-brand"><div class="sc-monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></div>
   <div class="sc-family">MISSION LAB</div>
+  <nav class="sc-masthead-nav mission-case-nav" role="tablist" aria-label="Mission Lab cases">
+    <a id="case-a-tab" class="tab active" href="#case-a-panel" data-case="A" role="tab" aria-selected="true" aria-controls="case-a-panel">Case A</a>
+    <a id="case-b-tab" class="tab" href="#case-b-panel" data-case="B" role="tab" aria-selected="false" aria-controls="case-b-panel">Case B</a>
+    <a id="case-c-tab" class="tab" href="#case-c-panel" data-case="C" role="tab" aria-selected="false" aria-controls="case-c-panel">Case C</a>
+  </nav>
   <div class="sc-head-status"></div>
   <span id="stack-state" hidden>Simulation stopped</span>
   <span id="ros-state" hidden>ROS not started</span>
@@ -31,7 +36,8 @@
   <div class="metric"><small>Gazebo partition</small><strong id="metric-partition">—</strong><span>Transport isolation</span></div>
   <div class="metric"><small>Process ID</small><strong id="metric-pid">—</strong><span>Mission Lab launch</span></div>
 </div>
-<div class="section-tabs" role="tablist" aria-label="Mission Lab sections">
+<section class="mission-case-view" id="case-a-panel" data-case-panel="A" role="tabpanel" aria-labelledby="case-a-tab">
+<div class="section-tabs" role="tablist" aria-label="Case A sections">
   <button class="tab active" data-view="setup" role="tab" aria-selected="true" aria-controls="mission-setup" type="button">Setup</button>
   <button class="tab" data-view="experiments" role="tab" aria-selected="false" aria-controls="mission-experiments" type="button">Experiments</button>
 </div>
@@ -68,7 +74,7 @@
           <label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5" value="10"></label>
         </div></div>
         <div class="scene-subsection"><h3>Batch</h3><div class="field"><label for="batch-trials">Repeats per starting pose</label><input id="batch-trials" type="number" min="1" max="100" step="1" value="1"></div><p class="fineprint">Each repeat tears down and rebuilds the production simulation at the selected pose. Maximum 100 trials per batch.</p><div id="batch-selection-summary" class="fineprint">0 starting poses selected</div></div>
-        <div class="scene-actions"><button id="save-config" class="btn primary" type="button" data-sc-action-group="config">Save Case A YAML</button><button id="load-config" class="btn outline" type="button" data-sc-action-group="config">Reload YAML</button></div>
+        <div class="scene-actions"><button id="load-config" class="btn outline" type="button" data-sc-action-group="config">Reload YAML</button></div>
         <p class="fineprint" id="config-message" role="status"></p>
       </div>      <div class="scene-map sc-court-viewport">
         <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0" aria-label="Interactive court positioner. Click to place the robot spawn and drag to set its heading."><g id="courtSurface"></g><g id="courtSpawn"></g></svg>
@@ -125,13 +131,27 @@
   </div>
   <details class="panel run-diagnostics"><summary>Diagnostics</summary><div class="diagnostics-content"><details class="lab-logs" open><summary>Mission Lab runtime log</summary><pre id="runtime-log">No runtime output yet.</pre></details></div></details>
 </section>
+</section>
+<section class="mission-case-view" id="case-b-panel" data-case-panel="B" role="tabpanel" aria-labelledby="case-b-tab" hidden>
+  <section class="panel mission-case-placeholder">
+    <div class="between"><h2>Case B</h2><span>Not configured</span></div>
+    <p class="fineprint">This workspace is reserved for the second Mission Lab case. Its objective, production action sequence, acceptance criteria, and metrics have not been defined in the current implementation.</p>
+  </section>
+</section>
+<section class="mission-case-view" id="case-c-panel" data-case-panel="C" role="tabpanel" aria-labelledby="case-c-tab" hidden>
+  <section class="panel mission-case-placeholder">
+    <div class="between"><h2>Case C</h2><span>Not configured</span></div>
+    <p class="fineprint">This workspace is reserved for the third Mission Lab case. Its objective, production action sequence, acceptance criteria, and metrics have not been defined in the current implementation.</p>
+  </section>
+</section>
 </div>
 <footer class="actionbar">
-  <div class="action-status"><div id="action-state">Mission Lab setup · simulation stopped</div><small id="action-detail">Case A · configuration only; no active experiment</small></div>
+  <div class="action-status"><div id="action-state">Case A · simulation stopped</div><small id="experiment-message" class="sc-experiment-message" aria-live="polite">Case A · configuration only; no active experiment</small></div>
   <div class="actions">
-    <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10">Start</button>
-    <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" disabled>Stop</button>
-    <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other">Refresh</button>
+    <button id="save-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="5" data-case-a-action>Save lab config YAML</button>
+    <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10" data-case-a-action>Start</button>
+    <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" data-case-a-action disabled>Stop</button>
+    <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other" data-case-a-action>Refresh</button>
   </div>
 </footer>
 </main></div>
