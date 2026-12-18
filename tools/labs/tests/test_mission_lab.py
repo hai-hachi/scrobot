@@ -243,6 +243,8 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertNotIn('id="load-config"', html[:footer_start])
         self.assertIn('id="publish-state"', footer)
         self.assertLess(footer.index('id="action-state"'), footer.index('id="publish-state"'))
+        self.assertIn(".mission-lab .actionbar .action-status{", style)
+        self.assertIn("flex-direction:column;", style)
         self.assertIn('aria-live="polite"', footer)
         self.assertIn(".mission-lab .actionbar #publish-state", style)
         self.assertNotIn("#action-detail", style)
