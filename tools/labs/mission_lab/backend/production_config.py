@@ -138,6 +138,16 @@ def snapshot():
             "motor": motor,
             "physics": physics,
         },
+        # Keep the complete published YAML documents available in the
+        # advanced inspector; the summary cards above remain human-readable.
+        "published_parameters": {
+            "camera": camera,
+            "mobility": mobility,
+            "odometry": odometry,
+            "localization": docs["landmarks"],
+            "perception": docs["perception"],
+            "ekf": docs["ekf"],
+        },
         "sources": sources,
         "warnings": [
             f"{key}: installed config differs from source workspace; rebuild may be pending"
