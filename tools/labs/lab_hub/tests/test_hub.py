@@ -27,11 +27,16 @@ from tools.labs.performance_lab.settings import DEFAULTS as PERFORMANCE_DEFAULTS
 
 
 class CatalogTests(unittest.TestCase):
-    def test_four_workspaces_and_no_duplicate_ports(self):
+    def test_lab_catalog_and_unique_ports(self):
         self.assertEqual(GROUPS, ('World', 'Robot', 'Perception', 'Navigation'))
-        self.assertEqual(len(BY_KEY), 8)
-        self.assertEqual(len({x.port for x in BY_KEY.values()}), 8)
-        self.assertEqual({x['path'] for x in catalog()['labs'][-1]['pages']}, {'/', '/tracker', '/integration'})
+        self.assertEqual(len(BY_KEY), 9)
+        self.assertEqual(len({x.port for x in BY_KEY.values()}), 9)
+        self.assertEqual({path for _, path in BY_KEY['nav2'].pages}, {'/', '/tracker', '/integration'})
+        mission = BY_KEY['mission']
+        self.assertEqual(mission.port, 8775)
+        self.assertEqual(mission.entrypoint, 'tools/labs/mission_lab/server.py')
+        self.assertEqual(tuple(title for title, _ in mission.pages), ('Setup', 'Live Run', 'Results'))
+        self.assertEqual(mission.configs, ('mission',))
         for x in BY_KEY.values():
             self.assertTrue((ROOT/x.entrypoint).is_file())
 
@@ -245,7 +250,7 @@ class HandlerTests(unittest.TestCase):
             url = f'http://127.0.0.1:{server.server_port}'
             try:
                 with urlopen(url+'/api/catalog') as resp:
-                    self.assertEqual(len(json.load(resp)['labs']), 8)
+                    self.assertEqual(len(json.load(resp)['labs']), 9)
                 self.assertFalse(Handler.hub.runtime.running())
                 with urlopen(url+'/api/status') as resp:
                     self.assertEqual(set(json.load(resp)['speed']), set(BY_KEY))
