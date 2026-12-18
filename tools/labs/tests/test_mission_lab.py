@@ -150,6 +150,16 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertAlmostEqual(summary["heading_rmse_max_deg"], 3.5)
         self.assertAlmostEqual(summary["final_position_error_mean_m"], 0.06)
 
+    def test_batch_refuses_to_reuse_a_simulation_that_did_not_exit(self):
+        class RunningProcess:
+            def poll(self):
+                return None
+
+        runtime = MissionRuntime()
+        runtime.process = RunningProcess()
+        with self.assertRaisesRegex(RuntimeError, "refusing to reuse"):
+            runtime._start_owned_stack(validate(deepcopy(DEFAULTS)), require_fresh=True)
+
     def test_batch_status_keeps_large_trial_history_out_of_poll_payload(self):
         runtime = MissionRuntime()
         runtime.batch = {
