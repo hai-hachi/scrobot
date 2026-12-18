@@ -28,7 +28,7 @@ ACTIVE = RESULTS / "_active"
 BATCHES = RESULTS / "batches"
 ROS_DOMAIN_ID = 81
 BATCH_ID = re.compile(r"^[0-9]{8}_[0-9]{6}_[a-f0-9]{4}$")
-POSE_ID = re.compile(r"^[A-Z]{1,2}$")
+POSE_ID = re.compile(r"^[A-Z]$")
 
 
 def _atomic_json(path, document):
@@ -356,10 +356,18 @@ class MissionRuntime:
                     if self.abort_event.is_set():
                         break
         except Exception as exc:
-            trials.append({
+            error_trial = {
                 "status": "error", "error": str(exc),
                 "trial": index + 1,
-            })
+                "pose_name": self.batch.get("current_pose"),
+            }
+            if len(trials) <= self.batch.get("completed", 0):
+                trials.append(error_trial)
+                with self.lock:
+                    self.batch["completed"] = len(trials)
+                    self.batch["last_result"] = error_trial
+                    self.batch.setdefault("trial_results", []).append(error_trial)
+                    self.batch["message"] = f"Trial {index + 1}/{frozen['total_trials']} · ERROR"
         finally:
             self._stop_owned_stack()
             summary = self._aggregate(trials, frozen, aborted=self.abort_event.is_set())
