@@ -74,7 +74,6 @@
           <label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5" value="10"></label>
         </div></div>
         <div class="scene-subsection"><h3>Batch</h3><div class="field"><label for="batch-trials">Repeats per starting pose</label><input id="batch-trials" type="number" min="1" max="100" step="1" value="1"></div><p class="fineprint">Each repeat tears down and rebuilds the production simulation at the selected pose. Maximum 100 trials per batch.</p><div id="batch-selection-summary" class="fineprint">0 starting poses selected</div></div>
-        <div class="scene-actions"><button id="load-config" class="btn outline" type="button" data-sc-action-group="config">Reload YAML</button></div>
         <p class="fineprint" id="config-message" role="status"></p>
       </div>      <div class="scene-map sc-court-viewport">
         <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0" aria-label="Interactive court positioner. Click to place the robot spawn and drag to set its heading."><g id="courtSurface"></g><g id="courtSpawn"></g></svg>
