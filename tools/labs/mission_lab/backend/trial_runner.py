@@ -16,7 +16,7 @@ from action_msgs.msg import GoalStatus
 from apriltag_msgs.msg import AprilTagDetectionArray
 from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import NavigateToPose
-from nav_msgs.msg import Odometry, Path
+from nav_msgs.msg import Odometry, Path as NavPath
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -196,7 +196,7 @@ class MissionTrial(Node):
             self.on_apriltag_detections,
             qos_profile_sensor_data,
         )
-        self.create_subscription(Path, "/plan", self.on_plan, 10)
+        self.create_subscription(NavPath, "/plan", self.on_plan, 10)
 
     def _sim_now(self):
         return self.get_clock().now().nanoseconds * 1e-9
