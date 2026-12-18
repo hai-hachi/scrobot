@@ -43,7 +43,7 @@ jobs:
           command -v colcon
           command -v gz
           gz sim --versions
-          dpkg-query -W -f='${Status}\n' ros-jazzy-rosidl-typesupport-fastrtps-cpp libgz-transport13-dev
+          dpkg-query -W -f='${Status}\n' ros-jazzy-rosidl-typesupport-fastrtps-cpp libgz-msgs10-dev libgz-transport13-dev
 
       - name: Verify workspace dependencies are already installed
         shell: bash
@@ -51,7 +51,7 @@ jobs:
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           rosdep check --from-paths src --ignore-src -r -y --rosdistro jazzy \
-            --skip-keys "ament_python gz-transport13"
+            --skip-keys "ament_python gz-msgs10 gz-transport13"
 
       - name: Build all SCROBOT packages using persistent colcon artifacts
         shell: bash
@@ -61,10 +61,9 @@ jobs:
           SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           mkdir -p "$SCROBOT_COLCON_CACHE"/{build,install,log}
           colcon list --base-paths src --names-only
-          colcon build --base-paths src --symlink-install \
+          colcon --log-base "$SCROBOT_COLCON_CACHE/log" build --base-paths src --symlink-install \
             --build-base "$SCROBOT_COLCON_CACHE/build" \
             --install-base "$SCROBOT_COLCON_CACHE/install" \
-            --log-base "$SCROBOT_COLCON_CACHE/log" \
             --parallel-workers 2
 
       - name: Assert installed packages and launch entrypoints
