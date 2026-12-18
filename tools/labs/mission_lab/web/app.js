@@ -465,8 +465,9 @@
       inform(batch.message||"Mission Lab batch running");
       $("action-detail").textContent="Fresh production simulation per trial · /approach_tag → /relocalize → independent ground-truth scoring";
     }
-    if(summary?.trials)renderTrialRows(summary.trials);
-    else if(batch.last_result)renderTrialRows([batch.last_result]);
+    const rows=summary?.trials||batch.trial_results||
+      (batch.last_result?[batch.last_result]:[]);
+    if(rows.length)renderTrialRows(rows);
     else if(!active&&state==="idle")renderTrialRows([]);
   }
 
