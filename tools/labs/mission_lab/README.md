@@ -79,7 +79,8 @@ Each batch directory under
 - `manifest.json`: frozen Mission Lab settings, selected poses, production
   configuration, and Git SHA;
 - one directory per trial, with its exact config snapshot, action/metric
-  summary and runner log;
+  summary, time-aligned `trajectory.json` (estimated pose, independent truth
+  and per-sample errors) and runner log;
 - `summary.json`: accepted/failed counts and aggregate position/heading
   errors, plus all individual trial records.
 
