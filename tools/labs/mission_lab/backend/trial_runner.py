@@ -96,13 +96,13 @@ class MissionTrial(Node):
         result_future = handle.get_result_async()
         try:
             try:
-                rtf_factor = float(os.environ.get("SCROBOT_MISSION_RTF_WALL_FACTOR", "4.0"))
+                rtf_factor = float(os.environ.get("SCROBOT_MISSION_RTF_WALL_FACTOR", "10.0"))
             except ValueError:
-                rtf_factor = 4.0
+                rtf_factor = 10.0
             # ApproachTag uses ROS simulation time for its deadline, so a
             # 60 s action can require ~240 wall seconds at the 0.25 RTF cap.
             wrapped = wait_future(
-                self, result_future, timeout_s * max(4.0, rtf_factor) + 30.0
+                self, result_future, timeout_s * max(10.0, rtf_factor) + 30.0
             )
         except Exception:
             try:
@@ -204,7 +204,7 @@ class MissionTrial(Node):
                 rtf_factor = float(os.environ.get("SCROBOT_MISSION_RTF_WALL_FACTOR", "4.0"))
             except ValueError:
                 rtf_factor = 4.0
-            wall_deadline = time.monotonic() + max(30.0, target_duration * max(4.0, rtf_factor) * 3.0 + 10.0)
+            wall_deadline = time.monotonic() + max(30.0, target_duration * max(10.0, rtf_factor) * 3.0 + 10.0)
             while rclpy.ok() and time.monotonic() < wall_deadline:
                 rclpy.spin_once(self, timeout_sec=0.05)
                 now_sim = self.get_clock().now().nanoseconds * 1e-9
