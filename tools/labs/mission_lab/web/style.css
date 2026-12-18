@@ -234,3 +234,19 @@
 .mission-lab .production-config-raw-group td{
   color:var(--sc-text);font-variant-numeric:tabular-nums;
 }
+
+
+/* Mission positioner: do not leave a mouse-click focus halo around the map. */
+.mission-lab #courtMap{
+  cursor:crosshair;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.mission-lab #courtMap:focus{
+  outline:none;
+}
+.mission-lab #courtMap:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
