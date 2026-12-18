@@ -198,19 +198,6 @@ class MissionTrial(Node):
         )
         self.create_subscription(Path, "/plan", self.on_plan, 10)
 
-    def on_ground_truth(self, msg):
-        p = msg.pose.pose
-        values = (p.position.x, p.position.y, yaw_of(p.orientation))
-        if not all(math.isfinite(v) for v in values):
-            return
-        self.gt.append({
-            "stamp": stamp_seconds(msg.header.stamp),
-            "x": float(values[0]),
-            "y": float(values[1]),
-            "yaw": float(values[2]),
-            "frame": msg.header.frame_id,
-        })
-
     def _sim_now(self):
         return self.get_clock().now().nanoseconds * 1e-9
 
