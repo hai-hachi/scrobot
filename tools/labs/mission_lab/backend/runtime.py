@@ -91,10 +91,20 @@ class MissionRuntime:
                 raise RuntimeError("Cannot start a manual simulation while a batch is running")
             return self._start_owned_stack(checked)
 
-    def _start_owned_stack(self, settings):
+    def _start_owned_stack(self, settings, *, require_fresh=False):
         with self.lock:
             if self.process is not None and self.process.poll() is None:
+                if require_fresh:
+                    raise RuntimeError(
+                        "Previous Mission Lab simulation is still running; "
+                        "refusing to reuse it for a fresh batch trial"
+                    )
                 return self.status()
+            if self.process is not None:
+                self.process = None
+            if self.log_handle is not None:
+                self.log_handle.close()
+                self.log_handle = None
             self._preflight()
             ACTIVE.mkdir(parents=True, exist_ok=True)
             self.world_path = cap_world(WORLD, ACTIVE / "mission_lab_world.sdf", get_speed("mission"))
@@ -263,7 +273,7 @@ class MissionRuntime:
                     self._stop_owned_stack()
                     if self.abort_event.is_set():
                         break
-                    self._start_owned_stack(trial_settings)
+                    self._start_owned_stack(trial_settings, require_fresh=True)
                     output = trial_dir / "summary.json"
                     config_path = trial_dir / "trial_config.json"
                     _atomic_json(config_path, {
