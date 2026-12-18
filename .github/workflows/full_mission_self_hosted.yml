@@ -51,7 +51,6 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
-          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           command -v ros2
           command -v gz
           command -v colcon
