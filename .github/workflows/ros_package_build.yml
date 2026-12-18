@@ -74,6 +74,7 @@ jobs:
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           test "$(colcon list --base-paths src --names-only | grep -c '^scrobot_')" -eq 15
           ros2 pkg prefix scrobot_collection
@@ -91,6 +92,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           python3 tools/labs/tests/test_package_architecture.py -v
           python3 -m unittest discover -s src/scrobot_mission/test -v
@@ -101,6 +103,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           python3 -m py_compile tools/real_comparison/gazebo_runtime_smoke.py
           python3 tools/real_comparison/gazebo_runtime_smoke.py \
