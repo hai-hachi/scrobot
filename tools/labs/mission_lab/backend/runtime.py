@@ -52,6 +52,7 @@ class MissionRuntime:
         self.batch = {
             "state": "idle", "batch_id": None, "total": 0, "completed": 0,
             "current_pose": None, "current_trial": None, "message": "No batch run",
+            "trial_results": [], "last_result": None,
             "started_at": None, "finished_at": None, "summary": None,
         }
 
@@ -210,6 +211,7 @@ class MissionRuntime:
                 "state": "starting", "batch_id": batch_id, "total": total,
                 "completed": 0, "current_pose": None, "current_trial": None,
                 "message": "Preparing isolated simulation trials",
+                "trial_results": [], "last_result": None,
                 "started_at": time.time(), "finished_at": None, "summary": None,
             }
             self.batch_worker = threading.Thread(
@@ -335,16 +337,18 @@ class MissionRuntime:
                     })
                     _atomic_json(output, summary)
                     trials.append(summary)
+                    compact_trial = {
+                        key: summary.get(key)
+                        for key in (
+                            "status", "trial", "trial_name", "pose_name",
+                            "repeat", "spawn", "metrics", "error",
+                            "trajectory_file", "trajectory_samples",
+                        )
+                    }
                     with self.lock:
                         self.batch["completed"] = len(trials)
-                        self.batch["last_result"] = {
-                            key: summary.get(key)
-                            for key in (
-                                "status", "trial", "trial_name", "pose_name",
-                                "repeat", "spawn", "metrics", "error",
-                                "trajectory_file", "trajectory_samples",
-                            )
-                        }
+                        self.batch["last_result"] = compact_trial
+                        self.batch.setdefault("trial_results", []).append(compact_trial)
                         self.batch["message"] = (
                             f"Trial {index}/{frozen['total_trials']} · {summary['status'].upper()}"
                         )
