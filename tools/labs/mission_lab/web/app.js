@@ -291,6 +291,22 @@
     card.append(dl);return card;
   }
 
+  function flattenParameters(value,prefix,rows) {
+    if(Array.isArray(value)) {
+      rows.push([prefix,JSON.stringify(value)]);
+      return;
+    }
+    if(value&&typeof value==="object") {
+      const entries=Object.entries(value);
+      if(!entries.length)rows.push([prefix,"{}"]);
+      else for(const [key,item] of entries) {
+        flattenParameters(item,prefix?prefix+"."+key:key,rows);
+      }
+      return;
+    }
+    rows.push([prefix,display(value,4)]);
+  }
+
   function renderProductionConfig(cfg) {
     const grid=$("production-config-grid"),sources=$("production-config-sources");
     grid.replaceChildren();sources.replaceChildren();
@@ -369,6 +385,32 @@
       list.append(item);
     }
     summary.append(list);sources.append(summary);
+
+    const advanced=document.createElement("details");
+    advanced.className="production-config-advanced";
+    const advancedTitle=document.createElement("summary");
+    advancedTitle.textContent="Complete published YAML parameters";
+    advanced.append(advancedTitle);
+    const parameterGroups=cfg.published_parameters||{};
+    for(const [group,document] of Object.entries(parameterGroups)) {
+      const section=document.createElement("section");
+      section.className="production-config-raw-group";
+      const heading=document.createElement("h3");
+      heading.textContent=group;
+      section.append(heading);
+      const table=document.createElement("table");
+      const body=document.createElement("tbody");
+      const rows=[];
+      flattenParameters(document,"",rows);
+      for(const [key,value] of rows) {
+        const tr=document.createElement("tr");
+        const name=document.createElement("th");name.scope="row";name.textContent=key;
+        const cell=document.createElement("td");cell.textContent=value;
+        tr.append(name,cell);body.append(tr);
+      }
+      table.append(body);section.append(table);advanced.append(section);
+    }
+    sources.append(advanced);
   }
 
   async function refreshProductionConfig() {
