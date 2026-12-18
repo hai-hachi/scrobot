@@ -47,7 +47,7 @@ sudo rosdep init 2>/dev/null || true
 rosdep update --rosdistro jazzy
 ```
 
-From a clean SCROBOT checkout, resolve any dependencies once:
+From a clean SCROBOT checkout, resolve any dependencies once. The CI skips the upstream Gazebo library keys that are not mapped by the runner's Ubuntu Noble rosdep database, and verifies their native development packages with `dpkg-query` before building:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
