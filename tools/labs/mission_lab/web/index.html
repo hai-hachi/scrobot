@@ -42,9 +42,9 @@
     <div class="scene-layout sc-positioner-grid">
       <div class="scene-controls sc-positioner-controls">
         <div class="scene-subsection scene-pose"><h3>Current pose · Spawn</h3><div class="triplet sc-pose-fields">
-          <label>X (m)<input id="spawn-x" type="number" min="-8.5" max="8.5" step="any"></label>
-          <label>Y (m)<input id="spawn-y" type="number" min="-4.5" max="4.5" step="any"></label>
-          <label>θ (°)<input id="spawn-yaw" type="number" min="-180" max="180" step="any"></label>
+          <label>X (m)<input id="spawn-x" type="number" min="-8.5" max="8.5" step="any" value="2.0"></label>
+          <label>Y (m)<input id="spawn-y" type="number" min="-4.5" max="4.5" step="any" value="3.05"></label>
+          <label>θ (°)<input id="spawn-yaw" type="number" min="-180" max="180" step="any" value="180"></label>
         </div></div>
         <div class="scene-subsection mission-pose-manager">
           <h3>Saved starting poses</h3>
@@ -60,14 +60,14 @@
           <div id="batch-pose-list" class="batch-pose-list" aria-label="Starting poses selected for this batch"></div>
         </div>
         <div class="scene-subsection"><h3>Localization acceptance</h3><div class="quad">
-          <label>Search speed (rad/s)<input id="search-speed" type="number" min="0.05" max="1.5" step="0.01"></label>
-          <label>Timeout (sim s)<input id="timeout-s" type="number" min="5" max="300" step="1"></label>
-          <label>Stable duration (s)<input id="stable-duration" type="number" min="0.1" max="10" step="0.1"></label>
-          <label>Stable samples<input id="stable-samples" type="number" min="1" max="100" step="1"></label>
-          <label>Position tolerance (m)<input id="position-tolerance" type="number" min="0.01" max="0.5" step="0.01"></label>
-          <label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5"></label>
+          <label>Search speed (rad/s)<input id="search-speed" type="number" min="0.05" max="1.5" step="0.01" value="0.35"></label>
+          <label>Timeout (sim s)<input id="timeout-s" type="number" min="5" max="300" step="1" value="60"></label>
+          <label>Stable duration (s)<input id="stable-duration" type="number" min="0.1" max="10" step="0.1" value="1.0"></label>
+          <label>Stable samples<input id="stable-samples" type="number" min="1" max="100" step="1" value="15"></label>
+          <label>Position tolerance (m)<input id="position-tolerance" type="number" min="0.01" max="0.5" step="0.01" value="0.10"></label>
+          <label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5" value="10"></label>
         </div></div>
-        <div class="scene-subsection"><h3>Batch</h3><div class="field"><label for="batch-trials">Repeats per starting pose</label><input id="batch-trials" type="number" min="1" max="100" step="1"></div><p class="fineprint">Each repeat tears down and rebuilds the production simulation at the selected pose. Maximum 100 trials per batch.</p><div id="batch-selection-summary" class="fineprint">0 starting poses selected</div></div>
+        <div class="scene-subsection"><h3>Batch</h3><div class="field"><label for="batch-trials">Repeats per starting pose</label><input id="batch-trials" type="number" min="1" max="100" step="1" value="1"></div><p class="fineprint">Each repeat tears down and rebuilds the production simulation at the selected pose. Maximum 100 trials per batch.</p><div id="batch-selection-summary" class="fineprint">0 starting poses selected</div></div>
         <div class="scene-actions"><button id="save-config" class="btn primary" type="button" data-sc-action-group="config">Save Case A YAML</button><button id="load-config" class="btn outline" type="button" data-sc-action-group="config">Reload YAML</button></div>
         <p class="fineprint" id="config-message" role="status"></p>
       </div>      <div class="scene-map sc-court-viewport">
