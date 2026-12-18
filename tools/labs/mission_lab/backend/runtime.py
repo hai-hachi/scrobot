@@ -16,7 +16,13 @@ import threading
 import time
 import uuid
 
+try:
+    import psutil
+except ImportError:
+    psutil = None
+
 from tools.labs.shared.processes import stop_process
+from tools.labs.shared.process_metrics import ProcessSampler
 from tools.labs.shared.sim_speed import cap_world, get as get_speed
 from tools.labs.mission_lab.backend.config import validate
 from tools.labs.mission_lab.backend.production_config import snapshot as production_snapshot
@@ -39,10 +45,20 @@ def _atomic_json(path, document):
     os.replace(temporary, target)
 
 
+def _atomic_read_json(path):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 class MissionRuntime:
     def __init__(self):
         self.lock = threading.RLock()
         self.process = self.log_handle = None
+        self.telemetry_process = None
+        self.telemetry_path = ACTIVE / "clock_telemetry.json"
+        self.process_sampler = ProcessSampler(psutil, interval_s=1.5)
         self.log_path = self.started_at = self.world_path = None
         self.error = ""
         self.batch_running = False
@@ -131,10 +147,34 @@ class MissionRuntime:
             self.log_handle = handle
             self.started_at = time.time()
             self.error = ""
+            self.telemetry_path = ACTIVE / "clock_telemetry.json"
+            self.telemetry_path.unlink(missing_ok=True)
+            self.process_sampler.reset()
+            try:
+                self.telemetry_process = subprocess.Popen(
+                    [
+                        sys.executable,
+                        str(ROOT / "tools/labs/mission_lab/backend/clock_telemetry.py"),
+                        "--output", str(self.telemetry_path),
+                    ],
+                    cwd=str(ROOT), env=self._environment(),
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+            except OSError:
+                # Runtime operation is still valid when optional telemetry is
+                # unavailable; the UI reports unsupported values as em dashes.
+                self.telemetry_process = None
             return self.status()
+
+    def _stop_clock_monitor(self):
+        if self.telemetry_process is not None:
+            stop_process(self.telemetry_process, timeouts=(2, 1, 1))
+            self.telemetry_process = None
 
     def _stop_owned_stack(self):
         with self.lock:
+            self._stop_clock_monitor()
             if self.process is not None:
                 stop_process(self.process, timeouts=(12, 5, 3))
                 if self.process.poll() is not None:
@@ -181,9 +221,9 @@ class MissionRuntime:
             else:
                 raise ValueError(f"Unknown saved starting pose: {name}")
 
-        total = len(poses) * checked["batch"]["trials"]
+        total = len(poses)
         if total > 100:
-            raise ValueError("A batch is limited to 100 trials. Reduce repeats or selected poses.")
+            raise ValueError("A batch is limited to 100 selected starting poses.")
 
         self._preflight()
         with self.lock:
@@ -238,133 +278,130 @@ class MissionRuntime:
         index = 0
         try:
             for pose_item in poses:
-                for repeat in range(1, settings["batch"]["trials"] + 1):
-                    if self.abort_event.is_set():
-                        break
-                    index += 1
-                    pose_name = pose_item["name"]
-                    pose = pose_item["pose"]
-                    trial_name = f"trial_{index:03d}_{pose_name}_{repeat:02d}"
-                    trial_dir = batch_dir / trial_name
-                    trial_dir.mkdir(parents=True, exist_ok=False)
-                    trial_settings = deepcopy(settings)
-                    trial_settings["spawn"] = {
-                        "x": float(pose["x"]),
-                        "y": float(pose["y"]),
-                        "yaw": math.radians(float(pose["yaw_deg"])),
-                    }
-                    trial_config = {
-                        "batch_id": frozen["batch_id"],
-                        "trial": index,
-                        "repeat": repeat,
-                        "pose_name": pose_name,
-                        "spawn": dict(trial_settings["spawn"]),
-                        "settings": trial_settings,
-                        "git_sha": frozen["git_sha"],
-                        "configuration": frozen["production_configuration"],
-                    }
-                    _atomic_json(trial_dir / "config_snapshot.json", trial_config)
-                    with self.lock:
-                        self.batch.update({
-                            "state": "running", "current_pose": pose_name,
-                            "current_trial": index,
-                            "message": f"Trial {index}/{frozen['total_trials']} · pose {pose_name} · clean simulation restart",
-                        })
-                    self._stop_owned_stack()
-                    if self.abort_event.is_set():
-                        break
-                    self._start_owned_stack(trial_settings, require_fresh=True)
-                    output = trial_dir / "summary.json"
-                    config_path = trial_dir / "trial_config.json"
-                    _atomic_json(config_path, {
-                        "spawn": trial_settings["spawn"],
-                        "localization": trial_settings["localization"],
+                if self.abort_event.is_set():
+                    break
+                index += 1
+                pose_name = pose_item["name"]
+                pose = pose_item["pose"]
+                trial_name = f"trial_{index:03d}_{pose_name}"
+                trial_dir = batch_dir / trial_name
+                trial_dir.mkdir(parents=True, exist_ok=False)
+                trial_settings = deepcopy(settings)
+                trial_settings["spawn"] = {
+                    "x": float(pose["x"]),
+                    "y": float(pose["y"]),
+                    "yaw": math.radians(float(pose["yaw_deg"])),
+                }
+                trial_config = {
+                    "batch_id": frozen["batch_id"],
+                    "trial": index,
+                    "pose_name": pose_name,
+                    "spawn": dict(trial_settings["spawn"]),
+                    "settings": trial_settings,
+                    "git_sha": frozen["git_sha"],
+                    "configuration": frozen["production_configuration"],
+                }
+                _atomic_json(trial_dir / "config_snapshot.json", trial_config)
+                with self.lock:
+                    self.batch.update({
+                        "state": "running", "current_pose": pose_name,
+                        "current_trial": index,
+                        "message": f"Pose {index}/{frozen['total_trials']} · {pose_name} · clean simulation restart",
                     })
-                    runner_log_path = trial_dir / "runner.log"
-                    with runner_log_path.open("wb") as log:
-                        child = subprocess.Popen(
-                            [
-                                sys.executable,
-                                str(ROOT / "tools/labs/mission_lab/backend/trial_runner.py"),
-                                "--config", str(config_path),
-                                "--output", str(output),
-                            ],
-                            cwd=str(ROOT), env=self._environment(),
-                            stdout=log, stderr=subprocess.STDOUT,
-                            start_new_session=True,
-                        )
-                        with self.lock:
-                            self.batch_process = child
-                        wall_limit = (
-                            2.0 * float(settings["localization"]["timeout_s"]) *
-                            self._wall_factor() + 240.0
-                        )
-                        deadline = time.monotonic() + wall_limit
-                        while child.poll() is None:
-                            if self.abort_event.is_set():
-                                stop_process(child, timeouts=(3, 2, 1))
-                                break
-                            if time.monotonic() >= deadline:
-                                stop_process(child, timeouts=(3, 2, 1))
-                                break
-                            time.sleep(0.2)
-                        try:
-                            child.wait(timeout=3)
-                        except subprocess.TimeoutExpired:
-                            stop_process(child, timeouts=(2, 1, 1))
-                        with self.lock:
-                            if self.batch_process is child:
-                                self.batch_process = None
+                self._stop_owned_stack()
+                if self.abort_event.is_set():
+                    break
+                self._start_owned_stack(trial_settings, require_fresh=True)
+                output = trial_dir / "summary.json"
+                config_path = trial_dir / "trial_config.json"
+                _atomic_json(config_path, {
+                    "spawn": trial_settings["spawn"],
+                    "localization": trial_settings["localization"],
+                })
+                runner_log_path = trial_dir / "runner.log"
+                with runner_log_path.open("wb") as log:
+                    child = subprocess.Popen(
+                        [
+                            sys.executable,
+                            str(ROOT / "tools/labs/mission_lab/backend/trial_runner.py"),
+                            "--config", str(config_path),
+                            "--output", str(output),
+                        ],
+                        cwd=str(ROOT), env=self._environment(),
+                        stdout=log, stderr=subprocess.STDOUT,
+                        start_new_session=True,
+                    )
+                    with self.lock:
+                        self.batch_process = child
+                    wall_limit = (
+                        2.0 * float(settings["localization"]["timeout_s"]) *
+                        self._wall_factor() + 240.0
+                    )
+                    deadline = time.monotonic() + wall_limit
+                    while child.poll() is None:
+                        if self.abort_event.is_set():
+                            stop_process(child, timeouts=(3, 2, 1))
+                            break
+                        if time.monotonic() >= deadline:
+                            stop_process(child, timeouts=(3, 2, 1))
+                            break
+                        time.sleep(0.2)
+                    try:
+                        child.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        stop_process(child, timeouts=(2, 1, 1))
+                    with self.lock:
+                        if self.batch_process is child:
+                            self.batch_process = None
 
-                    if output.is_file():
-                        try:
-                            summary = json.loads(output.read_text(encoding="utf-8"))
-                        except (ValueError, OSError):
-                            summary = {"status": "error", "error": "Trial result JSON is invalid"}
-                    else:
-                        summary = {
-                            "status": "cancelled" if self.abort_event.is_set() else "error",
-                            "error": (
-                                "Batch aborted by user" if self.abort_event.is_set()
-                                else "Trial runner exited without a result; inspect runner.log"
-                            ),
-                        }
-                    trajectory = summary.pop("trajectory", None)
-                    if trajectory is not None:
-                        trajectory_path = trial_dir / "trajectory.json"
-                        _atomic_json(trajectory_path, {"samples": trajectory})
-                        summary["trajectory_file"] = "trajectory.json"
-                        summary["trajectory_samples"] = len(trajectory)
-                    summary.update({
-                        "batch_id": frozen["batch_id"],
-                        "trial": index,
-                        "trial_name": trial_name,
-                        "pose_name": pose_name,
-                        "repeat": repeat,
-                        "spawn": trial_settings["spawn"],
-                        "git_sha": frozen["git_sha"],
-                        "config_snapshot": "config_snapshot.json",
-                    })
-                    _atomic_json(output, summary)
-                    trials.append(summary)
-                    compact_trial = {
-                        key: summary.get(key)
-                        for key in (
-                            "status", "trial", "trial_name", "pose_name",
-                            "repeat", "spawn", "metrics", "error",
-                            "trajectory_file", "trajectory_samples",
-                        )
+                if output.is_file():
+                    try:
+                        summary = json.loads(output.read_text(encoding="utf-8"))
+                    except (ValueError, OSError):
+                        summary = {"status": "error", "error": "Trial result JSON is invalid"}
+                else:
+                    summary = {
+                        "status": "cancelled" if self.abort_event.is_set() else "error",
+                        "error": (
+                            "Batch aborted by user" if self.abort_event.is_set()
+                            else "Trial runner exited without a result; inspect runner.log"
+                        ),
                     }
-                    with self.lock:
-                        self.batch["completed"] = len(trials)
-                        self.batch["last_result"] = compact_trial
-                        self.batch.setdefault("trial_results", []).append(compact_trial)
-                        self.batch["message"] = (
-                            f"Trial {index}/{frozen['total_trials']} · {summary['status'].upper()}"
-                        )
-                    self._stop_owned_stack()
-                    if self.abort_event.is_set():
-                        break
+                trajectory = summary.pop("trajectory", None)
+                if trajectory is not None:
+                    trajectory_path = trial_dir / "trajectory.json"
+                    _atomic_json(trajectory_path, {"samples": trajectory})
+                    summary["trajectory_file"] = "trajectory.json"
+                    summary["trajectory_samples"] = len(trajectory)
+                summary.update({
+                    "batch_id": frozen["batch_id"],
+                    "trial": index,
+                    "trial_name": trial_name,
+                    "pose_name": pose_name,
+                    "spawn": trial_settings["spawn"],
+                    "git_sha": frozen["git_sha"],
+                    "config_snapshot": "config_snapshot.json",
+                })
+                _atomic_json(output, summary)
+                trials.append(summary)
+                compact_trial = {
+                    key: summary.get(key)
+                    for key in (
+                        "status", "trial", "trial_name", "pose_name",
+                        "spawn", "metrics", "error",
+                        "trajectory_file", "trajectory_samples",
+                    )
+                }
+                with self.lock:
+                    self.batch["completed"] = len(trials)
+                    self.batch["last_result"] = compact_trial
+                    self.batch.setdefault("trial_results", []).append(compact_trial)
+                    self.batch["message"] = (
+                        f"Pose {index}/{frozen['total_trials']} · {summary['status'].upper()}"
+                    )
+                self._stop_owned_stack()
+                if self.abort_event.is_set():
+                    break
         except Exception as exc:
             error_trial = {
                 "status": "error", "error": str(exc),
@@ -506,7 +543,22 @@ class MissionRuntime:
             state = "stopped" if proc is None else "running" if code is None else "failed"
             if state == "failed":
                 self.error = f"ROS launch exited with status {code}; inspect the runtime log."
+            if state != "running":
+                self._stop_clock_monitor()
             env = self._environment()
+            resources = self.process_sampler.sample(
+                proc.pid if proc is not None and code is None else None
+            )
+            clock = _atomic_read_json(self.telemetry_path)
+            clock_fresh = False
+            try:
+                clock_fresh = (
+                    self.telemetry_path.is_file() and
+                    time.time() - self.telemetry_path.stat().st_mtime <= 2.0
+                )
+            except OSError:
+                pass
+            totals = resources.get("totals") or {}
             return {
                 "state": state,
                 "pid": proc.pid if proc is not None and code is None else None,
@@ -517,6 +569,14 @@ class MissionRuntime:
                 "log": str(self.log_path.relative_to(ROOT)) if self.log_path else None,
                 "error": self.error,
                 "batch": self.batch_status(),
+                "performance": {
+                    "real_time_factor": clock.get("real_time_factor") if clock_fresh else None,
+                    "sim_time_s": clock.get("sim_time_s") if clock_fresh else None,
+                    "cpu_percent_one_core": totals.get("cpu_percent_one_core"),
+                    "rss_mb": totals.get("rss_mb"),
+                    "resources_available": bool(resources.get("available")),
+                    "applied_rtf_cap": get_speed("mission"),
+                },
             }
 
     def log(self, limit=12000):
