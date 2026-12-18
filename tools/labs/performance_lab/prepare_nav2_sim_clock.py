@@ -167,14 +167,20 @@ def prepare(version, force=False):
     print("Packages:", ", ".join(PACKAGES), "| Nav2 tag:", version)
 
 
-def build():
-    subprocess.run(
-        ["colcon", "build", "--symlink-install",
-         "--packages-select", *PACKAGES,
-         "--cmake-args", "-DBUILD_TESTING=OFF"],
-        cwd=ROOT, check=True,
-    )
-    print("Source install/setup.bash before launching any SCROBOT processes.")
+def build(build_base=None, install_base=None, log_base=None):
+    command = [
+        "colcon", "build", "--symlink-install",
+        "--packages-select", *PACKAGES,
+        "--cmake-args", "-DBUILD_TESTING=OFF",
+    ]
+    if build_base:
+        command.extend(["--build-base", str(build_base)])
+    if install_base:
+        command.extend(["--install-base", str(install_base)])
+    if log_base:
+        command.extend(["--log-base", str(log_base)])
+    subprocess.run(command, cwd=ROOT, check=True)
+    print("Source the matching install/setup.bash before launching SCROBOT processes.")
 
 
 def main():
@@ -183,11 +189,17 @@ def main():
                         help="Build the prepared Nav2 overlay into workspace install/")
     parser.add_argument("--force", action="store_true",
                         help="Regenerate an existing SCROBOT-managed source overlay")
+    parser.add_argument("--build-base", type=Path,
+                        help="Optional persistent colcon build directory")
+    parser.add_argument("--install-base", type=Path,
+                        help="Optional persistent colcon install directory")
+    parser.add_argument("--log-base", type=Path,
+                        help="Optional persistent colcon log directory")
     args = parser.parse_args()
     version = installed_version()
     prepare(version, force=args.force)
     if args.build:
-        build()
+        build(args.build_base, args.install_base, args.log_base)
 
 
 if __name__ == "__main__":
