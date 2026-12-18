@@ -1,5 +1,12 @@
 name: SCROBOT drive wheel velocity limits
 
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+
 on:
   push:
     branches: [main]
@@ -26,7 +33,9 @@ jobs:
   drive-kinematics-and-yaml:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Install YAML validation support
         run: sudo apt-get update && sudo apt-get install -y python3-yaml
       - name: Verify body limits, Nav2 cruise, SMC and wheel conversion

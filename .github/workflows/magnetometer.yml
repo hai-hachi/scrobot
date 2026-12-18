@@ -1,5 +1,12 @@
 name: Simulated Magnetometer Wiring
 
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+
 on:
   push:
     branches: [main]
@@ -26,7 +33,9 @@ jobs:
   python3-check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Check Python 3 syntax and simulated magnetic fusion wiring
         run: |
           python3 -m py_compile \

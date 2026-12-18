@@ -1,5 +1,12 @@
 name: SCROBOT Package Architecture Contracts
 
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+
 on:
   push:
     branches:
@@ -21,7 +28,9 @@ jobs:
   offline-contracts:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Python 3 architecture contracts
         run: python3 tools/labs/tests/test_package_architecture.py -v
       - name: Pure sweep geometry tests
