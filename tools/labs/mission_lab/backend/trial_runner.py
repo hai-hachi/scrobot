@@ -277,6 +277,9 @@ class MissionTrial(Node):
                 "heading_tolerance_deg": float(loc["heading_tolerance_deg"]),
             }
             result["metrics"] = loc_metrics
+            # Retain the full time-aligned estimate/truth/error series so each
+            # trial can be replayed and independently audited after the batch.
+            result["trajectory"] = observations
             result["status"] = (
                 "success"
                 if position_rmse <= loc["position_tolerance_m"]
