@@ -37,6 +37,7 @@ jobs:
           command -v gz
           command -v ros2
           test -f "$SCROBOT_COLCON_CACHE/install/setup.bash"
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           ros2 pkg prefix scrobot_simulation
 
@@ -45,6 +46,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           python3 tools/real_comparison/gazebo_runtime_smoke.py \
