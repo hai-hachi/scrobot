@@ -229,7 +229,10 @@
         yaw_deg:Number($("spawn-yaw").value)
       };
       candidate.pose_presets=presets;
+      const currentWasTheOnlySelection=
+        selectedPoseNames.size===1&&selectedPoseNames.has("Current");
       await persist(candidate,"Saved starting pose "+name+" to Mission Lab YAML.");
+      if(currentWasTheOnlySelection)selectedPoseNames.delete("Current");
       selectedPoseNames.add(name);
       renderPoseManager();
       $("pose-preset").value=name;
