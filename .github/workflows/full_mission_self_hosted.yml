@@ -1,0 +1,124 @@
+name: Full Gazebo 50-Shuttle Mission Acceptance
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scrobot-full-mission-${{ github.ref }}
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Mission sensor profile
+        type: choice
+        options:
+          - october_baseline
+          - magnetometer_enabled
+        default: october_baseline
+        required: true
+      model_path:
+        description: Absolute path to the trained shuttle YOLO .pt file on the self-hosted runner
+        type: string
+        default: /home/sea/Desktop/yoloshuttle/artifacts/models/gazebo_simple_v2.pt
+        required: true
+      device:
+        description: Ultralytics device (GPU index such as 0, or cpu)
+        type: string
+        default: "0"
+        required: true
+
+jobs:
+  full-mission:
+    if: github.ref == 'refs/heads/main'
+    name: full-mission-50-shuttles
+    runs-on: [self-hosted, linux, x64, ros2-jazzy, gazebo-harmonic, yolo-shuttle-model]
+    timeout-minutes: 120
+    env:
+      MODEL_PATH: ${{ inputs.model_path }}
+      PROFILE: ${{ inputs.profile }}
+      DEVICE: ${{ inputs.device }}
+      RUN_NAME: scrobot_${{ github.run_id }}_${{ github.run_attempt }}
+    steps:
+      - name: Check out main without persisting credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Verify the dedicated workstation environment and model
+        shell: bash
+        run: |
+          set -euo pipefail
+          source /opt/ros/jazzy/setup.bash
+          command -v ros2
+          command -v gz
+          command -v colcon
+          test -f "$MODEL_PATH" || {
+            echo "YOLO model does not exist on this runner: $MODEL_PATH" >&2
+            exit 1
+          }
+          echo "Gazebo executable: $(command -v gz)"
+          echo "Model: $MODEL_PATH"
+          echo "Profile: $PROFILE"
+          echo "Device: $DEVICE"
+
+      - name: Resolve workspace dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          source /opt/ros/jazzy/setup.bash
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths src --ignore-src -r -y \
+            --rosdistro jazzy --skip-keys "ament_python gz-transport13"
+
+      - name: Build all SCROBOT ROS packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths src --symlink-install \
+            --parallel-workers 2 2>&1 | tee "$RUNNER_TEMP/colcon-build.log"
+
+      - name: Run the actual 50-shuttle Gazebo/YOLO mission
+        shell: bash
+        run: |
+          set -euo pipefail
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          python3 tools/real_comparison/run_full_mission.py \
+            --model "$MODEL_PATH" \
+            --profile "$PROFILE" \
+            --device "$DEVICE" \
+            --count 50 \
+            --max-wall-seconds 5400 \
+            --no-rviz \
+            --no-debug-image \
+            --local-only \
+            --run-name "$RUN_NAME"
+
+      - name: Collect run manifest, evaluator CSV, launch log and build log
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          destination="$RUNNER_TEMP/scrobot-full-mission"
+          mkdir -p "$destination"
+          if [ -f "$RUNNER_TEMP/colcon-build.log" ]; then
+            cp "$RUNNER_TEMP/colcon-build.log" "$destination/"
+          fi
+          source_dir="$HOME/scrobot_ws/evaluation_results/collection_session/$RUN_NAME"
+          if [ -d "$source_dir" ]; then
+            cp -a "$source_dir" "$destination/mission-run"
+          fi
+          printf 'run_name=%s\nprofile=%s\nmodel_path=%s\ndevice=%s\n' \
+            "$RUN_NAME" "$PROFILE" "$MODEL_PATH" "$DEVICE" > "$destination/inputs.txt"
+
+      - name: Upload full-mission acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: full-mission-${{ github.run_id }}
+          path: ${{ runner.temp }}/scrobot-full-mission/
+          if-no-files-found: warn
+          retention-days: 30
