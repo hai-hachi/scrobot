@@ -159,9 +159,6 @@
 
   function updatePoseSelectionSummary() {
     const count=selectedPoseNames.size;
-    $("batch-selection-summary").textContent=count+" starting pose"+(count===1?"":"s")+
-      " selected · one trial per pose"+
-      (count>100?" · maximum is 100 poses":"");
     $("run-batch").disabled=count===0||count>100||
       Boolean(currentRuntime?.batch?.state==="running"||currentRuntime?.batch?.state==="starting");
   }
