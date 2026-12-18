@@ -11,6 +11,8 @@ on:
       - 'src/scrobot_control/**'
       - 'tools/labs/tests/test_merge_safety.py'
       - '.github/workflows/merge_safety.yml'
+  workflow_dispatch:
+
 jobs:
   safety:
     runs-on: ubuntu-latest
