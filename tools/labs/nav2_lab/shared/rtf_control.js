@@ -4,6 +4,7 @@
 (function() {
   const api = '/api/sim-speed';
   const scope = document.body.dataset.rtfScope || '';
+  const scopeMessage = scope ? 'for ' + scope : 'for all three Nav2 labs';
   let saved = null;
   let dirty = false;
   let saving = false;
@@ -83,8 +84,7 @@
         saved = Number(result.max_rtf);
         dirty = false;
         slider.value = String(saved);
-        lastMessage = 'Saved ' + label(saved) +
-          ' for ' + (scope || 'all three Nav2 labs') +
+        lastMessage = 'Saved ' + label(saved) + ' ' + scopeMessage +
           '. A running simulation with a different applied cap needs its own restart. ';
         show();
       } catch (error) {
