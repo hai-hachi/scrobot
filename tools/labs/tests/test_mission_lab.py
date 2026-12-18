@@ -133,8 +133,14 @@ def test_batch_aggregation_reports_only_successful_trial_metrics():
     frozen = {"batch_id": "20261219_010203_abcd", "git_sha": "deadbeef",
               "created_at_utc": "2026-12-19T01:02:03+00:00", "total_trials": 3}
     trials = [
-        {"status": "success", "metrics": {"position_error_m": 0.04, "heading_error_deg": 2.0}},
-        {"status": "success", "metrics": {"position_error_m": 0.08, "heading_error_deg": 4.0}},
+        {"status": "success", "metrics": {
+            "position_rmse_m": 0.03, "heading_rmse_deg": 1.5,
+            "position_error_m": 0.04, "heading_error_deg": 2.0,
+        }},
+        {"status": "success", "metrics": {
+            "position_rmse_m": 0.06, "heading_rmse_deg": 3.5,
+            "position_error_m": 0.08, "heading_error_deg": 4.0,
+        }},
         {"status": "error", "error": "action server unavailable"},
     ]
     summary = MissionRuntime._aggregate(trials, frozen)
@@ -142,8 +148,9 @@ def test_batch_aggregation_reports_only_successful_trial_metrics():
     assert summary["successes"] == 2
     assert summary["failures"] == 1
     assert summary["success_rate"] == pytest.approx(2 / 3)\n    assert summary["execution_rate"] == pytest.approx(1.0)
-    assert summary["position_rmse_mean_m"] == pytest.approx(0.06)
-    assert summary["heading_rmse_max_deg"] == 4.0
+    assert summary["position_rmse_mean_m"] == pytest.approx(0.045)
+    assert summary["heading_rmse_max_deg"] == 3.5
+    assert summary["final_position_error_mean_m"] == pytest.approx(0.06)
 
 
 def test_production_global_localization_actions_are_optional_in_full_sim_launch():
