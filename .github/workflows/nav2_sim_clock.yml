@@ -21,8 +21,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, x64, ros2-jazzy, gazebo-harmonic]
     timeout-minutes: 45
-    env:
-      SCROBOT_COLCON_CACHE: ${{ runner.workspace }}/.cache/scrobot/colcon
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,6 +39,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           mkdir -p "$SCROBOT_COLCON_CACHE"/{build,install,log}
           python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build \
             --build-base "$SCROBOT_COLCON_CACHE/build" \
@@ -52,6 +51,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           for pkg in nav2_controller nav2_velocity_smoother; do
             prefix="$(ros2 pkg prefix "$pkg")"
