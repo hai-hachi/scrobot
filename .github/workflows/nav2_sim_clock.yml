@@ -1,8 +1,15 @@
 name: Nav2 Jazzy ROS Clock Overlay Build
 
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+
 on:
   push:
-    branches: [real-comparison]
+    branches: [main]
     paths:
       - 'tools/labs/performance_lab/prepare_nav2_sim_clock.py'
       - 'tools/labs/performance_lab/tests/test_nav2_clock_overlay.py'
@@ -14,8 +21,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: ros-tooling/setup-ros@v0.7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ros-tooling/setup-ros@2d60e14bc521d89ecbf9b5a9703159fdae7b993e # v0.7.22
         with:
           required-ros-distributions: jazzy
 

@@ -1,5 +1,7 @@
 # Full Gazebo mission regression on the ROS 2 workstation
 
+Run this procedure from the canonical `main` branch. The former `real-comparison` branch is retired; the `docs/real_comparison/` directory remains the historical home for comparison tooling and reports.
+
 This test **cannot** be simulated by Python-only contracts or a GPU-less CI
 runner. It needs Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, compatible
 graphics, and the actual trained shuttle YOLO model on disk.
@@ -11,8 +13,8 @@ Stop all previous Gazebo and ROS launch processes before starting.
 ```bash
 cd ~/scrobot_ws/src
 git fetch origin
-git switch real-comparison
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 
 cd ~/scrobot_ws
 source /opt/ros/jazzy/setup.bash

@@ -1,6 +1,6 @@
 # SCROBOT CI Workflow Guide
 
-**Baseline reviewed:** `main` at `b4e909af42901af7be942f511b15db918463e3dc` (18 December 2026).  
+**Baseline reviewed:** `main` at `0ae5513553d3ea3bbcb82abd3dc40d55481b107d` (18 December 2026).  
 **Scope:** Documentation of the existing workflow definitions. This guide does not change workflow behavior or branch protection.
 
 This document is the map of SCROBOT's GitHub Actions CI: what each workflow checks, which changes cause it to run, and what a green result does and does not prove.
@@ -26,9 +26,9 @@ A workflow can be skipped because its filters did not match. That is different f
 
 The trigger descriptions below use these rules:
 
-- **PR:** A `pull_request` trigger with a `paths` list runs when a pull request changes at least one matching path. These workflows do not specify a PR target-branch filter, so the path-matching PR trigger is not limited to `main` or `real-comparison`.
-- **Push to named branches:** When a push trigger has both `branches` and `paths`, both conditions must match. For example, a workflow listing `main` and `real-comparison` does not run on an ordinary push to another branch, even if the path matches.
-- **Push branch filter:** The normal T1–T3 workflows use `branches: [main]`, so matching pushes to `main` run them. The two T4 platform workflows use `branches: [real-comparison]`; their manual dispatch can be run against another selected branch, including `main`.
+- **PR:** A `pull_request` trigger with a `paths` list runs when a pull request changes at least one matching path. These workflows do not specify a PR target-branch filter, so the path-matching PR trigger is not limited to a particular target branch.
+- **Push to named branches:** When a push trigger has both `branches` and `paths`, both conditions must match. Both the branch condition and the path condition must match for a push workflow to start.
+- **Push branch filter:** The normal T1–T3 workflows use `branches: [main]`, so matching pushes to `main` run them. The two T4 platform workflows use `branches: [main]`; their manual dispatch can also be run against another selected branch.
 - **Manual:** `workflow_dispatch` allows a user to start the workflow manually and select a branch. A manual run is not waiting for a matching file change.
 - **Path patterns:** `/**` means files below a directory, while a named file matches that file. A negative pattern beginning with `!` excludes a path from a previously included pattern.
 
@@ -65,8 +65,8 @@ The tier is about validation scope, not a promise that a job has a particular ru
 | `magnetometer.yml` | Simulated subsystem wiring | T2 | `python3-check` | PR paths; push to `main`; manual |
 | `nav2_integration.yml` | Subsystem integration | T3 | `integration` | PR paths; push to `main`; manual |
 | `package_architecture.yml` | Cross-cutting architecture | T3 | `offline-contracts` | PR paths; push to `main`; manual |
-| `nav2_sim_clock.yml` | ROS/Nav2 platform overlay | T4 | `overlay-build` | Push to `real-comparison`; manual; no PR trigger |
-| `ros_package_build.yml` | Full ROS workspace build | T4 | `colcon-jazzy` | Push to `real-comparison`; manual; no PR trigger |
+| `nav2_sim_clock.yml` | ROS/Nav2 platform overlay | T4 | `overlay-build` | Push to `main`; manual; no PR trigger |
+| `ros_package_build.yml` | Full ROS workspace build | T4 | `colcon-jazzy` | Push to `main`; manual; no PR trigger |
 
 ## 5. Workflow-by-workflow reference
 
@@ -343,7 +343,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `tools/labs/performance_lab/tests/test_nav2_clock_overlay.py`
 - `.github/workflows/nav2_sim_clock.yml`
 
-**When:** Matching push to `real-comparison`; manual dispatch. There is no PR trigger. The job has a 45-minute timeout.
+**When:** Matching push to `main`; manual dispatch. There is no PR trigger. The job has a 45-minute timeout.
 
 #### SCROBOT ROS 2 Jazzy Package Build — `ros_package_build.yml`
 
@@ -358,7 +358,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `tools/**`
 - `.github/workflows/ros_package_build.yml`
 
-**When:** Matching push to `real-comparison`; manual dispatch. There is no PR trigger. The job has a 60-minute timeout.
+**When:** Matching push to `main`; manual dispatch. There is no PR trigger. The job has a 60-minute timeout.
 
 ## 6. What currently overlaps—and why
 
@@ -376,7 +376,7 @@ Overlap is not automatically bad. Keep it when the workflows prove different thi
 The trigger policy implemented with this guide is:
 
 - **Normal validation (T1–T3):** run on matching pull requests and on matching pushes to `main`. All of these workflows also support manual dispatch.
-- **Long-running platform validation (T4):** keep `nav2_sim_clock.yml` and `ros_package_build.yml` on matching pushes to `real-comparison` plus manual dispatch. Manual dispatch can select `main` when the current main branch needs an explicit platform build.
+- **Long-running platform validation (T4):** `nav2_sim_clock.yml` and `ros_package_build.yml` run on matching pushes to `main` plus manual dispatch. They remain outside the ordinary PR loop because each can take 45–60 minutes.
 - **Pull request scope:** PR path filters remain target-branch agnostic. A matching PR can run the relevant tests before merging to either `main` or another intended base branch.
 - **Shared Hub assets:** Lab Hub tracks all of `tools/labs/shared/**`, not only the two Python helpers, because it serves shared browser assets too.
 - **Performance Lab:** push runs are limited to `main`, rather than running on every feature-branch push.
@@ -385,7 +385,7 @@ The trigger policy implemented with this guide is:
 
 The ROS package build has a 60-minute timeout and the Nav2 clock overlay build has a 45-minute timeout. Running these on every ordinary PR or every small push would make the normal feedback loop unnecessarily expensive. Keep them as an explicit platform-validation lane until there is a dedicated, appropriately provisioned integration runner and a decision to make that level of validation an automatic merge gate.
 
-The `real-comparison` branch currently has **708 commits behind `main` and zero commits ahead** (GitHub comparison at the time of this review). Repository workstation instructions still refer to it for the full Gazebo comparison procedure. Therefore, do not assume that a push-triggered T4 run on `real-comparison` validates the current `main` commit. Use manual dispatch with `main` selected when the goal is to validate current main. The branch's longer-term lifecycle should be reviewed separately.
+The T4 workflows now follow `main`, so a matching push validates the current canonical branch rather than a stale comparison branch. These workflows still do not run for pull requests; use manual dispatch when an explicit platform build is needed before merging a high-impact change.
 
 ### What this avoids
 
