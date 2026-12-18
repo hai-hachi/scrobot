@@ -16,6 +16,8 @@ details belong in each package README; repeatable test commands belong in
   hardware work, and consolidation decisions.
 - [ci/README.md](ci/README.md) - CI architecture, workflow responsibilities,
   exact change triggers, validation tiers, overlaps, and coverage gaps.
+- [ci/required-gate.md](ci/required-gate.md) - the stable PR gate, branch-protection
+  settings, and GitHub Actions security conventions.
 
 Historical systematic-test plans, old ROS graphs, and duplicate node
 specifications were removed after their results were folded into the package

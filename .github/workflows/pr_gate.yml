@@ -1,0 +1,56 @@
+name: SCROBOT PR Gate
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: PR Required Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source without persisting credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint and verify the release checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=1.7.12
+          archive="actionlint_${version}_linux_amd64.tar.gz"
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${version}/${archive}" -o "/tmp/${archive}"
+          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "/tmp/${archive}" | sha256sum --check -
+          tar -xzf "/tmp/${archive}" -C /tmp actionlint
+          sudo install -m 0755 /tmp/actionlint /usr/local/bin/actionlint
+          actionlint -color
+
+      - name: Compile all Python source and tooling
+        run: python3 -m compileall -q src tools
+
+      - name: Run package architecture and mission contracts
+        run: python3 tools/labs/tests/test_package_architecture.py -v
+
+      - name: Run mission geometry and behavior tests
+        run: python3 -m unittest discover -s src/scrobot_mission/test -v
+
+      - name: Dry-run both full-mission acceptance profiles
+        run: |
+          python3 tools/real_comparison/run_full_mission.py --model /missing/example.pt --profile october_baseline --dry-run
+          python3 tools/real_comparison/run_full_mission.py --model /missing/example.pt --profile magnetometer_enabled --dry-run
+
+      - name: Run full-mission acceptance contract tests
+        run: python3 -m unittest discover -s tools/real_comparison -p 'test_*.py' -v
