@@ -1,0 +1,48 @@
+name: Local Runner Diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-diagnostic:
+    name: Verify C-ubuntu runner
+    runs-on: [self-hosted, linux, x64, ros2-jazzy, gazebo-harmonic]
+    timeout-minutes: 5
+    steps:
+      - name: Report runner identity
+        shell: bash
+        run: |
+          set -eo pipefail
+          echo "Runner: $RUNNER_NAME"
+          echo "OS: $RUNNER_OS"
+          echo "Architecture: $RUNNER_ARCH"
+          echo "User: $(whoami)"
+          echo "Home: $HOME"
+          echo "Hostname: $(hostname)"
+
+      - name: Verify ROS 2 Jazzy and Gazebo Harmonic
+        shell: bash
+        run: |
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          echo "ROS_DISTRO=$ROS_DISTRO"
+          command -v ros2
+          ros2 doctor --report
+          command -v gz
+          gz sim --versions
+
+      - name: Check persistent colcon cache
+        shell: bash
+        run: |
+          set -eo pipefail
+          CACHE="$HOME/.cache/scrobot/colcon"
+          for directory in build install log; do
+            if test -d "$CACHE/$directory"; then
+              echo "FOUND: $CACHE/$directory"
+            else
+              echo "MISSING: $CACHE/$directory"
+            fi
+          done
