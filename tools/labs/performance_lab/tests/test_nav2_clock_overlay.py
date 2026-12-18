@@ -1,6 +1,8 @@
 """Pure Python checks for Nav2 Jazzy ROS-time source overlay."""
+from unittest.mock import patch as mock_patch
+
 from tools.labs.performance_lab.prepare_nav2_sim_clock import (
-    patch_controller, patch_smoother, replace_exact,
+    build, patch_controller, patch_smoother, replace_exact,
 )
 from tools.labs.performance_lab.nav2_timing import nav2_scheduler_expectations
 from tools.labs.performance_lab.metrics import ClockMeter
@@ -58,3 +60,17 @@ def test_correct_100hz_average_with_large_timestamp_jitter_does_not_pass():
     assert row["sim_hz"] > 95.0
     assert row["header_interval_p95_ms"] > 15.0
     assert row["status"] == "sim_jitter_high"
+
+
+def test_colcon_log_base_is_passed_before_build_verb(tmp_path):
+    build_base = tmp_path / "build"
+    install_base = tmp_path / "install"
+    log_base = tmp_path / "log"
+    with mock_patch("tools.labs.performance_lab.prepare_nav2_sim_clock.subprocess.run") as run:
+        build(build_base, install_base, log_base)
+    command = run.call_args.args[0]
+    assert command[:3] == ["colcon", "--log-base", str(log_base)]
+    assert command[3] == "build"
+    assert "--build-base" in command
+    assert "--install-base" in command
+    assert "--log-base" not in command[4:]
