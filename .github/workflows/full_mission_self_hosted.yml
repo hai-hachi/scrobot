@@ -4,7 +4,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: scrobot-full-mission-${{ github.ref }}
+  group: scrobot-local-ros-workspace
   cancel-in-progress: false
 
 on:
@@ -36,17 +36,18 @@ jobs:
     runs-on: [self-hosted, linux, x64, ros2-jazzy, gazebo-harmonic, yolo-shuttle-model]
     timeout-minutes: 120
     env:
+      SCROBOT_COLCON_CACHE: ${{ runner.workspace }}/.cache/scrobot/colcon
       MODEL_PATH: ${{ inputs.model_path }}
       PROFILE: ${{ inputs.profile }}
       DEVICE: ${{ inputs.device }}
       RUN_NAME: scrobot_${{ github.run_id }}_${{ github.run_attempt }}
     steps:
       - name: Check out main without persisting credentials
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Verify the dedicated workstation environment and model
+      - name: Verify the persistent workstation environment and model
         shell: bash
         run: |
           set -eo pipefail
@@ -63,21 +64,24 @@ jobs:
           echo "Profile: $PROFILE"
           echo "Device: $DEVICE"
 
-      - name: Resolve workspace dependencies
+      - name: Verify workspace dependencies are already installed
         shell: bash
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
-          rosdep update --rosdistro jazzy
-          rosdep install --from-paths src --ignore-src -r -y \
-            --rosdistro jazzy --skip-keys "ament_python gz-transport13"
+          rosdep check --from-paths src --ignore-src -r -y --rosdistro jazzy \
+            --skip-keys "ament_python gz-transport13"
 
-      - name: Build all SCROBOT ROS packages
+      - name: Build all SCROBOT ROS packages using persistent colcon artifacts
         shell: bash
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
+          mkdir -p "$SCROBOT_COLCON_CACHE"/{build,install,log}
           colcon build --base-paths src --symlink-install \
+            --build-base "$SCROBOT_COLCON_CACHE/build" \
+            --install-base "$SCROBOT_COLCON_CACHE/install" \
+            --log-base "$SCROBOT_COLCON_CACHE/log" \
             --parallel-workers 2 2>&1 | tee "$RUNNER_TEMP/colcon-build.log"
 
       - name: Run the actual 50-shuttle Gazebo/YOLO mission
@@ -85,7 +89,7 @@ jobs:
         run: |
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
-          source install/setup.bash
+          source "$SCROBOT_COLCON_CACHE/install/setup.bash"
           python3 tools/real_comparison/run_full_mission.py \
             --model "$MODEL_PATH" \
             --profile "$PROFILE" \
