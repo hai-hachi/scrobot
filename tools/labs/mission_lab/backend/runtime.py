@@ -139,6 +139,8 @@ class MissionRuntime:
             pose_names = list(checked["pose_presets"]) or ["Current"]
         if not isinstance(pose_names, list) or not pose_names:
             raise ValueError("Select at least one saved starting pose")
+        if any(not isinstance(name, str) for name in pose_names):
+            raise ValueError("Starting pose names must be strings")
         if len(set(pose_names)) != len(pose_names):
             raise ValueError("Duplicate starting poses are not allowed")
 
