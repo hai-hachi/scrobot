@@ -70,7 +70,8 @@ def test_invalid_named_start_poses_are_rejected(name, pose):
 def test_next_pose_name_selects_first_unused_letter():
     assert next_pose_name({}) == "A"
     assert next_pose_name({"A": {}, "B": {}}) == "C"
-    assert next_pose_name({chr(65 + index): {} for index in range(26)}) if False else True
+    with pytest.raises(ValueError):
+        next_pose_name({chr(65 + index): {} for index in range(26)})
 
 
 def test_unknown_config_fields_are_rejected_in_pose_records():
