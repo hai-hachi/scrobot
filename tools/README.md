@@ -17,7 +17,7 @@ backend, tests and resources should remain inside the owning folder.
 | [real_comparison/](real_comparison/) | Full mission evaluation runner; no lab YAML ownership |
 | [hardware/](hardware/) | Physical STM32/serial bench diagnostics, not a Gazebo lab |
 | [shared/](labs/shared/) | Common YAML registry, path ownership and log formatting |
-| [configs/labs/](configs/labs/) | Saved lab-only YAML state; **not** production ROS settings |
+| [configs/labs/](labs/configs/labs/) | Saved lab-only YAML state; **not** production ROS settings |
 
 ## Dashboard ports
 
