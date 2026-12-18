@@ -28,7 +28,7 @@ The trigger descriptions below use these rules:
 
 - **PR:** A `pull_request` trigger with a `paths` list runs when a pull request changes at least one matching path. These workflows do not specify a PR target-branch filter, so the path-matching PR trigger is not limited to `main` or `real-comparison`.
 - **Push to named branches:** When a push trigger has both `branches` and `paths`, both conditions must match. For example, a workflow listing `main` and `real-comparison` does not run on an ordinary push to another branch, even if the path matches.
-- **Push to any branch:** A push trigger with `paths` but no `branches` filter can run on any branch when a listed path changes. This is currently the case for Performance Lab.
+- **Push branch filter:** The normal T1–T3 workflows use `branches: [main]`, so matching pushes to `main` run them. The two T4 platform workflows use `branches: [real-comparison]`; their manual dispatch can be run against another selected branch, including `main`.
 - **Manual:** `workflow_dispatch` allows a user to start the workflow manually and select a branch. A manual run is not waiting for a matching file change.
 - **Path patterns:** `/**` means files below a directory, while a named file matches that file. A negative pattern beginning with `!` excludes a path from a previously included pattern.
 
@@ -36,7 +36,7 @@ For a PR, look at the changed files and compare them with the workflow's PR path
 
 ## 3. Proposed validation tiers
 
-These tiers describe the intended scope of a check. They are a classification for people; they are **not currently a separate GitHub Actions gating mechanism**.
+These tiers describe the intended scope of a check. They are a classification for people; they are **not currently a separate GitHub Actions gating mechanism**. All 16 current workflows support manual dispatch.
 
 | Tier | Scope | What it establishes |
 |---|---|---|
