@@ -317,6 +317,12 @@ class MissionRuntime:
                                 else "Trial runner exited without a result; inspect runner.log"
                             ),
                         }
+                    trajectory = summary.pop("trajectory", None)
+                    if trajectory is not None:
+                        trajectory_path = trial_dir / "trajectory.json"
+                        _atomic_json(trajectory_path, {"samples": trajectory})
+                        summary["trajectory_file"] = "trajectory.json"
+                        summary["trajectory_samples"] = len(trajectory)
                     summary.update({
                         "batch_id": frozen["batch_id"],
                         "trial": index,
@@ -331,7 +337,14 @@ class MissionRuntime:
                     trials.append(summary)
                     with self.lock:
                         self.batch["completed"] = len(trials)
-                        self.batch["last_result"] = summary
+                        self.batch["last_result"] = {
+                            key: summary.get(key)
+                            for key in (
+                                "status", "trial", "trial_name", "pose_name",
+                                "repeat", "spawn", "metrics", "error",
+                                "trajectory_file", "trajectory_samples",
+                            )
+                        }
                         self.batch["message"] = (
                             f"Trial {index}/{frozen['total_trials']} · {summary['status'].upper()}"
                         )
@@ -415,8 +428,16 @@ class MissionRuntime:
             return self.batch_status()
 
     def batch_status(self):
+        # The 2-second /api/status poll must stay lightweight. Detailed trial
+        # records and trajectories are loaded on demand from the batch folder.
         with self.lock:
-            return deepcopy(self.batch)
+            payload = deepcopy(self.batch)
+        summary = payload.get("summary")
+        if isinstance(summary, dict):
+            payload["summary"] = {
+                key: value for key, value in summary.items() if key != "trials"
+            }
+        return payload
 
     def batch_results(self, batch_id=None):
         if batch_id is not None and (not isinstance(batch_id, str) or not BATCH_ID.fullmatch(batch_id)):
@@ -473,7 +494,7 @@ class MissionRuntime:
                 "gazebo_partition": env["GZ_PARTITION"],
                 "log": str(self.log_path.relative_to(ROOT)) if self.log_path else None,
                 "error": self.error,
-                "batch": deepcopy(self.batch),
+                "batch": self.batch_status(),
             }
 
     def log(self, limit=12000):
