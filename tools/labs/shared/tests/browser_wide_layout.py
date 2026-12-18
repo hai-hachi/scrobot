@@ -32,13 +32,14 @@ TARGETS={
     }),
 }
 WIDTHS=(2560,1920,1440,1024,768,390)
+MISSION_WIDTHS=(2560,1920)
 
 
 def page_html(name):
     index,css=TARGETS[name]
     html=(ROOT/index).read_text(encoding="utf-8")
     html=re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "",html,flags=re.I)
-    if lab == "planner":
+    if name == "planner":
         # Reproduce the shared JS adapter's final DOM state after it moves the
         # original sidebar brand into a direct-child Nav2 masthead.
         html=html.replace(
@@ -149,10 +150,11 @@ def run(screenshots=None):
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True,args=["--no-sandbox"])
         try:
-            for width in WIDTHS:
+            for width in MISSION_WIDTHS:
                 audit_spacing(browser,width)
             for name in TARGETS:
-                for width in WIDTHS:
+                target_widths=MISSION_WIDTHS if name=="mission" else WIDTHS
+                for width in target_widths:
                     page=browser.new_page(viewport={"width":width,"height":1440})
                     page.route("**/*",lambda route:route.abort())
                     page.set_content(page_html(name),wait_until="domcontentloaded")

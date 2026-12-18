@@ -10,8 +10,9 @@ Shared CSS sc- kebab-case; lab-specific classes lab prefix; HTML IDs kebab-case;
 ## 3. Design tokens
 - Cyan/teal interaction, green success, amber warning, red failure, neutral stopped. Green buttons use white text.
 - Tabular numerals and explicit units. Body 12px, secondary 11px, card titles 14px, metric values 20px.
+- **Nav2 Planner is the canonical spacing and padding reference for every lab.** Reuse its shared spacing tokens and component rules; do not introduce lab-specific values for generic workspace, card, metric, section, header or action-bar spacing.
 - Workspace horizontal inset: 24px desktop / 12px narrow. Workspace top inset below the canonical masthead: 24px desktop / 12px at widths ≤900px. Use `--sc-space-lg` / `--sc-space-md` so static and JavaScript-inserted mastheads produce identical top spacing.
-- Card padding, section gaps and both card gutters 12px; controls and divider spacing 8px; related text 4px. Card margin zero.
+- Shared spacing scale: `--sc-space-xs = 4px`, `--sc-space-sm = 8px`, `--sc-space-md = 12px`, `--sc-space-lg = 24px`. Cards use 12px internal padding and 6px radius; section/card gutters are 12px; controls and dividers use 8px; related text uses 4px. Cards have zero external margin.
 - Radius 6px, border 1px, fields 34px, buttons 30px, toolbar buttons 28px, slider track 5px, thumb 14px.
 
 ## 4. Layout and alignment
@@ -28,6 +29,7 @@ Shared CSS sc- kebab-case; lab-specific classes lab prefix; HTML IDs kebab-case;
 ## 5. Application shell
 - Full-width masthead, 24px horizontal inset, 39px logo, 17px brand, 10px subtitle and lab identity. Nav2 family navigation between brand and badges. Preserve native links and active state.
 - The first workspace content row begins 24px below the masthead on desktop and 12px below it at widths ≤900px. This is a shared shell rule in `lab_components.css`, not a lab-specific padding or margin override. Apply it to every canonical `.sc-masthead`, whether authored in HTML or inserted by shared JavaScript.
+- Shared masthead pages use the Nav2 Planner spacing contract for content gutters, card padding, metric/grid gaps, section tabs, card headers, panel margins and action-bar geometry. Lab CSS may change domain layout and content-specific gaps, but not generic shell spacing.
 - Workspace order: Lab Name and Description switch, shared compact single-row Gazebo speed cap (YOLO reference), Infrastructure Status, telemetry, section tabs.
 - Description switch affects static explanatory text only. Prefer overlay scrollbars without reserved gutter; retain accessible scrolling.
 - Fixed full-width action bar: Experiment Status left, actions right even without status. Use card padding and control gap tokens.
@@ -186,7 +188,7 @@ The following is the target architecture, not a claim that every existing lab ha
 
 ### Acceptance checklist for new labs and refactors
 - Shared components reused; no duplicate generic implementation or unexplained local overrides.
-- Verify shell order, equal gutters, header alignment, status routing, responsive overflow and actual action bar clearance at desktop, 2K and narrow widths.
+- Verify shell order, equal gutters, header alignment, status routing, responsive overflow and actual action bar clearance at desktop and 2K. Mission Lab is a desktop-only instrument: validate FHD (1920×1080) and QHD (2560×1440); mobile support is not a requirement for this lab.
 - Test stopped, starting, ready, failed, disconnected and active-experiment states; test tab switching, disclosure, keyboard focus and configuration actions.
 - Test court round-trip coordinates, physical aspect ratio, edge-to-edge clearance and pose interactions; test plot zoom/reset/export and empty data.
 - Run JavaScript syntax checks, relevant shared unit tests, python3 tools/labs/shared/sync_lab_theme.py --write followed by --check, and browser layout/component checks. Verify live simulation interactions separately when affected. Source inspection and syntax checks are not substitutes for rendered browser validation.
@@ -201,8 +203,15 @@ The design rules above take precedence over historical implementation descriptio
 
 ### SCROBOT lab layout and component system
 
-The seven non-Nav2 labs use the current Nav2 Planner/Tracker components as their
-reference, not just a common color palette. Nav2 itself is left unchanged.
+All labs use the Nav2 Planner as the canonical reference for common spacing,
+padding, gutters, shell alignment and component geometry—not just for its color
+palette. Shared Nav2 CSS tokens and component rules are the source of truth;
+lab-specific CSS is limited to domain layout and documented exceptions. The
+Nav2 application behavior and lab-specific layouts remain unchanged.
+
+Mission Lab is desktop-only and targets FHD (1920×1080) and QHD (2560×1440)
+monitors. Its visual regression checks run at those two viewport sizes; no
+mobile layout or mobile-specific padding is required.
 
 ## Canonical sources
 
