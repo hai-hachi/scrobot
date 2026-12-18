@@ -23,6 +23,7 @@ except ImportError:
 
 from tools.labs.shared.processes import stop_process
 from tools.labs.shared.process_metrics import ProcessSampler
+from tools.labs.shared.lab_ui import GazeboGUI
 from tools.labs.shared.sim_speed import cap_world, get as get_speed
 from tools.labs.mission_lab.backend.config import validate
 from tools.labs.mission_lab.backend.production_config import snapshot as production_snapshot
@@ -32,6 +33,7 @@ WORLD = ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf"
 RESULTS = ROOT / "evaluation_results/mission_lab"
 ACTIVE = RESULTS / "_active"
 BATCHES = RESULTS / "batches"
+RVIZ = ROOT / "tools/labs/mission_lab/config/mission.rviz"
 ROS_DOMAIN_ID = 81
 BATCH_ID = re.compile(r"^[0-9]{8}_[0-9]{6}_[a-f0-9]{4}$")
 POSE_ID = re.compile(r"^[A-Z]$")
@@ -57,6 +59,9 @@ class MissionRuntime:
         self.lock = threading.RLock()
         self.process = self.log_handle = None
         self.telemetry_process = None
+        self.gui = None
+        self.rviz_process = None
+        self.rviz_log_path = ACTIVE / "rviz.log"
         self.telemetry_path = ACTIVE / "clock_telemetry.json"
         self.process_sampler = ProcessSampler(psutil, interval_s=1.5)
         self.log_path = self.started_at = self.world_path = None
@@ -127,6 +132,8 @@ class MissionRuntime:
             self.world_path = cap_world(WORLD, ACTIVE / "mission_lab_world.sdf", get_speed("mission"))
             RESULTS.mkdir(parents=True, exist_ok=True)
             self.log_path = RESULTS / "mission_lab_runtime.log"
+            self.gui = GazeboGUI(ACTIVE / "gazebo_gui.log", env=self._environment(), cwd=ROOT)
+            self.rviz_log_path = ACTIVE / "rviz.log"
             pose = settings["spawn"]
             command = [
                 "ros2", "launch", "scrobot_bringup", "sim.launch.py",
@@ -173,8 +180,57 @@ class MissionRuntime:
             stop_process(self.telemetry_process, timeouts=(2, 1, 1))
             self.telemetry_process = None
 
+    def _close_viewers(self):
+        if self.rviz_process is not None:
+            stop_process(self.rviz_process, timeouts=(3, 2, 1))
+            if self.rviz_process.poll() is not None:
+                self.rviz_process = None
+        if self.gui is not None:
+            self.gui.close()
+
+    def open_gui(self):
+        with self.lock:
+            if self.process is None or self.process.poll() is not None:
+                raise RuntimeError("Start the Mission Lab simulation before opening Gazebo")
+            if self.gui is None:
+                self.gui = GazeboGUI(ACTIVE / "gazebo_gui.log", env=self._environment(), cwd=ROOT)
+            self.gui.open()
+            return self.status()
+
+    def close_gui(self):
+        with self.lock:
+            if self.gui is not None:
+                self.gui.close()
+            return self.status()
+
+    def open_rviz(self):
+        with self.lock:
+            if self.process is None or self.process.poll() is not None:
+                raise RuntimeError("Start the Mission Lab simulation before opening RViz")
+            if self.rviz_process is not None and self.rviz_process.poll() is None:
+                return self.status()
+            if not RVIZ.is_file():
+                raise RuntimeError(f"Mission Lab RViz configuration is missing: {RVIZ}")
+            self.rviz_log_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.rviz_log_path.open("w", encoding="utf-8") as log:
+                self.rviz_process = subprocess.Popen(
+                    ["rviz2", "-d", str(RVIZ), "--ros-args", "-p", "use_sim_time:=true"],
+                    env=self._environment(), cwd=str(ROOT),
+                    stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+                )
+            return self.status()
+
+    def close_rviz(self):
+        with self.lock:
+            if self.rviz_process is not None:
+                stop_process(self.rviz_process, timeouts=(3, 2, 1))
+                if self.rviz_process.poll() is not None:
+                    self.rviz_process = None
+            return self.status()
+
     def _stop_owned_stack(self):
         with self.lock:
+            self._close_viewers()
             self._stop_clock_monitor()
             if self.process is not None:
                 stop_process(self.process, timeouts=(12, 5, 3))
@@ -318,6 +374,7 @@ class MissionRuntime:
                 _atomic_json(config_path, {
                     "spawn": trial_settings["spawn"],
                     "localization": trial_settings["localization"],
+                    "production_configuration": frozen["production_configuration"],
                 })
                 runner_log_path = trial_dir / "runner.log"
                 with runner_log_path.open("wb") as log:
@@ -335,8 +392,8 @@ class MissionRuntime:
                     with self.lock:
                         self.batch_process = child
                     wall_limit = (
-                        2.0 * float(settings["localization"]["timeout_s"]) *
-                        self._wall_factor() + 240.0
+                        3.0 * float(settings["localization"]["timeout_s"]) *
+                        self._wall_factor() + 300.0
                     )
                     deadline = time.monotonic() + wall_limit
                     while child.poll() is None:
@@ -374,6 +431,15 @@ class MissionRuntime:
                     _atomic_json(trajectory_path, {"samples": trajectory})
                     summary["trajectory_file"] = "trajectory.json"
                     summary["trajectory_samples"] = len(trajectory)
+                for source_key, filename, prefix in (
+                    ("navigation_trajectory", "navigation_trajectory.json", "navigation_trajectory"),
+                    ("tag_estimation_trajectory", "tag_estimation_trajectory.json", "tag_estimation_trajectory"),
+                ):
+                    samples = summary.pop(source_key, None)
+                    if samples is not None:
+                        _atomic_json(trial_dir / filename, {"samples": samples})
+                        summary[prefix + "_file"] = filename
+                        summary[prefix + "_samples"] = len(samples)
                 summary.update({
                     "batch_id": frozen["batch_id"],
                     "trial": index,
@@ -443,6 +509,15 @@ class MissionRuntime:
         headings = values("heading_rmse_deg")
         final_positions = values("position_error_m")
         final_headings = values("heading_error_deg")
+        navigation_position = values("navigation_position_rmse_m")
+        navigation_position_ise = values("navigation_position_ise_m2_s")
+        navigation_heading = values("navigation_heading_rmse_deg")
+        navigation_heading_ise = values("navigation_heading_ise_deg2_s")
+        navigation_cross_track = values("navigation_path_cross_track_rmse_m")
+        navigation_cross_track_ise = values("navigation_path_cross_track_ise_m2_s")
+        navigation_finish = values("navigation_finishing_time_sim_s")
+        tag_position = values("tag_estimation_position_rmse_m")
+        tag_heading = values("tag_estimation_heading_rmse_deg")
         planned = int(frozen["total_trials"])
         status = "cancelled" if aborted else "complete"
         return {
@@ -470,6 +545,15 @@ class MissionRuntime:
             "heading_rmse_max_deg": max(headings) if headings else None,
             "final_position_error_mean_m": statistics.fmean(final_positions) if final_positions else None,
             "final_heading_error_mean_deg": statistics.fmean(final_headings) if final_headings else None,
+            "navigation_position_rmse_mean_m": statistics.fmean(navigation_position) if navigation_position else None,
+            "navigation_position_ise_mean_m2_s": statistics.fmean(navigation_position_ise) if navigation_position_ise else None,
+            "navigation_heading_rmse_mean_deg": statistics.fmean(navigation_heading) if navigation_heading else None,
+            "navigation_heading_ise_mean_deg2_s": statistics.fmean(navigation_heading_ise) if navigation_heading_ise else None,
+            "navigation_path_cross_track_rmse_mean_m": statistics.fmean(navigation_cross_track) if navigation_cross_track else None,
+            "navigation_path_cross_track_ise_mean_m2_s": statistics.fmean(navigation_cross_track_ise) if navigation_cross_track_ise else None,
+            "navigation_finishing_time_mean_sim_s": statistics.fmean(navigation_finish) if navigation_finish else None,
+            "tag_estimation_position_rmse_mean_m": statistics.fmean(tag_position) if tag_position else None,
+            "tag_estimation_heading_rmse_mean_deg": statistics.fmean(tag_heading) if tag_heading else None,
             "trials": trials,
             "configuration_snapshot": "manifest.json",
         }
@@ -567,6 +651,8 @@ class MissionRuntime:
                 "started_at": self.started_at,
                 "ros_domain_id": ROS_DOMAIN_ID,
                 "gazebo_partition": env["GZ_PARTITION"],
+                "gazebo_gui": self.gui.status() if self.gui else {"running": False, "display_available": bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))},
+                "rviz_running": bool(self.rviz_process is not None and self.rviz_process.poll() is None),
                 "log": str(self.log_path.relative_to(ROOT)) if self.log_path else None,
                 "error": self.error,
                 "batch": self.batch_status(),
