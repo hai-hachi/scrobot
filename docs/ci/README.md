@@ -314,7 +314,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `src/scrobot_localization/launch/localization.launch.py`
 - `.github/workflows/magnetometer.yml`
 
-**When:** Matching PR; matching push to `main); manual dispatch.
+**When:** Matching PR; matching push to `main`; manual dispatch.
 
 #### Nav2 Integration Lab — `nav2_integration.yml`
 
@@ -329,7 +329,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `tools/labs/tests/test_lab_cleanup.py`
 - `.github/workflows/nav2_integration.yml`
 
-**When:** Matching PR; matching push to `main). There is no manual trigger. The workflow comment describes this as running on PR updates and then again on `main` after merge.
+**When:** Matching PR; matching push to `main`. There is no manual trigger. The workflow comment describes this as running on PR updates and then again on `main` after merge.
 
 ### ROS platform and build validation
 
@@ -344,7 +344,7 @@ The tier is about validation scope, not a promise that a job has a particular ru
 - `tools/labs/performance_lab/tests/test_nav2_clock_overlay.py`
 - `.github/workflows/nav2_sim_clock.yml`
 
-**When:** Matching push to `real-comparison); manual dispatch. There is no PR trigger. The job has a 45-minute timeout.
+**When:** Matching push to `real-comparison`; manual dispatch. There is no PR trigger. The job has a 45-minute timeout.
 
 #### SCROBOT ROS 2 Jazzy Package Build — `ros_package_build.yml`
 
