@@ -180,6 +180,8 @@ class MissionLabBackendTests(unittest.TestCase):
         html = (root / "tools/labs/mission_lab/web/index.html").read_text()
         app = (root / "tools/labs/mission_lab/web/app.js").read_text()
         style = (root / "tools/labs/mission_lab/web/style.css").read_text()
+        court_map = (root / "tools/labs/shared/court_map.js").read_text()
+        planner_app = (root / "tools/labs/nav2_lab/planning/web/app.js").read_text()
 
         expected_values = {
             "spawn-x": "2.0",
@@ -200,13 +202,29 @@ class MissionLabBackendTests(unittest.TestCase):
                     rf'id="{input_id}"[^>]*value="{value}"',
                 )
 
-        # SCCourtMap exports coordinate transforms, but not a pose-marker
-        # renderer. The Mission Lab app must construct the marker itself.
-        self.assertIn("SCCourtMap.toPixel(x,y,venue)", app)
-        self.assertIn('svgNode("circle"', app)
-        self.assertIn('svgNode("line"', app)
-        self.assertIn('svgNode("polygon"', app)
-        self.assertNotIn("SCCourtMap.drawPoseMarker", app)
+        # Nav2 Planner and Mission Lab use one shared pose-marker renderer.
+        self.assertIn("function drawPoseMarker(", court_map)
+        self.assertIn("drawPoseMarker};", court_map)
+        self.assertIn("SCCourtMap.drawPoseMarker", app)
+        self.assertIn("SCCourtMap.drawPoseMarker", planner_app)
+        self.assertNotIn('svgNode("polygon"', app)
+
+        # The top-level Nav2-family navigation is translated to Mission cases.
+        self.assertIn('class="sc-masthead-nav mission-case-nav"', html)
+        for case_name in ("A", "B", "C"):
+            with self.subTest(case_name=case_name):
+                self.assertIn(f'data-case="{case_name}"', html)
+                self.assertIn(f'data-case-panel="{case_name}"', html)
+        self.assertIn("function bindCaseTabs()", app)
+        self.assertIn('button.hidden=activeCase!=="A"', app)
+
+        # Save YAML belongs in the shared footer action bar, not the setup card.
+        footer_start = html.index('<footer class="actionbar">')
+        footer_end = html.index("</footer>", footer_start)
+        self.assertIn('id="save-config"', html[footer_start:footer_end])
+        self.assertNotIn('id="save-config"', html[:footer_start])
+        self.assertIn('id="experiment-message"', html[footer_start:footer_end])
+        self.assertIn('aria-live="polite"', html[footer_start:footer_end])
 
         # Mouse focus should not leave the accent focus halo; keyboard users
         # retain a visible focus indicator.
