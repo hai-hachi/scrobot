@@ -11,8 +11,7 @@
     "spawn-x":["spawn","x"],"spawn-y":["spawn","y"],
     "search-speed":["localization","search_angular_speed"],"timeout-s":["localization","timeout_s"],
     "stable-duration":["localization","stable_duration_s"],"stable-samples":["localization","stable_samples"],
-    "position-tolerance":["localization","position_tolerance_m"],"heading-tolerance":["localization","heading_tolerance_deg"],
-    "batch-trials":["batch","trials"]
+    "position-tolerance":["localization","position_tolerance_m"],"heading-tolerance":["localization","heading_tolerance_deg"]
   };
 
   async function request(path,body) {
@@ -33,7 +32,7 @@
   }
 
   function inform(message) {
-    $("experiment-message").textContent = message;
+    $("publish-state").textContent = message;
   }
 
   function yawDegrees(radians) {
@@ -160,12 +159,10 @@
 
   function updatePoseSelectionSummary() {
     const count=selectedPoseNames.size;
-    const repeats=Math.max(1,Number($("batch-trials").value)||1);
-    const planned=count*repeats;
     $("batch-selection-summary").textContent=count+" starting pose"+(count===1?"":"s")+
-      " selected · "+planned+" planned trial"+(planned===1?"":"s")+
-      (planned>100?" · maximum is 100":"");
-    $("run-batch").disabled=planned===0||planned>100||
+      " selected · one trial per pose"+
+      (count>100?" · maximum is 100 poses":"");
+    $("run-batch").disabled=count===0||count>100||
       Boolean(currentRuntime?.batch?.state==="running"||currentRuntime?.batch?.state==="starting");
   }
 
@@ -433,10 +430,17 @@
     currentRuntime=runtime;
     const state=runtime.state || "stopped";
     const batchRunning=["starting","running"].includes(runtime.batch?.state);
-    $("metric-runtime").textContent=state.toUpperCase();
-    $("metric-domain").textContent=runtime.ros_domain_id || "81";
-    $("metric-partition").textContent=runtime.gazebo_partition || "—";
-    $("metric-pid").textContent=runtime.pid || "—";
+    const performance=runtime.performance||{};
+    $("rtf-value").textContent=typeof performance.real_time_factor==="number"
+      ?performance.real_time_factor.toFixed(3)+"×":"—";
+    $("rtf-value").title="Applied RTF cap: "+
+      (typeof performance.applied_rtf_cap==="number"?performance.applied_rtf_cap.toFixed(2)+"×":"—");
+    $("lab-cpu").textContent=typeof performance.cpu_percent_one_core==="number"
+      ?performance.cpu_percent_one_core.toFixed(1)+"%":"—";
+    $("lab-ram").textContent=typeof performance.rss_mb==="number"
+      ?performance.rss_mb.toFixed(1)+" MB":"—";
+    $("perf-clock").textContent=typeof performance.sim_time_s==="number"
+      ?performance.sim_time_s.toFixed(1)+" s":"—";
     $("stack-state").textContent=state==="running"?"Simulation running":
       state==="failed"?"Simulation failed":"Simulation stopped";
     $("action-state").textContent=activeCase==="A"
@@ -506,13 +510,13 @@
     $("localization-heading-error").textContent=display(summary?.heading_rmse_mean_deg,3)+"°";
     $("batch-message").textContent=batch.message||summary?.message||"No batch submitted.";
     $("run-batch").disabled=active||selectedPoseNames.size===0||
-      selectedPoseNames.size*(Number($("batch-trials").value)||1)>100;
+      selectedPoseNames.size>100;
     $("abort-batch").disabled=!active;
     $("start-runtime").disabled=active||currentRuntime?.state==="running";
     $("stop-runtime").disabled=!active&&currentRuntime?.state!=="running";
     if(active) {
       inform(batch.message||"Mission Lab batch running");
-      $("experiment-message").textContent="Fresh production simulation per trial · /approach_tag → /relocalize → independent ground-truth scoring";
+      $("publish-state").textContent="Fresh production simulation per trial · /approach_tag → /relocalize → independent ground-truth scoring";
     }
     const rows=summary?.trials||batch.trial_results||
       (batch.last_result?[batch.last_result]:[]);
@@ -554,7 +558,7 @@
     try {
       const candidate=collect();
       await persist(candidate,"Saved "+"/tools/labs/configs/labs/mission_lab.yaml");
-      $("experiment-message").textContent="Configuration saved · experiment has not run";
+      $("publish-state").textContent="Configuration saved · experiment has not run";
       inform("Case A configuration saved");
     } catch(error) {
       $("config-message").textContent=error.message;
@@ -596,7 +600,7 @@
         $("action-state").textContent=activeCase==="A"
           ?"Case A · Mission validation"
           :"Case "+activeCase+" · workspace not configured";
-        $("experiment-message").textContent=activeCase==="A"
+        $("publish-state").textContent=activeCase==="A"
           ?"Production global-localization case · configure and run an experiment."
           :"This case workspace is reserved; its acceptance workflow and runner are not configured yet.";
       });
@@ -628,8 +632,8 @@
       const names=[...selectedPoseNames];
       const candidate=collect();
       if(!names.length)throw new Error("Select at least one starting pose.");
-      if(names.length*candidate.batch.trials>100)throw new Error("A batch is limited to 100 trials.");
-      inform("Submitting Mission Lab batch…");
+      if(names.length>100)throw new Error("A batch is limited to 100 selected starting poses.");
+      inform("Submitting Mission Lab pose collection…");
       const result=await request("/api/batch/start",{
         settings:candidate,pose_names:names
       });
@@ -663,7 +667,6 @@
       $("load-pose").disabled=!$("pose-preset").value;
       $("delete-pose").disabled=!$("pose-preset").value;
     });
-    $("batch-trials").addEventListener("input",updatePoseSelectionSummary);
     $("refresh-production-config").addEventListener("click",refreshProductionConfig);
     $("run-batch").addEventListener("click",runBatch);
     $("abort-batch").addEventListener("click",abortBatch);
