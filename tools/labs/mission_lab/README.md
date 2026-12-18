@@ -30,9 +30,10 @@ Settings are stored in `tools/labs/configs/labs/mission_lab.yaml` through
 the shared versioned lab configuration registry. The positioner supports
 named initial poses A–Z. Save, load and delete operations persist directly to
 Mission Lab YAML; they do not change Tracker Lab's browser cache or its pose
-library. Select one or more saved poses (or Current) for a batch, then choose
-the number of repeats per pose. Each combination is capped at 100 trials per
-batch.
+library. Select one or more saved poses (or Current/M) to form a pose batch.
+A batch is a collection of different starting poses: each selected pose is
+run exactly once in its own fresh production simulation. A batch is capped
+at 100 selected poses/trials; there is no repeat-count setting.
 
 The spawn pose is passed to Gazebo only. It is never passed to the EKF,
 `/approach_tag` or `/relocalize`. Case A uses the production global
@@ -66,10 +67,10 @@ drafts as though they were active simulation settings.
 
 ## Batch execution and records
 
-Each batch trial is isolated: Mission Lab stops its owned simulation process
-group, launches a fresh production simulation at the selected pose, runs the
-production actions, records the result, and tears the stack down before the
-next trial. The optional global-localization actions are enabled only for
+Each selected pose contributes exactly one isolated trial: Mission Lab
+stops its owned simulation process group, launches a fresh production
+simulation at that pose, runs the production actions, records the result, and
+tears the stack down before moving to the next pose. The optional global-localization actions are enabled only for
 Mission Lab; the normal full-simulation entrypoint keeps them disabled unless
 explicitly requested.
 
@@ -84,8 +85,10 @@ Each batch directory under
 - `summary.json`: accepted/failed counts and aggregate position/heading
   errors, plus all individual trial records.
 
-The Experiments tab displays progress, acceptance count, per-trial status and
-aggregate errors. Aborting stops the active runner and Mission Lab-owned
+The Experiments tab displays pose progress, acceptance count, per-trial
+status and aggregate errors. Live telemetry reports measured RTF from
+`/clock`, CPU normalized to one logical core, Mission Lab process-tree RSS,
+and simulated time. Aborting stops the active runner and Mission Lab-owned
 simulation. Starting the simulation alone is not a localization pass; only a
 completed action sequence with a passing independent ground-truth check is
 accepted.
