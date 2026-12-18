@@ -3,11 +3,12 @@ from __future__ import annotations
 from http.server import BaseHTTPRequestHandler
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from tools.labs.shared.browser_assets import browser_asset
 from tools.labs.shared.sim_speed import get as get_speed, save as save_speed
 from tools.labs.mission_lab.backend.config import load, save
+from tools.labs.mission_lab.backend.production_config import snapshot as production_snapshot
 
 ROOT = Path(__file__).resolve().parents[3]
 WEB = Path(__file__).resolve().parent / "web"
@@ -55,6 +56,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"runtime": self.runtime.status(), "log": self.runtime.log()})
             if path == "/api/config":
                 return self.reply({"settings": load()})
+            if path == "/api/production-config":
+                return self.reply({"configuration": production_snapshot()})
+            if path == "/api/batch/status":
+                return self.reply({"batch": self.runtime.batch_status()})
+            if path == "/api/batch/results":
+                query = parse_qs(urlsplit(self.path).query)
+                batch_id = query.get("batch_id", [None])[0]
+                return self.reply(self.runtime.batch_results(batch_id))
             if path in ("/api/speed", "/api/sim-speed"):
                 return self.reply({"max_rtf": get_speed("mission"),
                                    "running": self.runtime.status()["state"] == "running"})
@@ -112,6 +121,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"runtime": self.runtime.start(load())})
             if path == "/api/runtime/stop":
                 return self.reply({"runtime": self.runtime.stop()})
+            if path == "/api/batch/start":
+                settings = save(data.get("settings"))
+                pose_names = data.get("pose_names")
+                return self.reply({"batch": self.runtime.start_batch(settings, pose_names)}, 202)
+            if path == "/api/batch/abort":
+                return self.reply({"batch": self.runtime.abort_batch()})
+            if path == "/api/batch/delete":
+                return self.reply(self.runtime.delete_batch(data.get("batch_id")))
             if path in ("/api/speed/save", "/api/sim-speed"):
                 if path == "/api/sim-speed":
                     if set(data) != {"max_rtf"}:
