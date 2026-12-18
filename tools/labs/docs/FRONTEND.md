@@ -1,7 +1,7 @@
 # SCROBOT frontend standard
 
 ## 1. Scope and philosophy
-Seven standalone labs, Nav2 Planner/Tracker/Integration and Lab Hub. Full Run is excluded. Engineering instrument, compact dark navy, no decorative gradients or shadows. Preserve backend semantics and accessibility.
+Eight standalone labs, Nav2 Planner/Tracker/Integration, Mission Lab and Lab Hub. Historical Full Run is excluded; Mission Lab is the standardized replacement for new mission-validation work. Engineering instrument, compact dark navy, no decorative gradients or shadows. Preserve backend semantics and accessibility.
 
 ## 2. Vocabulary and naming
 Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Infrastructure Badge, Infrastructure Status, Experiment Status, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.

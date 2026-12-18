@@ -28,6 +28,7 @@ FILES = {
     "nav2_integration": CONFIG_DIR / "nav2_integration.yaml",
     "mesh": CONFIG_DIR / "mesh_lab.yaml",
     "performance": CONFIG_DIR / "performance_lab.yaml",
+    "mission": CONFIG_DIR / "mission_lab.yaml",
 }
 
 
@@ -88,7 +89,7 @@ def save(lab, settings, path=None, validator=None):
     dest = Path(path) if path is not None else path_for(lab)
     dest.parent.mkdir(parents=True, exist_ok=True)
     doc = {"schema_version": 1, "lab": lab, "settings": clean}
-    no_publish = {"nav2_integration", "tracking", "mesh", "performance", "yolo"}
+    no_publish = {"nav2_integration", "tracking", "mesh", "performance", "yolo", "mission"}
     note = ("# Experiment-only settings; no automatic production publication.\n"
             if lab in no_publish else
             "# Use the separate Publish button to transfer to production.\n")

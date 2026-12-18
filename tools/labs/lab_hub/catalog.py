@@ -47,6 +47,9 @@ LABS = (
         (('Planner', '/'), ('Tracker', '/tracker'), ('Integration', '/integration')),
         ('nav2', 'tracking', 'nav2_integration', 'mobility', 'odometry'),
         'Path planning, SMC/RPP tracking and end-to-end integration'),
+    Lab('mission', 'Mission', 'Navigation', 8775, 'tools/labs/mission_lab/server.py',
+        (('Setup', '/'), ('Live Run', '/'), ('Results', '/')),
+        ('mission',), 'Production-stack localization and autonomous mission acceptance'),
 )
 BY_KEY = {lab.key: lab for lab in LABS}
 GROUPS = ('World', 'Robot', 'Perception', 'Navigation')
@@ -62,6 +65,7 @@ RECIPES = (
     ('Navigation', 'Planner comparison', 'nav2', '/', 'Path/costmap experiments'),
     ('Navigation', 'Controller comparison', 'nav2', '/tracker', 'RPP versus SMC trials'),
     ('Navigation', 'Integration batch', 'nav2', '/integration', 'Planner/controller end-to-end runs'),
+    ('Navigation', 'Global localization', 'mission', '/', 'Case A · unknown-pose AprilTag localization'),
 )
 
 def catalog():
