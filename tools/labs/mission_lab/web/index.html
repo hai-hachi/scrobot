@@ -100,7 +100,7 @@
         <div class="metric"><small>Heading RMSE</small><strong id="localization-heading-error">—</strong><span>Mean per-trial heading error</span></div>
       </div>
       <div class="batch-progress-track"><div id="batch-progress-fill"></div></div>
-      <p class="fineprint" id="batch-message">Each trial starts a clean production simulation, approaches an AprilTag, requests /relocalize and compares map→base against independent Gazebo ground truth.</p>
+      <p class="fineprint" id="batch-message">Each trial locks a visible AprilTag, initializes map→odom, then sends Nav2 to the production stand-off goal in front of the tag. Navigation and single-frame tag-pose accuracy are scored independently against Gazebo ground truth.</p>
       <div class="scene-actions">
         <button id="run-batch" class="btn primary" type="button">Run pose batch</button>
         <button id="abort-batch" class="btn danger" type="button" disabled>Abort batch</button>
@@ -111,6 +111,35 @@
       <p class="fineprint">Result history will include the full configuration hash, trial seed, trajectory, metrics and runtime logs.</p>
     </section>
   </div>
+  <section class="panel mission-track-panel">
+    <div class="between"><h2>Path following · Nav2</h2><span id="navigation-track-state">Waiting for a completed trial</span></div>
+    <p class="fineprint">Starts when Nav2 publishes the planned route to the final tag stand-off pose. Position and heading errors are measured against that fixed goal throughout execution; ISE is integrated over simulation time.</p>
+    <div class="metrics readiness mission-track-metrics">
+      <div class="metric"><small>Goal position RMSE</small><strong id="navigation-position-rmse">—</strong></div>
+      <div class="metric"><small>Goal position ISE</small><strong id="navigation-position-ise">—</strong></div>
+      <div class="metric"><small>Goal heading RMSE</small><strong id="navigation-heading-rmse">—</strong></div>
+      <div class="metric"><small>Finishing time</small><strong id="navigation-finish-time">—</strong></div>
+      <div class="metric"><small>Path cross-track RMSE</small><strong id="navigation-cross-track-rmse">—</strong></div>
+    </div>
+    <div class="table-wrap"><table class="mission-results-table mission-navigation-table">
+      <thead><tr><th>Trial</th><th>Position RMSE (m)</th><th>Position ISE (m²·s)</th><th>Heading RMSE (°)</th><th>Heading ISE (°²·s)</th><th>Cross-track RMSE (m)</th><th>Finish (sim s)</th><th>Final position (m)</th><th>Final heading (°)</th></tr></thead>
+      <tbody id="navigation-results-rows"><tr><td colspan="9">No Nav2 path-following measurements yet.</td></tr></tbody>
+    </table></div>
+  </section>
+  <section class="panel mission-track-panel">
+    <div class="between"><h2>AprilTag pose estimate · ground-truth comparison</h2><span id="tag-estimation-track-state">Waiting for visible-tag samples</span></div>
+    <p class="fineprint">Each accepted detection is reconstructed as a single-frame map→base pose from the production AprilTag TF and known court-tag TF. It is compared with time-aligned Gazebo ground truth. Distance bins show whether pose error improves as the robot gets closer to the tag.</p>
+    <div class="metrics readiness mission-track-metrics">
+      <div class="metric"><small>Tag position RMSE</small><strong id="tag-position-rmse">—</strong></div>
+      <div class="metric"><small>Tag heading RMSE</small><strong id="tag-heading-rmse">—</strong></div>
+      <div class="metric"><small>Visible-tag samples</small><strong id="tag-estimation-samples">—</strong></div>
+      <div class="metric"><small>Mean decision margin</small><strong id="tag-decision-margin">—</strong></div>
+    </div>
+    <div class="table-wrap"><table class="mission-results-table mission-tag-table">
+      <thead><tr><th>Tag range (m)</th><th>Samples</th><th>Position RMSE (m)</th><th>Heading RMSE (°)</th><th>Mean decision margin</th></tr></thead>
+      <tbody id="tag-distance-rows"><tr><td colspan="5">No time-aligned visible-tag samples yet.</td></tr></tbody>
+    </table></div>
+  </section>
   <details class="panel run-diagnostics"><summary>Diagnostics</summary><div class="diagnostics-content"><details class="lab-logs" open><summary>Mission Lab runtime log</summary><pre id="runtime-log">No runtime output yet.</pre></details></div></details>
 </section>
 </section>
@@ -134,6 +163,8 @@
     <button id="load-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="6" data-case-a-action>Load YAML</button>
     <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10" data-case-a-action>Start</button>
     <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" data-case-a-action disabled>Stop</button>
+    <button id="gz-toggle" class="btn outline" type="button" data-sc-action-group="viewers" data-case-a-action aria-pressed="false" title="Open Gazebo" disabled>Gazebo</button>
+    <button id="rviz-toggle" class="btn outline" type="button" data-sc-action-group="viewers" data-case-a-action aria-pressed="false" title="Open RViz" disabled>RViz</button>
     <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other" data-case-a-action>Refresh</button>
   </div>
 </footer>
