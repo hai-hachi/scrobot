@@ -16,6 +16,8 @@ on:
       - 'tools/labs/shared/**'
       - 'tools/labs/tests/test_lab_cleanup.py'
       - '.github/workflows/nav2_integration.yml'
+  workflow_dispatch:
+
 jobs:
   integration:
     runs-on: ubuntu-latest
