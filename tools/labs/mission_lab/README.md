@@ -24,8 +24,80 @@ The web server starts without launching Gazebo. Press **Start** to launch the pr
 
 The world is a derivative of the production court with the Mission Lab RTF cap applied. Production world and ROS parameter files are never edited. A live ROS launch process is not treated as proof that all nodes, topics, TF or sensors are ready.
 
-## Case A configuration
+## Case A configuration and starting poses
 
-Settings are stored in tools/labs/configs/labs/mission_lab.yaml through the shared versioned lab configuration registry. Ground-truth spawn pose, localization acceptance thresholds, search speed and batch count are validated before saving. Ground truth is evaluation-only and must never be supplied to EKF or the global localizer.
+Settings are stored in `tools/labs/configs/labs/mission_lab.yaml` through
+the shared versioned lab configuration registry. The positioner supports
+named initial poses A–Z. Save, load and delete operations persist directly to
+Mission Lab YAML; they do not change Tracker Lab's browser cache or its pose
+library. Select one or more saved poses (or Current) for a batch, then choose
+the number of repeats per pose. Each combination is capped at 100 trials per
+batch.
 
-**Implementation boundary:** this foundation provides the standardized frontend, Lab Hub registration, isolated production-stack lifecycle, configuration persistence and runtime diagnostics. The Case A ROS action runner, live localization observer, independent ground-truth evaluator, batch orchestration and result browser remain to be implemented. The UI does not claim localization results.
+The spawn pose is passed to Gazebo only. It is never passed to the EKF,
+`/approach_tag` or `/relocalize`. Case A uses the production global
+localization launch and action servers:
+
+1. `/approach_tag` performs the production full-rotation AprilTag search,
+   observation/selection and approach to the configured stand-off distance.
+2. `/relocalize` requests stationary samples from the tag selected by the
+   approach action, then uses the production outlier rejection and
+   `map -> odom` commit.
+3. The evaluator observes `map -> base_footprint` and independently samples
+   `/evaluation/ground_truth_odom`. Ground truth is never fed into either
+   production action or estimator.
+
+The configured stable-sample count is passed to `/relocalize`. After
+localization, the configured stable-duration window samples time-aligned
+estimated and ground-truth poses. A trial is accepted only when both the
+position and heading RMSE, and the final sample errors, meet the configured
+tolerances.
+
+## Published full-simulation configuration
+
+The configuration panel is read-only and reports the settings actually
+consumed by the full simulation: Camera Lab color/depth resolution and rates,
+AprilTag detector and localization/approach limits, Odometry Lab topic rates
+and EKF frequency, and Mobility Lab plant settings. It reads the installed
+ROS package-share YAML first because the launch files consume those installed
+files. When an installed file differs from the source workspace, the panel
+shows a build-parity warning. This panel does not display unpublished lab
+drafts as though they were active simulation settings.
+
+## Batch execution and records
+
+Each batch trial is isolated: Mission Lab stops its owned simulation process
+group, launches a fresh production simulation at the selected pose, runs the
+production actions, records the result, and tears the stack down before the
+next trial. The optional global-localization actions are enabled only for
+Mission Lab; the normal full-simulation entrypoint keeps them disabled unless
+explicitly requested.
+
+Each batch directory under
+`evaluation_results/mission_lab/batches/<batch-id>/` contains:
+
+- `manifest.json`: frozen Mission Lab settings, selected poses, production
+  configuration, and Git SHA;
+- one directory per trial, with its exact config snapshot, action/metric
+  summary and runner log;
+- `summary.json`: accepted/failed counts and aggregate position/heading
+  errors, plus all individual trial records.
+
+The Experiments tab displays progress, acceptance count, per-trial status and
+aggregate errors. Aborting stops the active runner and Mission Lab-owned
+simulation. Starting the simulation alone is not a localization pass; only a
+completed action sequence with a passing independent ground-truth check is
+accepted.
+
+The runtime uses ROS domain 81 and a Mission Lab-specific Gazebo partition.
+Mission Lab stops only its owned process groups and does not attach to or
+terminate another lab's simulation.
+
+## Case A execution scope
+
+This initial implementation covers named starting poses, published
+full-simulation configuration inspection, production AprilTag approach and
+relocalization, independent ground-truth evaluation, sequential batch
+execution, and durable per-trial/aggregate records. Trajectory visualization,
+cross-case A/B/C orchestration, and richer statistical plots remain outside
+this first backend slice.
