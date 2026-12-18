@@ -6,12 +6,13 @@ from unittest.mock import patch
 from tools.labs.mission_lab.backend.config import DEFAULTS, next_pose_name, validate
 from tools.labs.mission_lab.backend import production_config
 from tools.labs.mission_lab.backend.runtime import MissionRuntime
+from tools.labs.mission_lab.backend.clock_telemetry import realtime_factor
 
 
 class MissionLabBackendTests(unittest.TestCase):
     def test_default_mission_config_is_valid(self):
         settings = validate(deepcopy(DEFAULTS))
-        self.assertEqual(settings["batch"]["trials"], 1)
+        self.assertNotIn("batch", settings)
         self.assertEqual(settings["pose_presets"], {})
 
     def test_legacy_mission_config_migrates_missing_pose_presets(self):
@@ -19,13 +20,19 @@ class MissionLabBackendTests(unittest.TestCase):
         legacy.pop("pose_presets")
         self.assertEqual(validate(legacy)["pose_presets"], {})
 
+    def test_legacy_repeat_count_is_removed_from_saved_config(self):
+        legacy = deepcopy(DEFAULTS)
+        legacy["batch"] = {"trials": 12}
+        checked = validate(legacy)
+        self.assertNotIn("batch", checked)
+        self.assertEqual(checked["pose_presets"], {})
+
     def test_invalid_mission_config_is_rejected(self):
         cases = (
             (("spawn", "x"), 99),
             (("localization", "search_angular_speed"), 0),
             (("localization", "stable_samples"), 0),
             (("localization", "timeout_s"), float("nan")),
-            (("batch", "trials"), 101),
         )
         for (group, key), value in cases:
             with self.subTest(group=group, key=key):
@@ -122,6 +129,13 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertEqual(snapshot["published_parameters"]["camera"], docs["camera"])
         self.assertEqual(snapshot["published_parameters"]["localization"], docs["landmarks"])
 
+    def test_live_clock_rtf_uses_simulated_time_over_wall_time(self):
+        marks = [(7.0, 10.0), (8.0, 10.4), (9.0, 11.0), (10.0, 11.6)]
+        self.assertAlmostEqual(realtime_factor(marks, 10.0), 0.53, places=2)
+        self.assertEqual(realtime_factor(marks, 12.0), 0.0)
+        self.assertIsNone(realtime_factor([], 10.0))
+        self.assertIsNone(realtime_factor([(10.0, 1.0)], 10.0))
+
     def test_batch_aggregation_reports_only_successful_trial_metrics(self):
         frozen = {
             "batch_id": "20261219_010203_abcd",
@@ -193,7 +207,6 @@ class MissionLabBackendTests(unittest.TestCase):
             "stable-samples": "15",
             "position-tolerance": "0.10",
             "heading-tolerance": "10",
-            "batch-trials": "1",
         }
         for input_id, value in expected_values.items():
             with self.subTest(input_id=input_id):
@@ -228,9 +241,9 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertIn(">Load YAML</button>", footer)
         self.assertNotIn('id="save-config"', html[:footer_start])
         self.assertNotIn('id="load-config"', html[:footer_start])
-        self.assertIn('id="experiment-message"', footer)
+        self.assertIn('id="publish-state"', footer)
         self.assertIn('aria-live="polite"', footer)
-        self.assertIn(".mission-lab .actionbar #experiment-message", style)
+        self.assertIn(".mission-lab .actionbar #publish-state", style)
         self.assertNotIn("#action-detail", style)
 
         # Case tabs remain side by side rather than wrapping into a column.
@@ -270,6 +283,38 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertIn("outline:none;", style)
         self.assertIn(".mission-lab #courtMap:focus-visible{", style)
         self.assertIn("outline:2px solid var(--accent);", style)
+
+        # Mission Lab now submits a collection of poses: one trial per pose.
+        self.assertNotIn('id="batch-trials"', html)
+        self.assertNotIn("batch-trials", app)
+        self.assertNotIn('settings["batch"]["trials"]', runtime)
+        self.assertIn("total = len(poses)", runtime)
+        self.assertNotIn('"repeat": repeat', runtime)
+        self.assertNotIn('DEFAULTS["batch"]', app)
+
+        # Four live telemetry cards match Nav2 and contain no secondary text.
+        metrics_start = html.index('<div class="metrics planner-live-metrics">')
+        metrics_end = html.index("</div>", metrics_start)
+        metric_markup = html[metrics_start:metrics_end]
+        for label, element_id in (
+            ("RTF", "rtf-value"), ("CPU", "lab-cpu"),
+            ("RAM", "lab-ram"), ("Sim time", "perf-clock"),
+        ):
+            with self.subTest(metric=label):
+                self.assertIn(f"<small>{label}</small>", metric_markup)
+                self.assertIn(f'id="{element_id}"', metric_markup)
+        self.assertNotIn("<span>", metric_markup)
+        self.assertNotIn("Runtime composition", html)
+        self.assertNotIn("Evaluation boundary", html)
+
+        # Published settings render six across on wide screens.
+        self.assertIn("grid-template-columns:repeat(6,minmax(0,1fr));", style)
+
+        # The shared Description toggle gets a Mission-only fine-print hint.
+        components = (root / "tools/labs/shared/lab_components.js").read_text()
+        self.assertIn("sc-description-help", components)
+        self.assertIn("Show or hide explanatory notes", components)
+        self.assertIn("body.mission-lab .sc-description-toggle .sc-description-help", style)
 
     def test_production_global_localization_actions_are_optional_in_full_sim_launch(self):
         root = Path(__file__).resolve().parents[3]
