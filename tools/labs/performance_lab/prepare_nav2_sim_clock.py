@@ -11,7 +11,7 @@ provenance markers. The original system packages remain untouched.
 
 Run after sourcing /opt/ros/jazzy/setup.bash:
     python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build
-    source install/setup.bash
+    source <persistent-colcon-install>/setup.bash
     python3 tools/labs/performance_lab/server.py
 """
 from __future__ import annotations
