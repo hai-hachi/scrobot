@@ -82,17 +82,18 @@ jobs:
             exit 1
           }
           source "$SCROBOT_COLCON_CACHE/install/setup.bash"
-          PACKAGE_MARKER="$SCROBOT_COLCON_CACHE/install/share/ament_index/resource_index/packages/scrobot_simulation"
-          if [[ ! -f "$PACKAGE_MARKER" ]]; then
-            echo "::error::scrobot_simulation is not installed in the persistent colcon workspace." >&2
-            echo "The setup.bash file exists, but the SCROBOT workspace build did not install this package." >&2
-            echo "Run 'SCROBOT ROS 2 Jazzy Build and Gazebo Acceptance' on main and fix its first failing step." >&2
-            echo "Installed SCROBOT package markers:" >&2
-            find "$SCROBOT_COLCON_CACHE/install/share/ament_index/resource_index/packages" \
-              -maxdepth 1 -type f -name 'scrobot_*' -printf '%f\n' 2>/dev/null | sort >&2 || true
+          if ! PACKAGE_PREFIX="$(ros2 pkg prefix scrobot_simulation 2>/dev/null)"; then
+            echo "::error::scrobot_simulation is not discoverable in the persistent colcon workspace." >&2
+            echo "The workspace setup file exists, but ROS 2 cannot locate the SCROBOT simulation package." >&2
+            echo "Run 'SCROBOT ROS 2 Jazzy Build and Gazebo Acceptance' on main and inspect its build/assertion steps." >&2
+            echo "Installed SCROBOT package markers (isolated or merged layout):" >&2
+            find "$SCROBOT_COLCON_CACHE/install" -type f \
+              -path '*/share/ament_index/resource_index/packages/scrobot_*' \
+              -printf '%p\n' 2>/dev/null | sort >&2 || true
             exit 1
           fi
-          ros2 pkg prefix scrobot_simulation
+          echo "scrobot_simulation prefix: $PACKAGE_PREFIX"
+          test -f "$PACKAGE_PREFIX/share/scrobot_simulation/package.xml"
 
       - name: Launch Gazebo and verify live ROS messages
         shell: bash
