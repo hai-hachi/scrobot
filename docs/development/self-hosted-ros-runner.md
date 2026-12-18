@@ -52,7 +52,9 @@ rosdep install --from-paths src --ignore-src -r -y \
   --rosdistro jazzy --skip-keys "ament_python gz-transport13"
 ```
 
-## 2. Register the GitHub Actions runner
+## 2. Reuse or register the GitHub Actions runner
+
+The existing full-mission workflow already targets a runner with the labels `ros2-jazzy`, `gazebo-harmonic`, and `yolo-shuttle-model`. If that runner is your development workstation and is online, reuse it; do not register a duplicate. Confirm it has the `ros2-jazzy` and `gazebo-harmonic` labels required by the regular ROS workflows. Only follow the registration steps below if no suitable runner is registered.
 
 In GitHub, open **hai-hachi/scrobot → Settings → Actions → Runners → New self-hosted runner**. Select Linux and x64, then follow GitHub's displayed download, checksum, and configuration commands on the workstation.
 
