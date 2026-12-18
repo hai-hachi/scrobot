@@ -127,6 +127,8 @@ def test_production_configuration_snapshot_uses_published_file_values(monkeypatc
     assert snapshot["apriltags"]["localizer"]["max_tag_distance_m"] == 10.0
     assert snapshot["apriltags"]["approach"]["search_angular_velocity_rad_s"] == 0.45
     assert snapshot["odometry"]["ground_truth_hz"] == 100
+    assert snapshot["published_parameters"]["camera"] == docs["camera"]
+    assert snapshot["published_parameters"]["localization"] == docs["landmarks"]
 
 
 def test_batch_aggregation_reports_only_successful_trial_metrics():
@@ -174,3 +176,20 @@ def test_case_a_trial_uses_production_actions_and_independent_truth():
     assert "position_tolerance_m" in source
     assert "heading_tolerance_deg" in source
     assert 'result["trajectory"] = observations' in source
+
+
+
+def test_batch_status_keeps_large_trial_history_out_of_poll_payload():
+    runtime = MissionRuntime()
+    runtime.batch = {
+        "state": "complete",
+        "trial_results": [{"trial": 1, "status": "success", "metrics": {}}],
+        "summary": {
+            "successes": 1,
+            "trials": [{"trial": 1, "status": "success", "trajectory": [1, 2, 3]}],
+        },
+    }
+    payload = runtime.batch_status()
+    assert payload["summary"] == {"successes": 1}
+    assert payload["trial_results"][0]["trial"] == 1
+    assert len(runtime.batch["summary"]["trials"]) == 1
