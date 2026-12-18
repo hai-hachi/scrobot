@@ -54,6 +54,7 @@ jobs:
           command -v ros2
           command -v gz
           command -v colcon
+          dpkg-query -W -f='${Status}\n' libgz-msgs10-dev libgz-transport13-dev
           test -f "$MODEL_PATH" || {
             echo "YOLO model does not exist on this runner: $MODEL_PATH" >&2
             exit 1
@@ -69,7 +70,7 @@ jobs:
           set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           rosdep check --from-paths src --ignore-src -r -y --rosdistro jazzy \
-            --skip-keys "ament_python gz-transport13"
+            --skip-keys "ament_python gz-msgs10 gz-transport13"
 
       - name: Build all SCROBOT ROS packages using persistent colcon artifacts
         shell: bash
@@ -78,10 +79,9 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
           mkdir -p "$SCROBOT_COLCON_CACHE"/{build,install,log}
-          colcon build --base-paths src --symlink-install \
+          colcon --log-base "$SCROBOT_COLCON_CACHE/log" build --base-paths src --symlink-install \
             --build-base "$SCROBOT_COLCON_CACHE/build" \
             --install-base "$SCROBOT_COLCON_CACHE/install" \
-            --log-base "$SCROBOT_COLCON_CACHE/log" \
             --parallel-workers 2 2>&1 | tee "$RUNNER_TEMP/colcon-build.log"
 
       - name: Run the actual 50-shuttle Gazebo/YOLO mission

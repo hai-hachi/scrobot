@@ -26,6 +26,7 @@ sudo apt install -y \
   ros-jazzy-gz-ros2-control \
   ros-jazzy-nav2-controller \
   ros-jazzy-nav2-velocity-smoother \
+  libgz-msgs10-dev \
   libgz-transport13-dev \
   python3-colcon-common-extensions \
   python3-rosdep \
@@ -49,7 +50,7 @@ From a clean SCROBOT checkout, resolve any dependencies once:
 ```bash
 source /opt/ros/jazzy/setup.bash
 rosdep install --from-paths src --ignore-src -r -y \
-  --rosdistro jazzy --skip-keys "ament_python gz-transport13"
+  --rosdistro jazzy --skip-keys "ament_python gz-msgs10 gz-transport13"
 ```
 
 ## 2. Reuse or register the GitHub Actions runner
@@ -110,6 +111,6 @@ The GitHub runner uses its own stable cache directory so its build artifacts do 
 ## Troubleshooting
 
 - **Job queued / waiting for a runner:** check the runner is online and has the exact labels above; confirm the workflow was dispatched from `main`.
-- **`rosdep check` fails:** source ROS Jazzy, run `rosdep update --rosdistro jazzy`, install the missing system dependencies, then retry.
+- **`rosdep check` fails:** source ROS Jazzy, run `rosdep update --rosdistro jazzy`, install the missing system dependencies, and verify Gazebo development packages with `dpkg-query -W libgz-msgs10-dev libgz-transport13-dev`, then retry.
 - **Gazebo cannot start headless:** verify `gz sim --versions`, `ros2 pkg prefix ros_gz_sim`, and that no stale Gazebo process is using the same ports.
 - **Build cache looks stale:** stop any active SCROBOT workflow first, then remove only the runner cache directory `$RUNNER_WORKSPACE/.cache/scrobot/colcon`; the next build will be a clean build.

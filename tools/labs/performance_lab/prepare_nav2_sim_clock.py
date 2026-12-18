@@ -168,17 +168,18 @@ def prepare(version, force=False):
 
 
 def build(build_base=None, install_base=None, log_base=None):
-    command = [
-        "colcon", "build", "--symlink-install",
+    command = ["colcon"]
+    if log_base:
+        command.extend(["--log-base", str(log_base)])
+    command.extend([
+        "build", "--symlink-install",
         "--packages-select", *PACKAGES,
         "--cmake-args", "-DBUILD_TESTING=OFF",
-    ]
+    ])
     if build_base:
         command.extend(["--build-base", str(build_base)])
     if install_base:
         command.extend(["--install-base", str(install_base)])
-    if log_base:
-        command.extend(["--log-base", str(log_base)])
     subprocess.run(command, cwd=ROOT, check=True)
     print("Source the matching install/setup.bash before launching SCROBOT processes.")
 
