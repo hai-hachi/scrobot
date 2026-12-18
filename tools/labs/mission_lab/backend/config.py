@@ -19,7 +19,6 @@ DEFAULTS = {
         "position_tolerance_m": 0.10,
         "heading_tolerance_deg": 10.0,
     },
-    "batch": {"trials": 1},
     "pose_presets": {},
 }
 
@@ -35,17 +34,18 @@ def _number(value, name, low, high):
 def validate(settings):
     if not isinstance(settings, dict):
         raise ValueError("Mission Lab settings must be a mapping")
-    # Older saved Mission Lab YAML files predate named starting poses.
+    # Migrate older YAML by dropping the former per-pose repeat setting.
+    # A batch is now exactly one trial for each selected starting pose.
     candidate = copy.deepcopy(settings)
+    candidate.pop("batch", None)
     candidate.setdefault("pose_presets", {})
     if set(candidate) != set(DEFAULTS):
-        raise ValueError("Mission Lab settings must contain spawn, localization, batch and pose_presets")
+        raise ValueError("Mission Lab settings must contain spawn, localization and pose_presets")
 
     spawn = candidate["spawn"]
     loc = candidate["localization"]
-    batch = candidate["batch"]
     presets = candidate["pose_presets"]
-    if not all(isinstance(x, dict) for x in (spawn, loc, batch, presets)):
+    if not all(isinstance(x, dict) for x in (spawn, loc, presets)):
         raise ValueError("Mission Lab setting groups must be mappings")
     if set(spawn) != {"x", "y", "yaw"}:
         raise ValueError("Spawn requires x, y and yaw")
@@ -54,9 +54,6 @@ def validate(settings):
         "stable_samples", "position_tolerance_m", "heading_tolerance_deg",
     }:
         raise ValueError("Unexpected localization configuration fields")
-    if set(batch) != {"trials"}:
-        raise ValueError("Batch requires trials")
-
     bounds = {
         ("spawn", "x"): (-8.5, 8.5),
         ("spawn", "y"): (-4.5, 4.5),
@@ -72,7 +69,6 @@ def validate(settings):
 
     for group, key, low, high in (
         ("localization", "stable_samples", 1, 100),
-        ("batch", "trials", 1, 100),
     ):
         value = candidate[group][key]
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
