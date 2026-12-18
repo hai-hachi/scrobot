@@ -1,96 +1,78 @@
-/* Only Case A domain layout remains here. Shared Nav2 owns the shell,
-   typography, cards, controls, status, telemetry, RTF row and action bar. */
-.mission-lab .mission-runtime-contract .contract-rows{display:grid;gap:8px}
-.mission-lab .mission-runtime-contract .contract-rows>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
-.mission-lab .mission-runtime-contract .contract-rows>div:last-child{border-bottom:0}
-.mission-lab .mission-runtime-contract .contract-rows span{color:var(--muted);font-size:11px}
-.mission-lab .mission-runtime-contract .contract-rows strong{font-size:11px;text-align:right;font-weight:600}
-.mission-lab .mission-evaluation-contract ul{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:11px;line-height:1.8}
-.mission-lab .mission-readiness{grid-template-columns:repeat(3,minmax(0,1fr))}
-.mission-lab .mission-readiness .metric{min-width:0;min-height:0;padding:9px}
-.mission-lab .mission-readiness .metric strong{font-size:15px;overflow-wrap:anywhere}
-@media(max-width:720px){.mission-lab .mission-readiness{grid-template-columns:repeat(2,minmax(0,1fr))}.mission-lab .mission-runtime-contract .contract-rows>div{align-items:flex-start}}
-
-/* Case A Positioner: keep the shared 12px rhythm and let the explanatory
-   caption sit clear of the map without changing Nav2's shared grid. */
-.mission-lab .planner-view #scene-panel>.fineprint{margin:8px 0 12px}
-
-/* Keep long runtime state copy on fewer lines so the fixed action bar stays
-   compact at desktop widths. */
-.mission-lab .action-status{
-  flex:0 1 440px;
-  min-width:300px;
-  max-width:min(42vw,520px);
+/* Only Case A domain layout remains here. Nav2's exact stylesheet and
+   shared components own all common layout, padding and spacing. */
+.mission-lab .mission-runtime-contract .contract-rows{
+  display:grid;
+  gap:var(--sc-space-sm);
 }
-.mission-lab #action-state{line-height:1.3;overflow-wrap:anywhere}
-.mission-lab #action-detail{line-height:1.4;overflow-wrap:anywhere}
-@media(max-width:750px){
-  .mission-lab .action-status{
-    flex:0 0 auto;
-    min-width:0;
-    max-width:none;
-    display:grid;
-    gap:3px;
-  }
-}
-
-/* Mission workspace: use the full available engineering canvas, like the
-   Nav2 Planner rather than retaining a centered content-width cap. */
-.mission-lab .shell,
-.mission-lab .shell main{
-  width:100%;
-  max-width:none;
-  min-width:0;
-}
-.mission-lab .shell main .content{
-  width:100%;
-  max-width:none;
-  min-width:0;
-  margin-inline:0;
-  padding-inline:24px;
-  box-sizing:border-box;
-}
-@media(min-width:1900px){
-  .mission-lab .shell main .content{
-    padding-inline:clamp(16px,1.25vw,40px);
-  }
-}
-
-/* Keep the action row at Nav2's compact height. The state and detail share
-   the wide left-hand region instead of stacking and growing the footer. */
-.mission-lab .actionbar{
-  box-sizing:border-box;
-  min-height:56px;
-  padding:8px 18px!important;
-  gap:12px!important;
-}
-.mission-lab .actionbar .action-status{
+.mission-lab .mission-runtime-contract .contract-rows>div{
   display:flex;
-  flex:1 1 auto;
-  align-items:baseline;
-  gap:14px;
+  justify-content:space-between;
+  gap:var(--sc-space-md);
+  padding:var(--sc-space-sm) 0;
+  border-bottom:1px solid var(--line);
+}
+.mission-lab .mission-runtime-contract .contract-rows>div:last-child{border-bottom:0}
+.mission-lab .mission-runtime-contract .contract-rows span{
+  color:var(--muted);
+  font-size:11px;
+}
+.mission-lab .mission-runtime-contract .contract-rows strong{
+  font-size:11px;
+  text-align:right;
+  font-weight:600;
+}
+.mission-lab .mission-evaluation-contract ul{
+  margin:var(--sc-space-xs) 0 0;
+  padding-left:18px;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.8;
+}
+.mission-lab .mission-readiness{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mission-lab .mission-readiness .metric{
   min-width:0;
-  max-width:none;
+  min-height:0;
+  padding:var(--sc-space-sm);
+}
+.mission-lab .mission-readiness .metric strong{
+  font-size:15px;
+  overflow-wrap:anywhere;
+}
+@media(max-width:720px){
+  .mission-lab .mission-readiness{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mission-lab .mission-runtime-contract .contract-rows>div{align-items:flex-start}
+}
+
+/* Keep state text on one line at desktop widths; Nav2 still owns the
+   actionbar's complete outer geometry, padding, position and responsive flow. */
+.mission-lab .actionbar .action-status{
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr);
+  align-items:center;
+  gap:var(--sc-space-sm);
+  flex:0 1 780px;
+  min-width:0;
+  max-width:min(70vw,780px);
 }
 .mission-lab .actionbar #action-state{
-  flex:0 0 auto;
-  line-height:1.25;
   white-space:nowrap;
+  line-height:1.5;
 }
 .mission-lab .actionbar #action-detail{
-  flex:1 1 auto;
+  display:block;
   min-width:0;
   margin:0;
-  line-height:1.25;
+  line-height:1.5;
   overflow-wrap:anywhere;
 }
 @media(max-width:750px){
-  .mission-lab .actionbar{min-height:0}
   .mission-lab .actionbar .action-status{
-    display:grid;
-    grid-template-columns:minmax(0,1fr);
-    gap:3px;
-    align-items:start;
+    display:flex;
+    flex:0 0 auto;
+    justify-content:space-between;
+    gap:var(--sc-space-sm);
+    min-width:0;
+    max-width:none;
   }
   .mission-lab .actionbar #action-state{white-space:normal}
 }

@@ -238,8 +238,11 @@ class MissionFrontendAssetTests(unittest.TestCase):
             mission_app = (ROOT/'tools/labs/mission_lab/web/app.js').read_text()
             self.assertIn('window.SCCourtMap.toPixel(x,y,venue)', mission_app)
             mission_style = (ROOT/'tools/labs/mission_lab/web/style.css').read_text()
-            self.assertIn('max-width:none', mission_style)
-            self.assertIn('min-height:56px', mission_style)
+            self.assertNotIn('padding-inline:24px', mission_style)
+            self.assertNotIn('min-height:56px', mission_style)
+            self.assertNotIn('padding:8px 18px', mission_style)
+            self.assertIn('padding:var(--sc-space-sm)', mission_style)
+            self.assertIn('</div>\n<footer class="actionbar">', html)
             with urlopen(base + '/api/status') as response:
                 self.assertEqual(json.load(response)['runtime']['state'], 'stopped')
             with urlopen(base + '/api/sim-speed') as response:
