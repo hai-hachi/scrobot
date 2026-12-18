@@ -294,7 +294,7 @@ class MissionLabBackendTests(unittest.TestCase):
 
         # Four live telemetry cards match Nav2 and contain no secondary text.
         metrics_start = html.index('<div class="metrics planner-live-metrics">')
-        metrics_end = html.index("</div>", metrics_start)
+        metrics_end = html.index('<section class="mission-case-view"', metrics_start)
         metric_markup = html[metrics_start:metrics_end]
         for label, element_id in (
             ("RTF", "rtf-value"), ("CPU", "lab-cpu"),
