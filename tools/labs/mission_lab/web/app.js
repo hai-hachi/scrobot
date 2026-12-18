@@ -6,6 +6,7 @@
   let refreshInFlight = false;
   let selectedPoseNames = new Set();
   let currentRuntime = null;
+  let activeCase = "A";
   const fields = {
     "spawn-x":["spawn","x"],"spawn-y":["spawn","y"],
     "search-speed":["localization","search_angular_speed"],"timeout-s":["localization","timeout_s"],
@@ -32,7 +33,7 @@
   }
 
   function inform(message) {
-    $("action-state").textContent = message;
+    $("experiment-message").textContent = message;
   }
 
   function yawDegrees(radians) {
@@ -104,35 +105,9 @@
     const yaw=yawDegreesValue*Math.PI/180;
     if (![x,y,yaw].every(Number.isFinite)) return;
 
-    // The shared court-map module owns coordinate transforms and the court
-    // drawing, not pose glyphs. Draw the marker locally so it remains visible
-    // without relying on a helper that the shared module does not export.
-    const [cx,cy]=window.SCCourtMap.toPixel(x,y,venue);
-    const color="#4ae0b0";
-    const tipX=cx+17*Math.cos(yaw);
-    const tipY=cy-17*Math.sin(yaw);
-    const ux=Math.cos(yaw),uy=-Math.sin(yaw);
-    const baseX=tipX-6*ux,baseY=tipY-6*uy;
-    const px=-uy*3.5,py=ux*3.5;
-
-    group.append(svgNode("circle",{
-      cx,cy,r:8.5,fill:"#0b1420",stroke:color,"stroke-width":2.5
-    }));
-    group.append(svgNode("line",{
-      x1:cx,y1:cy,x2:tipX,y2:tipY,
-      stroke:color,"stroke-width":2.8,"stroke-linecap":"round"
-    }));
-    group.append(svgNode("polygon",{
-      points:[
-        tipX+","+tipY,
-        (baseX+px)+","+(baseY+py),
-        (baseX-px)+","+(baseY-py)
-      ].join(" "),
-      fill:color,stroke:"#0b1420","stroke-width":0.8
-    }));
-    group.append(svgNode("circle",{
-      cx,cy,r:2.5,fill:color
-    }));
+    // Use the same pose-marker renderer as Nav2 Planner.
+    window.SCCourtMap.drawPoseMarker(
+      group,x,y,yawDegreesValue,venue,svgNode,{color:"#4ae0b0"});
   }
 
   function eventToWorld(event) {
@@ -452,6 +427,7 @@
   }
 
   function renderRuntime(runtime,logText) {
+    const previousState=currentRuntime?.state;
     currentRuntime=runtime;
     const state=runtime.state || "stopped";
     const batchRunning=["starting","running"].includes(runtime.batch?.state);
@@ -461,14 +437,14 @@
     $("metric-pid").textContent=runtime.pid || "—";
     $("stack-state").textContent=state==="running"?"Simulation running":
       state==="failed"?"Simulation failed":"Simulation stopped";
+    $("action-state").textContent=activeCase==="A"
+      ? state==="running"?"Case A · simulation running":
+        state==="failed"?"Case A · simulation failed":"Case A · simulation stopped"
+      : "Case "+activeCase+" · workspace not configured";
     $("ros-state").textContent=state==="running"?"ROS startup pending":
       state==="failed"?"ROS failed":"ROS not started";
     $("start-runtime").disabled=state==="running"||batchRunning;
     $("stop-runtime").disabled=state!=="running"&&!batchRunning;
-    $("action-detail").textContent=state==="running"
-      ?"Launch process is alive; ROS node, topic and TF readiness are verified by the Case A action runner."
-      :state==="failed"?(runtime.error || "Inspect runtime diagnostics.")
-      :"Case A · no active experiment";
     const details=state==="running"
       ? "Mission Lab owns ROS launch PID "+runtime.pid+
         ". ROS_DOMAIN_ID="+runtime.ros_domain_id+
@@ -479,7 +455,7 @@
         : "Simulation is stopped. Batch trials launch the production stack in Mission Lab's isolated ROS and Gazebo domains.";
     $("readiness").textContent=details;
     $("runtime-log").textContent=logText || "No runtime output yet.";
-    if(!batchRunning) {
+    if(!batchRunning && state!==previousState && activeCase==="A") {
       if(state==="running") inform("Simulation started · ready for a Case A batch");
       else if(state==="failed") inform("Simulation failed · inspect Diagnostics");
       else inform("Mission Lab setup · simulation stopped");
@@ -534,7 +510,7 @@
     $("stop-runtime").disabled=!active&&currentRuntime?.state!=="running";
     if(active) {
       inform(batch.message||"Mission Lab batch running");
-      $("action-detail").textContent="Fresh production simulation per trial · /approach_tag → /relocalize → independent ground-truth scoring";
+      $("experiment-message").textContent="Fresh production simulation per trial · /approach_tag → /relocalize → independent ground-truth scoring";
     }
     const rows=summary?.trials||batch.trial_results||
       (batch.last_result?[batch.last_result]:[]);
@@ -576,7 +552,7 @@
     try {
       const candidate=collect();
       await persist(candidate,"Saved "+"/tools/labs/configs/labs/mission_lab.yaml");
-      $("action-detail").textContent="Configuration saved · experiment has not run";
+      $("experiment-message").textContent="Configuration saved · experiment has not run";
       inform("Case A configuration saved");
     } catch(error) {
       $("config-message").textContent=error.message;
@@ -596,6 +572,33 @@
       $("config-message").textContent=error.message;
       inform("Could not load configuration");
     }
+  }
+
+  function bindCaseTabs() {
+    const tabs=document.querySelectorAll(".mission-case-nav [data-case]");
+    tabs.forEach(tab=>{
+      tab.addEventListener("click",event=>{
+        event.preventDefault();
+        activeCase=tab.dataset.case;
+        tabs.forEach(item=>{
+          const active=item===tab;
+          item.classList.toggle("active",active);
+          item.setAttribute("aria-selected",String(active));
+        });
+        document.querySelectorAll(".mission-case-view[data-case-panel]").forEach(panel=>{
+          panel.hidden=panel.dataset.casePanel!==activeCase;
+        });
+        document.querySelectorAll("[data-case-a-action]").forEach(button=>{
+          button.hidden=activeCase!=="A";
+        });
+        $("action-state").textContent=activeCase==="A"
+          ?"Case A · Mission validation"
+          :"Case "+activeCase+" · workspace not configured";
+        $("experiment-message").textContent=activeCase==="A"
+          ?"Production global-localization case · configure and run an experiment."
+          :"This case workspace is reserved; its acceptance workflow and runner are not configured yet.";
+      });
+    });
   }
 
   function bindTabs() {
@@ -687,6 +690,7 @@
   }
 
   async function init() {
+    bindCaseTabs();
     bindTabs();
     bindActions();
     drawCourt();
