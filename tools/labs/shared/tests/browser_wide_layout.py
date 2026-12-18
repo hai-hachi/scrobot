@@ -38,6 +38,14 @@ def page_html(name):
     index,css=TARGETS[name]
     html=(ROOT/index).read_text(encoding="utf-8")
     html=re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "",html,flags=re.I)
+    if lab == "planner":
+        # Reproduce the shared JS adapter's final DOM state after it moves the
+        # original sidebar brand into a direct-child Nav2 masthead.
+        html=html.replace(
+            '<body class="planner-lab">',
+            '<body class="planner-lab sc-nav2-masthead"><header class="sc-masthead"></header>',
+            1,
+        )
     def inline(match):
         href=match.group(1)
         if href not in css:
@@ -99,6 +107,11 @@ def audit_spacing(browser,width):
             page.route("**/*",lambda route:route.abort())
             page.set_content(page_html(name),wait_until="domcontentloaded")
             pages[name]=page
+        expected_top="12px" if width<=900 else "24px"
+        for name,page in pages.items():
+            top=page.locator(".content").evaluate(
+                "e=>getComputedStyle(e).paddingTop")
+            assert top==expected_top,(name,width,"workspace top inset",top,expected_top)
         payload={"selectors":list(SPACING_SELECTORS),
                  "properties":list(SPACING_PROPERTIES)}
         reference=pages["planner"].evaluate(SPACING_SNAPSHOT,payload)

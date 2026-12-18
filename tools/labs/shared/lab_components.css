@@ -256,7 +256,7 @@ body.planner-lab #scene-panel .sc-positioner-header-controls{width:auto;padding:
 body.planner-lab #scene-panel :is(#court-pick,#environment){display:block;width:auto;min-width:0;max-width:none;margin:0}
 
 /* Nav2 spacing contract: parent owns gutters, cards own padding. */
-body.sc-nav2-masthead .shell main .content{padding-top:var(--sc-space-lg);box-sizing:border-box}
+body.sc-nav2-masthead .shell main .content,body:has(> .sc-masthead) .shell main .content{padding-top:var(--sc-space-lg);box-sizing:border-box}
 body.sc-nav2-masthead main .content :is(.planner-view,.tracker-view,.view):not([hidden]){min-width:0}
 body.sc-nav2-masthead main :is(.grid,.metrics,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.trace-layout,.performance-columns,.results-summary-grid){gap:var(--sc-space-md)}
 body.sc-nav2-masthead main :is(.grid,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.results-summary-grid)>.panel{margin:0;min-width:0}
@@ -278,4 +278,4 @@ body.tracker-lab .setup-pose-panel h3{margin:0 0 var(--sc-space-sm)}
 body.integration-lab .completion-grid{gap:var(--sc-space-sm)}
 body.integration-lab #trace-inspector{margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm)}
 body.integration-lab .trace-layout>div{padding:var(--sc-space-md)}
-@media(max-width:900px){body.sc-nav2-masthead .shell main .content{padding-top:var(--sc-space-md)}}
+@media(max-width:900px){body.sc-nav2-masthead .shell main .content,body:has(> .sc-masthead) .shell main .content{padding-top:var(--sc-space-md)}}
