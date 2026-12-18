@@ -117,6 +117,7 @@ class MissionRuntime:
                     )
                 return self.status()
             if self.process is not None:
+                self._stop_clock_monitor()
                 self.process = None
             if self.log_handle is not None:
                 self.log_handle.close()
@@ -552,7 +553,7 @@ class MissionRuntime:
             clock = _atomic_read_json(self.telemetry_path)
             clock_fresh = False
             try:
-                clock_fresh = (
+                clock_fresh = state == "running" and (
                     self.telemetry_path.is_file() and
                     time.time() - self.telemetry_path.stat().st_mtime <= 2.0
                 )
