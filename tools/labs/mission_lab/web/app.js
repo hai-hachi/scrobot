@@ -79,11 +79,13 @@
     return node;
   }
 
-  function plotCircle(group,x,y,radius,fill,stroke) {
+  function plotCircle(group,x,y,radiusMeters,fill) {
     const point=window.SCCourtMap.toPixel(x,y,venue);
-    group.append(svgNode("circle",{
-      cx:point[0],cy:point[1],r:radius,fill:fill,
-      stroke:stroke || "#f7f7f7","stroke-width":1.5
+    group.append(svgNode("ellipse",{
+      cx:point[0],cy:point[1],
+      rx:radiusMeters*680/venue.x,
+      ry:radiusMeters*340/venue.y,
+      fill:fill,stroke:"none","stroke-width":0
     }));
   }
 
