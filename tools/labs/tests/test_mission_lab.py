@@ -165,11 +165,18 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertIn('class="planner-status-grid compact-grid"', html)
         self.assertIn('class="metrics readiness"', html)
         self.assertNotIn("mission-diagnostics-grid", html)
-        self.assertNotIn(".mission-lab .run-diagnostics", style)
+        self.assertIn(".mission-lab .run-diagnostics .diagnostics-content", style)
+        self.assertIn("padding-top:12px", style)
         self.assertIn("function plotCircle(group,x,y,radiusMeters,fill)", app)
+        self.assertIn("function plotPixelCircle(group,x,y,radiusPixels,fill)", app)
+        self.assertIn("plotPixelCircle(draft,n('human-ax'),n('human-ay'),5", app)
         self.assertIn('stroke:"none","stroke-width":0', app)
         self.assertIn('radiusMeters*680/venue.x', app)
         self.assertIn("function renderDiagnostics(", app)
+
+        nav2_app = (root / "tools/labs/nav2_lab/planning/web/app.js").read_text()
+        self.assertIn("function plotPixelCircle(g,x,y,radiusPixels,fill)", nav2_app)
+        self.assertIn("plotPixelCircle(draft,n('human-ax'),n('human-ay'),5", nav2_app)
 
         # Keep one Nav2-style Diagnostics panel visible regardless of which
         # Case A subtab is selected: it is a sibling of both planner views.
