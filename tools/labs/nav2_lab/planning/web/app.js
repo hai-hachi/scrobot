@@ -124,9 +124,11 @@ function worldToPixel(x,y){
 function pixelToWorld(x,y){
   return window.SCCourtMap.toWorld(x,y,venue);
 }
-function plotCircle(g,x,y,r,fill,stroke='#f7f7f7'){
+function plotCircle(g,x,y,radiusMeters,fill){
   const [px,py]=worldToPixel(x,y);
-  g.append(tag('circle',{cx:px,cy:py,r,fill,stroke,'stroke-width':1.3}));
+  g.append(tag('ellipse',{cx:px,cy:py,
+    rx:radiusMeters*680/venue.x,ry:radiusMeters*340/venue.y,
+    fill,stroke:'none','stroke-width':0}));
   return [px,py];
 }
 function plotLabel(g,x,y,text,color='#c9dce8'){
