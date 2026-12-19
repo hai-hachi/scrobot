@@ -640,6 +640,11 @@ class MissionRuntime:
 
     def status(self):
         with self.lock:
+            if self.production_configuration is None:
+                try:
+                    self.production_configuration = production_snapshot()
+                except Exception:
+                    pass
             proc = self.process
             code = proc.poll() if proc is not None else None
             state = "stopped" if proc is None else "running" if code is None else "failed"
