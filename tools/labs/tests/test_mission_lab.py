@@ -161,7 +161,7 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertIn("function renderDiagnosticProcesses(", app)
         self.assertIn("function renderDiagnosticGpu(", app)
         self.assertIn(".mission-lab .run-diagnostics", style)
-        ids = re.findall(r'\\bid="([^"]+)"', html)
+        ids = re.findall(r'\bid="([^"]+)"', html)
         self.assertEqual(len(ids), len(set(ids)), "Mission Lab HTML IDs must remain unique")
 
     def test_live_clock_rtf_uses_simulated_time_over_wall_time(self):
