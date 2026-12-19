@@ -23,6 +23,7 @@ except ImportError:
 
 from tools.labs.shared.processes import stop_process
 from tools.labs.shared.process_metrics import ProcessSampler
+from tools.labs.shared.gpu_metrics import GPUSampler
 from tools.labs.shared.lab_ui import GazeboGUI
 from tools.labs.shared.sim_speed import cap_world, get as get_speed
 from tools.labs.mission_lab.backend.config import validate
@@ -54,6 +55,16 @@ def _atomic_read_json(path):
         return {}
 
 
+def _tail_text(path, limit=10000):
+    try:
+        target = Path(path)
+        with target.open("rb") as stream:
+            stream.seek(max(0, target.stat().st_size - limit))
+            return stream.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
 class MissionRuntime:
     def __init__(self):
         self.lock = threading.RLock()
@@ -62,8 +73,11 @@ class MissionRuntime:
         self.gui = None
         self.rviz_process = None
         self.rviz_log_path = ACTIVE / "rviz.log"
+        self.last_trial_log_path = None
+        self.production_configuration = None
         self.telemetry_path = ACTIVE / "clock_telemetry.json"
         self.process_sampler = ProcessSampler(psutil, interval_s=1.5)
+        self.gpu_sampler = GPUSampler(interval_s=2.0)
         self.log_path = self.started_at = self.world_path = None
         self.error = ""
         self.batch_running = False
@@ -133,6 +147,7 @@ class MissionRuntime:
             self.world_path = cap_world(WORLD, ACTIVE / "mission_lab_world.sdf", get_speed("mission"))
             RESULTS.mkdir(parents=True, exist_ok=True)
             self.log_path = RESULTS / "mission_lab_runtime.log"
+            self.production_configuration = production_snapshot()
             self.gui = GazeboGUI(ACTIVE / "gazebo_gui.log", env=self._environment(), cwd=ROOT)
             self.rviz_log_path = ACTIVE / "rviz.log"
             pose = settings["spawn"]
@@ -378,6 +393,7 @@ class MissionRuntime:
                     "production_configuration": frozen["production_configuration"],
                 })
                 runner_log_path = trial_dir / "runner.log"
+                self.last_trial_log_path = runner_log_path
                 with runner_log_path.open("wb") as log:
                     child = subprocess.Popen(
                         [
@@ -633,8 +649,11 @@ class MissionRuntime:
                 self._stop_clock_monitor()
             env = self._environment()
             resources = self.process_sampler.sample(
-                proc.pid if proc is not None and code is None else None
+                proc.pid if proc is not None and code is None else None,
+                self.rviz_process.pid if self.rviz_process is not None
+                and self.rviz_process.poll() is None else None,
             )
+            gpu = self.gpu_sampler.sample()
             clock = _atomic_read_json(self.telemetry_path)
             clock_fresh = False
             try:
@@ -657,6 +676,25 @@ class MissionRuntime:
                 "log": str(self.log_path.relative_to(ROOT)) if self.log_path else None,
                 "error": self.error,
                 "batch": self.batch_status(),
+                "diagnostics": {
+                    "map_status": clock.get("diagnostics") if clock_fresh else None,
+                    "process_resources": resources,
+                    "gpu_resources": gpu,
+                    "configuration_sources": (
+                        self.production_configuration.get("sources", {})
+                        if isinstance(self.production_configuration, dict) else {}
+                    ),
+                    "configuration_warnings": (
+                        self.production_configuration.get("warnings", [])
+                        if isinstance(self.production_configuration, dict) else []
+                    ),
+                    "logs": {
+                        "stack": self.log(),
+                        "trial": _tail_text(self.last_trial_log_path),
+                        "gazebo": _tail_text(self.gui.log_path) if self.gui else "",
+                        "rviz": _tail_text(self.rviz_log_path),
+                    },
+                },
                 "performance": {
                     "real_time_factor": clock.get("real_time_factor") if clock_fresh else None,
                     "sim_time_s": clock.get("sim_time_s") if clock_fresh else None,
