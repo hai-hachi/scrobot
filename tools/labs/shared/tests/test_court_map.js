@@ -11,9 +11,9 @@ for(const venue of [{x:21,y:12},{x:18,y:10}]){
  map.drawSurface(g,venue,tag,(...args)=>poleMarkers.push(args));
  assert.equal(poleMarkers.length,2);
  for(const marker of poleMarkers){
-   assert.equal(marker[2],0.025); // 25 mm radius = 50 mm diameter.
-   assert.equal(marker[3],'#f2ca36');
-   assert.equal(marker[4],null); // No outline / line width.
+   assert.equal(marker[3],0.025); // 25 mm radius = 50 mm diameter.
+   assert.equal(marker[4],'#f2ca36');
+   assert.equal(marker[5],null); // No outline / line width.
  }
  assert.equal(nodes.filter(n=>n.name==='rect').length,2);
  const lines=nodes.filter(n=>n.name==='line');
