@@ -89,6 +89,14 @@
     }));
   }
 
+  function plotPixelCircle(group,x,y,radiusPixels,fill) {
+    const point=window.SCCourtMap.toPixel(x,y,venue);
+    group.append(svgNode("circle",{
+      cx:point[0],cy:point[1],r:radiusPixels,
+      fill:fill,stroke:"none","stroke-width":0
+    }));
+  }
+
   function drawCourt() {
     if (!window.SCCourtMap || !$("courtSurface")) return;
     window.SCCourtMap.drawSurface($("courtSurface"),venue,svgNode,plotCircle);
