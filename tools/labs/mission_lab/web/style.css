@@ -333,3 +333,162 @@
 .mission-lab .mission-tag-charts .chart-label{fill:var(--sc-text);font-size:10px}
 .mission-lab .mission-tag-charts .chart-empty{fill:var(--muted);font-size:11px}
 @media(max-width:800px){.mission-lab .mission-tag-charts{grid-template-columns:1fr}}
+
+/* Nav2-style Mission diagnostics card: map readiness, topics and host telemetry. */
+.mission-lab .run-diagnostics{
+  min-width:0;
+  margin-top:var(--sc-space-md);
+  padding:var(--sc-space-md);
+  border:1px solid var(--line);
+  border-radius:var(--sc-radius);
+  background:var(--panel);
+}
+.mission-lab .run-diagnostics>summary{
+  cursor:pointer;
+  color:var(--sc-text);
+  font-size:12px;
+  font-weight:650;
+}
+.mission-lab .diagnostics-content{margin-top:var(--sc-space-md)}
+.mission-lab .mission-diagnostics-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--sc-space-md);
+}
+.mission-lab .mission-diagnostics-grid>.panel{
+  min-width:0;
+  margin:0;
+  padding:var(--sc-space-sm);
+  border:1px solid var(--line);
+  border-radius:var(--sc-radius);
+  background:var(--raised);
+}
+.mission-lab .mission-diagnostics-grid .between{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:8px;
+  margin:0 0 8px;
+  border-bottom:1px solid var(--line);
+}
+.mission-lab .mission-diagnostics-grid .between h2{
+  margin:0;
+  font-size:12px;
+}
+.mission-lab .mission-diagnostics-grid .between span{
+  color:var(--muted);
+  font-size:10px;
+}
+.mission-lab .mission-diagnostic-readiness{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin:8px 0;
+}
+.mission-lab .mission-diagnostic-readiness .metric{
+  min-width:0;
+  min-height:0;
+  padding:8px;
+  border-radius:var(--sc-radius);
+  background:var(--sc-bg);
+}
+.mission-lab .mission-diagnostic-readiness .metric small{
+  font-size:10px;
+  letter-spacing:0;
+  overflow-wrap:anywhere;
+}
+.mission-lab .mission-diagnostic-readiness .metric strong{
+  display:block;
+  margin:4px 0;
+  font-size:13px;
+}
+.mission-lab .mission-diagnostic-readiness .metric span{
+  display:block;
+  color:var(--muted);
+  font-size:10px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.mission-lab .calibration-list{display:grid;gap:6px;margin:8px 0}
+.mission-lab .calibration-row{
+  display:grid;
+  gap:3px;
+  min-width:0;
+  padding:8px;
+  border-radius:var(--sc-radius);
+  background:var(--sc-bg);
+}
+.mission-lab .calibration-row strong{font-size:11px}
+.mission-lab .calibration-row small{
+  color:var(--muted);
+  font-size:10px;
+  overflow-wrap:anywhere;
+}
+.mission-lab .calibration-origin{color:var(--sc-ok,var(--accent))}
+.mission-lab .calibration-origin.fallback{color:var(--sc-warning,#e3b45d)}
+.mission-lab #mission-performance-panel{margin-top:var(--sc-space-md)}
+.mission-lab .performance-columns{
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  gap:var(--sc-space-md);
+}
+.mission-lab .performance-columns>div{min-width:0}
+.mission-lab .performance-columns h3{
+  margin:0 0 8px;
+  font-size:12px;
+  color:var(--sc-text);
+}
+.mission-lab .performance-columns h3:not(:first-child){margin-top:14px}
+.mission-lab .frequency-table{width:100%;border-collapse:collapse}
+.mission-lab .frequency-table th,.mission-lab .frequency-table td{
+  padding:6px 8px;
+  border-bottom:1px solid var(--line);
+  font-size:10px;
+  text-align:left;
+  vertical-align:top;
+  overflow-wrap:anywhere;
+}
+.mission-lab .frequency-table th{color:var(--muted);font-weight:600}
+.mission-lab .frequency-table td{font-variant-numeric:tabular-nums}
+.mission-lab .frequency-table td.pass{color:var(--sc-ok,var(--accent))}
+.mission-lab .frequency-table td.error{color:var(--muted)}
+.mission-lab .mission-diagnostics-grid .warning,
+.mission-lab .diagnostics-content .warning{color:var(--sc-warning,#e3b45d)}
+.mission-lab .diagnostics-content .fineprint{
+  margin:8px 0;
+  font-size:10px;
+  overflow-wrap:anywhere;
+}
+.mission-lab .diagnostics-content .lab-logs{
+  max-width:none;
+  margin:var(--sc-space-md) 0 0;
+  padding:0;
+}
+.mission-lab .diagnostics-content .lab-logs details{
+  margin:0;
+  border:0;
+  border-bottom:1px solid var(--line);
+  padding:7px 0;
+}
+.mission-lab .diagnostics-content .lab-logs summary{
+  cursor:pointer;
+  color:var(--sc-text);
+  font-size:11px;
+  font-weight:600;
+}
+.mission-lab .diagnostics-content .lab-logs pre{
+  max-height:275px;
+  background:var(--sc-bg);
+  border:1px solid var(--line);
+  border-radius:var(--sc-radius);
+  color:var(--muted);
+  font-size:10px;
+}
+@media(max-width:900px){
+  .mission-lab .mission-diagnostics-grid,
+  .mission-lab .performance-columns{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .mission-lab .mission-diagnostic-readiness{grid-template-columns:1fr 1fr}
+}
