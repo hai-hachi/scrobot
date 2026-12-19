@@ -6,7 +6,7 @@ from unittest.mock import patch
 from tools.labs.mission_lab.backend.config import DEFAULTS, next_pose_name, validate
 from tools.labs.mission_lab.backend import production_config
 from tools.labs.mission_lab.backend.runtime import MissionRuntime
-from tools.labs.mission_lab.backend.clock_telemetry import realtime_factor
+from tools.labs.mission_lab.backend.clock_telemetry import realtime_factor, topic_frequency
 
 
 class MissionLabBackendTests(unittest.TestCase):
@@ -128,6 +128,41 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertEqual(snapshot["odometry"]["ground_truth_hz"], 100)
         self.assertEqual(snapshot["published_parameters"]["camera"], docs["camera"])
         self.assertEqual(snapshot["published_parameters"]["localization"], docs["landmarks"])
+
+    def test_diagnostic_topic_frequency_uses_recent_wall_arrivals(self):
+        self.assertAlmostEqual(topic_frequency([1.0, 2.0, 3.0, 4.0], 4.0), 1.0)
+        self.assertIsNone(topic_frequency([1.0], 4.0))
+        self.assertIsNone(topic_frequency([1.0, 1.02], 1.02))
+
+    def test_mission_diagnostics_card_contains_readiness_rates_resources_and_logs(self):
+        root = Path(__file__).resolve().parents[3]
+        html = (root / "tools/labs/mission_lab/web/index.html").read_text()
+        app = (root / "tools/labs/mission_lab/web/app.js").read_text()
+        style = (root / "tools/labs/mission_lab/web/style.css").read_text()
+        telemetry = (root / "tools/labs/mission_lab/backend/clock_telemetry.py").read_text()
+        for element_id in (
+            "diag-map-state", "diag-global-costmap-state", "diag-local-costmap-state",
+            "diag-tf-state", "diag-topic-rate-rows", "diag-process-rows",
+            "diag-gpu-rows", "diag-config-list", "diag-trial-log",
+            "diag-gazebo-log", "diag-rviz-log",
+        ):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', html)
+                self.assertIn(element_id, app)
+        for topic in (
+            '"/map"', '"/global_costmap/costmap"', '"/local_costmap/costmap"',
+            '"/apriltag/detections"', '"/evaluation/ground_truth_odom"',
+            '"/plan"', '"/local_plan"',
+        ):
+            with self.subTest(topic=topic):
+                self.assertIn(topic, telemetry)
+        self.assertIn("function renderDiagnostics(", app)
+        self.assertIn("function renderDiagnosticRates(", app)
+        self.assertIn("function renderDiagnosticProcesses(", app)
+        self.assertIn("function renderDiagnosticGpu(", app)
+        self.assertIn(".mission-lab .run-diagnostics", style)
+        ids = re.findall(r'\\bid="([^"]+)"', html)
+        self.assertEqual(len(ids), len(set(ids)), "Mission Lab HTML IDs must remain unique")
 
     def test_live_clock_rtf_uses_simulated_time_over_wall_time(self):
         marks = [(7.0, 10.0), (8.0, 10.4), (9.0, 11.0), (10.0, 11.6)]
