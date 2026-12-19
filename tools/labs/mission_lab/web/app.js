@@ -422,6 +422,170 @@
     }
   }
 
+  const DIAGNOSTIC_TOPICS={
+    "/clock":"Gazebo simulation clock",
+    "/map":"Production court occupancy",
+    "/apriltag/detections":"AprilTag detections",
+    "/global_costmap/costmap":"Global costmap snapshot",
+    "/local_costmap/costmap":"Local controller costmap",
+    "/odometry/filtered":"Filtered odometry",
+    "/evaluation/ground_truth_odom":"Independent Gazebo ground truth",
+    "/plan":"Nav2 global plan",
+    "/local_plan":"Nav2 controller plan",
+    "/global_localization/tag_pose_raw":"Raw tag-derived pose",
+  };
+
+  function diagnosticCell(row,value,className) {
+    const cell=document.createElement("td");
+    cell.textContent=value;
+    if(className)cell.className=className;
+    row.append(cell);
+    return cell;
+  }
+
+  function renderMapDiagnostics(health,running) {
+    const map=health?.static_map||{};
+    const global=health?.global_costmap||{};
+    const local=health?.local_costmap||{};
+    const tf=health?.tf||{};
+    const set=(id,value)=>$(id).textContent=value?"Receiving":running?"Waiting":"Stopped";
+    set("diag-map-state",Boolean(map.received));
+    set("diag-global-costmap-state",Boolean(global.received));
+    set("diag-local-costmap-state",Boolean(local.received));
+    set("diag-tf-state",Boolean(tf.map_to_base_footprint));
+    const meta=(record)=>record.received
+      ?record.width+" × "+record.height+" cells · "+Number(record.occupied_cells||0).toLocaleString()+" occupied"
+      :"No message received";
+    $("diag-map-meta").textContent=meta(map);
+    $("diag-global-costmap-meta").textContent=meta(global);
+    $("diag-local-costmap-meta").textContent=meta(local);
+    $("diag-map-hint").textContent=health?.hint||
+      (running?"Waiting for the diagnostics observer.":"Start Mission Lab to inspect map, costmaps and TF.");
+  }
+
+  function renderDiagnosticRates(rateData) {
+    const body=$("diag-topic-rate-rows");body.replaceChildren();
+    for(const [topic,meaning] of Object.entries(DIAGNOSTIC_TOPICS)) {
+      const record=rateData?.[topic];
+      const tr=document.createElement("tr");
+      const received=Boolean(record?.received);
+      diagnosticCell(tr,topic+" · "+meaning);
+      diagnosticCell(tr,record?.latched?(received?"Event":"—"):
+        (typeof record?.wall_hz==="number"?display(record.wall_hz,1):"—"),
+        received?"pass":"error");
+      diagnosticCell(tr,record?.latched?(received?"Event":"—"):
+        (typeof record?.sim_hz==="number"?display(record.sim_hz,1):"—"));
+      diagnosticCell(tr,typeof record?.age_s==="number"?display(record.age_s,1):"—");
+      body.append(tr);
+    }
+  }
+
+  function renderDiagnosticProcesses(resources) {
+    const body=$("diag-process-rows");body.replaceChildren();
+    const processes=resources?.processes||[];
+    if(!resources?.available||!processes.length) {
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=4;
+      td.textContent=resources?.available===false
+        ?(resources.hint||"Process sampling unavailable.")
+        :"Start simulation to sample processes.";
+      tr.append(td);body.append(tr);
+    } else {
+      for(const process of processes) {
+        const tr=document.createElement("tr");
+        diagnosticCell(tr,process.name);
+        diagnosticCell(tr,typeof process.cpu_percent==="number"?display(process.cpu_percent,1):"—");
+        diagnosticCell(tr,typeof process.rss_mb==="number"?display(process.rss_mb,1):"—");
+        diagnosticCell(tr,(process.pids||[]).join(", ")||"—");
+        body.append(tr);
+      }
+    }
+    const system=resources?.system;
+    $("diag-host-cpu").textContent=typeof system?.cpu_percent==="number"
+      ?display(system.cpu_percent,1)+"%":"—";
+    $("diag-host-ram").textContent=system
+      ?"RAM "+display(system.ram_percent,1)+"% ("+
+        display(system.ram_used_mb,0)+" / "+display(system.ram_total_mb,0)+" MB)"
+      :"RAM —";
+    $("diag-depth-diagnosis").textContent=system?.cpu_percent>=90
+      ?"High host CPU utilization.":"";
+    $("diag-resource-note").textContent=resources?.note||
+      "Process CPU: one logical core (may exceed 100%). RSS sums process memory. GPU: whole device.";
+  }
+
+  function renderDiagnosticGpu(gpu) {
+    const body=$("diag-gpu-rows");body.replaceChildren();
+    if(!gpu?.devices?.length) {
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=4;td.textContent="GPU telemetry unavailable";
+      tr.append(td);body.append(tr);
+    } else {
+      for(const device of gpu.devices) {
+        const tr=document.createElement("tr");
+        const used=typeof device.memory_used_mib==="number"?display(device.memory_used_mib,0):"—";
+        const total=typeof device.memory_total_mib==="number"?display(device.memory_total_mib,0):"—";
+        diagnosticCell(tr,device.name);
+        diagnosticCell(tr,typeof device.utilization_percent==="number"
+          ?display(device.utilization_percent,1)+"%":"—");
+        diagnosticCell(tr,used+" / "+total);
+        diagnosticCell(tr,device.source||"—");
+        body.append(tr);
+      }
+    }
+    $("diag-gpu-note").textContent=gpu?.note||"Waiting for GPU telemetry.";
+  }
+
+  function renderDiagnosticConfiguration(sources,warnings) {
+    const root=$("diag-config-list");root.replaceChildren();
+    const labels={
+      camera:"Camera",mobility:"Mobility",odometry:"Odometry",
+      landmarks:"AprilTag / localization",perception:"Perception",
+      ekf:"EKF localization",
+    };
+    const entries=Object.entries(sources||{});
+    if(!entries.length) {
+      const p=document.createElement("p");p.className="muted";
+      p.textContent="Published configuration source details are not available yet.";
+      root.append(p);
+    }
+    for(const [key,source] of entries) {
+      const row=document.createElement("div");row.className="calibration-row";
+      const title=document.createElement("strong");
+      title.textContent=labels[key]||key;
+      const origin=document.createElement("small");
+      const sync=source.build_matches_source;
+      origin.className="calibration-origin"+(sync===false?" fallback":"");
+      origin.textContent=(source.mode||"Unknown source")+
+        (sync===true?" · build matches source":sync===false?" · rebuild pending":"");
+      const location=document.createElement("small");
+      location.textContent=source.path||"Source path unavailable";
+      row.append(title,origin,location);root.append(row);
+    }
+    $("diag-config-warning").textContent=(warnings||[]).join(" · ");
+  }
+
+  function renderDiagnostics(runtime,logText) {
+    const diagnostic=runtime.diagnostics||{};
+    const running=runtime.state==="running";
+    const health=diagnostic.map_status;
+    renderMapDiagnostics(health,running);
+    renderDiagnosticRates(health?.topic_hz);
+    renderDiagnosticProcesses(diagnostic.process_resources);
+    renderDiagnosticGpu(diagnostic.gpu_resources);
+    renderDiagnosticConfiguration(
+      diagnostic.configuration_sources,diagnostic.configuration_warnings
+    );
+    $("diag-domain").textContent=runtime.ros_domain_id??"—";
+    $("diag-connection").textContent=health
+      ?health.ready?"ROS telemetry connected · map, costmaps and TF ready":"ROS telemetry connected · readiness incomplete"
+      :running?"Waiting for diagnostics observer":"Simulation stopped";
+    const logs=diagnostic.logs||{};
+    $("runtime-log").textContent=logs.stack||logText||"No runtime output yet.";
+    $("diag-trial-log").textContent=logs.trial||"No trial runner output yet.";
+    $("diag-gazebo-log").textContent=logs.gazebo||"Closed.";
+    $("diag-rviz-log").textContent=logs.rviz||"Closed.";
+  }
+
   function renderRuntime(runtime,logText) {
     const previousState=currentRuntime?.state;
     currentRuntime=runtime;
@@ -466,7 +630,7 @@
         ? (runtime.error || "ROS launch failed. Inspect runtime diagnostics.")
         : "Simulation is stopped. Batch trials launch the production stack in Mission Lab's isolated ROS and Gazebo domains.";
     $("readiness").textContent=details;
-    $("runtime-log").textContent=logText || "No runtime output yet.";
+    renderDiagnostics(runtime,logText);
     if(!batchRunning && state!==previousState && activeCase==="A") {
       if(state==="running") inform("Simulation started · ready for a Case A batch");
       else if(state==="failed") inform("Simulation failed · inspect Diagnostics");
