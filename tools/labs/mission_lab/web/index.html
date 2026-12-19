@@ -144,7 +144,63 @@
       <tbody id="tag-distance-rows"><tr><td colspan="5">No time-aligned visible-tag samples yet.</td></tr></tbody>
     </table></div>
   </section>
-  <details class="panel run-diagnostics"><summary>Diagnostics</summary><div class="diagnostics-content"><details class="lab-logs" open><summary>Mission Lab runtime log</summary><pre id="runtime-log">No runtime output yet.</pre></details></div></details>
+  <details class="panel run-diagnostics">
+    <summary>Diagnostics</summary>
+    <div class="diagnostics-content">
+      <div class="planner-status-grid compact-grid mission-diagnostics-grid">
+        <section class="panel" id="mission-map-panel">
+          <div class="between"><h2>Map readiness</h2><span>Production ROS topics / TF</span></div>
+          <div class="metrics readiness mission-diagnostic-readiness">
+            <div class="metric"><small>/map</small><strong id="diag-map-state">Waiting</strong><span id="diag-map-meta">Production court occupancy</span></div>
+            <div class="metric"><small>/global_costmap/costmap</small><strong id="diag-global-costmap-state">Waiting</strong><span id="diag-global-costmap-meta">Global navigation costmap</span></div>
+            <div class="metric"><small>/local_costmap/costmap</small><strong id="diag-local-costmap-state">Waiting</strong><span id="diag-local-costmap-meta">Local controller costmap</span></div>
+            <div class="metric"><small>map → odom → base_footprint</small><strong id="diag-tf-state">Waiting</strong><span>Robot transform chain</span></div>
+          </div>
+          <p class="fineprint" id="diag-map-hint">Waiting for the production map and TF.</p>
+        </section>
+        <section class="panel">
+          <div class="between"><h2>Published configuration</h2><span>Read-only · production YAML</span></div>
+          <div id="diag-config-list" class="calibration-list"><p class="muted">Reading published configuration sources…</p></div>
+          <p id="diag-config-warning" class="warning fineprint"></p>
+        </section>
+      </div>
+      <section id="mission-performance-panel">
+        <div class="performance-columns">
+          <div class="performance-topics">
+            <h3>Topic rates</h3>
+            <div class="table-wrap"><table class="frequency-table">
+              <thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Age (s)</th></tr></thead>
+              <tbody id="diag-topic-rate-rows"><tr><td colspan="4">Start simulation to measure ROS topics.</td></tr></tbody>
+            </table></div>
+          </div>
+          <div class="performance-resources">
+            <h3>Processes</h3>
+            <p class="fineprint">Host CPU <strong id="diag-host-cpu">—</strong> · <span id="diag-host-ram">RAM —</span></p>
+            <div class="table-wrap"><table class="frequency-table">
+              <thead><tr><th>Process</th><th>CPU / core (%)</th><th>RAM (MB)</th><th>PIDs</th></tr></thead>
+              <tbody id="diag-process-rows"><tr><td colspan="4">Start simulation to sample processes.</td></tr></tbody>
+            </table></div>
+            <h3>GPU devices</h3>
+            <div class="table-wrap"><table class="frequency-table gpu-table">
+              <thead><tr><th>Device</th><th>GPU (%)</th><th>VRAM used / total (MiB)</th><th>Source</th></tr></thead>
+              <tbody id="diag-gpu-rows"><tr><td colspan="4">Waiting for GPU telemetry.</td></tr></tbody>
+            </table></div>
+            <p class="fineprint" id="diag-gpu-note">Waiting for GPU telemetry.</p>
+            <p class="fineprint" id="diag-depth-diagnosis"></p>
+            <p class="fineprint" id="diag-resource-note">CPU/RAM: Mission Lab process tree. GPU: whole device.</p>
+          </div>
+        </div>
+      </section>
+      <p class="fineprint">ROS domain <span id="diag-domain">—</span> · <span id="diag-connection">Waiting for telemetry</span> · Production map and navigation stack</p>
+      <details class="lab-logs">
+        <summary>Logs</summary>
+        <details><summary>Stack</summary><pre id="runtime-log">No runtime output yet.</pre></details>
+        <details><summary>Trial runner</summary><pre id="diag-trial-log">No trial runner output yet.</pre></details>
+        <details><summary>Gazebo</summary><pre id="diag-gazebo-log">Closed.</pre></details>
+        <details><summary>RViz</summary><pre id="diag-rviz-log">Closed.</pre></details>
+      </details>
+    </div>
+  </details>
 </section>
 </section>
 <section class="mission-case-view" id="case-b-panel" data-case-panel="B" role="tabpanel" aria-labelledby="case-b-tab" hidden>
