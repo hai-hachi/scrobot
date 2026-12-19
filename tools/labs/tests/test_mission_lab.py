@@ -176,7 +176,7 @@ class MissionLabBackendTests(unittest.TestCase):
         experiments = html.index('<section class="planner-view" id="mission-experiments"')
         diagnostics = html.index('<details class="panel run-diagnostics">')
         case_b = html.index('<section class="mission-case-view" id="case-b-panel"')
-        experiment_close = html.index('</section>\n<details class="panel run-diagnostics">', experiments)
+        experiment_close = html.index('</section>\n\n  <details class="panel run-diagnostics">', experiments)
         self.assertLess(experiments, experiment_close)
         self.assertLess(experiment_close, diagnostics)
         self.assertLess(diagnostics, case_b)
