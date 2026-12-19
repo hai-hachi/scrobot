@@ -64,6 +64,7 @@ def main():
     from rclpy.clock import Clock as TimerClock, ClockType
     from rclpy.node import Node
     from rclpy.parameter import Parameter
+    from rclpy.time import Time
     from rclpy.qos import (
         QoSProfile, ReliabilityPolicy, DurabilityPolicy,
         qos_profile_sensor_data,
@@ -181,7 +182,7 @@ def main():
                 key = target + "_to_" + source
                 try:
                     transforms[key] = bool(self.buffer.can_transform(
-                        target, source, rclpy.time.Time()
+                        target, source, Time()
                     ))
                 except Exception:
                     transforms[key] = False
