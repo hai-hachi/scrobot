@@ -131,6 +131,12 @@ function plotCircle(g,x,y,radiusMeters,fill){
     fill,stroke:'none','stroke-width':0}));
   return [px,py];
 }
+function plotPixelCircle(g,x,y,radiusPixels,fill){
+  const [px,py]=worldToPixel(x,y);
+  g.append(tag('circle',{cx:px,cy:py,r:radiusPixels,
+    fill,stroke:'none','stroke-width':0}));
+  return [px,py];
+}
 function plotLabel(g,x,y,text,color='#c9dce8'){
   const [px,py]=worldToPixel(x,y);
   g.append(tag('text',{x:px+9,y:py-9,fill:color,'font-size':10,
@@ -158,8 +164,8 @@ function showScene(){
       const [bx,by]=worldToPixel(item.point_b.x,item.point_b.y);
       obstacles.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,
         stroke:'#7aabfa','stroke-width':3,'stroke-dasharray':'8 5'}));
-      plotCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
-      plotCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
+      plotPixelCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
+      plotPixelCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
 
     }
   }
@@ -181,8 +187,8 @@ function showScene(){
   const b=worldToPixel(n('human-bx'),n('human-by'));
   draft.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
     stroke:'#9ac0f8','stroke-width':1.5,'stroke-dasharray':'5 6'}));
-  plotCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
-  plotCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
+  plotPixelCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
+  plotPixelCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
 }
 // Same drag-to-orient interaction used by the YOLO Lab.
 let pointerDrag=null;
