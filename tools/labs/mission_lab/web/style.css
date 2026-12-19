@@ -333,3 +333,9 @@
 .mission-lab .mission-tag-charts .chart-label{fill:var(--sc-text);font-size:10px}
 .mission-lab .mission-tag-charts .chart-empty{fill:var(--muted);font-size:11px}
 @media(max-width:800px){.mission-lab .mission-tag-charts{grid-template-columns:1fr}}
+
+/* Preserve the Nav2 diagnostics content inset after its summary row. */
+.mission-lab .run-diagnostics .diagnostics-content{
+  margin-top:0;
+  padding-top:12px;
+}
