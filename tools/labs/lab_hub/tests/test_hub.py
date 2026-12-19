@@ -22,15 +22,21 @@ from tools.labs.lab_hub.runtime import Runtime, Busy
 from tools.labs.lab_hub.server import Handler, Hub
 from tools.labs.lab_hub import speed as hub_speed
 from tools.labs.shared import lab_configs, sim_speed
+from tools.labs.mission_lab.http_api import Handler as MissionHandler
 from tools.labs.performance_lab.settings import DEFAULTS as PERFORMANCE_DEFAULTS, validate as validate_performance
 
 
 class CatalogTests(unittest.TestCase):
-    def test_four_workspaces_and_no_duplicate_ports(self):
+    def test_lab_catalog_and_unique_ports(self):
         self.assertEqual(GROUPS, ('World', 'Robot', 'Perception', 'Navigation'))
-        self.assertEqual(len(BY_KEY), 8)
-        self.assertEqual(len({x.port for x in BY_KEY.values()}), 8)
-        self.assertEqual({x['path'] for x in catalog()['labs'][-1]['pages']}, {'/', '/tracker', '/integration'})
+        self.assertEqual(len(BY_KEY), 9)
+        self.assertEqual(len({x.port for x in BY_KEY.values()}), 9)
+        self.assertEqual({path for _, path in BY_KEY['nav2'].pages}, {'/', '/tracker', '/integration'})
+        mission = BY_KEY['mission']
+        self.assertEqual(mission.port, 8775)
+        self.assertEqual(mission.entrypoint, 'tools/labs/mission_lab/server.py')
+        self.assertEqual(tuple(title for title, _ in mission.pages), ('Setup', 'Live Run', 'Results'))
+        self.assertEqual(mission.configs, ('mission',))
         for x in BY_KEY.values():
             self.assertTrue((ROOT/x.entrypoint).is_file())
 
@@ -196,6 +202,68 @@ class SharedComponentAssetTests(unittest.TestCase):
             thread.join(timeout=3)
 
 
+class MissionFrontendAssetTests(unittest.TestCase):
+
+    def test_mission_lab_serves_nav2_stylesheet_and_shared_assets(self):
+        class RuntimeStub:
+            def status(self):
+                return {'state': 'stopped', 'ros_domain_id': 81,
+                        'gazebo_partition': 'mission-test'}
+            def log(self):
+                return ''
+
+        MissionHandler.runtime = RuntimeStub()
+        server = ThreadingHTTPServer(('127.0.0.1', 0), MissionHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f'http://127.0.0.1:{server.server_port}'
+            routes = (
+                ('/style.css', ROOT/'tools/labs/nav2_lab/planning/web/style.css'),
+                ('/lab-components.js', ROOT/'tools/labs/shared/lab_components.js'),
+                ('/lab-components.css', ROOT/'tools/labs/shared/lab_components.css'),
+                ('/court-map.js', ROOT/'tools/labs/shared/court_map.js'),
+                ('/lab-rtf.js', ROOT/'tools/labs/nav2_lab/shared/rtf_control.js'),
+            )
+            for route, source in routes:
+                with urlopen(base + route) as response:
+                    self.assertEqual(response.read(), source.read_bytes(), route)
+            with urlopen(base + '/') as response:
+                html = response.read().decode()
+            self.assertIn('class="planner-lab mission-lab"', html)
+            self.assertIn('data-rtf-scope="Mission Lab"', html)
+            self.assertIn('src="/lab-rtf.js"', html)
+            self.assertNotIn('id="lab-rtf-slider"', html)
+            self.assertIn('/mission-style.css', html)
+            mission_app = (ROOT/'tools/labs/mission_lab/web/app.js').read_text()
+            self.assertIn('window.SCCourtMap.toPixel(x,y,venue)', mission_app)
+            mission_style = (ROOT/'tools/labs/mission_lab/web/style.css').read_text()
+            self.assertNotIn('padding-inline:24px', mission_style)
+            self.assertNotIn('min-height:56px', mission_style)
+            self.assertNotIn('padding:8px 18px', mission_style)
+            self.assertIn('padding:var(--sc-space-sm)', mission_style)
+            self.assertIn('</div>\n<footer class="actionbar">', html)
+            with urlopen(base + '/api/status') as response:
+                self.assertEqual(json.load(response)['runtime']['state'], 'stopped')
+            with urlopen(base + '/api/sim-speed') as response:
+                speed = json.load(response)
+                self.assertGreaterEqual(speed['max_rtf'], 0.10)
+                self.assertLessEqual(speed['max_rtf'], 1.00)
+            with patch('tools.labs.mission_lab.http_api.save_speed', return_value=0.5) as save_speed:
+                payload = json.dumps({'max_rtf': 0.5}).encode()
+                request = Request(base + '/api/sim-speed', data=payload,
+                    headers={'Content-Type':'application/json', 'Origin':base}, method='POST')
+                with urlopen(request) as response:
+                    self.assertEqual(json.load(response)['max_rtf'], 0.5)
+                save_speed.assert_called_once_with('mission', 0.5)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
+
+
+
 class HandlerTests(unittest.TestCase):
     def test_browsing_does_not_spawn_and_mutations_reject_unsafe_requests(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -205,7 +273,7 @@ class HandlerTests(unittest.TestCase):
             url = f'http://127.0.0.1:{server.server_port}'
             try:
                 with urlopen(url+'/api/catalog') as resp:
-                    self.assertEqual(len(json.load(resp)['labs']), 8)
+                    self.assertEqual(len(json.load(resp)['labs']), 9)
                 self.assertFalse(Handler.hub.runtime.running())
                 with urlopen(url+'/api/status') as resp:
                     self.assertEqual(set(json.load(resp)['speed']), set(BY_KEY))

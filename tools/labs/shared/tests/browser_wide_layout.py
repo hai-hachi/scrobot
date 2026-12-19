@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline fluid-width DOM check for Hub and Nav2 at 2K; never starts ROS."""
+"""Offline fluid-width and Mission-vs-Nav2 spacing checks; never starts ROS."""
 from __future__ import annotations
 import argparse
 from pathlib import Path
@@ -15,6 +15,11 @@ TARGETS={
         "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
         "/lab-components.css":"tools/labs/shared/lab_components.css",
     }),
+    "mission":("tools/labs/mission_lab/web/index.html",{
+        "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
+        "/mission-style.css":"tools/labs/mission_lab/web/style.css",
+        "/lab-components.css":"tools/labs/shared/lab_components.css",
+    }),
     "tracker":("tools/labs/nav2_lab/tracking/web/index.html",{
         "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
         "/tracker/style.css":"tools/labs/nav2_lab/tracking/web/style.css",
@@ -26,13 +31,22 @@ TARGETS={
         "/lab-components.css":"tools/labs/shared/lab_components.css",
     }),
 }
-WIDTHS=(2560,1920,1440)
+WIDTHS=(2560,1920,1440,1024,768,390)
+MISSION_VIEWPORTS=((2560,1440),(1920,1080))
 
 
 def page_html(name):
     index,css=TARGETS[name]
     html=(ROOT/index).read_text(encoding="utf-8")
     html=re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "",html,flags=re.I)
+    if name == "planner":
+        # Reproduce the shared JS adapter's final DOM state after it moves the
+        # original sidebar brand into a direct-child Nav2 masthead.
+        html=html.replace(
+            '<body class="planner-lab">',
+            '<body class="planner-lab sc-nav2-masthead"><header class="sc-masthead"></header>',
+            1,
+        )
     def inline(match):
         href=match.group(1)
         if href not in css:
@@ -50,6 +64,85 @@ GEOMETRY="""() => {
  return {main:bounds(main),content:bounds(content),footer:bounds(footer),
          scrollWidth:document.documentElement.scrollWidth};
 }"""
+SPACING_SELECTORS=(
+    ".content",
+    ".hero",
+    ".planner-live-metrics",
+    ".planner-live-metrics .metric",
+    ".section-tabs",
+    ".section-tabs .tab",
+    "#scene-panel",
+    "#scene-panel>.between",
+    "#scene-panel .scene-layout",
+    "#scene-panel .scene-controls",
+    "#scene-panel .scene-controls>.scene-subsection:first-child",
+    "#scene-panel .scene-map",
+    "#courtMap",
+    "#scene-panel .legend",
+    ".actionbar",
+    ".actionbar .actions",
+    ".actionbar .btn",
+)
+SPACING_PROPERTIES=(
+    "paddingTop","paddingRight","paddingBottom","paddingLeft",
+    "marginTop","marginRight","marginBottom","marginLeft",
+    "gap","rowGap","columnGap","borderRadius",
+)
+SPACING_SNAPSHOT="""data => {
+ const {selectors,properties}=data;
+ const result={};
+ for(const selector of selectors){
+   const element=document.querySelector(selector);
+   if(!element){result[selector]=null;continue;}
+   const style=getComputedStyle(element);
+   result[selector]=Object.fromEntries(properties.map(name=>[name,style[name]]));
+ }
+ return result;
+}"""
+
+def audit_spacing(browser,width,height):
+    pages={}
+    try:
+        for name in ("planner","mission"):
+            page=browser.new_page(viewport={"width":width,"height":height})
+            page.route("**/*",lambda route:route.abort())
+            page.set_content(page_html(name),wait_until="domcontentloaded")
+            pages[name]=page
+        expected_top="12px" if width<=900 else "24px"
+        for name,page in pages.items():
+            top=page.locator(".content").evaluate(
+                "e=>getComputedStyle(e).paddingTop")
+            assert top==expected_top,(name,width,"workspace top inset",top,expected_top)
+        payload={"selectors":list(SPACING_SELECTORS),
+                 "properties":list(SPACING_PROPERTIES)}
+        reference=pages["planner"].evaluate(SPACING_SNAPSHOT,payload)
+        mission=pages["mission"].evaluate(SPACING_SNAPSHOT,payload)
+        for selector in SPACING_SELECTORS:
+            assert reference[selector] is not None,(width,"Nav2 missing",selector)
+            assert mission[selector] is not None,(width,"Mission missing",selector)
+            comparable=SPACING_PROPERTIES
+            if selector==".actionbar .actions":
+                # Its auto margin absorbs available row width; used pixels
+                # naturally differ because Mission has a wider status region.
+                comparable=tuple(name for name in SPACING_PROPERTIES
+                                 if not name.startswith("margin"))
+            for name in comparable:
+                assert mission[selector][name]==reference[selector][name],(
+                    "Mission/Nav2 spacing mismatch",width,selector,name,
+                    reference[selector][name],mission[selector][name])
+        if width<=720:
+            for name,page in pages.items():
+                gutter=page.locator(".content").evaluate(
+                    "e=>({left:getComputedStyle(e).paddingLeft,right:getComputedStyle(e).paddingRight})")
+                assert gutter=={"left":"12px","right":"12px"},(name,width,gutter)
+        caption=pages["mission"].locator("#scene-panel>.fineprint").evaluate(
+            "e=>({top:getComputedStyle(e).marginTop,bottom:getComputedStyle(e).marginBottom,padding:getComputedStyle(e).padding})")
+        assert caption=={"top":"8px","bottom":"8px","padding":"0px"},(width,caption)
+        print(f"Mission/Planner spacing matched at {width}px",flush=True)
+    finally:
+        for page in pages.values():
+            page.close()
+
 
 
 def run(screenshots=None):
@@ -57,9 +150,12 @@ def run(screenshots=None):
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True,args=["--no-sandbox"])
         try:
+            for width,height in MISSION_VIEWPORTS:
+                audit_spacing(browser,width,height)
             for name in TARGETS:
-                for width in WIDTHS:
-                    page=browser.new_page(viewport={"width":width,"height":1440})
+                target_viewports=MISSION_VIEWPORTS if name=="mission" else tuple((width,1440) for width in WIDTHS)
+                for width,height in target_viewports:
+                    page=browser.new_page(viewport={"width":width,"height":height})
                     page.route("**/*",lambda route:route.abort())
                     page.set_content(page_html(name),wait_until="domcontentloaded")
                     result=page.evaluate(GEOMETRY)

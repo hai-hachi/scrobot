@@ -124,9 +124,17 @@ function worldToPixel(x,y){
 function pixelToWorld(x,y){
   return window.SCCourtMap.toWorld(x,y,venue);
 }
-function plotCircle(g,x,y,r,fill,stroke='#f7f7f7'){
+function plotCircle(g,x,y,radiusMeters,fill){
   const [px,py]=worldToPixel(x,y);
-  g.append(tag('circle',{cx:px,cy:py,r,fill,stroke,'stroke-width':1.3}));
+  g.append(tag('ellipse',{cx:px,cy:py,
+    rx:radiusMeters*680/venue.x,ry:radiusMeters*340/venue.y,
+    fill,stroke:'none','stroke-width':0}));
+  return [px,py];
+}
+function plotPixelCircle(g,x,y,radiusPixels,fill){
+  const [px,py]=worldToPixel(x,y);
+  g.append(tag('circle',{cx:px,cy:py,r:radiusPixels,
+    fill,stroke:'none','stroke-width':0}));
   return [px,py];
 }
 function plotLabel(g,x,y,text,color='#c9dce8'){
@@ -156,25 +164,19 @@ function showScene(){
       const [bx,by]=worldToPixel(item.point_b.x,item.point_b.y);
       obstacles.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,
         stroke:'#7aabfa','stroke-width':3,'stroke-dasharray':'8 5'}));
-      plotCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
-      plotCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
+      plotPixelCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
+      plotPixelCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
 
     }
   }
-  // Show editable robot pose instead of an unrelated imaginary start position.
+  // Use the same shared pose marker as every other court positioner.
   const robot=readRobot();
   if(Number.isFinite(robot.x)&&Number.isFinite(robot.y)&&Number.isFinite(robot.yaw_deg)){
-    const [x,y]=plotCircle(draft,robot.x,robot.y,4,'#4ae0b0');
-    const yaw=robot.yaw_deg*Math.PI/180;
-    draft.append(tag('line',{x1:x,y1:y,x2:x+12*Math.cos(yaw),
-      y2:y-12*Math.sin(yaw),stroke:'#4ae0b0','stroke-width':2.5,'stroke-linecap':'round'}));
-
+    window.SCCourtMap.drawPoseMarker(
+      draft,robot.x,robot.y,robot.yaw_deg,venue,tag,{color:'#4ae0b0'});
   }
-  const [gx,gy]=plotCircle(draft,n('goal-x'),n('goal-y'),4,'#5bd7b6');
-  const goalYaw=n('goal-yaw')*Math.PI/180;
-  draft.append(tag('line',{x1:gx,y1:gy,x2:gx+12*Math.cos(goalYaw),
-    y2:gy-12*Math.sin(goalYaw),stroke:'#5bd7b6','stroke-width':2.5,
-    'stroke-linecap':'round'}));
+  window.SCCourtMap.drawPoseMarker(
+    draft,n('goal-x'),n('goal-y'),n('goal-yaw'),venue,tag,{color:'#5bd7b6'});
 
   const [cx,cy]=worldToPixel(n('obstacle-x'),n('obstacle-y'));
   const size=n('box-size');
@@ -185,8 +187,8 @@ function showScene(){
   const b=worldToPixel(n('human-bx'),n('human-by'));
   draft.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
     stroke:'#9ac0f8','stroke-width':1.5,'stroke-dasharray':'5 6'}));
-  plotCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
-  plotCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
+  plotPixelCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
+  plotPixelCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
 }
 // Same drag-to-orient interaction used by the YOLO Lab.
 let pointerDrag=null;

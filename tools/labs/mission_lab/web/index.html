@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT | Mission Lab</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/mission-style.css">
+<script defer src="/court-map.js"></script>
+<script defer src="/app.js"></script>
+<script defer src="/lab-rtf.js"></script>
+<link rel="stylesheet" href="/lab-components.css"><script defer src="/lab-components.js"></script>
+</head>
+<body class="planner-lab mission-lab" data-rtf-scope="Mission Lab">
+<header class="sc-masthead">
+  <div class="sc-brand"><div class="sc-monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></div>
+  <div class="sc-family">MISSION LAB</div>
+  <nav class="sc-masthead-nav mission-case-nav" role="tablist" aria-label="Mission Lab cases">
+    <a id="case-a-tab" class="tab active" href="#case-a-panel" data-case="A" role="tab" aria-selected="true" aria-controls="case-a-panel">Case A</a>
+    <a id="case-b-tab" class="tab" href="#case-b-panel" data-case="B" role="tab" aria-selected="false" aria-controls="case-b-panel">Case B</a>
+    <a id="case-c-tab" class="tab" href="#case-c-panel" data-case="C" role="tab" aria-selected="false" aria-controls="case-c-panel">Case C</a>
+  </nav>
+  <div class="sc-head-status"></div>
+  <span id="stack-state" hidden>Simulation stopped</span>
+  <span id="ros-state" hidden>ROS not started</span>
+</header>
+<div class="shell"><main><div class="content">
+<section class="hero">
+  <h1>Mission <em>Lab</em></h1>
+  <p>Production-stack validation · Case A: unknown-pose global localization.</p>
+  <p id="readiness" class="fineprint">Waiting for Mission Lab backend.</p>
+</section>
+<div class="metrics planner-live-metrics">
+  <div class="metric"><small>RTF</small><strong id="rtf-value">—</strong></div>
+  <div class="metric"><small>CPU</small><strong id="lab-cpu">—</strong></div>
+  <div class="metric"><small>RAM</small><strong id="lab-ram">—</strong></div>
+  <div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong></div>
+</div>
+<section class="mission-case-view" id="case-a-panel" data-case-panel="A" role="tabpanel" aria-labelledby="case-a-tab">
+<div class="section-tabs" role="tablist" aria-label="Case A sections">
+  <button class="tab active" data-view="setup" role="tab" aria-selected="true" aria-controls="mission-setup" type="button">Setup</button>
+  <button class="tab" data-view="experiments" role="tab" aria-selected="false" aria-controls="mission-experiments" type="button">Experiments</button>
+</div>
+<section class="planner-view" id="mission-setup" data-view="setup" role="tabpanel">
+  <section class="panel sc-positioner" id="scene-panel">
+    <div class="between"><h2>Robot positioner</h2><span>Case A · known Gazebo spawn, unknown estimator pose</span></div>
+    <p class="fineprint">Select the physical spawn pose. This ground-truth value is used only by Gazebo and the independent evaluator; it must never be passed to EKF or global localization.</p>
+    <div class="scene-layout sc-positioner-grid">
+      <div class="scene-controls sc-positioner-controls">
+        <div class="scene-subsection scene-pose"><h3>Current pose · Spawn</h3><div class="triplet sc-pose-fields">
+          <label>X (m)<input id="spawn-x" type="number" min="-8.5" max="8.5" step="any" value="2.0"></label>
+          <label>Y (m)<input id="spawn-y" type="number" min="-4.5" max="4.5" step="any" value="3.05"></label>
+          <label>θ (°)<input id="spawn-yaw" type="number" min="-180" max="180" step="any" value="180"></label>
+        </div></div>
+        <div class="scene-subsection mission-pose-manager">
+          <h3>Saved starting poses</h3>
+          <div class="pose-manager-row">
+            <label for="pose-preset"><span>Saved pose</span><select id="pose-preset"><option value="">No saved poses</option></select></label>
+          </div>
+          <p class="fineprint">Pose labels A, B, C… are stored in Mission Lab YAML, separately from Tracker Lab.</p>
+          <div id="batch-pose-list" class="batch-pose-list" aria-label="Starting poses selected for this batch"></div>
+          <div class="pose-preset-actions">
+            <button id="save-pose" class="btn outline" type="button">Save current</button>
+            <button id="load-pose" class="btn outline" type="button" disabled>Load</button>
+            <button id="delete-pose" class="btn danger" type="button" disabled>Delete</button>
+          </div>
+        </div>
+        <div class="scene-subsection"><h3>Localization acceptance</h3><div class="quad">
+          <label>Search speed (rad/s)<input id="search-speed" type="number" min="0.05" max="1.5" step="0.01" value="0.35"></label>
+          <label>Timeout (sim s)<input id="timeout-s" type="number" min="5" max="300" step="1" value="60"></label>
+          <label>Stable duration (s)<input id="stable-duration" type="number" min="0.1" max="10" step="0.1" value="1.0"></label>
+          <label>Stable samples<input id="stable-samples" type="number" min="1" max="100" step="1" value="15"></label>
+          <label>Position tolerance (m)<input id="position-tolerance" type="number" min="0.01" max="0.5" step="0.01" value="0.10"></label>
+          <label>Heading tolerance (°)<input id="heading-tolerance" type="number" min="0.5" max="45" step="0.5" value="10"></label>
+        </div></div>
+        <p class="fineprint" id="config-message" role="status"></p>
+      </div>      <div class="scene-map sc-court-viewport">
+        <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0" aria-label="Interactive court positioner. Click to place the robot spawn and drag to set its heading."><g id="courtSurface"></g><g id="courtSpawn"></g></svg>
+        <div class="legend"><span><i style="background:#4ae0b0"></i> Gazebo spawn pose</span><span><i style="background:#9bb7c7"></i> Production court geometry</span></div>
+      </div>
+
+    </div>
+  </section>
+  <section class="panel mission-production-config" id="production-config-panel">
+    <div class="between"><h2>Published full-simulation configuration</h2><button id="refresh-production-config" class="btn outline small" type="button">Refresh</button></div>
+    <p class="fineprint" id="production-config-status">Reading production package configuration…</p>
+    <div id="production-config-grid" class="production-config-grid">
+      <div class="fineprint">Loading camera, AprilTag, odometry and mobility configuration.</div>
+    </div>
+    <div id="production-config-sources" class="production-config-sources"></div>
+  </section>
+</section>
+<section class="planner-view" id="mission-experiments" data-view="experiments" role="tabpanel" hidden>
+  <div class="grid">
+    <section class="panel"><div class="between"><h2>Case A · Pose batch</h2><span id="case-a-state">Idle</span></div>
+      <div class="metrics readiness mission-readiness">
+        <div class="metric"><small>Batch progress</small><strong id="batch-progress-count">0 / 0</strong><span id="batch-progress-detail">No batch submitted</span></div>
+        <div class="metric"><small>Accepted trials</small><strong id="batch-success-count">—</strong><span>Production localization + truth check</span></div>
+        <div class="metric"><small>Position RMSE</small><strong id="localization-position-error">—</strong><span>Mean of per-trial RMSE</span></div>
+        <div class="metric"><small>Heading RMSE</small><strong id="localization-heading-error">—</strong><span>Mean per-trial heading error</span></div>
+      </div>
+      <div class="batch-progress-track"><div id="batch-progress-fill"></div></div>
+      <p class="fineprint" id="batch-message">Each trial locks a visible AprilTag, initializes map→odom, then sends Nav2 to the production stand-off goal in front of the tag. Navigation and single-frame tag-pose accuracy are scored independently against Gazebo ground truth.</p>
+      <div class="scene-actions">
+        <button id="run-batch" class="btn primary" type="button">Run pose batch</button>
+        <button id="abort-batch" class="btn danger" type="button" disabled>Abort batch</button>
+      </div>
+    </section>
+    <section class="panel"><div class="between"><h2>Latest experiment</h2><span>Saved results</span></div>
+      <div class="table-wrap"><table class="mission-results-table"><thead><tr><th>Trial</th><th>Pose</th><th>Position RMSE (m)</th><th>Heading RMSE (°)</th><th>Result</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="5">No Case A experiments recorded.</td></tr></tbody></table></div>
+      <p class="fineprint">Result history will include the full configuration hash, trial seed, trajectory, metrics and runtime logs.</p>
+    </section>
+  </div>
+  <section class="panel mission-track-panel">
+    <div class="between"><h2>Path following · Nav2</h2><span id="navigation-track-state">Waiting for a completed trial</span></div>
+    <p class="fineprint">Starts when Nav2 publishes the planned route to the final tag stand-off pose. Position and heading errors are measured against that fixed goal throughout execution; ISE is integrated over simulation time.</p>
+    <div class="metrics readiness mission-track-metrics">
+      <div class="metric"><small>Goal position RMSE</small><strong id="navigation-position-rmse">—</strong></div>
+      <div class="metric"><small>Goal position ISE</small><strong id="navigation-position-ise">—</strong></div>
+      <div class="metric"><small>Goal heading RMSE</small><strong id="navigation-heading-rmse">—</strong></div>
+      <div class="metric"><small>Finishing time</small><strong id="navigation-finish-time">—</strong></div>
+      <div class="metric"><small>Path cross-track RMSE</small><strong id="navigation-cross-track-rmse">—</strong></div>
+    </div>
+    <div class="table-wrap"><table class="mission-results-table mission-navigation-table">
+      <thead><tr><th>Trial</th><th>Position RMSE (m)</th><th>Position ISE (m²·s)</th><th>Heading RMSE (°)</th><th>Heading ISE (°²·s)</th><th>Cross-track RMSE (m)</th><th>Finish (sim s)</th><th>Final position (m)</th><th>Final heading (°)</th></tr></thead>
+      <tbody id="navigation-results-rows"><tr><td colspan="9">No Nav2 path-following measurements yet.</td></tr></tbody>
+    </table></div>
+  </section>
+  <section class="panel mission-track-panel">
+    <div class="between"><h2>AprilTag pose estimate · ground-truth comparison</h2><span id="tag-estimation-track-state">Waiting for visible-tag samples</span></div>
+    <p class="fineprint">Each accepted detection is reconstructed as a single-frame map→base pose from the production AprilTag TF and known court-tag TF. It is compared with time-aligned Gazebo ground truth. Distance bins show whether pose error improves as the robot gets closer to the tag.</p>
+    <div class="metrics readiness mission-track-metrics">
+      <div class="metric"><small>Tag position RMSE</small><strong id="tag-position-rmse">—</strong></div>
+      <div class="metric"><small>Tag heading RMSE</small><strong id="tag-heading-rmse">—</strong></div>
+      <div class="metric"><small>Visible-tag samples</small><strong id="tag-estimation-samples">—</strong></div>
+      <div class="metric"><small>Mean decision margin</small><strong id="tag-decision-margin">—</strong></div>
+    </div>
+    <div class="mission-tag-charts">
+      <div><h3>Position error vs tag range</h3><svg id="tag-position-chart" viewBox="0 0 520 190" role="img" aria-label="Position RMSE by robot-to-tag distance"></svg></div>
+      <div><h3>Heading error vs tag range</h3><svg id="tag-heading-chart" viewBox="0 0 520 190" role="img" aria-label="Heading RMSE by robot-to-tag distance"></svg></div>
+    </div>
+    <div class="table-wrap"><table class="mission-results-table mission-tag-table">
+      <thead><tr><th>Tag range (m)</th><th>Samples</th><th>Position RMSE (m)</th><th>Heading RMSE (°)</th><th>Mean decision margin</th></tr></thead>
+      <tbody id="tag-distance-rows"><tr><td colspan="5">No time-aligned visible-tag samples yet.</td></tr></tbody>
+    </table></div>
+  </section>
+
+</section>
+  <details class="panel run-diagnostics">
+    <summary>Diagnostics</summary>
+    <div class="diagnostics-content">
+      <div class="planner-status-grid compact-grid">
+        <section class="panel" id="mission-map-panel">
+          <div class="between"><h2>Map readiness</h2><span>Production ROS topics / TF</span></div>
+          <div class="metrics readiness">
+            <div class="metric"><small>/map</small><strong id="diag-map-state">Waiting</strong><span id="diag-map-meta">Production court occupancy</span></div>
+            <div class="metric"><small>/global_costmap/costmap</small><strong id="diag-global-costmap-state">Waiting</strong><span id="diag-global-costmap-meta">Global navigation costmap</span></div>
+            <div class="metric"><small>/local_costmap/costmap</small><strong id="diag-local-costmap-state">Waiting</strong><span id="diag-local-costmap-meta">Local controller costmap</span></div>
+            <div class="metric"><small>map → odom → base_footprint</small><strong id="diag-tf-state">Waiting</strong><span>Robot transform chain</span></div>
+          </div>
+          <p class="fineprint" id="diag-map-hint">Waiting for the production map and TF.</p>
+        </section>
+        <section class="panel">
+          <div class="between"><h2>Published configuration</h2><span>Read-only · production YAML</span></div>
+          <div id="diag-config-list" class="calibration-list"><p class="muted">Reading published configuration sources…</p></div>
+          <p id="diag-config-warning" class="warning fineprint"></p>
+        </section>
+      </div>
+      <section id="mission-performance-panel">
+        <div class="performance-columns">
+          <div class="performance-topics">
+            <h3>Topic rates</h3>
+            <div class="table-wrap"><table class="frequency-table">
+              <thead><tr><th>Topic</th><th>Wall Hz</th><th>Sim Hz</th><th>Age (s)</th></tr></thead>
+              <tbody id="diag-topic-rate-rows"><tr><td colspan="4">Start simulation to measure ROS topics.</td></tr></tbody>
+            </table></div>
+          </div>
+          <div class="performance-resources">
+            <h3>Processes</h3>
+            <p class="fineprint">Host CPU <strong id="diag-host-cpu">—</strong> · <span id="diag-host-ram">RAM —</span></p>
+            <div class="table-wrap"><table class="frequency-table">
+              <thead><tr><th>Process</th><th>CPU / core (%)</th><th>RAM (MB)</th><th>PIDs</th></tr></thead>
+              <tbody id="diag-process-rows"><tr><td colspan="4">Start simulation to sample processes.</td></tr></tbody>
+            </table></div>
+            <h3>GPU devices</h3>
+            <div class="table-wrap"><table class="frequency-table gpu-table">
+              <thead><tr><th>Device</th><th>GPU (%)</th><th>VRAM used / total (MiB)</th><th>Source</th></tr></thead>
+              <tbody id="diag-gpu-rows"><tr><td colspan="4">Waiting for GPU telemetry.</td></tr></tbody>
+            </table></div>
+            <p class="fineprint" id="diag-gpu-note">Waiting for GPU telemetry.</p>
+            <p class="fineprint" id="diag-depth-diagnosis"></p>
+            <p class="fineprint" id="diag-resource-note">CPU/RAM: Mission Lab process tree. GPU: whole device.</p>
+          </div>
+        </div>
+      </section>
+      <p class="fineprint">ROS domain <span id="diag-domain">—</span> · <span id="diag-connection">Waiting for telemetry</span> · Production map and navigation stack</p>
+      <details class="lab-logs">
+        <summary>Logs</summary>
+        <details><summary>Stack</summary><pre id="runtime-log">No runtime output yet.</pre></details>
+        <details><summary>Trial runner</summary><pre id="diag-trial-log">No trial runner output yet.</pre></details>
+        <details><summary>Gazebo</summary><pre id="diag-gazebo-log">Closed.</pre></details>
+        <details><summary>RViz</summary><pre id="diag-rviz-log">Closed.</pre></details>
+      </details>
+    </div>
+  </details>
+</section>
+<section class="mission-case-view" id="case-b-panel" data-case-panel="B" role="tabpanel" aria-labelledby="case-b-tab" hidden>
+  <section class="panel mission-case-placeholder">
+    <div class="between"><h2>Case B</h2><span>Not configured</span></div>
+    <p class="fineprint">This workspace is reserved for the second Mission Lab case. Its objective, production action sequence, acceptance criteria, and metrics have not been defined in the current implementation.</p>
+  </section>
+</section>
+<section class="mission-case-view" id="case-c-panel" data-case-panel="C" role="tabpanel" aria-labelledby="case-c-tab" hidden>
+  <section class="panel mission-case-placeholder">
+    <div class="between"><h2>Case C</h2><span>Not configured</span></div>
+    <p class="fineprint">This workspace is reserved for the third Mission Lab case. Its objective, production action sequence, acceptance criteria, and metrics have not been defined in the current implementation.</p>
+  </section>
+</section>
+</div>
+<footer class="actionbar">
+  <div class="action-status"><div id="action-state">Case A · simulation stopped</div><small id="publish-state" aria-live="polite">Case A · configuration only; no active experiment</small></div>
+  <div class="actions">
+    <button id="save-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="5" data-case-a-action>Save YAML</button>
+    <button id="load-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="6" data-case-a-action>Load YAML</button>
+    <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10" data-case-a-action>Start</button>
+    <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" data-case-a-action disabled>Stop</button>
+    <button id="gz-toggle" class="btn outline" type="button" data-sc-action-group="viewers" data-case-a-action aria-pressed="false" title="Open Gazebo" disabled>Gazebo</button>
+    <button id="rviz-toggle" class="btn outline" type="button" data-sc-action-group="viewers" data-case-a-action aria-pressed="false" title="Open RViz" disabled>RViz</button>
+    <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other" data-case-a-action>Refresh</button>
+  </div>
+</footer>
+</main></div>
+</body></html>
