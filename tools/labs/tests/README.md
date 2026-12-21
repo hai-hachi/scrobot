@@ -49,10 +49,16 @@ python3 tools/labs/tests/test_lab_server_smoke.py -v
 
 This boots each real HTTP handler in an isolated child process, requests its
 dashboard and separately served JavaScript/CSS assets, and checks each
-entrypoint's `--help` import path. It deliberately does not construct a ROS
-or Gazebo runtime. For a full simulation check, source ROS 2 Jazzy and the
-workspace, then run the lab-specific launch/acceptance procedure on the
-self-hosted Gazebo workstation.
+entrypoint's `--help` import path. The standalone launcher and Lab Hub both
+use `shared/python_env.py` so package-style imports such as
+`lighting_lab.backend` resolve when server scripts are started from the repo
+root. It deliberately does not construct a ROS or Gazebo runtime.
+
+For a full simulation check, source ROS 2 Jazzy and the workspace, then run
+`live_lab_runtime_smoke.py` on the self-hosted Gazebo workstation. It checks
+that all lab ports are free before starting anything, launches each runtime
+through its real API action, checks the process state, and stops the owned
+session before continuing. Existing standalone servers are never terminated.
 
 The live runtime pass is automated on the dedicated ROS 2 Jazzy / Gazebo
 self-hosted runner by `.github/workflows/lab_runtime_live.yml`. It launches
