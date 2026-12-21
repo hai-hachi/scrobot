@@ -25,7 +25,7 @@ on:
 jobs:
   live-startup:
     name: Start, health-check and stop every lab
-    runs-on: [self-hosted, linux, x64, C-ubuntu]
+    runs-on: [self-hosted, linux, x64, ros2-jazzy, gazebo-harmonic]
     timeout-minutes: 60
     env:
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
