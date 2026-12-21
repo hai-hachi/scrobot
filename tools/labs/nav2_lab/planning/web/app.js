@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const SVG_NS='http://www.w3.org/2000/svg';
+const COURT_PICK_LINE_WIDTH=2;
 let saved=null,scene=null,status=null,calibration=null,busy=false;
 let productionPlannerStatus=null;
 const PUBLISH_PLANNERS={NavFnAStar:'NavFn A*',SmacLattice:'SMAC Lattice',ThetaStar:'Theta*'};
@@ -157,13 +158,13 @@ function showScene(){
       obstacles.append(tag('rect',{x:px-item.size*680/venue.x/2,
         y:py-item.size*340/venue.y/2,width:item.size*680/venue.x,
         height:item.size*340/venue.y,fill:'#ba8154',stroke:'#f6d1a3',
-        'stroke-width':2}));
+        'stroke-width':COURT_PICK_LINE_WIDTH}));
 
     }else{
       const [ax,ay]=worldToPixel(item.point_a.x,item.point_a.y);
       const [bx,by]=worldToPixel(item.point_b.x,item.point_b.y);
       obstacles.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,
-        stroke:'#7aabfa','stroke-width':2,'stroke-dasharray':'8 5'}));
+        stroke:'#7aabfa','stroke-width':COURT_PICK_LINE_WIDTH,'stroke-dasharray':'8 5'}));
       plotPixelCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
       plotPixelCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
 
@@ -182,11 +183,11 @@ function showScene(){
   const size=n('box-size');
   draft.append(tag('rect',{x:cx-size*680/venue.x/2,y:cy-size*340/venue.y/2,
     width:size*680/venue.x,height:size*340/venue.y,fill:'none',
-    stroke:'#f0c19b','stroke-width':2,'stroke-dasharray':'4 4'}));
+    stroke:'#f0c19b','stroke-width':COURT_PICK_LINE_WIDTH,'stroke-dasharray':'4 4'}));
   const a=worldToPixel(n('human-ax'),n('human-ay'));
   const b=worldToPixel(n('human-bx'),n('human-by'));
   draft.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-    stroke:'#9ac0f8','stroke-width':2,'stroke-dasharray':'5 6'}));
+    stroke:'#9ac0f8','stroke-width':COURT_PICK_LINE_WIDTH,'stroke-dasharray':'5 6'}));
   plotPixelCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
   plotPixelCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
 }
