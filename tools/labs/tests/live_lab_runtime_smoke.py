@@ -130,6 +130,14 @@ def wait_hub(base, timeout):
     fail(f"Lab Hub did not become ready within {timeout}s; last status={last!r}")
 
 
+def port_is_open(port: int) -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+            return True
+    except OSError:
+        return False
+
+
 def free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as stream:
         stream.bind(("127.0.0.1", 0))
@@ -265,6 +273,21 @@ def check_app(base, key, timeout):
 
 
 def run(timeout: int, log_dir: Path):
+    # This workflow shares a persistent desktop runner with developer sessions.
+    # Never take over a pre-existing standalone server; detect conflicts before
+    # starting any lab so the test cannot leave a partially launched sequence.
+    occupied = [
+        (key, BY_KEY[key].port)
+        for key in LAB_CHECKS
+        if port_is_open(BY_KEY[key].port)
+    ]
+    if occupied:
+        details = ", ".join(f"{key}=:{port}" for key, port in occupied)
+        fail(
+            "Live lab smoke requires all lab ports to be free. "
+            "Existing servers were left untouched: " + details
+        )
+
     env = os.environ.copy()
     env["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "LOCALHOST"
     env["GZ_IP"] = "127.0.0.1"
