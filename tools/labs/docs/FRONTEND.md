@@ -63,7 +63,7 @@ Nav2/Mission page:
 <body class="sc-lab">
   <header class="sc-masthead">...</header>
   <div class="sc-shell">
-    <aside class="sc-sidebar">...</aside><!-- optional -->
+    <aside class="sidebar">...</aside><!-- optional -->
     <main class="sc-content content">
       <section class="sc-hero">...</section>
       <!-- lab-owned workspace -->
