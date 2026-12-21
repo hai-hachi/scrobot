@@ -18,10 +18,10 @@
 <section class="hero"><h1>Nav2 <em>Planner</em></h1></section>
 <div id="notice" class="notice" hidden role="alert"></div>
 <div class="metrics planner-live-metrics">
-  <div class="metric"><small title="Sim seconds per wall second">RTF</small><strong id="rtf-value">—</strong></div>
-  <div class="metric"><small title="Percent of one logical core">CPU</small><strong id="lab-cpu">—</strong></div>
-  <div class="metric"><small title="Summed RSS (MB)">RAM</small><strong id="lab-ram">—</strong></div>
-  <div class="metric"><small title="Simulated seconds">Sim time</small><strong id="perf-clock">—</strong></div>
+  <div class="metric"><small title="Sim seconds per wall second">RTF</small><strong id="rtf-value">—</strong><span></span></div>
+  <div class="metric"><small title="Percent of one logical core">CPU</small><strong id="lab-cpu">—</strong><span></span></div>
+  <div class="metric"><small title="Summed RSS (MB)">RAM</small><strong id="lab-ram">—</strong><span></span></div>
+  <div class="metric"><small title="Simulated seconds">Sim time</small><strong id="perf-clock">—</strong><span></span></div>
 </div>
 <div class="section-tabs" role="tablist" aria-label="Planner Lab sections">
   <button class="tab active" data-view="setup" role="tab" aria-selected="true" aria-controls="planner-setup" type="button">Setup</button>
@@ -89,7 +89,7 @@
 <div class="scene-map sc-court-viewport">
       
       <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0"
-          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
+          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
         <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
       </svg>
       <p class="fineprint" id="court-coordinates" hidden>Court dimensions</p>
@@ -143,7 +143,7 @@
      <th title="Action roundtrip in simulated time">Sim (ms)</th><th>Length (m)</th><th>Clearance (m)</th><th>CPU (ms)</th><th>RAM (MB)</th><th>Δ RAM (MB)</th></tr></thead>
      <tbody id="results"></tbody>
    </table></div>
-   <p class="fineprint">CPU/RAM: shared planner process. RAM is RSS.</p>
+   <p class="fineprint sc-description">CPU/RAM: shared planner process. RAM is RSS.</p>
  </section>
  <section class="panel">
    <details class="saved-runs-manager" open>
