@@ -43,7 +43,7 @@
               <option value="synchronized">Synchronized simulation · sim-time cadence</option>
               <option value="real_time">Real-time performance · wall-time cadence</option>
             </select>
-            <p class="small-muted">In synchronized mode, RTF below 1.0 is acceptable if
+            <p class="small-muted sc-description">In synchronized mode, RTF below 1.0 is acceptable if
               nodes and sensor streams maintain their rates per simulated second.</p>
           </div>
           <div class="field"><label for="profile">Full-stack workload</label>
@@ -51,14 +51,14 @@
               <option value="full_idle">Parked full-stack baseline — Nav2 launched, mission inactive</option>
               <option value="full_mission">Full mission — same stack plus shuttle collection mission</option>
             </select>
-            <p class="small-muted">Both profiles retain RGB, depth, physics, perception, navigation and collection processes.
+            <p class="small-muted sc-description">Both profiles retain RGB, depth, physics, perception, navigation and collection processes.
               Parked mode prevents mission movement but leaves Nav2 lifecycle/costmaps
               inactive until mission initialization. Use Full mission for active navigation.</p>
           </div>
           <div class="field"><label for="max_rtf">Maximum simulation speed
             <strong id="rtf-choice">1.00×</strong></label>
             <input type="range" id="max_rtf" min=".10" max="1" step=".05" value="1">
-            <p class="small-muted">RTF cap, not a guarantee. A slow computer may run below
+            <p class="small-muted sc-description">RTF cap, not a guarantee. A slow computer may run below
               the cap. Physics step size, sensor FPS and controller frequencies stay unchanged.</p>
           </div>
           <div class="split">
@@ -92,25 +92,19 @@
           <button class="btn outline" id="bench-cancel">Cancel benchmark</button>
         </div>
         <p class="fineprint" id="run-info">Start the full simulator, then measure a repeatable warm-up and test window.</p>
-        <p class="fineprint">The lab copies the production court into
+        <p class="fineprint sc-description">The lab copies the production court into
           <code>evaluation_results/performance_lab/_active</code> and modifies
           only its RTF cap. Production launch defaults and calibration files are unchanged.
           Settings applied while the stack is already running require a restart.</p>
       </section>
 
       <div class="metric-grid">
-        <div class="metric"><small>Actual Gazebo RTF</small>
-          <strong id="rtf">—</strong><span id="rtf-sub">Waiting for /clock</span></div>
-        <div class="metric"><small>RGB · wall / sim</small>
-          <strong id="rgb-rate">—</strong><span>Target: saved production camera FPS</span></div>
-        <div class="metric"><small>Depth cloud · wall / sim</small>
-          <strong id="depth-rate">—</strong><span id="depth-note">Gazebo → ROS</span></div>
-        <div class="metric"><small>Wheel odom · wall / sim</small>
-          <strong id="odom-rate">—</strong><span>Proxy; not direct PID callback measurement</span></div>
-        <div class="metric"><small>Lab CPU / one core</small>
-          <strong id="cpu">—</strong><span>Can exceed 100% with multiple cores</span></div>
-        <div class="metric"><small>GPU utilization</small>
-          <strong id="gpu">—</strong><span>NVIDIA, whole device only</span></div>
+        <div class="metric"><small>Actual Gazebo RTF</small><strong id="rtf">—</strong><span id="rtf-sub">Waiting for /clock</span></div>
+        <div class="metric"><small>RGB · wall / sim</small><strong id="rgb-rate">—</strong><span>Target: saved production camera FPS</span></div>
+        <div class="metric"><small>Depth cloud · wall / sim</small><strong id="depth-rate">—</strong><span id="depth-note">Gazebo → ROS</span></div>
+        <div class="metric"><small>Wheel odom · wall / sim</small><strong id="odom-rate">—</strong><span>Proxy; not direct PID callback measurement</span></div>
+        <div class="metric"><small>Lab CPU / one core</small><strong id="cpu">—</strong><span>Can exceed 100% with multiple cores</span></div>
+        <div class="metric"><small>GPU utilization</small><strong id="gpu">—</strong><span>NVIDIA, whole device only</span></div>
       </div>
 
       <section class="panel">
@@ -122,14 +116,14 @@
           <text x="8" y="16" fill="#95acbe" font-size="11">1.0× target</text>
           <path id="rtf-line" fill="none" stroke="#4bd8b1" stroke-width="2.5"/>
         </svg>
-        <p class="fineprint" id="clock-note">Wall-clock rates naturally fall with RTF.
+        <p class="fineprint sc-description" id="clock-note">Wall-clock rates naturally fall with RTF.
           Sim-time rates should remain at the target unless updates are missed.</p>
       </section>
       <section class="panel">
         <div class="panel-heading"><h2>3 · Calibration provenance</h2>
           <span>Read-only snapshots · not auto-published</span></div>
         <div id="calibration" class="calibration-grid">No input snapshot yet.</div>
-        <p class="fineprint">The production full-stack launch reads its published
+        <p class="fineprint sc-description">The production full-stack launch reads its published
           Camera, Mobility and Odometry settings. Saved lab YAML checksums are
           included for traceability; a saved calibration is not automatically
           equivalent to a published one.</p>
@@ -159,7 +153,7 @@
           <tbody id="topic-rows"><tr><td colspan="11">Start simulation to measure topic rates.</td></tr></tbody>
         </table></div>
         <p id="publisher-graph" class="fineprint">Controller source publisher graph: waiting for audit.</p>
-        <p class="fineprint">Wall Hz is measured against monotonic wall time.
+        <p class="fineprint sc-description">Wall Hz is measured against monotonic wall time.
           Sim Hz divides message arrivals by the /clock progression in the same window.
           Image and PointCloud2 payloads are received as serialized messages;
           the monitor reads only their CDR header timestamps, not their pixel
@@ -188,7 +182,7 @@
           <div>Incremental map updates <strong id="costmap-update-count">—</strong></div>
           <div>Nav2 command output <strong id="nav2-cmd-hz">—</strong></div>
         </div>
-        <p class="fineprint" id="costmap-note">
+        <p class="fineprint sc-description" id="costmap-note">
           A full OccupancyGrid is often published only once with reliable,
           transient-local QoS. Additional messages are published on
           /global_costmap/costmap_updates when cells change; silence on that
@@ -215,7 +209,7 @@
           <div>Reported computation frequency (latest)
             <strong id="nav2-current-reported-hz">—</strong></div>
         </div>
-        <p class="fineprint" id="nav2-timing-note">
+        <p class="fineprint sc-description" id="nav2-timing-note">
           SCROBOT requires a version-matched ROS-clock overlay for the Jazzy
           controller server and velocity smoother in synchronized mode.
           Install with python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py
@@ -237,20 +231,20 @@
       </section>
       <section class="panel">
         <h2>Correct interpretation</h2>
-        <p class="fineprint">At 0.5× RTF, a correctly synchronized 30-Hz
+        <p class="fineprint sc-description">At 0.5× RTF, a correctly synchronized 30-Hz
           simulated depth camera normally produces about 15 messages/second
           in wall time. A 100-Hz simulated ROS timer normally fires about
           50 times per wall second. We flag unexpectedly low/high simulated-time
           cadence and excessive timestamp jitter separately from a valid
           wall-clock slowdown.</p>
-        <p class="fineprint"><strong>Nav2 controller warning:</strong>
+        <p class="fineprint sc-description"><strong>Nav2 controller warning:</strong>
           A log line saying the 25 Hz controller missed its rate while showing
           a higher "current loop rate" is possible. The reported figure is
           calculated from computation time for that cycle; the warning comes
           from the rate scheduler missing its wake-up deadline. Do not lower
           the configured controller Hz until sim-time cadence, costmap timing,
           TF availability and scheduler behavior are checked.</p>
-        <p class="fineprint">Important limitation: <strong>shared /clock does
+        <p class="fineprint sc-description">Important limitation: <strong>shared /clock does
           not guarantee lockstep</strong> between Gazebo and callbacks.
           We still have to inspect queueing, timestamp age, simulated
           timeouts and controller deadline warnings. This initial lab
@@ -264,17 +258,17 @@
         <div class="panel-heading"><h2>CPU · RAM · GPU</h2>
           <span>Scoped to full-stack launch and its descendant processes</span></div>
         <div class="metric-grid">
-          <div class="metric"><small>CPU (one core = 100%)</small><strong id="proc-cpu">—</strong></div>
-          <div class="metric"><small>Process RSS (MiB)</small><strong id="proc-ram">—</strong></div>
-          <div class="metric"><small>Whole-machine CPU</small><strong id="host-cpu">—</strong></div>
-          <div class="metric"><small>Whole-machine RAM</small><strong id="host-ram">—</strong></div>
+          <div class="metric"><small>CPU (one core = 100%)</small><strong id="proc-cpu">—</strong><span></span></div>
+          <div class="metric"><small>Process RSS (MiB)</small><strong id="proc-ram">—</strong><span></span></div>
+          <div class="metric"><small>Whole-machine CPU</small><strong id="host-cpu">—</strong><span></span></div>
+          <div class="metric"><small>Whole-machine RAM</small><strong id="host-ram">—</strong><span></span></div>
         </div>
         <div class="table-wrap"><table>
           <thead><tr><th>Process category</th><th>CPU / 1 core (%)</th>
             <th>RSS (MiB)</th><th>PIDs</th></tr></thead>
           <tbody id="process-rows"><tr><td colspan="4">Start the simulation.</td></tr></tbody>
         </table></div>
-        <p class="fineprint">CPU percentages are relative to one logical
+        <p class="fineprint sc-description">CPU percentages are relative to one logical
           core and may exceed 100%; summed RSS can count shared memory pages
           more than once. GPU utilization is whole-device if nvidia-smi
           is available. Neither a high thread count nor CPU affinity guarantees
@@ -288,13 +282,13 @@
             <th>CPU / 1 core (%)</th><th>PID</th><th>TID</th></tr></thead>
           <tbody id="thread-rows"><tr><td colspan="5">Start simulation to inspect threads.</td></tr></tbody>
         </table></div>
-        <p class="fineprint">DDS receive workers and rendering threads may be
+        <p class="fineprint sc-description">DDS receive workers and rendering threads may be
           bottlenecks even when the whole machine has idle cores.</p>
       </section>
       <section class="panel">
         <h2>GPU and rendering</h2>
         <div id="gpu-details" class="small-muted">No GPU measurements.</div>
-        <p class="fineprint">Profile full-stack load without permanently
+        <p class="fineprint sc-description">Profile full-stack load without permanently
           disabling sensors or changing calibrated camera resolution. Gazebo's
           OGRE2 rendering backend, illumination/shadows, physics and transport
           can each be limiting even if many CPU cores are idle.</p>
@@ -305,7 +299,7 @@
       <section class="panel">
         <div class="panel-heading"><h2>Benchmark outcome</h2><span id="bench-status">No current benchmark</span></div>
         <div id="run-summary" class="run-summary">A completed timed benchmark will report cadence acceptance and RTF separately.</div>
-        <p class="fineprint">A pass here means only that measured topic
+        <p class="fineprint sc-description">A pass here means only that measured topic
           frequencies met their targets. It is not a proof of 100-Hz
           controller-loop execution, YOLO inference accuracy, absence of ROS
           queue delays or physical hardware real-time safety.</p>
@@ -319,7 +313,7 @@
             <th>Artifact</th><th>Delete</th></tr></thead>
           <tbody id="history-rows"><tr><td colspan="9">No experiments saved.</td></tr></tbody>
         </table></div>
-        <p class="fineprint">Experiments include sampled topic rates, RTF,
+        <p class="fineprint sc-description">Experiments include sampled topic rates, RTF,
           process CPU/RAM, GPU observations and frozen input checksums. Deletion
           requires confirmation and never touches calibration YAMLs or active
           Gazebo files.</p>
@@ -739,44 +733,48 @@
 
   function descriptions() {
     const hero = q('.sc-hero, .content > .hero, .hero');
-    if (!hero || q('.sc-description-toggle', hero)) return;
-    const title = q('h1', hero);
-    if (!title) return;
-    const row = create('div', 'sc-lab-title-row');
-    title.parentElement.insertBefore(row, title);
-    row.append(title);
-    const control = create('label', 'sc-description-toggle');
-    const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
-    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
-    control.append(check, document.createTextNode(' Description'));
-    row.append(control);
+    if (!hero) return;
+    let check = q('.sc-description-toggle input', hero);
+    if (!check) {
+      const title = q('h1', hero);
+      if (!title) return;
+      const row = create('div', 'sc-lab-title-row');
+      title.parentElement.insertBefore(row, title);
+      row.append(title);
+      const control = create('label', 'sc-description-toggle');
+      check = create('input');
+      check.type = 'checkbox'; check.checked = showDescriptions;
+      check.id = 'sc-description-visible'; check.setAttribute('role','switch');
+      control.append(check, document.createTextNode(' Description'));
+      row.append(control);
+    }
+
     const rpp = q('#rpp-description');
     if (rpp) {
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,' +
-      '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
-      '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
-    const mark = () => {
-      const work = q('main') || document.body;
-      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
-        if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
-        if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
-        const str = (node.textContent || '').trim();
-        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
-        // Never conceal an active diagnostic or validation warning.
-        if (node.classList.contains('warning') || node.classList.contains('error')) return;
-        node.dataset.scDescription = '1';
-      });
-      if(document.body.classList.contains('sc-lighting')){
-        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
-          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
-          node.dataset.scDescription='1';
-        });
+
+    // Descriptions are explicit explanatory paragraphs. Status, validation,
+    // warnings, telemetry detail and field help are not inferred as descriptions.
+    const selector = '.sc-description,.phase-description,.rpp-desc,.rpp-field-description';
+    const paragraphizeDescription = node => {
+      let paragraph = node;
+      if (node.tagName.toLowerCase() !== 'p') {
+        paragraph = document.createElement('p');
+        Array.from(node.attributes).forEach(attribute =>
+          paragraph.setAttribute(attribute.name, attribute.value));
+        while (node.firstChild) paragraph.append(node.firstChild);
+        node.replaceWith(paragraph);
       }
-      qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
+      paragraph.classList.add('sc-description');
+      paragraph.dataset.scDescription = '1';
     };
+    const mark = root => qa(selector, root).forEach(paragraphizeDescription);
+    const work = q('main') || document.body;
+    mark(work);
+    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
       if (rpp && rpp.checked !== check.checked) {
@@ -785,19 +783,17 @@
       }
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
-    mark();
-    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
-    check.addEventListener('change', apply);
+    if (check.dataset.scDescriptionBound !== '1') {
+      check.addEventListener('change', apply);
+      check.dataset.scDescriptionBound = '1';
+    }
     apply();
-    // Some controller editors build explanatory rows after initialization.
     if (rpp) {
       const editor = q('#card-rpp');
-      if (editor) new MutationObserver(() => {
-        qa('.rpp-desc,.rpp-field-description', editor).forEach(n => {n.dataset.scDescription = '1';});
-      }).observe(editor, {childList:true,subtree:true});
+      if (editor) new MutationObserver(() => mark(editor))
+        .observe(editor, {childList:true,subtree:true});
     }
   }
-
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
@@ -1027,13 +1023,69 @@
       });
   }
 
+  function elementAs(node, tagName) {
+    if (node.tagName.toLowerCase() === tagName) return node;
+    const replacement = document.createElement(tagName);
+    Array.from(node.attributes).forEach(attribute =>
+      replacement.setAttribute(attribute.name, attribute.value));
+    while (node.firstChild) replacement.append(node.firstChild);
+    node.replaceWith(replacement);
+    return replacement;
+  }
+
+  function normalizeMeasurement(metric) {
+    const children = Array.from(metric.children);
+    const label = children.find(node =>
+      node.matches('small,[data-sc-measurement-label],.metric-label,.stat-label'));
+    const value = children.find(node =>
+      node.matches('b,strong,[data-sc-measurement-value],.metric-value'));
+    if (!label || !value || children.indexOf(label) > children.indexOf(value)) return;
+
+    const remaining = children.filter(node => node !== label && node !== value);
+    let detail;
+    if (remaining.length === 1) {
+      detail = elementAs(remaining[0], 'span');
+    } else {
+      detail = create('span');
+      remaining.forEach(node => detail.append(node));
+    }
+    if (!detail) detail = create('span');
+
+    const labelRow = elementAs(label, 'small');
+    const valueRow = elementAs(value, 'strong');
+    metric.replaceChildren(labelRow, valueRow, detail);
+    metric.dataset.scMeasurementRows = 'label-value-detail';
+  }
+
   function telemetry() {
-    // Native lab polling remains authoritative; never duplicate requests or values.
-    qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
+    // Native lab polling remains authoritative; this only canonicalizes markup.
+    qa('main .metrics, main .metric-grid, main .stats, main .sc-telemetry').forEach(group => {
       group.dataset.scComponent = 'telemetry';
-      qa('.metric, .stat, .metric-card', group).forEach(metric => {
-        metric.dataset.scComponent = 'measurement';
-      });
+      const normalize = () => {
+        qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
+          metric.dataset.scComponent = 'measurement';
+          const rows = Array.from(metric.children);
+          if (rows.length === 3 &&
+              rows[0].tagName === 'SMALL' &&
+              rows[1].tagName === 'STRONG' &&
+              rows[2].tagName === 'SPAN') {
+            metric.dataset.scMeasurementRows = 'label-value-detail';
+            return;
+          }
+          normalizeMeasurement(metric);
+        });
+      };
+      normalize();
+      new MutationObserver(normalize).observe(group,{childList:true,subtree:true});
+    });
+  }
+
+  function courtViewports() {
+    const viewBox = window.SCCourtMap?.VIEW_BOX || '40 45 680 340';
+    qa('main svg#courtMap, main svg#courtmap, main svg#robotPoseMap').forEach(svg => {
+      svg.setAttribute('viewBox', viewBox);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.classList.add('sc-court-viewport');
     });
   }
   function masthead() {
@@ -1193,7 +1245,7 @@
     masthead();
     mastheadClearance();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
-    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();courtViewports();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
     actionBarClearance();
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
