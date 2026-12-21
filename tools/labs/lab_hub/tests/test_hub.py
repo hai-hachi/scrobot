@@ -198,7 +198,8 @@ class SharedComponentAssetTests(unittest.TestCase):
         self.assertNotIn('class="content"', html)
         self.assertLess(html.index('<body>'), html.index('<header class="sc-masthead">'))
         self.assertLess(html.index('</header>'), html.index('<div class="sc-shell">'))
-        self.assertLess(html.index('</div>\\n</main>'), html.index('<footer class="sc-hub-toolbar"'))
+        main = html.split('<main class="sc-content">', 1)[1].split('</main>', 1)[0]
+        self.assertIn('<div id="hub-view-root">', main)
 
     def test_hub_can_serve_shared_components(self):
         entry = (ROOT/'tools/labs/lab_hub/web/index.html').read_text()
