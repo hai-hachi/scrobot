@@ -816,14 +816,13 @@ async function scStatusRequest(url, options) {
  </div>
  <footer>Calibration-only environment. Physical friction and joint damping are applied when Gazebo respawns. The lab does not overwrite your production URDF, world, lighting settings, or normal velocity pipeline. Repeated tests start from rest; use Restart Gazebo for identical starting poses.</footer>
 </section>
-</main>
-<div class="wrap" style="padding-top:0">
- <section class="panel">
+<section class="panel">
   <h2>Runtime logs</h2>
   <details><summary>Gazebo server / ROS launch</summary><pre id="labGazeboLog">No Gazebo log yet.</pre></details>
   <details><summary>Gazebo GUI client</summary><pre id="labGuiLog">Gazebo GUI closed.</pre></details>
- </section>
-</div>
+
+</section>
+</main>
 <script>
 const $=id=>document.getElementById(id);
 const groups={
