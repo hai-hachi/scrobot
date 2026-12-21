@@ -113,6 +113,33 @@ class LabVisualStyleTests(unittest.TestCase):
                 )
 
     def test_telemetry_cards_use_exact_three_row_semantics(self):
+        from html.parser import HTMLParser
+
+        class MeasurementParser(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.depth = 0
+                self.active = None
+                self.count = 0
+                self.errors = []
+
+            def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                classes = set(values.get("class", "").split())
+                if self.active is None and tag in {"div", "article"} and classes.intersection({"metric", "stat", "tile"}):
+                    self.active = {"tag": tag, "depth": self.depth + 1, "rows": []}
+                elif self.active is not None and self.depth == self.active["depth"] and tag in {"small", "strong", "span"}:
+                    self.active["rows"].append(tag)
+                self.depth += 1
+
+            def handle_endtag(self, tag):
+                self.depth -= 1
+                if self.active and tag == self.active["tag"] and self.depth == self.active["depth"] - 1:
+                    if self.active["rows"] != ["small", "strong", "span"]:
+                        self.errors.append(self.active["rows"])
+                    self.count += 1
+                    self.active = None
+
         pages = (
             *INLINE, PERFORMANCE_HTML,
             ROOT / "tools/labs/nav2_lab/planning/web/index.html",
@@ -120,25 +147,12 @@ class LabVisualStyleTests(unittest.TestCase):
             ROOT / "tools/labs/nav2_lab/integration/web/index.html",
             ROOT / "tools/labs/mission_lab/web/index.html",
         )
-        card_pattern = re.compile(
-            r"<(?:div|article)\\b(?=[^>]*\\bclass=(?:\\"([^\\"]+)\\"|'([^']+)'))[^>]*>"
-            r"((?:(?!<(?:div|article)\\b)[\\s\\S])*?)</(?:div|article)>",
-            re.I,
-        )
-        row_pattern = re.compile(r"<(small|strong|span)\\b", re.I)
         for path in pages:
             with self.subTest(path=str(path.relative_to(ROOT))):
-                source = path.read_text(encoding="utf-8")
-                count = 0
-                for match in card_pattern.finditer(source):
-                    classes = match.group(1) or match.group(2)
-                    inner = match.group(3)
-                    if not set(classes.split()).intersection({"metric", "stat", "tile"}):
-                        continue
-                    rows = [item.group(1).lower() for item in row_pattern.finditer(inner)]
-                    self.assertEqual(rows, ["small", "strong", "span"], str(path))
-                    count += 1
-                self.assertGreater(count, 0, f"No telemetry cards found in {path}")
+                parser = MeasurementParser()
+                parser.feed(path.read_text(encoding="utf-8"))
+                self.assertGreater(parser.count, 0, f"No telemetry cards found in {path}")
+                self.assertEqual(parser.errors, [], f"Non-canonical telemetry rows in {path}")
 
         js = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
         css = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
@@ -150,6 +164,18 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn("> span {", css)
 
     def test_explanatory_copy_uses_explicit_description_paragraphs(self):
+        from html.parser import HTMLParser
+
+        class DescriptionParser(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.count = 0
+
+            def handle_starttag(self, tag, attrs):
+                classes = set(dict(attrs).get("class", "").split())
+                if tag == "p" and "sc-description" in classes:
+                    self.count += 1
+
         pages = (
             *INLINE, PERFORMANCE_HTML,
             ROOT / "tools/labs/nav2_lab/planning/web/index.html",
@@ -157,18 +183,11 @@ class LabVisualStyleTests(unittest.TestCase):
             ROOT / "tools/labs/nav2_lab/integration/web/index.html",
             ROOT / "tools/labs/mission_lab/web/index.html",
         )
-        description_pattern = re.compile(
-            r"<p\\b[^>]*\\bclass=(?:\\"[^\\"]*\\bsc-description\\b[^\\"]*\\"|'[^']*\\bsc-description\\b[^']*')",
-            re.I,
-        )
         for path in pages:
             with self.subTest(path=str(path.relative_to(ROOT))):
-                source = re.sub(
-                    r"<script\\b[\\s\\S]*?</script>", "",
-                    path.read_text(encoding="utf-8"), flags=re.I,
-                )
-                source = re.sub(r"<style\\b[\\s\\S]*?</style>", "", source, flags=re.I)
-                self.assertRegex(source, description_pattern)
+                parser = DescriptionParser()
+                parser.feed(path.read_text(encoding="utf-8"))
+                self.assertGreater(parser.count, 0, f"No explicit description paragraphs in {path}")
 
         js = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
         self.assertIn("function paragraphizeDescription(node)", js)
@@ -185,6 +204,8 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn("text-align:left!important", components)
 
     def test_all_positioners_use_the_nav2_planner_viewport_and_pick_line_width(self):
+        from html.parser import HTMLParser
+
         positioners = (
             ("tools/labs/lighting_lab/web/index.html", "courtmap"),
             ("tools/labs/camera_lab/web/index.html", "courtMap"),
@@ -193,19 +214,27 @@ class LabVisualStyleTests(unittest.TestCase):
             ("tools/labs/nav2_lab/integration/web/index.html", "courtMap"),
             ("tools/labs/mission_lab/web/index.html", "courtMap"),
         )
-        svg_pattern = re.compile(r"<svg\\b[^>]*>", re.I)
+
+        class ViewportParser(HTMLParser):
+            def __init__(self, target_id):
+                super().__init__()
+                self.target_id = target_id
+                self.matches = []
+
+            def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                if tag == "svg" and values.get("id") == self.target_id:
+                    self.matches.append(values)
+
         for relative, element_id in positioners:
             with self.subTest(path=relative):
-                source = (ROOT / relative).read_text(encoding="utf-8")
-                svg = next(
-                    (match.group(0) for match in svg_pattern.finditer(source)
-                     if re.search(r'\\bid="' + re.escape(element_id) + r'"', match.group(0), re.I)),
-                    None,
-                )
-                self.assertIsNotNone(svg, relative)
-                self.assertIn('viewBox="40 45 680 340"', svg)
-                self.assertIn('preserveAspectRatio="xMidYMid meet"', svg)
-                self.assertIn("sc-court-viewport", svg)
+                parser = ViewportParser(element_id)
+                parser.feed((ROOT / relative).read_text(encoding="utf-8"))
+                self.assertEqual(len(parser.matches), 1, relative)
+                svg = parser.matches[0]
+                self.assertEqual(svg.get("viewBox"), "40 45 680 340")
+                self.assertEqual(svg.get("preserveAspectRatio"), "xMidYMid meet")
+                self.assertIn("sc-court-viewport", svg.get("class", "").split())
 
         components = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
         css = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
