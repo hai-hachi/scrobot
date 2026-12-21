@@ -242,7 +242,7 @@ class MissionFrontendAssetTests(unittest.TestCase):
             self.assertNotIn('min-height:56px', mission_style)
             self.assertNotIn('padding:8px 18px', mission_style)
             self.assertIn('padding:var(--sc-space-sm)', mission_style)
-            self.assertIn('</div>\n<footer class="actionbar">', html)
+            self.assertIn('</div>\n<footer class="actionbar sc-actionbar">', html)
             with urlopen(base + '/api/status') as response:
                 self.assertEqual(json.load(response)['runtime']['state'], 'stopped')
             with urlopen(base + '/api/sim-speed') as response:
