@@ -72,6 +72,9 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertNotIn('.action-status{flex:0 1 185px', planner)
         self.assertNotIn('.tracker-lab>.actionbar .action-status{', tracker)
         self.assertNotIn('.integration-lab .action-status{', integration)
+        for local in (planner,tracker,integration):
+            self.assertNotIn('.actionbar', local)
+            self.assertNotIn('.action-status', local)
 
     def test_layout_keeps_existing_controls_and_does_not_call_services(self):
         js = (ROOT / 'tools/labs/shared/lab_layout.js').read_text()
