@@ -141,7 +141,6 @@ class MissionLabBackendTests(unittest.TestCase):
         app = (root / "tools/labs/mission_lab/web/app.js").read_text()
         style = (root / "tools/labs/mission_lab/web/style.css").read_text()
         shared_components = (root / "tools/labs/shared/lab_components.css").read_text()
-        shared_components = (root / "tools/labs/shared/lab_components.css").read_text()
         telemetry = (root / "tools/labs/mission_lab/backend/clock_telemetry.py").read_text()
         for element_id in (
             "diag-map-state", "diag-global-costmap-state", "diag-local-costmap-state",
@@ -312,6 +311,7 @@ class MissionLabBackendTests(unittest.TestCase):
         html = (root / "tools/labs/mission_lab/web/index.html").read_text()
         app = (root / "tools/labs/mission_lab/web/app.js").read_text()
         style = (root / "tools/labs/mission_lab/web/style.css").read_text()
+        shared_components = (root / "tools/labs/shared/lab_components.css").read_text()
         court_map = (root / "tools/labs/shared/court_map.js").read_text()
         planner_app = (root / "tools/labs/nav2_lab/planning/web/app.js").read_text()
 
