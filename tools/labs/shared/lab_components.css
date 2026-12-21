@@ -582,8 +582,10 @@ html[data-sc-descriptions="hidden"] .sc-description {
 /* All positioners share Nav2 Planner's real court viewport geometry. */
 body :is(#courtMap,#courtmap,#robotPoseMap) {
   display:block;
+  box-sizing:border-box;
   width:100%;
   height:auto;
+  min-width:0;
   aspect-ratio:2/1;
   max-width:none;
 }
