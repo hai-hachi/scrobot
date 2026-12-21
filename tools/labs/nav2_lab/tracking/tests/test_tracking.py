@@ -1101,7 +1101,7 @@ def test_shared_lookahead_overrides_rpp_fixed_carrot_and_layout(tmp_path):
     assert "#card-rpp.rpp-hide-descriptions .rpp-desc{display:none!important}" in css
     assert "result.lookahead_dist=num('carrot-radius')" in js
     assert "rppInput('lookahead_dist').value=$('carrot-radius').value" in js
-    assert ".sc-shell .actionbar{" in css and "left:0;right:0;bottom:0;width:100%" in css
+    assert ".tracker-lab>.actionbar{" in css and "left:0;right:0;bottom:0;width:100%" in css
 
 def test_complete_rpp_jazzy_tuning_and_migration(tmp_path):
     cfg=defaults()
