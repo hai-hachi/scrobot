@@ -130,7 +130,7 @@ body .sc-masthead-nav a.tab {display:inline-flex;align-items:center;white-space:
 body .sc-masthead-nav a.tab:hover {background:#27394b;color:#edf5fa}
 body .sc-masthead-nav a.tab.active {background:#174841;border-color:#347c78;color:#edf5fa}
 body.sc-nav2-masthead .sidebar {display:none!important}
-body.sc-nav2-masthead .shell {grid-template-columns:minmax(0,1fr)!important}
+body.sc-nav2-masthead .sc-shell {grid-template-columns:minmax(0,1fr)!important}
 body.sc-nav2-masthead main {min-width:0;width:100%;margin-left:0}
 @media(max-width:900px){body .sc-masthead-nav{order:3;width:100%}body.sc-nav2-masthead .sc-masthead{flex-wrap:wrap}}
 
@@ -168,17 +168,17 @@ body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {m
 body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics),body:has(> .sc-masthead) :is(.grid,.metrics) {gap:var(--sc-space-md)}
 
 /* Shared workspace and action bar rhythm. */
-body.sc-lab .sc-content,body.sc-nav2-masthead .shell main.sc-content,body:has(> .sc-masthead) .shell main.sc-content {padding-inline:24px!important}
+body.sc-lab .sc-content,body.sc-nav2-masthead .sc-shell main.sc-content,body:has(> .sc-masthead) .sc-shell main.sc-content {padding-inline:24px!important}
 body.sc-lab .sc-card,body.sc-nav2-masthead main .panel,body:has(> .sc-masthead) main .panel {padding:var(--sc-space-md);border-radius:6px}
 body.sc-lab :is(.sc-grid,.sc-stack)>.sc-card {margin:0}
 body.sc-nav2-masthead main .panel>.between,body:has(> .sc-masthead) main .panel>.between {min-height:30px;align-items:center;gap:8px;margin:0 0 8px;padding-bottom:8px}
-body.sc-lab .sc-actionbar,body.sc-nav2-masthead .shell .actionbar,body:has(> .sc-masthead) .shell .actionbar {position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;padding:12px!important;gap:8px!important;align-items:center;justify-content:space-between;border-radius:0}
+body.sc-lab .sc-actionbar,body.sc-nav2-masthead .sc-shell .actionbar,body:has(> .sc-masthead) .sc-shell .actionbar {position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;padding:12px!important;gap:8px!important;align-items:center;justify-content:space-between;border-radius:0}
 body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {display:flex!important;justify-content:flex-end!important;align-items:center;gap:8px!important;margin-left:auto!important;min-width:0;max-width:100%}
 body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {gap:8px;border-left:0;padding-left:0;align-items:center}
 body :is(.sc-actionbar,.actionbar) .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {border-left:1px solid #344457;padding-left:8px}
 body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group)[hidden] {display:none!important}
 body :is(.sc-actionbar,.actionbar) button {min-height:30px!important;padding:6px 10px!important;border-radius:6px!important;margin:0!important;font-size:11px!important;white-space:nowrap}
-@media(max-width:900px){body.sc-lab .sc-content,body.sc-nav2-masthead .shell main.sc-content,body:has(> .sc-masthead) .shell main.sc-content {padding-inline:12px!important}body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {width:100%;flex-wrap:nowrap!important;overflow-x:auto;justify-content:safe flex-end!important}body :is(.sc-actionbar,.actionbar) .sc-action-cluster {flex:0 0 auto;flex-wrap:nowrap}}
+@media(max-width:900px){body.sc-lab .sc-content,body.sc-nav2-masthead .sc-shell main.sc-content,body:has(> .sc-masthead) .sc-shell main.sc-content {padding-inline:12px!important}body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {width:100%;flex-wrap:nowrap!important;overflow-x:auto;justify-content:safe flex-end!important}body :is(.sc-actionbar,.actionbar) .sc-action-cluster {flex:0 0 auto;flex-wrap:nowrap}}
 /* Common court palette, independent of coordinate system. */
 :root {--sc-court-floor:#152b36;--sc-court-mat:#203e46;--sc-court-line:#9bb7c7;--sc-court-net:#d8d0aa;--sc-court-post:#f1b77b}
 body :is(#courtMap,#courtmap,#robotPoseMap) {background:var(--sc-court-floor)!important;border-radius:6px!important}
@@ -251,7 +251,7 @@ body.planner-lab #scene-panel .sc-positioner-header-controls{width:auto;padding:
 body.planner-lab #scene-panel :is(#court-pick,#environment){display:block;width:auto;min-width:0;max-width:none;margin:0}
 
 /* Nav2 spacing contract: parent owns gutters, cards own padding. */
-body:has(> .sc-masthead) .shell main.sc-content{padding-top:var(--sc-space-lg);box-sizing:border-box}
+body:has(> .sc-masthead) .sc-shell main.sc-content{padding-top:var(--sc-space-lg);box-sizing:border-box}
 body:has(> .sc-masthead) main .content :is(.planner-view,.tracker-view,.view):not([hidden]){min-width:0}
 body:has(> .sc-masthead) main :is(.grid,.metrics,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.trace-layout,.performance-columns,.results-summary-grid){gap:var(--sc-space-md)}
 body:has(> .sc-masthead) main :is(.grid,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.results-summary-grid)>.panel{margin:0;min-width:0}
@@ -273,7 +273,7 @@ body.tracker-lab .setup-pose-panel h3{margin:0 0 var(--sc-space-sm)}
 body.integration-lab .completion-grid{gap:var(--sc-space-sm)}
 body.integration-lab #trace-inspector{margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm)}
 body.integration-lab .trace-layout>div{padding:var(--sc-space-md)}
-@media(max-width:900px){body:has(> .sc-masthead) .shell main.sc-content{padding-top:var(--sc-space-md)}}
+@media(max-width:900px){body:has(> .sc-masthead) .sc-shell main.sc-content{padding-top:var(--sc-space-md)}}
 
 /* Level A — global component contract.
    Shared tokens live in lab_theme.css; lab-specific CSS may change composition,
