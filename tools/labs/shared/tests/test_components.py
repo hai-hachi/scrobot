@@ -71,6 +71,9 @@ class SharedComponentContracts(unittest.TestCase):
                 source, content_type = browser_asset(route, nav2=True)
                 self.assertEqual(source, ROOT / 'tools/labs/shared' / filename)
                 self.assertEqual(content_type, 'text/css; charset=utf-8')
+        source, content_type = browser_asset('/lab-theme.css')
+        self.assertEqual(source, ROOT / 'tools/labs/shared/lab_theme.css')
+        self.assertEqual(content_type, 'text/css; charset=utf-8')
         pages = (
             ROOT / 'tools/labs/nav2_lab/planning/web/index.html',
             ROOT / 'tools/labs/nav2_lab/tracking/web/index.html',
@@ -85,6 +88,7 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertIn('/lab-components.css', html)
 
 
+    def test_single_native_viewer_buttons(self):
         html = (ROOT / 'tools/labs/mesh_lab/index.html').read_text()
         self.assertIn('id="rviz-toggle"', html)
         self.assertNotIn('>Open RViz</button><button', html)
