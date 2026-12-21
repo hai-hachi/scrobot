@@ -111,9 +111,23 @@ class SharedComponentContracts(unittest.TestCase):
             with self.subTest(path=path):
                 css = path.read_text(encoding='utf-8')
                 self.assertNotIn('.shell main .content', css)
+                self.assertNotIn('.sc-shell main .content', css)
         layout = (root / 'shared/lab_layout.js').read_text(encoding='utf-8')
         self.assertIn('function normalizeShell(main)', layout)
         self.assertIn("main.classList.add('sc-content','content')", layout)
+        standalone = (
+            root / 'lighting_lab/web/index.html',
+            root / 'camera_lab/web/index.html',
+            root / 'mobility_lab/web/index.html',
+            root / 'odometry_lab/web/dashboard.html',
+            root / 'yolo_lab/web/index.html',
+            root / 'mesh_lab/web/index.html',
+            root / 'performance_lab/web/index.html',
+        )
+        for path in standalone:
+            with self.subTest(path=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertNotRegex(html, r'<main\\b[^>]*class="[^"]*\\b(?:shell|wrap)\\b')
         hub = (root / 'lab_hub/web/index.html').read_text(encoding='utf-8')
         self.assertIn('<div class="sc-shell">', hub)
 
