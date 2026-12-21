@@ -6,7 +6,14 @@
   --sc-line:#344457;--sc-text:#edf5fa;--sc-muted:#a6b6c4;--sc-action:#42d0c2;
   --sc-selected:#153b3c;--sc-selected-text:#a9ffed;--sc-selected-border:#258679;
   --sc-success:#91efb5;--sc-warning:#f3c779;--sc-danger:#ff9aa0;
-  --sc-radius:6px;--sc-space:12px;--sc-footer-height:64px;
+  --sc-radius:6px;--sc-border-width:1px;
+  --sc-space:12px;--sc-space-xs:4px;--sc-space-sm:8px;--sc-space-md:12px;--sc-space-lg:24px;
+  --sc-font-body:13px;--sc-font-secondary:11px;--sc-font-card-title:14px;
+  --sc-font-subtitle:12px;--sc-font-metric:20px;
+  --sc-control-bg:#1f2d3c;--sc-control-border:#344457;--sc-control-text:#edf5fa;
+  --sc-control-accent:#42d0c2;--sc-control-radius:6px;--sc-control-height:34px;
+  --sc-button-height:30px;--sc-toolbar-button-height:28px;
+  --sc-footer-height:64px;
   --bg:var(--sc-bg);--nav:var(--sc-nav);--panel:var(--sc-panel);--raised:var(--sc-raised);
   --panel2:var(--sc-raised);--sub:var(--sc-raised);--border:var(--sc-line);--line:var(--sc-line);
   --text:var(--sc-text);--fg:var(--sc-text);--ink:var(--sc-text);--muted:var(--sc-muted);--mute:var(--sc-muted);
