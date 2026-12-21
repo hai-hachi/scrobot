@@ -480,6 +480,17 @@ body > .sc-actionbar .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([
   border-left:1px solid #344457!important;padding-left:8px!important
 }
 
+/* Compound publish controls must keep their intrinsic width inside the config group.
+   The adjacent Save/Load buttons must never be laid out on top of the selector or Publish. */
+body > .sc-actionbar :is(.publish-control,.publish-tracker-control) {
+  display:inline-flex!important;flex:0 0 auto!important;
+  width:max-content!important;min-width:max-content!important;max-width:none!important;
+  align-items:center!important;gap:8px!important;white-space:nowrap!important
+}
+body > .sc-actionbar :is(.publish-control,.publish-tracker-control) > :is(select,button) {
+  flex:0 0 auto!important;width:auto!important;min-width:0!important
+}
+
 /* Narrow viewports use the same status slot above a horizontally scrollable action row. */
 @media(max-width:900px) {
   body.sc-lab .sc-shell > main.sc-content,
