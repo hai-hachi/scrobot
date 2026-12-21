@@ -14,9 +14,27 @@ Open http://127.0.0.1:8775. Use --no-browser to suppress browser launch. The Lab
 
 ## Frontend reuse
 
-Mission Lab serves the same Nav2 Planner stylesheet directly from tools/labs/nav2_lab/planning/web/style.css; it does not maintain a fork of the common Planner/Integration layout. It also loads the canonical lab_components.css, lab_components.js and court-map.js assets through the shared browser asset router.
+Mission Lab reuses the Nav2 Planner stylesheet from
+`tools/labs/nav2_lab/planning/web/style.css` and loads the canonical
+`lab-theme.css`, `lab-components.css`, `lab-components.js` and court-map
+assets through the shared browser asset router. It must follow the same
+canonical shell in `tools/labs/docs/FRONTEND.md`: one `.sc-shell` containing
+exactly one `main.sc-content`, with no nested generic `.content` wrapper.
 
-The page uses Nav2's content, hero, metrics, metric, section-tabs, planner-view, panel, between, scene-layout, scene-controls, scene-map, scene-subsection, triplet, quad, btn, actionbar, action-status and actions patterns. It loads the exact Nav2 `rtf_control.js` script; the only adapter is the `/api/sim-speed` endpoint, which reads/writes the Mission Lab-specific cap. The script accepts a page-level scope label so its save feedback correctly identifies Mission Lab. Mission-specific CSS is limited to case controls, the six-column published-configuration grid, telemetry and the Case A action/status layout.
+The current Mission HTML has `class="content sc-content"` on the same main
+element. The `.content` token is a legacy compatibility alias, not a second
+container and not part of the canonical markup. Remove it only after all
+selectors have moved to `.sc-content`. Do not add another `div.content`
+around the Mission workspace.
+
+Mission uses Nav2's hero, metrics, section-tabs, planner-view, panel, between,
+scene-layout, scene-controls, scene-map, scene-subsection, triplet, quad, btn,
+actionbar, action-status and actions patterns. It loads the exact Nav2
+`rtf_control.js` script; the only adapter is the `/api/sim-speed` endpoint,
+which reads/writes the Mission Lab-specific cap. The script accepts a
+page-level scope label so its save feedback correctly identifies Mission Lab.
+Mission-specific CSS is limited to case controls, the six-column
+published-configuration grid, telemetry and the Case A action/status layout.
 
 ## Runtime ownership
 
