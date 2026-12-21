@@ -20,34 +20,48 @@
 
   function descriptions() {
     const hero = q('.sc-hero, .content > .hero, .hero');
-    if (!hero || q('.sc-description-toggle', hero)) return;
-    const title = q('h1', hero);
-    if (!title) return;
-    const row = create('div', 'sc-lab-title-row');
-    title.parentElement.insertBefore(row, title);
-    row.append(title);
-    const control = create('label', 'sc-description-toggle');
-    const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
-    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
-    control.append(check, document.createTextNode(' Description'));
-    row.append(control);
+    if (!hero) return;
+    let check = q('.sc-description-toggle input', hero);
+    if (!check) {
+      const title = q('h1', hero);
+      if (!title) return;
+      const row = create('div', 'sc-lab-title-row');
+      title.parentElement.insertBefore(row, title);
+      row.append(title);
+      const control = create('label', 'sc-description-toggle');
+      check = create('input');
+      check.type = 'checkbox'; check.checked = showDescriptions;
+      check.id = 'sc-description-visible'; check.setAttribute('role','switch');
+      control.append(check, document.createTextNode(' Description'));
+      row.append(control);
+    }
+
     const rpp = q('#rpp-description');
     if (rpp) {
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
 
-    // Description is an explicit content role, not a text-length or tag-name
-    // guess. Static copy uses <p class="sc-description">; dynamic RPP help uses
-    // the same class. Status, validation, metric details and headings stay out.
-    const selector = '.sc-description,.rpp-desc,.rpp-field-description';
-    const mark = root => qa(selector, root).forEach(node => {
-      node.classList.add('sc-description');
-      node.dataset.scDescription = '1';
-    });
+    // Descriptions are explicit explanatory paragraphs. Status, validation,
+    // warnings, telemetry detail and field help are not inferred as descriptions.
+    const selector = '.sc-description,.phase-description,.rpp-desc,.rpp-field-description';
+    const paragraphizeDescription = node => {
+      let paragraph = node;
+      if (node.tagName.toLowerCase() !== 'p') {
+        paragraph = document.createElement('p');
+        Array.from(node.attributes).forEach(attribute =>
+          paragraph.setAttribute(attribute.name, attribute.value));
+        while (node.firstChild) paragraph.append(node.firstChild);
+        node.replaceWith(paragraph);
+      }
+      paragraph.classList.add('sc-description');
+      paragraph.dataset.scDescription = '1';
+    };
+    const mark = root => qa(selector, root).forEach(paragraphizeDescription);
     const work = q('main') || document.body;
     mark(work);
     new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
       if (rpp && rpp.checked !== check.checked) {
@@ -56,7 +70,10 @@
       }
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
-    check.addEventListener('change', apply);
+    if (check.dataset.scDescriptionBound !== '1') {
+      check.addEventListener('change', apply);
+      check.dataset.scDescriptionBound = '1';
+    }
     apply();
     if (rpp) {
       const editor = q('#card-rpp');
@@ -293,13 +310,69 @@
       });
   }
 
+  function elementAs(node, tagName) {
+    if (node.tagName.toLowerCase() === tagName) return node;
+    const replacement = document.createElement(tagName);
+    Array.from(node.attributes).forEach(attribute =>
+      replacement.setAttribute(attribute.name, attribute.value));
+    while (node.firstChild) replacement.append(node.firstChild);
+    node.replaceWith(replacement);
+    return replacement;
+  }
+
+  function normalizeMeasurement(metric) {
+    const children = Array.from(metric.children);
+    const label = children.find(node =>
+      node.matches('small,[data-sc-measurement-label],.metric-label,.stat-label'));
+    const value = children.find(node =>
+      node.matches('b,strong,[data-sc-measurement-value],.metric-value'));
+    if (!label || !value || children.indexOf(label) > children.indexOf(value)) return;
+
+    const remaining = children.filter(node => node !== label && node !== value);
+    let detail;
+    if (remaining.length === 1) {
+      detail = elementAs(remaining[0], 'span');
+    } else {
+      detail = create('span');
+      remaining.forEach(node => detail.append(node));
+    }
+    if (!detail) detail = create('span');
+
+    const labelRow = elementAs(label, 'small');
+    const valueRow = elementAs(value, 'strong');
+    metric.replaceChildren(labelRow, valueRow, detail);
+    metric.dataset.scMeasurementRows = 'label-value-detail';
+  }
+
   function telemetry() {
-    // Native lab polling remains authoritative; never duplicate requests or values.
+    // Native lab polling remains authoritative; this only canonicalizes markup.
     qa('main .metrics, main .metric-grid, main .stats, main .sc-telemetry').forEach(group => {
       group.dataset.scComponent = 'telemetry';
-      qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
-        metric.dataset.scComponent = 'measurement';
-      });
+      const normalize = () => {
+        qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
+          metric.dataset.scComponent = 'measurement';
+          const rows = Array.from(metric.children);
+          if (rows.length === 3 &&
+              rows[0].tagName === 'SMALL' &&
+              rows[1].tagName === 'STRONG' &&
+              rows[2].tagName === 'SPAN') {
+            metric.dataset.scMeasurementRows = 'label-value-detail';
+            return;
+          }
+          normalizeMeasurement(metric);
+        });
+      };
+      normalize();
+      new MutationObserver(normalize).observe(group,{childList:true,subtree:true});
+    });
+  }
+
+  function courtViewports() {
+    const viewBox = window.SCCourtMap?.VIEW_BOX || '40 45 680 340';
+    qa('main svg#courtMap, main svg#courtmap, main svg#robotPoseMap').forEach(svg => {
+      svg.setAttribute('viewBox', viewBox);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.classList.add('sc-court-viewport');
     });
   }
   function masthead() {
@@ -459,7 +532,7 @@
     masthead();
     mastheadClearance();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
-    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();courtViewports();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
     actionBarClearance();
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
