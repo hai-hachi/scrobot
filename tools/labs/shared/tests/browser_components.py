@@ -143,16 +143,15 @@ def test_publish_and_save_actions_do_not_overlap():
                     page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
                     page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
                     page.wait_for_timeout(30)
-                    geometry = page.evaluate("""() => {
-                      const wrapper=document.querySelector('.'+CSS.escape(
-                        document.querySelector('.actions > div').classList[0]));
+                    geometry = page.evaluate("""(wrapperClass) => {
+                      const wrapper=document.querySelector('.'+CSS.escape(wrapperClass));
                       const publish=document.querySelector('#publish-main').getBoundingClientRect();
                       const group=wrapper.getBoundingClientRect();
                       const save=document.querySelector('#save-settings').getBoundingClientRect();
                       return {wrapperRight:group.right,publishRight:publish.right,
                               saveLeft:save.left,wrapperWidth:group.width,
                               saveWidth:save.width,viewport:innerWidth};
-                    }""")
+                    }""", wrapper_class)
                     assert geometry['wrapperWidth'] > 0, (wrapper_class, width, geometry)
                     assert geometry['wrapperRight'] <= geometry['saveLeft'] + 1, (
                         wrapper_class, width, geometry)
