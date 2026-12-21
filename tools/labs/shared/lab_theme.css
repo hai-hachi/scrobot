@@ -144,7 +144,7 @@ body.sc-yolo .metric b{overflow-wrap:anywhere}
 body.sc-mesh .sc-content>section{padding:0}
 body.sc-mesh #geometryRows,body.sc-mesh #jointRows{max-width:100%;overflow:auto}
 body.sc-mesh .sc-diagnostics section{display:block!important}
-body.sc-performance>.shell{min-height:0}
+body.sc-performance>.sc-shell{min-height:0}
 body.sc-performance .sc-content .metric-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 body.sc-performance .sc-content .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
 body.sc-performance .sc-content .panel-heading span{font-size:11px;text-align:left}
