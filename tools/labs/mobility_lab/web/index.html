@@ -53,8 +53,8 @@ body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16
 body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
 body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
-body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0}
-body.sc-lab .sc-section-tabs>button{display:block;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:center;box-shadow:none}
+body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
+body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:left;box-shadow:none}
 body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
 body.sc-lab .sc-view{min-width:0;margin:0}
 body.sc-lab .sc-card{min-width:0;max-width:100%;padding:var(--sc-space-md);margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
@@ -728,6 +728,100 @@ body [data-sc-component="table"] th {color:var(--sc-ui-muted,#a6b6c4);font-weigh
 @media(max-width:900px) {
   body [data-sc-component="section-tabs"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
 }
+
+
+/* Canonical telemetry tile: label, value, detail. Every measurement uses
+   exactly three direct semantic rows (<small>, <strong>, <span>). */
+body [data-sc-component="measurement"] {
+  display:grid!important;
+  grid-template-rows:auto auto minmax(14px,auto);
+  align-content:start;
+  gap:2px;
+  min-width:0;
+}
+body [data-sc-component="measurement"] > small:first-child {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  font-weight:500;
+}
+body [data-sc-component="measurement"] > strong {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-control-text,#edf5fa);
+  font-size:var(--sc-font-metric,20px);
+  line-height:1.25;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span {
+  display:block;
+  min-width:0;
+  min-height:14px;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span:empty {
+  visibility:hidden;
+}
+
+/* Section Tabs always occupy one track in an eight-column strip. Unused
+   tracks remain empty; labels begin at the left edge of each track. */
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
+  display:grid!important;
+  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  justify-content:start!important;
+  justify-items:stretch!important;
+  align-items:stretch;
+  gap:var(--sc-space-sm,8px)!important;
+  width:100%!important;
+  max-width:none!important;
+}
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]) {
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  justify-content:flex-start!important;
+  text-align:left!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+/* Explicit descriptions are explanatory paragraphs only. Status, warnings,
+   metric details and form help are not description-toggle content. */
+body.sc-lab main .sc-description,
+body:has(> .sc-masthead) main .sc-description {
+  display:block;
+  margin:7px 0;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+html[data-sc-descriptions="hidden"] .sc-description {
+  display:none!important;
+}
+
+/* All positioners share Nav2 Planner's real court viewport geometry. */
+body :is(#courtMap,#courtmap,#robotPoseMap) {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-width:0;
+  aspect-ratio:2/1;
+  max-width:none;
+}
 /* SCROBOT_LAB_THEME_END */
 </style>
 <script>
@@ -752,7 +846,7 @@ async function scStatusRequest(url, options) {
   <div id="controls-experiment"></div>
   <div class="buttons"><button id="run" class="primary">▶ Run 90 RPM test</button><button id="abort" class="danger">■ Stop</button><button id="save">Save result</button><button id="csv">Export CSV</button></div>
   <div id="actionError" class="error"></div>
-  <p class="hint">Direct command to <code>/diff_drive_controller/cmd_vel</code>, with NO Nav2, no mission and no velocity smoother. The robot stays on Gazebo's floor with wheel and caster collisions enabled.</p>
+  <p class="hint sc-description">Direct command to <code>/diff_drive_controller/cmd_vel</code>, with NO Nav2, no mission and no velocity smoother. The robot stays on Gazebo's floor with wheel and caster collisions enabled.</p>
  </div>
  <div class="panel">
   <h2>02 · Closed-loop motor model</h2>
@@ -763,7 +857,7 @@ async function scStatusRequest(url, options) {
  <div class="panel">
   <h2>03 · Floor and drivetrain physics</h2>
   <div id="controls-physics"></div>
-  <p class="hint"><b>Contact friction</b> acts at tire/caster-floor contacts. <b>Joint damping</b> is bearing-like viscous resistance—not ground friction. <b>Contact slip</b> adjusts force-dependent rolling/lateral slip (not a viscous damping coefficient). Wheel width affects contact geometry. Gazebo's default velocity interface can largely mask damping in wheel RPM; measure the separate ground-truth robot motion to assess contact changes.</p>
+  <p class="hint sc-description"><b>Contact friction</b> acts at tire/caster-floor contacts. <b>Joint damping</b> is bearing-like viscous resistance—not ground friction. <b>Contact slip</b> adjusts force-dependent rolling/lateral slip (not a viscous damping coefficient). Wheel width affects contact geometry. Gazebo's default velocity interface can largely mask damping in wheel RPM; measure the separate ground-truth robot motion to assess contact changes.</p>
   <div class="buttons"><button id="restart">Restart Gazebo with physics</button></div>
   <p class="hint" style="margin-top:9px" id="physicsStatus">Physics changes require respawning the floor-loaded robot.</p>
  </div>
@@ -780,10 +874,10 @@ async function scStatusRequest(url, options) {
  <div class="panel">
   <div class="inline"><h2>Live experiment telemetry</h2><span class="tag" id="clock">Sim time —</span></div>
   <div class="metrics">
-    <div class="metric"><small>Left wheel actual</small><strong id="leftRpm">—</strong><small>RPM</small></div>
-    <div class="metric"><small>Right wheel actual</small><strong id="rightRpm">—</strong><small>RPM</small></div>
-    <div class="metric"><small>MATLAB target</small><strong>0.20 s</strong><small>2% settling band</small></div>
-    <div class="metric"><small>Ground truth bridge</small><strong id="groundTruth">—</strong><small>Gazebo body odom</small></div>
+    <div class="metric"><small>Left wheel actual</small><strong id="leftRpm">—</strong><span>RPM</span></div>
+    <div class="metric"><small>Right wheel actual</small><strong id="rightRpm">—</strong><span>RPM</span></div>
+    <div class="metric"><small>MATLAB target</small><strong>0.20 s</strong><span>2% settling band</span></div>
+    <div class="metric"><small>Ground truth bridge</small><strong id="groundTruth">—</strong><span>Gazebo body odom</span></div>
   </div>
   <div class="wheel-plot-stack">
     <div class="wheel-plot">
@@ -796,20 +890,20 @@ async function scStatusRequest(url, options) {
     </div>
   </div>
   <div class="legend"><span><i class="key" style="background:var(--amber)"></i>Command</span><span><i class="key" style="background:var(--violet)"></i>Filtered command</span><span><i class="key" style="background:var(--teal)"></i>Measured RPM</span><span><i class="key" style="background:white"></i>Real WL/WR (or ideal 0.2 s if unavailable)</span></div>
-  <p class="hint" style="margin-top:9px">Both wheel plots use the same time and RPM axes. For single-wheel experiments, the inactive wheel should remain near zero.</p>
+  <p class="hint sc-description" style="margin-top:9px">Both wheel plots use the same time and RPM axes. For single-wheel experiments, the inactive wheel should remain near zero.</p>
   <div class="trajectory-section">
     <h2>Robot ground-truth path</h2>
     <canvas class="chart path-chart" id="pathChart" role="img" aria-label="Gazebo ground-truth robot trajectory"></canvas>
-    <p class="hint" style="margin-top:10px">From <code>/evaluation/ground_truth_odom</code>. Unlike encoder-based odometry, this shows actual body motion on the floor.</p>
+    <p class="hint sc-description" style="margin-top:10px">From <code>/evaluation/ground_truth_odom</code>. Unlike encoder-based odometry, this shows actual body motion on the floor.</p>
   </div>
  </div>
  <div class="panel">
   <h2>05 · Validation results</h2>
   <div class="metrics">
-    <div class="metric"><small>Left settling (2%)</small><strong id="leftSettle">—</strong><small>seconds</small></div>
-    <div class="metric"><small>Right settling (2%)</small><strong id="rightSettle">—</strong><small>seconds</small></div>
-    <div class="metric"><small>Body speed disagreement</small><strong id="bodyRmse">—</strong><small>encoder vs ground truth, m/s</small></div>
-    <div class="metric"><small>Yaw-rate disagreement</small><strong id="yawRmse">—</strong><small>encoder vs ground truth, rad/s</small></div>
+    <div class="metric"><small>Left settling (2%)</small><strong id="leftSettle">—</strong><span>seconds</span></div>
+    <div class="metric"><small>Right settling (2%)</small><strong id="rightSettle">—</strong><span>seconds</span></div>
+    <div class="metric"><small>Body speed disagreement</small><strong id="bodyRmse">—</strong><span>encoder vs ground truth, m/s</span></div>
+    <div class="metric"><small>Yaw-rate disagreement</small><strong id="yawRmse">—</strong><span>encoder vs ground truth, rad/s</span></div>
   </div>
   <p id="metricsDetail" class="hint">Complete a step experiment for response metrics.</p>
   <hr style="border:0;border-top:1px solid var(--line);margin:17px 0">
@@ -817,10 +911,10 @@ async function scStatusRequest(url, options) {
   <p style="margin-bottom:10px">September 22, 2026 STM32 PID validation, 903 samples per motor at ~100 Hz. Left settled within 2% in <b>0.210 s</b>; right in <b>0.220 s</b>.</p>
   <p id="referenceInfo" class="hint" style="margin-bottom:14px">Loading bundled WL/WR references...</p>
   <div class="upload"><input id="matlabFile" type="file" accept=".csv,text/csv"><button id="import">Override with CSV</button><button id="builtin">Restore bundled data</button></div>
-  <p class="hint" style="margin-top:9px">CSV: <code>time_s,left_actual_rpm,right_actual_rpm</code> (either wheel column optional). Time zero is the rising RPM command edge. The bundled data includes separately aligned stopping responses. Each physical run tested only one wheel: combined forward/spin tests intentionally have no direct real-world RPM comparison.</p>
+  <p class="hint sc-description" style="margin-top:9px">CSV: <code>time_s,left_actual_rpm,right_actual_rpm</code> (either wheel column optional). Time zero is the rising RPM command edge. The bundled data includes separately aligned stopping responses. Each physical run tested only one wheel: combined forward/spin tests intentionally have no direct real-world RPM comparison.</p>
   <div class="metrics" style="grid-template-columns:1fr 1fr">
-    <div class="metric"><small>Left RPM RMSE vs real</small><strong id="leftRmse">—</strong></div>
-    <div class="metric"><small>Right RPM RMSE vs real</small><strong id="rightRmse">—</strong></div>
+    <div class="metric"><small>Left RPM RMSE vs real</small><strong id="leftRmse">—</strong><span></span></div>
+    <div class="metric"><small>Right RPM RMSE vs real</small><strong id="rightRmse">—</strong><span></span></div>
   </div>
   <div class="buttons"><button id="downloadJson">Export full JSON</button></div>
  </div>
@@ -1442,44 +1536,48 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
 
   function descriptions() {
     const hero = q('.sc-hero, .content > .hero, .hero');
-    if (!hero || q('.sc-description-toggle', hero)) return;
-    const title = q('h1', hero);
-    if (!title) return;
-    const row = create('div', 'sc-lab-title-row');
-    title.parentElement.insertBefore(row, title);
-    row.append(title);
-    const control = create('label', 'sc-description-toggle');
-    const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
-    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
-    control.append(check, document.createTextNode(' Description'));
-    row.append(control);
+    if (!hero) return;
+    let check = q('.sc-description-toggle input', hero);
+    if (!check) {
+      const title = q('h1', hero);
+      if (!title) return;
+      const row = create('div', 'sc-lab-title-row');
+      title.parentElement.insertBefore(row, title);
+      row.append(title);
+      const control = create('label', 'sc-description-toggle');
+      check = create('input');
+      check.type = 'checkbox'; check.checked = showDescriptions;
+      check.id = 'sc-description-visible'; check.setAttribute('role','switch');
+      control.append(check, document.createTextNode(' Description'));
+      row.append(control);
+    }
+
     const rpp = q('#rpp-description');
     if (rpp) {
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,' +
-      '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
-      '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
-    const mark = () => {
-      const work = q('main') || document.body;
-      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
-        if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
-        if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
-        const str = (node.textContent || '').trim();
-        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
-        // Never conceal an active diagnostic or validation warning.
-        if (node.classList.contains('warning') || node.classList.contains('error')) return;
-        node.dataset.scDescription = '1';
-      });
-      if(document.body.classList.contains('sc-lighting')){
-        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
-          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
-          node.dataset.scDescription='1';
-        });
+
+    // Descriptions are explicit explanatory paragraphs. Status, validation,
+    // warnings, telemetry detail and field help are not inferred as descriptions.
+    const selector = '.sc-description,.phase-description,.rpp-desc,.rpp-field-description';
+    const paragraphizeDescription = node => {
+      let paragraph = node;
+      if (node.tagName.toLowerCase() !== 'p') {
+        paragraph = document.createElement('p');
+        Array.from(node.attributes).forEach(attribute =>
+          paragraph.setAttribute(attribute.name, attribute.value));
+        while (node.firstChild) paragraph.append(node.firstChild);
+        node.replaceWith(paragraph);
       }
-      qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
+      paragraph.classList.add('sc-description');
+      paragraph.dataset.scDescription = '1';
     };
+    const mark = root => qa(selector, root).forEach(paragraphizeDescription);
+    const work = q('main') || document.body;
+    mark(work);
+    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
       if (rpp && rpp.checked !== check.checked) {
@@ -1488,19 +1586,17 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       }
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
-    mark();
-    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
-    check.addEventListener('change', apply);
+    if (check.dataset.scDescriptionBound !== '1') {
+      check.addEventListener('change', apply);
+      check.dataset.scDescriptionBound = '1';
+    }
     apply();
-    // Some controller editors build explanatory rows after initialization.
     if (rpp) {
       const editor = q('#card-rpp');
-      if (editor) new MutationObserver(() => {
-        qa('.rpp-desc,.rpp-field-description', editor).forEach(n => {n.dataset.scDescription = '1';});
-      }).observe(editor, {childList:true,subtree:true});
+      if (editor) new MutationObserver(() => mark(editor))
+        .observe(editor, {childList:true,subtree:true});
     }
   }
-
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
@@ -1730,13 +1826,69 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       });
   }
 
+  function elementAs(node, tagName) {
+    if (node.tagName.toLowerCase() === tagName) return node;
+    const replacement = document.createElement(tagName);
+    Array.from(node.attributes).forEach(attribute =>
+      replacement.setAttribute(attribute.name, attribute.value));
+    while (node.firstChild) replacement.append(node.firstChild);
+    node.replaceWith(replacement);
+    return replacement;
+  }
+
+  function normalizeMeasurement(metric) {
+    const children = Array.from(metric.children);
+    const label = children.find(node =>
+      node.matches('small,[data-sc-measurement-label],.metric-label,.stat-label'));
+    const value = children.find(node =>
+      node.matches('b,strong,[data-sc-measurement-value],.metric-value'));
+    if (!label || !value || children.indexOf(label) > children.indexOf(value)) return;
+
+    const remaining = children.filter(node => node !== label && node !== value);
+    let detail;
+    if (remaining.length === 1) {
+      detail = elementAs(remaining[0], 'span');
+    } else {
+      detail = create('span');
+      remaining.forEach(node => detail.append(node));
+    }
+    if (!detail) detail = create('span');
+
+    const labelRow = elementAs(label, 'small');
+    const valueRow = elementAs(value, 'strong');
+    metric.replaceChildren(labelRow, valueRow, detail);
+    metric.dataset.scMeasurementRows = 'label-value-detail';
+  }
+
   function telemetry() {
-    // Native lab polling remains authoritative; never duplicate requests or values.
-    qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
+    // Native lab polling remains authoritative; this only canonicalizes markup.
+    qa('main .metrics, main .metric-grid, main .stats, main .sc-telemetry').forEach(group => {
       group.dataset.scComponent = 'telemetry';
-      qa('.metric, .stat, .metric-card', group).forEach(metric => {
-        metric.dataset.scComponent = 'measurement';
-      });
+      const normalize = () => {
+        qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
+          metric.dataset.scComponent = 'measurement';
+          const rows = Array.from(metric.children);
+          if (rows.length === 3 &&
+              rows[0].tagName === 'SMALL' &&
+              rows[1].tagName === 'STRONG' &&
+              rows[2].tagName === 'SPAN') {
+            metric.dataset.scMeasurementRows = 'label-value-detail';
+            return;
+          }
+          normalizeMeasurement(metric);
+        });
+      };
+      normalize();
+      new MutationObserver(normalize).observe(group,{childList:true,subtree:true});
+    });
+  }
+
+  function courtViewports() {
+    const viewBox = window.SCCourtMap?.VIEW_BOX || '40 45 680 340';
+    qa('main svg#courtMap, main svg#courtmap, main svg#robotPoseMap').forEach(svg => {
+      svg.setAttribute('viewBox', viewBox);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.classList.add('sc-court-viewport');
     });
   }
   function masthead() {
@@ -1896,7 +2048,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     masthead();
     mastheadClearance();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
-    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();courtViewports();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
     actionBarClearance();
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
