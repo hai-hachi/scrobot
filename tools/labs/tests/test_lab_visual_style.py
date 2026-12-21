@@ -56,8 +56,10 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertNotIn("body :is(.sc-actionbar,.actionbar)", components)
         components_js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
         self.assertIn('function actionBarClearance()', components_js)
+        self.assertIn('function mastheadClearance()', components_js)
         self.assertIn("const footer=q('.sc-actionbar')", components_js)
         self.assertIn("setProperty('--sc-footer-height'", components_js)
+        self.assertIn("setProperty('--sc-masthead-height'", components_js)
         self.assertNotIn("footerState.classList.add('sc-experiment-status')", components_js)
 
         theme = (ROOT / 'tools/labs/shared/lab_theme.css').read_text()
@@ -80,6 +82,17 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn('ResizeObserver', js)
         self.assertIn('aria-controls', js)
         self.assertIn('scrobot:layout-ready', js)
+
+    def test_hub_session_toolbar_is_not_an_experiment_actionbar(self):
+        hub = (ROOT / "tools/labs/lab_hub/web/index.html").read_text(encoding="utf-8")
+        hub_style = (ROOT / "tools/labs/lab_hub/web/style.css").read_text(encoding="utf-8")
+        components = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
+        self.assertIn('<footer class="sc-hub-toolbar"', hub)
+        self.assertNotIn(".content", hub_style)
+        self.assertNotIn(".main", hub_style)
+        self.assertNotIn(".actionbar", hub_style)
+        self.assertIn("body > footer.sc-actionbar", components)
+        self.assertNotIn("body > footer.sc-hub-toolbar", components)
 
     def test_runtime_log_panels_remain_inside_their_main_workspace(self):
         for relative in (
