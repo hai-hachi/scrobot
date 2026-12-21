@@ -184,6 +184,22 @@ class RuntimeTests(unittest.TestCase):
 
 
 class SharedComponentAssetTests(unittest.TestCase):
+    def test_hub_uses_canonical_shell_and_a_distinct_session_toolbar(self):
+        html = (ROOT/'tools/labs/lab_hub/web/index.html').read_text()
+        self.assertEqual(html.count('<header class="sc-masthead">'), 1)
+        self.assertEqual(html.count('<div class="sc-shell">'), 1)
+        self.assertEqual(html.count('<main class="sc-content">'), 1)
+        self.assertIn('<aside class="sidebar sc-sidebar"', html)
+        self.assertIn('<div id="hub-view-root">', html)
+        self.assertIn('<footer class="sc-hub-toolbar"', html)
+        self.assertNotIn('<footer class="actionbar"', html)
+        self.assertNotIn('<main class="main">', html)
+        self.assertNotIn('<div class="content">', html)
+        self.assertNotIn('class="content"', html)
+        self.assertLess(html.index('<body>'), html.index('<header class="sc-masthead">'))
+        self.assertLess(html.index('</header>'), html.index('<div class="sc-shell">'))
+        self.assertLess(html.index('</div>\\n</main>'), html.index('<footer class="sc-hub-toolbar"'))
+
     def test_hub_can_serve_shared_components(self):
         entry = (ROOT/'tools/labs/lab_hub/web/index.html').read_text()
         self.assertIn('/lab-components.js', entry)
