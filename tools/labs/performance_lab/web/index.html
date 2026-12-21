@@ -1166,11 +1166,23 @@
     };
     window.addEventListener('scrobot:connection',update);update();
   }
+  function actionBarClearance() {
+    const footer=q('.sc-actionbar,.actionbar');
+    if(!footer)return;
+    const update=()=>{
+      const height=Math.ceil(footer.getBoundingClientRect().height);
+      if(height>0)document.documentElement.style.setProperty('--sc-footer-height',height+'px');
+    };
+    update();
+    if(window.ResizeObserver)new ResizeObserver(update).observe(footer);
+    else window.addEventListener('resize',update,{passive:true});
+  }
   function init() {
     masthead();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
     shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
+    actionBarClearance();
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
     if(stage&&experiment&&!experiment.contains(stage))experiment.append(stage);
     const footerState=document.getElementById('footer-state');if(footerState)footerState.classList.add('sc-experiment-status');
