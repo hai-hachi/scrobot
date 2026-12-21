@@ -46,6 +46,7 @@ def run() -> None:
                 page = browser.new_page(viewport={"width": 1920, "height": 1080})
                 errors: list[str] = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
+                page.route("**/*", lambda route: route.abort())
                 page.set_content(fixture(path), wait_until="domcontentloaded")
                 page.wait_for_function(
                     "() => document.body.dataset.scLayout === 'nav2-v1'",
