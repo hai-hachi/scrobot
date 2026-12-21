@@ -54,53 +54,104 @@ Every common component must have a semantic role (`data-sc-component`) so the sa
 - At responsive breakpoints adjust spans or stack cards without changing the gutter. Keep internal content top-aligned.
 - Left-align labels, right-align numeric values, center mixed controls. Reserve clearance for the actual fixed action bar height.
 
-## 5. Application shell
+## 5. Canonical application shell
 
-The canonical lab shell is the same DOM structure for every standalone lab and every
-Nav2/Mission page:
+Every standalone lab, every Nav2 page, Mission Lab and the Lab Hub use the
+same outer DOM structure. The contents and optional sidebar/actions may differ;
+the content-container structure does not.
 
 ```html
 <body class="sc-lab">
   <header class="sc-masthead">...</header>
   <div class="sc-shell">
-    <aside class="sidebar">...</aside><!-- optional -->
-    <main class="sc-content content">
+    <aside class="sc-sidebar">...</aside><!-- optional -->
+    <main class="sc-content">
       <section class="sc-hero">...</section>
-      <!-- lab-owned workspace -->
+      <div id="lab-workspace">
+        <!-- lab-owned tabs, cards, viewers and experiment content -->
+      </div>
     </main>
   </div>
-  <footer class="sc-actionbar">...</footer>
+  <footer class="sc-actionbar">...</footer><!-- optional when the page owns persistent actions -->
 </body>
 ```
 
-- `.sc-shell` is the one outer workspace frame. It may contain an optional sidebar
-  and exactly one `main.sc-content`.
-- `main.sc-content` is the one content container. The legacy `.content` class may
-  remain on that same `main` for compatibility with lab-specific CSS; it must not
-  be a second wrapper inside `main`.
-- The masthead and action bar are direct children of `body`, outside the workspace
-  frame. Lab-owned controls, cards, tabs and plots stay inside `main`.
-- The legacy adapter in `lab_layout.js` moves an existing top-level `main` into
-  `.sc-shell`, converts any old `.shell`/`.wrap` parent to `.sc-shell`, and
-  removes an immediate `.content` wrapper while retaining its class on `main`.
-  New pages must author the canonical structure directly.
-- The Lab Hub is an application workspace rather than a lab dashboard. It shares
-  the outer `.sc-shell`, but retains its own `.main` and inner `.content`
-  workspace host because it contains a persistent top bar and replaces the view
-  region dynamically.
+### Structural rules
 
-- Full-width masthead, 24px horizontal inset, 39px logo, 17px brand, 10px subtitle and lab identity. Nav2 family navigation between brand and badges. Preserve native links and active state.
-- The first workspace content row begins 24px below the masthead on desktop and 12px below it at widths ≤900px. This is a shared shell rule in `lab_components.css`, not a lab-specific padding or margin override. Apply it to every canonical `.sc-masthead`, whether authored in HTML or inserted by shared JavaScript.
-- Shared masthead pages use the Nav2 Planner spacing contract for content gutters, card padding, metric/grid gaps, section tabs, card headers, panel margins and action-bar geometry. Lab CSS may change domain layout and content-specific gaps, but not generic shell spacing.
-- Workspace order: Lab Name and Description switch, shared compact single-row Gazebo speed cap (YOLO reference), Infrastructure Status, telemetry, section tabs.
-- Description switch affects static explanatory text only. Prefer overlay scrollbars without reserved gutter; retain accessible scrolling.
-- Fixed full-width action bar: Experiment Status left, actions right even without status. Use card padding and control gap tokens.
-- Use one two-line status slot in every lab: primary state on line one and the current detail/progress message on line two. Keep both messages inside the action bar; do not position a status message in the masthead, above the bar, or below it.
-- Desktop action bars are exactly 64px high. Reserve a 36px status slot even when there is no status text so the buttons do not move between empty and active states. Truncate long status lines with an ellipsis rather than increasing the bar height.
-- At widths up to 900px, stack the same 36px status slot above one horizontally scrollable 30px action row. The content bottom inset must follow the measured action-bar height, not a guessed per-lab constant.
-- Remove per-lab status widths, flex directions, and mobile height overrides. Shared action-bar geometry belongs only in `lab_components.css`; status state and wording remain owned by each lab.
+- `.sc-shell` is the only outer workspace frame. It owns the optional sidebar
+  and exactly one `main.sc-content`. The sidebar and main are siblings.
+- `main.sc-content` is the one and only page-content container. All lab-owned
+  workspace sections, tabs, cards, diagnostics, viewers and result panels live
+  inside it.
+- The canonical main element uses `sc-content` as its structural class. Do
+  not put `shell`, `wrap` or generic `content` classes on `main`.
+- Do not create a nested `<div class="content">`, `<div class="sc-content">`,
+  second `main`, or another wrapper whose only job is to constrain or pad the
+  same workspace. There is no generic inner-content exception for the Hub.
+- The masthead and an experiment-owned action bar are direct children of
+  `body`, outside `.sc-shell`. The action bar is optional for applications
+  such as the Hub that do not own a persistent experiment-action footer.
+- The Hub follows the same contract. Its navigation belongs in the optional
+  `aside.sc-sidebar`; its persistent top line and dynamic view host belong
+  inside `main.sc-content`. Use a named host such as `#hub-view-root`, not a
+  generic `.content` wrapper.
+- The first content row starts 24px below the masthead on desktop and 12px at
+  widths ≤900px. The shared shell owns that spacing; page-specific styles do not
+  add compensating top margins.
+- Use `.sc-shell` and `main.sc-content` as the structural CSS hooks. Do not
+  write new selectors against generic `.shell` or `.content` classes.
 
-- Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups leave no separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference during migration. Preserve pane-specific controls.
+### Legacy markup and migration
+
+Older pages may still contain `<main class="shell">`, `<main class="content">`,
+an outer `.shell`/`.wrap`, or an immediate nested `.content` wrapper.
+These are compatibility inputs only, not alternative standards. The
+`lab_layout.js` adapter currently normalizes supported standalone pages by
+creating/reusing `.sc-shell`, moving the existing main and controls without
+cloning them, and unwrapping an immediate `.content` child. It still adds a
+legacy `.content` alias to some main elements; that alias is transitional and
+must be removed after old CSS selectors have been migrated to `.sc-content`.
+
+The Hub currently retains its older `main.main > div.content` structure, while
+Nav2/Mission source pages may retain `.content` as a class on the same main.
+These are migration gaps, not intentional exceptions. The structural migration
+must move the Hub view host into `main.sc-content`, remove the inner generic
+wrapper, remove the compatibility alias from migrated pages, and preserve all
+existing IDs, event handlers, active-tab behavior, iframe ownership, API routes
+and backend semantics.
+
+New pages must author the canonical structure directly. Do not extend the
+adapter with another special-case wrapper to accommodate a new lab.
+
+### Shared page order
+
+- Masthead and identity.
+- Lab title/description, infrastructure badge and speed cap when applicable.
+- Infrastructure status.
+- Telemetry.
+- Section tabs.
+- Lab workspace and domain-specific cards.
+- Collapsible diagnostics.
+- Direct-child action bar when the page owns persistent experiment actions.
+
+The Lab Hub is a launcher and session manager, not a second experiment
+dashboard. Its views may have Hub-specific composition, but its outer shell
+and single content-container rule are identical to every lab.
+
+- Shared masthead pages use the Nav2 Planner spacing contract for content
+  gutters, card padding, metric/grid gaps, section tabs, card headers, panel
+  margins and action-bar geometry. Lab CSS may change domain layout and
+  content-specific gaps, but not generic shell spacing.
+- Description switch affects static explanatory text only. Prefer overlay
+  scrollbars without reserved gutter; retain accessible scrolling.
+- Use one two-line status slot in every lab action bar: primary state on line
+  one and detail/progress on line two. Both messages stay inside the bar.
+- Desktop action bars are 64px high and reserve a 36px status slot even when
+  empty. At widths ≤900px, stack the same status slot above one horizontally
+  scrollable 30px action row.
+- Group action order: Session, Experiment, Configuration, Viewers, Other;
+  Start before Stop, Run before Stop/Reset, Load before Save/Publish, and
+  Gazebo before RViz.
 
 ## 6. Status and message convention
 
@@ -211,22 +262,22 @@ Migration progress is tracked separately from this permanent design contract.
 The following is the target architecture, not a claim that every existing lab has completed migration. Prefer native HTML, CSS and JavaScript; do not introduce a framework or build pipeline solely to reproduce existing components.
 
 ### HTML: semantic structure and component contracts
-- New labs author the canonical shell directly: direct-child masthead, one `.sc-shell`, optional sidebar, one `main.sc-content`, hero, infrastructure status, telemetry, section navigation, section panels, diagnostics and direct-child action bar. Keep `.content` only as a compatibility class on `main`; do not add a nested `.content` wrapper. Legacy DOM rearrangement in lab_layout.js is a compatibility adapter, not the authoring pattern for new labs.
+- New labs author the canonical shell directly: direct-child masthead, one `.sc-shell`, optional `aside.sc-sidebar`, exactly one `main.sc-content`, hero, infrastructure status, telemetry, section navigation, section panels and diagnostics. Use a direct-child `.sc-actionbar` only when the page owns persistent actions. Do not add generic `.content` or `.shell` classes, nested content wrappers or a second main. The Hub uses the same `main.sc-content`; its dynamic view host is a named element such as `#hub-view-root`. Legacy DOM rearrangement in `lab_layout.js` is a temporary compatibility adapter, not the authoring pattern for new labs.
 - Use semantic header/main/nav/section/footer, real buttons, labels associated with unique input IDs, native details/summary for disclosure, and accessible tab selection. Keep hidden panes and conditional fields hidden from layout and keyboard navigation. Use type="button" for non-submit actions.
 - Use data-sc-component for component identity, data-sc-card-header and data-sc-subheader for header roles, and explicit action group/order attributes. Prefer stable IDs or role selectors over matching visible headings, child indices or button text. Keep existing backend-bound IDs intact.
 - Reuse card, stack, grid, metric, field, viewport, toolbar, status, configuration inspector, diagnostics and experiment table structures. Do not duplicate an element simply to move it between sections.
 - Keep the seven Integration telemetry tiles in a single equal-track desktop row; telemetry and control rows may use their own equal-track grids rather than forcing the 12-column card grid.
-- The Hub is a launcher, not a second experiment dashboard. Its stopped state panel fills the available workspace. When a selected lab is running, maximize the native iframe; hide duplicate telemetry, RTF controls, configuration provenance, descriptions and banners. Retain lab selection, stop/restart, standalone opening and access to process diagnostics. Native labs own their experiment controls.
+- The Hub is a launcher, not a second experiment dashboard, but it follows the same outer shell and single `main.sc-content` contract. Its optional sidebar owns navigation; its named dynamic view host (target: `#hub-view-root`) lives inside the one main element. Do not retain a generic inner `.content` wrapper as a Hub exception. Its stopped state panel fills the available workspace. When a selected lab is running, maximize the native iframe; hide duplicate telemetry, RTF controls, configuration provenance, descriptions and banners. Retain lab selection, stop/restart, standalone opening and access to process diagnostics. Native labs own their experiment controls.
 
 ### CSS: one owner per styling rule
 - Shared tokens and primitive styling belong in lab_theme.css; shared shell, component and semantic-role styling belongs in lab_components.css. Lab CSS contains only domain-specific layouts, visualization sizes and genuine exceptions.
 - Prefer CSS custom properties and reusable component classes over inline style attributes, copied palettes, fixed pixel offsets, per-lab copies and increasingly specific override chains. Consolidate conflicting rules rather than appending a new override for every correction. Reserve !important for documented legacy compatibility.
 - Use grid/flex gap for spacing; never combine sibling margins with parent gutters. Set min-width:0 on shrinkable grid/flex children; use minmax(0,1fr), box-sizing:border-box and width constraints. Right-aligned header controls must align the actual control edge, not merely the wrapper edge.
-- Keep breakpoints and responsive behavior consistent: cards stack when required, controls wrap without clipping, tables scroll within their own containers, and fixed action bars reserve their actual height. Do not impose a desktop maximum width on the engineering workspace.
+- Keep breakpoints and responsive behavior consistent: cards stack when required, controls wrap without clipping, tables scroll within their own containers, and fixed action bars reserve their actual height. Do not impose a desktop maximum width on the engineering workspace. All pages use the same `main.sc-content`; viewport changes alter grid allocation, not the outer DOM hierarchy.
 - Use shared primary, secondary, outline and danger button treatments. Use semantic state classes for success, warning, failure, active, disabled and loading rather than writing colors from JavaScript. Avoid styling by live IDs unless a domain-specific exception requires it.
 
 ### JavaScript: shared behavior, lab-owned logic
-- lab_components.js owns shared shell behavior, descriptions, status presentation, action grouping, telemetry roles, log inspector, topic monitor and plot tools. lab_layout.js owns legacy shell/layout adaptation. Keep initialization idempotent; bind listeners and observers once and clean up when a view is disposed.
+- lab_components.js owns shared shell behavior, descriptions, status presentation, action grouping, telemetry roles, log inspector, topic monitor and plot tools. lab_layout.js temporarily adapts legacy shell input; its .content alias is transitional and must not appear in new markup. Keep initialization idempotent; bind listeners and observers once and clean up when a view is disposed.
 - Use small explicit component interfaces (element/root, configuration, callbacks, update/dispose). Avoid global state collisions and dependencies on the order of unrelated DOM nodes. Keep state separate from rendering; render from the latest authoritative state.
 - Standardize repeated request/status helpers, polling lifecycle, error normalization, busy/disabled states, and save/load/publish feedback in shared utilities when contracts match. Existing labs have different API payloads: adapters must preserve them. Do not create extra polling loops for badges, telemetry or status text; prevent overlapping requests and stale responses.
 - Keep lab-specific API routes, experiment orchestration, controller parameters, sensor interpretation, validation and data transforms in the owning lab. UI components must not silently write production configuration or start/stop simulation.
@@ -393,11 +444,13 @@ measurement scope and original result format are unchanged.
 
 ## Full-width 2K desktop layout
 
-All lab pages now use a fluid 100% content area rather than the historical
-1610px/1800px hard caps. The fixed Sidebar/Hub navigation remains, while the
-remaining available width is assigned to instrument panels, plots, previews
-and result tables. Nav2 action bars and diagnostics follow their page width.
+The target for every lab page is a fluid 100% `main.sc-content` area rather than the historical
+1610px/1800px hard caps. Current pages are not yet fully normalized to that single DOM shell. The optional fixed sidebar remains inside `.sc-shell`, while the
+remaining available width in the single `main.sc-content` is assigned to
+instrument panels, plots, previews and result tables. Nav2 action bars and diagnostics follow their page width.
 At viewport widths of 1900px and above, settings columns stay comparatively
 narrow and preview/plot columns receive the extra space; compact controls
-are not stretched arbitrarily. Tablet and mobile breakpoints are unchanged.
-The offline browser regression checks 2560, 1920, 1440, 1024, 768 and 390px.
+are not stretched arbitrarily. The browser viewport is measured in CSS pixels;
+physical monitor resolution and OS display scaling are not layout breakpoints.
+Tablet and mobile breakpoints are unchanged.
+The offline browser regression checks 2560, 1920, 1440, 1024, 768 and 390px. FHD (1920×1080) and QHD (2560×1440) share the same DOM structure and component dimensions; only available workspace width changes.
