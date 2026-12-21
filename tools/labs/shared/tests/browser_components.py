@@ -165,3 +165,4 @@ def test_publish_and_save_actions_do_not_overlap():
 
 if __name__ == '__main__':
     test_components()
+    test_publish_and_save_actions_do_not_overlap()
