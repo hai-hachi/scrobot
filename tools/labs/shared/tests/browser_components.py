@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 FIXTURE = '''<!doctype html><html><body class="sc-lab">
 <aside class="sidebar"><header><span class="monogram">S·</span><b>SCROBOT</b></header><p class="label-upper">TEST LAB</p></aside>
-<main>
+<main class="sc-content">
 <div class="hero"><h1>Test Lab</h1><p class="fineprint">Optional explanation about testing a robot controller and tracing the result.</p><p class="warning">Warning: sensor calibration is missing.</p></div>
 <div class="metrics"><div class="metric"><small>RTF</small><strong>1.00</strong></div><div class="metric"><small>CPU</small><strong>12%</strong></div></div>
 <div class="section-tabs" role="tablist" aria-label="Test sections"><button class="tab active" role="tab" aria-selected="true">Setup</button><button class="tab" role="tab" aria-selected="false">Results</button></div>
@@ -15,7 +15,7 @@ FIXTURE = '''<!doctype html><html><body class="sc-lab">
 <div class="notice">Information: fixture ready.</div>
 <div class="panel"><table id="topics"><thead><tr><th>ROS topic</th><th>Target sim Hz</th><th>Wall Hz</th><th>Sim Hz</th><th>Header p95 jitter (ms)</th><th>Assessment</th></tr></thead><tbody><tr><td>/odom</td><td>100</td><td>25</td><td>100</td><td>5.1</td><td>Pass</td></tr></tbody></table></div>
 <details class="sc-diagnostics" open><summary>Runtime logs</summary><details open><summary>Stack</summary><pre id="stack">INFO first\nERROR second</pre></details><details><summary>Viewer</summary><pre id="viewer">VIEWER started</pre></details></details>
-<footer class="actionbar"><div class="actions"><button id="save">Save YAML</button><button id="run">Run</button><button id="start">Start</button><button id="cancel">Cancel</button><button id="stop">Stop</button><button id="gazebo-toggle" aria-pressed="false">Gazebo</button></div></footer>
+<footer class="actionbar"><div class="action-status"><div id="action-state">Simulation stopped</div><small id="publish-state">Configuration saved · ready</small></div><div class="actions"><button id="save">Save YAML</button><button id="run">Run</button><button id="start">Start</button><button id="cancel">Cancel</button><button id="stop">Stop</button><button id="gazebo-toggle" aria-pressed="false">Gazebo</button></div></footer>
 </main></body></html>'''
 
 
@@ -69,6 +69,24 @@ def test_components():
             assert page.locator('#topics tbody td').nth(4).is_visible()
             order=page.locator('.actionbar button').all_text_contents()
             assert order==['Start','Stop','Run','Cancel','Save YAML','Gazebo'],order
+            desktop_bar=page.evaluate("""() => ({
+              height:document.querySelector('.actionbar').getBoundingClientRect().height,
+              statusHeight:document.querySelector('.action-status').getBoundingClientRect().height,
+              footerToken:getComputedStyle(document.documentElement).getPropertyValue('--sc-footer-height').trim()
+            })""")
+            assert desktop_bar['height']==64,desktop_bar
+            assert desktop_bar['statusHeight']==36,desktop_bar
+            assert desktop_bar['footerToken']=='64px',desktop_bar
+            page.set_viewport_size({'width':768,'height':768})
+            page.wait_for_timeout(120)
+            mobile_bar=page.evaluate("""() => ({
+              height:document.querySelector('.actionbar').getBoundingClientRect().height,
+              bottomPadding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),
+              footerToken:getComputedStyle(document.documentElement).getPropertyValue('--sc-footer-height').trim()
+            })""")
+            assert mobile_bar['height']>=90,mobile_bar
+            assert mobile_bar['footerToken']==f"{round(mobile_bar['height'])}px",mobile_bar
+            assert mobile_bar['bottomPadding']>=mobile_bar['height']+15,mobile_bar
             # FHD and QHD use identical component dimensions.
             dimensions = []
             for width in (1920,2560):
