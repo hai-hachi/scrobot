@@ -874,9 +874,9 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
       <label>Y (m)<input id="robot_y" type="number" step="0.1"></label>
       <label>θ (°)<input id="robot_yaw" type="number" min="-180" max="180" step="1"></label>
     </div>
-    <svg id="robotPoseMap" viewBox="0 0 840 480" style="width:100%;height:auto;touch-action:none;cursor:crosshair;background:#152b36;border-radius:6px" aria-label="Overhead court robot position and heading">
-<rect width="840" height="480" fill="#152b36"/>
-<g id="yoloCourtSurface" transform="translate(420 240) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
+    <svg id="robotPoseMap" viewBox="40 45 680 340" style="width:100%;height:auto;touch-action:none;cursor:crosshair;background:#152b36;border-radius:6px" aria-label="Overhead court robot position and heading">
+<rect x="40" y="45" width="680" height="340" fill="#152b36"/>
+<g id="yoloCourtSurface" transform="translate(380 215) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
 <rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
 <rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
 <path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
@@ -1232,20 +1232,20 @@ $("spawn_mode").addEventListener("change",updateSpawnControls);
 let courtScale=40;
 function updateCourtVenue(venue){
  const width=15.4+2*Number(venue?.clearance_x??2.8),height=7.2+2*Number(venue?.clearance_y??2.4);
- courtScale=Math.min(840/width,480/height);
- $("yoloCourtSurface").setAttribute("transform","translate(420 240) scale("+courtScale+" "+(-courtScale)+")");
+ courtScale=Math.min(680/width,340/height);
+ $("yoloCourtSurface").setAttribute("transform","translate(380 215) scale("+courtScale+" "+(-courtScale)+")");
  paintRobot();
 }
 function paintRobot(){
  if(!spawnGeometry)return;
  const x=Number($("robot_x").value),y=Number($("robot_y").value),yaw=Number($("robot_yaw").value);
- $("robotMapMarker").setAttribute("transform","translate("+(420+x*courtScale)+","+(240-y*courtScale)+") rotate("+(-yaw)+")");
+ $("robotMapMarker").setAttribute("transform","translate("+(380+x*courtScale)+","+(215-y*courtScale)+") rotate("+(-yaw)+")");
 }
 function pointOnCourt(e){
  const svg=$("robotPoseMap"),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
  const local=p.matrixTransform(svg.getScreenCTM().inverse());
  const halfL=spawnGeometry.court.length/2,halfW=spawnGeometry.court.width/2;
- return {x:Math.max(-halfL,Math.min(halfL,(local.x-420)/courtScale)),y:Math.max(-halfW,Math.min(halfW,(240-local.y)/courtScale))};
+ return {x:Math.max(-halfL,Math.min(halfL,(local.x-380)/courtScale)),y:Math.max(-halfW,Math.min(halfW,(215-local.y)/courtScale))};
 }
 let mapDrag=false;
 $("robotPoseMap").addEventListener("pointerdown",e=>{
