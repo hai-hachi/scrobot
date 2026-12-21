@@ -416,7 +416,7 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertNotIn('"repeat": repeat', runtime)
         self.assertNotIn('DEFAULTS["batch"]', app)
 
-        # Four live telemetry cards match Nav2 and contain no secondary text.
+        # Four live telemetry cards use the canonical small / strong / span rows.
         metrics_start = html.index('<div class="metrics planner-live-metrics">')
         metrics_end = html.index('<section class="mission-case-view"', metrics_start)
         metric_markup = html[metrics_start:metrics_end]
@@ -425,9 +425,11 @@ class MissionLabBackendTests(unittest.TestCase):
             ("RAM", "lab-ram"), ("Sim time", "perf-clock"),
         ):
             with self.subTest(metric=label):
-                self.assertIn(f"<small>{label}</small>", metric_markup)
-                self.assertIn(f'id="{element_id}"', metric_markup)
-        self.assertNotIn("<span>", metric_markup)
+                self.assertRegex(
+                    metric_markup,
+                    rf'<div class="metric"><small>{label}</small><strong id="{element_id}">—</strong><span></span></div>',
+                )
+        self.assertEqual(metric_markup.count("<span></span>"), 4)
         self.assertNotIn("Runtime composition", html)
         self.assertNotIn("Evaluation boundary", html)
 
