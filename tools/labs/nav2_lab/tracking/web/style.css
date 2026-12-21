@@ -198,8 +198,8 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 
 
 /* Six-stage Tracker workflow: fill available width without a narrow content column. */
-.shell main{min-width:0}
-.shell main.sc-content{width:100%;max-width:none;min-width:0}
+.sc-shell main{min-width:0}
+.sc-shell main.sc-content{width:100%;max-width:none;min-width:0}
 .tracker-view{min-width:0;width:100%}
 .tracker-view>.panel{min-width:0}
 .section-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
@@ -253,9 +253,9 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 
 /* Keep simulation actions always visible while browsing any Tracker tab.
    Allow the strip to scroll vertically on narrow browser windows. */
-.shell .actionbar{position:fixed;bottom:0;z-index:50;width:auto;
+.sc-shell .actionbar{position:fixed;bottom:0;z-index:50;width:auto;
   max-height:33vh;overflow-y:auto;overscroll-behavior:contain}
-.shell main.sc-content{padding-bottom:210px}
+.sc-shell main.sc-content{padding-bottom:210px}
 @media(max-width:1150px){
  .setup-grid{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
  .setup-pose-panel .triplet{grid-template-columns:1fr 1fr 1fr}
@@ -267,8 +267,8 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 @media(max-width:580px){
  .setup-pose-panel{padding:12px}
  .setup-pose-panel .triplet{grid-template-columns:repeat(3,minmax(0,1fr))}
- .shell .actionbar{max-height:37vh}
- .shell main.sc-content{padding-bottom:230px}
+ .sc-shell .actionbar{max-height:37vh}
+ .sc-shell main.sc-content{padding-bottom:230px}
 }
 
 /* Setup map toolbar: zoom/pan/place modes and restrained Plotly-style controls. */
@@ -368,15 +368,15 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 }
 
 /* Planner-style full-viewport simulation controls. */
-.shell .actionbar{
+.sc-shell .actionbar{
   position:fixed;left:0;right:0;bottom:0;width:100%;max-width:none;
   margin:0;border-radius:0;z-index:60;display:flex;flex-direction:row;
   align-items:center;justify-content:space-between;gap:10px;
   padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));
   background:#0f1c2b;box-shadow:0 -8px 24px #08111d99;
 }
-.shell .actionbar .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;gap:7px}
-.shell main.sc-content{padding-bottom:185px}
+.sc-shell .actionbar .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;gap:7px}
+.sc-shell main.sc-content{padding-bottom:185px}
 
 /* Four equally sized controller choices. */
 .controller-choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
@@ -416,9 +416,9 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 }
 @media(max-width:780px){
   #card-shared .shared-quarter-grid{grid-template-columns:1fr}
-  .shell .actionbar{flex-direction:column;align-items:stretch;padding:8px}
-  .shell .actionbar .actions{justify-content:flex-start}
-  .shell main.sc-content{padding-bottom:240px}
+  .sc-shell .actionbar{flex-direction:column;align-items:stretch;padding:8px}
+  .sc-shell .actionbar .actions{justify-content:flex-start}
+  .sc-shell main.sc-content{padding-bottom:240px}
 }
 @media(max-width:580px){
   #card-rpp .rpp-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -601,7 +601,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   background:#162332;color:#9babb9;cursor:not-allowed
 }
 /* Match Planner Runtime logs: inset panel with breathing room on both sides. */
-.shell main.sc-content>.lab-logs{
+.sc-shell main.sc-content>.lab-logs{
   width:calc(100% - 36px);max-width:1462px;margin:18px auto 35px;
 }
 .lab-logs details{
@@ -610,33 +610,33 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .lab-logs summary{cursor:pointer;color:var(--text);font-size:12px;font-weight:600}
 .lab-logs pre{max-height:275px;background:#101925;color:var(--muted)}
 @media(max-width:700px){
-  .shell main.sc-content>.lab-logs{width:calc(100% - 24px);margin:12px auto 24px}
+  .sc-shell main.sc-content>.lab-logs{width:calc(100% - 24px);margin:12px auto 24px}
 }
 
 /* Unified Planner/Tracker panel sizing: same 1800px content column. */
-.shell main.sc-content{
+.sc-shell main.sc-content{
   width:100%;max-width:1800px;min-width:0;
   margin-inline:auto;padding:21px 24px 165px;
 }
-.shell main.sc-content>.panel,
-.shell main.sc-content>.tracker-view,
-.shell main.sc-content>.metrics,
-.shell main.sc-content>.section-tabs{
+.sc-shell main.sc-content>.panel,
+.sc-shell main.sc-content>.tracker-view,
+.sc-shell main.sc-content>.metrics,
+.sc-shell main.sc-content>.section-tabs{
   width:100%;max-width:none;margin-inline:0;min-width:0;
 }
 .tracker-view>.panel{width:100%;max-width:none;min-width:0}
-.shell main.sc-content>.lab-logs{
+.sc-shell main.sc-content>.lab-logs{
   width:100%;max-width:none;margin:16px 0 25px;
   padding:18px;border-radius:12px;
   background:var(--panel);box-shadow:0 8px 28px #0002;
 }
-.shell main.sc-content>.lab-logs .between{
+.sc-shell main.sc-content>.lab-logs .between{
   border-bottom:1px solid var(--line);
   padding-bottom:3px;margin-bottom:12px;
 }
-.shell main.sc-content>.lab-logs h2{font-size:16px;font-weight:700}
-.shell main.sc-content>.lab-logs details{margin-top:11px}
-.shell main.sc-content>.lab-logs pre{font-size:11px;line-height:1.5}
+.sc-shell main.sc-content>.lab-logs h2{font-size:16px;font-weight:700}
+.sc-shell main.sc-content>.lab-logs details{margin-top:11px}
+.sc-shell main.sc-content>.lab-logs pre{font-size:11px;line-height:1.5}
 /* One controller section contains the run selector and four equal cards. */
 .tracker-tuning-grid>.controller-collection{
   grid-column:1/-1;min-width:0;width:100%;
@@ -741,7 +741,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   .controller-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:750px){
-  .shell main.sc-content{padding:15px 12px 185px}
+  .sc-shell main.sc-content{padding:15px 12px 185px}
   .controller-card-grid{grid-template-columns:minmax(0,1fr)}
   .tracker-tuning-grid>.controller-collection{padding:12px}
   .tracker-tuning-grid .controller-collection .tracker-run-selector{min-width:0;width:100%}
@@ -771,7 +771,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .heading-smc-fields .field input{font-size:12px;background:#142736;border:1px solid #385267;border-radius:6px}
 .heading-smc-fields .field input:disabled{color:#92aabf;cursor:not-allowed}
 /* Only one content width; logs use precisely the main-panel edges. */
-.shell main.sc-content>.lab-logs{
+.sc-shell main.sc-content>.lab-logs{
   box-sizing:border-box;width:100%;max-width:100%;min-width:0;
   margin:16px 0 25px;padding:18px;border-radius:12px;
 }
@@ -1073,7 +1073,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 }
 
 /* Compact tracker layout: task cards, not nested decorative panels. */
-.shell .tracker-view .panel,.shell .run-diagnostics{
+.sc-shell .tracker-view .panel,.sc-shell .run-diagnostics{
   padding:12px;border-radius:6px;box-shadow:none;
 }
 .tracker-view>.panel,.tracker-tuning-grid>.heading-smc-panel,
@@ -1127,9 +1127,9 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .run-diagnostics .lab-logs pre{max-height:275px;overflow:auto}
 .tracker-live-metrics{gap:8px}
 .tracker-live-metrics .metric{padding:8px 12px;border-radius:6px;box-shadow:none}
-.shell .actionbar .actions{gap:6px}
-.shell .actionbar .btn,.shell .actionbar select{padding:7px 10px;border-radius:6px}
-.shell .actionbar [aria-pressed="true"]{color:#a9ffed;background:#153b3c;border-color:#258679}
+.sc-shell .actionbar .actions{gap:6px}
+.sc-shell .actionbar .btn,.sc-shell .actionbar select{padding:7px 10px;border-radius:6px}
+.sc-shell .actionbar [aria-pressed="true"]{color:#a9ffed;background:#153b3c;border-color:#258679}
 
 
 /* Full-width plots with independent data-space navigation. */
@@ -1140,16 +1140,16 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .interactive-plot.is-panning{cursor:grabbing}
 .interactive-plot:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 /* Native details markers are replaced consistently, including flex summaries. */
-.shell main details>summary{list-style:none;cursor:pointer}
-.shell main details>summary::-webkit-details-marker{display:none}
-.shell main details>summary::marker{content:''}
-.shell main details>summary::before{
+.sc-shell main details>summary{list-style:none;cursor:pointer}
+.sc-shell main details>summary::-webkit-details-marker{display:none}
+.sc-shell main details>summary::marker{content:''}
+.sc-shell main details>summary::before{
   content:'';display:inline-block;flex:0 0 auto;width:0;height:0;
   border-top:4px solid transparent;border-bottom:4px solid transparent;
   border-left:6px solid currentColor;vertical-align:middle;
   margin-right:7px;transform-origin:3px 4px;transition:transform .12s ease;
 }
-.shell main details[open]>summary::before{transform:rotate(90deg)}
+.sc-shell main details[open]>summary::before{transform:rotate(90deg)}
 .saved-batch-entry>summary::before,.saved-runs-manager>summary::before{margin-right:0}
 
 /* Compact labels and phase-plane guide legend. */
@@ -1214,7 +1214,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   background:var(--bg);
   font-size:13px;
 }
-.tracker-lab .shell main.sc-content{padding-top:18px}
+.tracker-lab .sc-shell main.sc-content{padding-top:18px}
 .tracker-lab .hero{margin:0 0 12px}
 .tracker-lab .hero h1{font-size:25px;line-height:1.25;margin:0}
 .tracker-lab .tracker-live-metrics{margin-bottom:12px;gap:8px}
@@ -1227,7 +1227,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
   font-size:20px;line-height:1.25;margin:4px 0 0;
   font-variant-numeric:tabular-nums
 }
-.tracker-lab .shell .tracker-view .panel,.tracker-lab .shell .run-diagnostics{
+.tracker-lab .sc-shell .tracker-view .panel,.tracker-lab .sc-shell .run-diagnostics{
   min-width:0;border:1px solid var(--line);background:var(--panel);
   border-radius:var(--tracker-radius);padding:var(--tracker-space);box-shadow:none
 }
@@ -1375,10 +1375,10 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .tracker-lab .saved-batch-entry>summary{border-bottom:1px solid var(--line);padding:7px 0}
 .tracker-lab .run-diagnostics .lab-logs details{border:0;border-bottom:1px solid var(--line);padding:6px 0}
 .tracker-lab .run-diagnostics pre{background:var(--tracker-inset);border-color:var(--line);border-radius:var(--tracker-radius)}
-.tracker-lab .shell .actionbar{background:var(--side);box-shadow:none}
-.tracker-lab .shell .actionbar .action-status{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 220px}
-.tracker-lab .shell .actionbar #action-state{font-weight:600}
-.tracker-lab .shell .actionbar #batch-progress{display:block;max-width:100%;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tracker-lab .sc-shell .actionbar{background:var(--side);box-shadow:none}
+.tracker-lab .sc-shell .actionbar .action-status{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 220px}
+.tracker-lab .sc-shell .actionbar #action-state{font-weight:600}
+.tracker-lab .sc-shell .actionbar #batch-progress{display:block;max-width:100%;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:750px){
   .tracker-lab .heading-smc-card+.heading-smc-card{border-left:0;border-top:1px solid var(--line);padding:12px 0 0}
   .tracker-lab .tracker-view .panel>.between{flex-wrap:wrap}
@@ -1432,11 +1432,11 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 }
 
 /* Tracker chart/experiment work area occupies the full available 2K width. */
-.tracker-lab .shell main.sc-content{width:100%;max-width:none;min-width:0;margin-inline:0}
-.tracker-lab .shell main.sc-content>.lab-logs{width:100%;max-width:none}
-.tracker-lab .shell main>.actionbar{width:auto;max-width:none}
+.tracker-lab .sc-shell main.sc-content{width:100%;max-width:none;min-width:0;margin-inline:0}
+.tracker-lab .sc-shell main.sc-content>.lab-logs{width:100%;max-width:none}
+.tracker-lab .sc-shell main>.actionbar{width:auto;max-width:none}
 @media(min-width:1900px){
-  .tracker-lab .shell main.sc-content{padding-inline:clamp(16px,1.25vw,40px)}
+  .tracker-lab .sc-shell main.sc-content{padding-inline:clamp(16px,1.25vw,40px)}
   .tracker-lab .controller-collection,
   .tracker-lab .tracker-controller-toggles,
   .tracker-lab .controller-card-grid,
