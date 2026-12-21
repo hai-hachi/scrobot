@@ -84,6 +84,7 @@ def request_json(url: str, payload=None, timeout=8.0):
     headers = {"Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
+        headers["X-SCROBOT-HUB"] = "1"
     request = Request(url, data=data, headers=headers)
     try:
         with urlopen(request, timeout=timeout) as response:
