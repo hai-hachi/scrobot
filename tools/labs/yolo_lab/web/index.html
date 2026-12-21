@@ -84,8 +84,8 @@ body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16
 body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
 body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
-body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0}
-body.sc-lab .sc-section-tabs>button{display:block;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:center;box-shadow:none}
+body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
+body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:left;box-shadow:none}
 body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
 body.sc-lab .sc-view{min-width:0;margin:0}
 body.sc-lab .sc-card{min-width:0;max-width:100%;padding:var(--sc-space-md);margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
@@ -759,6 +759,100 @@ body [data-sc-component="table"] th {color:var(--sc-ui-muted,#a6b6c4);font-weigh
 @media(max-width:900px) {
   body [data-sc-component="section-tabs"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
 }
+
+
+/* Canonical telemetry tile: label, value, detail. Every measurement uses
+   exactly three direct semantic rows (<small>, <strong>, <span>). */
+body [data-sc-component="measurement"] {
+  display:grid!important;
+  grid-template-rows:auto auto minmax(14px,auto);
+  align-content:start;
+  gap:2px;
+  min-width:0;
+}
+body [data-sc-component="measurement"] > small:first-child {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  font-weight:500;
+}
+body [data-sc-component="measurement"] > strong {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-control-text,#edf5fa);
+  font-size:var(--sc-font-metric,20px);
+  line-height:1.25;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span {
+  display:block;
+  min-width:0;
+  min-height:14px;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span:empty {
+  visibility:hidden;
+}
+
+/* Section Tabs always occupy one track in an eight-column strip. Unused
+   tracks remain empty; labels begin at the left edge of each track. */
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
+  display:grid!important;
+  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  justify-content:start!important;
+  justify-items:stretch!important;
+  align-items:stretch;
+  gap:var(--sc-space-sm,8px)!important;
+  width:100%!important;
+  max-width:none!important;
+}
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]) {
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  justify-content:flex-start!important;
+  text-align:left!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+/* Explicit descriptions are explanatory paragraphs only. Status, warnings,
+   metric details and form help are not description-toggle content. */
+body.sc-lab main .sc-description,
+body:has(> .sc-masthead) main .sc-description {
+  display:block;
+  margin:7px 0;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+html[data-sc-descriptions="hidden"] .sc-description {
+  display:none!important;
+}
+
+/* All positioners share Nav2 Planner's real court viewport geometry. */
+body :is(#courtMap,#courtmap,#robotPoseMap) {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-width:0;
+  aspect-ratio:2/1;
+  max-width:none;
+}
 /* SCROBOT_LAB_THEME_END */
 </style><script>
 // Report the existing status request; no additional network polling.
@@ -796,7 +890,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </div>
 <section class="card">
   <h2>Lab controls</h2>
-  <p class="muted">Calibrated camera + shuttle inspection, synchronized dataset collection, geometric auto-label QA, model fine-tuning, held-out validation and real YOLO bounding-box inspection. Each stage runs independently and uses saved Camera, Lighting and YOLO YAML.</p>
+  <p class="muted sc-description">Calibrated camera + shuttle inspection, synchronized dataset collection, geometric auto-label QA, model fine-tuning, held-out validation and real YOLO bounding-box inspection. Each stage runs independently and uses saved Camera, Lighting and YOLO YAML.</p>
   <div class="buttons">
     <button id="startScene" class="primary">Start / restart YOLO inspection scene</button>
     <button id="stopScene" class="danger">Stop scene</button>
@@ -810,7 +904,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="grid">
   <section class="card">
     <h2>Shared D435i camera modes</h2>
-    <p class="muted">Same supported RGB/depth modes and validation as Camera Lab. Saving writes the shared <code>camera_lab.yaml</code> (not the main simulator). YOLO Lab reads it on scene start.</p>
+    <p class="muted sc-description">Same supported RGB/depth modes and validation as Camera Lab. Saving writes the shared <code>camera_lab.yaml</code> (not the main simulator). YOLO Lab reads it on scene start.</p>
     <div class="fields">
       <label>RGB resolution<select id="color"></select></label>
       <label>RGB frame rate<select id="color_fps"></select></label>
@@ -820,17 +914,17 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <label><input type="checkbox" id="depth_enabled"> Enable simulated depth</label>
     <div class="buttons"><button id="saveCamera" class="primary">Save Camera Lab YAML</button></div>
     <p class="muted" id="cameraFile">Loading Camera Lab YAML…</p>
-    <p class="note">YOLO 2D bounding boxes only need RGB. Depth can be enabled later for 3D detections. Raw image throughput is measured after the ROS bridge, without Gaussian noise processing.</p>
+    <p class="note sc-description">YOLO 2D bounding boxes only need RGB. Depth can be enabled later for 3D detections. Raw image throughput is measured after the ROS bridge, without Gaussian noise processing.</p>
   </section>
   <section class="card">
     <h2>Actual ROS camera throughput</h2>
     <div class="metrics">
-      <div class="metric"><small>RGB wall FPS</small><b id="rgbWall">—</b><small>Received after bridge</small></div>
-      <div class="metric"><small>RGB sim FPS</small><b id="rgbSim">—</b><small>Based on timestamps</small></div>
-      <div class="metric"><small>RGB payload</small><b id="rgbMb">—</b><small>MB/s raw ROS bytes</small></div>
-      <div class="metric"><small>Depth wall FPS</small><b id="depthWall">—</b><small>Received after bridge</small></div>
-      <div class="metric"><small>Depth payload</small><b id="depthMb">—</b><small>MB/s raw ROS bytes</small></div>
-      <div class="metric"><small>Requested raw rate</small><b id="expectedMb">—</b><small>MB/s, RGB + depth</small></div>
+      <div class="metric"><small>RGB wall FPS</small><strong id="rgbWall">—</strong><span>Received after bridge</span></div>
+      <div class="metric"><small>RGB sim FPS</small><strong id="rgbSim">—</strong><span>Based on timestamps</span></div>
+      <div class="metric"><small>RGB payload</small><strong id="rgbMb">—</strong><span>MB/s raw ROS bytes</span></div>
+      <div class="metric"><small>Depth wall FPS</small><strong id="depthWall">—</strong><span>Received after bridge</span></div>
+      <div class="metric"><small>Depth payload</small><strong id="depthMb">—</strong><span>MB/s raw ROS bytes</span></div>
+      <div class="metric"><small>Requested raw rate</small><strong id="expectedMb">—</strong><span>MB/s, RGB + depth</span></div>
     </div>
     <p class="muted" id="bridgeStatus">Start the scene for actual FPS.</p>
   </section>
@@ -848,10 +942,10 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <label id="densityField">Random density<select id="random_density"><option value="uniform">Uniform</option><option value="center">Center</option><option value="net">Near net</option></select></label>
     <label id="mixedFractionField">Rand fraction<input id="random_fraction" type="number" min="0" max="1" step=".05"></label>
   </div>
-  <p id="singlePoseInfo" class="muted" hidden>Single mode places one shuttle at the fixed single pose from shuttle_spawn.yaml.</p>
+  <p id="singlePoseInfo" class="muted sc-description" hidden>Single mode places one shuttle at the fixed single pose from shuttle_spawn.yaml.</p>
   <div class="divider"></div><h3>Physics settling</h3>
     <label>Dynamic settling before static freeze (seconds)<input id="settle_seconds" type="number" min=".5" max="15" step=".5" style="max-width:100%;min-width:280px"></label>
-    <p class="muted">Shuttles fall using the real collision model. The scene then checks stability and recreates them as static models at their measured final poses.</p>
+    <p class="muted sc-description">Shuttles fall using the real collision model. The scene then checks stability and recreates them as static models at their measured final poses.</p>
   
   <details id="clusterControls" class="yolo-cluster-controls" open>
     <summary>Cluster weights</summary>
@@ -874,7 +968,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
       <label>Y (m)<input id="robot_y" type="number" step="0.1"></label>
       <label>θ (°)<input id="robot_yaw" type="number" min="-180" max="180" step="1"></label>
     </div>
-    <svg id="robotPoseMap" viewBox="40 45 680 340" style="width:100%;height:auto;touch-action:none;cursor:crosshair;background:#152b36;border-radius:6px" aria-label="Overhead court robot position and heading">
+    <svg id="robotPoseMap" viewBox="40 45 680 340" style="width:100%;height:auto;touch-action:none;cursor:crosshair;background:#152b36;border-radius:6px" aria-label="Overhead court robot position and heading" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
 <rect x="40" y="45" width="680" height="340" fill="#152b36"/>
 <g id="yoloCourtSurface" transform="translate(380 215) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
 <rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
@@ -886,12 +980,12 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </g>
 <g id="robotMapMarker" class="sc-pose-marker"><circle cx="0" cy="0" r="4.5" fill="#4ae0b0"/><path d="M0 0H13" stroke="#4ae0b0" stroke-width="1.5"/></g>
 </svg>
-    <p class="muted">Overhead selector (not a Gazebo render). The arrow shows the robot’s +X heading.</p>
+    <p class="muted sc-description">Overhead selector (not a Gazebo render). The arrow shows the robot’s +X heading.</p>
     <div class="buttons"><button id="applyRobotPose" class="primary">Move robot</button></div>
   </section>
   <section class="card">
     <h2>Live simulated robot RGB</h2>
-    <p class="muted">Viewpoint: robot-mounted camera; offset +0.1206 m forward, +0.0325 m lateral, +0.240 m high, pitched 15° downward. This is the robot camera, not the Gazebo free camera.</p>
+    <p class="muted sc-description">Viewpoint: robot-mounted camera; offset +0.1206 m forward, +0.0325 m lateral, +0.240 m high, pitched 15° downward. This is the robot camera, not the Gazebo free camera.</p>
     <img id="preview" alt="Live RGB from the robot-mounted Gazebo camera">
     <p class="muted" id="previewStatus">JPEG preview is throttled to around 2 FPS. Raw RGB throughput is measured separately.</p>
     <p class="muted" id="sceneStatus">Start the scene to inspect the shuttle models and court.</p>
@@ -899,7 +993,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </div>
 <section class="card">
   <h2>Integrated workflow from the original <code>yoloshuttle</code> repository</h2>
-  <p class="muted">The scripts below have been consolidated under <code>tools/labs/yolo_lab/</code>. Dataset collection and label inspection share one tab. The dataset label inspector is required before training. The original training scripts remain available for reproducible direct command-line use.</p>
+  <p class="muted sc-description">The scripts below have been consolidated under <code>tools/labs/yolo_lab/</code>. Dataset collection and label inspection share one tab. The dataset label inspector is required before training. The original training scripts remain available for reproducible direct command-line use.</p>
   <table><thead><tr><th>Stage</th><th>Original implementation</th><th>Key check</th></tr></thead><tbody>
     <tr><td>Generate images</td><td><code>tools/labs/yolo_lab/scripts/dataset_capture.py</code></td><td>Camera pose, deterministic shuttles and fresh Ogre render</td></tr>
     <tr><td>Label automatically</td><td>Same capture script, exact shuttle STL projected using CameraInfo</td><td>One YOLO <code>.txt</code> per image; empty negative frames</td></tr>
@@ -916,14 +1010,14 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="grid">
 <section class="card">
 <h2>1 · Dataset capture &amp; automatic labels</h2>
-<p class="muted">Dataset capture settings are saved independently to the shared YOLO Lab YAML. Camera resolution and FPS still come from the Camera tab.</p>
+<p class="muted sc-description">Dataset capture settings are saved independently to the shared YOLO Lab YAML. Camera resolution and FPS still come from the Camera tab.</p>
 <div class="fields">
   <label>Target labelled images<input id="dataset_images" type="number" min="50" max="50000" step="50"></label>
   <label>Shuttle-focused camera pose fraction<input id="positive_fraction" type="number" min="0" max="1" step="0.05"></label>
 </div>
 <div class="buttons"><button class="primary" id="saveDatasetSettings">Save dataset settings</button></div>
 <p class="muted">0.85 targets a shuttle in 85% of pose attempts, not necessarily 85% of saved pictures.</p>
-<p class="muted">Build a fresh Lighting Lab calibrated court, spawn the production shuttle meshes, reposition a triggered camera, and save synchronized RGB + mesh-projected YOLO labels. The old collector's changed/stable render check is retained.</p>
+<p class="muted sc-description">Build a fresh Lighting Lab calibrated court, spawn the production shuttle meshes, reposition a triggered camera, and save synchronized RGB + mesh-projected YOLO labels. The old collector's changed/stable render check is retained.</p>
 <div class="buttons">
 <button class="primary" id="startDataset">Generate labelled dataset</button>
 <button id="cancelDataset" class="danger">Finish early &amp; keep dataset</button>
@@ -943,19 +1037,19 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   </div>
   <p class="muted">Only selected datasets are affected. Deleting requires one final browser confirmation.</p>
 </details>
-<p class="muted">Dataset config comes from the Camera tab's <code>camera_lab.yaml</code> and Scene tab's <code>yolo_lab.yaml</code>. A new timestamped dataset is created for each capture; old datasets are not overwritten.</p>
+<p class="muted sc-description">Dataset config comes from the Camera tab's <code>camera_lab.yaml</code> and Scene tab's <code>yolo_lab.yaml</code>. A new timestamped dataset is created for each capture; old datasets are not overwritten.</p>
 </section>
 <section class="card">
 <h2>Collection progress</h2>
 <div class="metrics">
-<div class="metric"><small>Images saved</small><b id="datasetCount">—</b></div>
-<div class="metric"><small>Target images</small><b id="datasetTarget">—</b></div>
-<div class="metric"><small>Progress</small><b id="datasetPercent">—</b></div>
+<div class="metric"><small>Images saved</small><strong id="datasetCount">—</strong><span></span></div>
+<div class="metric"><small>Target images</small><strong id="datasetTarget">—</strong><span></span></div>
+<div class="metric"><small>Progress</small><strong id="datasetPercent">—</strong><span></span></div>
 </div>
 <p id="datasetState" class="muted">Not collecting.</p>
 <table><thead><tr><th>Split</th><th>Images</th><th>Labels</th></tr></thead><tbody id="datasetSplits"><tr><td colspan="3">No dataset yet</td></tr></tbody></table>
 <h3>Latest saved image + YOLO ground-truth labels</h3>
-<p class="muted">Updates when an image, its corresponding label file, and the metadata row have all been saved. Green rectangles are generated labels, not model predictions. Empty images are marked NEGATIVE.</p>
+<p class="muted sc-description">Updates when an image, its corresponding label file, and the metadata row have all been saved. Green rectangles are generated labels, not model predictions. Empty images are marked NEGATIVE.</p>
 <img id="capturePreview" alt="Most recent saved dataset image with its actual YOLO ground-truth bounding boxes" style="display:block;width:100%;min-height:200px;max-height:425px;object-fit:contain;background:#08131c;border-radius:9px">
 <p id="capturePreviewInfo" class="muted">No image and label pair saved yet.</p>
 <details><summary>Capture timing breakdown &amp; speed diagnosis</summary>
@@ -970,7 +1064,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="grid">
 <section class="card">
 <h2>Final dataset inspection</h2>
-<p class="muted">Uses the imported old dataset validator: checks image/label pairs, normalized coordinates, negative examples, duplicate image hashes, stale pose metadata and train/val/test splits. Generates bbox overlay previews for human review.</p>
+<p class="muted sc-description">Uses the imported old dataset validator: checks image/label pairs, normalized coordinates, negative examples, duplicate image hashes, stale pose metadata and train/val/test splits. Generates bbox overlay previews for human review.</p>
 <label>Preview samples (across train, val and test)
 <input id="inspectSamples" type="number" min="1" max="100" step="1" value="24"></label>
 <div class="buttons">
@@ -988,7 +1082,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <button id="labelNext">Next</button>
 <span id="labelSample" class="muted">No previews</span>
 </div>
-<p class="note">An automatic geometric projection is not the same as a visibility mask. Inspect partially occluded and truncated shuttlecocks manually. Training is gated on a passing structural inspection, not claimed pixel-perfect annotation.</p>
+<p class="note sc-description">An automatic geometric projection is not the same as a visibility mask. Inspect partially occluded and truncated shuttlecocks manually. Training is gated on a passing structural inspection, not claimed pixel-perfect annotation.</p>
 </section>
 </div>
 </div>
@@ -997,7 +1091,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="grid">
 <section class="card">
 <h2>2 · Fine-tune YOLO</h2>
-<p class="muted">Runs the imported Ultralytics training script with saved epochs, batch and imgsz. Starts from the selected checkpoint, not random weights. Automatically stops Gazebo to free GPU capacity.</p>
+<p class="muted sc-description">Runs the imported Ultralytics training script with saved epochs, batch and imgsz. Starts from the selected checkpoint, not random weights. Automatically stops Gazebo to free GPU capacity.</p>
 <label>Starting checkpoint<select id="trainModel"></select></label>
 <div class="fields">
   <label>Training epochs<input id="epochs" type="number" min="1" max="300" step="1"></label>
@@ -1043,9 +1137,9 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <section class="card">
 <h2>Training progress</h2>
 <div class="metrics">
-<div class="metric"><small>Epochs logged</small><b id="trainingEpoch">—</b></div>
-<div class="metric"><small>mAP@50</small><b id="trainingMap">—</b></div>
-<div class="metric"><small>Recall</small><b id="trainingRecall">—</b></div>
+<div class="metric"><small>Epochs logged</small><strong id="trainingEpoch">—</strong><span></span></div>
+<div class="metric"><small>mAP@50</small><strong id="trainingMap">—</strong><span></span></div>
+<div class="metric"><small>Recall</small><strong id="trainingRecall">—</strong><span></span></div>
 </div>
 <p id="trainingState" class="muted">Training not started.</p>
 <details open><summary>Trainer / model import logs</summary><pre id="trainingLog">Awaiting training.</pre></details>
@@ -1056,7 +1150,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div id="comparePane" hidden>
 <section class="card">
 <h2>3 · Validation &amp; Live Detection — A/B model comparison</h2>
-<p class="muted">Choose two different local checkpoints. Validation evaluates both <strong>sequentially</strong> on the same selected inspected dataset and split. Live mode runs two detectors on the same robot camera topic, displaying their predictions side by side.</p>
+<p class="muted sc-description">Choose two different local checkpoints. Validation evaluates both <strong>sequentially</strong> on the same selected inspected dataset and split. Live mode runs two detectors on the same robot camera topic, displaying their predictions side by side.</p>
 <div class="grid">
   <section class="card">
     <h3>Model A</h3>
@@ -1090,12 +1184,12 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </section>
 <section class="card">
 <h2>Validation metrics comparison</h2>
-<p class="muted">The chart uses measured Ultralytics metrics, not model predictions or estimates. Blank bars indicate no evaluation for the selected model.</p>
+<p class="muted sc-description">The chart uses measured Ultralytics metrics, not model predictions or estimates. Blank bars indicate no evaluation for the selected model.</p>
 <svg id="comparisonPlot" viewBox="0 0 760 270" style="width:100%;background:#0f202b;border-radius:9px" aria-label="Grouped A and B validation metric bar plot"></svg>
 </section>
 <section class="card">
 <h2>Confusion matrices &amp; detection curves</h2>
-<p class="muted">Actual plots from the A/B Ultralytics validation runs on the selected dataset. No images are invented; unavailable plots stay blank until evaluation completes.</p>
+<p class="muted sc-description">Actual plots from the A/B Ultralytics validation runs on the selected dataset. No images are invented; unavailable plots stay blank until evaluation completes.</p>
 <div class="fields">
   <label>Confusion matrix view
     <select id="confusionKind">
@@ -1143,13 +1237,13 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <section class="card">
     <h3 id="compareTitleA">Model A</h3>
     <div class="metrics">
-      <div class="metric"><small>Precision</small><b id="cmpAPrecision">—</b></div>
-      <div class="metric"><small>Recall</small><b id="cmpARecall">—</b></div>
-      <div class="metric"><small>mAP@50</small><b id="cmpAMap50">—</b></div>
-      <div class="metric"><small>mAP@50–95</small><b id="cmpAMap95">—</b></div>
-      <div class="metric"><small>Live processed FPS</small><b id="cmpAFps">—</b></div>
-      <div class="metric"><small>Inference ms</small><b id="cmpALatency">—</b></div>
-      <div class="metric"><small>Live boxes</small><b id="cmpABoxes">—</b></div>
+      <div class="metric"><small>Precision</small><strong id="cmpAPrecision">—</strong><span></span></div>
+      <div class="metric"><small>Recall</small><strong id="cmpARecall">—</strong><span></span></div>
+      <div class="metric"><small>mAP@50</small><strong id="cmpAMap50">—</strong><span></span></div>
+      <div class="metric"><small>mAP@50–95</small><strong id="cmpAMap95">—</strong><span></span></div>
+      <div class="metric"><small>Live processed FPS</small><strong id="cmpAFps">—</strong><span></span></div>
+      <div class="metric"><small>Inference ms</small><strong id="cmpALatency">—</strong><span></span></div>
+      <div class="metric"><small>Live boxes</small><strong id="cmpABoxes">—</strong><span></span></div>
     </div>
     <img id="cmpAImage" alt="Model A predicted shuttle boxes" style="width:100%;max-height:420px;object-fit:contain;min-height:200px;background:#08131c;border-radius:9px">
     <p id="cmpAStatus" class="muted">Waiting for model A.</p>
@@ -1158,13 +1252,13 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <section class="card">
     <h3 id="compareTitleB">Model B</h3>
     <div class="metrics">
-      <div class="metric"><small>Precision</small><b id="cmpBPrecision">—</b></div>
-      <div class="metric"><small>Recall</small><b id="cmpBRecall">—</b></div>
-      <div class="metric"><small>mAP@50</small><b id="cmpBMap50">—</b></div>
-      <div class="metric"><small>mAP@50–95</small><b id="cmpBMap95">—</b></div>
-      <div class="metric"><small>Live processed FPS</small><b id="cmpBFps">—</b></div>
-      <div class="metric"><small>Inference ms</small><b id="cmpBLatency">—</b></div>
-      <div class="metric"><small>Live boxes</small><b id="cmpBBoxes">—</b></div>
+      <div class="metric"><small>Precision</small><strong id="cmpBPrecision">—</strong><span></span></div>
+      <div class="metric"><small>Recall</small><strong id="cmpBRecall">—</strong><span></span></div>
+      <div class="metric"><small>mAP@50</small><strong id="cmpBMap50">—</strong><span></span></div>
+      <div class="metric"><small>mAP@50–95</small><strong id="cmpBMap95">—</strong><span></span></div>
+      <div class="metric"><small>Live processed FPS</small><strong id="cmpBFps">—</strong><span></span></div>
+      <div class="metric"><small>Inference ms</small><strong id="cmpBLatency">—</strong><span></span></div>
+      <div class="metric"><small>Live boxes</small><strong id="cmpBBoxes">—</strong><span></span></div>
     </div>
     <img id="cmpBImage" alt="Model B predicted shuttle boxes" style="width:100%;max-height:420px;object-fit:contain;min-height:200px;background:#08131c;border-radius:9px">
     <p id="cmpBStatus" class="muted">Waiting for model B.</p>
@@ -2351,44 +2445,48 @@ init().catch(e=>notify(e.message,true));
 
   function descriptions() {
     const hero = q('.sc-hero, .content > .hero, .hero');
-    if (!hero || q('.sc-description-toggle', hero)) return;
-    const title = q('h1', hero);
-    if (!title) return;
-    const row = create('div', 'sc-lab-title-row');
-    title.parentElement.insertBefore(row, title);
-    row.append(title);
-    const control = create('label', 'sc-description-toggle');
-    const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
-    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
-    control.append(check, document.createTextNode(' Description'));
-    row.append(control);
+    if (!hero) return;
+    let check = q('.sc-description-toggle input', hero);
+    if (!check) {
+      const title = q('h1', hero);
+      if (!title) return;
+      const row = create('div', 'sc-lab-title-row');
+      title.parentElement.insertBefore(row, title);
+      row.append(title);
+      const control = create('label', 'sc-description-toggle');
+      check = create('input');
+      check.type = 'checkbox'; check.checked = showDescriptions;
+      check.id = 'sc-description-visible'; check.setAttribute('role','switch');
+      control.append(check, document.createTextNode(' Description'));
+      row.append(control);
+    }
+
     const rpp = q('#rpp-description');
     if (rpp) {
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,' +
-      '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
-      '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
-    const mark = () => {
-      const work = q('main') || document.body;
-      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
-        if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
-        if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
-        const str = (node.textContent || '').trim();
-        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
-        // Never conceal an active diagnostic or validation warning.
-        if (node.classList.contains('warning') || node.classList.contains('error')) return;
-        node.dataset.scDescription = '1';
-      });
-      if(document.body.classList.contains('sc-lighting')){
-        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
-          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
-          node.dataset.scDescription='1';
-        });
+
+    // Descriptions are explicit explanatory paragraphs. Status, validation,
+    // warnings, telemetry detail and field help are not inferred as descriptions.
+    const selector = '.sc-description,.phase-description,.rpp-desc,.rpp-field-description';
+    const paragraphizeDescription = node => {
+      let paragraph = node;
+      if (node.tagName.toLowerCase() !== 'p') {
+        paragraph = document.createElement('p');
+        Array.from(node.attributes).forEach(attribute =>
+          paragraph.setAttribute(attribute.name, attribute.value));
+        while (node.firstChild) paragraph.append(node.firstChild);
+        node.replaceWith(paragraph);
       }
-      qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
+      paragraph.classList.add('sc-description');
+      paragraph.dataset.scDescription = '1';
     };
+    const mark = root => qa(selector, root).forEach(paragraphizeDescription);
+    const work = q('main') || document.body;
+    mark(work);
+    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
       if (rpp && rpp.checked !== check.checked) {
@@ -2397,19 +2495,17 @@ init().catch(e=>notify(e.message,true));
       }
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
-    mark();
-    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
-    check.addEventListener('change', apply);
+    if (check.dataset.scDescriptionBound !== '1') {
+      check.addEventListener('change', apply);
+      check.dataset.scDescriptionBound = '1';
+    }
     apply();
-    // Some controller editors build explanatory rows after initialization.
     if (rpp) {
       const editor = q('#card-rpp');
-      if (editor) new MutationObserver(() => {
-        qa('.rpp-desc,.rpp-field-description', editor).forEach(n => {n.dataset.scDescription = '1';});
-      }).observe(editor, {childList:true,subtree:true});
+      if (editor) new MutationObserver(() => mark(editor))
+        .observe(editor, {childList:true,subtree:true});
     }
   }
-
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
@@ -2639,13 +2735,69 @@ init().catch(e=>notify(e.message,true));
       });
   }
 
+  function elementAs(node, tagName) {
+    if (node.tagName.toLowerCase() === tagName) return node;
+    const replacement = document.createElement(tagName);
+    Array.from(node.attributes).forEach(attribute =>
+      replacement.setAttribute(attribute.name, attribute.value));
+    while (node.firstChild) replacement.append(node.firstChild);
+    node.replaceWith(replacement);
+    return replacement;
+  }
+
+  function normalizeMeasurement(metric) {
+    const children = Array.from(metric.children);
+    const label = children.find(node =>
+      node.matches('small,[data-sc-measurement-label],.metric-label,.stat-label'));
+    const value = children.find(node =>
+      node.matches('b,strong,[data-sc-measurement-value],.metric-value'));
+    if (!label || !value || children.indexOf(label) > children.indexOf(value)) return;
+
+    const remaining = children.filter(node => node !== label && node !== value);
+    let detail;
+    if (remaining.length === 1) {
+      detail = elementAs(remaining[0], 'span');
+    } else {
+      detail = create('span');
+      remaining.forEach(node => detail.append(node));
+    }
+    if (!detail) detail = create('span');
+
+    const labelRow = elementAs(label, 'small');
+    const valueRow = elementAs(value, 'strong');
+    metric.replaceChildren(labelRow, valueRow, detail);
+    metric.dataset.scMeasurementRows = 'label-value-detail';
+  }
+
   function telemetry() {
-    // Native lab polling remains authoritative; never duplicate requests or values.
-    qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
+    // Native lab polling remains authoritative; this only canonicalizes markup.
+    qa('main .metrics, main .metric-grid, main .stats, main .sc-telemetry').forEach(group => {
       group.dataset.scComponent = 'telemetry';
-      qa('.metric, .stat, .metric-card', group).forEach(metric => {
-        metric.dataset.scComponent = 'measurement';
-      });
+      const normalize = () => {
+        qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
+          metric.dataset.scComponent = 'measurement';
+          const rows = Array.from(metric.children);
+          if (rows.length === 3 &&
+              rows[0].tagName === 'SMALL' &&
+              rows[1].tagName === 'STRONG' &&
+              rows[2].tagName === 'SPAN') {
+            metric.dataset.scMeasurementRows = 'label-value-detail';
+            return;
+          }
+          normalizeMeasurement(metric);
+        });
+      };
+      normalize();
+      new MutationObserver(normalize).observe(group,{childList:true,subtree:true});
+    });
+  }
+
+  function courtViewports() {
+    const viewBox = window.SCCourtMap?.VIEW_BOX || '40 45 680 340';
+    qa('main svg#courtMap, main svg#courtmap, main svg#robotPoseMap').forEach(svg => {
+      svg.setAttribute('viewBox', viewBox);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.classList.add('sc-court-viewport');
     });
   }
   function masthead() {
@@ -2805,7 +2957,7 @@ init().catch(e=>notify(e.message,true));
     masthead();
     mastheadClearance();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
-    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();courtViewports();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
     actionBarClearance();
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
