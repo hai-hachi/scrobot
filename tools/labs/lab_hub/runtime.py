@@ -18,29 +18,10 @@ from typing import Callable
 
 from .catalog import BY_KEY, ROOT
 from tools.labs.shared.processes import signal_group
+from tools.labs.shared.python_env import lab_python_environment
 
 class Busy(RuntimeError):
     pass
-
-def child_environment() -> dict[str, str]:
-    """Provide package roots shared by Hub-launched standalone lab servers.
-
-    Several servers use package-qualified imports such as
-    lighting_lab.backend.runtime while others import from tools.labs.
-    Direct script execution sets sys.path[0] to the server directory, not the
-    repository's tools/labs parent, so both roots must be explicit.
-    """
-    env = os.environ.copy()
-    required = [str(ROOT / 'tools' / 'labs'), str(ROOT)]
-    existing = [item for item in env.get('PYTHONPATH', '').split(os.pathsep)
-                if item]
-    merged = []
-    for item in required + existing:
-        if item not in merged:
-            merged.append(item)
-    env['PYTHONPATH'] = os.pathsep.join(merged)
-    return env
-
 
 def port_ready(port: int) -> bool:
     try:
@@ -101,7 +82,7 @@ class Runtime:
                 try:
                     proc = self.spawn(command, cwd=str(ROOT), stdout=stream,
                                       stderr=subprocess.STDOUT, start_new_session=True,
-                                      env=child_environment())
+                                      env=lab_python_environment(ROOT))
                 except OSError as exc:
                     self.last_error = str(exc)
                     raise RuntimeError(f'Could not start {key}: {exc}') from exc
