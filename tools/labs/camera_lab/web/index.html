@@ -89,8 +89,8 @@ body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16
 body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
 body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
-body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0}
-body.sc-lab .sc-section-tabs>button{display:block;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:center;box-shadow:none}
+body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
+body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:left;box-shadow:none}
 body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
 body.sc-lab .sc-view{min-width:0;margin:0}
 body.sc-lab .sc-card{min-width:0;max-width:100%;padding:var(--sc-space-md);margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
@@ -158,7 +158,7 @@ body.sc-camera #tagPane.sc-unboxed{padding:0;border:0;background:none}
 body.sc-camera #tagPane>h2{display:none}
 body.sc-camera #tagPane>.tag-layout{margin-bottom:12px}
 body.sc-camera .tag-columns{gap:8px 12px}
-body.sc-camera #courtMap{height:auto;aspect-ratio:2/1;background:#101d2a}
+body.sc-camera #courtMap{height:auto;aspect-ratio:700/410;background:#101d2a}
 body.sc-camera #tagImage{height:auto;aspect-ratio:16/9;object-fit:contain;background:#101d2a}
 body.sc-camera .sc-tag-preview .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
 body.sc-camera .sc-tag-preview>h3:first-child{font-size:16px}
@@ -764,6 +764,100 @@ body [data-sc-component="table"] th {color:var(--sc-ui-muted,#a6b6c4);font-weigh
 @media(max-width:900px) {
   body [data-sc-component="section-tabs"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
 }
+
+
+/* Canonical telemetry tile: label, value, detail. Every measurement uses
+   exactly three direct semantic rows (<small>, <strong>, <span>). */
+body [data-sc-component="measurement"] {
+  display:grid!important;
+  grid-template-rows:auto auto minmax(14px,auto);
+  align-content:start;
+  gap:2px;
+  min-width:0;
+}
+body [data-sc-component="measurement"] > small:first-child {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  font-weight:500;
+}
+body [data-sc-component="measurement"] > strong {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-control-text,#edf5fa);
+  font-size:var(--sc-font-metric,20px);
+  line-height:1.25;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span {
+  display:block;
+  min-width:0;
+  min-height:14px;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span:empty {
+  visibility:hidden;
+}
+
+/* Section Tabs always occupy one track in an eight-column strip. Unused
+   tracks remain empty; labels begin at the left edge of each track. */
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
+  display:grid!important;
+  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  justify-content:start!important;
+  justify-items:stretch!important;
+  align-items:stretch;
+  gap:var(--sc-space-sm,8px)!important;
+  width:100%!important;
+  max-width:none!important;
+}
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]) {
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  justify-content:flex-start!important;
+  text-align:left!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+/* Explicit descriptions are explanatory paragraphs only. Status, warnings,
+   metric details and form help are not description-toggle content. */
+body.sc-lab main .sc-description,
+body:has(> .sc-masthead) main .sc-description {
+  display:block;
+  margin:7px 0;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+html[data-sc-descriptions="hidden"] .sc-description {
+  display:none!important;
+}
+
+/* All positioners share Nav2 Planner's real court viewport geometry. */
+body :is(#courtMap,#courtmap,#robotPoseMap) {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-width:0;
+  aspect-ratio:2/1;
+  max-width:none;
+}
 /* SCROBOT_LAB_THEME_END */
 </style>
 <script>
@@ -778,7 +872,7 @@ async function scStatusRequest(url, options) {
 <body>
 <main>
 <h1>SCROBOT Camera & AprilTags Labs</h1>
-<p class="hint">RealSense D435i USB 3 · Gazebo Harmonic · ROS 2 Jazzy · independent camera and fiducial benchmarks</p>
+<p class="hint sc-description">RealSense D435i USB 3 · Gazebo Harmonic · ROS 2 Jazzy · independent camera and fiducial benchmarks</p>
 <div class="tabs">
 <button id="cameraTab" class="active">Camera Lab</button>
 <button id="tagTab">AprilTags Lab</button>
@@ -802,7 +896,7 @@ async function scStatusRequest(url, options) {
    <button id="stop">Stop</button>
   </div>
   <div id="health" class="status">Ready. Select a camera mode and start.</div>
-  <p class="hint">Runs isolated Gazebo sensors and ROS image bridge. Use the optional Gazebo UI control above to inspect the scene; the server normally runs headless. No AprilTags, YOLO, controllers or robot navigation in Camera mode.</p>
+  <p class="hint sc-description">Runs isolated Gazebo sensors and ROS image bridge. Use the optional Gazebo UI control above to inspect the scene; the server normally runs headless. No AprilTags, YOLO, controllers or robot navigation in Camera mode.</p>
   <div class="buttons">
    <button id="save">Save benchmark JSON</button>
    <button id="saveCameraYaml" class="primary">Save Camera Lab YAML</button>
@@ -815,16 +909,16 @@ async function scStatusRequest(url, options) {
   <section class="card">
    <h2>Received image data</h2>
    <div class="stats">
-    <div class="stat"><small>RGB received</small><strong id="rgbRate">—</strong><small>MB/s, wall-clock</small></div>
-    <div class="stat"><small>Depth received</small><strong id="depthRate">—</strong><small>MB/s, wall-clock</small></div>
-    <div class="stat"><small>Total received</small><strong id="totalRate">—</strong><small>MB/s, wall-clock</small></div>
+    <div class="stat"><small>RGB received</small><strong id="rgbRate">—</strong><span>MB/s, wall-clock</span></div>
+    <div class="stat"><small>Depth received</small><strong id="depthRate">—</strong><span>MB/s, wall-clock</span></div>
+    <div class="stat"><small>Total received</small><strong id="totalRate">—</strong><span>MB/s, wall-clock</span></div>
    </div>
    <div class="scroll"><table>
     <thead><tr><th>Stream</th><th>Frames</th><th>Resolution</th><th>Requested</th><th>Sim FPS</th><th>Wall FPS</th><th>Observed MB/s</th></tr></thead>
     <tbody id="streams"></tbody>
    </table></div>
    <p class="hint" id="expected">Waiting for a configuration.</p>
-   <p class="hint">Measured MB/s = received uncompressed ROS Image.data bytes / wall time. This excludes DDS overhead and native Gazebo transport. RGB8 uses 3 bytes/pixel; simulated 32-bit floating-point depth uses 4 bytes/pixel (real USB Z16 uses 2).</p>
+   <p class="hint sc-description">Measured MB/s = received uncompressed ROS Image.data bytes / wall time. This excludes DDS overhead and native Gazebo transport. RGB8 uses 3 bytes/pixel; simulated 32-bit floating-point depth uses 4 bytes/pixel (real USB Z16 uses 2).</p>
   </section>
   <section class="card">
    <h2>CPU and memory</h2>
@@ -832,14 +926,14 @@ async function scStatusRequest(url, options) {
     <thead><tr><th>Process</th><th>CPU %</th><th>RAM (MB)</th></tr></thead>
     <tbody id="processes"></tbody>
    </table></div>
-   <p class="hint">CPU includes each process's children. 100% = one fully occupied logical CPU core; multi-core usage may exceed 100%. RAM is summed RSS and can double-count shared pages.</p>
+   <p class="hint sc-description">CPU includes each process's children. 100% = one fully occupied logical CPU core; multi-core usage may exceed 100%. RAM is summed RSS and can double-count shared pages.</p>
   </section>
 
  </div>
 </div>
 <section class="card" id="tagPane" hidden>
  <h2>AprilTags Lab — robot pose, physical tag geometry and real detections</h2>
- <p class="hint">Four real AprilTag 16h5 textures (IDs 0–3), mounted as two outward-facing plates on each badminton net pole. The scene uses the published court geometry and one lightweight light. AprilTag detections come from the actual <code>apriltag_ros</code> detector, not generated overlay boxes.</p>
+ <p class="hint sc-description">Four real AprilTag 16h5 textures (IDs 0–3), mounted as two outward-facing plates on each badminton net pole. The scene uses the published court geometry and one lightweight light. AprilTag detections come from the actual <code>apriltag_ros</code> detector, not generated overlay boxes.</p>
  <p id="tagActionStatus" class="status" role="status" aria-live="polite">AprilTags Lab ready. Start the scene to enable pose controls and sweeps.</p>
  <div class="tag-layout">
   <div>
@@ -875,11 +969,11 @@ async function scStatusRequest(url, options) {
    <p id="tagYamlStatus" class="hint">Save the AprilTags Lab YAML before publishing. Shared camera/light settings come from their own lab YAMLs.</p>
    <p id="lightingYamlStatus" class="hint">Scene lighting is pulled from Lighting Lab YAML at startup.</p>
    <p id="cameraSourceStatus" class="hint">AprilTags pulls camera settings from saved Camera Lab YAML when available.</p>
-   <p id="tagSharedStatus" class="hint">One shared geometry. Applying updates all 4 tag plates and matching detector sizes, restarting only the AprilTags scene.</p>
+   <p id="tagSharedStatus" class="hint sc-description">One shared geometry. Applying updates all 4 tag plates and matching detector sizes, restarting only the AprilTags scene.</p>
    <p id="tagPublishStatus" class="hint">Publish running tag size, height and calculated mount radius to the main court and detector configuration. Lab-only RGB noise will not be published.</p>
    <p class="hint">After changing tag size or height, press <b>Apply geometry to all 4 tags</b> (the lab scene restarts). Gaussian noise modifies RGB pixels <b>before detection</b> without restarting Gazebo.</p>
    <h3>Place the robot on the court</h3>
-   <svg id="courtMap" viewBox="40 45 680 340" aria-label="Click anywhere on the published venue floor including outside the badminton court to set robot X and Y">
+   <svg id="courtMap" viewBox="40 45 680 340" aria-label="Click anywhere on the published venue floor including outside the badminton court to set robot X and Y" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
     <g id="courtSurface"></g>
     <g id="courtTags"></g><g id="robotMarker"></g>
     <text x="36" y="27" fill="#d6efe7" font-size="15">Lighting Lab venue, including outer clearance (+Y above)</text>
@@ -893,22 +987,22 @@ async function scStatusRequest(url, options) {
     <div><label>Quick alignment</label><button id="headOn" style="width:100%">Face selected tag at 2 m</button></div>
    </div>
    <div class="buttons"><button id="moveRobot" class="primary">Place / rotate robot</button></div>
-   <p id="robotStatus" class="hint">The overhead view is a pose selector, not a Gazebo renderer.</p>
+   <p id="robotStatus" class="hint sc-description">The overhead view is a pose selector, not a Gazebo renderer.</p>
   </div>
   <div>
    <h3>Live robot camera POV</h3>
    <img id="tagImage" alt="Live RGB frame with detected AprilTag corners and TF pose axes"/>
    <p id="tagViewMeta" class="hint" role="status">RGB input: — resolution · — FPS received; preview: — resolution · — FPS generated</p>
-   <p class="hint">Actual RGB image with detected corner outlines and TF axes when available; preview limited to about 2–3 FPS. This display adds image-conversion CPU work, reported separately under <b>tag_monitor</b>.</p>
+   <p class="hint sc-description">Actual RGB image with detected corner outlines and TF axes when available; preview limited to about 2–3 FPS. This display adds image-conversion CPU work, reported separately under <b>tag_monitor</b>.</p>
    <div class="stats">
-    <div class="stat"><small>Detection success</small><strong id="tagHit">—</strong><small>% of processed detector frames</small></div>
-    <div class="stat"><small>Detector throughput</small><strong id="tagFps">—</strong><small>frames/s, wall time</small></div>
-    <div class="stat"><small>Image → detection P50</small><strong id="tagP50">—</strong><small>ms, end-to-end ROS stages</small></div>
-    <div class="stat"><small>Image → detection P95</small><strong id="tagP95">—</strong><small>ms, end-to-end ROS stages</small></div>
-    <div class="stat"><small>3D position RMSE</small><strong id="tagPosError">—</strong><small>m versus true pose</small></div>
-    <div class="stat"><small>Range RMSE</small><strong id="tagRangeError">—</strong><small>m in camera frame</small></div>
-    <div class="stat"><small>Bearing RMSE</small><strong id="tagYawError">—</strong><small>degrees of camera bearing</small></div>
-    <div class="stat"><small>Plane-normal error</small><strong id="tagNormalError">—</strong><small>degrees, unsigned axis</small></div>
+    <div class="stat"><small>Detection success</small><strong id="tagHit">—</strong><span>% of processed detector frames</span></div>
+    <div class="stat"><small>Detector throughput</small><strong id="tagFps">—</strong><span>frames/s, wall time</span></div>
+    <div class="stat"><small>Image → detection P50</small><strong id="tagP50">—</strong><span>ms, end-to-end ROS stages</span></div>
+    <div class="stat"><small>Image → detection P95</small><strong id="tagP95">—</strong><span>ms, end-to-end ROS stages</span></div>
+    <div class="stat"><small>3D position RMSE</small><strong id="tagPosError">—</strong><span>m versus true pose</span></div>
+    <div class="stat"><small>Range RMSE</small><strong id="tagRangeError">—</strong><span>m in camera frame</span></div>
+    <div class="stat"><small>Bearing RMSE</small><strong id="tagYawError">—</strong><span>degrees of camera bearing</span></div>
+    <div class="stat"><small>Plane-normal error</small><strong id="tagNormalError">—</strong><span>degrees, unsigned axis</span></div>
    </div>
    <div id="tagMeasurements" class="status">Start the AprilTags scene to measure real detections and estimated tag-to-camera pose.</div>
    <p id="tagPipeline" class="hint" role="status" aria-live="polite">Pipeline status: awaiting RGB and CameraInfo pairs.</p>
@@ -916,7 +1010,7 @@ async function scStatusRequest(url, options) {
    <p id="tagEpochStatus" class="hint">Accuracy measurements reset after each robot relocation.</p>
    <h3>Tag detector CPU and memory</h3>
    <div class="scroll"><table><thead><tr><th>Process</th><th>CPU % (per core)</th><th>RAM (MB)</th></tr></thead><tbody id="tagCpu"></tbody></table></div>
-   <p class="hint">The detection process is separate from the image noise/preview process. Noise and preview overhead are not misattributed to the detector.</p>
+   <p class="hint sc-description">The detection process is separate from the image noise/preview process. Noise and preview overhead are not misattributed to the detector.</p>
   </div>
  </div>
  <section class="card">
@@ -929,7 +1023,7 @@ async function scStatusRequest(url, options) {
      <div><label>End (m)</label><input id="distanceMax" type="number" min=".4" max="12" step=".1" value="5.0"/></div>
      <div><label>Step (m)</label><input id="distanceStep" type="number" min=".05" max="2" step=".05" value=".4"/></div>
     </div>
-    <p class="hint">Distance is horizontal from robot base to tag center (up to 12 m). Each pose turns the robot to face the tag directly, including beyond the court mat within venue clearance.</p>
+    <p class="hint sc-description">Distance is horizontal from robot base to tag center (up to 12 m). Each pose turns the robot to face the tag directly, including beyond the court mat within venue clearance.</p>
     <button class="primary" id="distanceRun">Run distance sweep</button>
    </div>
    <div>
@@ -940,7 +1034,7 @@ async function scStatusRequest(url, options) {
      <div><label>End offset (°)</label><input id="angleMax" type="number" min="-90" max="90" step="5" value="75"/></div>
      <div><label>Step offset (°)</label><input id="angleStep" type="number" min="1" max="45" step="1" value="15"/></div>
     </div>
-    <p class="hint">Robot stays at the specified distance (up to 12 m) on the tag normal and rotates about its vertical axis. Zero degrees means directly facing the tag.</p>
+    <p class="hint sc-description">Robot stays at the specified distance (up to 12 m) on the tag normal and rotates about its vertical axis. Zero degrees means directly facing the tag.</p>
     <button class="primary" id="headingRun">Run heading sweep</button>
    </div>
   </div>
@@ -964,7 +1058,7 @@ async function scStatusRequest(url, options) {
    <div><h3>Heading offset: selected error and detection percentage</h3><canvas id="headingChart" width="620" height="225"></canvas></div>
   </div>
   <div class="scroll"><table><thead><tr><th>Distance / angle</th><th>Detector frames</th><th>Detection %</th><th>3D RMSE (m)</th><th>Bearing RMSE (°)</th><th>Detector FPS</th><th>P95 latency (ms)</th></tr></thead><tbody id="sweepRows"></tbody></table></div>
-  <p class="hint">Each point is a static Gazebo pose. Empty or missed detections are recorded as missing, never zero error. All sweep JSON files are saved under <code>evaluation_results/camera_lab/tag_sweeps/</code>.</p>
+  <p class="hint sc-description">Each point is a static Gazebo pose. Empty or missed detections are recorded as missing, never zero error. All sweep JSON files are saved under <code>evaluation_results/camera_lab/tag_sweeps/</code>.</p>
  </section>
 </section>
 <section class="card" id="labRuntimeLogs">
@@ -1882,44 +1976,48 @@ initialize().catch(err=>{$("health").textContent=err.message});
 
   function descriptions() {
     const hero = q('.sc-hero, .content > .hero, .hero');
-    if (!hero || q('.sc-description-toggle', hero)) return;
-    const title = q('h1', hero);
-    if (!title) return;
-    const row = create('div', 'sc-lab-title-row');
-    title.parentElement.insertBefore(row, title);
-    row.append(title);
-    const control = create('label', 'sc-description-toggle');
-    const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
-    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
-    control.append(check, document.createTextNode(' Description'));
-    row.append(control);
+    if (!hero) return;
+    let check = q('.sc-description-toggle input', hero);
+    if (!check) {
+      const title = q('h1', hero);
+      if (!title) return;
+      const row = create('div', 'sc-lab-title-row');
+      title.parentElement.insertBefore(row, title);
+      row.append(title);
+      const control = create('label', 'sc-description-toggle');
+      check = create('input');
+      check.type = 'checkbox'; check.checked = showDescriptions;
+      check.id = 'sc-description-visible'; check.setAttribute('role','switch');
+      control.append(check, document.createTextNode(' Description'));
+      row.append(control);
+    }
+
     const rpp = q('#rpp-description');
     if (rpp) {
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,' +
-      '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
-      '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
-    const mark = () => {
-      const work = q('main') || document.body;
-      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
-        if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
-        if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
-        const str = (node.textContent || '').trim();
-        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
-        // Never conceal an active diagnostic or validation warning.
-        if (node.classList.contains('warning') || node.classList.contains('error')) return;
-        node.dataset.scDescription = '1';
-      });
-      if(document.body.classList.contains('sc-lighting')){
-        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
-          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
-          node.dataset.scDescription='1';
-        });
+
+    // Descriptions are explicit explanatory paragraphs. Status, validation,
+    // warnings, telemetry detail and field help are not inferred as descriptions.
+    const selector = '.sc-description,.phase-description,.rpp-desc,.rpp-field-description';
+    const paragraphizeDescription = node => {
+      let paragraph = node;
+      if (node.tagName.toLowerCase() !== 'p') {
+        paragraph = document.createElement('p');
+        Array.from(node.attributes).forEach(attribute =>
+          paragraph.setAttribute(attribute.name, attribute.value));
+        while (node.firstChild) paragraph.append(node.firstChild);
+        node.replaceWith(paragraph);
       }
-      qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
+      paragraph.classList.add('sc-description');
+      paragraph.dataset.scDescription = '1';
     };
+    const mark = root => qa(selector, root).forEach(paragraphizeDescription);
+    const work = q('main') || document.body;
+    mark(work);
+    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
       if (rpp && rpp.checked !== check.checked) {
@@ -1928,19 +2026,17 @@ initialize().catch(err=>{$("health").textContent=err.message});
       }
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
-    mark();
-    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
-    check.addEventListener('change', apply);
+    if (check.dataset.scDescriptionBound !== '1') {
+      check.addEventListener('change', apply);
+      check.dataset.scDescriptionBound = '1';
+    }
     apply();
-    // Some controller editors build explanatory rows after initialization.
     if (rpp) {
       const editor = q('#card-rpp');
-      if (editor) new MutationObserver(() => {
-        qa('.rpp-desc,.rpp-field-description', editor).forEach(n => {n.dataset.scDescription = '1';});
-      }).observe(editor, {childList:true,subtree:true});
+      if (editor) new MutationObserver(() => mark(editor))
+        .observe(editor, {childList:true,subtree:true});
     }
   }
-
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
@@ -2170,13 +2266,69 @@ initialize().catch(err=>{$("health").textContent=err.message});
       });
   }
 
+  function elementAs(node, tagName) {
+    if (node.tagName.toLowerCase() === tagName) return node;
+    const replacement = document.createElement(tagName);
+    Array.from(node.attributes).forEach(attribute =>
+      replacement.setAttribute(attribute.name, attribute.value));
+    while (node.firstChild) replacement.append(node.firstChild);
+    node.replaceWith(replacement);
+    return replacement;
+  }
+
+  function normalizeMeasurement(metric) {
+    const children = Array.from(metric.children);
+    const label = children.find(node =>
+      node.matches('small,[data-sc-measurement-label],.metric-label,.stat-label'));
+    const value = children.find(node =>
+      node.matches('b,strong,[data-sc-measurement-value],.metric-value'));
+    if (!label || !value || children.indexOf(label) > children.indexOf(value)) return;
+
+    const remaining = children.filter(node => node !== label && node !== value);
+    let detail;
+    if (remaining.length === 1) {
+      detail = elementAs(remaining[0], 'span');
+    } else {
+      detail = create('span');
+      remaining.forEach(node => detail.append(node));
+    }
+    if (!detail) detail = create('span');
+
+    const labelRow = elementAs(label, 'small');
+    const valueRow = elementAs(value, 'strong');
+    metric.replaceChildren(labelRow, valueRow, detail);
+    metric.dataset.scMeasurementRows = 'label-value-detail';
+  }
+
   function telemetry() {
-    // Native lab polling remains authoritative; never duplicate requests or values.
-    qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
+    // Native lab polling remains authoritative; this only canonicalizes markup.
+    qa('main .metrics, main .metric-grid, main .stats, main .sc-telemetry').forEach(group => {
       group.dataset.scComponent = 'telemetry';
-      qa('.metric, .stat, .metric-card', group).forEach(metric => {
-        metric.dataset.scComponent = 'measurement';
-      });
+      const normalize = () => {
+        qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
+          metric.dataset.scComponent = 'measurement';
+          const rows = Array.from(metric.children);
+          if (rows.length === 3 &&
+              rows[0].tagName === 'SMALL' &&
+              rows[1].tagName === 'STRONG' &&
+              rows[2].tagName === 'SPAN') {
+            metric.dataset.scMeasurementRows = 'label-value-detail';
+            return;
+          }
+          normalizeMeasurement(metric);
+        });
+      };
+      normalize();
+      new MutationObserver(normalize).observe(group,{childList:true,subtree:true});
+    });
+  }
+
+  function courtViewports() {
+    const viewBox = window.SCCourtMap?.VIEW_BOX || '40 45 680 340';
+    qa('main svg#courtMap, main svg#courtmap, main svg#robotPoseMap').forEach(svg => {
+      svg.setAttribute('viewBox', viewBox);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.classList.add('sc-court-viewport');
     });
   }
   function masthead() {
@@ -2336,7 +2488,7 @@ initialize().catch(err=>{$("health").textContent=err.message});
     masthead();
     mastheadClearance();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
-    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();courtViewports();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
     actionBarClearance();
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
