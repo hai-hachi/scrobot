@@ -141,6 +141,7 @@ class MissionLabBackendTests(unittest.TestCase):
         app = (root / "tools/labs/mission_lab/web/app.js").read_text()
         style = (root / "tools/labs/mission_lab/web/style.css").read_text()
         shared_components = (root / "tools/labs/shared/lab_components.css").read_text()
+        shared_components = (root / "tools/labs/shared/lab_components.css").read_text()
         telemetry = (root / "tools/labs/mission_lab/backend/clock_telemetry.py").read_text()
         for element_id in (
             "diag-map-state", "diag-global-costmap-state", "diag-local-costmap-state",
