@@ -81,9 +81,9 @@ Nav2/Mission page:
 - The masthead and action bar are direct children of `body`, outside the workspace
   frame. Lab-owned controls, cards, tabs and plots stay inside `main`.
 - The legacy adapter in `lab_layout.js` moves an existing top-level `main` into
-  `.sc-shell`, transfers any old `.shell`/`.wrap` frame class to the wrapper,
-  and removes an immediate `.content` wrapper while retaining its class on
-  `main`. New pages must author the canonical structure directly.
+  `.sc-shell`, converts any old `.shell`/`.wrap` parent to `.sc-shell`, and
+  removes an immediate `.content` wrapper while retaining its class on `main`.
+  New pages must author the canonical structure directly.
 - The Lab Hub is an application workspace rather than a lab dashboard. It shares
   the outer `.sc-shell`, but retains its own `.main` and inner `.content`
   workspace host because it contains a persistent top bar and replaces the view
