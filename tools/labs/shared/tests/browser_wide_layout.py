@@ -10,25 +10,30 @@ TARGETS={
     "hub":("tools/labs/lab_hub/web/index.html",{
         "/style.css":"tools/labs/lab_hub/web/style.css",
         "/lab-components.css":"tools/labs/shared/lab_components.css",
+        "/lab-theme.css":"tools/labs/shared/lab_theme.css",
     }),
     "planner":("tools/labs/nav2_lab/planning/web/index.html",{
         "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
         "/lab-components.css":"tools/labs/shared/lab_components.css",
+        "/lab-theme.css":"tools/labs/shared/lab_theme.css",
     }),
     "mission":("tools/labs/mission_lab/web/index.html",{
         "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
         "/mission-style.css":"tools/labs/mission_lab/web/style.css",
         "/lab-components.css":"tools/labs/shared/lab_components.css",
+        "/lab-theme.css":"tools/labs/shared/lab_theme.css",
     }),
     "tracker":("tools/labs/nav2_lab/tracking/web/index.html",{
         "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
         "/tracker/style.css":"tools/labs/nav2_lab/tracking/web/style.css",
         "/lab-components.css":"tools/labs/shared/lab_components.css",
+        "/lab-theme.css":"tools/labs/shared/lab_theme.css",
     }),
     "integration":("tools/labs/nav2_lab/integration/web/index.html",{
         "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
         "/integration/style.css":"tools/labs/nav2_lab/integration/web/style.css",
         "/lab-components.css":"tools/labs/shared/lab_components.css",
+        "/lab-theme.css":"tools/labs/shared/lab_theme.css",
     }),
 }
 WIDTHS=(2560,1920,1440,1024,768,390)
