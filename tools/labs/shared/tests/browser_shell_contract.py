@@ -55,9 +55,19 @@ def run() -> None:
                 assert page.locator("body > .sc-masthead").count() == 1, lab
                 assert page.locator("body > .sc-shell").count() == 1, lab
                 assert page.locator("body > .sc-actionbar").count() == 1, lab
-                assert page.locator(
-                    "body > .sc-shell > main.sc-content.content"
-                ).count() == 1, lab
+                assert page.locator("body > footer:not(.sc-actionbar)").count() == 0, (
+                    lab, "legacy footer leaked outside the shell"
+                )
+                assert page.locator("body > header:not(.sc-masthead)").count() == 0, (
+                    lab, "legacy masthead leaked outside the shell"
+                )
+                assert page.locator("body > .sc-shell > main.sc-content.content").count() == 1, lab
+                assert page.locator("body > .sc-shell > header").count() == 0, (
+                    lab, "legacy masthead remains inside the shell"
+                )
+                assert page.locator("body > .sc-shell > footer").count() == 0, (
+                    lab, "footer is nested inside the shell"
+                )
                 assert page.locator(
                     "main.sc-content > .content"
                 ).count() == 0, (lab, "nested .content wrapper")
