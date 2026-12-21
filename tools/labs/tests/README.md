@@ -36,3 +36,20 @@ python3 tools/labs/shared/tests/browser_components.py
 Run the browser checks at FHD (1920×1080) and QHD (2560×1440), plus the
 configured intermediate widths. A source-level selector check is not a
 replacement for checking the rendered DOM and computed layout.
+
+## Server and dashboard startup
+
+Every standalone lab server is started by its own `server.py` entrypoint and
+the Lab Hub launches those same entrypoints. Check both import/CLI startup and
+the HTTP dashboard routes across all labs with:
+
+```bash
+python3 tools/labs/tests/test_lab_server_smoke.py -v
+```
+
+This boots each real HTTP handler in an isolated child process, requests its
+dashboard and separately served JavaScript/CSS assets, and checks each
+entrypoint's `--help` import path. It deliberately does not construct a ROS
+or Gazebo runtime. For a full simulation check, source ROS 2 Jazzy and the
+workspace, then run the lab-specific launch/acceptance procedure on the
+self-hosted Gazebo workstation.
