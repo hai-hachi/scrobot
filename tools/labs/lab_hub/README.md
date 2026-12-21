@@ -8,6 +8,23 @@ python3 tools/labs/lab_hub/server.py
 
 The local dashboard opens at `http://127.0.0.1:8760`. Pass `--no-browser` to suppress browser launch, or `--port` if 8760 is occupied. Existing `python3 tools/<lab>/server.py` entrypoints remain supported; the Hub is additive.
 
+## Frontend shell contract
+
+The Hub is a launcher, but it is not exempt from the lab frontend shell
+standard in `tools/labs/docs/FRONTEND.md`. The target structure is one
+`.sc-shell`, an optional `aside.sc-sidebar`, and exactly one
+`main.sc-content`. The Hub's persistent top line and dynamic view host belong
+inside that main element; the dynamic host should have a specific identity
+such as `#hub-view-root`.
+
+The current Hub markup still has a legacy `main.main > div.content`
+structure. That is a migration gap, not a second approved layout. During the
+R8 frontend migration, move the view host into `main.sc-content`, remove the
+generic inner `.content` wrapper, preserve its child IDs and delegated event
+handlers, and verify overview, lab iframe, profiles, saved runs and logs views.
+The Hub remains session owner; this markup migration must not change its API
+or process lifecycle.
+
 ## What is shared now
 
 - Four workspaces: **World** (Lighting, Mesh, Performance), **Robot** (Mobility, Odometry), **Perception** (Camera/AprilTags, YOLO), **Navigation** (Nav2 Planner/Tracker/Integration). Nav2 uses **one** backend for its three pages.
