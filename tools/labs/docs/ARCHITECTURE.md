@@ -8,6 +8,73 @@ Canonical HTTP transport is in backend/http_api.py; existing root HTTP paths are
 
 Keep domain-specific modules in their current locations until their import and direct CLI contracts are audited. Legacy removal belongs to R7. Inline dashboard CSS and JS remain self-contained; splitting them is a separate frontend change, not required for directory relocation.
 
+## Frontend shell normalization (R8)
+
+The canonical frontend contract is maintained in
+[docs/FRONTEND.md](FRONTEND.md). All lab dashboards, including the Lab Hub,
+use one shared outer structure:
+
+```html
+<body class="sc-lab">
+  <header class="sc-masthead">...</header>
+  <div class="sc-shell">
+    <aside class="sc-sidebar">...</aside><!-- optional -->
+    <main class="sc-content">
+      <section class="sc-hero">...</section>
+      <div id="lab-workspace">...</div>
+    </main>
+  </div>
+  <footer class="sc-actionbar">...</footer><!-- optional -->
+</body>
+```
+
+The rules are structural, not visual aliases:
+
+- Exactly one `.sc-shell` owns the optional sidebar and exactly one
+  `main.sc-content`; the sidebar and main are siblings.
+- `main.sc-content` is the only page-content container. Generic nested
+  `div.content`, `div.sc-content`, a second `main`, or `main.shell`
+  are not allowed in canonical markup.
+- The Lab Hub follows the same rule. Its dynamic navigation/view host must be
+  a named child inside `main.sc-content` (target: `#hub-view-root`), not a
+  special `.content` wrapper.
+- The masthead and any experiment-owned action bar are direct children of
+  `body`. The action bar is optional for the Hub because it does not own
+  native experiment actions.
+
+### Compatibility state observed on the Mission Lab PR branch
+
+The repository has not completed this structural migration yet. Older
+standalone labs are normalized by `shared/lab_layout.js`; that adapter
+currently adds a legacy `.content` alias to `main` while unwrapping an
+immediate nested `.content` wrapper. Nav2 and Mission pages also retain the
+alias on the main element. The Lab Hub still uses an older
+`main.main > div.content` pair. These differences are migration inputs,
+not design choices and not reasons to add new variants.
+
+### R8 migration requirements
+
+1. Migrate the Hub view host into the single `main.sc-content` and give the
+   dynamic region a specific ID/class such as `#hub-view-root`.
+2. Remove the legacy `.content` class from `main` only after all shared and
+   lab-owned CSS/JS selectors have moved to `.sc-content` or semantic roles.
+3. Remove generic `.content`, `.shell` and `.wrap` layout selectors after
+   callers are migrated; keep domain classes only where they describe a real
+   component rather than a page wrapper.
+4. Preserve all existing element IDs, form values, event listeners, tab
+   ownership, iframe behavior, API routes, experiment actions and backend
+   semantics. Move original nodes; never clone controls to satisfy the shell.
+5. Update generated snapshots and native asset routes together with their
+   canonical sources. Add DOM-contract tests for one `.sc-shell`, one
+   `main.sc-content`, optional sibling sidebar, no nested generic content
+   wrapper, and the same contract for the Hub.
+6. Run the full browser-layout regression at FHD and QHD, plus the complete
+   existing offline and integration suites. Do not claim the migration complete
+   from source-level checks alone.
+
+R8 is a frontend-only migration. It must not change ROS nodes, Gazebo worlds,
+lab API contracts, experiment logic, production YAML or saved result formats.
+
 
 # R7 legacy cleanup inventory
 
@@ -60,6 +127,7 @@ R1: extract owned process termination, migrate Lighting first; Mesh next after v
 R2: shared monitoring. R3: shared frontend assets and plotting.
 R4: separate HTTP/runtime/experiment logic. R5: common run metadata.
 R6: directory migration with compatibility launchers. R7: verified legacy cleanup.
+R8: normalize all lab frontends to one `.sc-shell` and one `main.sc-content`.
 
 Preserve ports, launch commands, controller equations, YAML, experiment behavior,
 and production publication boundaries. No Full Run changes.
