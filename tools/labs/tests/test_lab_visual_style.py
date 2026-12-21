@@ -112,6 +112,108 @@ class LabVisualStyleTests(unittest.TestCase):
                     r"</main>\s*<div class=\"(?:wrap|shell)\"[^>]*>\s*<section",
                 )
 
+    def test_telemetry_cards_use_exact_three_row_semantics(self):
+        pages = (
+            *INLINE, PERFORMANCE_HTML,
+            ROOT / "tools/labs/nav2_lab/planning/web/index.html",
+            ROOT / "tools/labs/nav2_lab/tracking/web/index.html",
+            ROOT / "tools/labs/nav2_lab/integration/web/index.html",
+            ROOT / "tools/labs/mission_lab/web/index.html",
+        )
+        card_pattern = re.compile(
+            r"<(?:div|article)\\b(?=[^>]*\\bclass=[\\\"']([^\\\"']+)[\\\"'])[^>]*>"
+            r"((?:(?!<(?:div|article)\\b)[\\s\\S])*?)</(?:div|article)>",
+            re.I,
+        )
+        row_pattern = re.compile(r"<(small|strong|span)\\b", re.I)
+        for path in pages:
+            with self.subTest(path=str(path.relative_to(ROOT))):
+                source = path.read_text(encoding="utf-8")
+                count = 0
+                for match in card_pattern.finditer(source):
+                    classes, inner = match.groups()
+                    if not set(classes.split()).intersection({"metric", "stat", "tile"}):
+                        continue
+                    rows = [item.group(1).lower() for item in row_pattern.finditer(inner)]
+                    self.assertEqual(rows, ["small", "strong", "span"], str(path))
+                    count += 1
+                self.assertGreater(count, 0, f"No telemetry cards found in {path}")
+
+        js = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
+        css = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
+        self.assertIn("function normalizeMeasurement(metric)", js)
+        self.assertIn("metric.replaceChildren(labelRow, valueRow, detail)", js)
+        self.assertIn("grid-template-rows:auto auto minmax(14px,auto)", css)
+        self.assertIn("> small:first-child", css)
+        self.assertIn("> strong {", css)
+        self.assertIn("> span {", css)
+
+    def test_explanatory_copy_uses_explicit_description_paragraphs(self):
+        pages = (
+            *INLINE, PERFORMANCE_HTML,
+            ROOT / "tools/labs/nav2_lab/planning/web/index.html",
+            ROOT / "tools/labs/nav2_lab/tracking/web/index.html",
+            ROOT / "tools/labs/nav2_lab/integration/web/index.html",
+            ROOT / "tools/labs/mission_lab/web/index.html",
+        )
+        description_pattern = re.compile(
+            r"<p\\b[^>]*\\bclass=[\\\"'][^\\\"']*\\bsc-description\\b",
+            re.I,
+        )
+        for path in pages:
+            with self.subTest(path=str(path.relative_to(ROOT))):
+                source = re.sub(
+                    r"<script\\b[\\s\\S]*?</script>", "",
+                    path.read_text(encoding="utf-8"), flags=re.I,
+                )
+                source = re.sub(r"<style\\b[\\s\\S]*?</style>", "", source, flags=re.I)
+                self.assertRegex(source, description_pattern)
+
+        js = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
+        self.assertIn("function paragraphizeDescription(node)", js)
+        self.assertIn(".phase-description", js)
+        self.assertIn(".rpp-field-description", js)
+
+    def test_section_tabs_are_eight_equal_left_aligned_tracks(self):
+        theme = (ROOT / "tools/labs/shared/lab_theme.css").read_text(encoding="utf-8")
+        components = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
+        self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))", theme)
+        self.assertIn("text-align:left", theme)
+        self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))!important", components)
+        self.assertIn("justify-content:flex-start!important", components)
+        self.assertIn("text-align:left!important", components)
+
+    def test_all_positioners_use_the_nav2_planner_viewport_and_pick_line_width(self):
+        positioners = (
+            ("tools/labs/lighting_lab/web/index.html", "courtmap"),
+            ("tools/labs/camera_lab/web/index.html", "courtMap"),
+            ("tools/labs/yolo_lab/web/index.html", "robotPoseMap"),
+            ("tools/labs/nav2_lab/planning/web/index.html", "courtMap"),
+            ("tools/labs/nav2_lab/integration/web/index.html", "courtMap"),
+            ("tools/labs/mission_lab/web/index.html", "courtMap"),
+        )
+        svg_pattern = re.compile(r"<svg\\b[^>]*>", re.I)
+        for relative, element_id in positioners:
+            with self.subTest(path=relative):
+                source = (ROOT / relative).read_text(encoding="utf-8")
+                svg = next(
+                    (match.group(0) for match in svg_pattern.finditer(source)
+                     if re.search(r"\\bid=[\\\"']" + re.escape(element_id) + r"[\\\"']", match.group(0), re.I)),
+                    None,
+                )
+                self.assertIsNotNone(svg, relative)
+                self.assertIn('viewBox="40 45 680 340"', svg)
+                self.assertIn('preserveAspectRatio="xMidYMid meet"', svg)
+                self.assertIn("sc-court-viewport", svg)
+
+        components = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
+        css = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
+        self.assertIn("window.SCCourtMap?.VIEW_BOX", components)
+        self.assertIn("aspect-ratio:2/1", css)
+        planner = (ROOT / "tools/labs/nav2_lab/planning/web/app.js").read_text(encoding="utf-8")
+        self.assertIn("const COURT_PICK_LINE_WIDTH=2;", planner)
+        self.assertEqual(planner.count("'stroke-width':COURT_PICK_LINE_WIDTH"), 4)
+
     def test_existing_html_control_ids_remain_unique(self):
         for path in (*INLINE, PERFORMANCE_HTML):
             with self.subTest(path=str(path.relative_to(ROOT))):
