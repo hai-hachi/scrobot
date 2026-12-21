@@ -65,6 +65,8 @@ jobs:
           node tools/labs/lighting_lab/tests/test_dashboard_boot.js
       - name: Check 23 views at six widths (including 2K) with original scripts
         run: python tools/labs/shared/browser_layout_check.py --screenshots /tmp/lab-layout-review
+      - name: Check canonical shell on all seven standalone labs
+        run: python tools/labs/shared/tests/browser_shell_contract.py
       - name: Check full-width Hub, Nav2 and Mission spacing from mobile to 2K without ROS
         run: python tools/labs/shared/tests/browser_wide_layout.py --screenshots /tmp/lab-layout-review
       - name: Record exact reviewed source
