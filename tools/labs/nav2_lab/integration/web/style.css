@@ -118,7 +118,7 @@
 
 /* Integration inherits the Planner shell; keep its extensive comparison
    tables scrollable inside the full-width panel instead of clipping them. */
-.integration-lab .shell main .content{width:100%;max-width:none;min-width:0}
+.integration-lab .shell main.sc-content{width:100%;max-width:none;min-width:0}
 .integration-lab .shell main>.actionbar{width:auto;max-width:none}
 @media(min-width:1900px){
   .integration-lab .trace-layout,
