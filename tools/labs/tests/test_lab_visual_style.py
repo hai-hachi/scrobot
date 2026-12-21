@@ -190,7 +190,7 @@ class LabVisualStyleTests(unittest.TestCase):
                 self.assertGreater(parser.count, 0, f"No explicit description paragraphs in {path}")
 
         js = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
-        self.assertIn("function paragraphizeDescription(node)", js)
+        self.assertIn("const paragraphizeDescription = node =>", js)
         self.assertIn(".phase-description", js)
         self.assertIn(".rpp-field-description", js)
 
@@ -232,8 +232,8 @@ class LabVisualStyleTests(unittest.TestCase):
                 parser.feed((ROOT / relative).read_text(encoding="utf-8"))
                 self.assertEqual(len(parser.matches), 1, relative)
                 svg = parser.matches[0]
-                self.assertEqual(svg.get("viewBox"), "40 45 680 340")
-                self.assertEqual(svg.get("preserveAspectRatio"), "xMidYMid meet")
+                self.assertEqual(svg.get("viewbox"), "40 45 680 340")
+                self.assertEqual(svg.get("preserveaspectratio"), "xMidYMid meet")
                 self.assertIn("sc-court-viewport", svg.get("class", "").split())
 
         components = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
