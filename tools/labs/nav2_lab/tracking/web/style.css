@@ -1376,9 +1376,6 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .tracker-lab .run-diagnostics .lab-logs details{border:0;border-bottom:1px solid var(--line);padding:6px 0}
 .tracker-lab .run-diagnostics pre{background:var(--tracker-inset);border-color:var(--line);border-radius:var(--tracker-radius)}
 .tracker-lab>.actionbar{background:var(--side);box-shadow:none}
-.tracker-lab>.actionbar .action-status{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 220px}
-.tracker-lab>.actionbar #action-state{font-weight:600}
-.tracker-lab>.actionbar #batch-progress{display:block;max-width:100%;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:750px){
   .tracker-lab .heading-smc-card+.heading-smc-card{border-left:0;border-top:1px solid var(--line);padding:12px 0 0}
   .tracker-lab .tracker-view .panel>.between{flex-wrap:wrap}
