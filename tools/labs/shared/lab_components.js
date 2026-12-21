@@ -266,6 +266,47 @@
     qa('main .grid-two,main .grid').filter(n=>n.children.length===2&&Array.from(n.children).every(child=>child.matches('.panel,.card,.sc-card'))).forEach(n=>n.dataset.scGrid='12');
     qa('.sc-robot-positioner').forEach(n=>n.classList.add('sc-positioner'));
   }
+  function tabContract() {
+    qa('.sc-section-tabs,.section-tabs,.tabs,[role="tablist"]', document).forEach(group => {
+      if (group.matches('.sc-masthead-nav') || group.closest('.sc-masthead')) return;
+      group.dataset.scComponent = 'section-tabs';
+      qa(':scope > button,:scope > a,:scope > [role="tab"]', group).forEach(tab => {
+        tab.dataset.scComponent = 'section-tab';
+        if (!tab.hasAttribute('aria-selected')) {
+          tab.setAttribute('aria-selected', String(tab.classList.contains('active')));
+        }
+      });
+    });
+  }
+
+  function fieldContract() {
+    qa('main .field,main .control,main .sc-field,main .triplet,main .quad', document)
+      .forEach(field => { field.dataset.scComponent = 'field'; });
+  }
+
+  function tableContract() {
+    qa('main table', document).forEach(table => {
+      table.dataset.scComponent = 'table';
+      const wrapper = table.closest('.table-wrap,.sc-table-wrap,.scroll');
+      if (wrapper) wrapper.dataset.scComponent = 'table-wrap';
+    });
+  }
+
+  function notificationContract() {
+    qa('main .notice,main .alert,main [role="alert"]', document)
+      .filter(node => !node.closest('.sc-diagnostics,.sc-actionbar,.actionbar'))
+      .forEach(node => {
+        node.dataset.scComponent = 'notice';
+        if (node.classList.contains('error') || node.classList.contains('danger')) {
+          node.dataset.scState = 'failure';
+        } else if (node.classList.contains('warning')) {
+          node.dataset.scState = 'warning';
+        } else if (node.classList.contains('success')) {
+          node.dataset.scState = 'success';
+        }
+      });
+  }
+
   function telemetry() {
     // Native lab polling remains authoritative; never duplicate requests or values.
     qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
@@ -409,7 +450,7 @@
   function init() {
     masthead();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
-    shellRoles();cardContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
     if(stage&&experiment&&!experiment.contains(stage))experiment.append(stage);
