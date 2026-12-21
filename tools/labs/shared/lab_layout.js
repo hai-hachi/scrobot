@@ -48,7 +48,7 @@
     if(main.classList.contains('shell') || main.classList.contains('wrap')){
       const legacyClasses=['shell','wrap'].filter(name=>main.classList.contains(name));
       main.classList.remove('shell','wrap');
-      shell=el('div','sc-shell '+legacyClasses.join(' '));
+      shell=el('div','sc-shell');
       main.before(shell);
       shell.append(main);
     }else{
@@ -59,6 +59,7 @@
         shell.append(main);
       }else{
         shell=parent;
+        shell.classList.remove('shell','wrap');
         shell.classList.add('sc-shell');
       }
     }
@@ -310,7 +311,7 @@
     if(lab==='camera'){qa(':scope > p.hint',main).filter(n=>!n.id).forEach(n=>n.remove());}
     // Empty original button rows and layout wrappers should not create visual gaps.
     qa('.buttons,.buttonrow,.button-row,.actions,.statusbar,.statusline',main).filter(n=>!n.id && !n.children.length && !n.textContent.trim()).forEach(n=>n.remove());
-    qa('body > .wrap,body > .shell').filter(n=>n!==main && !n.children.length).forEach(n=>n.remove());
+    qa('body > .wrap,body > .shell,body > .sc-shell').filter(n=>n!==main && !n.children.length).forEach(n=>n.remove());
     qa('.panel,.card',main).forEach(n=>n.classList.add('sc-card'));
     qa('.sc-card h2,.sc-card h3',main).forEach(n=>{
       if(!n.querySelector('[id]'))rename(n,n.textContent.trim().replace(/^\d+\s*[\u00b7.]\s*/,''));
