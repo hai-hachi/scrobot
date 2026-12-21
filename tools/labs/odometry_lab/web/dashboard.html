@@ -1014,8 +1014,9 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     // on main, but remove nested content wrappers.
     let shell;
     if(main.classList.contains('shell') || main.classList.contains('wrap')){
+      const legacyClasses=['shell','wrap'].filter(name=>main.classList.contains(name));
       main.classList.remove('shell','wrap');
-      shell=el('div','sc-shell');
+      shell=el('div','sc-shell '+legacyClasses.join(' '));
       main.before(shell);
       shell.append(main);
     }else{
