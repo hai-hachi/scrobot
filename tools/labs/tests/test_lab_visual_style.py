@@ -47,14 +47,17 @@ class LabVisualStyleTests(unittest.TestCase):
             'padding:24px 24px calc(var(--sc-footer-height,64px) + 24px)!important',
             'flex-wrap:nowrap!important',
             '@media(max-width:900px)',
-            'body:has(> .sc-masthead)>.actionbar',
+            'body > footer.sc-actionbar',\n            'body:has(> .sc-actionbar) .sc-shell > main.sc-content',
         ):
             with self.subTest(token=token):
                 self.assertIn(token, components)
 
+        self.assertNotIn("body :is(.sc-actionbar,.actionbar)", components)
         components_js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
         self.assertIn('function actionBarClearance()', components_js)
+        self.assertIn("const footer=q('.sc-actionbar')", components_js)
         self.assertIn("setProperty('--sc-footer-height'", components_js)
+        self.assertNotIn("footerState.classList.add('sc-experiment-status')", components_js)
 
         theme = (ROOT / 'tools/labs/shared/lab_theme.css').read_text()
         self.assertNotIn('body.sc-lab .sc-actionbar{position:fixed', theme)
@@ -76,6 +79,21 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn('ResizeObserver', js)
         self.assertIn('aria-controls', js)
         self.assertIn('scrobot:layout-ready', js)
+
+    def test_runtime_log_panels_remain_inside_their_main_workspace(self):
+        for relative in (
+            "tools/labs/mobility_lab/web/index.html",
+            "tools/labs/odometry_lab/web/dashboard.html",
+        ):
+            with self.subTest(path=relative):
+                html = (ROOT / relative).read_text(encoding="utf-8")
+                main = re.search(r"<main\\b[\\s\\S]*?</main>", html)
+                self.assertIsNotNone(main, relative)
+                self.assertIn("Runtime logs", main.group(0), relative)
+                self.assertNotRegex(
+                    html,
+                    r"</main>\\s*<div class=\"(?:wrap|shell)\"[^>]*>\\s*<section",
+                )
 
     def test_existing_html_control_ids_remain_unique(self):
         for path in (*INLINE, PERFORMANCE_HTML):
