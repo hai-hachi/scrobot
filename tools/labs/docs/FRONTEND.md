@@ -9,11 +9,39 @@ Shared CSS sc- kebab-case; lab-specific classes lab prefix; HTML IDs kebab-case;
 
 ## 3. Design tokens
 - Cyan/teal interaction, green success, amber warning, red failure, neutral stopped. Green buttons use white text.
-- Tabular numerals and explicit units. Body 12px, secondary 11px, card titles 14px, metric values 20px.
+- Tabular numerals and explicit units. Body 13px, secondary 11px, card titles 14px, metric values 20px.
 - **Nav2 Planner is the canonical spacing and padding reference for every lab.** Reuse its shared spacing tokens and component rules; do not introduce lab-specific values for generic workspace, card, metric, section, header or action-bar spacing.
 - Workspace horizontal inset: 24px desktop / 12px narrow. Workspace top inset below the canonical masthead: 24px desktop / 12px at widths ≤900px. Use `--sc-space-lg` / `--sc-space-md` so static and JavaScript-inserted mastheads produce identical top spacing.
 - Shared spacing scale: `--sc-space-xs = 4px`, `--sc-space-sm = 8px`, `--sc-space-md = 12px`, `--sc-space-lg = 24px`. Cards use 12px internal padding and 6px radius; section/card gutters are 12px; controls and dividers use 8px; related text uses 4px. Cards have zero external margin.
 - Radius 6px, border 1px, fields 34px, buttons 30px, toolbar buttons 28px, slider track 5px, thumb 14px.
+
+### Level A — global component contract
+
+These components must share the same visual dimensions, typography, states and spacing in every lab. Lab-specific pages may change component composition and content, but must not redefine generic component appearance.
+
+| Component | Canonical contract |
+| --- | --- |
+| Masthead and brand | 71px desktop minimum height, 24px horizontal inset, 39px monogram, 17px brand, 10px subtitle |
+| Lab title row | 25px title, optional description switch aligned to the right, 8px title-row gap |
+| Infrastructure badge | One compact badge geometry; stopped (neutral), starting (cyan), ready/running (green), degraded/warning (amber), failed (red) |
+| Infrastructure status | Full-width message surface below the speed cap; 12px padding, 6px radius, 1px border |
+| Speed-cap control | One 12px-padded card, 8px internal control gap, shared slider/value/save-button geometry |
+| Telemetry | Equal-track grid; 9px vertical / 12px horizontal tile padding; 11px labels and 20px tabular values |
+| Section tabs | 34px minimum height, 8px gap, shared selected/hover/focus states |
+| Cards | 12px padding, 6px radius, 1px border, shared panel surface; no default external margin |
+| Card headers | 14px bold, 30px minimum row height, 8px bottom padding and divider |
+| Subsection headers | 12px semibold, 8px top padding and divider |
+| Form controls | 34px fields, 11px labels, shared border, radius, focus, disabled and error states |
+| Buttons | 30px minimum height; primary, secondary, outline and danger variants; consistent hover and disabled states |
+| Notifications | Shared padding, border, radius and semantic success/warning/failure colors |
+| Action bar | Fixed full-width surface; experiment status left, action groups right; 12px padding and 8px gaps |
+| Tables | 11px text, 7px × 9px cell padding, 1px row dividers; wide data scrolls inside its own wrapper |
+
+The component source of truth is split by responsibility: `lab_theme.css` owns tokens, `lab_components.css` owns common component styling, and `lab_components.js` assigns semantic component roles and presentation behavior. A lab stylesheet may define its domain-specific layout or visualization sizing; it may not redefine the shared component contract.
+
+FHD and QHD use the same CSS-pixel component dimensions. The workspace expands fluidly at wider CSS viewport widths; plots, previews and data tables may use the added space, while control heights, card padding, typography and button dimensions remain unchanged. Breakpoints respond to the browser's CSS viewport, not the monitor's advertised physical resolution.
+
+Every common component must have a semantic role (`data-sc-component`) so the same CSS contract works across legacy standalone, native Nav2, Mission and Hub layouts.
 
 ## 4. Layout and alignment
 
