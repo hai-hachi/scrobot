@@ -115,7 +115,12 @@ def audit_spacing(browser,width,height):
             pages[name]=page
         expected_top="12px" if width<=900 else "24px"
         for name,page in pages.items():
-            top=page.locator(".content").evaluate(
+            shell=page.locator("body > .sc-shell")
+            workspace=page.locator("body > .sc-shell > main.sc-content.content")
+            assert shell.count()==1,(name,width,"expected one canonical shell")
+            assert workspace.count()==1,(name,width,"expected one canonical main workspace")
+            assert page.locator("main.sc-content > .content").count()==0,(name,width,"nested content wrapper remains")
+            top=page.locator("main.sc-content").evaluate(
                 "e=>getComputedStyle(e).paddingTop")
             assert top==expected_top,(name,width,"workspace top inset",top,expected_top)
         payload={"selectors":list(SPACING_SELECTORS),
@@ -137,7 +142,7 @@ def audit_spacing(browser,width,height):
                     reference[selector][name],mission[selector][name])
         if width<=720:
             for name,page in pages.items():
-                gutter=page.locator(".content").evaluate(
+                gutter=page.locator("main.sc-content").evaluate(
                     "e=>({left:getComputedStyle(e).paddingLeft,right:getComputedStyle(e).paddingRight})")
                 assert gutter=={"left":"12px","right":"12px"},(name,width,gutter)
         caption=pages["mission"].locator("#scene-panel>.fineprint").evaluate(
