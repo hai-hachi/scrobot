@@ -418,7 +418,7 @@ body.sc-lab .sc-content,body.sc-nav2-masthead .sc-shell main.sc-content,body:has
 body.sc-lab .sc-card,body.sc-nav2-masthead main .panel,body:has(> .sc-masthead) main .panel {padding:var(--sc-space-md);border-radius:6px}
 body.sc-lab :is(.sc-grid,.sc-stack)>.sc-card {margin:0}
 body.sc-nav2-masthead main .panel>.between,body:has(> .sc-masthead) main .panel>.between {min-height:30px;align-items:center;gap:8px;margin:0 0 8px;padding-bottom:8px}
-body.sc-lab .sc-actionbar,body.sc-nav2-masthead .sc-shell .actionbar,body:has(> .sc-masthead) .sc-shell .actionbar {position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;padding:12px!important;gap:8px!important;align-items:center;justify-content:space-between;border-radius:0}
+body.sc-lab .sc-actionbar,body.sc-nav2-masthead>.actionbar,body:has(> .sc-masthead)>.actionbar {position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;padding:12px!important;gap:8px!important;align-items:center;justify-content:space-between;border-radius:0}
 body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {display:flex!important;justify-content:flex-end!important;align-items:center;gap:8px!important;margin-left:auto!important;min-width:0;max-width:100%}
 body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {gap:8px;border-left:0;padding-left:0;align-items:center}
 body :is(.sc-actionbar,.actionbar) .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {border-left:1px solid #344457;padding-left:8px}
@@ -498,7 +498,7 @@ body.planner-lab #scene-panel :is(#court-pick,#environment){display:block;width:
 
 /* Nav2 spacing contract: parent owns gutters, cards own padding. */
 body:has(> .sc-masthead) .sc-shell main.sc-content{padding-top:var(--sc-space-lg);box-sizing:border-box}
-body:has(> .sc-masthead) main .content :is(.planner-view,.tracker-view,.view):not([hidden]){min-width:0}
+body:has(> .sc-masthead) main.sc-content :is(.planner-view,.tracker-view,.view):not([hidden]){min-width:0}
 body:has(> .sc-masthead) main :is(.grid,.metrics,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.trace-layout,.performance-columns,.results-summary-grid){gap:var(--sc-space-md)}
 body:has(> .sc-masthead) main :is(.grid,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.results-summary-grid)>.panel{margin:0;min-width:0}
 body:has(> .sc-masthead) main :is(.planner-view,.tracker-view,.view)>.panel{margin:0 0 var(--sc-space-md)}
