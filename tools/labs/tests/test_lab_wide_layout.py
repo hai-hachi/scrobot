@@ -23,9 +23,9 @@ class LabWideLayoutTests(unittest.TestCase):
 
     def test_nav2_content_and_actionbars_fill_width(self):
         for path,marker in (
-            ("tools/labs/nav2_lab/planning/web/style.css",".planner-lab .shell main .content{width:100%;max-width:none"),
-            ("tools/labs/nav2_lab/tracking/web/style.css",".tracker-lab .shell main .content{width:100%;max-width:none"),
-            ("tools/labs/nav2_lab/integration/web/style.css",".integration-lab .shell main .content{width:100%;max-width:none"),
+            ("tools/labs/nav2_lab/planning/web/style.css",".planner-lab .shell main.sc-content{width:100%;max-width:none"),
+            ("tools/labs/nav2_lab/tracking/web/style.css",".tracker-lab .shell main.sc-content{width:100%;max-width:none"),
+            ("tools/labs/nav2_lab/integration/web/style.css",".integration-lab .shell main.sc-content{width:100%;max-width:none"),
             ("tools/labs/nav2_lab/web/style.css",".layout .content{width:100%;max-width:none"),
         ):
             with self.subTest(path=path):
