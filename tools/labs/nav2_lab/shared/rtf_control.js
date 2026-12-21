@@ -15,7 +15,7 @@
       number.toFixed(2) + '×' : '—';
 
   function init() {
-    const container = document.querySelector('main .content');
+    const container = document.querySelector('main.sc-content') || document.querySelector('main .content');
     if (!container || document.getElementById('lab-rtf-control')) return;
     const section = document.createElement('section');
     section.id = 'lab-rtf-control';
