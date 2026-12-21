@@ -41,7 +41,7 @@ jobs:
       - name: Source ROS 2 Jazzy and the persistent SCROBOT workspace
         shell: bash
         run: |
-          set -euo pipefail
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           CACHE="$HOME/.cache/scrobot/colcon"
           test -f "$CACHE/install/setup.bash" || {
@@ -58,7 +58,7 @@ jobs:
       - name: Start all labs through the real Hub and verify live processes
         shell: bash
         run: |
-          set -euo pipefail
+          set -eo pipefail
           source /opt/ros/jazzy/setup.bash
           source "$HOME/.cache/scrobot/colcon/install/setup.bash"
           python3 tools/labs/tests/live_lab_runtime_smoke.py \
