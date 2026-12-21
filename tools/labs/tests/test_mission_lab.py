@@ -348,7 +348,7 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertIn('button.hidden=activeCase!=="A"', app)
 
         # Save and Load YAML belong in the shared footer action bar.
-        footer_start = html.index('<footer class="actionbar">')
+        footer_start = html.index('<footer class="actionbar sc-actionbar">')
         footer_end = html.index("</footer>", footer_start)
         footer = html[footer_start:footer_end]
         self.assertIn('id="save-config"', footer)
