@@ -36,7 +36,6 @@
 .integration-lab .run-diagnostics .lab-logs{margin-top:12px}
 .integration-lab .run-diagnostics .lab-logs details{border:0;border-bottom:1px solid var(--line);padding:6px 0}
 .integration-lab .run-diagnostics .lab-logs pre{max-height:275px;overflow:auto}
-.integration-lab .action-status{flex:0 1 185px;min-width:120px}
 .integration-lab .actionbar .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;gap:6px}
 .integration-lab .actionbar .btn{min-height:30px;padding:6px 10px;border-radius:var(--lab-radius);font-size:11px}
 .integration-lab .planner-view .panel>.between{min-height:30px;align-items:center;gap:8px;padding-bottom:8px;margin:0 0 10px;border-bottom:1px solid var(--line)}
