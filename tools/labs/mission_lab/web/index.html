@@ -32,10 +32,10 @@
   <p id="readiness" class="fineprint">Waiting for Mission Lab backend.</p>
 </section>
 <div class="metrics planner-live-metrics">
-  <div class="metric"><small>RTF</small><strong id="rtf-value">—</strong></div>
-  <div class="metric"><small>CPU</small><strong id="lab-cpu">—</strong></div>
-  <div class="metric"><small>RAM</small><strong id="lab-ram">—</strong></div>
-  <div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong></div>
+  <div class="metric"><small>RTF</small><strong id="rtf-value">—</strong><span></span></div>
+  <div class="metric"><small>CPU</small><strong id="lab-cpu">—</strong><span></span></div>
+  <div class="metric"><small>RAM</small><strong id="lab-ram">—</strong><span></span></div>
+  <div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong><span></span></div>
 </div>
 <section class="mission-case-view" id="case-a-panel" data-case-panel="A" role="tabpanel" aria-labelledby="case-a-tab">
 <div class="section-tabs" role="tablist" aria-label="Case A sections">
@@ -45,7 +45,7 @@
 <section class="planner-view" id="mission-setup" data-view="setup" role="tabpanel">
   <section class="panel sc-positioner" id="scene-panel">
     <div class="between"><h2>Robot positioner</h2><span>Case A · known Gazebo spawn, unknown estimator pose</span></div>
-    <p class="fineprint">Select the physical spawn pose. This ground-truth value is used only by Gazebo and the independent evaluator; it must never be passed to EKF or global localization.</p>
+    <p class="fineprint sc-description">Select the physical spawn pose. This ground-truth value is used only by Gazebo and the independent evaluator; it must never be passed to EKF or global localization.</p>
     <div class="scene-layout sc-positioner-grid">
       <div class="scene-controls sc-positioner-controls">
         <div class="scene-subsection scene-pose"><h3>Current pose · Spawn</h3><div class="triplet sc-pose-fields">
@@ -58,7 +58,7 @@
           <div class="pose-manager-row">
             <label for="pose-preset"><span>Saved pose</span><select id="pose-preset"><option value="">No saved poses</option></select></label>
           </div>
-          <p class="fineprint">Pose labels A, B, C… are stored in Mission Lab YAML, separately from Tracker Lab.</p>
+          <p class="fineprint sc-description">Pose labels A, B, C… are stored in Mission Lab YAML, separately from Tracker Lab.</p>
           <div id="batch-pose-list" class="batch-pose-list" aria-label="Starting poses selected for this batch"></div>
           <div class="pose-preset-actions">
             <button id="save-pose" class="btn outline" type="button">Save current</button>
@@ -76,7 +76,7 @@
         </div></div>
         <p class="fineprint" id="config-message" role="status"></p>
       </div>      <div class="scene-map sc-court-viewport">
-        <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0" aria-label="Interactive court positioner. Click to place the robot spawn and drag to set its heading."><g id="courtSurface"></g><g id="courtSpawn"></g></svg>
+        <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0" aria-label="Interactive court positioner. Click to place the robot spawn and drag to set its heading." preserveAspectRatio="xMidYMid meet" class="sc-court-viewport"><g id="courtSurface"></g><g id="courtSpawn"></g></svg>
         <div class="legend"><span><i style="background:#4ae0b0"></i> Gazebo spawn pose</span><span><i style="background:#9bb7c7"></i> Production court geometry</span></div>
       </div>
 
@@ -101,7 +101,7 @@
         <div class="metric"><small>Heading RMSE</small><strong id="localization-heading-error">—</strong><span>Mean per-trial heading error</span></div>
       </div>
       <div class="batch-progress-track"><div id="batch-progress-fill"></div></div>
-      <p class="fineprint" id="batch-message">Each trial locks a visible AprilTag, initializes map→odom, then sends Nav2 to the production stand-off goal in front of the tag. Navigation and single-frame tag-pose accuracy are scored independently against Gazebo ground truth.</p>
+      <p class="fineprint sc-description" id="batch-message">Each trial locks a visible AprilTag, initializes map→odom, then sends Nav2 to the production stand-off goal in front of the tag. Navigation and single-frame tag-pose accuracy are scored independently against Gazebo ground truth.</p>
       <div class="scene-actions">
         <button id="run-batch" class="btn primary" type="button">Run pose batch</button>
         <button id="abort-batch" class="btn danger" type="button" disabled>Abort batch</button>
@@ -109,18 +109,18 @@
     </section>
     <section class="panel"><div class="between"><h2>Latest experiment</h2><span>Saved results</span></div>
       <div class="table-wrap"><table class="mission-results-table"><thead><tr><th>Trial</th><th>Pose</th><th>Position RMSE (m)</th><th>Heading RMSE (°)</th><th>Result</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="5">No Case A experiments recorded.</td></tr></tbody></table></div>
-      <p class="fineprint">Result history will include the full configuration hash, trial seed, trajectory, metrics and runtime logs.</p>
+      <p class="fineprint sc-description">Result history will include the full configuration hash, trial seed, trajectory, metrics and runtime logs.</p>
     </section>
   </div>
   <section class="panel mission-track-panel">
     <div class="between"><h2>Path following · Nav2</h2><span id="navigation-track-state">Waiting for a completed trial</span></div>
-    <p class="fineprint">Starts when Nav2 publishes the planned route to the final tag stand-off pose. Position and heading errors are measured against that fixed goal throughout execution; ISE is integrated over simulation time.</p>
+    <p class="fineprint sc-description">Starts when Nav2 publishes the planned route to the final tag stand-off pose. Position and heading errors are measured against that fixed goal throughout execution; ISE is integrated over simulation time.</p>
     <div class="metrics readiness mission-track-metrics">
-      <div class="metric"><small>Goal position RMSE</small><strong id="navigation-position-rmse">—</strong></div>
-      <div class="metric"><small>Goal position ISE</small><strong id="navigation-position-ise">—</strong></div>
-      <div class="metric"><small>Goal heading RMSE</small><strong id="navigation-heading-rmse">—</strong></div>
-      <div class="metric"><small>Finishing time</small><strong id="navigation-finish-time">—</strong></div>
-      <div class="metric"><small>Path cross-track RMSE</small><strong id="navigation-cross-track-rmse">—</strong></div>
+      <div class="metric"><small>Goal position RMSE</small><strong id="navigation-position-rmse">—</strong><span></span></div>
+      <div class="metric"><small>Goal position ISE</small><strong id="navigation-position-ise">—</strong><span></span></div>
+      <div class="metric"><small>Goal heading RMSE</small><strong id="navigation-heading-rmse">—</strong><span></span></div>
+      <div class="metric"><small>Finishing time</small><strong id="navigation-finish-time">—</strong><span></span></div>
+      <div class="metric"><small>Path cross-track RMSE</small><strong id="navigation-cross-track-rmse">—</strong><span></span></div>
     </div>
     <div class="table-wrap"><table class="mission-results-table mission-navigation-table">
       <thead><tr><th>Trial</th><th>Position RMSE (m)</th><th>Position ISE (m²·s)</th><th>Heading RMSE (°)</th><th>Heading ISE (°²·s)</th><th>Cross-track RMSE (m)</th><th>Finish (sim s)</th><th>Final position (m)</th><th>Final heading (°)</th></tr></thead>
@@ -129,12 +129,12 @@
   </section>
   <section class="panel mission-track-panel">
     <div class="between"><h2>AprilTag pose estimate · ground-truth comparison</h2><span id="tag-estimation-track-state">Waiting for visible-tag samples</span></div>
-    <p class="fineprint">Each accepted detection is reconstructed as a single-frame map→base pose from the production AprilTag TF and known court-tag TF. It is compared with time-aligned Gazebo ground truth. Distance bins show whether pose error improves as the robot gets closer to the tag.</p>
+    <p class="fineprint sc-description">Each accepted detection is reconstructed as a single-frame map→base pose from the production AprilTag TF and known court-tag TF. It is compared with time-aligned Gazebo ground truth. Distance bins show whether pose error improves as the robot gets closer to the tag.</p>
     <div class="metrics readiness mission-track-metrics">
-      <div class="metric"><small>Tag position RMSE</small><strong id="tag-position-rmse">—</strong></div>
-      <div class="metric"><small>Tag heading RMSE</small><strong id="tag-heading-rmse">—</strong></div>
-      <div class="metric"><small>Visible-tag samples</small><strong id="tag-estimation-samples">—</strong></div>
-      <div class="metric"><small>Mean decision margin</small><strong id="tag-decision-margin">—</strong></div>
+      <div class="metric"><small>Tag position RMSE</small><strong id="tag-position-rmse">—</strong><span></span></div>
+      <div class="metric"><small>Tag heading RMSE</small><strong id="tag-heading-rmse">—</strong><span></span></div>
+      <div class="metric"><small>Visible-tag samples</small><strong id="tag-estimation-samples">—</strong><span></span></div>
+      <div class="metric"><small>Mean decision margin</small><strong id="tag-decision-margin">—</strong><span></span></div>
     </div>
     <div class="mission-tag-charts">
       <div><h3>Position error vs tag range</h3><svg id="tag-position-chart" viewBox="0 0 520 190" role="img" aria-label="Position RMSE by robot-to-tag distance"></svg></div>
@@ -208,13 +208,13 @@
 <section class="mission-case-view" id="case-b-panel" data-case-panel="B" role="tabpanel" aria-labelledby="case-b-tab" hidden>
   <section class="panel mission-case-placeholder">
     <div class="between"><h2>Case B</h2><span>Not configured</span></div>
-    <p class="fineprint">This workspace is reserved for the second Mission Lab case. Its objective, production action sequence, acceptance criteria, and metrics have not been defined in the current implementation.</p>
+    <p class="fineprint sc-description">This workspace is reserved for the second Mission Lab case. Its objective, production action sequence, acceptance criteria, and metrics have not been defined in the current implementation.</p>
   </section>
 </section>
 <section class="mission-case-view" id="case-c-panel" data-case-panel="C" role="tabpanel" aria-labelledby="case-c-tab" hidden>
   <section class="panel mission-case-placeholder">
     <div class="between"><h2>Case C</h2><span>Not configured</span></div>
-    <p class="fineprint">This workspace is reserved for the third Mission Lab case. Its objective, production action sequence, acceptance criteria, and metrics have not been defined in the current implementation.</p>
+    <p class="fineprint sc-description">This workspace is reserved for the third Mission Lab case. Its objective, production action sequence, acceptance criteria, and metrics have not been defined in the current implementation.</p>
   </section>
 </section>
 </div>
