@@ -1290,7 +1290,7 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     footer_at=tracker_html.index('<footer class="actionbar">')
     assert '</section>\n</div>\n<footer' not in tracker_html
     assert logs_at<footer_at
-    assert tracker_html[logs_at:footer_at].endswith("</details>\n</div></details>\n</div>\n")
+    assert tracker_html[logs_at:footer_at].endswith("</details>\n</div></details>\n</div>\n\n</main></div>\n")
 
 
 
