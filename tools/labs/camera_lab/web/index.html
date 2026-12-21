@@ -463,7 +463,12 @@ body > footer.sc-actionbar {
   width:100%!important;height:64px!important;min-height:64px!important;max-height:64px!important;
   box-sizing:border-box!important;margin:0!important;padding:12px 24px!important;
   border:0!important;border-top:1px solid var(--sc-line,#344457)!important;border-radius:0!important;
-  overflow:hidden!important;box-shadow:none!important
+  overflow:hidden!important;box-shadow:none!important;background:var(--sc-nav,#111d27)!important
+}
+body > footer.sc-actionbar button[aria-pressed="true"] {
+  background:var(--sc-selected,#153b3c)!important;
+  color:var(--sc-selected-text,#a9ffed)!important;
+  border-color:var(--sc-selected-border,#258679)!important
 }
 body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {
   display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 14px;
