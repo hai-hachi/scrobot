@@ -88,6 +88,35 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertIn('/lab-components.css', html)
 
 
+    def test_native_lab_pages_use_one_content_main(self):
+        root = ROOT / 'tools/labs'
+        pages = (
+            root / 'nav2_lab/planning/web/index.html',
+            root / 'nav2_lab/tracking/web/index.html',
+            root / 'nav2_lab/integration/web/index.html',
+            root / 'mission_lab/web/index.html',
+        )
+        for path in pages:
+            with self.subTest(path=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertIn('<div class="shell sc-shell">', html)
+                self.assertIn('<main class="content sc-content">', html)
+                self.assertNotIn('<div class="content">', html)
+        for path in (
+            root / 'nav2_lab/planning/web/style.css',
+            root / 'nav2_lab/tracking/web/style.css',
+            root / 'nav2_lab/integration/web/style.css',
+            root / 'shared/lab_components.css',
+        ):
+            with self.subTest(path=path):
+                css = path.read_text(encoding='utf-8')
+                self.assertNotIn('.shell main .content', css)
+        layout = (root / 'shared/lab_layout.js').read_text(encoding='utf-8')
+        self.assertIn('function normalizeShell(main)', layout)
+        self.assertIn("main.classList.add('sc-content','content')", layout)
+        hub = (root / 'lab_hub/web/index.html').read_text(encoding='utf-8')
+        self.assertIn('<div class="shell sc-shell">', hub)
+
     def test_single_native_viewer_buttons(self):
         html = (ROOT / 'tools/labs/mesh_lab/index.html').read_text()
         self.assertIn('id="rviz-toggle"', html)
