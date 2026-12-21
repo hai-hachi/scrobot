@@ -124,8 +124,8 @@ body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16
 body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
 body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
-body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0}
-body.sc-lab .sc-section-tabs>button{display:block;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:center;box-shadow:none}
+body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
+body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:left;box-shadow:none}
 body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
 body.sc-lab .sc-view{min-width:0;margin:0}
 body.sc-lab .sc-card{min-width:0;max-width:100%;padding:var(--sc-space-md);margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
@@ -798,5 +798,99 @@ body [data-sc-component="table"] :is(th,td) {
 body [data-sc-component="table"] th {color:var(--sc-ui-muted,#a6b6c4);font-weight:650}
 @media(max-width:900px) {
   body [data-sc-component="section-tabs"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
+}
+
+
+/* Canonical telemetry tile: label, value, detail. Every measurement uses
+   exactly three direct semantic rows (<small>, <strong>, <span>). */
+body [data-sc-component="measurement"] {
+  display:grid!important;
+  grid-template-rows:auto auto minmax(14px,auto);
+  align-content:start;
+  gap:2px;
+  min-width:0;
+}
+body [data-sc-component="measurement"] > small:first-child {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  font-weight:500;
+}
+body [data-sc-component="measurement"] > strong {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-control-text,#edf5fa);
+  font-size:var(--sc-font-metric,20px);
+  line-height:1.25;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span {
+  display:block;
+  min-width:0;
+  min-height:14px;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span:empty {
+  visibility:hidden;
+}
+
+/* Section Tabs always occupy one track in an eight-column strip. Unused
+   tracks remain empty; labels begin at the left edge of each track. */
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
+  display:grid!important;
+  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  justify-content:start!important;
+  justify-items:stretch!important;
+  align-items:stretch;
+  gap:var(--sc-space-sm,8px)!important;
+  width:100%!important;
+  max-width:none!important;
+}
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]) {
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  justify-content:flex-start!important;
+  text-align:left!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+/* Explicit descriptions are explanatory paragraphs only. Status, warnings,
+   metric details and form help are not description-toggle content. */
+body.sc-lab main .sc-description,
+body:has(> .sc-masthead) main .sc-description {
+  display:block;
+  margin:7px 0;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+html[data-sc-descriptions="hidden"] .sc-description {
+  display:none!important;
+}
+
+/* All positioners share Nav2 Planner's real court viewport geometry. */
+body :is(#courtMap,#courtmap,#robotPoseMap) {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-width:0;
+  aspect-ratio:2/1;
+  max-width:none;
 }
 /* SCROBOT_LAB_THEME_END */
