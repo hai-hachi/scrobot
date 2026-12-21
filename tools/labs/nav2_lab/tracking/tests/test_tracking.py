@@ -964,7 +964,7 @@ def test_heading_smc_config_and_tracker_ui_integration():
     assert 'self.output["total_duration_sim_s"]' in runner
     assert "/tracker/cmd_vel_raw" in runner
     assert ".tracker-tuning-grid>.heading-smc-panel" in css
-    assert ".shell main .content>.lab-logs{" in css
+    assert ".sc-shell main.sc-content>.lab-logs{" in css
     assert "width:100%;max-width:100%;min-width:0;" in css
 
 
@@ -1101,7 +1101,7 @@ def test_shared_lookahead_overrides_rpp_fixed_carrot_and_layout(tmp_path):
     assert "#card-rpp.rpp-hide-descriptions .rpp-desc{display:none!important}" in css
     assert "result.lookahead_dist=num('carrot-radius')" in js
     assert "rppInput('lookahead_dist').value=$('carrot-radius').value" in js
-    assert ".shell .actionbar{" in css and "left:0;right:0;bottom:0;width:100%" in css
+    assert ".sc-shell .actionbar{" in css and "left:0;right:0;bottom:0;width:100%" in css
 
 def test_complete_rpp_jazzy_tuning_and_migration(tmp_path):
     cfg=defaults()
@@ -1256,7 +1256,7 @@ def test_smc_physical_limits_are_shared_not_editable():
     assert "max_angular_accel:physicalLimits?.max_angular_accel_radps2" in js
     assert "Controller to run</strong>" not in html
     assert 'class="tracker-controller-toggles"' in html
-    assert ".shell main .content>.lab-logs{" in css
+    assert ".sc-shell main.sc-content>.lab-logs{" in css
     assert ".controller-card .tuning-head h2{font-size:18px" in css
 
 
