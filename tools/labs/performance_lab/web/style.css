@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 html{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 body{background:linear-gradient(135deg,#0a1721,#0b1119 68%);color:var(--text);font-size:13px;line-height:1.52;margin:0}
-.shell{min-height:100vh}
+.sc-shell{min-height:100vh}
 .lab-head{background:var(--nav);border-bottom:1px solid var(--line);padding:14px max(22px,calc((100vw - 1480px)/2));display:flex;align-items:center;flex-wrap:wrap;gap:25px}
 .branding{display:flex;align-items:center;gap:11px;margin-right:14px}
 .brandmark{background:#123f38;color:var(--accent);border:1px solid #206e5e;border-radius:9px;width:39px;height:39px;display:grid;place-items:center;font-size:18px;font-weight:900}
