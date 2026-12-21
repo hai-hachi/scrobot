@@ -1,0 +1,41 @@
+name: SCROBOT Lab Server Boot Smoke
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-server-boot-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/labs/**"
+      - "src/scrobot_simulation/launch/**"
+      - "src/scrobot_bringup/launch/**"
+      - ".github/workflows/lab_server_boot.yml"
+  pull_request:
+    paths:
+      - "tools/labs/**"
+      - "src/scrobot_simulation/launch/**"
+      - "src/scrobot_bringup/launch/**"
+      - ".github/workflows/lab_server_boot.yml"
+  workflow_dispatch:
+
+jobs:
+  boot-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Python runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-yaml python3-numpy python3-psutil python3-pil
+
+      - name: Import every server entrypoint and serve every dashboard
+        run: python3 tools/labs/tests/test_lab_server_smoke.py -v
