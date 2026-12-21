@@ -55,6 +55,40 @@ Every common component must have a semantic role (`data-sc-component`) so the sa
 - Left-align labels, right-align numeric values, center mixed controls. Reserve clearance for the actual fixed action bar height.
 
 ## 5. Application shell
+
+The canonical lab shell is the same DOM structure for every standalone lab and every
+Nav2/Mission page:
+
+```html
+<body class="sc-lab">
+  <header class="sc-masthead">...</header>
+  <div class="sc-shell">
+    <aside class="sc-sidebar">...</aside><!-- optional -->
+    <main class="sc-content content">
+      <section class="sc-hero">...</section>
+      <!-- lab-owned workspace -->
+    </main>
+  </div>
+  <footer class="sc-actionbar">...</footer>
+</body>
+```
+
+- `.sc-shell` is the one outer workspace frame. It may contain an optional sidebar
+  and exactly one `main.sc-content`.
+- `main.sc-content` is the one content container. The legacy `.content` class may
+  remain on that same `main` for compatibility with lab-specific CSS; it must not
+  be a second wrapper inside `main`.
+- The masthead and action bar are direct children of `body`, outside the workspace
+  frame. Lab-owned controls, cards, tabs and plots stay inside `main`.
+- The legacy adapter in `lab_layout.js` moves an existing top-level `main` into
+  `.sc-shell`, transfers any old `.shell`/`.wrap` frame class to the wrapper,
+  and removes an immediate `.content` wrapper while retaining its class on
+  `main`. New pages must author the canonical structure directly.
+- The Lab Hub is an application workspace rather than a lab dashboard. It shares
+  the outer `.sc-shell`, but retains its own `.main` and inner `.content`
+  workspace host because it contains a persistent top bar and replaces the view
+  region dynamically.
+
 - Full-width masthead, 24px horizontal inset, 39px logo, 17px brand, 10px subtitle and lab identity. Nav2 family navigation between brand and badges. Preserve native links and active state.
 - The first workspace content row begins 24px below the masthead on desktop and 12px below it at widths ≤900px. This is a shared shell rule in `lab_components.css`, not a lab-specific padding or margin override. Apply it to every canonical `.sc-masthead`, whether authored in HTML or inserted by shared JavaScript.
 - Shared masthead pages use the Nav2 Planner spacing contract for content gutters, card padding, metric/grid gaps, section tabs, card headers, panel margins and action-bar geometry. Lab CSS may change domain layout and content-specific gaps, but not generic shell spacing.
@@ -172,7 +206,7 @@ Migration progress is tracked separately from this permanent design contract.
 The following is the target architecture, not a claim that every existing lab has completed migration. Prefer native HTML, CSS and JavaScript; do not introduce a framework or build pipeline solely to reproduce existing components.
 
 ### HTML: semantic structure and component contracts
-- New labs author the canonical shell directly: masthead, workspace, hero, infrastructure status, telemetry, section navigation, section panels, diagnostics and action bar. Legacy DOM rearrangement in lab_layout.js is a compatibility adapter, not the authoring pattern for new labs.
+- New labs author the canonical shell directly: direct-child masthead, one `.sc-shell`, optional sidebar, one `main.sc-content`, hero, infrastructure status, telemetry, section navigation, section panels, diagnostics and direct-child action bar. Keep `.content` only as a compatibility class on `main`; do not add a nested `.content` wrapper. Legacy DOM rearrangement in lab_layout.js is a compatibility adapter, not the authoring pattern for new labs.
 - Use semantic header/main/nav/section/footer, real buttons, labels associated with unique input IDs, native details/summary for disclosure, and accessible tab selection. Keep hidden panes and conditional fields hidden from layout and keyboard navigation. Use type="button" for non-submit actions.
 - Use data-sc-component for component identity, data-sc-card-header and data-sc-subheader for header roles, and explicit action group/order attributes. Prefer stable IDs or role selectors over matching visible headings, child indices or button text. Keep existing backend-bound IDs intact.
 - Reuse card, stack, grid, metric, field, viewport, toolbar, status, configuration inspector, diagnostics and experiment table structures. Do not duplicate an element simply to move it between sections.
