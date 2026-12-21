@@ -1279,7 +1279,7 @@ async function publishSimulation(){
 }
 function updateRobotDot(){
  const x=n("robot-x"),y=n("robot-y"),yaw=n("robot-yaw")*Math.PI/180;
- const cx=420+x*40,cy=240-y*40;
+ const cx=380+x*40,cy=215-y*40;
  $("robotdot").setAttribute("cx",cx);$("robotdot").setAttribute("cy",cy);
  $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+13*Math.cos(yaw))+" "+(cy-13*Math.sin(yaw)));
 }
@@ -1292,9 +1292,9 @@ function posePoint(evt){
 poseMap.addEventListener("pointerdown",evt=>{
  if(evt.button!==0)return;
  const p=posePoint(evt);
- const x=Math.max(-6.7,Math.min(6.7,(p.x-420)/40)),y=Math.max(-3.05,Math.min(3.05,(240-p.y)/40));
+ const x=Math.max(-6.7,Math.min(6.7,(p.x-380)/40)),y=Math.max(-3.05,Math.min(3.05,(215-p.y)/40));
  $("robot-x").value=x.toFixed(2);$("robot-y").value=y.toFixed(2);
- poseDrag={id:evt.pointerId,x:420+n("robot-x")*40,y:240-n("robot-y")*40};
+ poseDrag={id:evt.pointerId,x:380+n("robot-x")*40,y:215-n("robot-y")*40};
  poseMap.setPointerCapture(evt.pointerId);updateRobotDot();
 });
 function poseHeading(evt){
