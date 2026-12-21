@@ -170,9 +170,8 @@ body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics),bo
 :root {--sc-footer-height:64px}
 
 /* Canonical 12px card rhythm and 24px / 12px workspace insets. */
-body.sc-lab main.sc-content,
-body.sc-nav2-masthead .sc-shell main.sc-content,
-body:has(> .sc-masthead) .sc-shell main.sc-content {
+body.sc-lab .sc-shell > main.sc-content,
+body:has(> .sc-actionbar) .sc-shell > main.sc-content {
   padding:24px 24px calc(var(--sc-footer-height,64px) + 24px)!important;
   box-sizing:border-box
 }
@@ -188,9 +187,7 @@ body:has(> .sc-masthead) main .panel>.between {
 }
 
 /* One action-bar contract: fixed 64px desktop bar and a reserved two-line status slot. */
-body.sc-lab .sc-actionbar,
-body.sc-nav2-masthead>.actionbar,
-body:has(> .sc-masthead)>.actionbar {
+body > footer.sc-actionbar {
   position:fixed!important;inset:auto 0 0 0!important;z-index:60!important;
   display:flex!important;flex-direction:row!important;align-items:center!important;
   justify-content:space-between!important;gap:12px!important;
@@ -199,7 +196,7 @@ body:has(> .sc-masthead)>.actionbar {
   border:0!important;border-top:1px solid var(--sc-line,#344457)!important;border-radius:0!important;
   overflow:hidden!important;box-shadow:none!important
 }
-body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) {
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {
   display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 14px;
   align-content:center;align-items:center;gap:0!important;
   flex:0 1 320px!important;width:auto;min-width:180px;max-width:320px;
@@ -207,7 +204,7 @@ body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.
   margin:0!important;padding:0!important;overflow:hidden!important;
   color:var(--sc-muted,#a6b6c4);font-size:11px;line-height:1.4
 }
-body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) > * {
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > * {
   display:block!important;min-width:0!important;max-width:100%!important;
   height:auto!important;min-height:0!important;max-height:16px!important;
   margin:0!important;padding:0!important;border:0!important;
@@ -215,44 +212,44 @@ body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.
   overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;
   overflow-wrap:normal!important
 }
-body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) > :first-child {
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :first-child {
   color:var(--sc-text,#edf5fa)!important;font-size:12px!important;
   font-weight:650!important;line-height:16px!important
 }
-body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) > :nth-child(n+2) {
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :nth-child(n+2) {
   color:var(--sc-muted,#a6b6c4)!important;font-size:10px!important;
   font-weight:400!important;line-height:14px!important
 }
-body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status):empty {
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status):empty {
   display:grid!important;visibility:hidden!important
 }
-body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {
+body > .sc-actionbar :is(.sc-action-groups,.actions) {
   display:flex!important;flex:1 1 auto!important;flex-direction:row!important;
   flex-wrap:nowrap!important;justify-content:flex-end!important;align-items:center!important;
   gap:8px!important;width:auto!important;min-width:0!important;max-width:none!important;
   margin:0 0 0 auto!important;padding:0!important;
   overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none
 }
-body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {
+body > .sc-actionbar :is(.sc-action-cluster,.sc-action-group) {
   display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;
   align-items:center!important;gap:8px!important;border-left:0!important;padding:0!important
 }
-body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group)[hidden] {display:none!important}
-body :is(.sc-actionbar,.actionbar) :is(button,select) {
+body > .sc-actionbar :is(.sc-action-cluster,.sc-action-group)[hidden] {display:none!important}
+body > .sc-actionbar :is(button,select) {
   flex:0 0 auto!important;box-sizing:border-box!important;
   height:30px!important;min-height:30px!important;max-height:30px!important;
   margin:0!important;padding:5px 10px!important;border-radius:6px!important;
   font-size:11px!important;line-height:18px!important;white-space:nowrap!important
 }
-body :is(.sc-actionbar,.actionbar) .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {
+body > .sc-actionbar .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {
   border-left:1px solid #344457!important;padding-left:8px!important
 }
 
 /* Narrow viewports use the same status slot above a horizontally scrollable action row. */
 @media(max-width:900px) {
   body.sc-lab main.sc-content,
-  body.sc-nav2-masthead .sc-shell main.sc-content,
-  body:has(> .sc-masthead) .sc-shell main.sc-content {
+  body.sc-lab .sc-shell > main.sc-content,
+  body:has(> .sc-actionbar) .sc-shell > main.sc-content {
     padding:12px 12px calc(var(--sc-footer-height,64px) + 16px)!important;
     box-sizing:border-box
   }
@@ -264,14 +261,14 @@ body :is(.sc-actionbar,.actionbar) .sc-action-cluster:not([hidden]) ~ .sc-action
     gap:8px!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important;
     overflow:visible!important
   }
-  body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) {
+  body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {
     flex:0 0 36px!important;width:100%!important;max-width:none!important
   }
-  body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {
+  body > .sc-actionbar :is(.sc-action-groups,.actions) {
     flex:0 0 30px!important;width:100%!important;justify-content:flex-start!important;
     overflow-x:auto!important
   }
-  body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {
+  body > .sc-actionbar :is(.sc-action-cluster,.sc-action-group) {
     flex:0 0 auto!important;flex-wrap:nowrap!important
   }
 }
