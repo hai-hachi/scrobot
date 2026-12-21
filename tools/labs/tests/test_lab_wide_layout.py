@@ -17,7 +17,9 @@ class LabWideLayoutTests(unittest.TestCase):
 
     def test_hub_is_fluid_and_four_groups_use_grid(self):
         css=self._css("tools/labs/lab_hub/web/style.css")
-        self.assertIn(".content{width:100%;max-width:none",css)
+        self.assertIn("#hub-view-root{width:100%;max-width:none",css)
+        self.assertNotIn(".content{",css)
+        self.assertNotIn(".actionbar{",css)
         self.assertIn(".group-cards{grid-template-columns:repeat(4,minmax(0,1fr))}",css)
         self.assertIn(".recipes{grid-template-columns:repeat(5,minmax(0,1fr))}",css)
 
