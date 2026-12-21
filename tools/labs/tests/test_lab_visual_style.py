@@ -47,7 +47,8 @@ class LabVisualStyleTests(unittest.TestCase):
             'padding:24px 24px calc(var(--sc-footer-height,64px) + 24px)!important',
             'flex-wrap:nowrap!important',
             '@media(max-width:900px)',
-            'body > footer.sc-actionbar',\n            'body:has(> .sc-actionbar) .sc-shell > main.sc-content',
+            'body > footer.sc-actionbar',
+            'body:has(> .sc-actionbar) .sc-shell > main.sc-content',
         ):
             with self.subTest(token=token):
                 self.assertIn(token, components)
@@ -87,12 +88,12 @@ class LabVisualStyleTests(unittest.TestCase):
         ):
             with self.subTest(path=relative):
                 html = (ROOT / relative).read_text(encoding="utf-8")
-                main = re.search(r"<main\\b[\\s\\S]*?</main>", html)
+                main = re.search(r"<main\b[\s\S]*?</main>", html)
                 self.assertIsNotNone(main, relative)
                 self.assertIn("Runtime logs", main.group(0), relative)
                 self.assertNotRegex(
                     html,
-                    r"</main>\\s*<div class=\"(?:wrap|shell)\"[^>]*>\\s*<section",
+                    r"</main>\s*<div class=\"(?:wrap|shell)\"[^>]*>\s*<section",
                 )
 
     def test_existing_html_control_ids_remain_unique(self):
