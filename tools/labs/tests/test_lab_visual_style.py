@@ -37,6 +37,36 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertNotIn('linear-gradient', css)
         self.assertNotIn('radial-gradient', css)
 
+    def test_action_bar_geometry_and_spacing_are_shared(self):
+        components = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        for token in (
+            'height:64px!important',
+            'min-height:64px!important',
+            'grid-template-rows:16px 14px',
+            'height:36px!important',
+            'padding:24px 24px calc(var(--sc-footer-height,64px) + 24px)!important',
+            'flex-wrap:nowrap!important',
+            '@media(max-width:900px)',
+            'body:has(> .sc-masthead)>.actionbar',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, components)
+
+        components_js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
+        self.assertIn('function actionBarClearance()', components_js)
+        self.assertIn("setProperty('--sc-footer-height'", components_js)
+
+        theme = (ROOT / 'tools/labs/shared/lab_theme.css').read_text()
+        self.assertNotIn('body.sc-lab .sc-actionbar{position:fixed', theme)
+        mission = (ROOT / 'tools/labs/mission_lab/web/style.css').read_text()
+        self.assertNotIn('.mission-lab .actionbar .action-status{', mission)
+        planner = (ROOT / 'tools/labs/nav2_lab/planning/web/style.css').read_text()
+        tracker = (ROOT / 'tools/labs/nav2_lab/tracking/web/style.css').read_text()
+        integration = (ROOT / 'tools/labs/nav2_lab/integration/web/style.css').read_text()
+        self.assertNotIn('.action-status{flex:0 1 185px', planner)
+        self.assertNotIn('.tracker-lab>.actionbar .action-status{', tracker)
+        self.assertNotIn('.integration-lab .action-status{', integration)
+
     def test_layout_keeps_existing_controls_and_does_not_call_services(self):
         js = (ROOT / 'tools/labs/shared/lab_layout.js').read_text()
         self.assertNotIn('cloneNode(', js)
