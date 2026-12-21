@@ -1,7 +1,8 @@
 # Lab documentation
 
-- [FRONTEND.md](FRONTEND.md): authoritative design rules for all future labs.
-- [ARCHITECTURE.md](ARCHITECTURE.md): layout, ownership and compatibility requirements.
+- [FRONTEND.md](FRONTEND.md): the single authoritative frontend standard, including the Level A component contract, canonical HTML shell, spacing, typography, FHD/QHD behavior and migration rules.
+- [ARCHITECTURE.md](ARCHITECTURE.md): backend ownership, directory compatibility and the R8 single-shell frontend migration.
+- [../shared/LAB_VISUAL_STYLE.md](../shared/LAB_VISUAL_STYLE.md): compatibility pointer to FRONTEND.md; do not maintain a separate visual specification.
 - [CONFIGURATION.md](CONFIGURATION.md): saved YAML and production publication boundaries.
 - [smc_math.pdf](smc_math.pdf): controller mathematics.
 
