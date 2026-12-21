@@ -89,7 +89,7 @@
     return 'other';
   };
   function actionBar() {
-    const container = q('.sc-actionbar .sc-action-groups');
+    const container = q('.sc-actionbar .sc-action-groups, .sc-actionbar .actions');
     if (!container || container.dataset.scOrganized) return;
     container.dataset.scOrganized = 'true';
     const original = Array.from(container.children);
