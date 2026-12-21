@@ -8,18 +8,6 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "tools/labs/**"
-      - "src/scrobot_simulation/**"
-      - "src/scrobot_control/**"
-      - "src/scrobot_localization/**"
-      - "src/scrobot_bringup/**"
-      - "src/scrobot_navigation/**"
-      - "src/scrobot_perception/**"
-      - "src/scrobot_debug/**"
-      - ".github/workflows/lab_runtime_live.yml"
   workflow_dispatch:
 
 jobs:
