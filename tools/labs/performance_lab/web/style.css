@@ -112,14 +112,14 @@ body.sc-lab [hidden]{display:none!important}
 /* Canonical page frame: masthead, one shell/workspace, then the action bar. */
 body.sc-lab>.sc-shell{display:block;width:100%;max-width:none;min-width:0;min-height:0;margin:0;padding:0}
 body.sc-lab>.sc-shell>main.sc-content{display:block;width:100%;max-width:none;min-width:0;margin:0;box-sizing:border-box}
-body.sc-lab .sc-masthead{position:static;display:flex;align-items:center;gap:20px;min-height:71px;margin:0;padding:14px 24px;;background:var(--sc-nav);border:0;border-bottom:1px solid var(--sc-line);border-radius:0;box-shadow:none}
+body.sc-lab .sc-masthead{position:static;display:flex;align-items:center;gap:20px;min-height:71px;margin:0;padding:12px 24px;background:var(--sc-nav);border:0;border-bottom:1px solid var(--sc-line);border-radius:0;box-shadow:none}
 .sc-brand{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .sc-monogram{display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--sc-selected-border);border-radius:9px;background:var(--sc-selected);color:var(--sc-action);font-size:23px;font-weight:800}
 .sc-brand strong{display:block;font-size:17px;font-weight:750;line-height:1.3;letter-spacing:.7px}
 .sc-brand small{display:block;color:var(--sc-muted);font-size:10px;letter-spacing:1.25px;line-height:1.5}
 .sc-family{color:var(--sc-muted);font-size:10px;letter-spacing:1.5px;line-height:1.4}
 .sc-head-status{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0;font-size:11px}
-body.sc-lab main.sc-content{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;padding:18px 24px calc(var(--sc-footer-height) + 24px)}
+body.sc-lab main.sc-content{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;padding:24px 24px calc(var(--sc-footer-height) + 24px)}
 body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}
 body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
 body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
@@ -171,14 +171,6 @@ body.sc-lab th{color:var(--sc-muted);font-weight:600;background:#192736}
 body.sc-lab :is(pre,.lablog){max-width:100%;padding:12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:#101925;color:#c6d8e8;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 body.sc-lab :is(.legend,.chart-legend,.plot-legend){font-size:10px;line-height:1.4;margin-top:8px;flex-wrap:wrap;gap:8px}
 body.sc-lab :is(.buttons,.buttonrow,.button-row,.actions){display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-body.sc-lab .sc-actionbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;width:100%;max-width:none;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));margin:0;border:1px solid var(--sc-line);border-radius:0;background:var(--sc-nav);box-shadow:none}
-:is(.sc-experiment-status,.sc-action-status){flex:0 1 320px;display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:var(--sc-muted);overflow-wrap:anywhere}
-body.sc-lab :is(.sc-experiment-status,.sc-action-status) :is(p,span,div){font-size:11px;margin:0;padding:0;border:0;background:none;min-height:0}
-body.sc-lab :is(.sc-experiment-status,.sc-action-status) #toast{max-width:none;white-space:normal;overflow:visible;text-overflow:clip}
-.sc-action-groups{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0}
-.sc-action-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.sc-action-group+.sc-action-group{border-left:1px solid var(--sc-line);padding-left:8px}
-body.sc-lab .sc-actionbar button{white-space:nowrap}
 body.sc-lab .sc-diagnostics{display:block;max-width:100%;margin:16px 0 0;padding:12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel)}
 body.sc-lab .sc-diagnostics>summary{font-size:12px;font-weight:650;color:var(--sc-text);cursor:pointer}
 body.sc-lab .sc-diagnostics .sc-log-content{display:block;margin:10px 0 0;padding:0;border:0;background:none;box-shadow:none}
@@ -243,9 +235,6 @@ body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
  body.sc-lighting .sc-light-feeds{grid-template-columns:minmax(0,1fr)}
  body.sc-lighting .sc-light-feeds .feed{max-height:420px}
  body.sc-mobility .wheel-plot-stack{grid-template-columns:repeat(2,minmax(0,1fr))}
- body.sc-lab .sc-actionbar{align-items:flex-start;flex-direction:column;padding:8px 12px}
- :is(.sc-experiment-status,.sc-action-status){flex:0 0 auto;max-width:100%}
- .sc-action-groups{justify-content:flex-start}
 }
 @media(max-width:600px){
  body.sc-lab .sc-masthead{min-height:60px;gap:12px;padding:10px 14px;flex-wrap:wrap}
@@ -257,10 +246,6 @@ body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
  body.sc-lab .sc-fields-two{grid-template-columns:minmax(0,1fr)}
  body.sc-mobility .wheel-plot-stack{grid-template-columns:minmax(0,1fr)}
  body.sc-yolo .fields,body.sc-performance .sc-content .form-grid{grid-template-columns:minmax(0,1fr)}
- body.sc-lab :is(.sc-experiment-status,.sc-action-status){display:flex;max-height:48px;overflow:auto}
- body.sc-lab .sc-action-groups{flex-wrap:nowrap;width:100%;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
- body.sc-lab .sc-action-group{flex-shrink:0;flex-wrap:nowrap}
- body.sc-lab .sc-actionbar{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 }
 
 /* The speed cap is a common instrument above the title, including in Mesh tabs. */
@@ -270,7 +255,6 @@ body.sc-lab #lab-rtf-control.sc-speed strong{font-size:12px}
 body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note{font-size:11px!important;line-height:1.5;margin:6px 0 0!important}
 
 body.sc-lab .sc-actionbar{font-family:inherit;letter-spacing:0;text-transform:none}
-body.sc-lab :is(.sc-experiment-status,.sc-action-status):empty{display:none}
 body.sc-lab .sc-hero :is(#actionError,#message):empty{display:none}
 body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
@@ -487,18 +471,112 @@ body #lab-rtf-control #lab-rtf-note,body.sc-lab #lab-rtf-control.sc-speed #lab-r
 body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {margin:0!important}
 body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics),body:has(> .sc-masthead) :is(.grid,.metrics) {gap:var(--sc-space-md)}
 
-/* Shared workspace and action bar rhythm. */
-body.sc-lab .sc-content,body.sc-nav2-masthead .sc-shell main.sc-content,body:has(> .sc-masthead) .sc-shell main.sc-content {padding-inline:24px!important}
-body.sc-lab .sc-card,body.sc-nav2-masthead main .panel,body:has(> .sc-masthead) main .panel {padding:var(--sc-space-md);border-radius:6px}
+/* Canonical 12px card rhythm and 24px / 12px workspace insets. */
+body.sc-lab main.sc-content,
+body.sc-nav2-masthead .sc-shell main.sc-content,
+body:has(> .sc-masthead) .sc-shell main.sc-content {
+  padding:24px 24px calc(var(--sc-footer-height,64px) + 24px)!important;
+  box-sizing:border-box
+}
+body.sc-lab .sc-card,
+body.sc-nav2-masthead main .panel,
+body:has(> .sc-masthead) main .panel {
+  padding:var(--sc-space-md);border-radius:6px
+}
 body.sc-lab :is(.sc-grid,.sc-stack)>.sc-card {margin:0}
-body.sc-nav2-masthead main .panel>.between,body:has(> .sc-masthead) main .panel>.between {min-height:30px;align-items:center;gap:8px;margin:0 0 8px;padding-bottom:8px}
-body.sc-lab .sc-actionbar,body.sc-nav2-masthead>.actionbar,body:has(> .sc-masthead)>.actionbar {position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;padding:12px!important;gap:8px!important;align-items:center;justify-content:space-between;border-radius:0}
-body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {display:flex!important;justify-content:flex-end!important;align-items:center;gap:8px!important;margin-left:auto!important;min-width:0;max-width:100%}
-body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {gap:8px;border-left:0;padding-left:0;align-items:center}
-body :is(.sc-actionbar,.actionbar) .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {border-left:1px solid #344457;padding-left:8px}
+body.sc-nav2-masthead main .panel>.between,
+body:has(> .sc-masthead) main .panel>.between {
+  min-height:30px;align-items:center;gap:8px;margin:0 0 8px;padding-bottom:8px
+}
+
+/* One action-bar contract: fixed 64px desktop bar and a reserved two-line status slot. */
+body.sc-lab .sc-actionbar,
+body.sc-nav2-masthead>.actionbar,
+body:has(> .sc-masthead)>.actionbar {
+  position:fixed!important;inset:auto 0 0 0!important;z-index:60!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:space-between!important;gap:12px!important;
+  width:100%!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+  box-sizing:border-box!important;margin:0!important;padding:12px 24px!important;
+  border:0!important;border-top:1px solid var(--sc-line,#344457)!important;border-radius:0!important;
+  overflow:hidden!important;box-shadow:none!important
+}
+body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) {
+  display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 14px;
+  align-content:center;align-items:center;gap:0!important;
+  flex:0 1 320px!important;width:auto;min-width:180px;max-width:320px;
+  height:36px!important;min-height:36px!important;max-height:36px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  color:var(--sc-muted,#a6b6c4);font-size:11px;line-height:1.4
+}
+body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) > * {
+  display:block!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;min-height:0!important;max-height:16px!important;
+  margin:0!important;padding:0!important;border:0!important;
+  background:none!important;box-shadow:none!important;
+  overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+  overflow-wrap:normal!important
+}
+body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) > :first-child {
+  color:var(--sc-text,#edf5fa)!important;font-size:12px!important;
+  font-weight:650!important;line-height:16px!important
+}
+body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) > :nth-child(n+2) {
+  color:var(--sc-muted,#a6b6c4)!important;font-size:10px!important;
+  font-weight:400!important;line-height:14px!important
+}
+body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status):empty {
+  display:grid!important;visibility:hidden!important
+}
+body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {
+  display:flex!important;flex:1 1 auto!important;flex-direction:row!important;
+  flex-wrap:nowrap!important;justify-content:flex-end!important;align-items:center!important;
+  gap:8px!important;width:auto!important;min-width:0!important;max-width:none!important;
+  margin:0 0 0 auto!important;padding:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none
+}
+body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {
+  display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;
+  align-items:center!important;gap:8px!important;border-left:0!important;padding:0!important
+}
 body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group)[hidden] {display:none!important}
-body :is(.sc-actionbar,.actionbar) button {min-height:30px!important;padding:6px 10px!important;border-radius:6px!important;margin:0!important;font-size:11px!important;white-space:nowrap}
-@media(max-width:900px){body.sc-lab .sc-content,body.sc-nav2-masthead .sc-shell main.sc-content,body:has(> .sc-masthead) .sc-shell main.sc-content {padding-inline:12px!important}body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {width:100%;flex-wrap:nowrap!important;overflow-x:auto;justify-content:safe flex-end!important}body :is(.sc-actionbar,.actionbar) .sc-action-cluster {flex:0 0 auto;flex-wrap:nowrap}}
+body :is(.sc-actionbar,.actionbar) :is(button,select) {
+  flex:0 0 auto!important;box-sizing:border-box!important;
+  height:30px!important;min-height:30px!important;max-height:30px!important;
+  margin:0!important;padding:5px 10px!important;border-radius:6px!important;
+  font-size:11px!important;line-height:18px!important;white-space:nowrap!important
+}
+body :is(.sc-actionbar,.actionbar) .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {
+  border-left:1px solid #344457!important;padding-left:8px!important
+}
+
+/* Narrow viewports use the same status slot above a horizontally scrollable action row. */
+@media(max-width:900px) {
+  body.sc-lab main.sc-content,
+  body.sc-nav2-masthead .sc-shell main.sc-content,
+  body:has(> .sc-masthead) .sc-shell main.sc-content {
+    padding:12px 12px calc(var(--sc-footer-height,64px) + 16px)!important;
+    box-sizing:border-box
+  }
+  body.sc-lab .sc-actionbar,
+  body.sc-nav2-masthead>.actionbar,
+  body:has(> .sc-masthead)>.actionbar {
+    height:auto!important;min-height:90px!important;max-height:none!important;
+    flex-direction:column!important;align-items:stretch!important;justify-content:center!important;
+    gap:8px!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important;
+    overflow:visible!important
+  }
+  body :is(.sc-actionbar,.actionbar) :is(.sc-experiment-status,.sc-action-status,.action-status) {
+    flex:0 0 36px!important;width:100%!important;max-width:none!important
+  }
+  body :is(.sc-actionbar,.actionbar) :is(.sc-action-groups,.actions) {
+    flex:0 0 30px!important;width:100%!important;justify-content:flex-start!important;
+    overflow-x:auto!important
+  }
+  body :is(.sc-actionbar,.actionbar) :is(.sc-action-cluster,.sc-action-group) {
+    flex:0 0 auto!important;flex-wrap:nowrap!important
+  }
+}
 /* Common court palette, independent of coordinate system. */
 :root {--sc-court-floor:#152b36;--sc-court-mat:#203e46;--sc-court-line:#9bb7c7;--sc-court-net:#d8d0aa;--sc-court-post:#f1b77b}
 body :is(#courtMap,#courtmap,#robotPoseMap) {background:var(--sc-court-floor)!important;border-radius:6px!important}
