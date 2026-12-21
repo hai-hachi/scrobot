@@ -100,5 +100,68 @@ def test_components():
             browser.close()
 
 
+def test_publish_and_save_actions_do_not_overlap():
+    """Planner and Tracker compound publish controls keep clear space before Save YAML."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium',
+                                    args=['--no-sandbox'])
+        try:
+            for wrapper_class, local_css in (
+                ("publish-control", """
+                    .publish-control{display:flex;align-items:stretch;gap:5px;max-width:100%}
+                    .publish-control select{max-width:160px}
+                """),
+                ("publish-tracker-control", """
+                    .publish-tracker-control{display:flex;align-items:center;gap:5px;flex-shrink:0}
+                    .publish-tracker-control select{max-width:180px}
+                """),
+            ):
+                for width in (1920, 1440, 1024, 900, 768):
+                    page = browser.new_page(viewport={'width': width, 'height': 900})
+                    page.set_content(f"""
+                    <!doctype html><html><body class="planner-lab">
+                    <main class="sc-content"><p>Test workspace</p></main>
+                    <footer class="sc-actionbar">
+                      <div class="action-status"><div>Ready</div><small>Configuration loaded</small></div>
+                      <div class="actions">
+                        <div class="{wrapper_class}">
+                          <select aria-label="Target to publish"><option>Long controller or planner name</option></select>
+                          <button id="publish-main" type="button">Publish</button>
+                        </div>
+                        <button id="save-settings" type="button">Save YAML</button>
+                        <button id="load-settings" type="button">Load YAML</button>
+                        <button id="start" type="button">Start</button>
+                        <button id="run" type="button">Run</button>
+                        <button id="stop" type="button">Stop</button>
+                        <button id="gazebo" type="button">Gazebo</button>
+                        <button id="rviz" type="button">RViz</button>
+                      </div>
+                    </footer></body></html>
+                    """)
+                    page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_theme.css'))
+                    page.add_style_tag(content=local_css)
+                    page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
+                    page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
+                    page.wait_for_timeout(30)
+                    geometry = page.evaluate("""() => {
+                      const wrapper=document.querySelector('.'+CSS.escape(
+                        document.querySelector('.actions > div').classList[0]));
+                      const publish=document.querySelector('#publish-main').getBoundingClientRect();
+                      const group=wrapper.getBoundingClientRect();
+                      const save=document.querySelector('#save-settings').getBoundingClientRect();
+                      return {wrapperRight:group.right,publishRight:publish.right,
+                              saveLeft:save.left,wrapperWidth:group.width,
+                              saveWidth:save.width,viewport:innerWidth};
+                    }""")
+                    assert geometry['wrapperWidth'] > 0, (wrapper_class, width, geometry)
+                    assert geometry['wrapperRight'] <= geometry['saveLeft'] + 1, (
+                        wrapper_class, width, geometry)
+                    assert geometry['publishRight'] <= geometry['saveLeft'] + 1, (
+                        wrapper_class, width, geometry)
+                    page.close()
+        finally:
+            browser.close()
+
+
 if __name__ == '__main__':
     test_components()
