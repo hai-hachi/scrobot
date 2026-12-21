@@ -140,6 +140,7 @@ class MissionLabBackendTests(unittest.TestCase):
         html = (root / "tools/labs/mission_lab/web/index.html").read_text()
         app = (root / "tools/labs/mission_lab/web/app.js").read_text()
         style = (root / "tools/labs/mission_lab/web/style.css").read_text()
+        shared_components = (root / "tools/labs/shared/lab_components.css").read_text()
         telemetry = (root / "tools/labs/mission_lab/backend/clock_telemetry.py").read_text()
         for element_id in (
             "diag-map-state", "diag-global-costmap-state", "diag-local-costmap-state",
@@ -359,10 +360,13 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertNotIn('id="load-config"', html[:footer_start])
         self.assertIn('id="publish-state"', footer)
         self.assertLess(footer.index('id="action-state"'), footer.index('id="publish-state"'))
-        self.assertIn(".mission-lab .actionbar .action-status{", style)
-        self.assertIn("flex-direction:column;", style)
+        # Mission uses the same reserved, two-line action status slot as every lab.
+        self.assertNotIn(".mission-lab .actionbar .action-status{", style)
+        self.assertIn("height:64px!important", shared_components)
+        self.assertIn("grid-template-rows:16px 14px", shared_components)
+        self.assertIn("height:36px!important", shared_components)
+        self.assertIn("function actionBarClearance()", (root / "tools/labs/shared/lab_components.js").read_text())
         self.assertIn('aria-live="polite"', footer)
-        self.assertIn(".mission-lab .actionbar #publish-state", style)
         self.assertNotIn("#action-detail", style)
 
         # Case tabs remain side by side rather than wrapping into a column.
