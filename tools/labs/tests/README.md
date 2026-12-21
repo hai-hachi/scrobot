@@ -54,11 +54,14 @@ use `shared/python_env.py` so package-style imports such as
 `lighting_lab.backend` resolve when server scripts are started from the repo
 root. It deliberately does not construct a ROS or Gazebo runtime.
 
-For a full simulation check, source ROS 2 Jazzy and the workspace, then run
-`live_lab_runtime_smoke.py` on the self-hosted Gazebo workstation. It checks
-that all lab ports are free before starting anything, launches each runtime
-through its real API action, checks the process state, and stops the owned
-session before continuing. Existing standalone servers are never terminated.
+For a full simulation check, stop all standalone lab servers, source ROS 2
+Jazzy and the workspace, then manually run the **SCROBOT Live Lab Runtime
+Smoke** workflow on the self-hosted Gazebo workstation. It checks that all
+lab ports are free before starting anything, launches each runtime through
+its real API action, checks the process state, and stops the owned session
+before continuing. Existing standalone servers are never terminated. This
+check is manual because the workstation is also used for interactive lab
+sessions; it must not collide with or take over a developer's open dashboards.
 
 The live runtime pass is automated on the dedicated ROS 2 Jazzy / Gazebo
 self-hosted runner by `.github/workflows/lab_runtime_live.yml`. It launches
