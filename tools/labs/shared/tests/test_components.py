@@ -99,7 +99,7 @@ class SharedComponentContracts(unittest.TestCase):
         for path in pages:
             with self.subTest(path=path):
                 html = path.read_text(encoding='utf-8')
-                self.assertIn('<div class="shell sc-shell">', html)
+                self.assertIn('<div class="sc-shell">', html)
                 self.assertIn('<main class="content sc-content">', html)
                 self.assertNotIn('<div class="content">', html)
         for path in (
@@ -115,7 +115,7 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn('function normalizeShell(main)', layout)
         self.assertIn("main.classList.add('sc-content','content')", layout)
         hub = (root / 'lab_hub/web/index.html').read_text(encoding='utf-8')
-        self.assertIn('<div class="shell sc-shell">', hub)
+        self.assertIn('<div class="sc-shell">', hub)
 
     def test_single_native_viewer_buttons(self):
         html = (ROOT / 'tools/labs/mesh_lab/index.html').read_text()
