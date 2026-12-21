@@ -38,7 +38,53 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertTrue(source.is_file())
                 self.assertEqual(content_type, mime + '; charset=utf-8')
 
-    def test_single_native_viewer_buttons(self):
+    def test_level_a_shared_assets_and_contract(self):
+        theme = (ROOT / 'tools/labs/shared/lab_theme.css').read_text()
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
+        for token in (
+            '--sc-font-body:13px', '--sc-space-md:12px',
+            '--sc-control-height:34px', '--sc-button-height:30px',
+            '--sc-toolbar-button-height:28px',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, theme)
+        for role in (
+            'data-sc-component="card"', 'data-sc-card-header',
+            'data-sc-component="measurement"', 'data-sc-component="telemetry"',
+            'data-sc-component="section-tabs"', 'data-sc-component="section-tab"',
+            'data-sc-component="notice"', 'data-sc-component="table"',
+        ):
+            with self.subTest(role=role):
+                self.assertIn(role, css)
+        for hook in ('function tabContract()', 'function fieldContract()',
+                     'function tableContract()', 'function notificationContract()'):
+            with self.subTest(hook=hook):
+                self.assertIn(hook, js)
+
+    def test_theme_asset_is_available_to_all_native_shells(self):
+        for route, filename in (
+            ('/lab-theme.css', 'lab_theme.css'),
+            ('/lab-components.css', 'lab_components.css'),
+        ):
+            with self.subTest(route=route):
+                source, content_type = browser_asset(route, nav2=True)
+                self.assertEqual(source, ROOT / 'tools/labs/shared' / filename)
+                self.assertEqual(content_type, 'text/css; charset=utf-8')
+        pages = (
+            ROOT / 'tools/labs/nav2_lab/planning/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/tracking/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/integration/web/index.html',
+            ROOT / 'tools/labs/mission_lab/web/index.html',
+            ROOT / 'tools/labs/lab_hub/web/index.html',
+        )
+        for path in pages:
+            with self.subTest(path=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertIn('/lab-theme.css', html)
+                self.assertIn('/lab-components.css', html)
+
+
         html = (ROOT / 'tools/labs/mesh_lab/index.html').read_text()
         self.assertIn('id="rviz-toggle"', html)
         self.assertNotIn('>Open RViz</button><button', html)
