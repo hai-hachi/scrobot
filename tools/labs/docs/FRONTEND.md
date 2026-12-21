@@ -34,7 +34,7 @@ These components must share the same visual dimensions, typography, states and s
 | Form controls | 34px fields, 11px labels, shared border, radius, focus, disabled and error states |
 | Buttons | 30px minimum height; primary, secondary, outline and danger variants; consistent hover and disabled states |
 | Notifications | Shared padding, border, radius and semantic success/warning/failure colors |
-| Action bar | Fixed full-width surface; 64px desktop height, two-line status slot left, action groups right; 12px outer padding and 8px gaps |
+| Action bar | Fixed full-width surface; 64px desktop height; fixed 36px two-line status slot left and action groups right; 12px outer padding and 8px gaps. Keep the slot reserved when empty; truncate long lines rather than changing bar height |
 | Tables | 11px text, 7px × 9px cell padding, 1px row dividers; wide data scrolls inside its own wrapper |
 
 The component source of truth is split by responsibility: `lab_theme.css` owns tokens, `lab_components.css` owns common component styling, and `lab_components.js` assigns semantic component roles and presentation behavior. A lab stylesheet may define its domain-specific layout or visualization sizing; it may not redefine the shared component contract.
@@ -144,11 +144,17 @@ and single content-container rule are identical to every lab.
   content-specific gaps, but not generic shell spacing.
 - Description switch affects static explanatory text only. Prefer overlay
   scrollbars without reserved gutter; retain accessible scrolling.
-- Use one two-line status slot in every lab action bar: primary state on line
-  one and detail/progress on line two. Both messages stay inside the bar.
-- Desktop action bars are 64px high and reserve a 36px status slot even when
-  empty. At widths ≤900px, stack the same status slot above one horizontally
-  scrollable 30px action row.
+- Use one fixed two-line status slot in every lab action bar: the primary
+  state is on line one and the detail/progress message is on line two. Keep
+  both messages inside the slot at the left; action groups stay right-aligned.
+  Do not move status text into the masthead, above the bar or below it.
+- On desktop, keep the bar exactly 64px high and reserve a 36px status slot
+  even when no message is present. Empty, one-line and two-line status states
+  must not change the bar height or move the action buttons. Truncate long
+  lines with an ellipsis instead of growing the bar.
+- At widths ≤900px, stack the same 36px status slot above one horizontally
+  scrollable 30px action row. The content bottom inset follows the measured
+  action-bar height, not a per-lab constant.
 - Group action order: Session, Experiment, Configuration, Viewers, Other;
   Start before Stop, Run before Stop/Reset, Load before Save/Publish, and
   Gazebo before RViz.
@@ -253,7 +259,18 @@ Target shared modules: `positioner.js` for interaction and `court_map.js` for ge
 
 
 ## 10. Implementation and validation
-Canonical CSS: tools/labs/shared/lab_theme.css and lab_components.css. Standalone snapshots synchronized with sync_lab_theme.py. Nav2 and Hub load lab_components.css directly. Existing Plotly and court modules are partial shared implementations. R3.9 first pass standardizes control primitives and viewport frames; status badge adoption, semantic control classification, court geometry migration, plot renderer migration, specialized components and complete visual regression remain pending. Run shared unit tests, snapshot check, browser_layout_check.py and manual Hub inspection. No production configuration or simulation changes for visual work.
+Canonical CSS: `tools/labs/shared/lab_theme.css` and
+`lab_components.css`. Standalone snapshots are synchronized with
+`sync_lab_theme.py`; Nav2 and Hub serve shared assets directly. The Level A
+contract in this document is the current source of truth for common tokens,
+cards, headers, form controls, tabs, telemetry, notifications, tables and
+action-bar geometry. Keep this component contract distinct from the remaining
+structural and deeper renderer migrations: the single-shell R8 migration is
+still pending, as are any shared Positioner interaction, complete court
+geometry and plot-renderer migrations not already implemented. Run shared unit
+tests, snapshot checks, browser component/layout checks and manual Hub
+inspection when changing those areas. No production configuration or
+simulation changes are part of frontend-only work.
 Migration progress is tracked separately from this permanent design contract.
 
 
@@ -453,4 +470,4 @@ narrow and preview/plot columns receive the extra space; compact controls
 are not stretched arbitrarily. The browser viewport is measured in CSS pixels;
 physical monitor resolution and OS display scaling are not layout breakpoints.
 Tablet and mobile breakpoints are unchanged.
-The offline browser regression checks 2560, 1920, 1440, 1024, 768 and 390px. FHD (1920×1080) and QHD (2560×1440) share the same DOM structure and component dimensions; only available workspace width changes.
+The offline browser regression checks 2560, 1920, 1440, 1024, 768 and 390px. The canonical DOM shell and component dimensions do not change between FHD (1920×1080) and QHD (2560×1440); only the available CSS-pixel workspace width changes.
