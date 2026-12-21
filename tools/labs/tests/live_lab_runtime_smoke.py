@@ -44,13 +44,13 @@ LAB_CHECKS = {
     },
     "camera": {
         "routes": ("/", "/api/status", "/api/modes"),
+        "start_action": ("/api/start", "camera-default"),
         "health": ("/api/status", ("processes", "gazebo"), True),
-        "simulation": True,
     },
     "yolo": {
         "routes": ("/", "/api/status", "/api/options"),
+        "start_action": ("/api/scene/start", {}),
         "health": ("/api/status", ("processes", "gazebo", "alive"), True),
-        "simulation": True,
     },
     "mesh": {
         "routes": ("/", "/api/status", "/api/audit"),
@@ -59,22 +59,22 @@ LAB_CHECKS = {
     },
     "performance": {
         "routes": ("/", "/app.js", "/style.css", "/api/status"),
+        "start_action": ("/api/start", {}),
         "health": ("/api/status", ("stack_running",), True),
-        "simulation": True,
     },
-    # These applications intentionally start in an idle state. Their
-    # simulation starts only after an explicit action in the dashboard.
+    # Start the application runtime, but do not start a benchmark, planner
+    # trial, dataset capture, training run, or Mission batch.
     "nav2": {
         "routes": ("/", "/tracker", "/integration", "/api/status",
                    "/api/tracker/status", "/api/integration/status"),
-        "health": ("/api/status", (), None),
-        "simulation": False,
+        "start_action": ("/api/start", {}),
+        "health": ("/api/status", ("stack_running",), True),
     },
     "mission": {
         "routes": ("/", "/style.css", "/mission-style.css", "/app.js",
                    "/api/status", "/api/config"),
-        "health": ("/api/status", ("runtime", "state"), "stopped"),
-        "simulation": False,
+        "start_action": ("/api/runtime/start", {}),
+        "health": ("/api/status", ("runtime", "state"), "running"),
     },
 }
 
@@ -229,6 +229,20 @@ def check_app(base, key, timeout):
         # navigation apps. Mission's explicit no-autostart contract is checked
         # by its stopped runtime status above.
         return {"mode": "server-only", "routes": list(spec["routes"])}
+    start_action = spec.get("start_action")
+    if start_action:
+        start_route, payload = start_action
+        if payload == "camera-default":
+            modes = responses.get("/api/modes")
+            payload = modes.get("default") if isinstance(modes, dict) else None
+            if not isinstance(payload, dict):
+                fail(f"{key} /api/modes did not provide a saved default camera config: {modes!r}")
+        code, started = request_json(lab_base + start_route, payload, timeout=45)
+        if code != 200:
+            fail(f"{key} start action {start_route} returned HTTP {code}: {started!r}")
+        if isinstance(started, dict) and started.get("error"):
+            fail(f"{key} start action {start_route} failed: {started!r}")
+
     deadline = time.monotonic() + timeout
     last = responses.get(route)
     while time.monotonic() < deadline:
