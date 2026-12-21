@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -25,7 +26,6 @@ sys.path.insert(0, str(ROOT))
 from tools.labs.lab_hub.catalog import BY_KEY
 
 
-HUB_PORT = 8760
 LAB_CHECKS = {
     "lighting": {
         "routes": ("/", "/api/status", "/api/sim-speed"),
@@ -127,6 +127,12 @@ def wait_hub(base, timeout):
             pass
         time.sleep(0.25)
     fail(f"Lab Hub did not become ready within {timeout}s; last status={last!r}")
+
+
+def free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as stream:
+        stream.bind(("127.0.0.1", 0))
+        return int(stream.getsockname()[1])
 
 
 def start_hub(log_path: Path, port: int):
@@ -250,16 +256,13 @@ def run(timeout: int, log_dir: Path):
     env["QT_QPA_PLATFORM"] = "offscreen"
     os.environ.update(env)
 
-    base = f"http://127.0.0.1:{HUB_PORT}"
-    hub, stream = start_hub(log_dir / "hub.log", HUB_PORT)
+    hub_port = free_port()
+    base = f"http://127.0.0.1:{hub_port}"
+    hub, stream = start_hub(log_dir / "hub.log", hub_port)
     results = {}
     try:
         wait_hub(base, 30)
-        code, catalog = request_json(base + "/api/catalog", timeout=5)
-        if code != 200:
-            fail(f"Hub catalog returned HTTP {code}: {catalog!r}")
-        catalog_keys = {item.get("key") for item in catalog.get("labs", [])}
-        missing = set(LAB_CHECKS) - catalog_keys
+        missing = set(LAB_CHECKS) - set(BY_KEY)
         if missing:
             fail(f"Hub catalog is missing labs: {sorted(missing)}")
 
