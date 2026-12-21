@@ -34,7 +34,7 @@ These components must share the same visual dimensions, typography, states and s
 | Form controls | 34px fields, 11px labels, shared border, radius, focus, disabled and error states |
 | Buttons | 30px minimum height; primary, secondary, outline and danger variants; consistent hover and disabled states |
 | Notifications | Shared padding, border, radius and semantic success/warning/failure colors |
-| Action bar | Fixed full-width surface; experiment status left, action groups right; 12px padding and 8px gaps |
+| Action bar | Fixed full-width surface; 64px desktop height, two-line status slot left, action groups right; 12px outer padding and 8px gaps |
 | Tables | 11px text, 7px × 9px cell padding, 1px row dividers; wide data scrolls inside its own wrapper |
 
 The component source of truth is split by responsibility: `lab_theme.css` owns tokens, `lab_components.css` owns common component styling, and `lab_components.js` assigns semantic component roles and presentation behavior. A lab stylesheet may define its domain-specific layout or visualization sizing; it may not redefine the shared component contract.
@@ -95,6 +95,11 @@ Nav2/Mission page:
 - Workspace order: Lab Name and Description switch, shared compact single-row Gazebo speed cap (YOLO reference), Infrastructure Status, telemetry, section tabs.
 - Description switch affects static explanatory text only. Prefer overlay scrollbars without reserved gutter; retain accessible scrolling.
 - Fixed full-width action bar: Experiment Status left, actions right even without status. Use card padding and control gap tokens.
+- Use one two-line status slot in every lab: primary state on line one and the current detail/progress message on line two. Keep both messages inside the action bar; do not position a status message in the masthead, above the bar, or below it.
+- Desktop action bars are exactly 64px high. Reserve a 36px status slot even when there is no status text so the buttons do not move between empty and active states. Truncate long status lines with an ellipsis rather than increasing the bar height.
+- At widths up to 900px, stack the same 36px status slot above one horizontally scrollable 30px action row. The content bottom inset must follow the measured action-bar height, not a guessed per-lab constant.
+- Remove per-lab status widths, flex directions, and mobile height overrides. Shared action-bar geometry belongs only in `lab_components.css`; status state and wording remain owned by each lab.
+
 - Group order Session, Experiment, Configuration, Viewers, Other; Start before Stop, Run before Stop/Reset, Load before Save/Publish, Gazebo before RViz. Hidden groups leave no separators. Prefer explicit data-sc-action-group and data-sc-action-order; legacy inference during migration. Preserve pane-specific controls.
 
 ## 6. Status and message convention
