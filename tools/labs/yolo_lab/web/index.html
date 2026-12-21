@@ -934,7 +934,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div id="yoloPane" hidden>
 <section class="card" id="shuttleSpawnCard">
   <h2>Shuttle spawning</h2>
-  <p class="muted">Change the distribution, seed, count, fraction or zone weights. All court dimensions, line coordinates, centers, spread and single-shuttle pose are read from the existing <code>src/scrobot_simulation/config/shuttle_spawn.yaml</code>.</p>
+  <p class="muted sc-description">Change the distribution, seed, count, fraction or zone weights. All court dimensions, line coordinates, centers, spread and single-shuttle pose are read from the existing <code>src/scrobot_simulation/config/shuttle_spawn.yaml</code>.</p>
   <div class="fields yolo-shuttle-fields">
     <label>Spawn mode<select id="spawn_mode"><option value="single">Single</option><option value="random">Random</option><option value="cluster">Cluster</option><option value="mixed">Mixed</option></select></label>
     <label>Shuttle count<input id="shuttle_count" type="number" min="1" max="60" step="1"></label>
@@ -949,7 +949,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   
   <details id="clusterControls" class="yolo-cluster-controls" open>
     <summary>Cluster weights</summary>
-    <p class="muted">Seven court lines × left (+Y) and right (−Y). Zero excludes a zone; the remaining weights are normalized automatically. Positions are read-only.</p>
+    <p class="muted sc-description">Seven court lines × left (+Y) and right (−Y). Zero excludes a zone; the remaining weights are normalized automatically. Positions are read-only.</p>
     <div style="overflow-x:auto">
       <table><thead><tr><th>Cluster row</th><th>Line X (m)</th><th>Left weight</th><th>Right weight</th></tr></thead><tbody id="clusterRows"></tbody></table>
     </div>
@@ -962,7 +962,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="grid" id="scenePosePreview">
   <section class="card">
     <h2>Robot placement</h2>
-    <p class="muted">Click to place the robot base. Drag toward the direction the robot and camera should face. You can also enter an exact yaw.</p>
+    <p class="muted sc-description">Click to place the robot base. Drag toward the direction the robot and camera should face. You can also enter an exact yaw.</p>
     <div class="fields">
       <label>X (m)<input id="robot_x" type="number" step="0.1"></label>
       <label>Y (m)<input id="robot_y" type="number" step="0.1"></label>
@@ -1016,7 +1016,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <label>Shuttle-focused camera pose fraction<input id="positive_fraction" type="number" min="0" max="1" step="0.05"></label>
 </div>
 <div class="buttons"><button class="primary" id="saveDatasetSettings">Save dataset settings</button></div>
-<p class="muted">0.85 targets a shuttle in 85% of pose attempts, not necessarily 85% of saved pictures.</p>
+<p class="muted sc-description">0.85 targets a shuttle in 85% of pose attempts, not necessarily 85% of saved pictures.</p>
 <p class="muted sc-description">Build a fresh Lighting Lab calibrated court, spawn the production shuttle meshes, reposition a triggered camera, and save synchronized RGB + mesh-projected YOLO labels. The old collector's changed/stable render check is retained.</p>
 <div class="buttons">
 <button class="primary" id="startDataset">Generate labelled dataset</button>
@@ -1027,7 +1027,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </label>
 <details id="datasetManager">
   <summary>Manage saved datasets (select, rename, delete)</summary>
-  <p class="muted">Select datasets using checkboxes below. Rename exactly one, or remove multiple datasets at once. Running capture, training or evaluation must be stopped first.</p>
+  <p class="muted sc-description">Select datasets using checkboxes below. Rename exactly one, or remove multiple datasets at once. Running capture, training or evaluation must be stopped first.</p>
   <label><input id="datasetSelectAll" type="checkbox"> Select all saved datasets</label>
   <div id="datasetChecks" style="max-height:180px;overflow-y:auto;padding:8px;border:1px solid #35505b;border-radius:8px"></div>
   <label>New dataset name (always prefixed with dataset_)<input id="datasetRename" type="text" maxlength="80" placeholder="e.g. Nov14_01_reviewed"></label>
@@ -1035,7 +1035,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <button id="renameDataset">Rename one selected</button>
     <button id="deleteDataset" class="danger">Delete checked datasets</button>
   </div>
-  <p class="muted">Only selected datasets are affected. Deleting requires one final browser confirmation.</p>
+  <p class="muted sc-description">Only selected datasets are affected. Deleting requires one final browser confirmation.</p>
 </details>
 <p class="muted sc-description">Dataset config comes from the Camera tab's <code>camera_lab.yaml</code> and Scene tab's <code>yolo_lab.yaml</code>. A new timestamped dataset is created for each capture; old datasets are not overwritten.</p>
 </section>
@@ -1054,7 +1054,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <p id="capturePreviewInfo" class="muted">No image and label pair saved yet.</p>
 <details><summary>Capture timing breakdown &amp; speed diagnosis</summary>
 <p id="captureTimings" class="muted">Capture timings appear after the first frame.</p>
-<p class="muted">Try a lower RGB resolution first, keep Gazebo desktop UI closed during capture, and reduce shuttle count when testing the pipeline. The changed-pixels + stable-frame check deliberately costs extra triggered renders to avoid stale annotations.</p>
+<p class="muted sc-description">Try a lower RGB resolution first, keep Gazebo desktop UI closed during capture, and reduce shuttle count when testing the pipeline. The changed-pixels + stable-frame check deliberately costs extra triggered renders to avoid stale annotations.</p>
 </details>
 <p id="datasetDirectory" class="muted">No dataset selected.</p>
 <details><summary>Capture logs</summary><pre id="captureLog">No capture process</pre></details>
@@ -1110,7 +1110,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   </select></label>
   <label>Training input size (pixels)<input id="imgsz" type="number" min="320" max="1920" step="32"></label>
 </div>
-<p class="muted">Mosaic is the probability of combining images during training; the current recipe turns mosaic off for the final 10 epochs. If training has 10 epochs or fewer, consider increasing epochs to make mosaic useful. Rect groups training images by aspect ratio and may interact with mosaic. Optimizer <code>auto</code> can override the requested lr0.</p>
+<p class="muted sc-description">Mosaic is the probability of combining images during training; the current recipe turns mosaic off for the final 10 epochs. If training has 10 epochs or fewer, consider increasing epochs to make mosaic useful. Rect groups training images by aspect ratio and may interact with mosaic. Optimizer <code>auto</code> can override the requested lr0.</p>
 <div class="buttons"><button id="saveTrainingSettings" class="primary">Save training settings</button></div>
 <div class="buttons">
 <label>Device<select id="trainDevice"><option value="0">CUDA GPU 0</option><option value="cpu">CPU</option></select></label>
@@ -1120,10 +1120,10 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <button id="stopTraining" class="danger">Stop training</button>
 </div>
 <h3>Available starting models</h3>
-<p class="muted">The Starting checkpoint dropdown above automatically discovers your three renamed originals in <code>tools/labs/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Pretrained files are protected and will never be renamed or deleted here.</p>
+<p class="muted sc-description">The Starting checkpoint dropdown above automatically discovers your three renamed originals in <code>tools/labs/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Pretrained files are protected and will never be renamed or deleted here.</p>
 <details id="modelManager">
   <summary>Manage user-trained models and artifacts</summary>
-  <p class="muted">Checkboxes are only available for files in <code>models/trained/</code> and <code>artifacts/models/</code>. Original pretrains and training-run checkpoints are read-only.</p>
+  <p class="muted sc-description">Checkboxes are only available for files in <code>models/trained/</code> and <code>artifacts/models/</code>. Original pretrains and training-run checkpoints are read-only.</p>
   <label><input id="modelSelectAll" type="checkbox"> Select all manageable models</label>
   <div id="modelChecks" style="max-height:210px;overflow-y:auto;padding:8px;border:1px solid #35505b;border-radius:8px"></div>
   <label>New model name (always prefixed with lab_)<input id="modelRename" type="text" maxlength="76" placeholder="e.g. Nov14_01_nano_720p"></label>
