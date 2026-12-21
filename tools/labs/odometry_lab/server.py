@@ -22,7 +22,7 @@ import webbrowser
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from odometry_lab.backend.runtime import (
     Lab, HERE, REPO, OUT, SETTINGS, PUBLISHED, BACKUPS,
     saved_settings, persist, rates_of, publish_settings, csv_text,
