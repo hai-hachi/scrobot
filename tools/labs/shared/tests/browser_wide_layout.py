@@ -64,7 +64,7 @@ def page_html(name):
 GEOMETRY="""() => {
  const main=document.querySelector('main');
  const content=main.matches('.sc-content') ? main : main.querySelector('.content');
- const footer=document.querySelector('footer.actionbar');
+ const footer=document.querySelector('body > footer.sc-actionbar,body > footer.sc-hub-toolbar');
  const bounds=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width}};
  return {main:bounds(main),content:bounds(content),footer:bounds(footer),
          scrollWidth:document.documentElement.scrollWidth};
@@ -84,9 +84,9 @@ SPACING_SELECTORS=(
     "#scene-panel .scene-map",
     "#courtMap",
     "#scene-panel .legend",
-    ".actionbar",
-    ".actionbar .actions",
-    ".actionbar .btn",
+    ".sc-actionbar",
+    ".sc-actionbar .actions",
+    ".sc-actionbar .btn",
 )
 SPACING_PROPERTIES=(
     "paddingTop","paddingRight","paddingBottom","paddingLeft",
@@ -116,14 +116,15 @@ def audit_spacing(browser,width,height):
         expected_top="12px" if width<=900 else "24px"
         for name,page in pages.items():
             shell=page.locator("body > .sc-shell")
-            workspace=page.locator("body > .sc-shell > main.sc-content.content")
+            workspace=page.locator("body > .sc-shell > main.sc-content")
             assert shell.count()==1,(name,width,"expected one canonical shell")
             assert workspace.count()==1,(name,width,"expected one canonical main workspace")
             assert page.locator("main.sc-content > .content").count()==0,(name,width,"nested content wrapper remains")
-            assert page.locator("body > footer.actionbar").count()==1,(name,width,"action bar must be outside workspace")
-            assert page.locator("main.sc-content > footer.actionbar").count()==0,(name,width,"action bar nested in main")
-            top=page.locator("main.sc-content").evaluate(
-                "e=>getComputedStyle(e).paddingTop")
+            footer_selector="body > footer.sc-hub-toolbar" if name=="hub" else "body > footer.sc-actionbar"
+            assert page.locator(footer_selector).count()==1,(name,width,"footer must be a direct body child")
+            assert page.locator("main.sc-content > footer.sc-actionbar,main.sc-content > footer.sc-hub-toolbar").count()==0,(name,width,"footer nested in main")
+            top_target=page.locator("#hub-view-root") if name=="hub" else page.locator("main.sc-content")
+            top=top_target.evaluate("e=>getComputedStyle(e).paddingTop")
             assert top==expected_top,(name,width,"workspace top inset",top,expected_top)
         payload={"selectors":list(SPACING_SELECTORS),
                  "properties":list(SPACING_PROPERTIES)}
@@ -133,7 +134,7 @@ def audit_spacing(browser,width,height):
             assert reference[selector] is not None,(width,"Nav2 missing",selector)
             assert mission[selector] is not None,(width,"Mission missing",selector)
             comparable=SPACING_PROPERTIES
-            if selector==".actionbar .actions":
+            if selector==".sc-actionbar .actions":
                 # Its auto margin absorbs available row width; used pixels
                 # naturally differ because Mission has a wider status region.
                 comparable=tuple(name for name in SPACING_PROPERTIES
@@ -177,6 +178,20 @@ def run(screenshots=None):
                     assert content>=main*.98,(name,width,result)
                     assert footer>=main*.93,(name,width,result)
                     assert result["scrollWidth"]<=width+2,(name,width,result)
+                    if name!="hub":
+                        bar=page.locator("body > footer.sc-actionbar").evaluate("""e=>{
+                          const status=e.querySelector('.sc-experiment-status,.sc-action-status,.action-status');
+                          return {height:e.getBoundingClientRect().height,
+                            statusHeight:status?.getBoundingClientRect().height ?? 0,
+                            left:e.getBoundingClientRect().left,
+                            right:e.getBoundingClientRect().right};
+                        }""")
+                        if width>900:
+                            assert bar["height"]==64,(name,width,"desktop action bar",bar)
+                        else:
+                            assert bar["height"]>=90,(name,width,"narrow action bar",bar)
+                        assert bar["statusHeight"]==36,(name,width,"fixed status slot",bar)
+                        assert bar["left"]==0 and bar["right"]>=width-1,(name,width,"full-width action bar",bar)
                     if screenshots is not None and width==2560:
                         page.screenshot(path=str(screenshots/f"{name}-2560.png"),full_page=False)
                     page.close()
