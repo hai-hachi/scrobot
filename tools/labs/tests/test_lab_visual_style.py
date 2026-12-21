@@ -121,7 +121,7 @@ class LabVisualStyleTests(unittest.TestCase):
             ROOT / "tools/labs/mission_lab/web/index.html",
         )
         card_pattern = re.compile(
-            r"<(?:div|article)\\b(?=[^>]*\\bclass=[\\\"']([^\\\"']+)[\\\"'])[^>]*>"
+            r"<(?:div|article)\\b(?=[^>]*\\bclass=(?:\\"([^\\"]+)\\"|'([^']+)'))[^>]*>"
             r"((?:(?!<(?:div|article)\\b)[\\s\\S])*?)</(?:div|article)>",
             re.I,
         )
@@ -131,7 +131,8 @@ class LabVisualStyleTests(unittest.TestCase):
                 source = path.read_text(encoding="utf-8")
                 count = 0
                 for match in card_pattern.finditer(source):
-                    classes, inner = match.groups()
+                    classes = match.group(1) or match.group(2)
+                    inner = match.group(3)
                     if not set(classes.split()).intersection({"metric", "stat", "tile"}):
                         continue
                     rows = [item.group(1).lower() for item in row_pattern.finditer(inner)]
@@ -157,7 +158,7 @@ class LabVisualStyleTests(unittest.TestCase):
             ROOT / "tools/labs/mission_lab/web/index.html",
         )
         description_pattern = re.compile(
-            r"<p\\b[^>]*\\bclass=[\\\"'][^\\\"']*\\bsc-description\\b",
+            r"<p\\b[^>]*\\bclass=(?:\\"[^\\"]*\\bsc-description\\b[^\\"]*\\"|'[^']*\\bsc-description\\b[^']*')",
             re.I,
         )
         for path in pages:
@@ -198,7 +199,7 @@ class LabVisualStyleTests(unittest.TestCase):
                 source = (ROOT / relative).read_text(encoding="utf-8")
                 svg = next(
                     (match.group(0) for match in svg_pattern.finditer(source)
-                     if re.search(r"\\bid=[\\\"']" + re.escape(element_id) + r"[\\\"']", match.group(0), re.I)),
+                     if re.search(r'\\bid="' + re.escape(element_id) + r'"', match.group(0), re.I)),
                     None,
                 )
                 self.assertIsNotNone(svg, relative)
