@@ -367,7 +367,7 @@ body.planner-lab:has(#scene-panel) .actionbar{background:var(--side);box-shadow:
 /* Full-width engineering workspace on 2K monitors; the content and footer
    follow the viewport, never an 1800/1752px centered desktop cap. */
 .planner-lab .sc-shell main.sc-content{width:100%;max-width:none;min-width:0;margin-inline:0}
-.planner-lab .sc-shell main>.actionbar{
+.planner-lab>.actionbar{
   width:auto;max-width:none;margin-inline:clamp(16px,1.25vw,40px)
 }
 .planner-lab .sc-shell main .lab-logs{max-width:none}
