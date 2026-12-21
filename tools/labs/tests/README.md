@@ -53,3 +53,11 @@ entrypoint's `--help` import path. It deliberately does not construct a ROS
 or Gazebo runtime. For a full simulation check, source ROS 2 Jazzy and the
 workspace, then run the lab-specific launch/acceptance procedure on the
 self-hosted Gazebo workstation.
+
+The live runtime pass is automated on the dedicated ROS 2 Jazzy / Gazebo
+self-hosted runner by `.github/workflows/lab_runtime_live.yml`. It launches
+each Hub-managed lab sequentially, checks the expected simulation process
+(or intentional idle state), verifies its HTTP routes, and stops the session
+before the next lab. It does not start experiments or publish production
+calibration. Run this workflow after changing launch files, runtime
+dependencies, or lab startup code.
