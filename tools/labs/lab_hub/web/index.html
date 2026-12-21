@@ -11,9 +11,13 @@
   <script src="/lab-components.js" defer></script>
 </head>
 <body>
+<header class="sc-masthead">
+  <div class="brand sc-brand"><div class="monogram sc-monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></div>
+  <div class="sc-family">LAB HUB</div>
+  <div class="sc-head-status"></div>
+</header>
 <div class="sc-shell">
-  <aside class="sidebar" aria-label="Laboratory navigation">
-    <header class="brand"><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
+  <aside class="sidebar sc-sidebar" aria-label="Laboratory navigation">
     <button class="navitem active" id="nav-overview" type="button">Overview</button>
     <div id="workspace-nav" class="workspace-nav" aria-label="Lab workspaces"></div>
     <div class="sidebar-bottom">
@@ -23,12 +27,12 @@
       <div class="mini-status"><span id="sidebar-dot" class="dot"></span><span id="sidebar-state">No lab running</span></div>
     </div>
   </aside>
-  <main class="main">
+  <main class="sc-content">
     <header class="topline">
       <div><strong>SCROBOT LAB HUB</strong><span class="divider">/</span><span id="breadcrumb">Overview</span></div>
       <div class="global-status"><span class="chip" id="ros-state">ROS environment checking</span><span class="chip" id="session-state">No session</span></div>
     </header>
-    <div class="content">
+    <div id="hub-view-root">
       <div class="hero"><div><div class="eyebrow" id="hero-eyebrow">ENGINEERING LABORATORY</div><h1 id="hero-title">Overview</h1><p id="hero-description">Choose a workspace. Opening a page does not launch a simulator.</p></div></div>
       <div id="notice" role="status" aria-live="polite" hidden></div>
       <section id="overview-view" class="view">
@@ -64,7 +68,7 @@
     </div>
   </main>
 </div>
-<footer class="actionbar" role="toolbar" aria-label="Lab Hub session controls">
+<footer class="sc-hub-toolbar" role="toolbar" aria-label="Lab Hub session controls">
   <div class="action-group"><button class="primary" id="action-start">Start lab</button><button id="action-stop" disabled>Stop session</button><button id="action-restart" disabled>Restart</button></div>
   <div class="action-group"><button id="action-standalone" disabled>Open standalone</button><button id="action-settings">Profiles</button><button id="action-logs">Logs</button></div>
   <div class="action-right"><label for="rtf-cap">RTF cap</label><input id="rtf-cap" type="number" step="0.05" min="0.1" max="1" value="0.25"><button id="rtf-save" class="small" disabled>Save RTF</button><span class="footer-state" id="footer-state">Idle</span></div>
