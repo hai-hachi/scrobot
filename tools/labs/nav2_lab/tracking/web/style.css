@@ -253,7 +253,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 
 /* Keep simulation actions always visible while browsing any Tracker tab.
    Allow the strip to scroll vertically on narrow browser windows. */
-.sc-shell .actionbar{position:fixed;bottom:0;z-index:50;width:auto;
+.tracker-lab>.actionbar{position:fixed;bottom:0;z-index:50;width:auto;
   max-height:33vh;overflow-y:auto;overscroll-behavior:contain}
 .sc-shell main.sc-content{padding-bottom:210px}
 @media(max-width:1150px){
@@ -267,7 +267,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 @media(max-width:580px){
  .setup-pose-panel{padding:12px}
  .setup-pose-panel .triplet{grid-template-columns:repeat(3,minmax(0,1fr))}
- .sc-shell .actionbar{max-height:37vh}
+ .tracker-lab>.actionbar{max-height:37vh}
  .sc-shell main.sc-content{padding-bottom:230px}
 }
 
@@ -368,14 +368,14 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 }
 
 /* Planner-style full-viewport simulation controls. */
-.sc-shell .actionbar{
+.tracker-lab>.actionbar{
   position:fixed;left:0;right:0;bottom:0;width:100%;max-width:none;
   margin:0;border-radius:0;z-index:60;display:flex;flex-direction:row;
   align-items:center;justify-content:space-between;gap:10px;
   padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));
   background:#0f1c2b;box-shadow:0 -8px 24px #08111d99;
 }
-.sc-shell .actionbar .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;gap:7px}
+.tracker-lab>.actionbar .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0;gap:7px}
 .sc-shell main.sc-content{padding-bottom:185px}
 
 /* Four equally sized controller choices. */
@@ -416,8 +416,8 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 }
 @media(max-width:780px){
   #card-shared .shared-quarter-grid{grid-template-columns:1fr}
-  .sc-shell .actionbar{flex-direction:column;align-items:stretch;padding:8px}
-  .sc-shell .actionbar .actions{justify-content:flex-start}
+  .tracker-lab>.actionbar{flex-direction:column;align-items:stretch;padding:8px}
+  .tracker-lab>.actionbar .actions{justify-content:flex-start}
   .sc-shell main.sc-content{padding-bottom:240px}
 }
 @media(max-width:580px){
@@ -1127,9 +1127,9 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .run-diagnostics .lab-logs pre{max-height:275px;overflow:auto}
 .tracker-live-metrics{gap:8px}
 .tracker-live-metrics .metric{padding:8px 12px;border-radius:6px;box-shadow:none}
-.sc-shell .actionbar .actions{gap:6px}
-.sc-shell .actionbar .btn,.sc-shell .actionbar select{padding:7px 10px;border-radius:6px}
-.sc-shell .actionbar [aria-pressed="true"]{color:#a9ffed;background:#153b3c;border-color:#258679}
+.tracker-lab>.actionbar .actions{gap:6px}
+.tracker-lab>.actionbar .btn,.tracker-lab>.actionbar select{padding:7px 10px;border-radius:6px}
+.tracker-lab>.actionbar [aria-pressed="true"]{color:#a9ffed;background:#153b3c;border-color:#258679}
 
 
 /* Full-width plots with independent data-space navigation. */
@@ -1375,10 +1375,10 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 .tracker-lab .saved-batch-entry>summary{border-bottom:1px solid var(--line);padding:7px 0}
 .tracker-lab .run-diagnostics .lab-logs details{border:0;border-bottom:1px solid var(--line);padding:6px 0}
 .tracker-lab .run-diagnostics pre{background:var(--tracker-inset);border-color:var(--line);border-radius:var(--tracker-radius)}
-.tracker-lab .sc-shell .actionbar{background:var(--side);box-shadow:none}
-.tracker-lab .sc-shell .actionbar .action-status{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 220px}
-.tracker-lab .sc-shell .actionbar #action-state{font-weight:600}
-.tracker-lab .sc-shell .actionbar #batch-progress{display:block;max-width:100%;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tracker-lab>.actionbar{background:var(--side);box-shadow:none}
+.tracker-lab>.actionbar .action-status{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 220px}
+.tracker-lab>.actionbar #action-state{font-weight:600}
+.tracker-lab>.actionbar #batch-progress{display:block;max-width:100%;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:750px){
   .tracker-lab .heading-smc-card+.heading-smc-card{border-left:0;border-top:1px solid var(--line);padding:12px 0 0}
   .tracker-lab .tracker-view .panel>.between{flex-wrap:wrap}
@@ -1434,7 +1434,7 @@ padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--mut
 /* Tracker chart/experiment work area occupies the full available 2K width. */
 .tracker-lab .sc-shell main.sc-content{width:100%;max-width:none;min-width:0;margin-inline:0}
 .tracker-lab .sc-shell main.sc-content>.lab-logs{width:100%;max-width:none}
-.tracker-lab .sc-shell main>.actionbar{width:auto;max-width:none}
+.tracker-lab>.actionbar{width:auto;max-width:none}
 @media(min-width:1900px){
   .tracker-lab .sc-shell main.sc-content{padding-inline:clamp(16px,1.25vw,40px)}
   .tracker-lab .controller-collection,
