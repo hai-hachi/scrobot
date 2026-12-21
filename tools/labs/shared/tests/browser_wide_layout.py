@@ -120,6 +120,8 @@ def audit_spacing(browser,width,height):
             assert shell.count()==1,(name,width,"expected one canonical shell")
             assert workspace.count()==1,(name,width,"expected one canonical main workspace")
             assert page.locator("main.sc-content > .content").count()==0,(name,width,"nested content wrapper remains")
+            assert page.locator("body > footer.actionbar").count()==1,(name,width,"action bar must be outside workspace")
+            assert page.locator("main.sc-content > footer.actionbar").count()==0,(name,width,"action bar nested in main")
             top=page.locator("main.sc-content").evaluate(
                 "e=>getComputedStyle(e).paddingTop")
             assert top==expected_top,(name,width,"workspace top inset",top,expected_top)
