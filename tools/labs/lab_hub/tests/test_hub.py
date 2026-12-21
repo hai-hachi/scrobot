@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 from tools.labs.lab_hub.catalog import BY_KEY, GROUPS, Lab, catalog, ROOT
 from tools.labs.lab_hub.profiles import Profiles
 from tools.labs.lab_hub.runs import Runs
-from tools.labs.lab_hub.runtime import Runtime, Busy
+from tools.labs.lab_hub.runtime import Runtime, Busy, child_environment
 from tools.labs.lab_hub.server import Handler, Hub
 from tools.labs.lab_hub import speed as hub_speed
 from tools.labs.shared import lab_configs, sim_speed
@@ -147,6 +147,15 @@ class PerformanceSpeedTests(unittest.TestCase):
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_child_environment_includes_both_lab_package_roots(self):
+        inherited = os.pathsep.join(("/opt/ros/jazzy/lib/python3.12/site-packages", "/custom/python"))
+        with patch.dict(os.environ, {"PYTHONPATH": inherited}):
+            env = child_environment()
+        entries = env["PYTHONPATH"].split(os.pathsep)
+        self.assertEqual(entries[:2], [str(ROOT / "tools" / "labs"), str(ROOT)])
+        self.assertIn("/opt/ros/jazzy/lib/python3.12/site-packages", entries)
+        self.assertIn("/custom/python", entries)
+
     def test_start_probe_and_stop_only_owned_group(self):
         with tempfile.TemporaryDirectory() as tmp:
             with socket.socket() as sock:
