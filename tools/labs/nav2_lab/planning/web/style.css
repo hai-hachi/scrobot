@@ -267,7 +267,7 @@ body:has(#scene-panel) .actionbar .actions{justify-content:flex-end;min-width:0}
   --lab-subheading:12px;
 }
 .planner-lab{background:var(--bg);font-size:13px}
-.planner-lab .shell main .content{width:100%;max-width:1800px;min-width:0;margin-inline:auto;padding-top:18px}
+.planner-lab .shell main.sc-content{width:100%;max-width:1800px;min-width:0;margin-inline:auto;padding-top:18px}
 .planner-lab .hero{margin:0 0 12px}
 .planner-lab .hero h1{font-size:25px;line-height:1.25;margin:0}
 .planner-lab .sidebar a.tab{text-decoration:none}
@@ -366,14 +366,14 @@ body.planner-lab:has(#scene-panel) .actionbar{background:var(--side);box-shadow:
 
 /* Full-width engineering workspace on 2K monitors; the content and footer
    follow the viewport, never an 1800/1752px centered desktop cap. */
-.planner-lab .shell main .content{width:100%;max-width:none;min-width:0;margin-inline:0}
+.planner-lab .shell main.sc-content{width:100%;max-width:none;min-width:0;margin-inline:0}
 .planner-lab .shell main>.actionbar{
   width:auto;max-width:none;margin-inline:clamp(16px,1.25vw,40px)
 }
 .planner-lab .shell main .lab-logs{max-width:none}
 @media(min-width:1900px){
   .planner-lab .sidebar{padding-inline:clamp(16px,1.25vw,40px)}
-  .planner-lab .shell main .content{padding-inline:clamp(16px,1.25vw,40px)}
+  .planner-lab .shell main.sc-content{padding-inline:clamp(16px,1.25vw,40px)}
   .planner-lab #scene-panel .scene-layout,
   .planner-lab .planner-monitor-grid{min-width:0}
 }
