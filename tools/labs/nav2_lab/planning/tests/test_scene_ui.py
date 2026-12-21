@@ -184,8 +184,8 @@ def test_width_aware_scene_and_monitor_layout():
     assert 'class="performance-columns"' in PAGE
     assert 'class="planner-request-fields"' in PAGE
     assert 'id="gpu-rows"' in PAGE
-    assert 'id="publish-default"' in PAGE.split('<footer class="actionbar">')[1]
-    assert 'id="publish-main"' in PAGE.split('<footer class="actionbar">')[1]
+    assert 'id="publish-default"' in PAGE.split('<footer class="actionbar sc-actionbar">')[1]
+    assert 'id="publish-main"' in PAGE.split('<footer class="actionbar sc-actionbar">')[1]
 
 
 def test_planner_matches_compact_tracker_ui():
