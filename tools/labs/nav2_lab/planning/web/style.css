@@ -225,8 +225,6 @@ body:has(#scene-panel) .content{padding-bottom:calc(var(--planner-footer-height)
 .gpu-table td:first-child{min-width:110px}
 body:has(#scene-panel) .actionbar{position:fixed;bottom:0;left:0;right:0;max-width:none;width:100%;margin:0;border-radius:0;z-index:30;display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px #08111d99}
 body:has(#scene-panel) .actionbar .actions{justify-content:flex-end;min-width:0}
-.action-status{flex:0 1 185px;min-width:120px}
-.action-status small{display:block;color:var(--muted);margin-top:4px}
 .publish-control{display:flex;align-items:stretch;gap:5px;max-width:100%}
 .publish-control select{font:inherit;color:var(--text);background:var(--sub);border:1px solid var(--line);border-radius:7px;padding:8px;min-width:0}
 .publish-control button{white-space:nowrap}
@@ -241,8 +239,6 @@ body:has(#scene-panel) .actionbar .actions{justify-content:flex-end;min-width:0}
  #scene-panel .scene-map{align-self:start}
  #planning-panel .planner-request-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
  body:has(#scene-panel) .actionbar{flex-direction:column;align-items:stretch;padding:8px}
- .action-status{flex:0 0 auto;display:flex;justify-content:space-between;gap:8px}
- .action-status small{margin-top:0}
  body:has(#scene-panel) .actionbar .actions{justify-content:flex-start}
 }
 @media(max-width:480px){#scene-panel .scene-controls,#planning-panel .planner-request-fields{grid-template-columns:1fr}}
