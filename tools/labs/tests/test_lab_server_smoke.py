@@ -128,6 +128,30 @@ class LabServerBootSmokeTests(unittest.TestCase):
                 )
                 self.assertIn("usage:", result.stdout.lower(), result.stdout)
 
+    def test_package_style_server_entrypoints_boot_without_launcher_pythonpath(self):
+        # These scripts must bootstrap their own package parent so that they
+        # also work when invoked directly, outside the Hub/standalone launcher.
+        for key in ("lighting", "mobility", "odometry", "camera"):
+            with self.subTest(lab=key):
+                entry = ROOT / LABS[key]["entry"]
+                env = os.environ.copy()
+                env["PYTHONPATH"] = str(ROOT)
+                result = subprocess.run(
+                    [sys.executable, str(entry), "--help"],
+                    cwd=ROOT,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                    check=False,
+                )
+                self.assertEqual(
+                    result.returncode, 0,
+                    f"{key} direct entrypoint import failed.\\n"
+                    f"STDOUT:\\n{result.stdout}\\nSTDERR:\\n{result.stderr}",
+                )
+                self.assertIn("usage:", result.stdout.lower(), result.stdout)
+
     def test_every_lab_http_server_serves_its_dashboard_and_assets(self):
         for key, spec in LABS.items():
             with self.subTest(lab=key):
