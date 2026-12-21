@@ -102,6 +102,7 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertIn('<div class="sc-shell">', html)
                 self.assertIn('<main class="content sc-content">', html)
                 self.assertNotIn('<div class="content">', html)
+                self.assertIn('</main></div>\\n<footer class="actionbar">', html)
         for path in (
             root / 'nav2_lab/planning/web/style.css',
             root / 'nav2_lab/tracking/web/style.css',
