@@ -59,7 +59,7 @@ class IntegrationLayoutTests(unittest.TestCase):
         for name in (
             "run-diagnostics", "diagnostics-content", "planner-status-grid",
             "readiness", "performance-columns", "frequency-table",
-            "lab-logs", "actionbar", "actions", "action-status",
+            "lab-logs", "sc-actionbar", "actions", "action-status",
         ):
             self.assertIn(name, page.classes)
         for name in (
@@ -76,7 +76,12 @@ class IntegrationLayoutTests(unittest.TestCase):
         local_css = (INTEGRATION / "style.css").read_text(encoding="utf-8")
         html = (INTEGRATION / "index.html").read_text(encoding="utf-8")
         self.assertIn(".planner-lab #scene-panel .scene-layout{grid-template-columns:", main_css)
-        self.assertIn("body:has(#scene-panel) .actionbar{position:fixed;", main_css)
+        shared_css = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
+        self.assertIn("body > footer.sc-actionbar {", shared_css)
+        self.assertIn("height:64px!important", shared_css)
+        self.assertIn("grid-template-rows:16px 14px", shared_css)
+        self.assertNotIn(".actionbar", main_css)
+        self.assertNotIn(".actionbar", local_css)
         self.assertIn('id="scene-panel"', html)
         self.assertNotIn("minmax(290px,.9fr)", local_css)
         self.assertIn('src="/lab-rtf.js"', html)
