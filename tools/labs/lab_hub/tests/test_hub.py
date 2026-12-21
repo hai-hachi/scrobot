@@ -196,6 +196,9 @@ class SharedComponentAssetTests(unittest.TestCase):
         self.assertNotIn('<main class="main">', html)
         self.assertNotIn('<div class="content">', html)
         self.assertNotIn('class="content"', html)
+        hub_style = (ROOT/'tools/labs/lab_hub/web/style.css').read_text()
+        self.assertNotIn('--hub-header-height', hub_style)
+        self.assertIn('var(--sc-masthead-height,71px)', hub_style)
         self.assertLess(html.index('<body>'), html.index('<header class="sc-masthead">'))
         self.assertLess(html.index('</header>'), html.index('<div class="sc-shell">'))
         main = html.split('<main class="sc-content">', 1)[1].split('</main>', 1)[0]
