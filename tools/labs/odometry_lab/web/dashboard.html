@@ -797,14 +797,13 @@ async function scStatusRequest(url, options) {
   <p id="error"></p>
   <p>CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
  </section>
-</main>
-<div class="shell" style="padding-top:0">
- <section class="panel">
+<section class="panel">
   <h2>Runtime logs</h2>
   <details><summary>Gazebo server / ROS launch</summary><pre id="labGazeboLog">No Gazebo log yet.</pre></details>
   <details><summary>Gazebo GUI client</summary><pre id="labGuiLog">Gazebo GUI closed.</pre></details>
- </section>
-</div>
+
+</section>
+</main>
 <script>
 const $=id=>document.getElementById(id);
 const descriptors={
