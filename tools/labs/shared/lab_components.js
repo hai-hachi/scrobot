@@ -448,6 +448,17 @@
     };
     window.addEventListener('scrobot:connection',update);update();
   }
+  function mastheadClearance() {
+    const head=q('body > .sc-masthead');
+    if(!head)return;
+    const update=()=>{
+      const height=Math.ceil(head.getBoundingClientRect().height);
+      if(height>0)document.documentElement.style.setProperty('--sc-masthead-height',height+'px');
+    };
+    update();
+    if(window.ResizeObserver)new ResizeObserver(update).observe(head);
+    else window.addEventListener('resize',update,{passive:true});
+  }
   function actionBarClearance() {
     const footer=q('.sc-actionbar');
     if(!footer)return;
@@ -461,6 +472,7 @@
   }
   function init() {
     masthead();
+    mastheadClearance();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
     shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
     qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
