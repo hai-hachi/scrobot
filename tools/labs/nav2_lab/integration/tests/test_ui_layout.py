@@ -76,7 +76,7 @@ class IntegrationLayoutTests(unittest.TestCase):
         local_css = (INTEGRATION / "style.css").read_text(encoding="utf-8")
         html = (INTEGRATION / "index.html").read_text(encoding="utf-8")
         self.assertIn(".planner-lab #scene-panel .scene-layout{grid-template-columns:", main_css)
-        shared_css = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
+        shared_css = (LAB.parents[2] / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
         self.assertIn("body > footer.sc-actionbar {", shared_css)
         self.assertIn("height:64px!important", shared_css)
         self.assertIn("grid-template-rows:16px 14px", shared_css)
