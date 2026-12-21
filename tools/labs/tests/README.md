@@ -1,4 +1,38 @@
-# Cross-lab tests
+# Lab tests
 
-Run from repository root: `python3 -m pytest tools/labs/tests -q`.
-Lab-specific tests remain in their owning modules. Browser checks require Playwright and Chromium.
+Lab-specific tests remain in their owning modules. Browser checks require
+Playwright and Chromium.
+
+## Frontend structure and consistency
+
+The canonical shell and shared visual contract are defined in
+[`../docs/FRONTEND.md`](../docs/FRONTEND.md). Frontend changes should verify
+both the common component dimensions and the actual page structure.
+
+The target DOM contract is:
+
+- One `.sc-shell` per page.
+- Exactly one `main.sc-content`, directly inside `.sc-shell`.
+- An optional sidebar is a sibling of `main.sc-content`, never a wrapper
+  around it.
+- No nested generic `.content` or `.sc-content` wrapper and no
+  `main.shell` or `main.content` authoring pattern.
+- The Lab Hub uses the same contract; its dynamic workspace is a named host
+  inside `main.sc-content`.
+
+When migrating a legacy lab, preserve IDs, event handlers, values, tab state,
+API routes and experiment behavior. Test both the standalone entrypoint and
+the Hub/embedded entrypoint where applicable.
+
+## Recommended checks
+
+```bash
+python3 -m unittest tools.labs.tests.test_lab_visual_style tools.labs.tests.test_lab_ui_consistency -v
+python3 -m unittest tools.labs.shared.tests.test_components -v
+python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/scrobot-layout
+python3 tools/labs/shared/tests/browser_components.py
+```
+
+Run the browser checks at FHD (1920×1080) and QHD (2560×1440), plus the
+configured intermediate widths. A source-level selector check is not a
+replacement for checking the rendered DOM and computed layout.
