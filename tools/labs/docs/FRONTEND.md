@@ -39,6 +39,8 @@ These components must share the same visual dimensions, typography, states and s
 
 The component source of truth is split by responsibility: `lab_theme.css` owns tokens, `lab_components.css` owns common component styling, and `lab_components.js` assigns semantic component roles and presentation behavior. A lab stylesheet may define its domain-specific layout or visualization sizing; it may not redefine the shared component contract.
 
+The `.sc-actionbar` class is reserved for an experiment-owned footer and is the only target for the fixed two-line experiment status slot and measured content clearance. The Lab Hub's session controls use a separate direct-child `footer.sc-hub-toolbar`; it must not be classified, styled or measured as an experiment action bar.
+
 FHD and QHD use the same CSS-pixel component dimensions. The workspace expands fluidly at wider CSS viewport widths; plots, previews and data tables may use the added space, while control heights, card padding, typography and button dimensions remain unchanged. Breakpoints respond to the browser's CSS viewport, not the monitor's advertised physical resolution.
 
 Every common component must have a semantic role (`data-sc-component`) so the same CSS contract works across legacy standalone, native Nav2, Mission and Hub layouts.
@@ -112,13 +114,20 @@ cloning them, and unwrapping an immediate `.content` child. It still adds a
 legacy `.content` alias to some main elements; that alias is transitional and
 must be removed after old CSS selectors have been migrated to `.sc-content`.
 
-The Hub currently retains its older `main.main > div.content` structure, while
-Nav2/Mission source pages may retain `.content` as a class on the same main.
-These are migration gaps, not intentional exceptions. The structural migration
-must move the Hub view host into `main.sc-content`, remove the inner generic
-wrapper, remove the compatibility alias from migrated pages, and preserve all
-existing IDs, event handlers, active-tab behavior, iframe ownership, API routes
-and backend semantics.
+The Lab Hub now follows the canonical source structure: a direct-child
+masthead, one `.sc-shell` with sibling sidebar and `main.sc-content`, a named
+`#hub-view-root`, and a separate direct-child `footer.sc-hub-toolbar` for
+session management. The Hub has no experiment action bar, so its toolbar must
+not use the `.sc-actionbar` class or inherit the experiment status slot.
+
+Mobility and Odometry now keep their runtime-log panels inside their owning
+main workspace before the compatibility adapter processes them. Nav2/Mission
+source pages and older standalone pages may still retain transitional classes
+or legacy markup normalized by `lab_layout.js`; those remain migration gaps,
+not alternate standards. Remove the compatibility aliases only after all
+shared and lab-owned CSS selectors have moved to `.sc-content`, and preserve
+all existing IDs, event handlers, active-tab behavior, iframe ownership, API
+routes and backend semantics.
 
 New pages must author the canonical structure directly. Do not extend the
 adapter with another special-case wrapper to accommodate a new lab.
