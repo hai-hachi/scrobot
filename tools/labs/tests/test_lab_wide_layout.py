@@ -30,7 +30,7 @@ class LabWideLayoutTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertIn(marker,self._css(path))
-        self.assertIn(".planner-lab .sc-shell main>.actionbar{",self._css("tools/labs/nav2_lab/planning/web/style.css"))
+        self.assertIn(".planner-lab>.actionbar{",self._css("tools/labs/nav2_lab/planning/web/style.css"))
 
     def test_browser_matrix_includes_native_2k(self):
         from tools.labs.shared.browser_layout_check import WIDTHS
