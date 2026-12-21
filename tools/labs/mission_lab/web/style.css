@@ -14,44 +14,6 @@
   .mission-lab .mission-readiness{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* Keep state text on one line at desktop widths; Nav2 still owns the
-   actionbar's complete outer geometry, padding, position and responsive flow. */
-.mission-lab .actionbar .action-status{
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  justify-content:center;
-  gap:4px;
-  flex:0 1 420px;
-  min-width:0;
-  max-width:min(60vw,520px);
-}
-.mission-lab .actionbar #action-state{
-  white-space:nowrap;
-  line-height:1.5;
-}
-.mission-lab .actionbar #publish-state{
-  display:block;
-  min-width:0;
-  margin:0;
-  line-height:1.5;
-  overflow-wrap:anywhere;
-}
-@media(max-width:750px){
-  .mission-lab .actionbar .action-status{
-    display:flex;
-    flex-direction:column;
-    align-items:flex-start;
-    justify-content:center;
-    flex:1 1 100%;
-    gap:4px;
-    min-width:0;
-    max-width:none;
-  }
-  .mission-lab .actionbar #action-state{white-space:normal}
-}
-
-
 /* Mission Lab: pose collection, read-only published config, and batch results. */
 .mission-lab .mission-pose-manager .pose-manager-row{
   display:grid;
