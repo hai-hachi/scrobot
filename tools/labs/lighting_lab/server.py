@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 import webbrowser
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lighting_lab.backend.runtime import (
     Lab, GazeboAdapter, quaternion_from_yaw_pitch, configure_warp_safe_network,
     SOURCE, HTML, LAB_CONFIG, PRESSTS, CAMERAS, INSPECTION_PROFILES,
