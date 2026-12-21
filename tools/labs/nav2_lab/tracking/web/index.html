@@ -153,8 +153,8 @@
           <div><small>Straight speed limit</small><strong id="physical-max-linear">0.5236 m/s</strong></div>
           <div><small>Spin speed limit</small><strong id="physical-max-angular">2.4933 rad/s</strong></div>
         </div>
-        <p class="fineprint" id="physical-coupled-envelope">|v| + 0.21|ω| ≤ 0.5236 m/s.</p>
-        <p class="fineprint" id="physical-turning-allowance">Available turn rate depends on shared forward speed.</p>
+        <p class="fineprint sc-description" id="physical-coupled-envelope">|v| + 0.21|ω| ≤ 0.5236 m/s.</p>
+        <p class="fineprint sc-description" id="physical-turning-allowance">Available turn rate depends on shared forward speed.</p>
       </div>
       <div class="shared-quarter shared-acceleration">
         <h3 title="Actual router clamps each wheel's acceleration separately, then remaps to chassis velocity.">Acceleration limits</h3>
@@ -168,7 +168,7 @@
           <div><small>Angular accel limit</small><strong id="physical-max-angular-accel">9.9733 rad/s²</strong></div>
           <div><small>Wheel accel limit</small><strong id="physical-wheel-accel">2.0944 m/s²</strong></div>
         </div>
-        <p class="fineprint" id="physical-coupled-accel">|Δv ± 0.21Δω| ≤ 2.0944 Δt.</p>
+        <p class="fineprint sc-description" id="physical-coupled-accel">|Δv ± 0.21Δω| ≤ 2.0944 Δt.</p>
       </div>
     </div>
   </section>
@@ -489,7 +489,7 @@
 <div><h3>Heading SMC error</h3><p class="fineprint" id="analysis-heading-phase-label">Select a saved run</p><div id="analysis-heading-phase-error" class="tracker-plot" role="region" aria-label="analysis-heading-phase-error"></div></div>
 </div>
 <div class="analysis-phase-grid">
-<div class="phase-plot-cell"><h3>Heading phase</h3><p class="fineprint">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
+<div class="phase-plot-cell"><h3>Heading phase</h3><p class="fineprint sc-description">Initial (blue) · Terminal (amber) · s = eθ = 0</p><div id="analysis-heading-phase-portrait" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-heading-phase-portrait"></div></div>
 <div class="phase-plot-cell"><h3>Angular phase</h3><p class="fineprint phase-description sc-description" id="analysis-phase-angular-label">Select a saved run</p><div id="analysis-phase-angular" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-angular"></div></div>
 <div class="phase-plot-cell"><h3 id="analysis-phase-longitudinal-title">Longitudinal phase</h3><p class="fineprint phase-description sc-description" id="analysis-phase-longitudinal-label">Select a saved run</p><div id="analysis-phase-longitudinal" class="tracker-plot tracker-phase-plot" role="region" aria-label="analysis-phase-longitudinal"></div>
 </div>
