@@ -36,7 +36,7 @@
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
+    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,' +
       '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
       '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
     const mark = () => {
@@ -89,7 +89,7 @@
     return 'other';
   };
   function actionBar() {
-    const container = q('.sc-actionbar .sc-action-groups, .actionbar .actions');
+    const container = q('.sc-actionbar .sc-action-groups');
     if (!container || container.dataset.scOrganized) return;
     container.dataset.scOrganized = 'true';
     const original = Array.from(container.children);
@@ -250,7 +250,7 @@
   function shellRoles() {
     const roles = [
       ['brand', '.sc-brand, .sidebar > header'],
-      ['actionbar', '.sc-actionbar, .actionbar'],
+      ['actionbar', '.sc-actionbar'],
       ['card', 'main .sc-card, main .panel, main .card'],
     ];
     for (const [role, selector] of roles) {
@@ -294,7 +294,7 @@
 
   function notificationContract() {
     qa('main .notice,main .alert,main [role="alert"]', document)
-      .filter(node => !node.closest('.sc-diagnostics,.sc-actionbar,.actionbar'))
+      .filter(node => !node.closest('.sc-diagnostics,.sc-actionbar'))
       .forEach(node => {
         node.dataset.scComponent = 'notice';
         if (node.classList.contains('error') || node.classList.contains('danger')) {
@@ -448,7 +448,7 @@
     window.addEventListener('scrobot:connection',update);update();
   }
   function actionBarClearance() {
-    const footer=q('.sc-actionbar,.actionbar');
+    const footer=q('.sc-actionbar');
     if(!footer)return;
     const update=()=>{
       const height=Math.ceil(footer.getBoundingClientRect().height);
@@ -462,11 +462,10 @@
     masthead();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
     shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
-    qa('.actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
+    qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
     actionBarClearance();
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
     if(stage&&experiment&&!experiment.contains(stage))experiment.append(stage);
-    const footerState=document.getElementById('footer-state');if(footerState)footerState.classList.add('sc-experiment-status');
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
