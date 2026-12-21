@@ -22,6 +22,8 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[3]
 TOOLS_LABS = ROOT / "tools" / "labs"
+sys.path.insert(0, str(ROOT))
+from tools.labs.shared.python_env import lab_python_environment
 LABS = {
     "lighting": {
         "entry": "tools/labs/lighting_lab/server.py",
@@ -67,13 +69,7 @@ LABS = {
 
 
 def _python_env() -> dict[str, str]:
-    env = os.environ.copy()
-    entries = [str(ROOT), str(TOOLS_LABS)]
-    existing = env.get("PYTHONPATH", "")
-    if existing:
-        entries.append(existing)
-    env["PYTHONPATH"] = os.pathsep.join(entries)
-    return env
+    return lab_python_environment(ROOT)
 
 
 def _free_port() -> int:
