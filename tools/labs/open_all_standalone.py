@@ -26,6 +26,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.labs.lab_hub.catalog import LABS
+from tools.labs.shared.python_env import lab_python_environment
 
 # These entrypoints launch a Gazebo world during server initialization unless
 # they are explicitly told to attach to an existing world.
@@ -158,6 +159,7 @@ def main() -> int:
                 process = subprocess.Popen(
                     command,
                     cwd=ROOT,
+                    env=lab_python_environment(ROOT),
                     start_new_session=True,
                 )
             except OSError as exc:
