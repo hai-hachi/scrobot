@@ -1572,7 +1572,6 @@ initialize().catch(err=>{$("health").textContent=err.message});
     // on main, but remove nested content wrappers.
     let shell;
     if(main.classList.contains('shell') || main.classList.contains('wrap')){
-      const legacyClasses=['shell','wrap'].filter(name=>main.classList.contains(name));
       main.classList.remove('shell','wrap');
       shell=el('div','sc-shell');
       main.before(shell);
