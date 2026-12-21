@@ -39,23 +39,29 @@ The rules are structural, not visual aliases:
   a named child inside `main.sc-content` (target: `#hub-view-root`), not a
   special `.content` wrapper.
 - The masthead and any experiment-owned action bar are direct children of
-  `body`. The action bar is optional for the Hub because it does not own
-  native experiment actions.
+  `body`. The Hub has no experiment action bar; its direct-child
+  `footer.sc-hub-toolbar` owns session controls and is not an experiment
+  status/clearance surface.
 
 ### Compatibility state observed on the Mission Lab PR branch
 
-The repository has not completed this structural migration yet. Older
-standalone labs are normalized by `shared/lab_layout.js`; that adapter
-currently adds a legacy `.content` alias to `main` while unwrapping an
-immediate nested `.content` wrapper. Nav2 and Mission pages also retain the
-alias on the main element. The Lab Hub still uses an older
-`main.main > div.content` pair. These differences are migration inputs,
-not design choices and not reasons to add new variants.
+The Hub shell migration is now implemented: its source has a direct masthead,
+one `.sc-shell`, sibling `aside.sc-sidebar` and `main.sc-content`, a named
+`#hub-view-root`, and a separate `footer.sc-hub-toolbar`. Mobility and
+Odometry runtime-log panels also now start inside their owning main workspace.
+
+The broader R8 migration remains in progress. Older standalone labs are still
+normalized by `shared/lab_layout.js`; that adapter currently adds a legacy
+`.content` alias to `main` while unwrapping an immediate nested `.content`
+wrapper. Nav2 and Mission source pages also retain the alias on the main
+element. Those transitional inputs are not design choices and are not reasons
+to add new variants.
 
 ### R8 migration requirements
 
-1. Migrate the Hub view host into the single `main.sc-content` and give the
-   dynamic region a specific ID/class such as `#hub-view-root`.
+1. **Complete on this branch:** migrate the Hub view host into the single
+   `main.sc-content` as `#hub-view-root`, with session controls kept in the
+   separate `footer.sc-hub-toolbar`. Keep the Hub DOM-contract test in place.
 2. Remove the legacy `.content` class from `main` only after all shared and
    lab-owned CSS/JS selectors have moved to `.sc-content` or semantic roles.
 3. Remove generic `.content`, `.shell` and `.wrap` layout selectors after
