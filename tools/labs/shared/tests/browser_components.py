@@ -5,8 +5,14 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[4]
 
-FIXTURE = '''<!doctype html><html><body><main>
+FIXTURE = '''<!doctype html><html><body class="sc-lab">
+<aside class="sidebar"><header><span class="monogram">S·</span><b>SCROBOT</b></header><p class="label-upper">TEST LAB</p></aside>
+<main>
 <div class="hero"><h1>Test Lab</h1><p class="fineprint">Optional explanation about testing a robot controller and tracing the result.</p><p class="warning">Warning: sensor calibration is missing.</p></div>
+<div class="metrics"><div class="metric"><small>RTF</small><strong>1.00</strong></div><div class="metric"><small>CPU</small><strong>12%</strong></div></div>
+<div class="section-tabs" role="tablist" aria-label="Test sections"><button class="tab active" role="tab" aria-selected="true">Setup</button><button class="tab" role="tab" aria-selected="false">Results</button></div>
+<div class="panel"><div class="between"><h2>Shared card</h2><span>Level A</span></div><div class="field"><label for="fixture-number">Maximum speed</label><input id="fixture-number" type="number" value="0.5"></div><button class="btn primary" type="button">Run</button></div>
+<div class="notice">Information: fixture ready.</div>
 <div class="panel"><table id="topics"><thead><tr><th>ROS topic</th><th>Target sim Hz</th><th>Wall Hz</th><th>Sim Hz</th><th>Header p95 jitter (ms)</th><th>Assessment</th></tr></thead><tbody><tr><td>/odom</td><td>100</td><td>25</td><td>100</td><td>5.1</td><td>Pass</td></tr></tbody></table></div>
 <details class="sc-diagnostics" open><summary>Runtime logs</summary><details open><summary>Stack</summary><pre id="stack">INFO first\nERROR second</pre></details><details><summary>Viewer</summary><pre id="viewer">VIEWER started</pre></details></details>
 <footer class="actionbar"><div class="actions"><button id="save">Save YAML</button><button id="run">Run</button><button id="start">Start</button><button id="cancel">Cancel</button><button id="stop">Stop</button><button id="gazebo-toggle" aria-pressed="false">Gazebo</button></div></footer>
@@ -21,9 +27,25 @@ def test_components():
             errors=[]
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.set_content(FIXTURE)
+            page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_theme.css'))
             page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
             page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
             assert page.locator('#sc-description-visible').count()==1
+            card = page.locator('main .panel').first
+            card_style = card.evaluate('(el) => {const s=getComputedStyle(el);return {padding:s.padding,borderRadius:s.borderRadius,borderWidth:s.borderTopWidth}}')
+            assert card_style == {'padding':'12px','borderRadius':'6px','borderWidth':'1px'}, card_style
+            heading = card.locator('[data-sc-card-header]')
+            assert heading.count()==1
+            assert heading.evaluate('(el)=>getComputedStyle(el).fontSize')=='14px'
+            measurement = page.locator('[data-sc-component="measurement"]').first
+            assert measurement.evaluate('(el)=>getComputedStyle(el).padding')=='9px 12px'
+            field = page.locator('#fixture-number')
+            assert field.evaluate('(el)=>getComputedStyle(el).height')=='34px'
+            primary = card.locator('button.primary')
+            assert primary.evaluate('(el)=>getComputedStyle(el).minHeight')=='30px'
+            tab = page.locator('[data-sc-component="section-tab"]').first
+            assert tab.evaluate('(el)=>getComputedStyle(el).minHeight')=='34px'
+            assert page.locator('[data-sc-component="notice"]').is_visible()
             assert page.locator('[data-sc-description="1"]').first.is_hidden()
             assert page.get_by_text('Warning: sensor calibration is missing.').is_visible()
             page.locator('#sc-description-visible').check()
@@ -47,6 +69,14 @@ def test_components():
             assert page.locator('#topics tbody td').nth(4).is_visible()
             order=page.locator('.actionbar button').all_text_contents()
             assert order==['Start','Stop','Run','Cancel','Save YAML','Gazebo'],order
+            # FHD and QHD use identical component dimensions.
+            dimensions = []
+            for width in (1920,2560):
+                page.set_viewport_size({'width':width,'height':1080 if width==1920 else 1440})
+                dimensions.append(page.locator('main .panel').first.evaluate(
+                    '(el)=>({padding:getComputedStyle(el).padding,radius:getComputedStyle(el).borderRadius})'
+                ))
+            assert dimensions[0] == dimensions[1], dimensions
             assert not errors,errors
             print('Shared component controls passed browser checks')
         finally:
