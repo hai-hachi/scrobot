@@ -63,7 +63,7 @@ def page_html(name):
 
 GEOMETRY="""() => {
  const main=document.querySelector('main');
- const content=main.querySelector('.content');
+ const content=main.matches('.sc-content') ? main : main.querySelector('.content');
  const footer=document.querySelector('footer.actionbar');
  const bounds=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width}};
  return {main:bounds(main),content:bounds(content),footer:bounds(footer),
