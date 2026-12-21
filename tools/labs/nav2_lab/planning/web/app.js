@@ -163,7 +163,7 @@ function showScene(){
       const [ax,ay]=worldToPixel(item.point_a.x,item.point_a.y);
       const [bx,by]=worldToPixel(item.point_b.x,item.point_b.y);
       obstacles.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,
-        stroke:'#7aabfa','stroke-width':3,'stroke-dasharray':'8 5'}));
+        stroke:'#7aabfa','stroke-width':2,'stroke-dasharray':'8 5'}));
       plotPixelCircle(obstacles,item.point_a.x,item.point_a.y,5,'#7aabfa');
       plotPixelCircle(obstacles,item.point_b.x,item.point_b.y,5,'#7aabfa');
 
@@ -182,11 +182,11 @@ function showScene(){
   const size=n('box-size');
   draft.append(tag('rect',{x:cx-size*680/venue.x/2,y:cy-size*340/venue.y/2,
     width:size*680/venue.x,height:size*340/venue.y,fill:'none',
-    stroke:'#f0c19b','stroke-width':1.5,'stroke-dasharray':'4 4'}));
+    stroke:'#f0c19b','stroke-width':2,'stroke-dasharray':'4 4'}));
   const a=worldToPixel(n('human-ax'),n('human-ay'));
   const b=worldToPixel(n('human-bx'),n('human-by'));
   draft.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
-    stroke:'#9ac0f8','stroke-width':1.5,'stroke-dasharray':'5 6'}));
+    stroke:'#9ac0f8','stroke-width':2,'stroke-dasharray':'5 6'}));
   plotPixelCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
   plotPixelCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
 }
