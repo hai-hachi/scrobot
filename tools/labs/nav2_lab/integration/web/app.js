@@ -46,11 +46,8 @@ function drawCourt(){
 }
 function readPose(prefix){return{x:n(prefix+'-x'),y:n(prefix+'-y'),yaw_deg:n(prefix+'-yaw')};}
 function drawPose(group,pose,color,title){
- const [x,y]=addCircle(group,pose.x,pose.y,4,color);
- const yaw=pose.yaw_deg*Math.PI/180;
- group.append(tag('line',{x1:x,y1:y,x2:x+12*Math.cos(yaw),y2:y-12*Math.sin(yaw),stroke:color,'stroke-width':2.5,'stroke-linecap':'round'}));
-
-}
+  window.SCCourtMap.drawPoseMarker(group,pose.x,pose.y,pose.yaw_deg,courtVenue,tag,{color});
+ }
 function draw(){
  if(!settings)return;
  drawCourt();
@@ -79,14 +76,14 @@ function draw(){
   const [cx,cy]=px(n('obstacle-x'),n('obstacle-y')),size=n('box-size');
   if(Number.isFinite(cx+cy+size))draft.append(tag('rect',{
    x:cx-size*680/21/2,y:cy-size*340/12/2,width:size*680/21,height:size*340/12,
-   fill:'none',stroke:'#f0c19b','stroke-width':1.5,'stroke-dasharray':'4 4'}));
+   fill:'none',stroke:'#f0c19b','stroke-width':2,'stroke-dasharray':'4 4'}));
  }
  if(selected==='dynamic'){
   const [ax,ay]=px(n('human-ax'),n('human-ay')),
         [bx,by]=px(n('human-bx'),n('human-by'));
   if(Number.isFinite(ax+ay+bx+by)){
    draft.append(tag('line',{x1:ax,y1:ay,x2:bx,y2:by,
-    stroke:'#9ac0f8','stroke-width':1.5,'stroke-dasharray':'5 6'}));
+    stroke:'#9ac0f8','stroke-width':2,'stroke-dasharray':'5 6'}));
    addCircle(draft,n('human-ax'),n('human-ay'),5,'#7aabfa');
    addCircle(draft,n('human-bx'),n('human-by'),5,'#7aabfa');
   }
