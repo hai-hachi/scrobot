@@ -41,11 +41,40 @@
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
   }
+  function normalizeShell(main){
+    // One page shell owns the workspace. Preserve the legacy .content selector
+    // on main, but remove nested content wrappers.
+    let shell;
+    if(main.classList.contains('shell') || main.classList.contains('wrap')){
+      main.classList.remove('shell','wrap');
+      shell=el('div','sc-shell');
+      main.before(shell);
+      shell.append(main);
+    }else{
+      const parent=main.parentElement;
+      if(parent===document.body){
+        shell=el('div','sc-shell');
+        main.before(shell);
+        shell.append(main);
+      }else{
+        shell=parent;
+        shell.classList.add('sc-shell');
+      }
+    }
+    main.classList.add('sc-content','content');
+    const legacyContent=q(':scope > .content',main);
+    if(legacyContent){
+      while(legacyContent.firstChild)main.insertBefore(legacyContent.firstChild,legacyContent);
+      legacyContent.remove();
+    }
+    return shell;
+  }
   function init(){
     const main=q('main'); if(!main || document.body.dataset.scLayout)return;
     const originalIds=new Map(qa('[id]').map(n=>[n.id,n]));sourceIds=originalIds;
+    normalizeShell(main);
     document.body.dataset.scLayout='nav2-v1';
-    document.body.classList.add('sc-lab','sc-'+lab); main.classList.add('sc-content');
+    document.body.classList.add('sc-lab','sc-'+lab);
     const oldHeader=q('body > header') || q('.lab-head');
     const oldTitle=q('h1');
     const hero=el('div','sc-hero');
