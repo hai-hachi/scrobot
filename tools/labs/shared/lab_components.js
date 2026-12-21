@@ -36,28 +36,18 @@
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,' +
-      '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
-      '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
-    const mark = () => {
-      const work = q('main') || document.body;
-      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
-        if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
-        if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
-        const str = (node.textContent || '').trim();
-        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
-        // Never conceal an active diagnostic or validation warning.
-        if (node.classList.contains('warning') || node.classList.contains('error')) return;
-        node.dataset.scDescription = '1';
-      });
-      if(document.body.classList.contains('sc-lighting')){
-        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
-          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
-          node.dataset.scDescription='1';
-        });
-      }
-      qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
-    };
+
+    // Description is an explicit content role, not a text-length or tag-name
+    // guess. Static copy uses <p class="sc-description">; dynamic RPP help uses
+    // the same class. Status, validation, metric details and headings stay out.
+    const selector = '.sc-description,.rpp-desc,.rpp-field-description';
+    const mark = root => qa(selector, root).forEach(node => {
+      node.classList.add('sc-description');
+      node.dataset.scDescription = '1';
+    });
+    const work = q('main') || document.body;
+    mark(work);
+    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
       if (rpp && rpp.checked !== check.checked) {
@@ -66,19 +56,14 @@
       }
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
-    mark();
-    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
     check.addEventListener('change', apply);
     apply();
-    // Some controller editors build explanatory rows after initialization.
     if (rpp) {
       const editor = q('#card-rpp');
-      if (editor) new MutationObserver(() => {
-        qa('.rpp-desc,.rpp-field-description', editor).forEach(n => {n.dataset.scDescription = '1';});
-      }).observe(editor, {childList:true,subtree:true});
+      if (editor) new MutationObserver(() => mark(editor))
+        .observe(editor, {childList:true,subtree:true});
     }
   }
-
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
@@ -310,9 +295,9 @@
 
   function telemetry() {
     // Native lab polling remains authoritative; never duplicate requests or values.
-    qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
+    qa('main .metrics, main .metric-grid, main .stats, main .sc-telemetry').forEach(group => {
       group.dataset.scComponent = 'telemetry';
-      qa('.metric, .stat, .metric-card', group).forEach(metric => {
+      qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
         metric.dataset.scComponent = 'measurement';
       });
     });
