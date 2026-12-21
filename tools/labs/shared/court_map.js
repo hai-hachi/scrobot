@@ -3,10 +3,11 @@
 (function(root){
 function toPixel(x,y,venue){return [380+680*x/venue.x,215-340*y/venue.y];}
 function toWorld(x,y,venue){return [+(venue.x*(x-380)/680).toFixed(2),+(venue.y*(215-y)/340).toFixed(2)];}
+const VIEW_BOX='40 45 680 340';
 function drawSurface(g,venue,tag,plotCircle){
   const worldToPixel=(x,y)=>toPixel(x,y,venue);
   g.replaceChildren();
-  g.ownerSVGElement?.setAttribute('viewBox','40 45 680 340');
+  g.ownerSVGElement?.setAttribute('viewBox',VIEW_BOX);
   g.append(tag('rect',{x:40,y:45,width:680,height:340,rx:7,fill:'#152b36',
                        stroke:'#456477','stroke-width':2}));
   const [left,top]=worldToPixel(-7.7,3.6);
@@ -53,7 +54,7 @@ function drawPoseMarker(group,x,y,yawDeg,venue,tag,options={}){
   return [cx,cy];
 }
 
-const api={toPixel,toWorld,drawSurface,drawPoseMarker};
+const api={VIEW_BOX,toPixel,toWorld,drawSurface,drawPoseMarker};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(root)root.SCCourtMap=api;
 })(typeof window!=='undefined'?window:null);
