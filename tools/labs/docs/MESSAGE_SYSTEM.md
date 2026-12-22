@@ -74,27 +74,52 @@ When no experiment is active, show a neutral ready/idle state or leave the slot 
 
 A failed experiment should report its outcome here (for example, “Batch failed · 4/18 completed”), while its cause belongs in the local run diagnostic or Infrastructure Status if the cause is an infrastructure failure. An experiment failure does not automatically mean Gazebo or ROS failed.
 
-### 4. Notifications — add this shared component
+### 4. Notifications — shared Nav2-style notice
 
-There is a real gap in the current design: labs implement one-shot feedback differently with notice, toast, notify, message, alertText and inform functions. Add one shared notification host/API rather than adding another persistent status panel.
+The shared notification region is now implemented for all labs, Nav2 pages,
+Mission Lab and Lab Hub. The shared shell creates one `#sc-notice-host` with a
+`#notice.sc-notice` child. It is placed directly below the title/hero (or below
+the Hub's top line) and above telemetry/workspace content, matching the Nav2
+notice position.
+
+Use `window.SCROBOT.notify(message, severity, options)` from lab-owned handlers.
+The shared component owns the placement, severity styling, accessibility,
+deduplication and lifetime. Existing API routes and backend error payloads do
+not change.
+
+- The box spans the available content width and grows vertically with its text.
+  It has no fixed height or max-height.
+- Line breaks are preserved (`white-space: pre-wrap`); long commands, paths and
+  unbroken tokens wrap (`overflow-wrap: anywhere`). No ellipsis or clipped
+  overflow is used for notices.
+- Success/info notices dismiss after 6 seconds by default.
+- Warnings remain for 12 seconds by default.
+- Errors remain visible until another notice replaces them. They are not
+  silently removed while the user is reading corrective instructions.
+- Repeated identical messages are deduplicated, so polling failures do not
+  repeatedly announce the same alert.
+- Routine messages use `role=status` and polite announcement. Errors use
+  `role=alert` and assertive announcement. Warnings use `role=alert`.
+- An optional `options.durationMs` overrides the default duration. Use zero to
+  keep a non-error notice visible until replaced.
 
 Use it for user-triggered confirmations and action errors:
 - Saved/loaded YAML, published configuration, restored preset.
 - Simulation/viewer start or stop request accepted/completed.
 - Export/download completed, data imported, profile captured.
 - Action rejected, request failed, validation prevented an action.
-- A warning that needs the user's attention but is not a continuously active readiness condition.
+- A warning that needs the user's attention but is not a continuously active
+  readiness condition.
 
-Recommended behavior:
-- One shared notification region in the page shell, anchored near the top-right of the workspace and below the masthead. It must not cover the title, controls, action bar or important viewport content.
-- Show one notification at a time or a small bounded stack; deduplicate repeated messages from polling and replace stale success messages rather than flooding the user.
-- Success/info: auto-dismiss after about 4–5 seconds.
-- Warning: remain longer (about 8–10 seconds) and be dismissible.
-- Error: remain until dismissed or explicitly superseded; never silently disappear while it still requires action.
-- Use role=status with polite announcement for routine success/info. Use role=alert only for an actionable warning/error that needs immediate announcement. Include a visible dismiss control and keyboard focus styling.
-- Emit notifications on user actions or meaningful state transitions only. Never emit one on every status poll.
+For example, a Nav2 Tracker startup error such as the missing ROS-clock
+controller overlay must remain completely readable, including the build
+command and `source install/setup.bash` instruction. Do not truncate the
+message to fit a one-line toast or the action-bar status slot.
 
-Do not use notifications for live progress, persistent readiness conditions, field-by-field validation or information that belongs in the result panel.
+Notifications are not a separate permanent status bar. Do not use them for live
+progress, persistent readiness conditions, field-by-field validation or
+information that belongs in the result panel. Live job progress stays in
+Experiment Status; infrastructure health stays in Infrastructure Status.
 
 ### 5. Contextual status
 
