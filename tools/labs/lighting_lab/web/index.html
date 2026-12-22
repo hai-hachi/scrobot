@@ -1033,20 +1033,8 @@ body.sc-lighting #lightfields{gap:8px}
       <div class="paneltitle"><h2>Camera positioning</h2><small>Gazebo set_pose</small></div>
       <h3>Robot camera position</h3>
       <svg id="courtmap" class="map sc-court-viewport" viewBox="40 45 680 340" role="img" aria-label="Click to select robot position, drag to select heading" preserveAspectRatio="xMidYMid meet">
-        <rect x="40" y="45" width="680" height="340" fill="#152b36"/>
-        <g transform="translate(380 215) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
-          <rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
-          <rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
-          <path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
-          <path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
-          <circle cx="0" cy="-3.05" r=".025" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".025" fill="#f1b77b"/>
-        <line x1="0.007071" y1="2.901508" x2="0.148492" y2="3.042929" stroke="#ffffff" stroke-width=".006" />
-          <line x1="0.148492" y1="-3.042929" x2="0.007071" y2="-2.901508" stroke="#ffffff" stroke-width=".006" />
-          <line x1="-0.148492" y1="3.042929" x2="-0.007071" y2="2.901508" stroke="#ffffff" stroke-width=".006" />
-          <line x1="-0.007071" y1="-2.901508" x2="-0.148492" y2="-3.042929" stroke="#ffffff" stroke-width=".006" />
-        </g>
-        <circle id="robotdot" cx="456" cy="28.6" r="4.5" fill="#4ae0b0" stroke="#101820" stroke-width="1"/>
-        <path id="robothdg" d="M456 28.6L430 28.6" stroke="#4ae0b0" stroke-width="1.5"/>
+        <g id="courtSurface"></g>
+        <g id="robotPose"></g>
       </svg>
       <h3>Current pose</h3>
       <div class="coord">
@@ -1109,8 +1097,11 @@ body.sc-lighting #lightfields{gap:8px}
       </div>
       <div class="divider"></div>
       <div class="buttonrow">
-        <button class="primary" id="update-lab-config" onclick="updateLabConfig()">Update lab config YAML</button>
-        <button id="publish-simulation" onclick="publishSimulation()">Apply saved YAML to main simulation</button>
+        <button type="button" id="load-lab-config" onclick="loadLabConfig()">Load YAML</button>
+        <button type="button" class="primary" id="update-lab-config" onclick="updateLabConfig()">Save YAML</button>
+        <button type="button" id="start-simulation" onclick="startSimulation()">Start Simulation</button>
+        <button type="button" class="danger" id="stop-simulation" onclick="stopSimulation()">Stop Simulation</button>
+        <button type="button" id="publish-simulation" onclick="publishSimulation()">Apply saved YAML to main simulation</button>
       </div>
       <p class="helper sc-description">First save the current light, material and venue sliders to <code>src/scrobot_simulation/config/lighting_lab.yaml</code>. Camera Lab and AprilTags Lab automatically read this saved YAML at their next scene start, even before production publication. Then apply the saved YAML to the normal <code>badminton_court.sdf</code>. The second action modifies the Git-tracked production SDF on disk; restart the normal Gazebo simulation to use it. Pending sliders not saved to YAML are not published.</p>
       <p class="note sc-description">Brightness and clipping are image-based proxies, NOT calibrated lux. Compare the same robot pose, camera settings and shuttle layout before choosing an illumination profile. RTF and FPS indicate computational cost, not illumination quality.</p>
@@ -1158,6 +1149,7 @@ body.sc-lighting #lightfields{gap:8px}
    <details><summary>Gazebo GUI client</summary><pre id="labGuiLog" class="lablog">GUI closed.</pre></details>
  </section>
 </main>
+<script src="/court-map.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -1264,7 +1256,7 @@ function toast(message,bad){
 async function action(path,data,button){
  const b=button?$(button):null;
  if(b)b.disabled=true;
- const labels={"/api/lights":"Applying lighting settings","/api/materials":"Applying materials","/api/robot":"Moving robot","/api/venue":"Rebuilding venue","/api/config":"Saving YAML","/api/publish":"Publishing configuration","/api/shuttles":"Spawning shuttles","/api/preset":"Saving preset","/api/orbit":"Updating camera orbit","/api/light_frames":"Updating light overlays","/api/render_budget":"Applying rendering budget","/api/preview":"Applying preview settings","/api/gazebo-gui/open":"Opening Gazebo GUI","/api/gazebo-gui/close":"Closing Gazebo GUI"};
+ const labels={"/api/lights":"Applying lighting settings","/api/materials":"Applying materials","/api/robot":"Moving robot","/api/venue":"Rebuilding venue","/api/config":"Saving YAML","/api/publish":"Publishing configuration","/api/shuttles":"Spawning shuttles","/api/preset":"Saving preset","/api/orbit":"Updating camera orbit","/api/light_frames":"Updating light overlays","/api/render_budget":"Applying rendering budget","/api/preview":"Applying preview settings","/api/gazebo-gui/open":"Opening Gazebo GUI","/api/gazebo-gui/close":"Closing Gazebo GUI","/api/simulation/start":"Starting Gazebo simulation","/api/simulation/stop":"Stopping Gazebo simulation"};
  toast((labels[path]||"Applying settings")+"…");
  try{
   const response=await scStatusRequest(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
@@ -1367,17 +1359,70 @@ async function updateLabConfig(){
   lights:lightPayload(),colors:materialsPayload(),venue:venuePayload()
  },"update-lab-config");
 }
+async function loadLabConfig(){
+ const button=$("load-lab-config");
+ button.disabled=true;
+ toast("Loading saved Lighting Lab YAML…");
+ try{
+  const response=await scStatusRequest("/api/config",{cache:"no-store"});
+  const json=await response.json();
+  if(!response.ok||!json.ok)throw new Error(json.error||"Unable to load saved YAML");
+  syncControls(json.settings);
+  toast("Loaded saved Lighting Lab YAML into the controls. Apply or save changes as needed.");
+ }catch(e){toast(e.message,true);}
+ finally{button.disabled=false;}
+}
+async function startSimulation(){
+ const ok=await action("/api/simulation/start",{},"start-simulation");
+ if(ok){
+  for(const key of ["robot","overhead","free"])$("feed-"+key).classList.remove("has-frame");
+  await getStatus();
+ }
+}
+async function stopSimulation(){
+ if(!confirm("Stop the Gazebo simulation owned by this Lighting Lab?"))return;
+ const ok=await action("/api/simulation/stop",{},"stop-simulation");
+ if(ok){
+  for(const key of ["robot","overhead","free"])$("feed-"+key).classList.remove("has-frame");
+  await getStatus();
+ }
+}
 async function publishSimulation(){
  if(!confirm("Apply the SAVED lighting_lab.yaml calibration to the normal badminton_court.sdf? This edits the Git-tracked production world on disk; pending unsaved sliders are not included. Restart normal Gazebo afterwards. Continue?"))return;
  await action("/api/publish",{},"publish-simulation");
 }
-function updateRobotDot(){
- const x=n("robot-x"),y=n("robot-y"),yaw=n("robot-yaw")*Math.PI/180;
- const cx=380+x*40,cy=215-y*40;
- $("robotdot").setAttribute("cx",cx);$("robotdot").setAttribute("cy",cy);
- $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+13*Math.cos(yaw))+" "+(cy-13*Math.sin(yaw)));
+function courtTag(name,attrs){
+ const node=document.createElementNS("http://www.w3.org/2000/svg",name);
+ for(const [key,value] of Object.entries(attrs||{}))node.setAttribute(key,String(value));
+ return node;
 }
+let courtVenue={x:20,y:12};
 const poseMap=$("courtmap");
+function venueCourtExtent(){
+ return {
+  x:15.4+2*n("venue-clearance_x"),
+  y:7.2+2*n("venue-clearance_y")
+ };
+}
+function plotCourtCircle(group,x,y,radiusMeters,fill){
+ const [px,py]=window.SCCourtMap.toPixel(x,y,courtVenue);
+ group.append(courtTag("ellipse",{
+  cx:px,cy:py,rx:radiusMeters*680/courtVenue.x,
+  ry:radiusMeters*340/courtVenue.y,fill,stroke:"none","stroke-width":0
+ }));
+ return [px,py];
+}
+function renderCourt(){
+ courtVenue=venueCourtExtent();
+ window.SCCourtMap.drawSurface($("courtSurface"),courtVenue,courtTag,plotCourtCircle);
+ const marker=$("robotPose");
+ marker.replaceChildren();
+ window.SCCourtMap.drawPoseMarker(
+  marker,n("robot-x"),n("robot-y"),n("robot-yaw"),courtVenue,courtTag,
+  {color:"#4ae0b0"}
+ );
+}
+function updateRobotDot(){renderCourt();}
 let poseDrag=null;
 function posePoint(evt){
  const p=poseMap.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;
@@ -1386,9 +1431,12 @@ function posePoint(evt){
 poseMap.addEventListener("pointerdown",evt=>{
  if(evt.button!==0)return;
  const p=posePoint(evt);
- const x=Math.max(-6.7,Math.min(6.7,(p.x-380)/40)),y=Math.max(-3.05,Math.min(3.05,(215-p.y)/40));
+ const [worldX,worldY]=window.SCCourtMap.toWorld(p.x,p.y,courtVenue);
+ const x=Math.max(-6.7,Math.min(6.7,worldX));
+ const y=Math.max(-3.05,Math.min(3.05,worldY));
  $("robot-x").value=x.toFixed(2);$("robot-y").value=y.toFixed(2);
- poseDrag={id:evt.pointerId,x:380+n("robot-x")*40,y:215-n("robot-y")*40};
+ const [px,py]=window.SCCourtMap.toPixel(x,y,courtVenue);
+ poseDrag={id:evt.pointerId,x:px,y:py};
  poseMap.setPointerCapture(evt.pointerId);updateRobotDot();
 });
 function poseHeading(evt){
@@ -1400,7 +1448,8 @@ poseMap.addEventListener("pointermove",poseHeading);
 poseMap.addEventListener("pointerup",evt=>{poseHeading(evt);poseDrag=null;});
 poseMap.addEventListener("pointercancel",()=>{poseDrag=null;});
 for(const id of ["robot-x","robot-y","robot-yaw"])$(id).addEventListener("input",updateRobotDot);
-updateRobotDot();
+for(const id of ["venue-clearance_x","venue-clearance_y"])$(id).addEventListener("input",renderCourt);
+renderCourt();
 async function spawnShuttles(){
  await action("/api/shuttles",{count:n("shuttle-count"),seed:n("shuttle-seed"),density:$("shuttle-density").value},"spawn-btn");
 }
@@ -1454,7 +1503,8 @@ let lastStatus=null;
 function lightingInfrastructureMessages(s){
  if(!s)return ["Simulation status unavailable"];
  const messages=[];
- if(s.gazebo_alive===false)messages.push("Gazebo process exited");
+ if(s.simulation_state==="stopped")messages.push("Gazebo simulation stopped");
+ else if(s.gazebo_alive===false)messages.push("Gazebo process exited");
  else if(s.sim?.stats_age_s==null || s.sim.stats_age_s>=5)messages.push("Waiting for Gazebo simulation statistics");
  if(s.gazebo_alive!==false && !s.feeds?.robot?.fps && !s.feeds?.robot?.wall_fps)messages.push("Waiting for robot RGB camera frames");
  if(s.light_frames?.requested && !s.light_frames.active)messages.push(s.light_frames.error||"Waiting for Gazebo GUI marker service");
@@ -1571,10 +1621,14 @@ async function getStatus(){
   gazeboGuiLive=!!s.gazebo_gui?.running;
   $("toggleGazeboGui").textContent=gazeboGuiLive?"Close Gazebo UI":"Open Gazebo UI";
   $("toggleGazeboGui").disabled=s.gazebo_alive===false;
+  const simulationManaged=s.simulation_managed!==false;
+  $("start-simulation").disabled=!simulationManaged||s.gazebo_alive===true;
+  $("stop-simulation").disabled=!simulationManaged||s.gazebo_alive!==true;
   $("labGazeboLog").textContent=s.logs?.gazebo||"No Gazebo log yet.";
   $("labGuiLog").textContent=s.logs?.gazebo_gui||"Gazebo GUI has not been opened.";
   const active=s.gazebo_alive!==false && s.sim.stats_age_s!==null&&s.sim.stats_age_s<5;
-  $("conn").textContent=s.gazebo_alive===false?"Gazebo exited":(active?"● Gazebo live":"◌ Connecting…");
+  $("conn").textContent=s.simulation_state==="stopped"?"○ Gazebo stopped":
+    (s.gazebo_alive===false?"Gazebo exited":(active?"● Gazebo live":"◌ Connecting…"));
   $("conn").style.color=active?"var(--primary)":"var(--yellow)";
   $("diagnosis").textContent=!exp?"Awaiting robot camera image to estimate clipping.":
     exp.clipped_bright>10?"High clipped-highlight fraction: reduce intensity or change light angle.":
@@ -1864,7 +1918,7 @@ getStatus();
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
         ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
       ]);
-      putStatus('toast'); group(null,[['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
+      putStatus('toast'); group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation'],['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
       // Remove only now-empty grid wrappers, not any lab controls.
       qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
