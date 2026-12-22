@@ -56,6 +56,8 @@ def _atomic_read_json(path):
 
 
 def _tail_text(path, limit=10000):
+    if path is None:
+        return ""
     try:
         target = Path(path)
         with target.open("rb") as stream:
