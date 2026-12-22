@@ -423,16 +423,20 @@ class MissionLabBackendTests(unittest.TestCase):
         metrics_start = html.index('<div class="metrics planner-live-metrics">')
         metrics_end = html.index('<section class="mission-case-view"', metrics_start)
         metric_markup = html[metrics_start:metrics_end]
-        for label, element_id in (
-            ("RTF", "rtf-value"), ("CPU", "lab-cpu"),
-            ("RAM", "lab-ram"), ("Sim time", "perf-clock"),
-        ):
+        telemetry_details = {
+            "RTF": ("rtf-value", "Simulated seconds per wall second"),
+            "CPU": ("lab-cpu", "CPU use · 100% equals one logical core"),
+            "RAM": ("lab-ram", "RSS summed across Mission Lab processes"),
+            "Sim time": ("perf-clock", "Elapsed Gazebo simulation time"),
+        }
+        for label, (element_id, detail) in telemetry_details.items():
             with self.subTest(metric=label):
-                self.assertRegex(
+                self.assertIn(
+                    f'<div class="metric"><small>{label}</small>'
+                    f'<strong id="{element_id}">—</strong><span>{detail}</span></div>',
                     metric_markup,
-                    rf'<div class="metric"><small>{label}</small><strong id="{element_id}">—</strong><span></span></div>',
                 )
-        self.assertEqual(metric_markup.count("<span></span>"), 4)
+        self.assertEqual(metric_markup.count("<span></span>"), 0)
         self.assertNotIn("Runtime composition", html)
         self.assertNotIn("Evaluation boundary", html)
 
