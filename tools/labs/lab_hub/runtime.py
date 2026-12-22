@@ -18,6 +18,7 @@ from typing import Callable
 from .catalog import BY_KEY, ROOT
 from tools.labs.shared.processes import stop_process
 from tools.labs.shared.python_env import lab_python_environment
+from tools.labs.shared.runtime_status import runtime_status
 
 class Busy(RuntimeError):
     pass
@@ -36,6 +37,7 @@ class Session:
     log_path: Path
     started: float
     opened: str
+    started_monotonic: float
 
 class Runtime:
     def __init__(self, logs: Path, *, python: str | None = None,
@@ -85,7 +87,7 @@ class Runtime:
                 except OSError as exc:
                     self.last_error = str(exc)
                     raise RuntimeError(f'Could not start {key}: {exc}') from exc
-            self.current = Session(key, proc, path, time.time(), stamp)
+            self.current = Session(key, proc, path, time.time(), stamp, time.monotonic())
             self.last_log = path
             self.last_error = ''
             return self.status()
@@ -113,19 +115,43 @@ class Runtime:
         with self.lock:
             s = self.current
             if s is None:
-                return {'state': 'stopped', 'lab': None, 'ready': False,
-                        'log': self.last_log.name if self.last_log else None,
-                        'error': self.last_error}
+                log_name = self.last_log.name if self.last_log else None
+                return {
+                    'state': 'stopped', 'lab': None, 'ready': False,
+                    'log': log_name, 'error': self.last_error,
+                    'runtime': runtime_status(
+                        None, error=self.last_error or None, log_ref=log_name,
+                    ),
+                }
             ret = s.process.poll()
+            port = BY_KEY[s.lab].port
+            http_ready = self.probe(port)
             if ret is not None:
                 self.last_error = f'{s.lab} exited with status {ret}; inspect logs.'
                 state = 'exited'
             else:
-                state = 'ready' if self.probe(BY_KEY[s.lab].port) else 'starting'
-            return {'state': state, 'lab': s.lab, 'ready': state == 'ready',
-                    'port': BY_KEY[s.lab].port, 'started_at': s.started,
-                    'log': s.log_path.name, 'exit_code': ret,
-                    'error': self.last_error if ret is not None else ''}
+                state = 'ready' if http_ready else 'starting'
+            runtime = runtime_status(
+                s.process,
+                started_at=s.started,
+                started_monotonic=s.started_monotonic,
+                checks={
+                    'http_server': {
+                        'ready': http_ready,
+                        'message': f'Waiting for {s.lab} HTTP server on port {port}.',
+                    },
+                },
+                error=self.last_error if ret is not None else None,
+                log_ref=s.log_path.name,
+                startup_timeout_s=30.0,
+            )
+            return {
+                'state': state, 'lab': s.lab, 'ready': state == 'ready',
+                'port': port, 'started_at': s.started,
+                'log': s.log_path.name, 'exit_code': ret,
+                'error': self.last_error if ret is not None else '',
+                'runtime': runtime,
+            }
 
     def log(self, limit=16000):
         with self.lock:
