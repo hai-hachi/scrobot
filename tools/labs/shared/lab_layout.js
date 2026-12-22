@@ -42,8 +42,8 @@
     return {masthead,headStatus,footer,status,actions};
   }
   function normalizeShell(main){
-    // One page shell owns the workspace. Preserve the legacy .content selector
-    // on main, but remove nested content wrappers.
+    // One page shell owns the workspace. main.sc-content is the only content landmark.
+    // Unwrap an immediate legacy content wrapper without retaining its class on main.
     let shell;
     if(main.classList.contains('shell') || main.classList.contains('wrap')){
       main.classList.remove('shell','wrap');
@@ -62,7 +62,8 @@
         shell.classList.add('sc-shell');
       }
     }
-    main.classList.add('sc-content','content');
+    main.classList.remove('content');
+    main.classList.add('sc-content');
     const legacyContent=q(':scope > .content',main);
     if(legacyContent){
       while(legacyContent.firstChild)main.insertBefore(legacyContent.firstChild,legacyContent);

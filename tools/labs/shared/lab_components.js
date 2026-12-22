@@ -19,7 +19,7 @@
   try {showDescriptions = window.localStorage.getItem(key) === 'true';} catch (_) {}
 
   function descriptions() {
-    const hero = q('.sc-hero, .content > .hero, .hero');
+    const hero = q('.sc-hero, .sc-content > .hero, .hero');
     if (!hero) return;
     let check = q('.sc-description-toggle input', hero);
     if (!check) {
@@ -483,7 +483,7 @@
     const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
-    const hero=q('.sc-hero, .content > .hero, .hero');
+    const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
     if(hero){

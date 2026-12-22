@@ -12,7 +12,7 @@ nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .tab{background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 13px;font-weight:650;font-size:12px;cursor:pointer}
 .tab.active{background:#153b3c;color:#a9ffed;border-color:#258679;box-shadow:inset 0 -2px 0 var(--accent)}
 .connection{margin-left:auto;color:var(--accent);font-size:11px}
-.content{max-width:1510px;padding:21px 24px 30px;margin:auto}
+main.sc-content{max-width:1510px;padding:21px 24px 30px;margin:auto}
 .hero{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:17px}
 .eyebrow{letter-spacing:2px;color:var(--accent);font-size:10px;font-weight:800}
 h1{font-size:27px;letter-spacing:-.4px;margin:3px 0 4px}
@@ -77,8 +77,8 @@ tr:last-child td{border-bottom:0}
 .runtime-logs summary{padding:10px 8px;cursor:pointer;color:var(--text);font-weight:650;border-bottom:1px solid var(--line)}
 pre{white-space:pre-wrap;overflow:auto;max-height:300px;background:#101925;color:#a6bacb;border:1px solid var(--line);padding:13px;border-radius:8px;font-size:11px;line-height:1.5}
 footer{text-align:center;font-size:10px;letter-spacing:1.5px;color:#7893a6;padding:15px;border-top:1px solid var(--line)}
-@media(max-width:1020px){.form-grid,.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content{padding:20px 15px}.lab-head{padding:12px 15px}}
-@media(max-width:680px){.form-grid,.metric-grid{grid-template-columns:1fr}.split{gap:8px}.hero{flex-direction:column;align-items:flex-start}.panel{padding:13px}.panel-heading{flex-direction:column;align-items:flex-start}.connection{margin-left:0}.tab{padding:7px 9px}.content{padding:15px 10px}}
+@media(max-width:1020px){.form-grid,.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}main.sc-content{padding:20px 15px}.lab-head{padding:12px 15px}}
+@media(max-width:680px){.form-grid,.metric-grid{grid-template-columns:1fr}.split{gap:8px}.hero{flex-direction:column;align-items:flex-start}.panel{padding:13px}.panel-heading{flex-direction:column;align-items:flex-start}.connection{margin-left:0}.tab{padding:7px 9px}main.sc-content{padding:15px 10px}}
 
 /* SCROBOT_LAB_THEME_BEGIN */
 /* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
