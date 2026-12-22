@@ -5,6 +5,9 @@
   `tools/labs/configs/labs/`.
 - `log_text.py` — normalize CR progress output and strip terminal control bytes from browser log tails,
   leaving original log files unchanged.
+- `processes.py` — owned process-group status, interrupt and SIGINT/TERM/KILL shutdown escalation. Callers must launch owned groups with `start_new_session=True`; attached processes must never be passed to the stop helper.
+- `process_metrics.py` and `gpu_metrics.py` — reusable scoped CPU/RAM and GPU samplers. Their reported scope and missing-data semantics must remain explicit.
+- `experiment_results.py` — additive common run metadata and atomic JSON result writes; domain-specific metrics and result layouts remain owned by each lab.
 
 Individual labs import these shared modules directly.
 
