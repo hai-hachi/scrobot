@@ -6,6 +6,9 @@ import json
 import math
 import os
 import tempfile
+import time
+
+from tools.labs.shared.runtime_status import runtime_status
 
 from planning.scene import validate_scene
 from tracking.core import CONTROLLERS
@@ -211,6 +214,7 @@ class IntegrationService:
         self.results_path=Path(results_path)
         self.lock=RLock()
         self.stack=None
+        self.started_at=None
         self.trial=None
         self.worker=None
         self.abort_event=threading.Event()
@@ -344,6 +348,7 @@ class IntegrationService:
         with self.stack_log.open("w") as log:
             self.stack=subprocess.Popen(command,env=self.env,cwd=ROOT,
                 stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+            self.started_at=time.time()
         return self.status()
 
     def _stop_stack(self):
@@ -611,7 +616,25 @@ class IntegrationService:
                         if active and self.active_dir else None)
             live=read_json(self.run_dir/"live.json") if self.run_dir else None
             summary=read_json(self.run_dir/"summary.json") if self.run_dir else None
+            runtime=runtime_status(
+                self.stack,
+                started_at=self.started_at,
+                checks={
+                    "nav2_monitor": {
+                        "ready": monitor is not None,
+                        "message": "Waiting for the Nav2 runtime monitor.",
+                    },
+                    "map_status": {
+                        "ready": map_health is not None,
+                        "message": "Waiting for the map/localization status report.",
+                    },
+                },
+                error=self.last_error,
+                log_ref=self.stack_log,
+                startup_timeout_s=90.0,
+            )
             return {
+                "runtime":runtime,
                 "stack_running":active,"trial_running":running(self.trial),
                 "batch_running":self.batch_running,"batch_id":self.batch_id,
                 "batch_done":self.batch_done,"batch_total":self.batch_total,
