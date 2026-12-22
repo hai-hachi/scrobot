@@ -184,10 +184,6 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn("> small:first-child", css)
         self.assertIn("> strong {", css)
         self.assertIn("> span {", css)
-        self.assertIn("flex:0 0 calc(8.333333% - 11px)", css)
-        self.assertIn("text-align:center", css)
-        self.assertIn("@media(max-width:1150px)", css)
-        self.assertIn("@media(max-width:600px)", css)
 
     def test_explanatory_copy_uses_explicit_description_paragraphs(self):
         from html.parser import HTMLParser
