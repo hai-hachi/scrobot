@@ -150,7 +150,7 @@ class Runtime:
                 'port': port, 'started_at': s.started,
                 'log': s.log_path.name, 'exit_code': ret,
                 'error': self.last_error if ret is not None else '',
-                'runtime': runtime,
+                'runtime_contract': runtime,
             }
 
     def log(self, limit=16000):
