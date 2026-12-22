@@ -297,8 +297,8 @@ class TagLabTests(TestCase):
 
         p=ElementParents()
         p.feed(html)
-        self.assertEqual(p.parents["cameraPane"],("html","body","main"))
-        self.assertEqual(p.parents["tagPane"],("html","body","main"))
+        self.assertEqual(p.parents["cameraPane"],("html","body","div","main"))
+        self.assertEqual(p.parents["tagPane"],("html","body","div","main"))
         self.assertIn("[hidden]{display:none!important}",html)
         self.assertIn('$("cameraPane").hidden=name!=="camera"',html)
         self.assertIn('$("tagPane").hidden=name!=="apriltags"',html)
