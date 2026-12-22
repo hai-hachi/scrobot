@@ -66,6 +66,52 @@ class LabInterfaceTests(unittest.TestCase):
         performance = (ROOT / "tools/labs/performance_lab/backend/runtime.py").read_text()
         self.assertIn('"use_sim_time:=true","headless:=true"', performance)
 
+    def test_opening_workspace_does_not_start_simulation(self):
+        """A Hub-launched backend is idle until its lab receives Start Simulation."""
+        lighting_server = (ROOT / "tools/labs/lighting_lab/server.py").read_text()
+        lighting_runtime = (ROOT / "tools/labs/lighting_lab/backend/runtime.py").read_text()
+        self.assertIn("auto_start=False", lighting_server)
+        self.assertIn("def __init__(self, settings, launch, workdir, source, *, auto_start=False)", lighting_runtime)
+        self.assertIn("if launch and auto_start:", lighting_runtime)
+
+        mesh_server = (ROOT / "tools/labs/mesh_lab/server.py").read_text()
+        mesh_runtime = (ROOT / "tools/labs/mesh_lab/backend/runtime.py").read_text()
+        self.assertIn("Runtime(Path(folder), launch=False)", mesh_server)
+        self.assertIn("def __init__(self, root: Path, launch=False", mesh_runtime)
+        self.assertIn('"/api/start"', (ROOT / "tools/labs/mesh_lab/backend/http_api.py").read_text())
+
+        mobility_runtime = (ROOT / "tools/labs/mobility_lab/backend/runtime.py").read_text()
+        mobility_init = mobility_runtime.split("def __init__(self, attach=False):", 1)[1].split("def _ensure_bridge", 1)[0]
+        self.assertIn("self.bridge = None", mobility_init)
+        self.assertNotIn("self.restart()", mobility_init)
+        self.assertIn("def start_simulation(self):", mobility_runtime)
+        self.assertIn('"/api/simulation/start"', (ROOT / "tools/labs/mobility_lab/backend/http_api.py").read_text())
+
+        odometry_runtime = (ROOT / "tools/labs/odometry_lab/backend/runtime.py").read_text()
+        odometry_init = odometry_runtime.split("def __init__(self,attach=False):", 1)[1].split("def _ensure_bridge", 1)[0]
+        self.assertIn("self.bridge=None", odometry_init)
+        self.assertNotIn("self.restart()", odometry_init)
+        self.assertIn("def start_simulation(self):", odometry_runtime)
+        self.assertIn('"/api/simulation/start"', (ROOT / "tools/labs/odometry_lab/backend/http_api.py").read_text())
+
+        hub_runtime = (ROOT / "tools/labs/lab_hub/runtime.py").read_text()
+        self.assertIn("lab.entrypoint), '--no-browser'", hub_runtime)
+        self.assertIn("Opening a workspace starts only its web backend", hub_runtime)
+
+    def test_shared_action_vocabulary(self):
+        layout = (ROOT / "tools/labs/shared/lab_layout.js").read_text()
+        components = (ROOT / "tools/labs/shared/lab_components.js").read_text()
+        for label in ("Start Simulation", "Stop Simulation", "Restart Simulation",
+                      "Run Experiment", "Run Batch", "Cancel Experiment",
+                      "Save YAML", "Load YAML", "Publish to Main Simulation",
+                      "Gazebo", "RViz"):
+            self.assertIn(label, layout)
+        self.assertIn("new Map(['session','experiment','config','viewers','other']", components)
+        self.assertIn("return 'config'", components)
+        self.assertIn("return 'experiment'", components)
+        self.assertIn("return 'viewers'", components)
+        self.assertIn("return 'session'", components)
+
     def test_optional_viewer_routes(self):
         for lab in ("lighting_lab", "mobility_lab", "odometry_lab", "mesh_lab"):
             with self.subTest(lab=lab):
