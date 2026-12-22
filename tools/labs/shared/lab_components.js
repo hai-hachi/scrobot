@@ -491,18 +491,11 @@
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
       hero.append(messages);
-      if(document.body.classList.contains('sc-performance')){
-        const notice=document.getElementById('notice');if(notice){notice.classList.add('sc-infrastructure-message');messages.append(notice);}
-      }
       if(document.body.classList.contains('sc-mesh')){
         messages.classList.add('sc-infrastructure-status');
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
         const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
         renderMeshInfrastructure();
-      }
-      for(const id of ['message','configStatus','actionError','error']){
-        const node=document.getElementById(id);
-        if(node && hero.contains(node)){node.classList.add('sc-infrastructure-message','sc-status-message');messages.append(node);}
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
@@ -549,11 +542,10 @@
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
       new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
     }
-    for(const id of ['gazeboGuiStatus','sidebar-state']){
-      const source=document.getElementById(id);if(!source)continue;
-      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);}
-      else legacy.append(source);
-    }
+    // Viewer-specific text stays beside its viewer control. It is not a
+    // runtime failure unless the viewer process itself reports an error.
+    const sidebarState=document.getElementById('sidebar-state');
+    if(sidebarState)legacy.append(sidebarState);
     const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
