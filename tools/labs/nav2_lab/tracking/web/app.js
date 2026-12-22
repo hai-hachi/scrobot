@@ -107,10 +107,9 @@ async function api(path,body){
 const fmt=(x,d=2)=>typeof x==='number'&&Number.isFinite(x)?x.toFixed(d):'—';
 const num=id=>Number($(id).value);
 function notify(message,error=false){
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(message,error?'error':'success');return;}
   const n=$('notice');n.textContent=message;n.hidden=false;
   n.classList.toggle('error',error);
-  clearTimeout(notify.timer);
-  notify.timer=setTimeout(()=>n.hidden=true,error?15000:8500);
 }
 async function operate(task){
   if(busy)return;
