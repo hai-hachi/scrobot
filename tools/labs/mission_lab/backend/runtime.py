@@ -22,6 +22,7 @@ except ImportError:
     psutil = None
 
 from tools.labs.shared.processes import stop_process
+from tools.labs.shared.runtime_status import runtime_status
 from tools.labs.shared.process_metrics import ProcessSampler
 from tools.labs.shared.gpu_metrics import GPUSampler
 from tools.labs.shared.lab_ui import GazeboGUI
@@ -81,6 +82,7 @@ class MissionRuntime:
         self.process_sampler = ProcessSampler(psutil, interval_s=1.5)
         self.gpu_sampler = GPUSampler(interval_s=2.0)
         self.log_path = self.started_at = self.world_path = None
+        self.started_monotonic = None
         self.error = ""
         self.batch_running = False
         self.batch_worker = None
@@ -211,6 +213,7 @@ class MissionRuntime:
                 raise
             self.log_handle = handle
             self.started_at = time.time()
+            self.started_monotonic = time.monotonic()
             self.error = ""
             self.telemetry_path = ACTIVE / "clock_telemetry.json"
             self.telemetry_path.unlink(missing_ok=True)
@@ -715,7 +718,23 @@ class MissionRuntime:
             except OSError:
                 pass
             totals = resources.get("totals") or {}
+            runtime = runtime_status(
+                proc,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                checks={
+                    "clock_telemetry": {
+                        "ready": clock_fresh,
+                        "required": False,
+                        "message": "Optional simulation-clock telemetry is not fresh yet.",
+                    },
+                },
+                error=self.error or None,
+                log_ref=(str(self.log_path.relative_to(ROOT)) if self.log_path else None),
+                startup_timeout_s=60.0,
+            )
             return {
+                "runtime": runtime,
                 "state": state,
                 "pid": proc.pid if proc is not None and code is None else None,
                 "exit_code": code,
