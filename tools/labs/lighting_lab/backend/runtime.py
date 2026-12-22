@@ -43,14 +43,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.runtime_status import runtime_status
+from shared.python_env import lab_python_environment
 from shared.web_assets import read_web_asset
 from shared.processes import stop_process
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
 
-SOURCE = Path(__file__).resolve().parents[4] / (
-    "src/scrobot_simulation/worlds/badminton_court.sdf"
-)
+ROOT = Path(__file__).resolve().parents[4]
+SOURCE = ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf"
 HTML = Path(__file__).resolve().parents[1] / "index.html"
 LAB_CONFIG = Path(__file__).resolve().parents[2] / "configs/labs/lighting_lab.yaml"
 PRESSTS = Path.home() / "scrobot_ws/evaluation_results/lighting_lab/presets"
@@ -783,7 +783,7 @@ class Lab:
         self.started_monotonic = time.monotonic()
         self.proc = subprocess.Popen(
             command, stdout=self.loghandle, stderr=subprocess.STDOUT,
-            start_new_session=True, env=os.environ.copy()
+            start_new_session=True, env=lab_python_environment(ROOT)
         )
         print(f"Gazebo PID {self.proc.pid}; log {self.log}", flush=True)
 
