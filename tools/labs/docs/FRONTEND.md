@@ -186,32 +186,56 @@ and single content-container rule are identical to every lab.
 
 ## 6. Status and message convention
 
-Use three shared elements across all labs. Class names below are the canonical target names; preserve live IDs and backend semantics during migration.
+The canonical message taxonomy, per-lab routing matrix, current misroutes and
+migration plan live in [MESSAGE_SYSTEM.md](MESSAGE_SYSTEM.md). It defines five
+families: Infrastructure Badge, Infrastructure Status, Experiment Status,
+Notification and Contextual Status. Diagnostics, Results and Telemetry remain
+the detailed evidence layers, not additional global message surfaces.
 
-### Infrastructure Badge (`.sc-infrastructure-badge`)
-- Top-right masthead slot; connection is a specialized infrastructure badge. Compact overview of backend service, process and dependency health (e.g. Gazebo, ROS, Nav2, RViz, camera).
-- Use short normalized states: stopped (neutral), initializing (cyan), healthy/running (green), degraded (amber), failed (red). Connection status reflects HTTP connectivity, not simulation readiness.
-- Never represent individual experiment outcomes.
+### Global surfaces
 
-### Infrastructure Status (`.sc-infrastructure-status`)
-- Persistent full-width headerless card immediately below the Gazebo speed cap, even when empty. Minimum height accommodates one text line plus card padding and border; wrap and grow for additional messages.
-- Detailed backend state: initialization, process lifecycle, Gazebo/world/rendering, RViz, ROS nodes, topics, TF, sensors, action servers, required configuration and dependency readiness, resource warnings and infrastructure errors.
-- May show multiple concurrent conditions; update or remove resolved conditions. Derive badges and detailed status from the same underlying infrastructure state without extra polling.
-- Connection errors belong here, not in badge labels.
+- **Infrastructure Badge** (.sc-infrastructure-badge): compact, persistent
+  masthead summary of backend connection and high-level runtime health.
+  Connection means HTTP/API connectivity; it must not be used as a synonym
+  for simulation readiness.
+- **Infrastructure Status** (.sc-infrastructure-status): persistent,
+  full-width multi-line conditions immediately below the title/RTF control.
+  Show active infrastructure prerequisites, degradation and errors; resolve
+  or remove each condition when it clears. Multiple concurrent conditions
+  are allowed.
+- **Experiment Status** (.sc-experiment-status): the two-line slot at the
+  bottom-left of the action bar, about 50% of available width on desktop.
+  It describes only the currently active experiment or job: primary state on
+  line one, progress/context on line two. Do not leave “Simulation stopped”
+  here as a permanent state.
+- **Notification**: one shared transient notification region for
+  user-triggered success, warning and error feedback. Use it for actions such
+  as Save, Load, Publish, export, import and accepted/failed commands. It is
+  not a progress display and must not be updated on every poll.
+- **Contextual Status**: local status and validation beside the relevant
+  control, configuration, prerequisite, viewer or result. Do not promote
+  local configuration provenance or a field warning to global infrastructure.
 
-### Experiment Status (`.sc-experiment-status`)
-- Bottom-left of the Action Bar; about 50% of the available action-bar width
-  on desktop. The legacy `.sc-action-status` selector is still accepted by
-  shared CSS during migration; use `.sc-experiment-status` for new markup.
-- User action feedback, configuration save/load/publish, presets, experiment targets, parameter application, execution stages, live run/batch progress, cancellation and outcomes.
-- Update dynamically during execution (e.g. 3/8 · SMC-y1 · Arc · B · Tracking). Consolidate redundant standalone live progress messages into this element.
-- Do not display unrelated infrastructure state. An experiment failure does not necessarily imply infrastructure failure; if Gazebo crashes, infrastructure status explains the crash and experiment status reports the aborted run.
+### Ownership rules
 
-### Boundaries and migration
-- Infrastructure describes the environment required to run the lab; experiment status describes the operation performed within it.
-- Raw chronological logs remain in Diagnostics; historical results remain in experiment records; numerical measurements remain in telemetry and plots. Local field validation and empty-state hints may remain beside their controls.
-- Legacy naming: `sc-status-badge` → `sc-infrastructure-badge`; `sc-status-messages` → `sc-infrastructure-status`; `sc-action-status` → `sc-experiment-status`.
-
+- Infrastructure describes the environment and required dependencies;
+  Experiment Status describes the operation running inside that environment.
+  A simulation failure belongs in Infrastructure; an experiment aborted by
+  that failure also gets a terminal Experiment Status.
+- Routine action confirmations belong in Notifications, not the action bar.
+  Live operation progress belongs in Experiment Status, not Notifications.
+- Raw chronological logs remain in Diagnostics; historical outcomes and
+  detailed failure evidence remain in Results/run inspectors; numeric values
+  remain in Telemetry and plots.
+- Optional Gazebo/RViz window open/closed state belongs on its viewer toggle.
+  It is not an infrastructure warning while the headless simulation remains
+  healthy. A viewer process failure may produce a contextual warning or
+  notification when relevant.
+- Use explicit semantic markers, not generic element IDs such as message,
+  notice, error or status, to decide where an element is rendered.
+- Legacy naming: .sc-status-badge → .sc-infrastructure-badge;
+  .sc-status-messages → .sc-infrastructure-status;
+  .sc-action-status → .sc-experiment-status.
 
 ## 7. Component standards
 Slider: precise numeric editing where needed. Toggle: boolean feature enablement; checkbox: item selection; radio: exclusive selection; segmented control: mode selection. Parameter fields may be stacked or inline. Shared focus, hover, disabled and loading states. Preserve native accessibility and event handlers.
