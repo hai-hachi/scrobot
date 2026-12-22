@@ -21,8 +21,8 @@ async function api(path,body){
  const data=await resp.json();if(!resp.ok)throw Error(data.error||'Request failed');return data;
 }
 function notice(message,error=false){
- const el=$('notice');el.textContent=message;el.hidden=false;el.classList.toggle('error',error);
- clearTimeout(notice.timeout);notice.timeout=setTimeout(()=>el.hidden=true,7000);
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(message,error?'error':'success');return;}
+  const el=$('notice');el.textContent=message;el.hidden=false;el.classList.toggle('error',error);
 }
 function log(message){$('integration-log').textContent += '\n'+new Date().toLocaleTimeString()+' · '+message;}
 function markDirty(){dirty=true;$('environment-status').textContent='Unsaved changes';}
