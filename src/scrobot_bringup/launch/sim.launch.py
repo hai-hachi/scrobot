@@ -58,6 +58,7 @@ def generate_launch_description():
     mission_autostart = LaunchConfiguration('mission_autostart')
     global_localization_enabled = LaunchConfiguration('global_localization_enabled')
     tag_search_angular_velocity = LaunchConfiguration('tag_search_angular_velocity')
+    tag_search_hold_after_lock = LaunchConfiguration('tag_search_hold_after_lock')
     use_magnetometer = LaunchConfiguration('use_magnetometer')
 
     model_path = LaunchConfiguration('model_path')
@@ -141,6 +142,7 @@ def generate_launch_description():
         {
             'use_sim_time': use_sim_time,
             'search_angular_velocity': tag_search_angular_velocity,
+            'hold_after_lock': tag_search_hold_after_lock,
         },
         condition=IfCondition(global_localization_enabled),
     )
@@ -208,6 +210,8 @@ def generate_launch_description():
         DeclareLaunchArgument('global_localization_enabled', default_value='false',
                               choices=['true', 'false']),
         DeclareLaunchArgument('tag_search_angular_velocity', default_value='0.45'),
+        DeclareLaunchArgument('tag_search_hold_after_lock', default_value='false',
+                              choices=['true', 'false']),
         DeclareLaunchArgument(
             'use_magnetometer',
             default_value='true',
