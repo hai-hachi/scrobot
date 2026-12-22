@@ -14,7 +14,7 @@ function drawSurface(g,venue,tag,plotCircle){
   const width=15.4*680/venue.x,height=7.2*340/venue.y;
   g.append(tag('rect',{x:left,y:top,width,height,fill:'#203e46',stroke:'#9bb7c7',
                        'stroke-width':2}));
-  // Existing court and service-line depiction, selector only (not Nav2 map).
+  // Canonical court surface shared by NAV2 and every laboratory positioner.
   for(const y of [-3.05,-2.59,2.59,3.05]){
     const a=worldToPixel(-6.7,y),b=worldToPixel(6.7,y);
     g.append(tag('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],
