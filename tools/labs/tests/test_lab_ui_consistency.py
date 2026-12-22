@@ -102,10 +102,14 @@ class LabInterfaceTests(unittest.TestCase):
         layout = (ROOT / "tools/labs/shared/lab_layout.js").read_text()
         components = (ROOT / "tools/labs/shared/lab_components.js").read_text()
         for label in ("Start Simulation", "Stop Simulation", "Restart Simulation",
-                      "Run Experiment", "Run Batch", "Cancel Experiment",
-                      "Save YAML", "Load YAML", "Publish to Main Simulation",
-                      "Gazebo", "RViz"):
+                      "Run Experiment", "Save YAML", "Load YAML",
+                      "Publish to Main Simulation", "Gazebo", "RViz"):
             self.assertIn(label, layout)
+        tracker = (ROOT / "tools/labs/nav2_lab/tracking/web/index.html").read_text()
+        mission = (ROOT / "tools/labs/mission_lab/web/index.html").read_text()
+        self.assertIn(">Run Batch</button>", tracker)
+        self.assertIn(">Run Batch</button>", mission)
+        self.assertIn(">Cancel Batch</button>", mission)
         self.assertIn("new Map(['session','experiment','config','viewers','other']", components)
         self.assertIn("return 'config'", components)
         self.assertIn("return 'experiment'", components)
