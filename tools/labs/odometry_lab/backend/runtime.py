@@ -143,7 +143,7 @@ class Lab:
         self.started_at=None
         self.started_monotonic=None
         self.log=None
-        self.gui=GazeboGUI(OUT/"gazebo_gui.log",env=os.environ.copy())
+        self.gui=GazeboGUI(OUT/"gazebo_gui.log",env=lab_python_environment(REPO))
         self.restarting=False
         self.error=None
         self.active_rates=None
