@@ -27,7 +27,7 @@ These components must share the same visual dimensions, typography, states and s
 | Infrastructure status | Full-width message surface below the speed cap; 12px padding, 6px radius, 1px border |
 | Speed-cap control | One 12px-padded card, 8px internal control gap, shared slider/value/save-button geometry |
 | Telemetry | Equal-track responsive grid; 9px vertical / 12px horizontal tile padding; 11px labels and 20px tabular values |
-| Section tabs | Desktop tabs each occupy one of twelve equal full-width tracks; left-aligned labels; 34px minimum height, 8px gap, shared selected/hover/focus states. At ≤900px, use two responsive columns |
+| Section tabs | Desktop tabs each occupy one of twelve equal full-width tracks; labels are centered horizontally and vertically; 34px minimum height, 8px gap, shared selected/hover/focus states. At ≤900px, use two responsive columns |
 | Cards | 12px padding, 6px radius, 1px border, shared panel surface; no default external margin |
 | Card headers | 14px bold, 30px minimum row height, 8px bottom padding and divider |
 | Subsection headers | 12px semibold, 8px top padding and divider |
@@ -41,7 +41,19 @@ The component source of truth is split by responsibility: `lab_theme.css` owns t
 
 The `.sc-actionbar` class is reserved for an experiment-owned footer and is the only target for the fixed two-line experiment status slot and measured content clearance. The Lab Hub's session controls use a separate direct-child `footer.sc-hub-toolbar`; it must not be classified, styled or measured as an experiment action bar.
 
-For process-owning labs, place **Start/Stop Simulation** in one session action group and **Load/Save/Publish YAML** in a separate configuration group. Keep their semantics distinct: Load reads lab-owned settings into the controls, Save persists the lab YAML, and Publish is the explicit production-artifact update. Reflect ownership and runtime state in the buttons' enabled/disabled state.
+Opening a lab workspace must start only its local web backend. It must not start ROS 2 nodes, `ros2 launch`, `gz sim`, Gazebo GUI, RViz, controllers, sensors or the full production stack. The Lab Hub's **Open Workspace** action starts the backend process only; it must never implicitly start a simulation. Every simulation session starts only after an explicit action inside that lab.
+
+For process-owning labs, use five action groups in this order: **Session**, **Experiment**, **Configuration**, **Viewers**, **Other**.
+
+| Group | Canonical labels | Meaning |
+|---|---|---|
+| Session | **Start Simulation**, **Stop Simulation**, **Restart Simulation** | Owns the lab's ROS 2/Gazebo simulation process group. Opening or closing a workspace is not a simulation action. |
+| Experiment | **Run**, **Run Batch**, **Cancel Experiment**, **Cancel Batch** | Starts or cancels a test, benchmark, training job, inspection or batch within an already configured lab session. Use a more descriptive noun where multiple experiment types coexist. |
+| Configuration | **Load YAML**, **Save YAML**, **Publish to Main Simulation** | Load reads lab-owned settings into controls; Save persists the lab YAML; Publish explicitly updates a production artifact. Save RTF caps and other persisted lab settings also belong here. |
+| Viewers | **Gazebo**, **RViz** | Toggles optional visualization clients only. Opening a viewer must not start or restart the simulation implicitly. |
+| Other | **Refresh**, **Export**, **Delete**, **Rename**, **Import**, **Reset Parameters** | Utility/data-management actions and domain-specific editing operations that do not fit the other groups. |
+
+Keep semantics distinct: changing a configuration is not the same as starting a simulation; publishing is not saving; cancelling an experiment is not stopping the simulation; closing a viewer is not stopping the simulation. When applying a change requires a restart, label that operation explicitly (for example, **Apply Render Budget & Restart Simulation**) and restart only a session that is already running. Reflect ownership and runtime state in each button's enabled/disabled state.
 
 FHD and QHD use the same CSS-pixel component dimensions. The workspace expands fluidly at wider CSS viewport widths; plots, previews and data tables may use the added space, while control heights, card padding, typography and button dimensions remain unchanged. Breakpoints respond to the browser's CSS viewport, not the monitor's advertised physical resolution.
 
