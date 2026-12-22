@@ -57,17 +57,27 @@ or control a lab's ROS 2/Gazebo simulation.
 
 ## Status slot
 
-The action-bar status area is not a button group. It uses two lines:
+The action-bar status area is not a button group. It is reserved for the one
+foreground experiment/job and uses two lines:
 
-1. Primary action/session state.
-2. Detail, progress or feedback message.
+1. Active operation and primary state.
+2. Progress, active case/variant, elapsed time or concise operation detail.
 
-On desktop it occupies about half of the available action-bar width, leaving
-the rest for right-aligned action groups. On narrow viewports it becomes
-full-width above the horizontally scrollable action row. Long lines are
-truncated rather than increasing the fixed desktop bar height. Infrastructure
-health belongs in the masthead/infrastructure status, not in the experiment
-status slot.
+Examples include a FollowPath trial phase, sweep pose count, training epoch,
+benchmark sample progress or integration batch number. Do not put persistent
+simulation lifecycle, ROS/backend connectivity, dependency readiness or
+routine “Saved YAML” confirmations here. Those belong to Infrastructure
+Badge/Status, Notifications or local Contextual Status respectively.
+Simulation start/stop may generate a brief notification while the persistent
+runtime state is updated in Infrastructure.
+
+On desktop the slot occupies about half of the available action-bar width,
+leaving the rest for right-aligned action groups. On narrow viewports it
+becomes full-width above the horizontally scrollable action row. Long lines
+are truncated rather than increasing the fixed desktop bar height.
+
+See [MESSAGE_SYSTEM.md](MESSAGE_SYSTEM.md) for the complete routing rules,
+per-lab message inventory and migration findings.
 
 ## Change checklist
 
