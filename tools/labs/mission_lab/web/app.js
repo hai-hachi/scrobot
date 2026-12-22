@@ -33,6 +33,9 @@
 
   function inform(message) {
     $("publish-state").textContent = message;
+    if (/could not|not available|unavailable|failed|failure|error|http [45]\\d\\d|exception/i.test(message)) {
+      window.SCROBOT?.notify(message, "error");
+    }
   }
 
   function yawDegrees(radians) {
