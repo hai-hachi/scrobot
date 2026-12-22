@@ -122,6 +122,10 @@ class GazeboAdapter:
         self.image_costs = {key: deque(maxlen=25) for key in CAMERAS}
         self.frame_sizes = {}
         self.sim_stats = {}
+        self.world_stats_subscription_ok = False
+        self.world_stats_subscription_error = None
+        self.world_stats_subscription_stop = threading.Event()
+        self.world_stats_thread = None
         self.errors = deque(maxlen=12)
         self.last_action = "Calibration world starting"
         self.frames_visible = True
@@ -152,7 +156,39 @@ class GazeboAdapter:
                                      lambda msg, key=key: self.on_image(key, msg))
             if not ok:
                 self.errors.append(f"Could not subscribe to {topic}")
-        self.node.subscribe(WorldStatistics, f"/world/{WORLD}/stats", self.on_stats)
+        self.world_stats_subscription_ok = bool(
+            self.node.subscribe(WorldStatistics, f"/world/{WORLD}/stats", self.on_stats)
+        )
+        if not self.world_stats_subscription_ok:
+            self.world_stats_subscription_error = "Initial Gazebo world-statistics subscription was rejected"
+            self.world_stats_thread = threading.Thread(
+                target=self._retry_world_stats_subscription,
+                name="GazeboWorldStatsSubscription", daemon=True
+            )
+            self.world_stats_thread.start()
+
+    def _retry_world_stats_subscription(self):
+        # Gazebo may not have advertised its world transport topics when the
+        # dashboard adapter is constructed. Retry only this readiness-critical
+        # subscription until it is accepted or the lab shuts down.
+        while not self.world_stats_subscription_stop.wait(2.0):
+            try:
+                subscribed = bool(
+                    self.node.subscribe(
+                        self.WorldStatistics, f"/world/{WORLD}/stats", self.on_stats
+                    )
+                )
+            except Exception as exc:
+                with self.lock:
+                    self.world_stats_subscription_error = str(exc)
+                continue
+            with self.lock:
+                self.world_stats_subscription_ok = subscribed
+                self.world_stats_subscription_error = None if subscribed else (
+                    "Gazebo world-statistics subscription is not accepted yet"
+                )
+            if subscribed:
+                return
 
     def _frame_loop(self):
         # MarkerManager lives in the Gazebo GUI/render scene. Separate from
@@ -666,6 +702,8 @@ class GazeboAdapter:
                     ) if self.image_costs[key] else None,
                     "jpeg_kib": round(self.frame_sizes.get(key, 0) / 1024, 1),
                 }
+            stats["world_stats_subscribed"] = self.world_stats_subscription_ok
+            stats["world_stats_subscription_error"] = self.world_stats_subscription_error
             return {
                 "sim": stats, "feeds": frame_info,
                 "lights": len(self.light_names), "settings": self.settings,
@@ -720,6 +758,9 @@ class GazeboAdapter:
         return result
 
     def stop(self):
+        self.world_stats_subscription_stop.set()
+        if self.world_stats_thread is not None:
+            self.world_stats_thread.join(timeout=2.5)
         self.gui_stop.set()
         self.gui_thread.join(timeout=3.0)
         self.frames_stop.set()
@@ -738,6 +779,7 @@ class Lab:
         self.command_generations = {"/api/lights": 0, "/api/materials": 0, "/api/preview": 0}
         self.owns_simulation = launch
         self.proc = None
+        self.started_at = time.monotonic()
         self.workdir = workdir
         self.source = source
         self.spawned = []
@@ -776,11 +818,58 @@ class Lab:
             datetime.now(timezone.utc).isoformat() + " ===\n"
         )
         self.loghandle.flush()
+        self.started_at = time.monotonic()
         self.proc = subprocess.Popen(
             command, stdout=self.loghandle, stderr=subprocess.STDOUT,
             start_new_session=True, env=os.environ.copy()
         )
         print(f"Gazebo PID {self.proc.pid}; log {self.log}", flush=True)
+
+    def simulation_status(self, sim=None):
+        """Report process and world-statistics readiness separately from HTTP readiness."""
+        if sim is None:
+            sim = self.adapter.status()["sim"]
+        now = time.monotonic()
+        startup_age = max(0.0, now - self.started_at)
+        exit_code = self.proc.poll() if self.proc is not None else None
+        stats_age = sim.get("stats_age_s")
+        stats_fresh = stats_age is not None and stats_age < 5.0
+        if exit_code is not None:
+            state = "failed"
+            message = f"ROS 2 launch exited with code {exit_code}; inspect the Gazebo launch log."
+        elif stats_fresh:
+            state = "ready"
+            message = "Gazebo is publishing fresh world statistics."
+        elif startup_age < 45.0:
+            state = "starting"
+            if not sim.get("world_stats_subscribed", False):
+                message = "Retrying the Gazebo world-statistics subscription."
+            else:
+                message = (
+                    f"Waiting for Gazebo world statistics ({startup_age:.0f}s since launch)."
+                )
+        else:
+            state = "degraded"
+            if not sim.get("world_stats_subscribed", False):
+                message = (
+                    "Gazebo world-statistics subscription was not accepted after 45s; "
+                    "check Gazebo Transport discovery and the launch log."
+                )
+            else:
+                message = (
+                    "No fresh Gazebo world statistics after 45s; check the Gazebo launch "
+                    "log and the /world/badminton_court/stats transport connection."
+                )
+        return {
+            "state": state,
+            "message": message,
+            "startup_age_s": round(startup_age, 1),
+            "world_stats_subscribed": bool(sim.get("world_stats_subscribed", False)),
+            "world_stats_subscription_error": sim.get("world_stats_subscription_error"),
+            "process_id": self.proc.pid if self.proc is not None else None,
+            "exit_code": exit_code,
+            "managed": self.owns_simulation,
+        }
 
     def _stop_simulation(self):
         self.gui.close()
