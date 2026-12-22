@@ -6,11 +6,14 @@ from unittest.mock import patch
 
 from tools.labs.mission_lab.backend.config import DEFAULTS, next_pose_name, validate
 from tools.labs.mission_lab.backend import production_config
-from tools.labs.mission_lab.backend.runtime import MissionRuntime
+from tools.labs.mission_lab.backend.runtime import MissionRuntime, _tail_text
 from tools.labs.mission_lab.backend.clock_telemetry import realtime_factor, topic_frequency
 
 
 class MissionLabBackendTests(unittest.TestCase):
+    def test_missing_trial_log_is_safe_to_read(self):
+        self.assertEqual(_tail_text(None), "")
+
     def test_default_mission_config_is_valid(self):
         settings = validate(deepcopy(DEFAULTS))
         self.assertNotIn("batch", settings)
