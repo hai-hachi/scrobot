@@ -132,3 +132,32 @@ relocalization, independent ground-truth evaluation, sequential batch
 execution, and durable per-trial/aggregate records. Trajectory visualization,
 cross-case A/B/C orchestration, and richer statistical plots remain outside
 this first backend slice.
+
+## Planned case boundaries (not implemented)
+
+The intended Mission Lab suite is divided into three independently testable
+cases. Only Case A is implemented in the current backend slice.
+
+- **Case A — Global Localization (implemented):** exercise the production
+  AprilTag search/approach and relocalization actions, then compare the
+  estimated robot pose with independent ground truth. Current acceptance
+  uses position and heading RMSE plus final-sample tolerances.
+- **Case B — Sweep Path Following (planned):** begin after the robot has
+  acquired a tag and a goal has been placed in front of it. Evaluate the
+  planner/tracker path from that point to the final goal pose. The discussed
+  metrics are path-tracking RMSE, ISE (integral squared error), and total
+  completion time. The exact error signal, coordinate frame and settling
+  window must be fixed in the experiment specification before implementation.
+- **Case C — Local Collection (planned):** isolate and validate the local
+  collection behavior as its own case. Its acceptance metrics and execution
+  contract still need to be specified; do not infer them from Case A or B.
+
+A related planned diagnostic is AprilTag pose-estimation quality while a tag
+is visible: record estimate error against independent ground truth as a
+function of robot-to-tag distance. The expected trend is decreasing error
+(increasing accuracy) as the robot approaches the tag, but this is a test
+hypothesis, not an implemented acceptance claim.
+
+These planned cases must remain separate from the current Case A backend and
+must not be described as complete until their runner, records, metrics and
+acceptance tests exist.
