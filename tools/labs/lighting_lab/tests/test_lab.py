@@ -2,10 +2,13 @@
 """Offline contract tests: run with python3 -m unittest discover -s tools/labs/lighting_lab -v."""
 import importlib.util
 import tempfile
+import time
 import unittest
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 from scene import (
     WORLD, DEFAULTS, MAX_LIGHTS, build_world, centered_positions,
@@ -17,6 +20,7 @@ from performance import (
     PREVIEW_PROFILES, changed_fields, dirty_material_groups, preview_world_settings,
 )
 from server import configure_warp_safe_network
+from backend.runtime import Lab
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf"
@@ -314,6 +318,39 @@ class SceneTests(unittest.TestCase):
         for route in ("/api/venue", "/api/orbit", "/api/config"):
             self.assertIn(f'"{route}"', http)
 
+    def test_simulation_readiness_distinguishes_starting_ready_degraded_and_failed(self):
+        waiting = {
+            "stats_age_s": None,
+            "world_stats_subscribed": False,
+            "world_stats_subscription_error": "subscription pending",
+        }
+        lab = SimpleNamespace(
+            proc=None, started_at=time.monotonic(), owns_simulation=False
+        )
+        starting = Lab.simulation_status(lab, waiting)
+        self.assertEqual(starting["state"], "starting")
+        self.assertIn("subscription", starting["message"].lower())
+
+        ready = Lab.simulation_status(lab, {
+            "stats_age_s": 0.2, "world_stats_subscribed": True,
+        })
+        self.assertEqual(ready["state"], "ready")
+
+        lab.started_at -= 46
+        degraded = Lab.simulation_status(lab, {
+            "stats_age_s": None, "world_stats_subscribed": True,
+        })
+        self.assertEqual(degraded["state"], "degraded")
+        self.assertIn("45s", degraded["message"])
+
+        process = Mock()
+        process.poll.return_value = 2
+        process.pid = 1234
+        lab.proc = process
+        failed = Lab.simulation_status(lab, waiting)
+        self.assertEqual(failed["state"], "failed")
+        self.assertEqual(failed["exit_code"], 2)
+
     def test_dashboard_has_three_cameras_and_actions(self):
         text = HTML.read_text()
         parser = IdParser()
@@ -332,6 +369,10 @@ class SceneTests(unittest.TestCase):
         self.assertNotIn("free-pitch", parser.ids)
         self.assertNotIn("move-free", parser.ids)
         self.assertNotIn("Free camera · position and rotation", text)
+        self.assertIn('<script src="/court-map.js"></script>', text)
+        self.assertIn('id="courtSurface"', text)
+        self.assertIn('id="robotMarker"', text)
+        self.assertIn("SCCourtMap.drawSurface", text)
 
 
 if __name__ == "__main__":
