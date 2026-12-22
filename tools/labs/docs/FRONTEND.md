@@ -27,14 +27,14 @@ These components must share the same visual dimensions, typography, states and s
 | Infrastructure status | Full-width message surface below the speed cap; 12px padding, 6px radius, 1px border |
 | Speed-cap control | One 12px-padded card, 8px internal control gap, shared slider/value/save-button geometry |
 | Telemetry | Equal-track responsive grid; 9px vertical / 12px horizontal tile padding; 11px labels and 20px tabular values |
-| Section tabs | Desktop tabs each occupy one of twelve equal full-width tracks; labels are centered horizontally and vertically; 34px minimum height, 8px gap, shared selected/hover/focus states. At ≤900px, use two responsive columns |
+| Section tabs | Each desktop tab occupies one of twelve equal full-width tracks; labels are left-aligned within their track; 34px minimum height, 8px gap, shared selected/hover/focus states. At ≤900px, use two responsive columns |
 | Cards | 12px padding, 6px radius, 1px border, shared panel surface; no default external margin |
 | Card headers | 14px bold, 30px minimum row height, 8px bottom padding and divider |
 | Subsection headers | 12px semibold, 8px top padding and divider |
 | Form controls | 34px fields, 11px labels, shared border, radius, focus, disabled and error states |
 | Buttons | 30px minimum height; primary, secondary, outline and danger variants; consistent hover and disabled states |
 | Notifications | Shared padding, border, radius and semantic success/warning/failure colors |
-| Action bar | Fixed full-width surface; 64px desktop height; fixed 36px two-line status slot left and action groups right; 12px outer padding and 8px gaps. Keep the slot reserved when empty; truncate long lines rather than changing bar height |
+| Action bar | Fixed full-width surface; 64px desktop height; two-line status slot takes about 50% of the available bar width on desktop, with action groups using the remaining space; 36px status height, 12px outer padding and 8px gaps. Keep the slot reserved when empty; truncate long lines rather than changing bar height |
 | Tables | 11px text, 7px × 9px cell padding, 1px row dividers; wide data scrolls inside its own wrapper |
 
 The component source of truth is split by responsibility: `lab_theme.css` owns tokens, `lab_components.css` owns common component styling, and `lab_components.js` assigns semantic component roles and presentation behavior. A lab stylesheet may define its domain-specific layout or visualization sizing; it may not redefine the shared component contract.
@@ -47,9 +47,9 @@ For process-owning labs, use five action groups in this order: **Session**, **Ex
 
 | Group | Canonical labels | Meaning |
 |---|---|---|
-| Session | **Start Simulation**, **Stop Simulation**, **Restart Simulation** | Owns the lab's ROS 2/Gazebo simulation process group. Opening or closing a workspace is not a simulation action. |
-| Experiment | **Run**, **Run Batch**, **Cancel Experiment**, **Cancel Batch** | Starts or cancels a test, benchmark, training job, inspection or batch within an already configured lab session. Use a more descriptive noun where multiple experiment types coexist. |
-| Configuration | **Load YAML**, **Save YAML**, **Publish to Main Simulation** | Load reads lab-owned settings into controls; Save persists the lab YAML; Publish explicitly updates a production artifact. Save RTF caps and other persisted lab settings also belong here. |
+| Session | **Start Sim**, **Stop Sim**, **Restart Sim** | Owns the lab's ROS 2/Gazebo simulation process group. Opening or closing a workspace is not a simulation action. |
+| Experiment | **Run**, **Run Batch**, **Cancel**, **Cancel Batch** | Starts or cancels a test, benchmark, training job, inspection or batch within an already configured lab session. Use a more descriptive noun where multiple experiment types coexist. |
+| Configuration | **Load YAML**, **Save YAML**, **Publish** | Load reads lab-owned settings into controls; Save persists the lab YAML; Publish explicitly updates a production artifact. Save RTF caps and other persisted lab settings also belong here. |
 | Viewers | **Gazebo**, **RViz** | Toggles optional visualization clients only. Opening a viewer must not start or restart the simulation implicitly. |
 | Other | **Refresh**, **Export**, **Delete**, **Rename**, **Import**, **Reset Parameters** | Utility/data-management actions and domain-specific editing operations that do not fit the other groups. |
 
@@ -168,9 +168,11 @@ and single content-container rule are identical to every lab.
 - Description switch affects static explanatory text only. Prefer overlay
   scrollbars without reserved gutter; retain accessible scrolling.
 - Use one fixed two-line status slot in every lab action bar: the primary
-  state is on line one and the detail/progress message is on line two. Keep
-  both messages inside the slot at the left; action groups stay right-aligned.
-  Do not move status text into the masthead, above the bar or below it.
+  state is on line one and the detail/progress message is on line two. On
+  desktop, the slot occupies about half of the available action-bar width;
+  action groups use the remaining width and stay right-aligned. At ≤900px,
+  the status slot becomes full-width above the horizontally scrollable
+  action row. Do not move status text into the masthead, above the bar or below it.
 - On desktop, keep the bar exactly 64px high and reserve a 36px status slot
   even when no message is present. Empty, one-line and two-line status states
   must not change the bar height or move the action buttons. Truncate long
@@ -198,7 +200,9 @@ Use three shared elements across all labs. Class names below are the canonical t
 - Connection errors belong here, not in badge labels.
 
 ### Experiment Status (`.sc-experiment-status`)
-- Bottom-left of the Action Bar; actions remain right-aligned.
+- Bottom-left of the Action Bar; about 50% of the available action-bar width
+  on desktop. The legacy `.sc-action-status` selector is still accepted by
+  shared CSS during migration; use `.sc-experiment-status` for new markup.
 - User action feedback, configuration save/load/publish, presets, experiment targets, parameter application, execution stages, live run/batch progress, cancellation and outcomes.
 - Update dynamically during execution (e.g. 3/8 · SMC-y1 · Arc · B · Tracking). Consolidate redundant standalone live progress messages into this element.
 - Do not display unrelated infrastructure state. An experiment failure does not necessarily imply infrastructure failure; if Gazebo crashes, infrastructure status explains the crash and experiment status reports the aborted run.
@@ -279,7 +283,7 @@ Shuttle distribution: keep all five primary fields on one row when space permits
 
 #### Shared implementation
 Target component names: `.sc-positioner`, `.sc-positioner-grid`, `.sc-court-viewport`, `.sc-positioner-controls`, `.sc-pose-fields`, `.sc-pose-marker`, `.sc-pose-presets`.
-Target shared modules: `positioner.js` for interaction and `court_map.js` for geometry and coordinate transforms. Keep one canonical geometry, palette, transform and interaction implementation; labs supply configuration, overlays, additional controls and backend callbacks. Preserve existing live IDs during migration.
+`court_map.js` is the implemented source of truth for court surface geometry, palette, coordinate transforms, `drawSurface()` and `drawPoseMarker()`. A separate shared `positioner.js` interaction module remains a migration target; until then, lab-owned interaction handlers may remain, but must use the shared court geometry and preserve existing live IDs.
 
 
 ## 10. Implementation and validation
@@ -290,8 +294,9 @@ contract in this document is the current source of truth for common tokens,
 cards, headers, form controls, tabs, telemetry, notifications, tables and
 action-bar geometry. Keep this component contract distinct from the remaining
 structural and deeper renderer migrations: the single-shell R8 migration is
-still pending, as are any shared Positioner interaction, complete court
-geometry and plot-renderer migrations not already implemented. Run shared unit
+still pending, as are the shared Positioner interaction and plot-renderer
+migrations. Court geometry and surface rendering already use the shared
+`court_map.js` contract. Run shared unit
 tests, snapshot checks, browser component/layout checks and manual Hub
 inspection when changing those areas. No production configuration or
 simulation changes are part of frontend-only work.
@@ -307,7 +312,7 @@ The following is the target architecture, not a claim that every existing lab ha
 - Use semantic header/main/nav/section/footer, real buttons, labels associated with unique input IDs, native details/summary for disclosure, and accessible tab selection. Keep hidden panes and conditional fields hidden from layout and keyboard navigation. Use type="button" for non-submit actions.
 - Use data-sc-component for component identity, data-sc-card-header and data-sc-subheader for header roles, and explicit action group/order attributes. Prefer stable IDs or role selectors over matching visible headings, child indices or button text. Keep existing backend-bound IDs intact.
 - Reuse card, stack, grid, metric, field, viewport, toolbar, status, configuration inspector, diagnostics and experiment table structures. Do not duplicate an element simply to move it between sections.
-- All telemetry groups use a centered 12-track row. Each desktop tile spans exactly one twelfth of available width; use six tiles per row at widths ≤1150px and three per row at widths ≤600px. Center labels, values and detail text inside each tile. Do not restore auto-fit equal-width tiles for individual labs.
+- Telemetry cards retain the shared responsive auto-fit grid with equal-width tracks (`repeat(auto-fit, minmax(150px, 1fr))`). Do not apply the section-tab 12-track rule to telemetry. Each tile keeps the three-row label/value/detail structure; values use tabular numerals.
 - The Hub is a launcher, not a second experiment dashboard, but it follows the same outer shell and single `main.sc-content` contract. Its optional sidebar owns navigation; its named dynamic view host (target: `#hub-view-root`) lives inside the one main element. Do not retain a generic inner `.content` wrapper as a Hub exception. Its stopped state panel fills the available workspace. When a selected lab is running, maximize the native iframe; hide duplicate telemetry, RTF controls, configuration provenance, descriptions and banners. Retain lab selection, stop/restart, standalone opening and access to process diagnostics. Native labs own their experiment controls.
 
 ### CSS: one owner per styling rule
@@ -333,7 +338,7 @@ The following is the target architecture, not a claim that every existing lab ha
 | tools/labs/shared/lab_components.css | Shared shell and component styling |
 | tools/labs/shared/lab_components.js | Shared UI behavior |
 | tools/labs/shared/lab_layout.js | Legacy standalone layout adapters |
-| tools/labs/shared/court_map.js | Court geometry and transforms (migration target) |
+| tools/labs/shared/court_map.js | Canonical court geometry, palette, coordinate transforms and surface/pose drawing |
 | tools/labs/shared/plotly_theme.js | Common Plotly theme |
 | tools/labs/shared/config_inspector.js | Configuration inspection |
 | tools/labs/shared/batch_scorecard.js | Batch comparison utilities |
@@ -458,9 +463,13 @@ serve the shared assets from read-only static routes.
 - **Topics:** tables share typography and spacing. Advanced timing columns
   are collapsed initially on Odometry and Performance and can be shown via
   Advanced; no value is recomputed or renamed. Sim Hz and wall Hz are distinct.
-- **Action footer:** Session, Experiment, Configuration and Viewer controls
-  are grouped using their current handlers. Tab-specific control groups keep
-  their original view ownership and cannot trigger hidden tabs.
+- **Action footer:** Session, Experiment, Configuration, Viewers and Other
+  controls are grouped in that order using their existing handlers. Labels
+  use the compact vocabulary (Start Sim, Stop Sim, Restart Sim, Run, Cancel,
+  Publish, Gazebo and RViz); use contextual nouns such as Capture, Inspect,
+  Train, Validate, Benchmark and Run Batch when multiple experiment types
+  coexist. Tab-specific groups keep their original view ownership and cannot
+  trigger hidden tabs.
 - **Plot utilities:** existing canvas plots can expand and export PNG without
   replacing the lab-owned renderer. Plotly retains its original toolbar.
 
