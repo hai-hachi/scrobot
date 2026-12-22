@@ -6,10 +6,30 @@
 - `log_text.py` — normalize CR progress output and strip terminal control bytes from browser log tails,
   leaving original log files unchanged.
 - `processes.py` — owned process-group status, interrupt and SIGINT/TERM/KILL shutdown escalation. Callers must launch owned groups with `start_new_session=True`; attached processes must never be passed to the stop helper.
+- `python_env.py` — canonical child-process environment builder. It preserves the sourced ROS/workspace environment, prepends `tools/labs` and the repository root to `PYTHONPATH`, and applies lab-owned ROS/Gazebo overrides without mutating the parent process.
+- `runtime_status.py` — common additive runtime envelope for owned and attached lab sessions: lifecycle state, start time/elapsed time, process PID/exit code/ownership, named required and optional readiness checks, error text, and log reference. Each lab owns its probes; experiment state and metrics remain lab-specific.
 - `process_metrics.py` and `gpu_metrics.py` — reusable scoped CPU/RAM and GPU samplers. Their reported scope and missing-data semantics must remain explicit.
 - `experiment_results.py` — additive common run metadata and atomic JSON result writes; domain-specific metrics and result layouts remain owned by each lab.
 
 Individual labs import these shared modules directly.
+
+## Backend runtime contract
+
+Runtime-owning services expose the common object as `runtime_contract`.
+The envelope uses `state` values `stopped`, `starting`, `ready`,
+`degraded`, or `failed`; `process` describes ownership and exit state;
+`readiness.checks` names required and optional probes; and `error` /
+`log_ref` provide diagnostic context. The Hub's HTTP bind, Lighting's
+Gazebo world statistics and camera feed, and Navigation's stack/map monitor
+remain distinct probes. Mission's existing `runtime` response and each
+lab's legacy top-level fields are retained for API compatibility.
+
+Readiness is not inferred from process liveness when a lab declares required
+domain checks. Attached sessions use `managed=False` and must report at
+least one explicit external readiness probe before they can be considered
+ready. Optional telemetry (such as Mission clock telemetry) is visible but
+does not block readiness.
+
 
 - `sim_speed.py` — shared RTF caps; the Planner, Tracker and Integration aliases use one Nav2 setting.
 - `lab_ui.py` — optional Gazebo GUI lifecycle and bounded, cleaned log tails.
