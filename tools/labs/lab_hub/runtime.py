@@ -1,7 +1,8 @@
-"""Exclusive, owned subprocess sessions for the Lab Hub.
+"""Exclusive, Hub-owned lab web backends.
 
-No user-provided commands, ports or file paths.  The Hub never attaches to or
-kills a pre-existing server.  A browser opening a lab is not a run command.
+No user-provided commands, ports or file paths. The Hub never attaches to or
+kills a pre-existing server. Opening a workspace starts only its web backend;
+each lab owns its separate, explicit simulation lifecycle.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -67,7 +68,7 @@ class Runtime:
             if self._active():
                 if self.current.lab == key:
                     return self.status()
-                raise Busy(f'{self.current.lab} owns the simulation session. Stop it before launching {key}.')
+                raise Busy(f'{self.current.lab} workspace backend is already open. Close it before opening {key}.')
             if self.probe(lab.port):
                 raise Busy(f'Port {lab.port} is already in use by an unmanaged process. Stop that server or use it standalone; Hub will not terminate it.')
             # Refuse a new session until any tracked exit has been reaped.
