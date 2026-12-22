@@ -119,14 +119,13 @@ the content-container structure does not.
 
 ### Legacy markup and migration
 
-Older pages may still contain `<main class="shell">`, `<main class="content">`,
-an outer `.shell`/`.wrap`, or an immediate nested `.content` wrapper.
-These are compatibility inputs only, not alternative standards. The
-`lab_layout.js` adapter currently normalizes supported standalone pages by
-creating/reusing `.sc-shell`, moving the existing main and controls without
-cloning them, and unwrapping an immediate `.content` child. It still adds a
-legacy `.content` alias to some main elements; that alias is transitional and
-must be removed after old CSS selectors have been migrated to `.sc-content`.
+The standalone source dashboards now author a `.sc-shell`
+with exactly one `main.sc-content`; the adapter reuses that shell and keeps
+existing controls connected. The legacy `.content` alias has been removed
+from main elements. As a backward-compatibility guard, the adapter may still
+unwrap an immediate legacy `.content` child, but new source HTML must not
+author that wrapper. Shared shell, RTF and layout selectors target
+`main.sc-content`.
 
 The Lab Hub now follows the canonical source structure: a direct-child
 masthead, one `.sc-shell` with sibling sidebar and `main.sc-content`, a named
@@ -134,14 +133,12 @@ masthead, one `.sc-shell` with sibling sidebar and `main.sc-content`, a named
 session management. The Hub has no experiment action bar, so its toolbar must
 not use the `.sc-actionbar` class or inherit the experiment status slot.
 
-Mobility and Odometry now keep their runtime-log panels inside their owning
-main workspace before the compatibility adapter processes them. Nav2/Mission
-source pages and older standalone pages may still retain transitional classes
-or legacy markup normalized by `lab_layout.js`; those remain migration gaps,
-not alternate standards. Remove the compatibility aliases only after all
-shared and lab-owned CSS selectors have moved to `.sc-content`, and preserve
-all existing IDs, event handlers, active-tab behavior, iframe ownership, API
-routes and backend semantics.
+Nav2 Planner/Tracker/Integration and Mission author a direct-child
+masthead, a single `.sc-shell`, and `main.sc-content`. The Hub does likewise
+and keeps its separate `.sc-hub-toolbar`. Preserve existing IDs, event
+handlers, active-tab behavior, iframe ownership, API routes and backend
+semantics. The adapter remains a legacy layout compatibility layer only;
+new labs must not add wrapper-specific output.
 
 New pages must author the canonical structure directly. Do not extend the
 adapter with another special-case wrapper to accommodate a new lab.

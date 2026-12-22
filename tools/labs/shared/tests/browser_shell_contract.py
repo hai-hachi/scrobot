@@ -61,7 +61,8 @@ def run() -> None:
                 assert page.locator("body > header:not(.sc-masthead)").count() == 0, (
                     lab, "legacy masthead leaked outside the shell"
                 )
-                assert page.locator("body > .sc-shell > main.sc-content.content").count() == 1, lab
+                assert page.locator("body > .sc-shell > main.sc-content").count() == 1, lab
+                assert page.locator("main.sc-content.content").count() == 0, lab
                 assert page.locator("body > .sc-shell > header").count() == 0, (
                     lab, "legacy masthead remains inside the shell"
                 )

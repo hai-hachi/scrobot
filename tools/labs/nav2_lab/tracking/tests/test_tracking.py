@@ -1269,7 +1269,7 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     tracker_js=(HERE/"web/app.js").read_text()
     planner_css=(HERE.parent/"planning/web/style.css").read_text()
 
-    assert ".content{max-width:1800px}" in planner_css
+    assert "main.sc-content{max-width:1800px}" in planner_css
     assert "width:100%;max-width:1800px;min-width:0;" in tracker_css
     assert "class=\"controller-collection\"" in tracker_html
     assert "class=\"controller-card-grid\"" in tracker_html
@@ -1288,7 +1288,7 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     assert "section.append(pane)" in tracker_js
     assert "class=\"lab-logs\"" in tracker_html
     assert "width:100%;max-width:none;margin:16px 0 25px;" in tracker_css
-    # The logs must be INSIDE .content so width and spacing rules apply.
+    # The logs must be inside main.sc-content so width and spacing rules apply.
     logs_at=tracker_html.index('<details class="lab-logs">')
     footer_at=tracker_html.index('<footer class="actionbar sc-actionbar">')
     assert '</section>\n</div>\n<footer' not in tracker_html

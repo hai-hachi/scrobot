@@ -45,13 +45,8 @@ def page_html(name):
     html=(ROOT/index).read_text(encoding="utf-8")
     html=re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "",html,flags=re.I)
     if name == "planner":
-        # Reproduce the shared JS adapter's final DOM state after it moves the
-        # original sidebar brand into a direct-child Nav2 masthead.
-        html=html.replace(
-            '<body class="planner-lab">',
-            '<body class="planner-lab sc-nav2-masthead"><header class="sc-masthead"></header>',
-            1,
-        )
+        # Planner now authors its direct-child masthead in the source HTML.
+        html=html.replace('<body class="planner-lab">','<body class="planner-lab sc-nav2-masthead">',1)
     def inline(match):
         href=match.group(1)
         if href not in css:
@@ -63,14 +58,14 @@ def page_html(name):
 
 GEOMETRY="""() => {
  const main=document.querySelector('main');
- const content=main.matches('.sc-content') ? main : main.querySelector('.content');
+ const content=main;
  const footer=document.querySelector('body > footer.sc-actionbar,body > footer.sc-hub-toolbar');
  const bounds=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width}};
  return {main:bounds(main),content:bounds(content),footer:bounds(footer),
          scrollWidth:document.documentElement.scrollWidth};
 }"""
 SPACING_SELECTORS=(
-    ".content",
+    "main.sc-content",
     ".hero",
     ".planner-live-metrics",
     ".planner-live-metrics .metric",
