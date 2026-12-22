@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import os
 from pathlib import Path
-import signal
 import socket
 import subprocess
 import sys
@@ -17,7 +16,7 @@ import time
 from typing import Callable
 
 from .catalog import BY_KEY, ROOT
-from tools.labs.shared.processes import signal_group
+from tools.labs.shared.processes import stop_process
 from tools.labs.shared.python_env import lab_python_environment
 
 class Busy(RuntimeError):
@@ -97,31 +96,9 @@ class Runtime:
             if session is None:
                 return self.status()
             proc = session.process
-            if proc.poll() is None:
-                # SIGINT allows native servers to run their KeyboardInterrupt
-                # finally blocks and close their own Gazebo/RViz processes.
-                # Escalation is a last resort, restricted to this owned group.
-                try:
-                    signal_group(proc.pid, signal.SIGINT, missing_ok=False)
-                except ProcessLookupError:
-                    pass
-                try:
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    try:
-                        signal_group(proc.pid, signal.SIGTERM, missing_ok=False)
-                    except ProcessLookupError:
-                        pass
-                    try:
-                        proc.wait(timeout=3)
-                    except subprocess.TimeoutExpired:
-                        try:
-                            signal_group(proc.pid, signal.SIGKILL, missing_ok=False)
-                        except ProcessLookupError:
-                            pass
-                        proc.wait(timeout=3)
-            else:
-                proc.wait(timeout=1)
+            # Graceful SIGINT gives the server its normal finally/cleanup path;
+            # escalation remains restricted to this Hub-owned process group.
+            stop_process(proc, timeouts=(10, 3, 3))
             self.current = None
             return self.status()
 
