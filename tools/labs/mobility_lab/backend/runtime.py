@@ -150,13 +150,12 @@ class Lab:
 
     def stop_sim(self, *, close_bridge=True):
         self.gui.close()
-        if self.bridge is not None:
+        if self.bridge is not None and close_bridge:
             try:
                 self.bridge.node.abort()
             finally:
-                if close_bridge:
-                    self.bridge.close()
-                    self.bridge = None
+                self.bridge.close()
+                self.bridge = None
         p = self.proc
         self.proc = None
         if p is not None:
