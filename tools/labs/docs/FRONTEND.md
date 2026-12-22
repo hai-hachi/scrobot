@@ -208,10 +208,14 @@ the detailed evidence layers, not additional global message surfaces.
   It describes only the currently active experiment or job: primary state on
   line one, progress/context on line two. Do not leave “Simulation stopped”
   here as a permanent state.
-- **Notification**: one shared transient notification region for
-  user-triggered success, warning and error feedback. Use it for actions such
-  as Save, Load, Publish, export, import and accepted/failed commands. It is
-  not a progress display and must not be updated on every poll.
+- **Notification** (.sc-notice): one shared Nav2-style, full-width notice
+  immediately below the title/hero (or Hub top line). It grows with its content,
+  preserves line breaks and wraps long commands; it has no fixed height,
+  max-height or ellipsis. Use `window.SCROBOT.notify(message, severity, options)`
+  for user-triggered success, warning and error feedback. Success/info default
+  to 6 seconds, warnings to 12 seconds, and errors remain until replaced.
+  Identical repeated messages are deduplicated. This is not a progress display
+  and must not be updated on every poll.
 - **Contextual Status**: local status and validation beside the relevant
   control, configuration, prerequisite, viewer or result. Do not promote
   local configuration provenance or a field warning to global infrastructure.
