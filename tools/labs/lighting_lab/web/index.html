@@ -982,7 +982,8 @@ body.sc-lighting #lightfields{gap:8px}
     <span id="conn">Starting Gazebo…</span>
   </div>
 </header>
-<main>
+<div class="sc-shell">
+<main class="sc-content">
   <section class="metrics">
     <div class="metric"><small>Real-time factor</small><strong id="m-rtf">—</strong><span>Measured RTF · compare with selected speed cap</span></div>
     <div class="metric"><small>Robot RGB rate</small><strong id="m-robot-fps">—</strong><span>Frames per second received</span></div>
@@ -1181,6 +1182,7 @@ body.sc-lighting #lightfields{gap:8px}
    <details><summary>Gazebo GUI client</summary><pre id="labGuiLog" class="lablog">GUI closed.</pre></details>
  </section>
 </main>
+</div>
 <script src="/court-map.js"></script>
 <script>
 "use strict";
@@ -1844,8 +1846,8 @@ getStatus();
     return {masthead,headStatus,footer,status,actions};
   }
   function normalizeShell(main){
-    // One page shell owns the workspace. Preserve the legacy .content selector
-    // on main, but remove nested content wrappers.
+    // One page shell owns the workspace. main.sc-content is the only content landmark.
+    // Unwrap an immediate legacy content wrapper without retaining its class on main.
     let shell;
     if(main.classList.contains('shell') || main.classList.contains('wrap')){
       main.classList.remove('shell','wrap');
@@ -1864,7 +1866,8 @@ getStatus();
         shell.classList.add('sc-shell');
       }
     }
-    main.classList.add('sc-content','content');
+    main.classList.remove('content');
+    main.classList.add('sc-content');
     const legacyContent=q(':scope > .content',main);
     if(legacyContent){
       while(legacyContent.firstChild)main.insertBefore(legacyContent.firstChild,legacyContent);
@@ -2223,7 +2226,7 @@ getStatus();
   try {showDescriptions = window.localStorage.getItem(key) === 'true';} catch (_) {}
 
   function descriptions() {
-    const hero = q('.sc-hero, .content > .hero, .hero');
+    const hero = q('.sc-hero, .sc-content > .hero, .hero');
     if (!hero) return;
     let check = q('.sc-description-toggle input', hero);
     if (!check) {
@@ -2687,7 +2690,7 @@ getStatus();
     const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
-    const hero=q('.sc-hero, .content > .hero, .hero');
+    const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
     if(hero){

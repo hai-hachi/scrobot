@@ -862,7 +862,8 @@ async function scStatusRequest(url, options) {
 }
 </script></head><body>
 <header><div><div class="eyebrow">SCROBOT · REAL COMPARISON</div><h1>Odometry Lab</h1><p>Wheel encoders · D435i IMU · magnetic heading · Madgwick · EKF · independent Gazebo truth</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
-<main class="layout">
+<div class="sc-shell">
+<main class="layout sc-content">
  <aside>
   <div class="panel"><h2>01 · Test trajectory</h2>
    <div class="field"><label for="profile">Motion profile</label><select id="profile">
@@ -944,6 +945,7 @@ async function scStatusRequest(url, options) {
 
 </section>
 </main>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const descriptors={
@@ -1249,8 +1251,8 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     return {masthead,headStatus,footer,status,actions};
   }
   function normalizeShell(main){
-    // One page shell owns the workspace. Preserve the legacy .content selector
-    // on main, but remove nested content wrappers.
+    // One page shell owns the workspace. main.sc-content is the only content landmark.
+    // Unwrap an immediate legacy content wrapper without retaining its class on main.
     let shell;
     if(main.classList.contains('shell') || main.classList.contains('wrap')){
       main.classList.remove('shell','wrap');
@@ -1269,7 +1271,8 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
         shell.classList.add('sc-shell');
       }
     }
-    main.classList.add('sc-content','content');
+    main.classList.remove('content');
+    main.classList.add('sc-content');
     const legacyContent=q(':scope > .content',main);
     if(legacyContent){
       while(legacyContent.firstChild)main.insertBefore(legacyContent.firstChild,legacyContent);
@@ -1628,7 +1631,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
   try {showDescriptions = window.localStorage.getItem(key) === 'true';} catch (_) {}
 
   function descriptions() {
-    const hero = q('.sc-hero, .content > .hero, .hero');
+    const hero = q('.sc-hero, .sc-content > .hero, .hero');
     if (!hero) return;
     let check = q('.sc-description-toggle input', hero);
     if (!check) {
@@ -2092,7 +2095,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
-    const hero=q('.sc-hero, .content > .hero, .hero');
+    const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
     if(hero){

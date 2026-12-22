@@ -912,7 +912,8 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="muted">Standalone shuttlecock perception lab · Gazebo Harmonic · ROS 2 Jazzy</div></div>
 <span class="chip">LOCAL · ROS 83 · 127.0.0.1:8770</span>
 </header>
-<main>
+<div class="sc-shell">
+<main class="sc-content">
 <div class="tabs" role="tablist" aria-label="Lab sections">
   <button id="tabCamera" class="active" role="tab" aria-selected="true">Camera</button>
   <button id="tabYolo" role="tab" aria-selected="false">Scene</button>
@@ -1307,6 +1308,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <details><summary>Gazebo GUI log</summary><pre id="guiLog">No GUI log</pre></details>
 </section>
 </main>
+</div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -2124,8 +2126,8 @@ init().catch(e=>notify(e.message,true));
     return {masthead,headStatus,footer,status,actions};
   }
   function normalizeShell(main){
-    // One page shell owns the workspace. Preserve the legacy .content selector
-    // on main, but remove nested content wrappers.
+    // One page shell owns the workspace. main.sc-content is the only content landmark.
+    // Unwrap an immediate legacy content wrapper without retaining its class on main.
     let shell;
     if(main.classList.contains('shell') || main.classList.contains('wrap')){
       main.classList.remove('shell','wrap');
@@ -2144,7 +2146,8 @@ init().catch(e=>notify(e.message,true));
         shell.classList.add('sc-shell');
       }
     }
-    main.classList.add('sc-content','content');
+    main.classList.remove('content');
+    main.classList.add('sc-content');
     const legacyContent=q(':scope > .content',main);
     if(legacyContent){
       while(legacyContent.firstChild)main.insertBefore(legacyContent.firstChild,legacyContent);
@@ -2503,7 +2506,7 @@ init().catch(e=>notify(e.message,true));
   try {showDescriptions = window.localStorage.getItem(key) === 'true';} catch (_) {}
 
   function descriptions() {
-    const hero = q('.sc-hero, .content > .hero, .hero');
+    const hero = q('.sc-hero, .sc-content > .hero, .hero');
     if (!hero) return;
     let check = q('.sc-description-toggle input', hero);
     if (!check) {
@@ -2967,7 +2970,7 @@ init().catch(e=>notify(e.message,true));
     const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
-    const hero=q('.sc-hero, .content > .hero, .hero');
+    const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
     if(hero){
