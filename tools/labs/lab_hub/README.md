@@ -17,13 +17,13 @@ standard in `tools/labs/docs/FRONTEND.md`. The target structure is one
 inside that main element; the dynamic host should have a specific identity
 such as `#hub-view-root`.
 
-The current Hub markup still has a legacy `main.main > div.content`
-structure. That is a migration gap, not a second approved layout. During the
-R8 frontend migration, move the view host into `main.sc-content`, remove the
-generic inner `.content` wrapper, preserve its child IDs and delegated event
-handlers, and verify overview, lab iframe, profiles, saved runs and logs views.
-The Hub remains session owner; this markup migration must not change its API
-or process lifecycle.
+The Hub shell migration is implemented: its masthead is followed by
+one `.sc-shell`, with `aside.sc-sidebar` and exactly one `main.sc-content`
+as siblings. The dynamic workspace is hosted by `#hub-view-root` inside the
+main element. The shell contract is covered by the shared frontend regression
+tests. Do not reintroduce a generic nested `.content` wrapper or move the
+session toolbar into an experiment action bar. The Hub remains session owner;
+frontend changes must not alter its API or process lifecycle.
 
 ## What is shared now
 
