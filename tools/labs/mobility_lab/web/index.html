@@ -958,7 +958,10 @@ for(const [parent,items] of Object.entries(groups))for(const [key,label,min,max,
 const names=["profile","target_rpm","pre_s","hold_s","post_s","model","tau_left","tau_right","gain_left","gain_right","drive_contact_mu","caster_contact_mu","wheel_joint_damping","drive_slip1","drive_slip2","wheel_collision_width"];
 function loadConfig(cfg){for(const key of names)if(cfg[key]!==undefined){$(key).value=cfg[key];if($("out-"+key))$(key).oninput()}initial=true;}
 function currentConfig(){const out={};for(const key of names)out[key]=["profile","model"].includes(key)?$(key).value:Number($(key).value);return out}
-function notify(msg,isError=false){$("actionError").textContent=msg;$("actionError").className=isError?"error":"hint"}
+function notify(msg,isError=false){
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(msg,isError?"error":"success");return;}
+  $("actionError").textContent=msg;$("actionError").className=isError?"error":"hint";
+}
 async function api(path,body){let response=await scStatusRequest(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let data=await response.json();if(!response.ok)throw Error(data.error||"Request failed");return data}
 async function invoke(fn){if(busy)return;busy=true;try{await fn()}catch(e){notify(e.message,true)}finally{busy=false}}
 $("apply").onclick=()=>invoke(async()=>{
