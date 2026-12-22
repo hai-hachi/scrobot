@@ -899,15 +899,15 @@ async function scStatusRequest(url, options) {
   <label for="depth_fps">Depth frame rate</label><select id="depth_fps"></select>
   <p class="hint sc-description">Only documented D435i USB 3 resolution/FPS combinations are selectable. RGB and depth rates can differ. Gazebo does not simulate USB bus limits.</p>
   <div class="buttons">
-   <button class="primary" id="start">Start camera-only test</button>
-   <button id="stop">Stop</button>
+   <button class="primary" id="start">Start Simulation</button>
+   <button id="stop">Stop Simulation</button>
   </div>
   <div id="health" class="status">Ready. Select a camera mode and start.</div>
   <p class="hint sc-description">Runs isolated Gazebo sensors and ROS image bridge. Use the optional Gazebo UI control above to inspect the scene; the server normally runs headless. No AprilTags, YOLO, controllers or robot navigation in Camera mode.</p>
   <div class="buttons">
-   <button id="save">Save benchmark JSON</button>
-   <button id="saveCameraYaml" class="primary">Save Camera Lab YAML</button>
-   <button id="publish">Publish saved Camera YAML to main simulation</button>
+   <button id="save">Export Benchmark JSON</button>
+   <button id="saveCameraYaml" class="primary">Save YAML</button>
+   <button id="publish">Publish to Main Simulation</button>
   </div>
   <p id="cameraYamlStatus" class="hint sc-description">Save Camera Lab YAML, then publish it separately when ready.</p>
   <p id="message" class="hint" role="status"></p>
@@ -965,13 +965,13 @@ async function scStatusRequest(url, options) {
    </div>
    <p id="mountRadius" class="hint sc-description">Mount radius will be computed automatically to avoid plate intersections.</p>
    <div class="buttons">
-    <button class="primary" id="startTag">Start / Restart AprilTags scene</button>
-    <button id="applyNoise">Apply noise live</button>
+    <button class="primary" id="startTag">Start Simulation</button>
+    <button id="applyNoise">Apply RGB Noise</button>
    </div>
    <div class="buttons">
-    <button id="applyAllTags" class="primary">Apply geometry to all 4 tags</button>
-    <button id="saveTagYaml">Save AprilTags Lab YAML</button>
-    <button id="publishTags">Publish saved AprilTags YAML to main simulation</button>
+    <button id="applyAllTags" class="primary">Apply Tag Geometry</button>
+    <button id="saveTagYaml">Save YAML</button>
+    <button id="publishTags">Publish to Main Simulation</button>
    </div>
    <p id="tagYamlStatus" class="hint sc-description">Save the AprilTags Lab YAML before publishing. Shared camera/light settings come from their own lab YAMLs.</p>
    <p id="lightingYamlStatus" class="hint sc-description">Scene lighting is pulled from Lighting Lab YAML at startup.</p>
@@ -991,9 +991,9 @@ async function scStatusRequest(url, options) {
     <div><label for="robotX">Robot X (m)</label><input id="robotX" type="number" min="-10.2" max="10.2" step="0.1" value="1.47"/></div>
     <div><label for="robotY">Robot Y (m)</label><input id="robotY" type="number" min="-5.7" max="5.7" step="0.1" value="1.58"/></div>
     <div><label for="robotYaw">Robot yaw (degrees)</label><input id="robotYaw" type="number" min="-180" max="180" step="5" value="135"/></div>
-    <div><label>Quick alignment</label><button id="headOn" style="width:100%">Face selected tag at 2 m</button></div>
+    <div><label>Quick alignment</label><button id="headOn" style="width:100%">Align Robot to Tag (2 m)</button></div>
    </div>
-   <div class="buttons"><button id="moveRobot" class="primary">Place / rotate robot</button></div>
+   <div class="buttons"><button id="moveRobot" class="primary">Apply Robot Pose</button></div>
    <p id="robotStatus" class="hint sc-description">The overhead view is a pose selector, not a Gazebo renderer.</p>
   </div>
   <div>
@@ -1031,7 +1031,7 @@ async function scStatusRequest(url, options) {
      <div><label>Step (m)</label><input id="distanceStep" type="number" min=".05" max="2" step=".05" value=".4"/></div>
     </div>
     <p class="hint sc-description">Distance is horizontal from robot base to tag center (up to 12 m). Each pose turns the robot to face the tag directly, including beyond the court mat within venue clearance.</p>
-    <button class="primary" id="distanceRun">Run distance sweep</button>
+    <button class="primary" id="distanceRun">Run Distance Sweep</button>
    </div>
    <div>
     <h3>2 · Heading sweep (fixed distance)</h3>
@@ -1042,12 +1042,12 @@ async function scStatusRequest(url, options) {
      <div><label>Step offset (°)</label><input id="angleStep" type="number" min="1" max="45" step="1" value="15"/></div>
     </div>
     <p class="hint sc-description">Robot stays at the specified distance (up to 12 m) on the tag normal and rotates about its vertical axis. Zero degrees means directly facing the tag.</p>
-    <button class="primary" id="headingRun">Run heading sweep</button>
+    <button class="primary" id="headingRun">Run Heading Sweep</button>
    </div>
   </div>
   <div class="tag-columns">
    <div><label>Settled sampling time per pose (s)</label><input id="dwell" type="number" min="1" max="6" step=".25" value="2"/></div>
-   <div><div class="buttons"><button id="cancelSweep">Cancel sweep</button><a id="downloadSweep" href="/api/tag/sweep/result" target="_blank" rel="noopener">View saved sweep JSON</a></div></div>
+   <div><div class="buttons"><button id="cancelSweep">Cancel Experiment</button><a id="downloadSweep" href="/api/tag/sweep/result" target="_blank" rel="noopener">View saved sweep JSON</a></div></div>
   </div>
   <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
   <p class="status" id="sweepStatus">No sweep running.</p>
