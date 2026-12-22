@@ -838,6 +838,16 @@ class Lab:
             self._stop_simulation()
         self.load_config()
         self._clear_runtime_samples()
+        with self.adapter.lock:
+            initial_lights = checked_lights(self.settings["lights"])
+            if self.adapter.preview_shadow_free:
+                initial_lights["shadows"] = False
+            self.adapter.rendered_lights = copy.deepcopy(initial_lights)
+            self.adapter.light_names = {
+                name for name, *_ in centered_positions(initial_lights)
+            }
+            self.adapter.frames_dirty = True
+            self.adapter.frames_wake.set()
         self._launch_simulation()
         self.adapter.last_action = "Lighting Lab Gazebo simulation started."
         return self.adapter.last_action
@@ -930,6 +940,7 @@ class Lab:
             raise ValueError("robot_visual_mode must be full, simple, or none")
         if not isinstance(depth, bool):
             raise ValueError("depth_camera must be boolean")
+        was_running = self.simulation_running
         keys = ("inspection_profile", "robot_visual_mode", "enable_depth_camera")
         old = {key: self.settings.get(key) for key in keys}
         target = {
@@ -953,6 +964,10 @@ class Lab:
             f"Restarted Lighting Lab: {profile} inspection sensors, "
             f"{robot_mode} robot visuals, depth {'enabled' if depth else 'disabled'}. "
             "Reseed shuttle layout if needed."
+            if was_running else
+            f"Saved rendering settings: {profile} inspection sensors, "
+            f"{robot_mode} robot visuals, depth {'enabled' if depth else 'disabled'}. "
+            "Start Gazebo to apply."
         )
         return self.adapter.last_action
 
