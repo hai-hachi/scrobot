@@ -733,7 +733,7 @@ class MissionRuntime:
                 startup_timeout_s=60.0,
             )
             return {
-                "runtime": runtime,
+                "runtime_contract": runtime,
                 "state": state,
                 "pid": proc.pid if proc is not None and code is None else None,
                 "exit_code": code,
