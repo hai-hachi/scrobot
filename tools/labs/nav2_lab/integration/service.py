@@ -635,7 +635,7 @@ class IntegrationService:
                 startup_timeout_s=90.0,
             )
             return {
-                "runtime":runtime,
+                "runtime_contract":runtime,
                 "stack_running":active,"trial_running":running(self.trial),
                 "batch_running":self.batch_running,"batch_id":self.batch_id,
                 "batch_done":self.batch_done,"batch_total":self.batch_total,
