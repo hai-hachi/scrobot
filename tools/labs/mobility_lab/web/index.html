@@ -913,8 +913,8 @@ async function scStatusRequest(url, options) {
   <div class="upload"><input id="matlabFile" type="file" accept=".csv,text/csv"><button id="import">Override with CSV</button><button id="builtin">Restore bundled data</button></div>
   <p class="hint sc-description" style="margin-top:9px">CSV: <code>time_s,left_actual_rpm,right_actual_rpm</code> (either wheel column optional). Time zero is the rising RPM command edge. The bundled data includes separately aligned stopping responses. Each physical run tested only one wheel: combined forward/spin tests intentionally have no direct real-world RPM comparison.</p>
   <div class="metrics" style="grid-template-columns:1fr 1fr">
-    <div class="metric"><small>Left RPM RMSE vs real</small><strong id="leftRmse">—</strong><span></span></div>
-    <div class="metric"><small>Right RPM RMSE vs real</small><strong id="rightRmse">—</strong><span></span></div>
+    <div class="metric"><small>Left RPM RMSE vs real</small><strong id="leftRmse">—</strong><span>Measured wheel speed vs reference · RPM</span></div>
+    <div class="metric"><small>Right RPM RMSE vs real</small><strong id="rightRmse">—</strong><span>Measured wheel speed vs reference · RPM</span></div>
   </div>
   <div class="buttons"><button id="downloadJson">Export full JSON</button></div>
  </div>
