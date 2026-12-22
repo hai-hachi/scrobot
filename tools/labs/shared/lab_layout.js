@@ -225,8 +225,12 @@
           if(cols[1])cols[1].classList.add('sc-tag-preview');
         }
       }
-      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish to Main Simulation'],['save','Export Benchmark JSON'],['start','Start Simulation']]);
-      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish to Main Simulation'],['startTag','Start Simulation'],['distanceRun','Run Distance Sweep'],['headingRun','Run Heading Sweep'],['cancelSweep','Cancel Experiment']]);
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish to Main Simulation']]);
+      group('#cameraPane',[['save','Export Benchmark JSON']]);
+      group('#cameraPane',[['start','Start Simulation']]);
+      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish to Main Simulation']]);
+      group('#tagPane',[['startTag','Start Simulation']]);
+      group('#tagPane',[['distanceRun','Run Distance Sweep'],['headingRun','Run Heading Sweep'],['cancelSweep','Cancel Experiment']]);
       group(null,[['stop','Stop Simulation'],['toggleGazeboGui','Gazebo']]);
       const message=byId('message');if(message)hero.append(message);
       putStatus('gazeboGuiStatus');
@@ -265,9 +269,12 @@
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
       group('#cameraPane',[['saveCamera','Save YAML']]);
       group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save Settings'],['startDataset','Run Dataset Capture'],['cancelDataset','Cancel Capture'],['startInspect','Run Label Inspection'],['stopInspect','Cancel Inspection']]);
-      group('#trainPane',[['saveTrainingSettings','Save Settings'],['startTraining','Run Training'],['stopTraining','Cancel Training']]);
-      group('#comparePane',[['saveValidationSettings','Save Validation Settings'],['saveLiveSettings','Save Live Settings'],['compareValidate','Run A/B Validation'],['compareStartLive','Start Live Comparison'],['compareStop','Stop Comparison']]);
+      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
+      group('#datasetPane',[['startDataset','Run Dataset Capture'],['cancelDataset','Cancel Capture'],['startInspect','Run Label Inspection'],['stopInspect','Cancel Inspection']]);
+      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      group('#trainPane',[['startTraining','Run Training'],['stopTraining','Cancel Training']]);
+      group('#comparePane',[['saveValidationSettings','Save Validation Settings'],['saveLiveSettings','Save Live Settings']]);
+      group('#comparePane',[['compareValidate','Run A/B Validation'],['compareStartLive','Start Live Comparison'],['compareStop','Stop Comparison']]);
       group(null,[['startScene','Start Simulation'],['stopScene','Stop Simulation'],['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
       if(controls && !qa('[id]',controls).length)controls.remove();
