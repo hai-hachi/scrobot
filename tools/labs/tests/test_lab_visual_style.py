@@ -289,8 +289,8 @@ class LabVisualStyleTests(unittest.TestCase):
     def test_lighting_yaml_and_simulation_actions_use_shared_actionbar(self):
         layout = (ROOT / "tools/labs/shared/lab_layout.js").read_text(encoding="utf-8")
         for control in (
-            "['start-simulation','Start Simulation']",
-            "['stop-simulation','Stop Simulation']",
+            "['start-simulation','Start Sim']",
+            "['stop-simulation','Stop Sim']",
             "['load-lab-config','Load YAML']",
             "['update-lab-config','Save YAML']",
         ):
