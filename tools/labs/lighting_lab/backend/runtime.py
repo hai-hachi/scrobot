@@ -729,7 +729,7 @@ class GazeboAdapter:
 
 
 class Lab:
-    def __init__(self, settings, launch, workdir, source):
+    def __init__(self, settings, launch, workdir, source, *, auto_start=False):
         self.settings = settings
         self.adapter = GazeboAdapter(settings)
         self.lock = threading.RLock()
@@ -739,8 +739,8 @@ class Lab:
         self.command_generations = {"/api/lights": 0, "/api/materials": 0, "/api/preview": 0}
         self.owns_simulation = launch
         self.proc = None
-        self.started_at = time.time()
-        self.started_monotonic = time.monotonic()
+        self.started_at = None
+        self.started_monotonic = None
         self.workdir = workdir
         self.source = source
         self.spawned = []
@@ -748,7 +748,7 @@ class Lab:
         self.log = workdir / "gazebo_launch.log"
         self.gui = GazeboGUI(workdir / "gazebo_gui.log", env=lab_python_environment(ROOT))
         self.loghandle = None
-        if launch:
+        if launch and auto_start:
             self._launch_simulation()
 
     def _launch_simulation(self):
