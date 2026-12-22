@@ -247,7 +247,7 @@ def main() -> int:
                     file=sys.stderr,
                     flush=True,
                 )
-                urls.extend(page_urls(lab))
+                urls.extend(page_urls(lab, port))
             else:
                 print(
                     f"{lab.label}: server exited with status {process.returncode}; "
