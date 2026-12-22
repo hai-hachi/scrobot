@@ -1105,7 +1105,7 @@ async function action(fn){
  if(busy)return;
  busy=true;
  try{await fn()}
- catch(err){notify(err.message||String(err),true)}
+ catch(err){notify(err.message,true)}
  finally{busy=false}
 }
 function setOptions(id,values,selected){
