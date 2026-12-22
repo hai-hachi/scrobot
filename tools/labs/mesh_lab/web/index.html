@@ -1117,7 +1117,15 @@ function renderMeshInfrastructure(){
  const badge=$('mesh-simulation-badge');
  if(badge){badge.textContent='Simulation: '+(!meshState?'Waiting':meshState.gazebo_running?'Running':'Stopped');badge.dataset.state=!meshState?'pending':meshState.gazebo_running?'ready':'stopped';}
 }
-function experimentNotice(text){$('notice').textContent=text;}
+function experimentNotice(text){
+  if(/^Benchmark ·/.test(text)){
+    const status=document.querySelector('.sc-experiment-status');
+    if(status){status.textContent=text;return;}
+  }
+  const error=/(error|unavailable|failed|without a result|could not)/i.test(text);
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(text,error?'error':'success');return;}
+  $('notice').textContent=text;
+}
 
 async function toggleRviz(){
   if(await action(rvizLive?'/api/rviz/close':'/api/rviz/open'))await poll();
