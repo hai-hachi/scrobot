@@ -235,7 +235,6 @@
       group(null,[['stop','Stop Sim']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
       const message=byId('message');if(message)hero.append(message);
-      putStatus('gazeboGuiStatus');
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
       const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
