@@ -167,22 +167,42 @@ The following is the source-level routing audit of the current frontend. It iden
 | Nav2 Integration | Backend, simulation, Nav2 components, map/costmap/TF and required controller readiness | Batch/trial state, case/planner/controller and x/y progress | notice() confirmations/errors for start, run, cancel and stop | Latest-run error panel, last batch error, results/scorecard, calibration provenance and resource/topic detail; logs |
 | Mission Case A | Mission backend, production-stack launch, ROS domain/Gazebo partition, required map/costmap/TF/topic/process readiness | Case A trial/batch progress and terminal outcome; include current pose/trial where available | inform() lifecycle-transition messages and action confirmations/errors | Case selection/setup state, configuration provenance, runtime ownership metadata, detailed map/topic/process/GPU and Gazebo/RViz diagnostics |
 
-## Known routing inconsistencies to migrate
+## Routing corrections and remaining gaps
 
-The current shared adapter is not yet enforcing the target convention consistently:
+The shared notification box and action-feedback adapters are now in place:
 
-- The legacy adapter sends Mobility and Odometry stage plus readiness into the action-bar slot. Keep stage/active experiment progress in the action bar; route wheel/controller readiness to Infrastructure Status.
-- Performance sends top-status (simulation lifecycle) to the action bar. Route it to the infrastructure state; reserve the action bar for benchmark progress.
-- Camera sends Gazebo GUI status into the action bar. Viewer open/closed belongs on the viewer toggle; only an actual viewer launch failure should create an infrastructure warning or notification.
-- Lighting and Performance send one-shot toast/notice content through the shared status plumbing. Route one-shot action feedback to Notifications.
-- Mobility, Odometry, Camera and YOLO place generic message/error/config-status nodes in or near the hero. Split action feedback from persistent dependency/readiness state and configuration provenance before routing.
-- The shared masthead helper currently moves generic IDs such as message, configStatus, actionError and error into infrastructure messages when they are found in the hero. This is an unsafe ID-based heuristic; replace it with explicit semantic markers or a lab-owned adapter contract.
-- Nav2 Planner can overwrite action-state with a server exception. Report the service disconnect through Infrastructure Status and a one-shot notification; do not overwrite an active trial state.
-- Nav2 Tracker mixes controller failure, simulation lifecycle and FollowPath progress in action-state. Split controller/runtime health from the active trial progress.
-- Nav2 Integration mixes simulation lifecycle, trial state and batch progress in action-state; publish-state also mixes batch identity/errors with the static comparison recipe. Separate active batch progress, infrastructure and contextual experiment selection.
-- Mission currently reports simulation running/stopped in action-state and ROS startup pending in ros-state. Simulation/ROS state belongs to infrastructure; the action-bar slot should describe the Case A trial/batch. The current readiness text contains runtime ownership details, not a complete readiness summary.
-- Mesh uses its action notice for both task progress and one-shot audit/action confirmations. Keep live benchmark progress in Experiment Status and send completion/error confirmations to Notifications.
+- One full-width `#notice.sc-notice` is created for every page, positioned below
+  the title/hero (or the Hub top line), before telemetry and the workspace.
+- Nav2 Planner, Tracker and Integration, Lighting, Camera & AprilTags, Mobility,
+  Odometry, YOLO, Mesh, Performance and Lab Hub action-notice helpers call the
+  same `window.SCROBOT.notify` API. Mission Lab promotes action errors through
+  the same region while retaining its live batch detail in the action bar.
+- The shared component no longer moves generic `message`, `configStatus`,
+  `actionError`, `error` or `notice` nodes into Infrastructure Status based on
+  their IDs. Their owning handler decides whether they are a notification or
+  local context.
+- Legacy standalone toast/notice nodes are no longer placed in the action bar.
+- Camera's Gazebo GUI state stays beside the viewer control; it is not an
+  experiment status or infrastructure fault when the simulation is healthy.
+- Planner and Integration backend polling failures use the notice region and
+  no longer overwrite the active experiment status.
+- Mesh benchmark progress remains in Experiment Status. One-shot audit/action
+  confirmations and errors use Notifications.
 
+Remaining status-model work is separate from the notice presentation:
+
+- Nav2 Tracker still combines controller health, simulation lifecycle and
+  FollowPath progress in its action-state text. These facts should eventually
+  be split between Infrastructure Status and Experiment Status.
+- Nav2 Integration still combines simulation, trial and batch state in its
+  action-state/publish-state fields. Batch progress is the foreground task;
+  simulation health and static comparison context should remain separate.
+- Mission Lab still uses part of its action-state line for simulation
+  lifecycle. Its future Case A/B/C experiment model should own that line;
+  infrastructure readiness should remain in the infrastructure region.
+- Some configuration provenance and prerequisites remain in hero or panel
+  paragraphs. Keep them local to their owning controls rather than promoting
+  every hint into a global alert.
 ## Implementation contract
 
 - Prefer explicit semantic markup: data-sc-message="infrastructure", "experiment", "notification" or "context". Do not infer meaning from IDs like message, error, status or notice.
