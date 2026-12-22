@@ -92,11 +92,12 @@ class Lab:
     csv_result = staticmethod(make_csv)
 
     def __init__(self, attach=False):
-        from ros_adapter import RosBridge  # Import only after ROS env is sourced.
         self.lock = threading.RLock()
         OUTPUT.mkdir(parents=True, exist_ok=True)
         self.settings = read_settings()
-        self.bridge = RosBridge(self.settings)
+        # Opening the workspace must not create a ROS node or launch Gazebo.
+        # The bridge is created only when the operator starts/attaches a session.
+        self.bridge = None
         self.attach = bool(attach)
         self.proc = None
         self.started_at = None
@@ -111,10 +112,24 @@ class Lab:
         self.restarting = False
         self.error = None
         self.load_reference()
-        if not attach:
-            self.restart()
-        else:
+        if attach:
+            self._ensure_bridge()
             self.applied_physics = {k: self.settings[k] for k in PHYSICS}
+
+    def _ensure_bridge(self):
+        if self.bridge is None:
+            from ros_adapter import RosBridge  # Import only after ROS env is sourced.
+            self.bridge = RosBridge(self.settings)
+        return self.bridge
+
+    def start_simulation(self):
+        if self.attach:
+            raise RuntimeError("Cannot start a simulation in attach mode")
+        if self.proc is not None and self.proc.poll() is None:
+            return {"started": True, "already_running": True}
+        self._ensure_bridge()
+        self.restart()
+        return {"started": True}
 
     def load_reference(self):
         # Bundled files are two separate 90 RPM floor-loaded validations.
@@ -133,10 +148,15 @@ class Lab:
             except (ValueError, OSError) as exc:
                 self.error = f"Ignoring malformed reference CSV: {exc}"
 
-    def stop_sim(self):
+    def stop_sim(self, *, close_bridge=True):
         self.gui.close()
-        if self.proc is None:
-            return
+        if self.bridge is not None:
+            try:
+                self.bridge.node.abort()
+            finally:
+                if close_bridge:
+                    self.bridge.close()
+                    self.bridge = None
         p = self.proc
         self.proc = None
         if p is not None:
@@ -144,6 +164,8 @@ class Lab:
         if self.log:
             self.log.close()
             self.log = None
+        if close_bridge:
+            self.applied_physics = None
 
     def restart(self):
         if self.attach:
@@ -154,8 +176,8 @@ class Lab:
             self.restarting = True
             cfg = dict(self.settings)
         try:
-            self.bridge.node.reset_for_restart()
-            self.stop_sim()
+            self._ensure_bridge().node.reset_for_restart()
+            self.stop_sim(close_bridge=False)
             if not shutil_which("ros2"):
                 raise RuntimeError("Cannot find 'ros2'; source ROS 2 Jazzy and the SCROBOT install.")
             self.log = (OUTPUT / "gazebo.log").open("ab")
@@ -177,6 +199,7 @@ class Lab:
             self.error = None
         except Exception as exc:
             self.error = str(exc)
+            self.stop_sim(close_bridge=True)
             raise
         finally:
             with self.lock:
@@ -190,8 +213,8 @@ class Lab:
 
     def change_settings(self, change):
         with self.lock:
-            if self.bridge.node.stage in ("pre", "hold", "post"):
-                raise RuntimeError("Stop the test before changing settings")
+            if self.bridge is not None and self.bridge.node.stage in ("pre", "hold", "post"):
+                raise RuntimeError("Cancel the experiment before changing settings")
             self.settings = validate_settings({**self.settings, **change})
             write_settings(self.settings)
             return self.settings
@@ -206,8 +229,8 @@ class Lab:
         # Publish only explicitly saved YAML, not the JSON working draft.
         # No Gazebo/ROS state is modified until the normal sim restarts.
         with self.lock:
-            if self.bridge.node.stage in ("pre", "hold", "post"):
-                raise RuntimeError("Stop the wheel experiment before publishing")
+            if self.bridge is not None and self.bridge.node.stage in ("pre", "hold", "post"):
+                raise RuntimeError("Cancel the experiment before publishing")
             current_saved = read_lab_yaml("mobility")
             if current_saved is None:
                 raise RuntimeError("Click Save Mobility Lab YAML before publishing")
@@ -217,17 +240,25 @@ class Lab:
     def run(self):
         with self.lock:
             if self.restarting:
-                raise RuntimeError("Gazebo is restarting")
+                raise RuntimeError("Simulation is restarting")
+            if self.bridge is None:
+                raise RuntimeError("Start Simulation before running an experiment")
             if self.physics_dirty():
-                raise RuntimeError("Physics changed. Click Restart Gazebo before testing.")
+                raise RuntimeError("Physics changed. Click Restart Simulation before testing.")
             if not self.attach and (self.proc is None or self.proc.poll() is not None):
-                raise RuntimeError("Gazebo is not running. Click Restart Gazebo.")
+                raise RuntimeError("Simulation is not running. Click Start Simulation.")
             return self.bridge.node.start(self.settings)
 
     def status(self):
         with self.lock:
-            data = self.bridge.node.status(rows=800)
-            result = self.bridge.node.result()
+            data = self.bridge.node.status(rows=800) if self.bridge is not None else {
+                "stage": "idle", "sim_time": 0.0, "joint_age_wall_s": None,
+                "truth_age_wall_s": None, "joints_rpm": None, "truth_velocity": None,
+                "pose": None, "requested_rpm": [0.0, 0.0], "sent_rpm": [0.0, 0.0],
+                "limited_twist": None, "settings": self.settings, "metrics": None,
+                "samples": [], "error": None, "controller_ready": False,
+            }
+            result = self.bridge.node.result() if self.bridge is not None else None
             settings = result["settings"] if result else self.settings
             if result:
                 rmse, reference = compare_validation(
@@ -251,7 +282,7 @@ class Lab:
                         "message": "Waiting for the Mobility Lab Gazebo server.",
                     },
                     "mobility_experiment": {
-                        "ready": data.get("stage") not in (None, "starting"),
+                        "ready": self.bridge is not None and data.get("stage") not in (None, "starting"),
                         "required": False,
                         "message": "Mobility experiment bridge has not reported a stage yet.",
                     },
@@ -313,7 +344,7 @@ class Lab:
                 "stop_samples": len(self.reference_stop)}
 
     def save_result(self):
-        result = self.bridge.node.result()
+        result = self.bridge.node.result() if self.bridge is not None else None
         if not result:
             raise RuntimeError("No completed experiment to save")
         folder = OUTPUT / "recordings" / (
@@ -338,9 +369,7 @@ class Lab:
         return {"saved": str(folder), "sample_count": len(result["samples"])}
 
     def close(self):
-        self.bridge.node.abort()
-        self.stop_sim()
-        self.bridge.close()
+        self.stop_sim(close_bridge=True)
 
 
 def shutil_which(command):
