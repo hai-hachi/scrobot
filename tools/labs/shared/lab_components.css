@@ -279,3 +279,46 @@ body.integration-lab .completion-grid{gap:var(--sc-space-sm)}
 body.integration-lab #trace-inspector{margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm)}
 body.integration-lab .trace-layout>div{padding:var(--sc-space-md)}
 @media(max-width:900px){body.sc-nav2-masthead .shell main .content{padding-top:var(--sc-space-md)}}
+
+/* Action-bar status owns the available width; long messages and inline labels may wrap. */
+:is(.sc-experiment-status,.sc-action-status,.action-status) {
+  flex: 1 1 520px;
+  min-width: 0;
+  max-width: none;
+  align-self: stretch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.sc-lab :is(.sc-experiment-status,.sc-action-status,.action-status) :is(span,small) {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+body.sc-nav2-masthead .shell .actionbar > div:first-child {
+  flex: 1 1 520px;
+  min-width: 0;
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.sc-nav2-masthead .shell .actionbar > div:first-child :is(span,small) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media(max-width:900px) {
+  :is(.sc-experiment-status,.sc-action-status,.action-status) {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
