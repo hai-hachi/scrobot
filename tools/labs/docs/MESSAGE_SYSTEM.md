@@ -205,22 +205,22 @@ Remaining status-model work is separate from the notice presentation:
   every hint into a global alert.
 ## Implementation contract
 
-- Prefer explicit semantic markup: data-sc-message="infrastructure", "experiment", "notification" or "context". Do not infer meaning from IDs like message, error, status or notice.
+- Use `window.SCROBOT.notify(message, severity, options)` for one-shot user feedback. The shared component owns `#sc-notice-host` and `#notice`; lab adapters must not create duplicate global notice boxes.
+- The notice host is inserted after the title/hero (or the Hub top line) and before telemetry/workspace content. Its full-width box grows naturally, preserves newlines and wraps long paths/commands without a height clamp or ellipsis.
+- Use severity values `info`, `success`, `warning` and `error`. Errors remain visible until replaced; repeated identical messages are deduplicated. Do not emit notices on every poll.
 - Keep one native state source per fact. Shared presentation may subscribe to existing state; it must not add duplicate HTTP/ROS polling or create a second source of truth.
 - Infrastructure badges and the detailed infrastructure list must derive from the same polled runtime snapshot.
-- Keep notifications transition/action-driven, deduplicated and independent of polling cadence.
 - Keep action-bar progress driven by the active operation state; do not parse text to infer whether an experiment is running.
-- Preserve existing IDs, event handlers, API routes, backend status schemas and logging. Migrate presentation incrementally with tests.
-- Every message must have a defined severity and lifetime. A resolved infrastructure warning is removed; a notification expires/dismisses; an experiment status transitions to idle/terminal; contextual status remains with its owning control.
+- Preserve existing IDs, event handlers, API routes, backend status schemas and logging. Presentation adapters must preserve their domain semantics.
+- Every message must have a defined severity and lifetime. A resolved infrastructure warning is removed; a notification expires or is replaced; an experiment status transitions to idle/terminal; contextual status remains with its owning control.
 - All channels must be accessible to screen readers and keyboard users. Do not rely on color alone.
 
-## Suggested migration order
+## Remaining migration order
 
-1. Add the shared Notification component/API and unit/browser coverage. Replace the different one-shot notice helpers without changing backend contracts.
-2. Make infrastructure routing explicit in the shared masthead contract. Remove the current generic-ID relocation heuristic.
-3. Fix the clearest wrong routes: Mobility/Odometry readiness, Performance top-status, Camera Gazebo GUI status, Planner connection errors.
-4. Give Nav2 Integration, Tracker and Mission a single well-defined active-experiment status model.
-5. Route Camera/YOLO/Mobility/Odometry configuration and prerequisite messages to their local context cards.
-6. Remove obsolete duplicate status nodes only after all native handlers and tests have been migrated.
+1. Validate the shared notice box in the browser regression at FHD, QHD and narrow viewports, including a multiline ROS startup error.
+2. Split Nav2 Tracker controller/runtime health from active FollowPath progress.
+3. Separate Nav2 Integration simulation lifecycle, batch progress and static comparison context.
+4. Move Mission simulation lifecycle out of the experiment slot as its Case A/B/C status model matures.
+5. Continue moving configuration provenance and prerequisites beside their owning controls.
 
-Do this as one message-system migration with a regression matrix, not as a global CSS rename. The frontend audit can be updated as each lab reaches the contract.
+Keep this as a semantic routing migration, not a global CSS rename. Update this audit as each lab reaches the contract.
