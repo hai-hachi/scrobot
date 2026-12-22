@@ -119,7 +119,7 @@ class Runtime:
                 return {
                     'state': 'stopped', 'lab': None, 'ready': False,
                     'log': log_name, 'error': self.last_error,
-                    'runtime': runtime_status(
+                    'runtime_contract': runtime_status(
                         None, error=self.last_error or None, log_ref=log_name,
                     ),
                 }
