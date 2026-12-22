@@ -46,6 +46,7 @@ class LabVisualStyleTests(unittest.TestCase):
             'flex:0 1 50%!important',
             'width:50%',
             'max-width:50%',
+            'sc-experiment-status,.sc-action-status,.action-status',
             'height:36px!important',
             'padding:24px 24px calc(var(--sc-footer-height,64px) + 24px)!important',
             'flex-wrap:nowrap!important',
