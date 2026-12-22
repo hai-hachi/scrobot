@@ -29,6 +29,8 @@ from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
 from shared.processes import stop_process
+from shared.python_env import lab_python_environment
+from shared.runtime_status import runtime_status
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
 HERE=Path(__file__).resolve().parents[1]
@@ -138,6 +140,8 @@ class Lab:
         self.bridge=RosBridge(self.settings,self.command_topic)
         self.attach=attach
         self.proc=None
+        self.started_at=None
+        self.started_monotonic=None
         self.log=None
         self.gui=GazeboGUI(OUT/"gazebo_gui.log",env=os.environ.copy())
         self.restarting=False
@@ -192,8 +196,11 @@ class Lab:
                 "ekf_params:="+generated["ekf_params"],
             ]
             self.proc=subprocess.Popen(
-                cmd,stdout=self.log,stderr=subprocess.STDOUT,start_new_session=True
+                cmd,stdout=self.log,stderr=subprocess.STDOUT,
+                start_new_session=True,env=lab_python_environment(REPO)
             )
+            self.started_at=time.time()
+            self.started_monotonic=time.monotonic()
             time.sleep(0.1)
             if self.proc.poll() is not None:
                 raise RuntimeError("Gazebo launch exited. Inspect "+str(OUT/"gazebo.log"))
@@ -239,7 +246,29 @@ class Lab:
     def status(self):
         with self.lock:
             status=self.bridge.node.status()
+            gazebo_alive=self.attach or (self.proc is not None and self.proc.poll() is None)
+            runtime_contract=runtime_status(
+                self.proc,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                managed=not self.attach,
+                checks={
+                    "gazebo_server": {
+                        "ready":gazebo_alive,
+                        "message":"Waiting for the Odometry Lab Gazebo server.",
+                    },
+                    "odometry_bridge": {
+                        "ready":status.get("state") not in (None,"starting"),
+                        "required":False,
+                        "message":"Waiting for the odometry experiment bridge.",
+                    },
+                },
+                error=self.error,
+                log_ref=OUT/"gazebo.log",
+                startup_timeout_s=45.0,
+            )
             status.update({
+                "runtime_contract":runtime_contract,
                 "settings":dict(self.settings),
                 "rates_changed":self.active_rates!=rates_of(self.settings) or
                      self.bridge.node.settings["use_magnetometer"]!=self.settings["use_magnetometer"],
