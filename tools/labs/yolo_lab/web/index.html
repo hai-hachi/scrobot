@@ -735,10 +735,10 @@ body [data-sc-component="section-tab"]:is(.active,[aria-selected="true"]) {
    never clips long ROS/Gazebo diagnostics or setup commands. */
 body .sc-notice-host {
   display:block;width:100%;min-width:0;max-width:100%;height:auto;max-height:none;
-  margin:0 0 var(--sc-space-md,12px);padding:0;overflow:visible;
+  margin:0 0 17px;padding:0;overflow:visible;
 }
 body .sc-notice-host[hidden] {display:none!important}
-body .sc-notice {
+body .sc-notice.sc-notice {
   box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;
   min-height:0;height:auto;max-height:none;margin:0;padding:13px 15px;
   border:1px solid #42745f;border-radius:8px;background:#17362f;
@@ -746,30 +746,30 @@ body .sc-notice {
   white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
   text-overflow:clip;overflow:visible;
 }
-body .sc-notice.error,body .sc-notice[data-sc-state="failure"] {
+body .sc-notice.sc-notice.error,body .sc-notice.sc-notice[data-sc-state="failure"] {
   border-color:#88515a;background:#3e252b;color:#ffcccf;
 }
-body .sc-notice.warning,body .sc-notice[data-sc-state="warning"] {
+body .sc-notice.sc-notice.warning,body .sc-notice.sc-notice[data-sc-state="warning"] {
   border-color:#897345;background:#3b3225;color:#f3c779;
 }
-body .sc-notice.success,body .sc-notice[data-sc-state="success"] {
+body .sc-notice.sc-notice.success,body .sc-notice.sc-notice[data-sc-state="success"] {
   border-color:#31775f;background:#19382e;color:#91efb5;
 }
 body .sc-notice[hidden] {display:none!important}
-body [data-sc-component="notice"] {
+body [data-sc-component="notice"]:not(.sc-notice) {
   box-sizing:border-box;display:block;min-width:0;max-width:100%;
   margin:0 0 var(--sc-space-md,12px);padding:10px 12px;
   border:var(--sc-border-width,1px) solid var(--sc-ui-line,#344457);
   border-radius:var(--sc-radius,6px);background:#172b3a;
   color:var(--sc-control-text,#edf5fa);font-size:12px;line-height:1.5;overflow-wrap:anywhere;
 }
-body [data-sc-component="notice"]:is(.error,.danger,[data-sc-state="failure"]) {
+body [data-sc-component="notice"]:not(.sc-notice):is(.error,.danger,[data-sc-state="failure"]) {
   border-color:#7f4454;background:#422830;color:#ffb8c0;
 }
-body [data-sc-component="notice"]:is(.warning,[data-sc-state="warning"]) {
+body [data-sc-component="notice"]:not(.sc-notice):is(.warning,[data-sc-state="warning"]) {
   border-color:#897345;background:#3b3225;color:#f3c779;
 }
-body [data-sc-component="notice"]:is(.success,[data-sc-state="success"]) {
+body [data-sc-component="notice"]:not(.sc-notice):is(.success,[data-sc-state="success"]) {
   border-color:#31775f;background:#19382e;color:#91efb5;
 }
 body [data-sc-component="table-wrap"] {
