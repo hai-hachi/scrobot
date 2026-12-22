@@ -1075,6 +1075,39 @@ let modes=null, started=false, busy=false, currentTab="camera",
     live=null, tagImageUrl=null, sweepCache={distance:[],heading:[]},
     minimumTagEpoch=0,
     venue={floor_x:21,floor_y:12,limit_x:10.2,limit_y:5.7,clearance_x:2.8,clearance_y:2.4};
+function form(){
+ return {
+  color:$("color").value,
+  color_fps:Number($("color_fps").value),
+  depth:$("depth").value,
+  depth_fps:Number($("depth_fps").value),
+  depth_enabled:$("depth_enabled").checked
+ };
+}
+async function request(path,payload){
+ const response=await scStatusRequest(path,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(payload)
+ });
+ let body={};
+ try{body=await response.json()}catch(_){}
+ if(!response.ok)throw Error(body.error||("HTTP "+response.status));
+ return body;
+}
+function notify(message,error=false){
+ const element=currentTab==="apriltags"?$("tagActionStatus"):$("message");
+ if(!element)return;
+ element.textContent=(error?"Action failed: ":"")+message;
+ if(element.style)element.style.borderLeftColor=error?"#f3a77b":"#5bd9c8";
+}
+async function action(fn){
+ if(busy)return;
+ busy=true;
+ try{await fn()}
+ catch(err){notify(err.message||String(err),true)}
+ finally{busy=false}
+}
 function setOptions(id,values,selected){
  const element=$(id);element.replaceChildren();
  for(const value of values){const option=document.createElement("option");option.value=value;option.textContent=value;element.append(option)}
@@ -1199,19 +1232,6 @@ function sweepRequest(kind){
   notify(kind+" sweep started across "+result.points+" robot poses. See progress below.");
  });
 }
-$("distanceRun").onclick=()=>sweepRequest("distance");
-$("headingRun").onclick=()=>sweepRequest("heading");
-$("cancelSweep").onclick=()=>action(async()=>{
- await request("/api/tag/cancel",{});
- notify("Sweep cancellation requested.");
-});
-$("publish").onclick=()=>action(async()=>{
- if(!confirm("Transfer SAVED Camera Lab YAML to the NORMAL SIMULATION camera YAML? The previous YAML is backed up. This does NOT change the real D435i. Rebuild and restart normal Gazebo to apply."))return;
- const result=await request("/api/publish",{confirm:true});
- $("message").textContent=result.changed?
-    "Published to "+result.path+"; backup: "+result.backup+". Restart normal Gazebo after rebuilding.":
-    "Simulation YAML already matches these camera settings.";
-});
 function clearPoseAccuracy(epoch){
  if(typeof epoch==="number")minimumTagEpoch=Math.max(minimumTagEpoch,epoch);
  for(const id of ["tagHit","tagFps","tagP50","tagP95","tagPosError",
@@ -1223,6 +1243,129 @@ function clearPoseAccuracy(epoch){
    " · all previous accuracy samples cleared; collecting after pose settles.";
  $("tagImage").removeAttribute("src");
 }
+$("color").onchange=()=>refreshFps("color",$("color_fps").value);
+$("depth").onchange=()=>refreshFps("depth",$("depth_fps").value);
+for(const id of ["tagId","tagSize","tagHeight","noiseSigma","robotX","robotY","robotYaw"]){
+ $(id).addEventListener("input",tagGeometry);
+}
+$("headOn").onclick=()=>{
+ const id=Number($("tagId").value),p=tagPosition(id),distance=2.0;
+ $("robotX").value=(p.x+distance*Math.cos(p.yaw)).toFixed(2);
+ $("robotY").value=(p.y+distance*Math.sin(p.yaw)).toFixed(2);
+ $("robotYaw").value=(((p.yaw*180/Math.PI+360)%360)-180).toFixed(0);
+ tagGeometry();
+};
+$("start").onclick=()=>action(async()=>{
+ await request("/api/start",form());
+ started=true;
+ $("message").textContent="Started. Wait for RGB/depth samples, then compare actual FPS and CPU.";
+ await poll();
+});
+$("stop").onclick=()=>action(async()=>{
+ await request("/api/stop",{});
+ started=false;
+ $("message").textContent="Stopped.";
+ await poll();
+});
+$("toggleGazeboGui").onclick=()=>action(async()=>{
+ const closing=!!live?.gazebo_gui?.running;
+ try{
+  await request(closing?"/api/gazebo-gui/close":"/api/gazebo-gui/open",{});
+  $("gazeboGuiStatus").textContent=closing?
+   "Gazebo desktop window closed. The simulation is still running.":
+   "Opening the separate Gazebo desktop window. Use its 3D scene to explore.";
+  await poll();
+ }catch(err){
+  $("gazeboGuiStatus").textContent="Gazebo UI error: "+err.message;
+  throw err;
+ }
+});
+$("save").onclick=()=>action(async()=>{
+ const result=await request("/api/save",{});
+ $("message").textContent="Saved benchmark: "+result.file;
+});
+$("saveCameraYaml").onclick=()=>action(async()=>{
+ const result=await request("/api/config/camera/save",form());
+ $("message").textContent="Saved "+result.saved+". Main simulation unchanged.";
+ await poll();
+});
+$("startTag").onclick=()=>action(async()=>{
+ const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});
+ if(result.camera){
+  for(const stream of ["color","depth"]){
+   $(stream).value=result.camera[stream];
+   refreshFps(stream,String(result.camera[stream+"_fps"]));
+  }
+  $("depth_enabled").checked=result.camera.depth_enabled;
+ }
+ setTab("apriltags");
+ notify("AprilTags scene starting with camera from "+(result.camera_source||"saved Camera Lab YAML")+
+  " and lights/venue from "+(result.lighting_source||"Lighting Lab YAML")+
+  ". Wait for live images before moving the robot.");
+ await poll();
+});
+$("moveRobot").onclick=()=>action(async()=>{
+ const pose=tagForm();
+ const result=await request("/api/tag/pose",{
+  robot_x:pose.robot_x,robot_y:pose.robot_y,
+  robot_yaw:pose.robot_yaw,tag_id:pose.tag_id
+ });
+ clearPoseAccuracy(result.epoch);
+ notify("Robot relocated. Previous pose errors and detection statistics were reset.");
+ $("robotStatus").textContent="Gazebo placed robot at x="+pose.robot_x+
+  " y="+pose.robot_y+" yaw="+pose.robot_yaw+
+  "°. A new accuracy observation window has started.";
+ await poll();
+});
+$("applyNoise").onclick=()=>action(async()=>{
+ const sigma=Number($("noiseSigma").value);
+ const result=await request("/api/tag/noise",{noise_sigma:sigma});
+ clearPoseAccuracy(result.epoch);
+ notify("RGB Gaussian noise σ="+sigma+" applied; accuracy statistics reset.");
+ await poll();
+});
+$("applyAllTags").onclick=()=>action(async()=>{
+ const cfg=tagForm();
+ const result=await request("/api/tag/geometry",{size:cfg.size,height:cfg.height});
+ clearPoseAccuracy(result.epoch);
+ notify("All "+result.updated_tag_ids.length+
+  " tag plates and detector sizes updated: "+result.size.toFixed(3)+
+  " m active edge, "+result.height.toFixed(3)+" m height, "+
+  result.mount_radius.toFixed(3)+" m pole radius. Scene restarted; robot pose retained.");
+ await poll();
+});
+$("saveTagYaml").onclick=()=>action(async()=>{
+ const result=await request("/api/config/apriltags/save",tagForm());
+ notify("Saved "+result.saved+" for AprilTag IDs 0–3. Main simulation unchanged.");
+ await poll();
+});
+$("publishTags").onclick=()=>action(async()=>{
+ if(currentTab!=="apriltags")throw Error("Open AprilTags Lab first.");
+ if(!live?.lab_yaml?.apriltags?.saved)
+  throw Error("Click Save AprilTags Lab YAML before publishing.");
+ if(!confirm("Publish the SAVED AprilTags Lab YAML size, height and calculated pole radius to production court_landmarks.yaml AND perception.yaml? This also updates the shared physical AprilTag detector configuration, so real tags must have the same size. Previous YAMLs are backed up. Gaussian pixel noise stays lab-only. Rebuild and restart the main simulation to apply."))return;
+ const result=await request("/api/tag/publish",{confirm:true});
+ notify(result.changed?
+  "Published tag geometry to main simulation. Backup: "+result.backup+
+  ". Rebuild and restart the main simulation (and physical detector if used).":
+  "Production tag geometry already matches the running lab.");
+ await poll();
+});
+$("distanceRun").onclick=()=>sweepRequest("distance");
+$("headingRun").onclick=()=>sweepRequest("heading");
+$("cancelSweep").onclick=()=>action(async()=>{
+ await request("/api/tag/cancel",{});
+ notify("Sweep cancellation requested.");
+ await poll();
+});
+$("publish").onclick=()=>action(async()=>{
+ if(!confirm("Transfer SAVED Camera Lab YAML to the NORMAL SIMULATION camera YAML? The previous YAML is backed up. This does NOT change the real D435i. Rebuild and restart normal Gazebo to apply."))return;
+ const result=await request("/api/publish",{confirm:true});
+ $("message").textContent=result.changed?
+  "Published to "+result.path+"; backup: "+result.backup+". Restart normal Gazebo after rebuilding.":
+  "Simulation YAML already matches these camera settings.";
+ await poll();
+});
 function fmt(value,digits=1){return typeof value==="number"?value.toFixed(digits):"—"}
 function drawSweepPlot(id,rows,unit){
  const metric=$("chartMetric").value;
