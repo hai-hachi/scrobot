@@ -10,7 +10,6 @@ _NAV2 = {
     **_COMPONENTS,
     "/plotly-theme.js": "plotly_theme.js",
     "/config-inspector.js": "config_inspector.js",
-    "/court-map.js": "court_map.js",
     "/batch-scorecard.js": "batch_scorecard.js",
 }
 
