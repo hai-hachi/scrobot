@@ -42,6 +42,7 @@ from light_frames import GEOMETRY_KEYS, create_marker_batch, extent
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
+from shared.runtime_status import runtime_status
 from shared.web_assets import read_web_asset
 from shared.processes import stop_process
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
@@ -738,6 +739,8 @@ class Lab:
         self.command_generations = {"/api/lights": 0, "/api/materials": 0, "/api/preview": 0}
         self.owns_simulation = launch
         self.proc = None
+        self.started_at = time.time()
+        self.started_monotonic = time.monotonic()
         self.workdir = workdir
         self.source = source
         self.spawned = []
@@ -776,6 +779,8 @@ class Lab:
             datetime.now(timezone.utc).isoformat() + " ===\n"
         )
         self.loghandle.flush()
+        self.started_at = time.time()
+        self.started_monotonic = time.monotonic()
         self.proc = subprocess.Popen(
             command, stdout=self.loghandle, stderr=subprocess.STDOUT,
             start_new_session=True, env=os.environ.copy()
