@@ -86,10 +86,10 @@
     const key = id + ' ' + text;
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
     if (/^(?:open |close |toggle )?(?:gazebo|rviz)(?: gui)?$/.test(text) || /toggle(gui|gazebo)|(?:gazebo|gz|rviz)-toggle/.test(id)) return 'viewers';
-    if (/^(?:save result|save report|export|download|delete|refresh|review|inspect|use .*preset|restore .*data|import )/.test(text) ||
-        /export|download|delete|refresh|history|audit|review/.test(id)) return 'other';
+    if (/^(?:save result|save report|save frame|save benchmark|export|download|delete|refresh|review|inspect|rename|import |restore .*data|clear(?: all)?$|add (?:cube|cylinder))/.test(text) ||
+        /export|download|delete|refresh|history|audit|review|rename/.test(id)) return 'other';
     if (/run|batch|bench|cancel|abort|capture|train|validat|sweep|comparison|inspection/.test(key)) return 'experiment';
-    if (/publish|save yaml|load yaml|save settings|save validation|save live|save rtf|rtf-cap|preset|config/.test(key)) return 'config';
+    if (/publish|save|load|apply(?! robot pose)|reset .*parameters|reset-(?:shared|rpp|smc)|rtf-cap|preset|config/.test(key)) return 'config';
     if (/start|stop|restart|respawn/.test(key)) return 'session';
     return 'other';
   };
