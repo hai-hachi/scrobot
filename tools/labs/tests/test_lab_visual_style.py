@@ -122,21 +122,39 @@ class LabVisualStyleTests(unittest.TestCase):
                 self.active = None
                 self.count = 0
                 self.errors = []
+                self.empty_details = []
 
             def handle_starttag(self, tag, attrs):
                 values = dict(attrs)
                 classes = set(values.get("class", "").split())
                 if self.active is None and tag in {"div", "article"} and classes.intersection({"metric", "stat", "tile"}):
-                    self.active = {"tag": tag, "depth": self.depth + 1, "rows": []}
+                    self.active = {
+                        "tag": tag, "depth": self.depth + 1, "rows": [],
+                        "detail_depth": None, "detail_text": [],
+                    }
                 elif self.active is not None and self.depth == self.active["depth"] and tag in {"small", "strong", "span"}:
                     self.active["rows"].append(tag)
+                    if tag == "span":
+                        self.active["detail_depth"] = self.depth + 1
                 self.depth += 1
 
+            def handle_data(self, data):
+                if self.active is not None and self.active["detail_depth"] is not None:
+                    self.active["detail_text"].append(data)
+
             def handle_endtag(self, tag):
+                if (
+                    self.active is not None
+                    and tag == "span"
+                    and self.active["detail_depth"] == self.depth
+                ):
+                    self.active["detail_depth"] = None
                 self.depth -= 1
                 if self.active and tag == self.active["tag"] and self.depth == self.active["depth"] - 1:
                     if self.active["rows"] != ["small", "strong", "span"]:
                         self.errors.append(self.active["rows"])
+                    if not "".join(self.active["detail_text"]).strip():
+                        self.empty_details.append(self.active["rows"])
                     self.count += 1
                     self.active = None
 
@@ -153,6 +171,10 @@ class LabVisualStyleTests(unittest.TestCase):
                 parser.feed(path.read_text(encoding="utf-8"))
                 self.assertGreater(parser.count, 0, f"No telemetry cards found in {path}")
                 self.assertEqual(parser.errors, [], f"Non-canonical telemetry rows in {path}")
+                self.assertEqual(
+                    parser.empty_details, [],
+                    f"Telemetry cards have hidden/empty span details in {path}",
+                )
 
         js = (ROOT / "tools/labs/shared/lab_components.js").read_text(encoding="utf-8")
         css = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
