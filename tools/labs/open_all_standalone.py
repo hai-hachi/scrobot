@@ -76,6 +76,21 @@ def port_listener_details(port: int) -> str:
     return "owner unavailable to this user; inspect with sudo ss/lsof"
 
 
+def find_available_port(start_port: int, reserved_ports: set[int], attempts: int = 128) -> int | None:
+    """Find a free localhost port without taking another lab's configured port."""
+    stop_port = min(65536, start_port + attempts)
+    for candidate in range(max(1024, start_port), stop_port):
+        if candidate in reserved_ports:
+            continue
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind(("127.0.0.1", candidate))
+            except OSError:
+                continue
+            return candidate
+    return None
+
+
 def wait_until_ready(process: subprocess.Popen, url: str, timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -87,9 +102,9 @@ def wait_until_ready(process: subprocess.Popen, url: str, timeout: float) -> boo
     return http_responds(url)
 
 
-def page_urls(lab) -> list[tuple[str, str]]:
+def page_urls(lab, port: int | None = None) -> list[tuple[str, str]]:
     """Return the unique standalone routes listed by the canonical lab catalog."""
-    base = f"http://127.0.0.1:{lab.port}"
+    base = f"http://127.0.0.1:{lab.port if port is None else port}"
     paths = []
     seen = set()
     for title, path in lab.pages:
@@ -157,17 +172,42 @@ def main() -> int:
     owned: list[tuple[object, subprocess.Popen]] = []
     urls: list[tuple[str, str]] = []
     try:
+        reserved_ports = {item.port for item in LABS}
         for lab in LABS:
-            base_url = f"http://127.0.0.1:{lab.port}"
-            if port_is_open(lab.port):
+            port = lab.port
+            base_url = f"http://127.0.0.1:{port}"
+            if port_is_open(port):
                 if http_responds(base_url):
                     print(
                         f"{lab.label}: reusing existing server at {base_url}",
                         flush=True,
                     )
-                    urls.extend(page_urls(lab))
+                    urls.extend(page_urls(lab, port))
+                    continue
+
+                owner = port_listener_details(port)
+                if lab.key in {"lighting", "mesh"}:
+                    alternate_port = find_available_port(
+                        lab.port + 1, reserved_ports
+                    )
+                    if alternate_port is None:
+                        print(
+                            f"{lab.label}: default port {lab.port} is occupied by a "
+                            f"non-HTTP service and no fallback port is available. "
+                            f"Listener: {owner}",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+                        continue
+                    port = alternate_port
+                    base_url = f"http://127.0.0.1:{port}"
+                    print(
+                        f"{lab.label}: default port {lab.port} is occupied by a "
+                        f"non-HTTP service; starting on {base_url}. "
+                        f"Existing listener left untouched: {owner}",
+                        flush=True,
+                    )
                 else:
-                    owner = port_listener_details(lab.port)
                     print(
                         f"{lab.label}: port {lab.port} is occupied by a non-HTTP "
                         f"service; skipping it without stopping that process. "
@@ -178,9 +218,11 @@ def main() -> int:
                         f"  Diagnose with: sudo ss -ltnp 'sport = :{lab.port}'",
                         flush=True,
                     )
-                continue
+                    continue
 
             command = [sys.executable, str(ROOT / lab.entrypoint), "--no-browser"]
+            if port != lab.port:
+                command.extend(["--port", str(port)])
             if lab.key in ATTACH_MODE_LABS:
                 command.append("--attach")
             print(f"Starting {lab.label}: {shlex.join(command)}", flush=True)
@@ -198,7 +240,7 @@ def main() -> int:
             owned.append((lab, process))
             if wait_until_ready(process, base_url, args.startup_timeout):
                 print(f"{lab.label}: ready at {base_url}", flush=True)
-                urls.extend(page_urls(lab))
+                urls.extend(page_urls(lab, port))
             elif process.poll() is None:
                 print(
                     f"{lab.label}: still starting; opening its URL anyway: {base_url}",
