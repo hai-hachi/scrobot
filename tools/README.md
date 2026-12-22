@@ -41,16 +41,16 @@ after sourcing ROS 2 Jazzy and the built workspace. Each server opens its
 dashboard in a **new browser tab by default**; pass `--no-browser` to opt out.
 If automatic browser launch fails, open its printed localhost URL manually.
 
-Gazebo-backed labs run a **headless simulator server**. Open or close the
-separate desktop client with **Open/Close Gazebo UI**. RViz-backed labs expose
-the same optional Open/Close RViz controls, and neither viewer is launched
-automatically. Viewer windows can reduce benchmark throughput.
+Gazebo-backed labs start their **headless simulation only after Start Sim** is
+pressed in the lab. The **Gazebo** and **RViz** action-bar controls toggle
+optional desktop viewers; neither viewer starts or restarts the simulation.
+Viewer windows can reduce benchmark throughput.
 
 All dashboard layouts have accessible **Runtime logs** at the end. Logs are
 read-only, truncated tails of their existing local process log files; lab
 output stays in each lab's evaluation_results or temporary session directory.
-Labs that support production publication place **Save Lab YAML** next to
-**Publish to Simulation**. Other labs never modify production configuration.
+Labs that support production publication expose **Save YAML** and an explicit
+**Publish** action. Other labs never modify production configuration.
 
 Production `ros2 launch scrobot_bringup sim.launch.py` still opens Gazebo's
 GUI as before; the headless option is enabled **only by the lab launchers**.
@@ -64,16 +64,18 @@ validated data into its production destination. Details:
 
 **Nav2:** Planner, Tracker, and Integration are served from one entrypoint; the Integration dashboard is at `/integration`. Planner publishing is an explicit opt-in. Controller and experiment snapshots are not automatically deployed.
 
-**UI layout**: The seven non-Nav2 labs now use the Nav2 component layout:
-compact masthead, equal-width section tabs, aligned cards and controls,
-fixed global action bar, and collapsible runtime logs. Each lab keeps its
+**UI layout**: The seven non-Nav2 labs use the shared Nav2-derived component
+layout: compact masthead, twelve-track left-aligned section tabs, aligned cards
+and controls, a fixed global action bar with a two-line status slot, and
+collapsible runtime logs. Each lab keeps its
 own experiment workflow, input IDs, handlers, plots, and ROS processes.
 The canonical sources are `tools/labs/shared/lab_theme.css` and
 `tools/labs/shared/lab_layout.js`; see the
 [frontend standard](labs/docs/FRONTEND.md).
 After edits, run `python3 tools/labs/shared/sync_lab_theme.py --write` and `--check`.
 The optional `tools/labs/shared/browser_layout_check.py` checks responsive fit and
-control preservation in Chromium without starting ROS/Gazebo.
+control preservation in Chromium without starting ROS/Gazebo. See the
+[action-bar inventory](labs/docs/ACTION_BAR.md) for current controls and labels.
 
 **Canonical entrypoints**: Shared helpers live in `labs/shared/`; hardware commands live in `hardware/`. The old `tools/labs/yolo_lab/legacy_debug/`
 copies were removed because originals are still in `src/scrobot_debug/`.
@@ -111,6 +113,8 @@ component behavior and offline tests.
 - [Lab architecture and compatibility](labs/docs/ARCHITECTURE.md)
 - [Lab configuration ownership](labs/docs/CONFIGURATION.md)
 - [Frontend design and implementation standard](labs/docs/FRONTEND.md)
+- [Action-bar inventory](labs/docs/ACTION_BAR.md)
+- [GitHub Actions CI and workflow checks](../docs/ci/README.md)
 - [Repository-wide documentation index](../docs/README.md)
 
 ## Repository-wide maintenance
