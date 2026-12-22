@@ -186,6 +186,7 @@ class Lab:
     def restart(self):
         if self.attach:
             raise RuntimeError("Cannot restart an externally managed simulation")
+        self._ensure_bridge()
         with self.lock:
             if self.restarting:
                 raise RuntimeError("Restart in progress")
@@ -285,7 +286,7 @@ class Lab:
                         "message":"Waiting for the Odometry Lab Gazebo server.",
                     },
                     "odometry_bridge": {
-                        "ready":status.get("state") not in (None,"starting"),
+                        "ready":self.bridge is not None and status.get("state") not in (None,"starting"),
                         "required":False,
                         "message":"Waiting for the odometry experiment bridge.",
                     },
@@ -349,6 +350,10 @@ class Lab:
                 (folder/(stream+".csv")).write_text(csv_text(rows))
         return {"saved":str(folder),
                 "metrics":result["metrics"]}
+
+    def stop_simulation(self):
+        self.stop_sim(close_bridge=True)
+        return {"stopped":True}
 
     def close(self):
         self.stop_sim(close_bridge=True)
