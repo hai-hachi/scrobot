@@ -20,7 +20,7 @@ from performance import (
     PREVIEW_PROFILES, changed_fields, dirty_material_groups, preview_world_settings,
 )
 from server import configure_warp_safe_network
-from backend.runtime import Lab
+from lighting_lab.backend.runtime import Lab
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "src/scrobot_simulation/worlds/badminton_court.sdf"
