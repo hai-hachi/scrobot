@@ -102,7 +102,7 @@ class Lab:
         self.started_at = None
         self.started_monotonic = None
         self.log = None
-        self.gui = GazeboGUI(OUTPUT / "gazebo_gui.log", env=os.environ.copy())
+        self.gui = GazeboGUI(OUTPUT / "gazebo_gui.log", env=lab_python_environment(ROOT))
         self.reference_step = []
         self.reference_stop = []
         self.reference_source = None
