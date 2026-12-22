@@ -15,6 +15,7 @@ from shared.lab_ui import log_tail as lab_log_tail
 from shared.runtime_status import runtime_status
 from shared.sim_speed import get as read_speed, save as save_speed, response as speed_response
 HTML = Path(__file__).resolve().parents[1] / 'web/index.html'
+COURT_MAP_JS = Path(__file__).resolve().parents[2] / 'shared/court_map.js'
 CAMERAS = {'robot': '/camera/color', 'overhead': '/lighting_lab/overhead', 'free': '/lighting_lab/free'}
 
 class Handler(BaseHTTPRequestHandler):
@@ -31,8 +32,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/":
             self.reply(200, read_web_asset(HTML), "text/html; charset=utf-8")
+        elif path == "/court-map.js":
+            self.reply(200, COURT_MAP_JS.read_bytes(), "application/javascript; charset=utf-8")
+        elif path == "/api/config":
+            self.reply(200, {"ok": True, "settings": self.lab.load_config()})
         elif path == "/api/sim-speed":
-            self.reply(200, speed_response("lighting", self.lab.proc is not None and self.lab.proc.poll() is None))
+            self.reply(200, speed_response("lighting", self.lab.simulation_running))
         elif path == "/api/status":
             result = self.lab.adapter.status()
             sim = result.get("sim", {})
@@ -68,7 +73,12 @@ class Handler(BaseHTTPRequestHandler):
                 startup_timeout_s=45.0,
             )
             result["gazebo_alive"] = (
-                self.lab.proc.poll() is None if self.lab.proc is not None else None
+                self.lab.simulation_running if self.lab.owns_simulation else None
+            )
+            result["simulation_managed"] = self.lab.owns_simulation
+            result["simulation_state"] = (
+                "running" if self.lab.simulation_running else
+                "stopped" if self.lab.owns_simulation else "attached"
             )
             result["gazebo_gui"] = self.lab.gui.status()
             result["rtf_cap"] = read_speed("lighting")
@@ -96,6 +106,7 @@ class Handler(BaseHTTPRequestHandler):
                         "/api/publish", "/api/preview",
                         "/api/light_frames", "/api/render_budget",
                         "/api/gazebo-gui/open", "/api/gazebo-gui/close",
+                        "/api/simulation/start", "/api/simulation/stop",
                         "/api/sim-speed"):
             self.reply(404, {"error": "Unknown action"})
             return
@@ -120,7 +131,15 @@ class Handler(BaseHTTPRequestHandler):
                         self.reply(200, {"ok": True, "superseded": True,
                                          "message": "Replaced by a newer request"})
                         return
-                if path == "/api/sim-speed":
+                if path in ("/api/simulation/start", "/api/simulation/stop"):
+                    if payload:
+                        raise ValueError("Simulation start/stop expects an empty JSON object")
+                    text = (
+                        self.lab.start_simulation()
+                        if path == "/api/simulation/start"
+                        else self.lab.stop_simulation()
+                    )
+                elif path == "/api/sim-speed":
                     if set(payload) != {"max_rtf"}:
                         raise ValueError("Set only max_rtf")
                     speed = save_speed("lighting", payload["max_rtf"])
