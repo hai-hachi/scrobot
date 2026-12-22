@@ -39,9 +39,10 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/status":
                 return self.respond(200, self.lab.status())
             if route == "/api/result":
-                return self.respond(200, self.lab.bridge.node.result() or {})
+                result = self.lab.bridge.node.result() if self.lab.bridge is not None else None
+                return self.respond(200, result or {})
             if route == "/api/last.csv":
-                result = self.lab.bridge.node.result()
+                result = self.lab.bridge.node.result() if self.lab.bridge is not None else None
                 if not result:
                     raise RuntimeError("No completed experiment")
                 return self.respond(200, self.lab.csv_result(result["samples"]), "text/csv; charset=utf-8")
@@ -56,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/sim-speed":
                 if set(body) != {"max_rtf"}:
                     raise ValueError("Set only max_rtf")
-                result = speed_response("mobility", True)
+                result = speed_response("mobility", self.lab.proc is not None and self.lab.proc.poll() is None)
                 result["max_rtf"] = save_speed("mobility", body["max_rtf"])
             elif route == "/api/settings":
                 if not isinstance(body, dict):
@@ -65,8 +66,9 @@ class Handler(BaseHTTPRequestHandler):
             elif route == "/api/run":
                 result = self.lab.run()
             elif route == "/api/abort":
-                self.lab.bridge.node.abort()
-                result = {"stage": "aborted"}
+                if self.lab.bridge is not None:
+                    self.lab.bridge.node.abort()
+                result = {"stage": "aborted" if self.lab.bridge is not None else "idle"}
             elif route == "/api/gazebo-gui/open":
                 if body != {}:
                     raise ValueError("GUI open expects empty object")
@@ -77,6 +79,11 @@ class Handler(BaseHTTPRequestHandler):
                 if body != {}:
                     raise ValueError("GUI close expects empty object")
                 result = {"message": self.lab.gui.close()}
+            elif route in ("/api/simulation/start", "/api/simulation/restart"):
+                result = self.lab.start_simulation() if route.endswith("/start") else self.lab.restart() or {"started": True}
+            elif route == "/api/simulation/stop":
+                self.lab.stop_sim()
+                result = {"stopped": True}
             elif route == "/api/restart":
                 self.lab.restart()
                 result = {"started": True}
