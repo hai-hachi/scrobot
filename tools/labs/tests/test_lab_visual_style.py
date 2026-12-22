@@ -281,6 +281,18 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn("const COURT_PICK_LINE_WIDTH=2;", planner)
         self.assertEqual(planner.count("'stroke-width':COURT_PICK_LINE_WIDTH"), 4)
 
+    def test_lighting_yaml_and_simulation_actions_use_shared_actionbar(self):
+        layout = (ROOT / "tools/labs/shared/lab_layout.js").read_text(encoding="utf-8")
+        for control in (
+            "['start-simulation','Start Simulation']",
+            "['stop-simulation','Stop Simulation']",
+            "['load-lab-config','Load YAML']",
+            "['update-lab-config','Save YAML']",
+        ):
+            with self.subTest(control=control):
+                self.assertIn(control, layout)
+        self.assertIn("if(/^(Stop|Cancel)/.test(label))", layout)
+
     def test_existing_html_control_ids_remain_unique(self):
         for path in (*INLINE, PERFORMANCE_HTML):
             with self.subTest(path=str(path.relative_to(ROOT))):
