@@ -184,6 +184,10 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn("> small:first-child", css)
         self.assertIn("> strong {", css)
         self.assertIn("> span {", css)
+        self.assertIn("flex:0 0 calc(8.333333% - 11px)", css)
+        self.assertIn("text-align:center", css)
+        self.assertIn("@media(max-width:1150px)", css)
+        self.assertIn("@media(max-width:600px)", css)
 
     def test_explanatory_copy_uses_explicit_description_paragraphs(self):
         from html.parser import HTMLParser
@@ -262,6 +266,17 @@ class LabVisualStyleTests(unittest.TestCase):
         css = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
         self.assertIn("window.SCCourtMap?.VIEW_BOX", components)
         self.assertIn("aspect-ratio:2/1", css)
+        lighting = (ROOT / "tools/labs/lighting_lab/web/index.html").read_text(encoding="utf-8")
+        shared_court = (ROOT / "tools/labs/shared/court_map.js").read_text(encoding="utf-8")
+        frontend = (ROOT / "tools/labs/docs/FRONTEND.md").read_text(encoding="utf-8")
+        self.assertIn('<script src="/court-map.js"></script>', lighting)
+        self.assertIn('<g id="courtSurface"></g>', lighting)
+        self.assertIn('SCCourtMap.drawSurface($("courtSurface")', lighting)
+        self.assertIn("SCCourtMap.drawPoseMarker(", lighting)
+        for color in ("#152b36", "#456477", "#203e46", "#9bb7c7",
+                      "#91a6b5", "#f2ca36", "#318fe8"):
+            self.assertIn(color, shared_court)
+            self.assertIn(color, frontend)
         planner = (ROOT / "tools/labs/nav2_lab/planning/web/app.js").read_text(encoding="utf-8")
         self.assertIn("const COURT_PICK_LINE_WIDTH=2;", planner)
         self.assertEqual(planner.count("'stroke-width':COURT_PICK_LINE_WIDTH"), 4)
