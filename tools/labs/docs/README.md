@@ -1,10 +1,12 @@
 # Lab documentation
 
 - [FRONTEND.md](FRONTEND.md): the single authoritative frontend standard, including the Level A component contract, canonical HTML shell, spacing, typography, FHD/QHD behavior and migration rules.
+- [ACTION_BAR.md](ACTION_BAR.md): the current action-bar control inventory, five-group taxonomy, compact labels and status-slot behavior.
 - [ARCHITECTURE.md](ARCHITECTURE.md): backend ownership, directory compatibility and the R8 single-shell frontend migration.
 - [LAB_ARCHITECTURE_AUDIT.md](LAB_ARCHITECTURE_AUDIT.md): current branch inventory, ownership/dependency map, API/lifecycle gaps, validation levels and prioritized implementation backlog.
 - [../shared/LAB_VISUAL_STYLE.md](../shared/LAB_VISUAL_STYLE.md): compatibility pointer to FRONTEND.md; do not maintain a separate visual specification.
 - [CONFIGURATION.md](CONFIGURATION.md): saved YAML and production publication boundaries.
+- [CI workflow guide](../../../docs/ci/README.md): workflow responsibilities, path triggers, validation levels and what a green check does (and does not) prove.
 - [smc_math.pdf](smc_math.pdf): controller mathematics.
 
 To open every standalone lab dashboard in separate browser tabs, run `python3 tools/labs/open_all_standalone.py` from the workspace root after sourcing ROS 2 Jazzy and the workspace. It starts the dashboards in UI-review mode; labs that normally launch Gazebo at server startup use attach mode, so this does not start multiple simulations. Use `--dry-run` to preview the commands or `--no-browser` to print the local URLs.
