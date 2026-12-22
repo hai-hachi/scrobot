@@ -78,15 +78,13 @@ def main():
     settings["venue"] = checked_venue(settings.get("venue", {}))
     if not SOURCE.is_file():
         parser.error("Missing source world: " + str(SOURCE))
-    if shutil.which("ros2") is None and not args.attach:
-        parser.error("ros2 not found; source /opt/ros/jazzy/setup.bash and workspace")
     with tempfile.TemporaryDirectory(prefix="scrobot_lighting_lab_") as tmp:
-        lab = Lab(settings, not args.attach, Path(tmp), SOURCE)
+        lab = Lab(settings, not args.attach, Path(tmp), SOURCE, auto_start=False)
         Handler.lab = lab
         server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
         url = f"http://127.0.0.1:{args.port}"
         print("SCROBOT lighting lab:", url, flush=True)
-        print("Full Gazebo log:", lab.log, flush=True)
+        print("Simulation: stopped (use Start Simulation in the workspace)", flush=True)
         if not args.no_browser:
             webbrowser.open_new_tab(url)
         try:
