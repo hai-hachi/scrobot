@@ -23,10 +23,10 @@
 <section class="hero"><h1>Nav2 <em>Integration</em></h1></section>
 <div id="notice" class="notice" hidden role="alert"></div>
 <div class="metrics planner-live-metrics">
-<div class="metric"><small>RTF</small><strong id="perf-rtf">—</strong><span></span></div>
-<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong><span></span></div>
-<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong><span></span></div>
-<div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong><span></span></div>
+<div class="metric"><small>RTF</small><strong id="perf-rtf">—</strong><span>Simulated seconds per wall second</span></div>
+<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong><span>CPU use · 100% equals one logical core</span></div>
+<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong><span>RSS summed across the lab process tree</span></div>
+<div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong><span>Elapsed Gazebo simulation time</span></div>
 <div class="metric"><small>Position error</small><strong id="perf-final-pos">—</strong><span>Goal 0 m</span></div>
 <div class="metric"><small>Heading error</small><strong id="perf-final-heading">—</strong><span>Goal 0°</span></div>
 <div class="metric"><small>Collisions</small><strong id="perf-collisions">—</strong><span>Gazebo contacts</span></div>
@@ -149,7 +149,7 @@
   <pre id="run-error-detail"></pre>
  </div>
  <div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Singularity</th><th>Collision</th><th>Collision</th><th>Goal pos RMSE (m)</th><th>Goal pos ISE (m²·s)</th><th>Goal yaw RMSE (°)</th><th>Goal yaw ISE (rad²·s)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Travel (m)</th><th>Time (s)</th><th>Replans</th><th>Initial align (s)</th><th>Terminal align (s)</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="19">No runs recorded.</td></tr></tbody></table></div>
-<h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong><span></span></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong><span></span></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong><span></span></div></div>
+<h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong><span>Wins across paired cases</span></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong><span>Wins across paired cases</span></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong><span>Completed matched trials</span></div></div>
 <p class="fineprint sc-description">Collision reports physical Gazebo robot-fixture contacts independently of success/failure, including RPP with predictive checking off. No data is reported explicitly if the sensor bridge is unavailable. Singularity reports guard interventions for SMC independently of success/failure; RPP has no SMC denominator. Lower valid metrics are highlighted within each planner/case pair. Initial align: before moving 4 cm from start. Terminal align: after first entering XY goal tolerance. These ground-truth windows include both controllers, with no SMC-only scoring advantage.</p></section>
 <section class="panel"><div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><button id="refresh-results" class="btn outline small" type="button">Refresh</button><button id="delete-batch" class="btn danger small" type="button">Delete batch</button></div></div>
 <p class="fineprint" id="results-state">No saved runs yet.</p>
