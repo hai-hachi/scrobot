@@ -166,7 +166,7 @@ class SharedComponentContracts(unittest.TestCase):
         for path in standalone:
             with self.subTest(path=path):
                 html = path.read_text(encoding='utf-8')
-                self.assertNotRegex(html, r'<main\\b[^>]*class="[^"]*\\b(?:shell|wrap)\\b')
+                self.assertNotRegex(html, r'<main\b[^>]*class="[^"]*\b(?:shell|wrap)\b')
         hub = (root / 'lab_hub/web/index.html').read_text(encoding='utf-8')
         self.assertIn('<div class="sc-shell">', hub)
 

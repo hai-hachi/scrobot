@@ -22,7 +22,7 @@ The authored source structure for experiment labs is:
 <body class="sc-lab">
   <header class="sc-masthead">...</header>
   <div class="sc-shell">
-    <aside class="sc-sidebar">...</aside>
+    <aside class="sidebar">...</aside>
     <main class="sc-content">
       <section class="sc-hero">...</section>
       <!-- infrastructure status, telemetry, tabs, views and diagnostics -->
