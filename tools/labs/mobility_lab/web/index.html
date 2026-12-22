@@ -865,7 +865,11 @@ async function scStatusRequest(url, options) {
   <h2>03 · Floor and drivetrain physics</h2>
   <div id="controls-physics"></div>
   <p class="hint sc-description"><b>Contact friction</b> acts at tire/caster-floor contacts. <b>Joint damping</b> is bearing-like viscous resistance—not ground friction. <b>Contact slip</b> adjusts force-dependent rolling/lateral slip (not a viscous damping coefficient). Wheel width affects contact geometry. Gazebo's default velocity interface can largely mask damping in wheel RPM; measure the separate ground-truth robot motion to assess contact changes.</p>
-  <div class="buttons"><button id="restart">Restart Gazebo with physics</button></div>
+  <div class="buttons">
+    <button id="start-simulation" class="primary" type="button">Start Simulation</button>
+    <button id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
+    <button id="restart" type="button" disabled>Restart Simulation</button>
+  </div>
   <p class="hint" style="margin-top:9px" id="physicsStatus">Physics changes require respawning the floor-loaded robot.</p>
  </div>
  <div class="panel">
@@ -962,7 +966,23 @@ $("apply").onclick=()=>invoke(async()=>{
  const result=await api("/api/config/save",{});
  notify("Saved "+result.saved+" as the shared Mobility Lab YAML. Restart Gazebo if physics changed.");
 });
-$("restart").onclick=()=>invoke(async()=>{await api("/api/settings",currentConfig());await api("/api/restart",{});notify("Gazebo restarted; wait for /joint_states.")});
+$("start-simulation").onclick=()=>invoke(async()=>{
+ await api("/api/settings",currentConfig());
+ await api("/api/simulation/start",{});
+ notify("Mobility Lab simulation started.");
+ await poll();
+});
+$("stop-simulation").onclick=()=>invoke(async()=>{
+ await api("/api/simulation/stop",{});
+ notify("Mobility Lab simulation stopped.");
+ await poll();
+});
+$("restart").onclick=()=>invoke(async()=>{
+ await api("/api/settings",currentConfig());
+ await api("/api/simulation/restart",{});
+ notify("Mobility Lab simulation restarted; wait for /joint_states.");
+ await poll();
+});
 $("publish").onclick=()=>invoke(async()=>{
  if(!window.confirm("Publish SAVED Mobility Lab settings to the MAIN SIMULATION? This overwrites its mobility_calibration.yaml (with backup). Normal Gazebo must restart to apply. The real robot will not change."))return;
  const res=await api("/api/publish",{confirm:true});
@@ -1062,7 +1082,11 @@ function display(data){
  $("rightRpm").textContent=number(data.joints_rpm?.[1],1);
  $("referenceInfo").textContent=data.reference_label||"No applicable real reference";
  $("referenceInfo").className=(data.reference?.length?"good hint":"warn hint");
- $("physicsStatus").textContent=data.physics_dirty?"⚠ Physical settings modified: restart Gazebo before testing.":"Physical settings applied to current floor-loaded robot.";
+ $("physicsStatus").textContent=data.physics_dirty?"⚠ Physical settings modified: restart the simulation before testing.":"Physical settings applied to the current floor-loaded robot.";
+ const simulationRunning=!!data.gazebo_alive;
+ $("start-simulation").disabled=busy||simulationRunning||data.gazebo_managed===false;
+ $("stop-simulation").disabled=busy||!simulationRunning||data.gazebo_managed===false;
+ $("restart").disabled=busy||!simulationRunning||data.gazebo_managed===false;
  $("physicsStatus").className=data.physics_dirty?"warn hint":"good hint";
  const cfg=currentConfig();
  const unsaved=names.some(key=>cfg[key]!==data.settings?.[key]);
