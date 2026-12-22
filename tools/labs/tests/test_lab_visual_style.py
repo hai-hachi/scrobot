@@ -220,14 +220,23 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn(".phase-description", js)
         self.assertIn(".rpp-field-description", js)
 
-    def test_section_tabs_are_eight_equal_left_aligned_tracks(self):
+    def test_section_tabs_are_twelve_equal_left_aligned_tracks(self):
         theme = (ROOT / "tools/labs/shared/lab_theme.css").read_text(encoding="utf-8")
         components = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
-        self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))", theme)
+        self.assertIn("grid-template-columns:repeat(12,minmax(0,1fr))", theme)
         self.assertIn("text-align:left", theme)
-        self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))!important", components)
+        self.assertIn("grid-template-columns:repeat(12,minmax(0,1fr))!important", components)
         self.assertIn("justify-content:flex-start!important", components)
         self.assertIn("text-align:left!important", components)
+        self.assertIn("@media(max-width:900px)", components)
+        self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))!important", components)
+
+    def test_telemetry_tile_width_uses_original_responsive_grid(self):
+        theme = (ROOT / "tools/labs/shared/lab_theme.css").read_text(encoding="utf-8")
+        components = (ROOT / "tools/labs/shared/lab_components.css").read_text(encoding="utf-8")
+        self.assertIn("body.sc-lab .sc-telemetry{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))", theme)
+        self.assertNotIn("Canonical telemetry layout: each desktop tile", components)
+        self.assertNotIn("flex:0 0 calc(8.333333% - 11px)", components)
 
     def test_all_positioners_use_the_nav2_planner_viewport_and_pick_line_width(self):
         from html.parser import HTMLParser
