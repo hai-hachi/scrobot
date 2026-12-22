@@ -17,7 +17,6 @@ import io
 import json
 import os
 from pathlib import Path
-import signal
 import subprocess
 import threading
 import time
@@ -36,7 +35,7 @@ from shared.lab_configs import path_for as lab_yaml_path, read as read_lab_yaml,
 from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
-from shared.processes import signal_group
+from shared.processes import stop_process
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
 HERE = Path(__file__).resolve().parents[1]
@@ -135,19 +134,8 @@ class Lab:
             return
         p = self.proc
         self.proc = None
-        if p.poll() is None:
-            try:
-                signal_group(p.pid, signal.SIGINT, missing_ok=False)
-                p.wait(timeout=5.0)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
-                try:
-                    signal_group(p.pid, signal.SIGTERM, missing_ok=False)
-                    p.wait(timeout=2.0)
-                except (ProcessLookupError, subprocess.TimeoutExpired):
-                    try:
-                        signal_group(p.pid, signal.SIGKILL, missing_ok=False)
-                    except ProcessLookupError:
-                        pass
+        if p is not None:
+            stop_process(p, timeouts=(5, 2, 1))
         if self.log:
             self.log.close()
             self.log = None
