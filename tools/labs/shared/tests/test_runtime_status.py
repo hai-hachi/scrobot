@@ -76,6 +76,13 @@ class RuntimeStatusTests(unittest.TestCase):
         self.assertIsNone(status["process"]["alive"])
         self.assertFalse(status["process"]["managed"])
 
+    def test_unmanaged_runtime_without_probes_is_not_assumed_ready(self):
+        status = runtime_status(
+            None, started_monotonic=time.monotonic(), managed=False,
+        )
+        self.assertEqual(status["state"], "starting")
+        self.assertIsNone(status["process"]["alive"])
+
     def test_error_and_log_reference_are_additive(self):
         status = runtime_status(
             SimpleNamespace(pid=15, poll=lambda: None),
