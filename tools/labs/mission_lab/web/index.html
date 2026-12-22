@@ -32,10 +32,10 @@
   <p id="readiness" class="fineprint">Waiting for Mission Lab backend.</p>
 </section>
 <div class="metrics planner-live-metrics">
-  <div class="metric"><small>RTF</small><strong id="rtf-value">—</strong><span></span></div>
-  <div class="metric"><small>CPU</small><strong id="lab-cpu">—</strong><span></span></div>
-  <div class="metric"><small>RAM</small><strong id="lab-ram">—</strong><span></span></div>
-  <div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong><span></span></div>
+  <div class="metric"><small>RTF</small><strong id="rtf-value">—</strong><span>Simulated seconds per wall second</span></div>
+  <div class="metric"><small>CPU</small><strong id="lab-cpu">—</strong><span>CPU use · 100% equals one logical core</span></div>
+  <div class="metric"><small>RAM</small><strong id="lab-ram">—</strong><span>RSS summed across Mission Lab processes</span></div>
+  <div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong><span>Elapsed Gazebo simulation time</span></div>
 </div>
 <section class="mission-case-view" id="case-a-panel" data-case-panel="A" role="tabpanel" aria-labelledby="case-a-tab">
 <div class="section-tabs" role="tablist" aria-label="Case A sections">
@@ -116,11 +116,11 @@
     <div class="between"><h2>Path following · Nav2</h2><span id="navigation-track-state">Waiting for a completed trial</span></div>
     <p class="fineprint sc-description">Starts when Nav2 publishes the planned route to the final tag stand-off pose. Position and heading errors are measured against that fixed goal throughout execution; ISE is integrated over simulation time.</p>
     <div class="metrics readiness mission-track-metrics">
-      <div class="metric"><small>Goal position RMSE</small><strong id="navigation-position-rmse">—</strong><span></span></div>
-      <div class="metric"><small>Goal position ISE</small><strong id="navigation-position-ise">—</strong><span></span></div>
-      <div class="metric"><small>Goal heading RMSE</small><strong id="navigation-heading-rmse">—</strong><span></span></div>
-      <div class="metric"><small>Finishing time</small><strong id="navigation-finish-time">—</strong><span></span></div>
-      <div class="metric"><small>Path cross-track RMSE</small><strong id="navigation-cross-track-rmse">—</strong><span></span></div>
+      <div class="metric"><small>Goal position RMSE</small><strong id="navigation-position-rmse">—</strong><span>Mean path-to-goal position error · m</span></div>
+      <div class="metric"><small>Goal position ISE</small><strong id="navigation-position-ise">—</strong><span>Integrated squared position error · m²·s</span></div>
+      <div class="metric"><small>Goal heading RMSE</small><strong id="navigation-heading-rmse">—</strong><span>Mean angular error to final goal · deg</span></div>
+      <div class="metric"><small>Finishing time</small><strong id="navigation-finish-time">—</strong><span>Elapsed simulated time from first plan · s</span></div>
+      <div class="metric"><small>Path cross-track RMSE</small><strong id="navigation-cross-track-rmse">—</strong><span>Mean distance from planned path · m</span></div>
     </div>
     <div class="table-wrap"><table class="mission-results-table mission-navigation-table">
       <thead><tr><th>Trial</th><th>Position RMSE (m)</th><th>Position ISE (m²·s)</th><th>Heading RMSE (°)</th><th>Heading ISE (°²·s)</th><th>Cross-track RMSE (m)</th><th>Finish (sim s)</th><th>Final position (m)</th><th>Final heading (°)</th></tr></thead>
@@ -131,10 +131,10 @@
     <div class="between"><h2>AprilTag pose estimate · ground-truth comparison</h2><span id="tag-estimation-track-state">Waiting for visible-tag samples</span></div>
     <p class="fineprint sc-description">Each accepted detection is reconstructed as a single-frame map→base pose from the production AprilTag TF and known court-tag TF. It is compared with time-aligned Gazebo ground truth. Distance bins show whether pose error improves as the robot gets closer to the tag.</p>
     <div class="metrics readiness mission-track-metrics">
-      <div class="metric"><small>Tag position RMSE</small><strong id="tag-position-rmse">—</strong><span></span></div>
-      <div class="metric"><small>Tag heading RMSE</small><strong id="tag-heading-rmse">—</strong><span></span></div>
-      <div class="metric"><small>Visible-tag samples</small><strong id="tag-estimation-samples">—</strong><span></span></div>
-      <div class="metric"><small>Mean decision margin</small><strong id="tag-decision-margin">—</strong><span></span></div>
+      <div class="metric"><small>Tag position RMSE</small><strong id="tag-position-rmse">—</strong><span>Reconstructed pose vs Gazebo truth · m</span></div>
+      <div class="metric"><small>Tag heading RMSE</small><strong id="tag-heading-rmse">—</strong><span>Estimated heading vs Gazebo truth · deg</span></div>
+      <div class="metric"><small>Visible-tag samples</small><strong id="tag-estimation-samples">—</strong><span>Time-aligned detections for the selected tag</span></div>
+      <div class="metric"><small>Mean decision margin</small><strong id="tag-decision-margin">—</strong><span>AprilTag detector confidence · higher is stronger</span></div>
     </div>
     <div class="mission-tag-charts">
       <div><h3>Position error vs tag range</h3><svg id="tag-position-chart" viewBox="0 0 520 190" role="img" aria-label="Position RMSE by robot-to-tag distance"></svg></div>
