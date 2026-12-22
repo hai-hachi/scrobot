@@ -227,7 +227,7 @@ body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-s
 body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
 body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
-body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:left;box-shadow:none}
+body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:center;box-shadow:none}
 body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
 body.sc-lab .sc-view{min-width:0;margin:0}
 body.sc-lab .sc-card{min-width:0;max-width:100%;padding:var(--sc-space-md);margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
@@ -1410,7 +1410,8 @@ poll();refreshAudit();setInterval(poll,1000);
       ]);
       putStatus('toast');
       group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation']]);
-      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
+      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish to Main Simulation']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
       // Remove only now-empty grid wrappers, not any lab controls.
       qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
@@ -1434,7 +1435,12 @@ poll();refreshAudit();setInterval(poll,1000);
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
-      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save result'],['csv','Export CSV'],['run','Run'],['abort','Stop'],['toggleGazeboGui','Gazebo']]);
+      putStatus('stage','readiness');
+      group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation'],['restart','Restart Simulation']]);
+      group(null,[['run','Run Experiment'],['abort','Cancel Experiment']]);
+      group(null,[['apply','Save YAML'],['publish','Publish to Main Simulation']]);
+      group(null,[['save','Save Result'],['csv','Export CSV'],['downloadJson','Export JSON'],['import','Import Reference CSV'],['builtin','Restore Reference Data']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
       const ready=byId('readyDot');if(ready)headStatus.append(ready);
@@ -1448,7 +1454,12 @@ poll();refreshAudit();setInterval(poll,1000);
         ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
         ['analysis','Analysis',[panels[2]]],
       ]);
-      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save report'],['run','Run'],['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      putStatus('stage','readiness');
+      group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation'],['restart','Restart Simulation']]);
+      group(null,[['run','Run Experiment'],['stop','Cancel Experiment']]);
+      group(null,[['apply','Save YAML'],['publish','Publish to Main Simulation']]);
+      group(null,[['save','Save Result'],['nominalPreset','Use Nominal Motion Preset']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const error=byId('error');if(error)hero.append(error);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
@@ -1475,9 +1486,14 @@ poll();refreshAudit();setInterval(poll,1000);
           if(cols[1])cols[1].classList.add('sc-tag-preview');
         }
       }
-      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish'],['save','Save report'],['start','Start']]);
-      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish'],['startTag','Start / restart']]);
-      group(null,[['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish to Main Simulation']]);
+      group('#cameraPane',[['save','Export Benchmark JSON']]);
+      group('#cameraPane',[['start','Start Simulation']]);
+      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish to Main Simulation']]);
+      group('#tagPane',[['startTag','Start Simulation']]);
+      group('#tagPane',[['distanceRun','Run Distance Sweep'],['headingRun','Run Heading Sweep'],['cancelSweep','Cancel Experiment']]);
+      group(null,[['stop','Stop Simulation']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const message=byId('message');if(message)hero.append(message);
       putStatus('gazeboGuiStatus');
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
@@ -1513,10 +1529,16 @@ poll();refreshAudit();setInterval(poll,1000);
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#cameraPane',[['saveCamera','Save YAML']]);group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save settings']]);group('#trainPane',[['saveTrainingSettings','Save settings']]);
-      group('#comparePane',[['saveValidationSettings','Save validation'],['saveLiveSettings','Save live settings']]);
-      group(null,[['startScene','Start / restart'],['stopScene','Stop'],['toggleGui','Gazebo']]);
+      group('#cameraPane',[['saveCamera','Save YAML']]);
+      group('#yoloPane',[['saveYolo','Save YAML']]);
+      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
+      group('#datasetPane',[['startDataset','Run Dataset Capture'],['cancelDataset','Cancel Capture'],['startInspect','Run Label Inspection'],['stopInspect','Cancel Inspection']]);
+      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      group('#trainPane',[['startTraining','Run Training'],['stopTraining','Cancel Training']]);
+      group('#comparePane',[['saveValidationSettings','Save Validation Settings'],['saveLiveSettings','Save Live Settings']]);
+      group('#comparePane',[['compareValidate','Run A/B Validation'],['compareStartLive','Start Live Comparison'],['compareStop','Stop Comparison']]);
+      group(null,[['startScene','Start Simulation'],['stopScene','Stop Simulation']]);
+      group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
       if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
@@ -1526,8 +1548,9 @@ poll();refreshAudit();setInterval(poll,1000);
       const [setup,telemetryCard]=qa(':scope > .grid > .panel',benchmark);
       const audit=q(':scope > .panel',geometry),result=q(':scope > .panel',benchmark);
       const metrics=byId('metrics');metrics.classList.add('sc-telemetry');afterHero.push(metrics);
-      group(null,[[q('#geometry button[onclick="apply()"]'),'Apply scene'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
-      group(null,[[q('button[onclick="save()"]'),'Save YAML']]);
+      group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation'],['restart-simulation','Restart Simulation']]);
+      group(null,[[q('button[onclick*="/api/benchmark"]'),'Run Benchmark']]);
+      group(null,[['save','Save YAML']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
       putStatus('notice');q('body > footer.statusbar')?.remove();
       const connection=byId('connection');if(connection)headStatus.append(connection);
@@ -1556,7 +1579,10 @@ poll();refreshAudit();setInterval(poll,1000);
         const cards=qa(':scope > .panel',overview);const layout=grid('sc-two',cards[0],stack(cards[1],cards[2]));overview.prepend(layout);
       }
       const sync=byId('tab-synchronization');if(sync){const cards=qa(':scope > .panel',sync);if(cards[2]&&cards[3]){const row=grid('sc-two',cards[2],cards[3]);sync.append(row);}}
-      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
+      group(null,[['start','Start Simulation'],['stop','Stop Simulation']]);
+      group(null,[['bench-start','Run Benchmark'],['bench-cancel','Cancel Benchmark']]);
+      group(null,[['save','Save YAML']]);
+      group(null,[['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
       putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }
@@ -1720,11 +1746,14 @@ poll();refreshAudit();setInterval(poll,1000);
   }
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
+    const key = id + ' ' + text;
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
     if (/^(?:open |close |toggle )?(?:gazebo|rviz)(?: gui)?$/.test(text) || /toggle(gui|gazebo)|(?:gazebo|gz|rviz)-toggle/.test(id)) return 'viewers';
-    if (/publish|save|load|preset|export|csv|config/.test(id + ' ' + text)) return 'config';
-    if (/run|batch|bench|cancel|abort|capture|train|validat/.test(id + ' ' + text)) return 'experiment';
-    if (/start|stop|restart|reset|respawn/.test(id + ' ' + text)) return 'session';
+    if (/^(?:save result|save report|save frame|save benchmark|export|download|delete|refresh|review|inspect|rename|import |restore .*data|clear(?: all)?$|add (?:cube|cylinder))/.test(text) ||
+        /export|download|delete|refresh|history|audit|review|rename|observer|monitor/.test(id)) return 'other';
+    if (/run|batch|bench|cancel|abort|capture|train|validat|sweep|comparison|inspection/.test(key)) return 'experiment';
+    if (/publish|save|load|apply(?! robot pose)|reset .*parameters|reset-(?:shared|rpp|smc)|rtf-cap|preset|config/.test(key)) return 'config';
+    if (/start|stop|restart|respawn/.test(key)) return 'session';
     return 'other';
   };
   function actionBar() {
