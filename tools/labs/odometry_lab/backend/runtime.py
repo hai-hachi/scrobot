@@ -233,6 +233,7 @@ class Lab:
             return {"started":True}
         except Exception as exc:
             self.error=str(exc)
+            self.stop_sim(close_bridge=True)
             raise
         finally:
             with self.lock:
@@ -304,6 +305,7 @@ class Lab:
                 "logs":{"gazebo":lab_log_tail(OUT/"gazebo.log"),"gazebo_gui":lab_log_tail(self.gui.log_path)},
                 "gazebo_alive":self.attach or
                     (self.proc is not None and self.proc.poll() is None),
+                "gazebo_managed":not self.attach,
                 "restarting":self.restarting,
                 "published_match":(
                     read_lab_yaml("odometry") is not None and
