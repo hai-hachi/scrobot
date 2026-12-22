@@ -130,7 +130,7 @@
     $('action-standalone').disabled = !active();
     $('rtf-cap').disabled = state.busy || !chosen;
     $('rtf-save').disabled = state.busy || !chosen;
-    const text = s.lab ? `${s.lab}: ${s.state}` : 'Idle';
+    const text = s.lab ? `Workspace backend · ${s.lab}: ${s.state}` : 'No workspace open';
     $('footer-state').textContent = text;
     $('footer-state').className = 'footer-state ' + (s.state === 'ready' ? 'good' : s.state === 'exited' ? 'warn' : '');
     $('session-state').textContent = text;
