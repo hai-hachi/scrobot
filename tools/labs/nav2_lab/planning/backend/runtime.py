@@ -44,6 +44,8 @@ from shared.process_metrics import ProcessSampler
 from shared.gpu_metrics import GPUSampler
 from shared.lab_ui import GazeboGUI
 from shared.processes import (is_running as running, interrupt_process as interrupt, stop_process)
+from shared.python_env import lab_python_environment
+from shared.runtime_status import runtime_status
 from shared.log_text import clean as clean_log
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world
 from shared.lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
@@ -111,6 +113,8 @@ class Service:
         self.config_path=Path(config)
         self.lock=threading.RLock()
         self.stack=None
+        self.started_at=None
+        self.started_monotonic=None
         self.rviz=None
         self.gui=None
         self.trial=None
@@ -217,11 +221,11 @@ class Service:
         return response
 
     def env_for(self,cfg):
-        env=os.environ.copy()
         domain=int(cfg["simulation"]["ros_domain_id"])
-        env["ROS_DOMAIN_ID"]=str(domain)
-        env["GZ_PARTITION"]=f"scrobot_nav2_lab_{domain}"
-        return env
+        return lab_python_environment(REPO, overrides={
+            "ROS_DOMAIN_ID":str(domain),
+            "GZ_PARTITION":f"scrobot_nav2_lab_{domain}",
+        })
 
     def save(self,payload):
         if not isinstance(payload,dict):
@@ -332,6 +336,8 @@ class Service:
             with self.stack_log.open("w") as log:
                 self.stack=subprocess.Popen(args,env=self.env,cwd=REPO,
                   stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+            self.started_at=time.time()
+            self.started_monotonic=time.monotonic()
             self.run_dir=None
             return self.status()
 
@@ -482,13 +488,30 @@ class Service:
 
     def status(self):
         with self.lock:
+            active=running(self.stack)
+            map_health=(status_file(self.active_dir/"map_status.json")
+                        if active and self.active_dir else None)
+            runtime_contract=runtime_status(
+                self.stack,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                checks={
+                    "map_status": {
+                        "ready": map_health is not None,
+                        "message": "Waiting for Nav2 map/localization status.",
+                    },
+                },
+                log_ref=self.stack_log,
+                startup_timeout_s=90.0,
+            )
             summary=status_file(self.run_dir/"summary.json") if self.run_dir else None
             outputs=[]
             if summary:
                 outputs=[{"planner":name,**item}
                          for name,item in summary.get("results",{}).items()]
             return {
-                "stack_running":running(self.stack),
+                "runtime_contract":runtime_contract,
+                "stack_running":active,
                 "stack_exit_code":self.stack.poll() if self.stack else None,
                 "rviz_running":running(self.rviz),
                 "gazebo_gui":self.gui.status() if self.gui else {"running":False},
@@ -504,8 +527,7 @@ class Service:
                 "scene_yaml":str(SCENE_PATH),
                 "scene_saved":SCENE_PATH.exists(),
                 "scene_restart_required":False,
-                "map_status":status_file(self.active_dir/"map_status.json")
-                    if running(self.stack) and self.active_dir else None,
+                "map_status":map_health,
                 "process_resources":self.process_sampler.sample(
                     self.stack.pid if running(self.stack) else None,
                     self.rviz.pid if running(self.rviz) else None),
