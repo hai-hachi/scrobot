@@ -304,3 +304,36 @@ by this audit work.
 
 The governing rule is **one shared infrastructure contract, many
 domain-specific experiment implementations**.
+
+## 8. Follow-up frontend decisions — 23 December 2026
+
+The shared frontend work has since made the following decisions explicit:
+
+- The shared action taxonomy is **Session → Experiment → Configuration →
+  Viewers → Other**. Visible labels use compact verbs (Start Sim, Stop Sim,
+  Restart Sim, Run, Cancel, Publish) and retain contextual nouns where
+  multiple operations coexist (Capture, Inspect, Train, Validate, Benchmark,
+  Run Batch).
+- The action-bar status element remains two lines and 36px high. It now takes
+  about half of the available desktop action-bar width so the primary state
+  and progress/detail line can display more text. At narrow widths it becomes
+  full-width above the horizontally scrollable action row.
+- Section tabs—not telemetry cards—use twelve equal desktop tracks with
+  left-aligned labels. Telemetry keeps the responsive equal-width auto-fit
+  grid and the shared three-row label/value/detail structure.
+- `court_map.js` is the canonical court surface, palette, coordinate-transform
+  and pose-marker implementation. A shared Positioner interaction module
+  remains a separate migration target; existing lab-specific interaction
+  handlers are not falsely described as already consolidated.
+- Mission Lab's current implementation is Case A — Global Localization.
+  Case B / Case C orchestration and richer cross-case comparison remain
+  future scope; they must not be presented as implemented.
+
+The action-bar inventory is maintained in `ACTION_BAR.md`; detailed component
+and layout requirements remain in `FRONTEND.md`. The CI workflow guide at
+`docs/ci/README.md` remains the authority for workflow triggers, checks and
+validation evidence.
+
+These are source/documentation decisions, not evidence of a live Gazebo
+acceptance run. Use the validation-level table above to qualify any runtime
+claim.
