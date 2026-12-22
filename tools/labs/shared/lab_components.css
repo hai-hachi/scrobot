@@ -540,12 +540,12 @@ body [data-sc-component="measurement"] > span:empty {
   visibility:hidden;
 }
 
-/* Section Tabs always occupy one track in an eight-column strip. Unused
+/* Section Tabs use one of twelve equal desktop tracks. Unused
    tracks remain empty; labels begin at the left edge of each track. */
 body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
 body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
   display:grid!important;
-  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  grid-template-columns:repeat(12,minmax(0,1fr))!important;
   justify-content:start!important;
   justify-items:stretch!important;
   align-items:stretch;
@@ -562,6 +562,13 @@ body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-
   text-align:left!important;
   white-space:normal;
   overflow-wrap:anywhere;
+}
+
+@media(max-width:900px) {
+  body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
+  body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
 }
 
 /* Explicit descriptions are explanatory paragraphs only. Status, warnings,
@@ -588,46 +595,4 @@ body :is(#courtMap,#courtmap,#robotPoseMap) {
   min-width:0;
   aspect-ratio:2/1;
   max-width:none;
-}
-
-
-/* Canonical telemetry layout: each desktop tile occupies one of twelve tracks. */
-body :is([data-sc-component="telemetry"],.sc-telemetry) {
-  display:flex!important;
-  flex-flow:row wrap;
-  align-items:stretch;
-  justify-content:center;
-  gap:12px;
-  width:100%;
-}
-body :is([data-sc-component="telemetry"],.sc-telemetry) > :is(.metric,.stat,.metric-card,.tile) {
-  box-sizing:border-box;
-  display:flex;
-  flex:0 0 calc(8.333333% - 11px);
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  width:calc(8.333333% - 11px);
-  min-width:0;
-  max-width:none;
-  text-align:center;
-}
-body :is([data-sc-component="telemetry"],.sc-telemetry) > :is(.metric,.stat,.metric-card,.tile) > :is(small,strong,b,span,em,label) {
-  box-sizing:border-box;
-  width:100%;
-  max-width:100%;
-  text-align:center;
-  overflow-wrap:anywhere;
-}
-@media(max-width:1150px) {
-  body :is([data-sc-component="telemetry"],.sc-telemetry) > :is(.metric,.stat,.metric-card,.tile) {
-    flex-basis:calc(16.666667% - 10px);
-    width:calc(16.666667% - 10px);
-  }
-}
-@media(max-width:600px) {
-  body :is([data-sc-component="telemetry"],.sc-telemetry) > :is(.metric,.stat,.metric-card,.tile) {
-    flex-basis:calc(33.333333% - 8px);
-    width:calc(33.333333% - 8px);
-  }
 }
