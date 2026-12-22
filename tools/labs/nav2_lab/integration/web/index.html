@@ -86,8 +86,8 @@
        <p class="fineprint" id="move-error"></p>
        <p class="warning fineprint" id="scene-warning"></p><p class="fineprint" id="environment-status">Unsaved changes are local to this page.</p>
        <div class="scene-actions">
-         <button class="btn primary" id="save-environment" title="Save all three environment cases and the shared poses">Save environment</button>
-         <button class="btn outline" id="reload-environment" title="Reload saved integration YAML">Load environment</button>
+         <button class="btn primary" id="save-environment" title="Save all three environment cases and the shared poses">Save Environment</button>
+         <button class="btn outline" id="reload-environment" title="Reload saved integration YAML">Load Environment</button>
        </div>
      </details></div>
 <div class="scene-map sc-court-viewport">
@@ -151,7 +151,7 @@
  <div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Singularity</th><th>Collision</th><th>Collision</th><th>Goal pos RMSE (m)</th><th>Goal pos ISE (m²·s)</th><th>Goal yaw RMSE (°)</th><th>Goal yaw ISE (rad²·s)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Travel (m)</th><th>Time (s)</th><th>Replans</th><th>Initial align (s)</th><th>Terminal align (s)</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="19">No runs recorded.</td></tr></tbody></table></div>
 <h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong><span>Wins across paired cases</span></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong><span>Wins across paired cases</span></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong><span>Completed matched trials</span></div></div>
 <p class="fineprint sc-description">Collision reports physical Gazebo robot-fixture contacts independently of success/failure, including RPP with predictive checking off. No data is reported explicitly if the sensor bridge is unavailable. Singularity reports guard interventions for SMC independently of success/failure; RPP has no SMC denominator. Lower valid metrics are highlighted within each planner/case pair. Initial align: before moving 4 cm from start. Terminal align: after first entering XY goal tolerance. These ground-truth windows include both controllers, with no SMC-only scoring advantage.</p></section>
-<section class="panel"><div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><button id="refresh-results" class="btn outline small" type="button">Refresh</button><button id="delete-batch" class="btn danger small" type="button">Delete batch</button></div></div>
+<section class="panel"><div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><button id="refresh-results" class="btn outline small" type="button">Refresh Results</button><button id="delete-batch" class="btn danger small" type="button">Delete Batch</button></div></div>
 <p class="fineprint" id="results-state">No saved runs yet.</p>
 <div class="table-wrap"><table class="saved-results-table"><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Singularity</th><th>Goal pos RMSE (m)</th><th>Goal yaw RMSE (°)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Time (s)</th><th>Replans</th><th>Inspect</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="15">No saved runs.</td></tr></tbody></table></div>
 <div id="trace-inspector" hidden>
@@ -228,10 +228,10 @@
 <div class="actions"><button id="save-settings" class="btn outline" type="button">Save YAML</button>
 <button id="load-settings" class="btn secondary" type="button">Load YAML</button>
 <button id="reset" class="btn outline" type="button">Respawn</button>
-<button id="start" class="btn secondary" type="button">Start</button>
-<button id="run" class="btn primary" type="button">Run batch</button>
-<button id="cancel" class="btn danger" type="button">Cancel</button>
-<button id="stop" class="btn danger" type="button">Stop</button>
+<button id="start" class="btn secondary" type="button">Start Simulation</button>
+<button id="run" class="btn primary" type="button">Run Batch</button>
+<button id="cancel" class="btn danger" type="button">Cancel Experiment</button>
+<button id="stop" class="btn danger" type="button">Stop Simulation</button>
 <button id="gz-toggle" class="btn outline" type="button" aria-pressed="false">Gazebo</button>
 <button id="rviz-toggle" class="btn outline" type="button" aria-pressed="false">RViz</button></div></footer>
 </body></html>
