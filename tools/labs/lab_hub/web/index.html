@@ -36,7 +36,7 @@
       <div class="hero"><div><div class="eyebrow" id="hero-eyebrow">ENGINEERING LABORATORY</div><h1 id="hero-title">Overview</h1><p id="hero-description">Choose a workspace. Opening a page does not launch a simulator.</p></div></div>
       <div id="notice" role="status" aria-live="polite" hidden></div>
       <section id="overview-view" class="view">
-        <section class="panel"><div class="panel-head"><h2>Visual inspection</h2><button id="open-all-visual" type="button">Open all labs standalone</button></div><p>Open ten offline frontend previews in separate tabs. No simulation or configuration writes.</p><div id="visual-links"></div></section>
+        <section class="panel"><div class="panel-head"><h2>Visual inspection</h2><button id="open-all-visual" type="button">Open All Previews</button></div><p>Open ten offline frontend previews in separate tabs. No simulation or configuration writes.</p><div id="visual-links"></div></section>
         <div class="metrics" id="overview-metrics"></div>
         <div id="group-cards" class="group-cards"></div>
         <section class="panel"><div class="panel-head"><h2>Experiment recipes</h2><small>Launch an existing lab workflow without rewriting its experiment logic</small></div><div id="recipe-grid" class="recipes"></div></section>
@@ -44,33 +44,33 @@
       <section id="lab-view" class="view" hidden>
         <div class="metrics" id="lab-metrics"></div>
         <div class="lab-head panel"><div><h2 id="lab-label">Lab</h2><p id="lab-summary"></p><div id="lab-dependencies" class="chips"></div></div><div id="lab-pages" class="page-tabs"></div></div>
-        <div id="lab-offline" class="panel state-panel"><div class="state-icon">◎</div><h2 id="lab-offline-title">Lab is stopped</h2><p id="lab-offline-description">Select Start lab to launch the managed server and Gazebo session on demand.</p><button id="btn-quick-start" class="primary">Start lab</button></div>
+        <div id="lab-offline" class="panel state-panel"><div class="state-icon">◎</div><h2 id="lab-offline-title">Lab is stopped</h2><p id="lab-offline-description">Open the workspace backend. This does not start ROS 2, Gazebo or RViz; start the simulation explicitly inside the lab.</p><button id="btn-quick-start" class="primary">Open Workspace</button></div>
         <div id="lab-frame-box" class="frame-box" hidden><div class="frame-banner"><strong>Native experiment controls</strong><span>Runs and plots remain owned by this lab. Use Open standalone for maximum plot space.</span></div><iframe title="Active SCROBOT lab" id="lab-frame" loading="eager" referrerpolicy="no-referrer"></iframe></div>
       </section>
       <section id="profiles-view" class="view" hidden>
         <div class="grid-two">
           <section class="panel"><div class="panel-head"><h2>Saved lab configurations</h2><small>Each section retains one owner</small></div><div class="scroll-table"><table><thead><tr><th>Owner</th><th>State</th><th>Saved source</th></tr></thead><tbody id="config-body"></tbody></table></div></section>
           <div class="stack">
-            <section class="panel"><div class="panel-head"><h2>Capture profile</h2><small>Snapshot only, no production publication</small></div><label for="profile-name">Profile name</label><div class="input-row"><input id="profile-name" maxlength="60" placeholder="Calibrated baseline"><button id="capture-profile" class="primary">Capture</button></div><p class="hint">Includes lab-owned YAMLs, Planner scene and RTF settings. An applied profile requires a separate, confirmed action.</p></section>
+            <section class="panel"><div class="panel-head"><h2>Capture profile</h2><small>Snapshot only, no production publication</small></div><label for="profile-name">Profile name</label><div class="input-row"><input id="profile-name" maxlength="60" placeholder="Calibrated baseline"><button id="capture-profile" class="primary">Capture Profile</button></div><p class="hint">Includes lab-owned YAMLs, Planner scene and RTF settings. An applied profile requires a separate, confirmed action.</p></section>
             <section class="panel"><div class="panel-head"><h2>Published vs installed</h2><small>Read-only provenance</small></div><div id="production-status" class="stack compact"></div></section>
-            <section class="panel"><div class="panel-head"><h2>Saved profiles</h2><button id="refresh-profiles" class="small">Refresh</button></div><div id="profile-list" class="stack compact"></div></section>
+            <section class="panel"><div class="panel-head"><h2>Saved profiles</h2><button id="refresh-profiles" class="small">Refresh Profiles</button></div><div id="profile-list" class="stack compact"></div></section>
           </div>
         </div>
-        <section id="profile-preview" class="panel" hidden><div class="panel-head"><h2>Review differences</h2><span id="profile-preview-name" class="subtle"></span></div><p class="hint">Only saved Lab YAML files can be replaced. The Hub never writes production Nav2 parameters or installed ROS configs. Stop the session first. Backups are created before applying.</p><div id="profile-diff-list" class="diff-list"></div><button class="danger" id="apply-profile">Apply selected YAMLs (confirm)</button></section>
+        <section id="profile-preview" class="panel" hidden><div class="panel-head"><h2>Review differences</h2><span id="profile-preview-name" class="subtle"></span></div><p class="hint">Only saved Lab YAML files can be replaced. The Hub never writes production Nav2 parameters or installed ROS configs. Stop the session first. Backups are created before applying.</p><div id="profile-diff-list" class="diff-list"></div><button class="danger" id="apply-profile">Restore Selected YAMLs (Confirm)</button></section>
       </section>
       <section id="runs-view" class="view" hidden>
-        <section class="panel"><div class="panel-head"><h2>Results index</h2><div class="input-row"><label for="runs-filter">Lab</label><select id="runs-filter"><option value="">All labs</option></select><button class="small" id="runs-refresh">Refresh</button></div></div><p class="hint">Read-only index of existing files. Lab-specific analysis remains authoritative; different RMSE definitions are not ranked together.</p><div class="scroll-table"><table><thead><tr><th>Lab</th><th>File / case</th><th>Modified</th><th>Size</th><th></th></tr></thead><tbody id="runs-body"></tbody></table></div></section>
-        <section class="panel" id="run-detail" hidden><div class="panel-head"><h2 id="run-detail-title">Result details</h2><button id="run-detail-close" class="small">Close</button></div><pre id="run-detail-content"></pre></section>
+        <section class="panel"><div class="panel-head"><h2>Results index</h2><div class="input-row"><label for="runs-filter">Lab</label><select id="runs-filter"><option value="">All labs</option></select><button class="small" id="runs-refresh">Refresh Results</button></div></div><p class="hint">Read-only index of existing files. Lab-specific analysis remains authoritative; different RMSE definitions are not ranked together.</p><div class="scroll-table"><table><thead><tr><th>Lab</th><th>File / case</th><th>Modified</th><th>Size</th><th></th></tr></thead><tbody id="runs-body"></tbody></table></div></section>
+        <section class="panel" id="run-detail" hidden><div class="panel-head"><h2 id="run-detail-title">Result details</h2><button id="run-detail-close" class="small">Close Details</button></div><pre id="run-detail-content"></pre></section>
       </section>
       <section id="logs-view" class="view" hidden>
-        <section class="panel"><div class="panel-head"><h2>Managed process diagnostics</h2><button id="logs-refresh" class="small">Refresh</button></div><p class="hint">Only logs from the Hub-owned lab process. Existing Gazebo/RViz diagnostics remain available in each native lab.</p><pre id="logs-content" class="log-text">No managed process logs.</pre></section>
+        <section class="panel"><div class="panel-head"><h2>Managed process diagnostics</h2><button id="logs-refresh" class="small">Refresh Logs</button></div><p class="hint">Only logs from the Hub-owned lab process. Existing Gazebo/RViz diagnostics remain available in each native lab.</p><pre id="logs-content" class="log-text">No managed process logs.</pre></section>
       </section>
     </div>
   </main>
 </div>
 <footer class="sc-hub-toolbar" role="toolbar" aria-label="Lab Hub session controls">
-  <div class="action-group"><button class="primary" id="action-start">Start lab</button><button id="action-stop" disabled>Stop session</button><button id="action-restart" disabled>Restart</button></div>
+  <div class="action-group"><button class="primary" id="action-start">Open Workspace</button><button id="action-stop" disabled>Close Workspace</button><button id="action-restart" disabled>Restart Workspace</button></div>
   <div class="action-group"><button id="action-standalone" disabled>Open standalone</button><button id="action-settings">Profiles</button><button id="action-logs">Logs</button></div>
-  <div class="action-right"><label for="rtf-cap">RTF cap</label><input id="rtf-cap" type="number" step="0.05" min="0.1" max="1" value="0.25"><button id="rtf-save" class="small" disabled>Save RTF</button><span class="footer-state" id="footer-state">Idle</span></div>
+  <div class="action-right"><label for="rtf-cap">RTF cap</label><input id="rtf-cap" type="number" step="0.05" min="0.1" max="1" value="0.25"><button id="rtf-save" class="small" disabled>Save RTF Cap</button><span class="footer-state" id="footer-state">Idle</span></div>
 </footer>
 </body></html>
