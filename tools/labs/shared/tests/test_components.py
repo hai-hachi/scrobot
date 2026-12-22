@@ -74,7 +74,7 @@ class SharedComponentContracts(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, css)
         self.assertIn('window.SCROBOT.notify', js)
-        self.assertIn("host.after(anchor)", js)
+        self.assertIn("anchor.after(host)", js)
         self.assertIn("'aria-live'", js)
         self.assertNotIn("putStatus('toast')", layout)
         self.assertNotIn("putStatus('notice')", layout)
