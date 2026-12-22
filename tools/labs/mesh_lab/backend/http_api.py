@@ -8,6 +8,7 @@ import subprocess
 from urllib.parse import urlparse
 
 from tools.labs.shared.web_assets import read_web_asset
+from tools.labs.shared.http_responses import send_body, send_json as send_json_response
 from tools.labs.shared.sim_speed import save as save_speed, response as speed_response
 from tools.labs.mesh_lab.audit import audit
 from tools.labs.mesh_lab.settings import save_settings
@@ -19,24 +20,14 @@ class Handler(BaseHTTPRequestHandler):
     lab = None
 
     def send_json(self, status, data):
-        output = json.dumps(data).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(output)))
-        self.end_headers()
-        self.wfile.write(output)
+        return send_json_response(self, data, status=status)
 
     def do_GET(self):
         path = urlparse(self.path).path
         try:
             if path == "/":
                 data = read_web_asset(HTML_FILE)
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
+                send_body(self, data, content_type="text/html; charset=utf-8")
             elif path == "/api/sim-speed":
                 self.send_json(200,speed_response("mesh", bool(self.lab.proc and self.lab.proc.poll() is None)))
             elif path == "/api/status":
