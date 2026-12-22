@@ -227,7 +227,7 @@
         }
       }
       group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish']]);
-      group('#cameraPane',[['save','Export Benchmark JSON']]);
+      group('#cameraPane',[['save','Export JSON']]);
       group('#cameraPane',[['start','Start Sim']]);
       group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish']]);
       group('#tagPane',[['startTag','Start Sim']]);
@@ -275,7 +275,7 @@
       group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
       group('#trainPane',[['saveTrainingSettings','Save Settings']]);
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
-      group('#comparePane',[['saveValidationSettings','Save Validation Settings'],['saveLiveSettings','Save Live Settings']]);
+      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
       group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
       group(null,[['startScene','Start Sim'],['stopScene','Stop Sim']]);
       group(null,[['toggleGui','Gazebo']]);
