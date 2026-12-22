@@ -20,6 +20,7 @@ from tools.labs.lab_hub.profiles import Profiles
 from tools.labs.lab_hub.runs import Runs
 from tools.labs.lab_hub.runtime import Runtime, Busy
 from tools.labs.shared.python_env import lab_python_environment
+from tools.labs.shared.runtime_status import runtime_status
 from tools.labs.lab_hub.server import Handler, Hub
 from tools.labs.lab_hub import speed as hub_speed
 from tools.labs.shared import lab_configs, sim_speed
@@ -246,8 +247,11 @@ class MissionFrontendAssetTests(unittest.TestCase):
     def test_mission_lab_serves_nav2_stylesheet_and_shared_assets(self):
         class RuntimeStub:
             def status(self):
-                return {'state': 'stopped', 'ros_domain_id': 81,
-                        'gazebo_partition': 'mission-test'}
+                return {
+                    'state': 'stopped', 'ros_domain_id': 81,
+                    'gazebo_partition': 'mission-test',
+                    'runtime_contract': runtime_status(None),
+                }
             def log(self):
                 return ''
 
