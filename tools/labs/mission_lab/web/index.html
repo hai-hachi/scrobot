@@ -83,7 +83,7 @@
     </div>
   </section>
   <section class="panel mission-production-config" id="production-config-panel">
-    <div class="between"><h2>Published full-simulation configuration</h2><button id="refresh-production-config" class="btn outline small" type="button">Refresh</button></div>
+    <div class="between"><h2>Published full-simulation configuration</h2><button id="refresh-production-config" class="btn outline small" type="button">Refresh Configuration</button></div>
     <p class="fineprint" id="production-config-status">Reading production package configuration…</p>
     <div id="production-config-grid" class="production-config-grid">
       <div class="fineprint">Loading camera, AprilTag, odometry and mobility configuration.</div>
@@ -103,8 +103,8 @@
       <div class="batch-progress-track"><div id="batch-progress-fill"></div></div>
       <p class="fineprint sc-description" id="batch-message">Each trial locks a visible AprilTag, initializes map→odom, then sends Nav2 to the production stand-off goal in front of the tag. Navigation and single-frame tag-pose accuracy are scored independently against Gazebo ground truth.</p>
       <div class="scene-actions">
-        <button id="run-batch" class="btn primary" type="button">Run pose batch</button>
-        <button id="abort-batch" class="btn danger" type="button" disabled>Abort batch</button>
+        <button id="run-batch" class="btn primary" type="button">Run Batch</button>
+        <button id="abort-batch" class="btn danger" type="button" disabled>Cancel Batch</button>
       </div>
     </section>
     <section class="panel"><div class="between"><h2>Latest experiment</h2><span>Saved results</span></div>
@@ -225,11 +225,11 @@
   <div class="actions">
     <button id="save-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="5" data-case-a-action>Save YAML</button>
     <button id="load-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="6" data-case-a-action>Load YAML</button>
-    <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10" data-case-a-action>Start</button>
-    <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" data-case-a-action disabled>Stop</button>
+    <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10" data-case-a-action>Start Simulation</button>
+    <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" data-case-a-action disabled>Stop Simulation</button>
     <button id="gz-toggle" class="btn outline" type="button" data-sc-action-group="viewers" data-case-a-action aria-pressed="false" title="Open Gazebo" disabled>Gazebo</button>
     <button id="rviz-toggle" class="btn outline" type="button" data-sc-action-group="viewers" data-case-a-action aria-pressed="false" title="Open RViz" disabled>RViz</button>
-    <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other" data-case-a-action>Refresh</button>
+    <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other" data-case-a-action>Refresh Status</button>
   </div>
 </footer>
 
