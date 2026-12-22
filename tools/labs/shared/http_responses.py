@@ -44,6 +44,7 @@ def send_json(
     value: Any,
     *,
     status: int = 200,
+    content_type: str = "application/json; charset=utf-8",
     headers: Mapping[str, str] | None = None,
     allow_nan: bool = True,
     ensure_ascii: bool = True,
@@ -52,4 +53,6 @@ def send_json(
     body = json.dumps(
         value, allow_nan=allow_nan, ensure_ascii=ensure_ascii
     ).encode("utf-8")
-    send_body(handler, body, status=status, headers=headers)
+    send_body(
+        handler, body, status=status, content_type=content_type, headers=headers
+    )
