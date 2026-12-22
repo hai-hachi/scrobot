@@ -150,7 +150,7 @@
       ]);
       putStatus('toast');
       group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation']]);
-      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
+      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish to Main Simulation'],['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
       // Remove only now-empty grid wrappers, not any lab controls.
       qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
@@ -174,7 +174,12 @@
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
-      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save result'],['csv','Export CSV'],['run','Run'],['abort','Stop'],['toggleGazeboGui','Gazebo']]);
+      putStatus('stage','readiness');
+      group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation'],['restart','Restart Simulation']]);
+      group(null,[['run','Run Experiment'],['abort','Cancel Experiment']]);
+      group(null,[['apply','Save YAML'],['publish','Publish to Main Simulation']]);
+      group(null,[['save','Save Result'],['csv','Export CSV'],['downloadJson','Export JSON'],['import','Import Reference CSV'],['builtin','Restore Reference Data']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
       const ready=byId('readyDot');if(ready)headStatus.append(ready);
@@ -188,7 +193,12 @@
         ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
         ['analysis','Analysis',[panels[2]]],
       ]);
-      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save report'],['run','Run'],['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      putStatus('stage','readiness');
+      group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation'],['restart','Restart Simulation']]);
+      group(null,[['run','Run Experiment'],['stop','Cancel Experiment']]);
+      group(null,[['apply','Save YAML'],['publish','Publish to Main Simulation']]);
+      group(null,[['save','Save Result'],['nominalPreset','Use Nominal Motion Preset']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const error=byId('error');if(error)hero.append(error);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
@@ -215,9 +225,9 @@
           if(cols[1])cols[1].classList.add('sc-tag-preview');
         }
       }
-      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish'],['save','Save report'],['start','Start']]);
-      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish'],['startTag','Start / restart']]);
-      group(null,[['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish to Main Simulation'],['save','Export Benchmark JSON'],['start','Start Simulation']]);
+      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish to Main Simulation'],['startTag','Start Simulation'],['distanceRun','Run Distance Sweep'],['headingRun','Run Heading Sweep'],['cancelSweep','Cancel Experiment']]);
+      group(null,[['stop','Stop Simulation'],['toggleGazeboGui','Gazebo']]);
       const message=byId('message');if(message)hero.append(message);
       putStatus('gazeboGuiStatus');
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
@@ -253,10 +263,12 @@
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#cameraPane',[['saveCamera','Save YAML']]);group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save settings']]);group('#trainPane',[['saveTrainingSettings','Save settings']]);
-      group('#comparePane',[['saveValidationSettings','Save validation'],['saveLiveSettings','Save live settings']]);
-      group(null,[['startScene','Start / restart'],['stopScene','Stop'],['toggleGui','Gazebo']]);
+      group('#cameraPane',[['saveCamera','Save YAML']]);
+      group('#yoloPane',[['saveYolo','Save YAML']]);
+      group('#datasetPane',[['saveDatasetSettings','Save Settings'],['startDataset','Run Dataset Capture'],['cancelDataset','Cancel Capture'],['startInspect','Run Label Inspection'],['stopInspect','Cancel Inspection']]);
+      group('#trainPane',[['saveTrainingSettings','Save Settings'],['startTraining','Run Training'],['stopTraining','Cancel Training']]);
+      group('#comparePane',[['saveValidationSettings','Save Validation Settings'],['saveLiveSettings','Save Live Settings'],['compareValidate','Run A/B Validation'],['compareStartLive','Start Live Comparison'],['compareStop','Stop Comparison']]);
+      group(null,[['startScene','Start Simulation'],['stopScene','Stop Simulation'],['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
       if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
@@ -266,8 +278,9 @@
       const [setup,telemetryCard]=qa(':scope > .grid > .panel',benchmark);
       const audit=q(':scope > .panel',geometry),result=q(':scope > .panel',benchmark);
       const metrics=byId('metrics');metrics.classList.add('sc-telemetry');afterHero.push(metrics);
-      group(null,[[q('#geometry button[onclick="apply()"]'),'Apply scene'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
-      group(null,[[q('button[onclick="save()"]'),'Save YAML']]);
+      group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation'],['restart-simulation','Restart Simulation']]);
+      group(null,[[q('button[onclick*="/api/benchmark"]'),'Run Benchmark']]);
+      group(null,[['save','Save YAML']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
       putStatus('notice');q('body > footer.statusbar')?.remove();
       const connection=byId('connection');if(connection)headStatus.append(connection);
@@ -296,7 +309,10 @@
         const cards=qa(':scope > .panel',overview);const layout=grid('sc-two',cards[0],stack(cards[1],cards[2]));overview.prepend(layout);
       }
       const sync=byId('tab-synchronization');if(sync){const cards=qa(':scope > .panel',sync);if(cards[2]&&cards[3]){const row=grid('sc-two',cards[2],cards[3]);sync.append(row);}}
-      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
+      group(null,[['start','Start Simulation'],['stop','Stop Simulation']]);
+      group(null,[['bench-start','Run Benchmark'],['bench-cancel','Cancel Benchmark']]);
+      group(null,[['save','Save YAML']]);
+      group(null,[['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
       putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }
