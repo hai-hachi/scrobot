@@ -21,7 +21,7 @@ TOOLS=ROOT/"tools"/"labs"
 sys.path.insert(0,str(TOOLS))
 from shared.lab_configs import read as read_lab,save as save_lab,path_for
 from shared.lab_ui import GazeboGUI,log_tail
-from shared.processes import is_running as running, interrupt_process as interrupt
+from shared.processes import (is_running as running, interrupt_process as interrupt, stop_process)
 from shared.sim_speed import get as speed_get,save as speed_save
 from shared.process_metrics import ProcessSampler
 from tracking.core import (defaults,validate,reference,initial_pose,
@@ -792,23 +792,13 @@ class TrackingService:
 
     def stop(self):
         with self.lock:
-            interrupt(self.trial)
-            if running(self.trial):
-                try:self.trial.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    interrupt(self.trial,signal.SIGTERM)
-            interrupt(self.rviz)
+            # The shared helper terminates the process groups owned directly
+            # by this service. The domain/partition sweep remains necessary:
+            # ros2 launch can exit while Gazebo/controller descendants survive.
+            stop_process(self.trial, timeouts=(5, 2, 1))
+            stop_process(self.rviz, timeouts=(3, 2, 1))
             if self.gui:self.gui.close()
-            interrupt(self.stack)
-            if running(self.stack):
-                try:self.stack.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    interrupt(self.stack,signal.SIGTERM)
-                    try:self.stack.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        interrupt(self.stack,signal.SIGKILL)
-            # Crucial when ros2 launch itself has already exited. Its
-            # Gazebo/controller children may still survive and hold domain 78.
+            stop_process(self.stack, timeouts=(10, 5, 3))
             self.last_cleanup_count=cleanup_owned_session(
                 self.partition,self.domain_id)
             self.sampler.reset()
