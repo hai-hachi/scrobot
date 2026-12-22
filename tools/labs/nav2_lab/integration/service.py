@@ -8,6 +8,7 @@ import os
 import tempfile
 import time
 
+from tools.labs.shared.python_env import lab_python_environment
 from tools.labs.shared.runtime_status import runtime_status
 
 from planning.scene import validate_scene
@@ -302,7 +303,7 @@ class IntegrationService:
         if running(self.stack):
             raise RuntimeError("Integration simulation already running")
         from integration.runtime import generate
-        self.env=os.environ.copy()
+        self.env=lab_python_environment(ROOT)
         self._preflight(self.env)
         self.domain_id,occupied=choose_tracking_domain(self.env)
         self.partition="scrobot_integration_"+str(self.domain_id)+"_"+uuid.uuid4().hex[:8]
