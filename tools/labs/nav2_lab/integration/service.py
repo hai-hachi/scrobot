@@ -183,6 +183,7 @@ from planning.calibration import saved_summary
 from integration.failure import classify_failure
 from shared.process_metrics import ProcessSampler
 from shared.gpu_metrics import GPUSampler
+from tools.labs.shared.processes import stop_process
 from tracking.service import (
     running, interrupt, read_json, preflight as tracker_preflight,
     choose_tracking_domain, cleanup_owned_session,
@@ -353,22 +354,12 @@ class IntegrationService:
         return self.status()
 
     def _stop_stack(self):
-        interrupt(self.trial)
-        if running(self.trial):
-            try:self.trial.wait(timeout=6)
-            except subprocess.TimeoutExpired:
-                interrupt(self.trial,signal.SIGTERM)
-                try:self.trial.wait(timeout=3)
-                except subprocess.TimeoutExpired:interrupt(self.trial,signal.SIGKILL)
-        interrupt(self.rviz)
+        # Share the same owned-process-group escalation used by the Hub,
+        # Mission and standalone Gazebo labs. Preserve domain cleanup ordering.
+        stop_process(self.trial,timeouts=(6,3,1))
+        stop_process(self.rviz,timeouts=(3,2,1))
         if self.gui:self.gui.close()
-        interrupt(self.stack)
-        if running(self.stack):
-            try:self.stack.wait(timeout=12)
-            except subprocess.TimeoutExpired:
-                interrupt(self.stack,signal.SIGTERM)
-                try:self.stack.wait(timeout=4)
-                except subprocess.TimeoutExpired:interrupt(self.stack,signal.SIGKILL)
+        stop_process(self.stack,timeouts=(12,4,1))
         cleanup_owned_session(self.partition,self.domain_id)
         self.stack=None
         self.trial=None
