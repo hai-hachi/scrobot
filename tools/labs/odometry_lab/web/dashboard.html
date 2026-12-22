@@ -697,6 +697,31 @@ body [data-sc-component="section-tab"]:is(.active,[aria-selected="true"]) {
   border-color:var(--sc-selected-border,#258679);
   background:var(--sc-selected,#153b3c);color:var(--sc-selected-text,#a9ffed);
 }
+/* Nav2-style shared notification region. It grows with the message and
+   never clips long ROS/Gazebo diagnostics or setup commands. */
+body .sc-notice-host {
+  display:block;width:100%;min-width:0;max-width:100%;height:auto;max-height:none;
+  margin:0 0 var(--sc-space-md,12px);padding:0;overflow:visible;
+}
+body .sc-notice-host[hidden] {display:none!important}
+body .sc-notice {
+  box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;
+  min-height:0;height:auto;max-height:none;margin:0;padding:13px 15px;
+  border:1px solid #42745f;border-radius:8px;background:#17362f;
+  color:#c2f6df;font:12px/1.55 Inter,system-ui,sans-serif;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
+  text-overflow:clip;overflow:visible;
+}
+body .sc-notice.error,body .sc-notice[data-sc-state="failure"] {
+  border-color:#88515a;background:#3e252b;color:#ffcccf;
+}
+body .sc-notice.warning,body .sc-notice[data-sc-state="warning"] {
+  border-color:#897345;background:#3b3225;color:#f3c779;
+}
+body .sc-notice.success,body .sc-notice[data-sc-state="success"] {
+  border-color:#31775f;background:#19382e;color:#91efb5;
+}
+body .sc-notice[hidden] {display:none!important}
 body [data-sc-component="notice"] {
   box-sizing:border-box;display:block;min-width:0;max-width:100%;
   margin:0 0 var(--sc-space-md,12px);padding:10px 12px;
@@ -1330,7 +1355,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
         ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
       ]);
-      putStatus('toast');
+      // Action feedback is rendered in the shared notice region, not the action bar.
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim']]);
       group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
@@ -1474,7 +1499,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       group(null,[[q('button[onclick*="/api/benchmark"]'),'Benchmark']]);
       group(null,[['save','Save YAML']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('notice');q('body > footer.statusbar')?.remove();
+      q('body > footer.statusbar')?.remove();
       const connection=byId('connection');if(connection)headStatus.append(connection);
       qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
       qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
@@ -1884,8 +1909,79 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
   }
 
   function notificationContract() {
+    const main = q('main.sc-content,main', document);
+    if (!main) return;
+
+    // One Nav2-style notice slot per page. Keep its original ID so existing
+    // lab adapters remain compatible, but own its placement and presentation.
+    let host = q(':scope > .sc-notice-host', main);
+    if (!host) {
+      host = create('div', 'sc-notice-host');
+      host.id = 'sc-notice-host';
+      const anchor = q(':scope > .topline', main) ||
+        q(':scope > .sc-hero, :scope > .hero', main);
+      if (anchor) anchor.after(host);
+      else main.prepend(host);
+    }
+
+    let notice = q('#notice');
+    if (!notice) {
+      notice = create('div', 'notice sc-notice');
+      notice.id = 'notice';
+      host.append(notice);
+    } else {
+      if (notice.tagName.toLowerCase() !== 'div') notice = elementAs(notice, 'div');
+      if (notice.parentElement !== host) host.replaceChildren(notice);
+    }
+    notice.classList.add('notice', 'sc-notice');
+    notice.dataset.scComponent = 'notice';
+    notice.setAttribute('aria-atomic', 'true');
+    if (!notice.hasAttribute('role')) notice.setAttribute('role', 'status');
+    if (!notice.hasAttribute('aria-live')) notice.setAttribute('aria-live', 'polite');
+    if (!notice.textContent.trim()) notice.hidden = true;
+    host.hidden = notice.hidden;
+
+    let sequence = 0;
+    let timer = null;
+    window.SCROBOT = window.SCROBOT || {};
+    window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
+      const text = String(message ?? '').trim();
+      if (!text) {
+        notice.hidden = true;
+        host.hidden = true;
+        return;
+      }
+      const level = severity === true ? 'error' :
+        ['success', 'warning', 'error'].includes(String(severity).toLowerCase())
+          ? String(severity).toLowerCase() : 'info';
+      notice.textContent = text;
+      notice.classList.toggle('error', level === 'error');
+      notice.classList.toggle('warning', level === 'warning');
+      notice.classList.toggle('success', level === 'success');
+      notice.dataset.scState = level === 'error' ? 'failure' : level;
+      notice.setAttribute('role', level === 'error' || level === 'warning' ? 'alert' : 'status');
+      notice.setAttribute('aria-live', level === 'error' ? 'assertive' : 'polite');
+      notice.hidden = false;
+      host.hidden = false;
+
+      if (timer !== null) window.clearTimeout(timer);
+      const current = ++sequence;
+      const requested = Number(options.durationMs);
+      const duration = Number.isFinite(requested) && requested >= 0
+        ? requested : level === 'error' ? 0 : level === 'warning' ? 12000 : 6000;
+      timer = duration > 0 ? window.setTimeout(() => {
+        if (current === sequence) {
+          notice.hidden = true;
+          host.hidden = true;
+        }
+      }, duration) : null;
+    };
+
+    // Other static notices keep their local position; only the canonical
+    // #notice node is promoted into the shared notification region.
     qa('main .notice,main .alert,main [role="alert"]', document)
-      .filter(node => !node.closest('.sc-diagnostics,.sc-actionbar'))
+      .filter(node => node !== notice &&
+        !node.closest('.sc-diagnostics,.sc-actionbar,.sc-notice-host'))
       .forEach(node => {
         node.dataset.scComponent = 'notice';
         if (node.classList.contains('error') || node.classList.contains('danger')) {
@@ -2005,18 +2101,11 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
       hero.append(messages);
-      if(document.body.classList.contains('sc-performance')){
-        const notice=document.getElementById('notice');if(notice){notice.classList.add('sc-infrastructure-message');messages.append(notice);}
-      }
       if(document.body.classList.contains('sc-mesh')){
         messages.classList.add('sc-infrastructure-status');
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
         const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
         renderMeshInfrastructure();
-      }
-      for(const id of ['message','configStatus','actionError','error']){
-        const node=document.getElementById(id);
-        if(node && hero.contains(node)){node.classList.add('sc-infrastructure-message','sc-status-message');messages.append(node);}
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
@@ -2063,11 +2152,10 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
       new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
     }
-    for(const id of ['gazeboGuiStatus','sidebar-state']){
-      const source=document.getElementById(id);if(!source)continue;
-      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);}
-      else legacy.append(source);
-    }
+    // Viewer-specific text stays beside its viewer control. It is not a
+    // runtime failure unless the viewer process itself reports an error.
+    const sidebarState=document.getElementById('sidebar-state');
+    if(sidebarState)legacy.append(sidebarState);
     const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
