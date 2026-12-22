@@ -10,7 +10,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -29,7 +28,7 @@ from shared.lab_configs import path_for as lab_yaml_path, read as read_lab_yaml,
 from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
-from shared.processes import signal_group
+from shared.processes import stop_process
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
 HERE=Path(__file__).resolve().parents[1]
@@ -153,20 +152,8 @@ class Lab:
         self.gui.close()
         proc=self.proc
         self.proc=None
-        if proc is not None and proc.poll() is None:
-            for sig,timeout in ((signal.SIGINT,4),(signal.SIGTERM,2)):
-                if proc.poll() is not None:
-                    break
-                try:
-                    signal_group(proc.pid, sig, missing_ok=False)
-                    proc.wait(timeout=timeout)
-                except (ProcessLookupError,subprocess.TimeoutExpired):
-                    pass
-            if proc.poll() is None:
-                try:
-                    signal_group(proc.pid, signal.SIGKILL, missing_ok=False)
-                except ProcessLookupError:
-                    pass
+        if proc is not None:
+            stop_process(proc, timeouts=(4, 2, 1))
         if self.log is not None:
             self.log.close()
             self.log=None
