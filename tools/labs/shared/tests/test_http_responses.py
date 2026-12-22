@@ -1,6 +1,5 @@
 import json
 import unittest
-from io import BytesIO
 
 from tools.labs.shared.http_responses import send_body, send_json
 
@@ -43,6 +42,16 @@ class HttpResponseTests(unittest.TestCase):
         self.assertEqual(headers["Content-Length"], str(len(handler.body)))
         self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+
+    def test_json_response_supports_caller_selected_content_type(self):
+        handler = FakeHandler()
+        send_json(
+            handler, {"ok": True}, content_type="application/json",
+        )
+        self.assertEqual(
+            dict(handler.headers)["Content-Type"], "application/json",
+        )
+        self.assertEqual(json.loads(handler.body), {"ok": True})
 
     def test_extra_security_headers_and_strict_json_are_supported(self):
         handler = FakeHandler()
