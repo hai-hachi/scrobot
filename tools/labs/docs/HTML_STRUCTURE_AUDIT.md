@@ -25,7 +25,7 @@ Do not remove legacy wrappers or rename IDs as a first-pass cleanup. Existing so
 | Mesh | `tools/labs/mesh_lab/index.html`, `web/index.html` |
 | Performance | `tools/labs/performance_lab/web/index.html` |
 
-The existing `tools/labs/tests/test_lab_ui_consistency.py` explicitly reads several root-level `index.html` files. They are compatibility/test entry points, not safe deletion candidates based on visual similarity alone.
+The architecture inventory identifies root-level `index.html` files as relative symlinks to canonical `web/` sources (with Odometry's alternate `web/dashboard.html` retained). The existing `tools/labs/tests/test_lab_ui_consistency.py` reads several of those root paths, and a workflow also inspects the root Camera path. Treat these aliases as compatibility/test entry points; do not delete them just because the targets look duplicated.
 
 ## Findings
 
