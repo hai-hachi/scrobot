@@ -17,6 +17,10 @@
   const active = () => state.status?.lab === state.lab && state.status?.state === 'ready';
   const busy = value => {state.busy = value; controls();};
   function notice(message = '', error = false) {
+    if (window.SCROBOT?.notify) {
+      window.SCROBOT.notify(message, error ? 'error' : 'success');
+      return;
+    }
     $('notice').textContent = message;
     $('notice').classList.toggle('error', error);
     $('notice').hidden = !message;
