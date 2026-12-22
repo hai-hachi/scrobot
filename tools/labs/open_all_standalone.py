@@ -53,6 +53,29 @@ def http_responds(url: str) -> bool:
         return False
 
 
+def port_listener_details(port: int) -> str:
+    """Return best-effort owner details for a listener without signaling it."""
+    commands = (
+        ["ss", "-ltnp", f"sport = :{port}"],
+        ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"],
+    )
+    for command in commands:
+        try:
+            result = subprocess.run(
+                command, capture_output=True, text=True,
+                timeout=1.5, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        rows = [
+            line.strip() for line in result.stdout.splitlines()
+            if line.strip() and not line.lstrip().startswith(("State ", "COMMAND "))
+        ]
+        if result.returncode == 0 and rows:
+            return " | ".join(rows)
+    return "owner unavailable to this user; inspect with sudo ss/lsof"
+
+
 def wait_until_ready(process: subprocess.Popen, url: str, timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -144,9 +167,15 @@ def main() -> int:
                     )
                     urls.extend(page_urls(lab))
                 else:
+                    owner = port_listener_details(lab.port)
                     print(
                         f"{lab.label}: port {lab.port} is occupied by a non-HTTP "
-                        "service; skipping it without stopping that process.",
+                        f"service; skipping it without stopping that process. "
+                        f"Listener: {owner}",
+                        flush=True,
+                    )
+                    print(
+                        f"  Diagnose with: sudo ss -ltnp 'sport = :{lab.port}'",
                         flush=True,
                     )
                 continue
