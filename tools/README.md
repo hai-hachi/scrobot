@@ -13,6 +13,7 @@ backend, tests and resources should remain inside the owning folder.
 | [yolo_lab/](labs/yolo_lab/) | Shuttle datasets, labels, training, comparison: `python3 tools/labs/yolo_lab/server.py` |
 | [mesh_lab/](labs/mesh_lab/) | Gazebo visual/collision/frame inspection, optional RViz and benchmark: `python3 tools/labs/mesh_lab/server.py` |
 | [nav2_lab/](labs/nav2_lab/) | Nav2 Planner, Tracker and Integration comparisons: `python3 tools/labs/nav2_lab/server.py` |
+| [mission_lab/](labs/mission_lab/) | Isolated full-stack mission validation; currently Case A — Global Localization: `python3 tools/labs/mission_lab/server.py` |
 | [performance_lab/](labs/performance_lab/) | Full-stack simulated-time synchronization, CPU/GPU profiling and timed benchmarks: `python3 tools/labs/performance_lab/server.py` |
 | [real_comparison/](real_comparison/) | Full mission evaluation runner; no lab YAML ownership |
 | [hardware/](hardware/) | Physical STM32/serial bench diagnostics, not a Gazebo lab |
@@ -30,6 +31,7 @@ backend, tests and resources should remain inside the owning folder.
 | YOLO | http://127.0.0.1:8770 |
 | Mesh | http://127.0.0.1:8771 |
 | Nav2 Planner, Tracker & Integration | http://127.0.0.1:8772 |
+| Mission | http://127.0.0.1:8775 |
 | Performance | http://127.0.0.1:8774 |
 
 Nav2 Tracker opens at `/tracker`; Integration opens at `/integration` on port 8772. Commands in the module table above are run from the repository root. Use separate terminals when launching multiple labs.
