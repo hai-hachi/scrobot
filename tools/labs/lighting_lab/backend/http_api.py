@@ -11,6 +11,7 @@ import threading
 import re
 from shared.web_assets import read_web_asset
 from shared.lab_ui import log_tail as lab_log_tail
+from shared.runtime_status import runtime_status
 from shared.sim_speed import get as read_speed, save as save_speed, response as speed_response
 HTML = Path(__file__).resolve().parents[1] / 'web/index.html'
 CAMERAS = {'robot': '/camera/color', 'overhead': '/lighting_lab/overhead', 'free': '/lighting_lab/free'}
@@ -38,6 +39,38 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, speed_response("lighting", self.lab.proc is not None and self.lab.proc.poll() is None))
         elif path == "/api/status":
             result = self.lab.adapter.status()
+            sim = result.get("sim", {})
+            feeds = result.get("feeds", {})
+            world_age = sim.get("stats_age_s")
+            robot_age = feeds.get("robot", {}).get("age_s")
+            result["runtime"] = runtime_status(
+                self.lab.proc,
+                started_at=self.lab.started_at,
+                started_monotonic=self.lab.started_monotonic,
+                checks={
+                    "world_statistics": {
+                        "ready": world_age is not None and world_age < 5.0,
+                        "message": "Waiting for fresh Gazebo world statistics.",
+                    },
+                    "robot_rgb_camera": {
+                        "ready": robot_age is not None and robot_age < 5.0,
+                        "message": "Waiting for the robot RGB camera feed.",
+                    },
+                    "overhead_camera": {
+                        "ready": feeds.get("overhead", {}).get("age_s") is not None
+                            and feeds["overhead"]["age_s"] < 5.0,
+                        "required": False,
+                    },
+                    "free_camera": {
+                        "ready": feeds.get("free", {}).get("age_s") is not None
+                            and feeds["free"]["age_s"] < 5.0,
+                        "required": False,
+                    },
+                },
+                log_ref=self.lab.log,
+                managed=self.lab.owns_simulation,
+                startup_timeout_s=45.0,
+            )
             result["gazebo_alive"] = (
                 self.lab.proc.poll() is None if self.lab.proc is not None else None
             )
