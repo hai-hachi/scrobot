@@ -36,9 +36,12 @@ from shared.experiment_results import run_metadata, write_result
 from shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from shared.web_assets import read_web_asset
 from shared.processes import stop_process
+from shared.python_env import lab_python_environment
+from shared.runtime_status import runtime_status
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 
 HERE = Path(__file__).resolve().parents[1]
+ROOT = HERE.parents[2]
 OUTPUT = Path.home() / "scrobot_ws/evaluation_results/mobility_lab"
 SETTINGS_PATH = OUTPUT / "settings.json"
 PHYSICS = ("drive_contact_mu", "caster_contact_mu",
@@ -96,6 +99,8 @@ class Lab:
         self.bridge = RosBridge(self.settings)
         self.attach = bool(attach)
         self.proc = None
+        self.started_at = None
+        self.started_monotonic = None
         self.log = None
         self.gui = GazeboGUI(OUTPUT / "gazebo_gui.log", env=os.environ.copy())
         self.reference_step = []
@@ -161,8 +166,10 @@ class Lab:
             cmd += [f"{key}:={cfg[key]}" for key in PHYSICS]
             self.proc = subprocess.Popen(
                 cmd, stdout=self.log, stderr=subprocess.STDOUT,
-                start_new_session=True,
+                start_new_session=True, env=lab_python_environment(ROOT),
             )
+            self.started_at = time.time()
+            self.started_monotonic = time.monotonic()
             time.sleep(0.1)
             if self.proc.poll() is not None:
                 raise RuntimeError("Gazebo process exited at startup; see evaluation_results/mobility_lab/gazebo.log")
@@ -232,9 +239,31 @@ class Lab:
                 reference = phase_aligned_reference(
                     settings, self.reference_step, self.reference_stop
                 )
+            gazebo_alive = self.attach or (self.proc is not None and self.proc.poll() is None)
+            runtime_contract = runtime_status(
+                self.proc,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                managed=not self.attach,
+                checks={
+                    "gazebo_server": {
+                        "ready": gazebo_alive,
+                        "message": "Waiting for the Mobility Lab Gazebo server.",
+                    },
+                    "mobility_experiment": {
+                        "ready": data.get("stage") not in (None, "starting"),
+                        "required": False,
+                        "message": "Mobility experiment bridge has not reported a stage yet.",
+                    },
+                },
+                error=self.error,
+                log_ref=OUTPUT / "gazebo.log",
+                startup_timeout_s=45.0,
+            )
             data.update({
+                "runtime_contract": runtime_contract,
                 "physics_dirty": self.physics_dirty(),
-                "gazebo_alive": self.attach or (self.proc is not None and self.proc.poll() is None),
+                "gazebo_alive": gazebo_alive,
                 "gazebo_managed": not self.attach,
                 "gazebo_gui": self.gui.status(),
                 "logs": {"gazebo": lab_log_tail(OUTPUT / "gazebo.log"),
