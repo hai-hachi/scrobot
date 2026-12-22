@@ -83,7 +83,7 @@
       ['Workspaces', '4', 'World / Robot / Perception / Navigation'],
       ['Labs', String(state.catalog.labs.length), 'Standalone servers, started on demand'],
       ['Nav2 sections', '3', 'Planner, Tracker, Integration share one server'],
-      ['Active session', '0 / 1', 'Exclusive managed Gazebo resource'],
+      ['Open workspace', '0 / 1', 'One Hub-managed lab web backend'],
     ];
     $('overview-metrics').replaceChildren(...overviewMetrics.map(([label, value, sub]) => metric(label, value, sub)));
     for (const group of state.catalog.groups) {
@@ -185,7 +185,7 @@
     await run(async () => {await post('/api/lab/start', {lab: state.lab}); notice('Opening ' + lab().label + ' workspace backend. No simulation is started.'); await refreshStatus();});
   }
   async function stop() {
-    await run(async () => {await post('/api/lab/stop', {}); notice('Workspace backend closed. No simulation process was started or stopped by this action.'); await refreshStatus();});
+    await run(async () => {await post('/api/lab/stop', {}); notice('Workspace backend closed. Any simulation processes owned by that lab were cleaned up with its server.'); await refreshStatus();});
   }
   async function restart() {
     if (!state.lab) return;
