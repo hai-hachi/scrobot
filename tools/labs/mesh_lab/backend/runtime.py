@@ -82,7 +82,7 @@ from tools.labs.mesh_lab.backend.experiments import BenchmarkMixin
 
 
 class Runtime(BenchmarkMixin):
-    def __init__(self, root: Path, launch=True, result_dir=None, *, subscribe_stats=True):
+    def __init__(self, root: Path, launch=False, result_dir=None, *, subscribe_stats=True):
         self.result_dir = RESULT_DIR if result_dir is None else result_dir
         self.lock = threading.RLock()
         self.settings = read_settings()
@@ -147,9 +147,11 @@ class Runtime(BenchmarkMixin):
             "headless:=true", "gz_verbosity:=2",
         ]
 
-    def start(self):
+    def start(self, settings=None):
+        if settings is not None:
+            self.settings = validate(settings)
         if self.proc and self.proc.poll() is None:
-            return
+            return "Mesh Lab simulation is already running"
         worldfile = self.workdir / "mesh_lab_world.sdf"
         worldfile.write_text(build_world(WORLD_FILE, self.lighting, self.settings))
         cap_world(worldfile, worldfile, read_speed("mesh"))
@@ -161,6 +163,7 @@ class Runtime(BenchmarkMixin):
                                      stderr=subprocess.STDOUT,
                                      start_new_session=True, env=local_environment())
         self.reset_measurements()
+        return "Mesh Lab simulation started"
 
     def stop(self):
         # Cancellation on restart/shutdown never leaves an orphan recorder.
