@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[4]
 FIXTURE = '''<!doctype html><html><body class="planner-lab">\n<header class="sc-masthead"><div class="sc-head-status"></div></header>\n<div class="sc-shell">
 <aside class="sidebar"><header><span class="monogram">S·</span><b>SCROBOT</b></header><p class="label-upper">TEST LAB</p></aside>
 <main class="sc-content">
-<div class="hero"><h1>Test Lab</h1><p class="fineprint">Optional explanation about testing a robot controller and tracing the result.</p><p class="warning">Warning: sensor calibration is missing.</p></div>
+<div class="hero"><h1>Test Lab</h1><p class="fineprint sc-description">Optional explanation about testing a robot controller and tracing the result.</p><p class="warning">Warning: sensor calibration is missing.</p></div>
 <div class="metrics"><div class="metric"><small>RTF</small><strong>1.00</strong></div><div class="metric"><small>CPU</small><strong>12%</strong></div></div>
 <div class="section-tabs" role="tablist" aria-label="Test sections"><button class="tab active" role="tab" aria-selected="true">Setup</button><button class="tab" role="tab" aria-selected="false">Results</button></div>
 <div class="panel"><div class="between"><h2>Shared card</h2><span>Level A</span></div><div class="field"><label for="fixture-number">Maximum speed</label><input id="fixture-number" type="number" value="0.5"></div><button class="btn primary" type="button">Run</button></div>
