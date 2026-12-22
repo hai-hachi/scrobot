@@ -124,7 +124,7 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertIn('/lab-components.css', html)
 
 
-    def test_native_lab_pages_use_one_content_main(self):
+    def test_native_lab_pages_use_one_semantic_main(self):
         root = ROOT / 'tools/labs'
         pages = (
             root / 'nav2_lab/planning/web/index.html',
@@ -136,7 +136,7 @@ class SharedComponentContracts(unittest.TestCase):
             with self.subTest(path=path):
                 html = path.read_text(encoding='utf-8')
                 self.assertIn('<div class="sc-shell">', html)
-                self.assertIn('<main class="content sc-content">', html)
+                self.assertIn('<main class="sc-content">', html)
                 self.assertNotIn('<div class="content">', html)
                 self.assertIn('</main></div>\n<footer class="actionbar sc-actionbar">', html)
                 self.assertIn('<footer class="actionbar sc-actionbar">', html)
@@ -152,7 +152,8 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertNotIn('.sc-shell main .content', css)
         layout = (root / 'shared/lab_layout.js').read_text(encoding='utf-8')
         self.assertIn('function normalizeShell(main)', layout)
-        self.assertIn("main.classList.add('sc-content','content')", layout)
+        self.assertIn("main.classList.remove('content')", layout)
+        self.assertIn("main.classList.add('sc-content')", layout)
         standalone = (
             root / 'lighting_lab/web/index.html',
             root / 'camera_lab/web/index.html',
