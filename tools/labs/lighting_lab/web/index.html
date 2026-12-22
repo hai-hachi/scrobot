@@ -1108,12 +1108,16 @@ function courtSvgTag(name,attrs={}){
  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));
  return node;
 }
+function courtPlotCircle(group,x,y,r,fill,stroke){
+ const [cx,cy]=window.SCCourtMap.toPixel(x,y,courtVenue);
+ group.append(courtSvgTag("circle",{cx,cy,r,fill,stroke,"stroke-width":1.2}));
+}
 function drawCourt(){
  courtVenue={
   x:15.4+2*n("venue-clearance_x"),
   y:7.2+2*n("venue-clearance_y"),
  };
- window.SCCourtMap.drawSurface($("courtSurface"),courtVenue,courtSvgTag,()=>{});
+ window.SCCourtMap.drawSurface($("courtSurface"),courtVenue,courtSvgTag,courtPlotCircle);
  updateRobotDot();
 }
 function updateRobotDot(){
