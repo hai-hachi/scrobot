@@ -101,9 +101,9 @@ class LabInterfaceTests(unittest.TestCase):
     def test_shared_action_vocabulary(self):
         layout = (ROOT / "tools/labs/shared/lab_layout.js").read_text()
         components = (ROOT / "tools/labs/shared/lab_components.js").read_text()
-        for label in ("Start Simulation", "Stop Simulation", "Restart Simulation",
-                      "Run Experiment", "Save YAML", "Load YAML",
-                      "Publish to Main Simulation", "Gazebo", "RViz"):
+        for label in ("Start Sim", "Stop Sim", "Restart Sim",
+                      "Run", "Save YAML", "Load YAML",
+                      "Publish", "Gazebo", "RViz"):
             self.assertIn(label, layout)
         tracker = (ROOT / "tools/labs/nav2_lab/tracking/web/index.html").read_text()
         mission = (ROOT / "tools/labs/mission_lab/web/index.html").read_text()
