@@ -124,7 +124,7 @@ class GazeboAdapter:
         self.frame_sizes = {}
         self.sim_stats = {}
         self.errors = deque(maxlen=12)
-        self.last_action = "Calibration world starting"
+        self.last_action = "Workspace ready; simulation stopped"
         self.frames_visible = True
         self.frames_dirty = True
         self.frames_error = None
