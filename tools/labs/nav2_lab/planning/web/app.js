@@ -16,8 +16,8 @@ async function api(route,body){
   return data;
 }
 function notify(text,error=false){
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(text,error?'error':'success');return;}
   const n=$('notice');n.hidden=false;n.textContent=text;n.classList.toggle('error',error);
-  clearTimeout(notify.timer);notify.timer=setTimeout(()=>n.hidden=true,error?14000:7500);
 }
 const n=id=>Number($(id).value);
 const fmt=(v,d=2)=>typeof v==='number'&&Number.isFinite(v)?v.toFixed(d):'—';
