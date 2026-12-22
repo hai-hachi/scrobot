@@ -234,6 +234,49 @@ body.sc-lab .sc-card .divider:has(+h3){display:none}
 @media(max-width:1100px){body.sc-lab .sc-mesh-columns>*{grid-column:span 6}}
 @media(max-width:900px){body.sc-lab :is(.sc-grid-12,.sc-two)>*{grid-column:1/-1}}
 @media(max-width:650px){body.sc-lab .sc-mesh-columns>*{grid-column:1/-1}}
+
+/* Action-bar status owns the available width; long messages and inline labels may wrap. */
+:is(.sc-experiment-status,.sc-action-status,.action-status) {
+  flex: 1 1 520px;
+  min-width: 0;
+  max-width: none;
+  align-self: stretch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.sc-lab :is(.sc-experiment-status,.sc-action-status,.action-status) :is(span,small) {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+body.sc-nav2-masthead .shell .actionbar > div:first-child {
+  flex: 1 1 520px;
+  min-width: 0;
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.sc-nav2-masthead .shell .actionbar > div:first-child :is(span,small) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media(max-width:900px) {
+  :is(.sc-experiment-status,.sc-action-status,.action-status) {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
 /* Shared laboratory component contract. Keep widths/spacing compact. */
 :root{--sc-ui-line:var(--sc-line,var(--line,#344457));--sc-ui-panel:var(--sc-panel,var(--panel,#15202b));--sc-ui-muted:var(--sc-muted,var(--muted,#a6b6c4));--sc-ui-action:var(--sc-action,var(--accent,#42d0c2))}
 .sc-lab-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;width:100%;margin-bottom:8px}
