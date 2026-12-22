@@ -44,7 +44,7 @@ def test_components():
             assert primary.evaluate('(el)=>getComputedStyle(el).minHeight')=='30px'
             tab = page.locator('[data-sc-component="section-tab"]').first
             assert tab.evaluate('(el)=>getComputedStyle(el).minHeight')=='34px'
-            assert page.locator('[data-sc-component="notice"]').is_visible()
+            assert page.locator('[data-sc-component="notice"]:not(#notice)').is_visible()
             # The canonical notice is a full-width, auto-growing region. Long
             # controller startup instructions must wrap and remain readable.
             page.wait_for_function("() => Boolean(window.SCROBOT?.notify && document.querySelector('#sc-notice-host #notice'))")
