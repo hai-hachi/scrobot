@@ -15,6 +15,26 @@ Open `http://127.0.0.1:8765`. Use `--no-browser` to suppress automatic
 browser launch. The lab uses a temporary derivative court and does not start
 the autonomy mission.
 
+## Runtime and YAML controls
+
+The server starts the Lighting Lab's owned Gazebo simulation on launch. The
+action bar exposes **Start Simulation** and **Stop Simulation** for that
+owned process group; stopping the lab does not terminate unrelated Gazebo
+sessions. After a stop, Start Simulation rebuilds the temporary world using
+the lab's current in-memory settings.
+
+- **Load YAML** reads `tools/labs/configs/labs/lighting_lab.yaml` into the
+  dashboard controls and the lab's working settings. It does not change the
+  production world.
+- **Save YAML** validates and saves the current Lighting Lab controls to that
+  lab-owned file. The running Gazebo world is not restarted automatically.
+- **Publish** is separate and explicitly copies validated saved calibration
+  into the production `badminton_court.sdf` after confirmation.
+
+A loaded or saved configuration can be applied to a stopped simulation by
+starting it. Venue geometry and render-budget changes made while the simulation
+is stopped are retained and used on the next start.
+
 ## Documentation
 
 The detailed calibration procedure, world behavior, parameter definitions,
