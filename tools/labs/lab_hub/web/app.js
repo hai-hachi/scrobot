@@ -49,7 +49,7 @@
       el.classList.toggle('active', (view === 'lab' && el.dataset.lab === state.lab) ||
         (view !== 'lab' && el.id === 'nav-' + view));
     });
-    if (view === 'overview') setHero('Overview', 'ENGINEERING LABORATORY', 'Four workspaces, one managed experiment session. Opening a page does not start Gazebo.');
+    if (view === 'overview') setHero('Overview', 'ENGINEERING LABORATORY', 'Open a lab workspace without starting its simulation. ROS 2, Gazebo and RViz start only when explicitly requested inside the lab.');
     if (view === 'profiles') {setHero('Profiles & configuration', 'CONFIGURATION', 'Compare, snapshot and explicitly restore saved lab YAMLs. Production publishing stays inside the owning lab.'); loadProfiles();}
     if (view === 'runs') {setHero('Saved runs', 'EXPERIMENTS', 'One read-only file index. Use the originating lab for specialized analysis.'); loadRuns();}
     if (view === 'logs') {setHero('Process diagnostics', 'RUNTIME', 'Logs of the Hub-managed server and its process group.'); loadLogs();}
@@ -149,7 +149,7 @@
     const runningOther = s.lab && !ours && ['ready','starting'].includes(s.state);
     const statusText = ours ? s.state : 'stopped';
     $('lab-metrics').replaceChildren(
-      metric('Session', statusText, runningOther ? `Occupied by ${s.lab}` : 'Hub-managed process'),
+      metric('Workspace backend', statusText, runningOther ? `Occupied by ${s.lab}` : 'Lab web server only'),
       metric('RTF cap', String(s.speed?.[chosen.key] ?? '0.25') + '×', 'Requested ceiling, not measured RTF'),
       metric('Port', String(chosen.port), '127.0.0.1 only'),
       metric('ROS domain', String(s.workspace?.ros_domain_id ?? '—'), 'Inherited from Hub environment'));
@@ -158,10 +158,10 @@
     $('lab-frame-box').hidden = !active();
     if (!active()) {
       $('lab-frame').removeAttribute('src'); state.frame = '';
-      $('lab-offline-title').textContent = runningOther ? 'Another lab is running' : statusText === 'starting' ? 'Starting lab backend…' : statusText === 'exited' ? 'Lab process exited' : 'Lab is stopped';
-      $('lab-offline-description').textContent = runningOther ? `The ${s.lab} session is active. Stop it before launching ${chosen.label}; switching pages never kills experiments.` :
+      $('lab-offline-title').textContent = runningOther ? 'Another workspace backend is running' : statusText === 'starting' ? 'Starting workspace backend…' : statusText === 'exited' ? 'Workspace backend exited' : 'Workspace is closed';
+      $('lab-offline-description').textContent = runningOther ? `The ${s.lab} workspace backend is active. Close it before opening ${chosen.label}; switching pages never kills experiments.` :
         statusText === 'exited' ? (s.error || 'Inspect Hub process logs.') :
-        'Start this lab to launch its existing server and Gazebo workload. You can browse other workspaces without stopping the session.';
+        'Open this workspace to start its local web backend only. This does not start ROS 2, Gazebo or RViz. Start the simulation explicitly inside the lab when you are ready.';
     } else {
       const target = `http://127.0.0.1:${chosen.port}${state.page}`;
       if (state.frame !== target) {$('lab-frame').src = target; state.frame = target;}
@@ -182,15 +182,15 @@
   }
   async function start() {
     if (!state.lab) return notice('Select a lab first.', true);
-    await run(async () => {await post('/api/lab/start', {lab: state.lab}); notice('Starting ' + lab().label + '. Open the process logs if it does not become ready.'); await refreshStatus();});
+    await run(async () => {await post('/api/lab/start', {lab: state.lab}); notice('Opening ' + lab().label + ' workspace backend. No simulation is started.'); await refreshStatus();});
   }
   async function stop() {
-    await run(async () => {await post('/api/lab/stop', {}); notice('Managed session stopped. No other ROS process was terminated.'); await refreshStatus();});
+    await run(async () => {await post('/api/lab/stop', {}); notice('Workspace backend closed. No simulation process was started or stopped by this action.'); await refreshStatus();});
   }
   async function restart() {
     if (!state.lab) return;
-    if (!confirm('Restart ' + lab().label + '? Any active run in this lab will stop.')) return;
-    await run(async () => {await post('/api/lab/restart', {lab: state.lab}); notice('Restarting lab; saved RTF changes will apply.'); await refreshStatus();});
+    if (!confirm('Restart the ' + lab().label + ' workspace backend? Its browser connection will be interrupted; simulation ownership remains with the lab.')) return;
+    await run(async () => {await post('/api/lab/restart', {lab: state.lab}); notice('Restarting workspace backend.'); await refreshStatus();});
   }
   async function saveSpeed() {
     if (!state.lab) return;
