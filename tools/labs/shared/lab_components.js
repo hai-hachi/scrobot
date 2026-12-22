@@ -299,8 +299,79 @@
   }
 
   function notificationContract() {
+    const main = q('main.sc-content,main', document);
+    if (!main) return;
+
+    // One Nav2-style notice slot per page. Keep its original ID so existing
+    // lab adapters remain compatible, but own its placement and presentation.
+    let host = q(':scope > .sc-notice-host', main);
+    if (!host) {
+      host = create('div', 'sc-notice-host');
+      host.id = 'sc-notice-host';
+      const anchor = q(':scope > .topline', main) ||
+        q(':scope > .sc-hero, :scope > .hero', main);
+      if (anchor) anchor.after(host);
+      else main.prepend(host);
+    }
+
+    let notice = q('#notice');
+    if (!notice) {
+      notice = create('div', 'notice sc-notice');
+      notice.id = 'notice';
+      host.append(notice);
+    } else {
+      if (notice.tagName.toLowerCase() !== 'div') notice = elementAs(notice, 'div');
+      if (notice.parentElement !== host) host.replaceChildren(notice);
+    }
+    notice.classList.add('notice', 'sc-notice');
+    notice.dataset.scComponent = 'notice';
+    notice.setAttribute('aria-atomic', 'true');
+    if (!notice.hasAttribute('role')) notice.setAttribute('role', 'status');
+    if (!notice.hasAttribute('aria-live')) notice.setAttribute('aria-live', 'polite');
+    if (!notice.textContent.trim()) notice.hidden = true;
+    host.hidden = notice.hidden;
+
+    let sequence = 0;
+    let timer = null;
+    window.SCROBOT = window.SCROBOT || {};
+    window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
+      const text = String(message ?? '').trim();
+      if (!text) {
+        notice.hidden = true;
+        host.hidden = true;
+        return;
+      }
+      const level = severity === true ? 'error' :
+        ['success', 'warning', 'error'].includes(String(severity).toLowerCase())
+          ? String(severity).toLowerCase() : 'info';
+      notice.textContent = text;
+      notice.classList.toggle('error', level === 'error');
+      notice.classList.toggle('warning', level === 'warning');
+      notice.classList.toggle('success', level === 'success');
+      notice.dataset.scState = level === 'error' ? 'failure' : level;
+      notice.setAttribute('role', level === 'error' || level === 'warning' ? 'alert' : 'status');
+      notice.setAttribute('aria-live', level === 'error' ? 'assertive' : 'polite');
+      notice.hidden = false;
+      host.hidden = false;
+
+      if (timer !== null) window.clearTimeout(timer);
+      const current = ++sequence;
+      const requested = Number(options.durationMs);
+      const duration = Number.isFinite(requested) && requested >= 0
+        ? requested : level === 'error' ? 0 : level === 'warning' ? 12000 : 6000;
+      timer = duration > 0 ? window.setTimeout(() => {
+        if (current === sequence) {
+          notice.hidden = true;
+          host.hidden = true;
+        }
+      }, duration) : null;
+    };
+
+    // Other static notices keep their local position; only the canonical
+    // #notice node is promoted into the shared notification region.
     qa('main .notice,main .alert,main [role="alert"]', document)
-      .filter(node => !node.closest('.sc-diagnostics,.sc-actionbar'))
+      .filter(node => node !== notice &&
+        !node.closest('.sc-diagnostics,.sc-actionbar,.sc-notice-host'))
       .forEach(node => {
         node.dataset.scComponent = 'notice';
         if (node.classList.contains('error') || node.classList.contains('danger')) {
