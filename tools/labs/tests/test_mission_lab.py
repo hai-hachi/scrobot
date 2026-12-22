@@ -294,6 +294,18 @@ class MissionLabBackendTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "refusing to reuse"):
             runtime._start_owned_stack(validate(deepcopy(DEFAULTS)), require_fresh=True)
 
+    def test_batch_does_not_terminate_a_manual_mission_simulation(self):
+        class RunningProcess:
+            def poll(self):
+                return None
+
+        runtime = MissionRuntime()
+        runtime.process = RunningProcess()
+        with patch.object(runtime, "_preflight"):
+            with self.assertRaisesRegex(RuntimeError, "Stop the manual Mission Lab simulation"):
+                runtime.start_batch(validate(deepcopy(DEFAULTS)), ["Current"])
+        self.assertEqual(runtime.batch["state"], "idle")
+
     def test_batch_status_keeps_large_trial_history_out_of_poll_payload(self):
         runtime = MissionRuntime()
         runtime.batch = {
@@ -485,6 +497,9 @@ class MissionLabBackendTests(unittest.TestCase):
         self.assertIn('navigation_finishing_time_sim_s', source)
         self.assertIn('tag_estimation_distance_bins', source)
         self.assertIn('cancelled_before_approach_motion', source)
+        self.assertIn('item["phase"] == "locked"', source)
+        runtime = (root / "tools/labs/mission_lab/backend/runtime.py").read_text()
+        self.assertIn('"tag_search_hold_after_lock:=true"', runtime)
 
 
 if __name__ == "__main__":
