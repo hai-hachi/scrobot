@@ -17,7 +17,9 @@ import time
 import unittest
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
+from urllib.parse import urljoin, urlsplit
 from urllib.request import urlopen
+from html.parser import HTMLParser
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -107,6 +109,30 @@ def _fetch(url: str, timeout: float = 1.5):
         return exc
 
 
+class LocalAssetCollector(HTMLParser):
+    """Collect same-origin scripts and stylesheets referenced by a dashboard."""
+
+    def __init__(self, page_url: str):
+        super().__init__()
+        self.page_url = page_url
+        self.paths: set[str] = set()
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        raw = None
+        if tag.lower() == "script":
+            raw = values.get("src")
+        elif tag.lower() == "link" and "stylesheet" in values.get("rel", "").lower().split():
+            raw = values.get("href")
+        if not raw:
+            return
+        resolved = urlsplit(urljoin(self.page_url, raw))
+        if resolved.scheme not in ("http", "https") or resolved.netloc != urlsplit(self.page_url).netloc:
+            return
+        if resolved.path.lower().endswith((".js", ".css")):
+            self.paths.add(resolved.path)
+
+
 class LabServerBootSmokeTests(unittest.TestCase):
     def test_every_lab_server_entrypoint_imports_and_parses_help(self):
         for key, spec in LABS.items():
@@ -129,9 +155,9 @@ class LabServerBootSmokeTests(unittest.TestCase):
                 self.assertIn("usage:", result.stdout.lower(), result.stdout)
 
     def test_package_style_server_entrypoints_boot_without_launcher_pythonpath(self):
-        # These scripts must bootstrap their own package parent so that they
-        # also work when invoked directly, outside the Hub/standalone launcher.
-        for key in ("lighting", "mobility", "odometry", "camera"):
+        # Every entrypoint must work with only the repository root on
+        # PYTHONPATH. The Hub's helper must not be required for imports.
+        for key in LABS:
             with self.subTest(lab=key):
                 entry = ROOT / LABS[key]["entry"]
                 env = os.environ.copy()
@@ -203,6 +229,18 @@ class LabServerBootSmokeTests(unittest.TestCase):
                             if route in ("/", "/tracker", "/integration", "/index.html"):
                                 self.assertIn(b"<html", payload.lower(), (key, route))
                                 self.assertGreater(len(payload), 500, (key, route))
+                                collector = LocalAssetCollector(base + route)
+                                collector.feed(payload.decode("utf-8", errors="replace"))
+                                for asset in sorted(collector.paths):
+                                    with self.subTest(lab=key, page=route, asset=asset):
+                                        asset_response = _fetch(base + asset)
+                                        with asset_response:
+                                            asset_payload = asset_response.read()
+                                            self.assertEqual(
+                                                asset_response.status, 200,
+                                                f"{key} asset {asset}: {asset_payload[:500]!r}",
+                                            )
+                                            self.assertTrue(asset_payload, (key, asset, "empty asset"))
                             elif route.endswith(".js"):
                                 self.assertTrue(payload, (key, route, "empty JavaScript asset"))
                             elif route.endswith(".css"):
