@@ -329,7 +329,10 @@ class MissionTrial(Node):
                 "phase": str(feedback.phase),
             }
             self.feedback["approach"] = item
-            if item["tag_id"] >= 0 and item["phase"] not in ("", "search", "observe", "idle"):
+            # Mission's launch enables the controller's hold-after-lock
+            # mode. Do not cancel on a motion phase: only this explicit phase
+            # guarantees the production controller is publishing zero velocity.
+            if item["tag_id"] >= 0 and item["phase"] == "locked":
                 locked.update(item)
 
         sent = self.approach.send_goal_async(goal, feedback_callback=on_feedback)
@@ -356,7 +359,7 @@ class MissionTrial(Node):
             "distance_at_lock_m": locked.get("distance_m"),
             "bearing_at_lock_rad": locked.get("bearing_rad"),
             "cancelled_before_approach_motion": True,
-            "message": "Tag locked; custom tag-approach motion cancelled so Nav2 performs the measured path-following leg.",
+            "message": "Tag locked while the production approach controller is holding zero velocity; cancelled before Nav2 begins the measured path-following leg.",
         }
 
     def _goal_in_front_of_tag(self, tag_id):
