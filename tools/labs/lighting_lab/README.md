@@ -35,6 +35,14 @@ A loaded or saved configuration can be applied to a stopped simulation by
 starting it. Venue geometry and render-budget changes made while the simulation
 is stopped are retained and used on the next start.
 
+## Shared court positioner
+
+Lighting uses the canonical court surface renderer in
+`tools/labs/shared/court_map.js`, the same renderer used by NAV2 Planner and
+the other lab positioners. Court geometry, colors, court coordinates, venue
+scaling and pose-marker geometry belong to that shared module; do not add a
+Lighting-specific duplicate drawing.
+
 ## Documentation
 
 The detailed calibration procedure, world behavior, parameter definitions,
