@@ -150,7 +150,8 @@
       ]);
       putStatus('toast');
       group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation']]);
-      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish to Main Simulation'],['toggleGazeboGui','Gazebo']]);
+      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish to Main Simulation']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
       // Remove only now-empty grid wrappers, not any lab controls.
       qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
@@ -231,7 +232,8 @@
       group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish to Main Simulation']]);
       group('#tagPane',[['startTag','Start Simulation']]);
       group('#tagPane',[['distanceRun','Run Distance Sweep'],['headingRun','Run Heading Sweep'],['cancelSweep','Cancel Experiment']]);
-      group(null,[['stop','Stop Simulation'],['toggleGazeboGui','Gazebo']]);
+      group(null,[['stop','Stop Simulation']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const message=byId('message');if(message)hero.append(message);
       putStatus('gazeboGuiStatus');
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
@@ -275,7 +277,8 @@
       group('#trainPane',[['startTraining','Run Training'],['stopTraining','Cancel Training']]);
       group('#comparePane',[['saveValidationSettings','Save Validation Settings'],['saveLiveSettings','Save Live Settings']]);
       group('#comparePane',[['compareValidate','Run A/B Validation'],['compareStartLive','Start Live Comparison'],['compareStop','Stop Comparison']]);
-      group(null,[['startScene','Start Simulation'],['stopScene','Stop Simulation'],['toggleGui','Gazebo']]);
+      group(null,[['startScene','Start Simulation'],['stopScene','Stop Simulation']]);
+      group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
       if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
