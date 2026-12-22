@@ -1,1 +1,2106 @@
-web/dashboard.html
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCROBOT · Odometry Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b121b;--panel:#15202b;--sub:#1f2d3c;--border:#344457;--text:#edf5fa;--muted:#a6b6c4;--mint:#42d0c2;--amber:#f7b964;--violet:#aaa2ec;--rose:#ed8ca8}*{box-sizing:border-box}
+body{background:linear-gradient(135deg,#0a1721,#0b1119);font:14px system-ui,sans-serif;color:var(--text);margin:0}header{background:#111d27;border-bottom:1px solid var(--border);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.eyebrow{letter-spacing:2px;font-size:11px;color:var(--mint);font-weight:700}h1{font-size:25px;margin:5px 0}h2{font-size:16px;margin:0 0 14px}h3{font-size:14px;margin:0 0 12px}p,.hint{color:var(--muted);line-height:1.55;font-size:12px;margin:6px 0}.sc-shell{max-width:1480px;margin:auto;padding:20px}.layout{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:18px}.panel{border:1px solid var(--border);background:var(--panel);border-radius:12px;padding:18px;margin-bottom:16px}.field{margin:12px 0}.field label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-bottom:6px}.field output{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--mint)}select{width:100%;font:inherit;background:var(--sub);color:var(--text);border:1px solid var(--border);padding:10px;border-radius:7px}button{background:#27394b;color:var(--text);padding:10px 13px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font:inherit;font-weight:600}button:hover:not(:disabled){filter:brightness(1.2)}button:disabled{opacity:.42;cursor:default}.primary{background:#0c7c75;border-color:#12b2a5}.danger{background:#573040}.buttons{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}.status{background:var(--sub);border-radius:16px;padding:6px 12px;font-size:12px;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.tile{background:var(--sub);padding:12px;border-radius:9px;min-height:88px}.tile small{color:var(--muted);display:block;font-size:11px}.tile strong{display:block;font-size:20px;margin-top:8px;font-variant-numeric:tabular-nums}.plot{width:100%;height:260px;border:1px solid var(--border);border-radius:8px;background:#101925;display:block}.legend{display:flex;flex-wrap:wrap;gap:13px;font-size:11px;color:var(--muted);margin:8px 0 15px}.legend span:before{content:"";display:inline-block;width:15px;height:3px;margin-right:5px;vertical-align:middle;background:var(--key)}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.frequency{width:100%;border-collapse:collapse;font-size:12px}.frequency th,.frequency td{text-align:left;border-bottom:1px solid var(--border);padding:8px 5px}.frequency th{color:var(--muted);font-weight:500}.mono{font-variant-numeric:tabular-nums}.notice{border-left:3px solid var(--amber);padding:10px;background:#49391b4d;color:#edd9bb;font-size:12px;line-height:1.5;border-radius:4px;margin-top:10px}#error{color:var(--rose);min-height:18px;font-size:12px}.ok{color:var(--mint)}.warn{color:var(--amber)}code{font-size:11px}.compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.compare .tile{min-height:110px}.inline{display:flex;align-items:center;gap:7px}.switch{display:flex;justify-content:space-between;align-items:center;background:var(--sub);padding:10px 12px;border-radius:8px}.switch input{accent-color:var(--mint)}@media(max-width:950px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:550px){.sc-shell{padding:12px}.panel{padding:12px}.compare{grid-template-columns:1fr}}
+details{margin:10px 0}summary{cursor:pointer;color:var(--text);font-size:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101925;border:1px solid var(--border);border-radius:8px;padding:12px;max-height:260px;overflow:auto;font-size:11px;color:var(--muted)}
+/* SCROBOT_LAB_THEME_BEGIN */
+/* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
+ * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
+:root{
+  color-scheme:dark;
+  --sc-bg:#0b121b;--sc-nav:#111d27;--sc-panel:#15202b;--sc-raised:#1f2d3c;
+  --sc-line:#344457;--sc-text:#edf5fa;--sc-muted:#a6b6c4;--sc-action:#42d0c2;
+  --sc-selected:#153b3c;--sc-selected-text:#a9ffed;--sc-selected-border:#258679;
+  --sc-success:#91efb5;--sc-warning:#f3c779;--sc-danger:#ff9aa0;
+  --sc-radius:6px;--sc-border-width:1px;
+  --sc-space:12px;--sc-space-xs:4px;--sc-space-sm:8px;--sc-space-md:12px;--sc-space-lg:24px;
+  --sc-font-body:13px;--sc-font-secondary:11px;--sc-font-card-title:14px;
+  --sc-font-subtitle:12px;--sc-font-metric:20px;
+  --sc-control-bg:#1f2d3c;--sc-control-border:#344457;--sc-control-text:#edf5fa;
+  --sc-control-accent:#42d0c2;--sc-control-radius:6px;--sc-control-height:34px;
+  --sc-button-height:30px;--sc-toolbar-button-height:28px;
+  --sc-footer-height:64px;
+  --bg:var(--sc-bg);--nav:var(--sc-nav);--panel:var(--sc-panel);--raised:var(--sc-raised);
+  --panel2:var(--sc-raised);--sub:var(--sc-raised);--border:var(--sc-line);--line:var(--sc-line);
+  --text:var(--sc-text);--fg:var(--sc-text);--ink:var(--sc-text);--muted:var(--sc-muted);--mute:var(--sc-muted);
+  --primary:var(--sc-action);--accent:var(--sc-action);--teal:var(--sc-action);--mint:var(--sc-action);
+  --good:var(--sc-success);--warn:var(--sc-warning);--amber:var(--sc-warning);--yellow:var(--sc-warning);
+  --warning:var(--sc-warning);--alert:var(--sc-warning);--rose:var(--sc-danger);--red:var(--sc-danger);--danger:var(--sc-danger);
+}
+/* The old YOLO template uses --sub for text, not a surface. */
+body.sc-yolo{--sub:var(--sc-muted)}
+body.sc-lab{margin:0;background:var(--sc-bg);color:var(--sc-text);font:13px/1.5 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body.sc-lab *{box-sizing:border-box}
+body.sc-lab [hidden]{display:none!important}
+/* Canonical page frame: masthead, one shell/workspace, then the action bar. */
+body.sc-lab>.sc-shell{display:block;width:100%;max-width:none;min-width:0;min-height:0;margin:0;padding:0}
+body.sc-lab>.sc-shell>main.sc-content{display:block;width:100%;max-width:none;min-width:0;margin:0;box-sizing:border-box}
+body.sc-lab .sc-masthead{position:static;display:flex;align-items:center;gap:20px;min-height:71px;margin:0;padding:12px 24px;background:var(--sc-nav);border:0;border-bottom:1px solid var(--sc-line);border-radius:0;box-shadow:none}
+.sc-brand{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.sc-monogram{display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--sc-selected-border);border-radius:9px;background:var(--sc-selected);color:var(--sc-action);font-size:23px;font-weight:800}
+.sc-brand strong{display:block;font-size:17px;font-weight:750;line-height:1.3;letter-spacing:.7px}
+.sc-brand small{display:block;color:var(--sc-muted);font-size:10px;letter-spacing:1.25px;line-height:1.5}
+.sc-family{color:var(--sc-muted);font-size:10px;letter-spacing:1.5px;line-height:1.4}
+.sc-head-status{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0;font-size:11px}
+body.sc-lab main.sc-content{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;padding:24px 24px calc(var(--sc-footer-height) + 24px)}
+body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}
+body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
+body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
+body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
+body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
+body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:left;box-shadow:none}
+body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
+body.sc-lab .sc-view{min-width:0;margin:0}
+body.sc-lab .sc-card{min-width:0;max-width:100%;padding:var(--sc-space-md);margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel);box-shadow:none}
+body.sc-lab .sc-card>:is(h2,h3):first-child,body.sc-lab .sc-card>:is(.paneltitle,.panel-heading,.inline,.row):has(>h2){min-height:30px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:0 0 8px;border:0;border-bottom:1px solid var(--sc-line)}
+body.sc-lab .sc-card h2{font-size:14px;line-height:1.3;font-weight:700;letter-spacing:0;margin-top:0}
+body.sc-lab .sc-card h3{font-size:12px;line-height:1.4;font-weight:650;letter-spacing:0;text-transform:none;margin:12px 0 8px;color:var(--sc-text)}
+body.sc-lab .sc-card>:is(.paneltitle,.panel-heading,.inline,.row)>h2{margin:0;padding:0;border:0}
+body.sc-lab :is(.hint,.helper,.fineprint,.small-muted,.muted,.note,small){font-size:11px;line-height:1.5;color:var(--sc-muted)}
+body.sc-lab .sc-card :is(p,.hint,.helper,.fineprint,.small-muted){margin-top:7px;margin-bottom:7px;overflow-wrap:anywhere}
+body.sc-lab :is(button,.btn){min-height:30px;padding:6px 10px;margin:0;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:#27394b;color:var(--sc-text);font:600 11px/1.4 Inter,system-ui,sans-serif;letter-spacing:0;box-shadow:none;cursor:pointer;white-space:normal}
+body.sc-lab :is(button,.btn):hover:not(:disabled){background:#34495e;border-color:#54718a}
+body.sc-lab :is(button,.btn).primary{background:#0c7c75;border-color:#12b2a5;color:white;box-shadow:none}
+body.sc-lab :is(button,.btn).primary:hover:not(:disabled){background:#119187;border-color:#26d1be}
+body.sc-lab :is(button,.btn).danger{background:#432932;border-color:#7f4454;color:#ffd4dc;box-shadow:none}
+body.sc-lab button:disabled{opacity:.5;cursor:not-allowed}
+body.sc-lab :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid var(--sc-action);outline-offset:2px}
+body.sc-lab :is(input[type=number],input[type=text],input:not([type]),select,textarea){width:100%;min-width:0;max-width:100%;min-height:34px;padding:6px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font:12px/1.45 Inter,system-ui,sans-serif;box-shadow:none}
+body.sc-lab input[type=range]{width:100%;min-width:0;accent-color:var(--sc-action);cursor:pointer}
+body.sc-lab input[type=checkbox],body.sc-lab input[type=radio]{width:auto;min-height:0;accent-color:var(--sc-action);vertical-align:middle}
+body.sc-lab label{font-size:11px;line-height:1.4;color:var(--sc-muted)}
+body.sc-lab :is(.field,.control){min-width:0;margin:8px 0}
+body.sc-lab :is(.field,.control) label{font-size:11px;line-height:1.4;margin-bottom:5px}
+body.sc-lab :is(.sc-grid,.sc-stack,.sc-fields-two)>*{min-width:0}
+.sc-grid{display:grid;gap:12px;align-items:start}
+.sc-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;min-width:0}
+body.sc-lab :is(.sc-grid,.sc-stack)>.sc-card{margin:0}
+body.sc-lab .sc-grid{margin-bottom:12px}
+body.sc-lab .sc-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+body.sc-lab .sc-workspace{grid-template-columns:minmax(285px,.8fr) minmax(0,2fr)}
+.sc-fields-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:0 0 8px}
+.sc-field{min-width:0}
+body.sc-lab .sc-field label{display:block;margin:0 0 5px}
+body.sc-lab :is(.metrics,.stats,.metric-grid){gap:8px;min-width:0}
+body.sc-lab :is(.metric,.stat){min-width:0;min-height:0;padding:9px 12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);box-shadow:none}
+body.sc-lab :is(.metric,.stat)>:is(b,strong){display:block;font-size:20px;line-height:1.25;font-weight:650;letter-spacing:0;margin:4px 0 0;color:var(--sc-text)}
+body.sc-lab :is(.metric,.stat) :is(small,em,span){font-size:11px;line-height:1.4;letter-spacing:0;text-transform:none;font-style:normal}
+body.sc-lab :is(.metric,.stat)>:is(b,strong),body.sc-lab :is(output,.value,td,th,.statusvalue){font-variant-numeric:tabular-nums}
+body.sc-lab .sc-telemetry{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+body.sc-lab :is(.scroll,.table-wrap,.sc-table-wrap){width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+body.sc-lab table{width:100%;font-size:11px;border-collapse:collapse}
+body.sc-lab :is(td,th){padding:7px 9px;border-color:var(--sc-line);font-size:11px;line-height:1.4;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+body.sc-lab th{color:var(--sc-muted);font-weight:600;background:#192736}
+body.sc-lab :is(pre,.lablog){max-width:100%;padding:12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:#101925;color:#c6d8e8;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+body.sc-lab :is(.legend,.chart-legend,.plot-legend){font-size:10px;line-height:1.4;margin-top:8px;flex-wrap:wrap;gap:8px}
+body.sc-lab :is(.buttons,.buttonrow,.button-row,.actions){display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+body.sc-lab .sc-diagnostics{display:block;max-width:100%;margin:16px 0 0;padding:12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel)}
+body.sc-lab .sc-diagnostics>summary{font-size:12px;font-weight:650;color:var(--sc-text);cursor:pointer}
+body.sc-lab .sc-diagnostics .sc-log-content{display:block;margin:10px 0 0;padding:0;border:0;background:none;box-shadow:none}
+body.sc-lab .sc-diagnostics .sc-log-content>h2,body.sc-lab .sc-diagnostics .sc-log-content>.paneltitle,body.sc-lab .sc-diagnostics .sc-log-content>.panel-heading{display:none}
+body.sc-lab .sc-diagnostics details{margin:8px 0}
+body.sc-lab .sc-diagnostics pre{max-height:250px}
+/* Work-area proportions reflect each lab's actual instruments, not an identical forced grid. */
+body.sc-lighting .sc-light-feeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+body.sc-lighting .sc-light-feeds>.card{padding:0;margin:0}
+body.sc-lighting .sc-light-feeds .cardhead{padding:10px 12px}
+body.sc-lighting .sc-light-feeds h2{font-size:14px;margin:0}
+body.sc-lighting .feed .placeholder{background:#101d2a;font-size:11px}
+body.sc-lighting .feed img{object-fit:contain}
+body.sc-lighting .sc-two #courtmap{max-height:300px}
+body.sc-lighting #conn{padding:4px 8px;font-size:11px;border-radius:6px}
+body.sc-lighting .sc-rendering{max-width:none}
+body.sc-lighting #rtf-trend{display:block;width:100%;max-width:100%;height:180px}
+body.sc-camera .sc-camera-grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,2fr);gap:12px;align-items:start}
+body.sc-camera #tagPane.sc-unboxed{padding:0;border:0;background:none}
+body.sc-camera #tagPane>h2{display:none}
+body.sc-camera #tagPane>.tag-layout{margin-bottom:12px}
+body.sc-camera .tag-columns{gap:8px 12px}
+body.sc-camera #courtMap{height:auto;aspect-ratio:700/410;background:#101d2a}
+body.sc-camera #tagImage{height:auto;aspect-ratio:16/9;object-fit:contain;background:#101d2a}
+body.sc-camera .sc-tag-preview .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
+body.sc-camera .sc-tag-preview>h3:first-child{font-size:16px}
+body.sc-camera #gazeboGuiControls{display:none}
+body.sc-mobility .wheel-plot-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+body.sc-mobility .wheel-plot-stack>*{min-width:0}
+body.sc-mobility .wheel-plot-stack canvas{display:block;width:100%;height:260px}
+body.sc-mobility .sc-trajectory-card canvas{display:block;width:100%;height:260px}
+body.sc-mobility .sc-trajectory-card{padding:12px}
+body.sc-odometry .sc-trajectory-card #trajectory{display:block;width:100%;height:390px}
+body.sc-odometry .sc-heading-card #heading{display:block;width:100%;height:280px}
+body.sc-odometry .sc-heading-card .compare{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.sc-yolo #cameraPane>.grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,2fr);gap:12px}
+body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(320px,1fr) minmax(0,1.65fr)}
+body.sc-yolo #shuttleSpawnCard{margin:0}
+body.sc-yolo #scenePosePreview{margin:0}
+body.sc-yolo #preview{width:100%;height:auto;aspect-ratio:16/9;min-height:0;max-height:none;object-fit:contain}
+body.sc-yolo :is(#datasetPane,#trainPane)>.grid{gap:12px;margin-bottom:12px}
+body.sc-yolo :is(#datasetPane,#trainPane)>.grid>.card{margin:0}
+body.sc-yolo #comparePane .grid{gap:12px;margin-bottom:12px}
+body.sc-yolo #comparePane .grid>.card{height:auto;margin:0}
+body.sc-yolo .metric b{overflow-wrap:anywhere}
+body.sc-mesh .sc-content>section{padding:0}
+body.sc-mesh #geometryRows,body.sc-mesh #jointRows{max-width:100%;overflow:auto}
+body.sc-mesh .sc-diagnostics section{display:block!important}
+body.sc-performance>.sc-shell{min-height:0}
+body.sc-performance .sc-content .metric-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.sc-performance .sc-content .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+body.sc-performance .sc-content .panel-heading span{font-size:11px;text-align:left}
+body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
+@media(max-width:1150px){
+ body.sc-lab .sc-telemetry{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.sc-mobility .wheel-plot-stack{grid-template-columns:minmax(0,1fr)}
+ body.sc-mobility .wheel-plot-stack canvas{height:230px}
+ body.sc-camera .sc-tag-preview .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+ body.sc-lab :is(.sc-workspace,.sc-two,.sc-camera-grid),body.sc-yolo #cameraPane>.grid,body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(0,1fr)}
+ body.sc-lighting .sc-light-feeds{grid-template-columns:minmax(0,1fr)}
+ body.sc-lighting .sc-light-feeds .feed{max-height:420px}
+ body.sc-mobility .wheel-plot-stack{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ body.sc-lab .sc-masthead{min-height:60px;gap:12px;padding:10px 14px;flex-wrap:wrap}
+ .sc-brand strong{font-size:15px}.sc-brand small{font-size:9px}.sc-family{font-size:9px;letter-spacing:.6px}
+ body.sc-lab main.sc-content{padding:14px 12px calc(var(--sc-footer-height) + 16px)}
+ body.sc-lab .sc-hero h1{font-size:23px}
+ body.sc-lab .sc-section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc-lab .sc-telemetry,body.sc-performance .sc-content .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc-lab .sc-fields-two{grid-template-columns:minmax(0,1fr)}
+ body.sc-mobility .wheel-plot-stack{grid-template-columns:minmax(0,1fr)}
+ body.sc-yolo .fields,body.sc-performance .sc-content .form-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* The speed cap is a common instrument above the title, including in Mesh tabs. */
+body.sc-lab #lab-rtf-control.sc-speed{display:block!important;width:100%;min-width:0;margin:0 0 12px;padding:10px 12px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-panel)}
+body.sc-lab #lab-rtf-control.sc-speed>div{gap:12px!important}
+body.sc-lab #lab-rtf-control.sc-speed strong{font-size:12px}
+body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note{font-size:11px!important;line-height:1.5;margin:6px 0 0!important}
+
+body.sc-lab .sc-actionbar{font-family:inherit;letter-spacing:0;text-transform:none}
+body.sc-lab .sc-hero :is(#actionError,#message):empty{display:none}
+body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
+body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
+body.sc-lab .sc-actionbar button[aria-pressed="true"]{background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border)}
+body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:1.4;margin:0 0 6px}
+
+/* Widescreen SCROBOT: fluid workspaces on 1920/2560px displays.
+   Keep controls compact; dedicate surplus horizontal space to previews,
+   diagnostics, trajectories and side-by-side experiment instruments. */
+@media(min-width:1900px){
+  body.sc-lab main.sc-content{width:100%;max-width:none;padding-inline:clamp(24px,1.25vw,44px)}
+  body.sc-lab .sc-workspace{grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)}
+  body.sc-camera .sc-camera-grid,
+  body.sc-yolo #cameraPane>.grid,
+  body.sc-yolo #yoloPane .sc-workspace{
+    grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)
+  }
+  body.sc-lab .sc-telemetry{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  body.sc-lab :is(.sc-grid,.sc-workspace,.sc-two,.sc-card,.sc-telemetry){min-width:0}
+}
+
+/* Canonical workspace grid; legacy specialized layouts retain their proportions. */
+body.sc-lab .sc-grid.sc-grid-12,body.sc-lab .sc-two,body.sc-lab .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sc-space-md);align-items:stretch}
+body.sc-lab .sc-two>*{grid-column:span 6;min-width:0}
+body.sc-lab .sc-mesh-columns>*{grid-column:span 3;min-width:0}
+body.sc-lab .sc-grid-12>*{grid-column:span 12;min-width:0}
+body.sc-lab .sc-grid-12>.sc-span-1{grid-column:span 1}
+body.sc-lab .sc-grid-12>.sc-span-2{grid-column:span 2}
+body.sc-lab .sc-grid-12>.sc-span-3{grid-column:span 3}
+body.sc-lab .sc-grid-12>.sc-span-4{grid-column:span 4}
+body.sc-lab .sc-grid-12>.sc-span-5{grid-column:span 5}
+body.sc-lab .sc-grid-12>.sc-span-6{grid-column:span 6}
+body.sc-lab .sc-grid-12>.sc-span-7{grid-column:span 7}
+body.sc-lab .sc-grid-12>.sc-span-8{grid-column:span 8}
+body.sc-lab .sc-grid-12>.sc-span-9{grid-column:span 9}
+body.sc-lab .sc-grid-12>.sc-span-10{grid-column:span 10}
+body.sc-lab .sc-grid-12>.sc-span-11{grid-column:span 11}
+body.sc-lab .sc-grid-12>.sc-span-12{grid-column:span 12}
+body.sc-lab .sc-stack{gap:var(--sc-space-md)}
+body.sc-lab .sc-telemetry{gap:var(--sc-space-md)}
+body.sc-lab .sc-card{padding:var(--sc-space-md);margin:0;min-width:0}
+body.sc-lab .sc-card>h2:first-child{border-bottom:1px solid var(--sc-line);padding-bottom:var(--sc-space-sm);margin-bottom:var(--sc-space-sm)}
+body.sc-lab .sc-card h3:not(:first-child){border-top:1px solid var(--sc-line);padding-top:var(--sc-space-sm);margin-top:var(--sc-space-sm)}
+body.sc-lab .sc-card .divider:has(+h3){display:none}
+@media(max-width:1100px){body.sc-lab .sc-mesh-columns>*{grid-column:span 6}}
+@media(max-width:900px){body.sc-lab :is(.sc-grid-12,.sc-two)>*{grid-column:1/-1}}
+@media(max-width:650px){body.sc-lab .sc-mesh-columns>*{grid-column:1/-1}}
+/* Shared laboratory component contract. Keep widths/spacing compact. */
+:root{--sc-ui-line:var(--sc-line,var(--line,#344457));--sc-ui-panel:var(--sc-panel,var(--panel,#15202b));--sc-ui-muted:var(--sc-muted,var(--muted,#a6b6c4));--sc-ui-action:var(--sc-action,var(--accent,#42d0c2))}
+.sc-lab-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;width:100%;margin-bottom:8px}
+.sc-lab-title-row h1{min-width:0;margin:0!important}
+.sc-description-toggle{display:inline-flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;color:var(--sc-ui-muted);font-size:11px;font-weight:600;cursor:pointer;user-select:none}
+.sc-description-toggle input{width:14px;height:14px;accent-color:var(--sc-ui-action)}
+.sc-original-description-toggle{display:none!important}
+html[data-sc-descriptions="hidden"] [data-sc-description="1"]{display:none!important}
+.sc-action-cluster{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sc-action-cluster+.sc-action-cluster{border-left:1px solid var(--sc-ui-line);padding-left:9px}
+.sc-action-cluster button{white-space:nowrap}
+.sc-viewer-toggle[aria-pressed="true"]{background:#174841!important;border-color:var(--sc-ui-action)!important;color:#b4ffeb!important}
+.sc-viewer-toggle:disabled{opacity:.45}
+.sc-standard-diagnostics{min-width:0}
+.sc-log-inspector{display:grid;gap:7px;margin:10px 0}
+.sc-log-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sc-log-controls select,.sc-log-controls input{min-width:125px;max-width:240px;width:auto;min-height:29px;padding:5px 8px;font-size:11px}
+.sc-log-controls input[type=search]{flex:1 1 140px}
+.sc-log-controls button,.sc-plot-tools button{min-height:29px;padding:5px 9px;font-size:11px;border:1px solid var(--sc-ui-line);border-radius:6px;background:#213345;color:#dbe8f3;cursor:pointer}
+.sc-log-controls button[aria-pressed=true]{border-color:var(--sc-ui-action);color:#a9ffed;background:#164841}
+.sc-log-match{margin-left:auto;color:var(--sc-ui-muted);font-size:10px;font-variant-numeric:tabular-nums}
+.sc-log-preview{display:block;max-height:240px!important;min-height:72px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;background:#0c1927;border:1px solid var(--sc-ui-line);border-radius:6px;padding:10px;font:11px/1.5 ui-monospace,Consolas,monospace;color:#c9dae6}
+.sc-log-native-collapsed :is(pre:not(.sc-log-preview),details:has(>pre)){display:none!important}
+.sc-topic-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;font-size:11px}
+.sc-topic-caption{color:var(--sc-ui-muted);font-size:11px}
+.sc-topic-advanced-toggle{display:inline-flex;align-items:center;gap:5px;color:var(--sc-ui-muted);font-size:11px;cursor:pointer}
+.sc-topic-advanced-toggle input{accent-color:var(--sc-ui-action)}
+.sc-topic-table{width:100%;border-collapse:collapse;font-size:11px}
+.sc-topic-table th,.sc-topic-table td{padding:7px 9px;border-bottom:1px solid var(--sc-ui-line);font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums}
+.sc-topic-table th{color:var(--sc-ui-muted);font-weight:650;text-align:left}
+.sc-topic-table th[hidden],.sc-topic-table td[hidden]{display:none!important}
+.sc-plot-tools{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:4px 0}
+.sc-log-controls button:focus-visible,.sc-plot-tools button:focus-visible,.sc-description-toggle input:focus-visible{outline:2px solid var(--sc-ui-action);outline-offset:2px}
+@media(max-width:720px){.sc-description-toggle{margin-left:auto}.sc-log-controls select,.sc-log-controls input{max-width:100%;flex:1 1 120px}.sc-log-match{width:100%;margin:0}.sc-action-cluster{flex-wrap:nowrap}}
+
+/* R3.9: canonical controls across standalone, Nav2 and Hub pages. */
+/* Shared control tokens are defined in lab_theme.css. */
+body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
+  box-sizing:border-box; min-height:var(--sc-control-height);
+  border:1px solid var(--sc-control-border); border-radius:var(--sc-control-radius);
+  background:var(--sc-control-bg); color:var(--sc-control-text);
+  font:12px/1.45 Inter,system-ui,sans-serif; padding:6px 9px;
+}
+body input[type=range] {
+  appearance:none; -webkit-appearance:none; background:transparent;
+  height:20px; min-height:20px; padding:0; border:0; box-shadow:none;
+  accent-color:var(--sc-control-accent); cursor:pointer;
+}
+body input[type=range]::-webkit-slider-runnable-track {height:5px;background:#344457;border-radius:3px}
+body input[type=range]::-moz-range-track {height:5px;background:#344457;border-radius:3px}
+body input[type=range]::-webkit-slider-thumb {appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-4.5px;border:1px solid #a9ffed;border-radius:50%;background:#42d0c2}
+body input[type=range]::-moz-range-thumb {width:12px;height:12px;border:1px solid #a9ffed;border-radius:50%;background:#42d0c2}
+body input:is([type=checkbox],[type=radio]) {accent-color:var(--sc-control-accent);width:16px;height:16px;min-height:0;flex-shrink:0}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox] {
+  appearance:none; width:32px;height:18px;border-radius:10px;
+  background:#344457;border:1px solid #607487;position:relative;cursor:pointer;margin:0;
+}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]::after {
+  content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa;
+}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]:checked {background:#0c7c75;border-color:#42d0c2}
+body :is(.toggle,.switch,.switchline,.toggle-label) input[type=checkbox]:checked::after {left:16px}
+body :is(input,select,textarea,button):disabled {opacity:.5;cursor:not-allowed}
+body :is(input,select,textarea,button):focus-visible {outline:2px solid #42d0c2;outline-offset:2px}
+body :is(button,.btn).primary {color:#fff}
+body [data-sc-component="card"] {border-radius:6px;box-shadow:none}
+body [data-sc-component="measurement"] {border-radius:6px;box-shadow:none;font-variant-numeric:tabular-nums}
+body [data-sc-component="measurement"] > :is(b,strong) {font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
+body :is(canvas.chart,canvas.plot,#tagCharts canvas,#rtf-trend,.trace-plot,.plot-image) {border:1px solid #344457;border-radius:6px;background:#101d2a}
+body :is(#courtMap,#courtmap,#robotPoseMap) {border:1px solid #344457;border-radius:6px}
+:is(.sc-infrastructure-badge,.sc-status-badge) {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#25323f;color:#a6b6c4}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="running"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="ready"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="completed"] {background:#19382e;color:#91efb5}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="pending"],:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="warning"] {background:#3b3225;color:#f3c779}
+:is(.sc-infrastructure-badge,.sc-status-badge)[data-state="failed"] {background:#422830;color:#ff9aa0}
+
+/* Canonical masthead: identical geometry on every lab, independent of navigation. */
+body .sc-masthead,body.sc-lab .sc-masthead {
+  box-sizing:border-box;display:flex;align-items:center;gap:20px;min-height:71px;
+  width:100%;margin:0;padding:14px 24px;background:#111d27;
+  border:0;border-bottom:1px solid #344457;border-radius:0;box-shadow:none;
+}
+body .sc-masthead .sc-brand {display:flex;align-items:center;gap:12px;flex-shrink:0}
+body .sc-masthead .sc-monogram {display:grid;place-items:center;width:39px;height:39px;padding:0;border:1px solid #258679;border-radius:9px;background:#153b3c;color:#42d0c2;font-size:23px;font-weight:800}
+body .sc-masthead .sc-brand strong {display:block;font-size:17px;font-weight:750;line-height:1.3;letter-spacing:.7px;color:#edf5fa}
+body .sc-masthead .sc-brand small {display:block;font-size:10px;line-height:1.5;letter-spacing:1.25px;color:#a6b6c4}
+body .sc-masthead .sc-family {font-size:10px;letter-spacing:1.5px;color:#a6b6c4;line-height:1.4}
+body .sc-masthead .sc-head-status {display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0;font-size:11px}
+.sc-connection-badge {white-space:normal;overflow-wrap:anywhere;max-width:240px}
+.sc-connection-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+@media(max-width:768px){
+ body .sc-masthead,body.sc-lab .sc-masthead {min-height:60px;padding:10px 14px;gap:12px;flex-wrap:wrap}
+ body .sc-masthead .sc-brand strong {font-size:15px}
+ body .sc-masthead .sc-brand small {font-size:9px}
+ body .sc-masthead .sc-family {font-size:9px;letter-spacing:.6px}
+}
+
+/* Runtime updates share the connection badge geometry. */
+body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
+.sc-status-sources[hidden],.sc-runtime-badge[hidden]{display:none!important}
+.sc-runtime-badge {max-width:260px;overflow-wrap:anywhere;white-space:normal}
+.sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+
+/* Lab Header messages and overlay scrollbars. */
+:is(.sc-infrastructure-status,.sc-status-messages) {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
+:is(.sc-infrastructure-status,.sc-status-messages):empty {display:none}
+body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message) {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message)[hidden]{display:none!important}
+html,body {scrollbar-gutter:auto!important;overflow-y:overlay}
+@supports not (overflow-y:overlay){html,body{overflow-y:auto}}
+
+/* Lab header, shared speed-cap card and non-reserving scrollbars. */
+body .sc-lab-title-row {flex-wrap:nowrap;margin:0 0 8px}
+body .sc-description-toggle input {appearance:none;width:32px;height:18px;min-height:18px;margin:0;border:1px solid #607487;border-radius:10px;background:#344457;position:relative;cursor:pointer;flex:none}
+body .sc-description-toggle input::after {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#edf5fa}
+body .sc-description-toggle input:checked {background:#0c7c75;border-color:#42d0c2}
+body .sc-description-toggle input:checked::after {left:16px}
+body :is(.sc-infrastructure-status,.sc-status-messages) {border:1px solid #344457;background:#15202b;border-radius:6px;padding:8px 12px;min-height:18px;margin:0 0 8px;box-sizing:border-box}
+body .sc-rtf-card#lab-rtf-control {grid-column:1/-1;max-width:100%;background:#15202b;border:1px solid #344457;border-radius:6px;padding:12px;margin:8px 0 12px;box-shadow:none}
+body .sc-rtf-card .lab-rtf-row {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+body .sc-rtf-card .lab-rtf-row input[type=range] {flex:1;min-width:135px;width:auto}
+body .sc-rtf-card #lab-rtf-value {min-width:54px;font-variant-numeric:tabular-nums}
+/* Classic Chromium scrollbars reserve width even with overflow:overlay.
+   Hide the root native track in that case; scrolling remains available. */
+html {scrollbar-width:none!important;scrollbar-gutter:auto!important}
+html::-webkit-scrollbar {width:0;height:0}
+
+/* Nav2 family navigation lives in the first masthead. */
+body .sc-masthead-nav {display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+body .sc-masthead-nav a.tab {display:inline-flex;align-items:center;white-space:nowrap;padding:7px 12px;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#a6b6c4;font-size:12px;font-weight:600;text-decoration:none}
+body .sc-masthead-nav a.tab:hover {background:#27394b;color:#edf5fa}
+body .sc-masthead-nav a.tab.active {background:#174841;border-color:#347c78;color:#edf5fa}
+body.sc-nav2-masthead .sidebar {display:none!important}
+body.sc-nav2-masthead .sc-shell {grid-template-columns:minmax(0,1fr)!important}
+body.sc-nav2-masthead main {min-width:0;width:100%;margin-left:0}
+@media(max-width:900px){body .sc-masthead-nav{order:3;width:100%}body.sc-nav2-masthead .sc-masthead{flex-wrap:wrap}}
+
+/* Keep Nav2 family links horizontal regardless of legacy tab width rules. */
+body.sc-nav2-masthead .sc-masthead-nav {display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;flex:0 0 auto;width:auto!important;gap:6px;order:0}
+body.sc-nav2-masthead .sc-masthead-nav > a.tab {display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:nowrap}
+
+/* Keep the description switch and its label on one baseline in every lab. */
+body .sc-lab-title-row > label.sc-description-toggle {display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end;flex:0 0 auto;width:auto!important;min-width:0;gap:8px;margin:0 0 0 auto!important;padding:0;white-space:nowrap;line-height:18px;align-self:center}
+body .sc-lab-title-row > label.sc-description-toggle > input[type=checkbox] {display:inline-block!important;flex:0 0 32px;width:32px!important;min-width:32px!important;max-width:32px;height:18px!important;min-height:18px;margin:0!important;padding:0!important;vertical-align:middle;align-self:center}
+
+/* Header order: title, speed cap, status messages. */
+body :is(.sc-hero,.hero) > #lab-rtf-control,body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {width:100%;flex:0 0 100%;box-sizing:border-box}
+body :is(.sc-hero,.hero) > #lab-rtf-control {margin:0 0 8px!important}
+body #lab-rtf-control #lab-rtf-save {min-height:30px;padding:6px 12px;border:1px solid #344457;border-radius:6px;background:#27394b;color:#edf5fa;font-size:12px;font-weight:600}
+body #lab-rtf-control #lab-rtf-note,body #lab-rtf-control #lab-rtf-applied {font-size:12px;line-height:1.45;margin:8px 0 0;color:#a6b6c4}
+
+/* Persistent full-width status message placeholder, even when empty. */
+body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages),body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages):empty {display:flex!important;flex-direction:column;flex:0 0 auto!important;align-self:stretch;grid-column:1/-1;width:100%!important;max-width:none;min-width:0;min-height:calc(12px * 1.45 + 18px);box-sizing:border-box;padding:8px 12px}
+
+/* Normalize the speed-cap slider independently of legacy lab input margins. */
+body #lab-rtf-control > div:first-child {display:flex!important;align-items:center!important}
+body #lab-rtf-control #lab-rtf-slider {display:block!important;align-self:center!important;flex:1 1 135px!important;width:auto!important;min-width:135px!important;height:20px!important;min-height:20px!important;max-height:20px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;border:0!important;background:transparent!important;vertical-align:middle}
+
+/* Canonical spacing and speed-cap geometry; overrides legacy inline and lab-local rules. */
+body :is(.sc-hero,.hero):has(> #lab-rtf-control) {display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:var(--sc-space-md)!important;margin:0 0 var(--sc-space-md)!important;padding:0!important}
+body :is(.sc-hero,.hero):has(> #lab-rtf-control) > * {margin-block:0!important;flex-basis:auto!important}
+body #lab-rtf-control.sc-rtf-card,body.sc-lab #lab-rtf-control.sc-speed {display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;padding:12px!important;margin:0!important;border:1px solid #344457!important;border-radius:6px!important;background:#15202b!important;box-shadow:none!important;color:#edf5fa!important;font:12px/1.5 Inter,system-ui,sans-serif!important}
+body #lab-rtf-control > div:first-child {gap:8px!important;margin:0!important;padding:0!important;min-height:30px;flex-wrap:wrap!important}
+body #lab-rtf-control > div:first-child > strong {font:600 12px/1.5 Inter,system-ui,sans-serif!important;margin:0!important;padding:0!important;color:#edf5fa!important}
+body #lab-rtf-control #lab-rtf-value {min-width:54px!important;text-align:right!important;font-variant-numeric:tabular-nums!important}
+body #lab-rtf-control #lab-rtf-save {font:600 12px/1.5 Inter,system-ui,sans-serif!important;box-sizing:border-box!important;height:30px!important;min-height:30px!important;margin:0!important;padding:4px 12px!important;width:auto!important;flex:0 0 auto!important}
+body #lab-rtf-control #lab-rtf-note,body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note {font:400 11px/1.5 Inter,system-ui,sans-serif!important;margin:8px 0 0!important;padding:0!important;opacity:1!important;color:#a6b6c4!important}
+body :is(.sc-hero,.hero) > :is(.sc-infrastructure-status,.sc-status-messages) {margin:0!important}
+body.sc-lab :is(.sc-grid,.sc-stack),body.sc-nav2-masthead :is(.grid,.metrics),body:has(> .sc-masthead) :is(.grid,.metrics) {gap:var(--sc-space-md)}
+
+:root {--sc-footer-height:64px}
+
+/* Canonical 12px card rhythm and 24px / 12px workspace insets. */
+body.sc-lab .sc-shell > main.sc-content,
+body:has(> .sc-actionbar) .sc-shell > main.sc-content {
+  padding:24px 24px calc(var(--sc-footer-height,64px) + 24px)!important;
+  box-sizing:border-box
+}
+body.sc-lab .sc-card,
+body.sc-nav2-masthead main .panel,
+body:has(> .sc-masthead) main .panel {
+  padding:var(--sc-space-md);border-radius:6px
+}
+body.sc-lab :is(.sc-grid,.sc-stack)>.sc-card {margin:0}
+body.sc-nav2-masthead main .panel>.between,
+body:has(> .sc-masthead) main .panel>.between {
+  min-height:30px;align-items:center;gap:8px;margin:0 0 8px;padding-bottom:8px
+}
+
+/* One action-bar contract: fixed 64px desktop bar and a reserved two-line status slot. */
+body > footer.sc-actionbar {
+  position:fixed!important;inset:auto 0 0 0!important;z-index:60!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:space-between!important;gap:12px!important;
+  width:100%!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+  box-sizing:border-box!important;margin:0!important;padding:12px 24px!important;
+  border:0!important;border-top:1px solid var(--sc-line,#344457)!important;border-radius:0!important;
+  overflow:hidden!important;box-shadow:none!important;background:var(--sc-nav,#111d27)!important
+}
+body > footer.sc-actionbar button[aria-pressed="true"] {
+  background:var(--sc-selected,#153b3c)!important;
+  color:var(--sc-selected-text,#a9ffed)!important;
+  border-color:var(--sc-selected-border,#258679)!important
+}
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {
+  display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 14px;
+  align-content:center;align-items:center;gap:0!important;
+  flex:0 1 320px!important;width:auto;min-width:180px;max-width:320px;
+  height:36px!important;min-height:36px!important;max-height:36px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  color:var(--sc-muted,#a6b6c4);font-size:11px;line-height:1.4
+}
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > * {
+  display:block!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;min-height:0!important;max-height:16px!important;
+  margin:0!important;padding:0!important;border:0!important;
+  background:none!important;box-shadow:none!important;
+  overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+  overflow-wrap:normal!important
+}
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :first-child {
+  color:var(--sc-text,#edf5fa)!important;font-size:12px!important;
+  font-weight:650!important;line-height:16px!important
+}
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :nth-child(n+2) {
+  color:var(--sc-muted,#a6b6c4)!important;font-size:10px!important;
+  font-weight:400!important;line-height:14px!important
+}
+body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status):empty {
+  display:grid!important;visibility:hidden!important
+}
+body > .sc-actionbar :is(.sc-action-groups,.actions) {
+  display:flex!important;flex:1 1 auto!important;flex-direction:row!important;
+  flex-wrap:nowrap!important;justify-content:flex-end!important;align-items:center!important;
+  gap:8px!important;width:auto!important;min-width:0!important;max-width:none!important;
+  margin:0 0 0 auto!important;padding:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none
+}
+body > .sc-actionbar :is(.sc-action-cluster,.sc-action-group) {
+  display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;
+  align-items:center!important;gap:8px!important;border-left:0!important;padding:0!important
+}
+body > .sc-actionbar :is(.sc-action-cluster,.sc-action-group)[hidden] {display:none!important}
+body > .sc-actionbar :is(button,select) {
+  flex:0 0 auto!important;box-sizing:border-box!important;
+  height:30px!important;min-height:30px!important;max-height:30px!important;
+  margin:0!important;padding:5px 10px!important;border-radius:6px!important;
+  font-size:11px!important;line-height:18px!important;white-space:nowrap!important
+}
+body > .sc-actionbar .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]) {
+  border-left:1px solid #344457!important;padding-left:8px!important
+}
+
+/* Compound publish controls must keep their intrinsic width inside the config group.
+   The adjacent Save/Load buttons must never be laid out on top of the selector or Publish. */
+body > .sc-actionbar :is(.publish-control,.publish-tracker-control) {
+  display:inline-flex!important;flex:0 0 auto!important;
+  width:max-content!important;min-width:max-content!important;max-width:none!important;
+  align-items:center!important;gap:8px!important;white-space:nowrap!important
+}
+body > .sc-actionbar :is(.publish-control,.publish-tracker-control) > :is(select,button) {
+  flex:0 0 auto!important;width:auto!important;min-width:0!important
+}
+
+/* Narrow viewports use the same status slot above a horizontally scrollable action row. */
+@media(max-width:900px) {
+  body.sc-lab .sc-shell > main.sc-content,
+  body:has(> .sc-actionbar) .sc-shell > main.sc-content {
+    padding:12px 12px calc(var(--sc-footer-height,64px) + 16px)!important;
+    box-sizing:border-box
+  }
+  body > footer.sc-actionbar {
+    height:auto!important;min-height:90px!important;max-height:none!important;
+    flex-direction:column!important;align-items:stretch!important;justify-content:center!important;
+    gap:8px!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important;
+    overflow:visible!important
+  }
+  body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {
+    flex:0 0 36px!important;width:100%!important;max-width:none!important
+  }
+  body > .sc-actionbar :is(.sc-action-groups,.actions) {
+    flex:0 0 30px!important;width:100%!important;justify-content:flex-start!important;
+    overflow-x:auto!important
+  }
+  body > .sc-actionbar :is(.sc-action-cluster,.sc-action-group) {
+    flex:0 0 auto!important;flex-wrap:nowrap!important
+  }
+}
+/* Common court palette, independent of coordinate system. */
+:root {--sc-court-floor:#152b36;--sc-court-mat:#203e46;--sc-court-line:#9bb7c7;--sc-court-net:#d8d0aa;--sc-court-post:#f1b77b}
+body :is(#courtMap,#courtmap,#robotPoseMap) {background:var(--sc-court-floor)!important;border-radius:6px!important}
+
+body :is(.sc-hero,.hero)>:is(.sc-infrastructure-status,.sc-status-messages){padding:var(--sc-space-md);min-height:calc(12px * 1.45 + 2 * var(--sc-space-md) + 2px);gap:var(--sc-space-xs)}
+
+/* Identical speed-cap row geometry in standalone and Nav2 labs. */
+body #lab-rtf-control>div:first-child{display:grid!important;grid-template-columns:max-content minmax(135px,1fr) 54px max-content;gap:var(--sc-space-sm)!important;align-items:center!important}
+body #lab-rtf-control #lab-rtf-slider{width:100%!important;min-width:0!important;max-width:none!important}
+body #lab-rtf-control #lab-rtf-value{width:54px!important;min-width:54px!important;max-width:54px!important;padding:0!important;margin:0!important;font:600 12px/1.5 Inter,system-ui,sans-serif!important}
+@media(max-width:650px){body #lab-rtf-control>div:first-child{grid-template-columns:minmax(0,1fr) 54px max-content}body #lab-rtf-control>div:first-child>strong:first-child{grid-column:1/-1}}
+
+/* Shared semantic card contract, including native Nav2 and Hub cards. */
+body [data-sc-component="card"]{min-width:0;border-radius:6px;padding:var(--sc-space-md);box-sizing:border-box}
+body [data-sc-card-header]{font-size:14px;line-height:1.3;border-bottom:1px solid var(--sc-line,#344457);padding-bottom:var(--sc-space-sm);margin-top:0;margin-bottom:var(--sc-space-sm)}
+body [data-sc-card-header] h2{font-size:14px;line-height:1.3;margin:0}
+body [data-sc-subheader]{border-top:1px solid var(--sc-line,#344457);padding-top:var(--sc-space-sm);margin-top:var(--sc-space-sm)}
+body [data-sc-grid="12"]{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sc-space-md);align-items:stretch}
+body [data-sc-grid="12"]>*{min-width:0;margin:0;grid-column:span 6}
+body .sc-positioner-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sc-space-md);align-items:start}
+body .sc-positioner-grid>:first-child{grid-column:span 9;min-width:0}
+body .sc-positioner-grid>:nth-child(2){grid-column:span 3;min-width:0}
+@media(max-width:900px){body :is([data-sc-grid="12"],.sc-positioner-grid)>*{grid-column:1/-1}}
+
+/* Nav2 Positioner: shared 9+3 tracks, preserving obstacle list and tracker tools. */
+body.planner-lab #scene-panel .scene-layout.sc-positioner-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:none;gap:12px;align-items:start}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-map{grid-area:auto;grid-column:1/span 9;grid-row:1}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-area:auto;grid-column:10/span 3;grid-row:1/span 2;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-obstacle-list{grid-area:auto;grid-column:1/span 9;grid-row:2}
+body.tracker-lab .setup-grid.sc-positioner-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start}
+body.tracker-lab .setup-grid.sc-positioner-grid>.setup-path-panel{grid-column:span 9}
+body.tracker-lab .setup-grid.sc-positioner-grid>.setup-pose-panel{grid-column:span 3}
+body:is(.planner-lab,.tracker-lab) .sc-pose-fields{min-width:0}
+body .sc-positioner .sc-pose-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+body .sc-positioner .sc-pose-fields input{width:100%;min-width:0;text-align:left}
+body .sc-positioner .sc-positioner-controls :is(.pose-presets,.batch-setup){border-top:1px solid var(--line,#344457);padding-top:8px;margin-top:8px}
+body.integration-lab .metrics.planner-live-metrics{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+body.integration-lab .metrics.planner-live-metrics>.metric{min-width:0}
+@media(max-width:900px){
+ body.planner-lab #scene-panel .sc-positioner-grid>:is(.scene-map,.scene-controls,.scene-obstacle-list){grid-column:1/-1;grid-row:auto}
+ body.planner-lab #scene-panel .sc-positioner-grid>.scene-map{order:-1}
+ body.tracker-lab .setup-grid.sc-positioner-grid>:is(.setup-path-panel,.setup-pose-panel){grid-column:1/-1}
+ body.integration-lab .metrics.planner-live-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:520px){body.integration-lab .metrics.planner-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-row:1}
+body.planner-lab #scene-panel .sc-positioner-grid>.scene-map{grid-row:1}
+body.planner-lab #scene-panel #courtMap{display:block;width:100%;height:auto;aspect-ratio:2/1;max-height:none}
+body.planner-lab #scene-panel :is(#court-coordinates,#pick-next){display:none!important}
+body.planner-lab #scene-panel .sc-court-pick{margin:0;min-width:160px}
+body.planner-lab #scene-panel .scene-obstacle-list>summary{cursor:pointer;font-weight:600;display:list-item;margin-bottom:8px}
+@media(max-width:900px){body.planner-lab #scene-panel .sc-positioner-grid>.scene-controls{grid-row:2}}
+
+/* Positioner compact header and obstacle controls. */
+body.planner-lab #scene-panel>.between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+body.planner-lab #scene-panel>.between>:is(.sc-court-pick,.sc-positioner-header-controls){margin-left:auto;flex:0 0 auto}
+body.planner-lab #scene-panel .sc-positioner-header-controls{display:flex;align-items:center;gap:8px}
+body.planner-lab #scene-panel :is(.sc-court-pick,.sc-court-case){margin-top:0;margin-bottom:0}
+body.planner-lab #scene-panel .scene-controls .scene-cylinder .quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body.planner-lab #scene-panel .scene-cylinder .quad label{min-width:0}
+body.planner-lab #scene-panel .scene-cylinder .quad input{min-width:0;width:100%;box-sizing:border-box;text-align:left}
+body.planner-lab #scene-panel .scene-obstacle-list>summary{display:list-item;line-height:30px;min-height:30px}
+body.planner-lab #scene-panel .scene-obstacle-list>summary>.sc-obstacles-clear{float:right;margin:0}
+
+/* The picker itself, not an oversized wrapper, ends at the card content edge. */
+body.planner-lab #scene-panel>.between{width:100%;padding-right:0;margin-right:0}
+body.planner-lab #scene-panel .sc-court-pick{display:flex;justify-content:flex-end;min-width:0;width:auto;padding:0;margin-right:0}
+body.planner-lab #scene-panel .sc-positioner-header-controls{width:auto;padding:0;margin-right:0;justify-content:flex-end}
+body.planner-lab #scene-panel :is(#court-pick,#environment){display:block;width:auto;min-width:0;max-width:none;margin:0}
+
+/* Nav2 spacing contract: parent owns gutters, cards own padding. */
+body:has(> .sc-masthead) .sc-shell main.sc-content{padding-top:var(--sc-space-lg);box-sizing:border-box}
+body:has(> .sc-masthead) main.sc-content :is(.planner-view,.tracker-view,.view):not([hidden]){min-width:0}
+body:has(> .sc-masthead) main :is(.grid,.metrics,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.trace-layout,.performance-columns,.results-summary-grid){gap:var(--sc-space-md)}
+body:has(> .sc-masthead) main :is(.grid,.tracker-tuning-grid,.controller-card-grid,.analysis-plot-grid,.results-summary-grid)>.panel{margin:0;min-width:0}
+body:has(> .sc-masthead) main :is(.planner-view,.tracker-view,.view)>.panel{margin:0 0 var(--sc-space-md)}
+body:has(> .sc-masthead) main :is(.planner-view,.tracker-view,.view)>.panel:last-child{margin-bottom:0}
+body:has(> .sc-masthead) main .panel>.between{margin:0 0 var(--sc-space-sm);padding:0 0 var(--sc-space-sm);gap:var(--sc-space-sm)}
+body:has(> .sc-masthead) main .panel>.between>h2{margin:0}
+body:has(> .sc-masthead) main .metrics{margin:0 0 var(--sc-space-md)}
+body:has(> .sc-masthead) main .section-tabs{margin:0 0 var(--sc-space-md);gap:var(--sc-space-sm)}
+body:has(> .sc-masthead) main .section-tabs>button{margin:0}
+body.planner-lab #scene-panel .scene-controls>.scene-subsection+.scene-subsection{border-top:1px solid var(--line);padding-top:var(--sc-space-sm);margin-top:0}
+body.planner-lab #scene-panel .scene-controls>.scene-subsection>h3{margin:0 0 var(--sc-space-sm)}
+body.planner-lab #scene-panel .scene-controls .field{margin:var(--sc-space-sm) 0}
+body.planner-lab #scene-panel .scene-controls :is(.button-row,.scene-actions){gap:var(--sc-space-sm);margin:var(--sc-space-sm) 0 0}
+body.planner-lab #scene-panel .scene-obstacle-list:not([open])>summary{margin-bottom:0}
+body.planner-lab #scene-panel .scene-map .legend{margin:var(--sc-space-sm) 0 0;gap:var(--sc-space-md)}
+body.tracker-lab .setup-pose-panel :is(.pose-presets,.batch-setup){margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm)}
+body.tracker-lab .setup-pose-panel h3{margin:0 0 var(--sc-space-sm)}
+body.integration-lab .completion-grid{gap:var(--sc-space-sm)}
+body.integration-lab #trace-inspector{margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm)}
+body.integration-lab .trace-layout>div{padding:var(--sc-space-md)}
+@media(max-width:900px){body:has(> .sc-masthead) .sc-shell main.sc-content{padding-top:var(--sc-space-md)}}
+
+/* Level A — global component contract.
+   Shared tokens live in lab_theme.css; lab-specific CSS may change composition,
+   but must not redefine these common dimensions or component states. */
+body [data-sc-component="card"]:not([data-sc-card-variant="flat"]) {
+  box-sizing:border-box;min-width:0;padding:var(--sc-space-md,12px);
+  border:var(--sc-border-width,1px) solid var(--sc-ui-line,#344457);
+  border-radius:var(--sc-radius,6px);background:var(--sc-ui-panel,#15202b);box-shadow:none;
+}
+body [data-sc-component="card"] > [data-sc-card-header] {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:var(--sc-space-sm,8px);min-height:30px;
+  margin:0 0 var(--sc-space-sm,8px);padding:0 0 var(--sc-space-sm,8px);
+  border:0;border-bottom:var(--sc-border-width,1px) solid var(--sc-ui-line,#344457);
+  color:var(--sc-control-text,#edf5fa);font-size:var(--sc-font-card-title,14px);
+  line-height:1.3;font-weight:700;
+}
+body [data-sc-component="card"] > [data-sc-card-header] h2 {
+  margin:0;padding:0;border:0;color:inherit;font:inherit;
+}
+body [data-sc-component="card"] [data-sc-subheader] {
+  margin:var(--sc-space-sm,8px) 0;padding-top:var(--sc-space-sm,8px);
+  border-top:var(--sc-border-width,1px) solid var(--sc-ui-line,#344457);
+  color:var(--sc-control-text,#edf5fa);font-size:var(--sc-font-subtitle,12px);
+  line-height:1.4;font-weight:650;
+}
+body [data-sc-component="telemetry"] {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+  gap:var(--sc-space-md,12px);min-width:0;margin:0 0 var(--sc-space-md,12px);
+}
+body [data-sc-component="measurement"] {
+  box-sizing:border-box;min-width:0;min-height:0;padding:9px 12px;
+  border:var(--sc-border-width,1px) solid var(--sc-ui-line,#344457);
+  border-radius:var(--sc-radius,6px);background:var(--sc-raised,#1f2d3c);
+  box-shadow:none;font-variant-numeric:tabular-nums;
+}
+body [data-sc-component="measurement"] > :is(b,strong) {
+  display:block;margin:4px 0 0;color:var(--sc-control-text,#edf5fa);
+  font-size:var(--sc-font-metric,20px);line-height:1.25;font-weight:650;
+  font-variant-numeric:tabular-nums;
+}
+body [data-sc-component="measurement"] :is(small,span) {
+  color:var(--sc-ui-muted,#a6b6c4);font-size:var(--sc-font-secondary,11px);line-height:1.4;
+}
+body :is(button,.btn) {
+  box-sizing:border-box;min-height:var(--sc-button-height,30px);margin:0;padding:6px 10px;
+  border:var(--sc-border-width,1px) solid var(--sc-control-border,#344457);
+  border-radius:var(--sc-control-radius,6px);background:#27394b;
+  color:var(--sc-control-text,#edf5fa);font:600 11px/1.4 Inter,system-ui,sans-serif;
+  letter-spacing:0;box-shadow:none;cursor:pointer;
+}
+body :is(button,.btn):hover:not(:disabled) {border-color:#54718a;background:#34495e}
+body :is(button,.btn):active:not(:disabled) {filter:brightness(.94)}
+body :is(button,.btn).primary {border-color:#12b2a5;background:#0c7c75;color:#fff}
+body :is(button,.btn).primary:hover:not(:disabled) {border-color:#26d1be;background:#119187}
+body :is(button,.btn).secondary {background:#27394b;color:var(--sc-control-text,#edf5fa)}
+body :is(button,.btn).outline {background:transparent;color:var(--sc-control-text,#edf5fa)}
+body :is(button,.btn).danger {border-color:#7f4454;background:#432932;color:#ffd4dc}
+body :is(button,.btn):disabled {opacity:.5;cursor:not-allowed}
+body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
+  box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+  min-height:var(--sc-control-height,34px);padding:6px 9px;
+  border:var(--sc-border-width,1px) solid var(--sc-control-border,#344457);
+  border-radius:var(--sc-control-radius,6px);background:var(--sc-control-bg,#1f2d3c);
+  color:var(--sc-control-text,#edf5fa);font:12px/1.45 Inter,system-ui,sans-serif;
+}
+body label {min-width:0;color:var(--sc-ui-muted,#a6b6c4);font-size:var(--sc-font-secondary,11px);line-height:1.4}
+body [data-sc-component="field"] {min-width:0;margin:var(--sc-space-sm,8px) 0}
+body [data-sc-component="field"] label {display:block;margin:0 0 5px}
+body [data-sc-component="field"] :is(input,select,textarea) {display:block}
+body [data-sc-component="section-tabs"] {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));
+  gap:var(--sc-space-sm,8px);width:100%;min-width:0;
+  margin:0 0 var(--sc-space-md,12px);padding:0;
+}
+body [data-sc-component="section-tab"] {
+  display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-width:0;min-height:34px;margin:0;padding:7px 9px;
+  border:var(--sc-border-width,1px) solid var(--sc-ui-line,#344457);
+  border-radius:var(--sc-radius,6px);background:var(--sc-raised,#1f2d3c);
+  color:var(--sc-control-text,#edf5fa);font-size:11px;font-weight:650;
+  line-height:1.4;text-align:center;text-decoration:none;box-shadow:none;
+}
+body [data-sc-component="section-tab"]:is(.active,[aria-selected="true"]) {
+  border-color:var(--sc-selected-border,#258679);
+  background:var(--sc-selected,#153b3c);color:var(--sc-selected-text,#a9ffed);
+}
+body [data-sc-component="notice"] {
+  box-sizing:border-box;display:block;min-width:0;max-width:100%;
+  margin:0 0 var(--sc-space-md,12px);padding:10px 12px;
+  border:var(--sc-border-width,1px) solid var(--sc-ui-line,#344457);
+  border-radius:var(--sc-radius,6px);background:#172b3a;
+  color:var(--sc-control-text,#edf5fa);font-size:12px;line-height:1.5;overflow-wrap:anywhere;
+}
+body [data-sc-component="notice"]:is(.error,.danger,[data-sc-state="failure"]) {
+  border-color:#7f4454;background:#422830;color:#ffb8c0;
+}
+body [data-sc-component="notice"]:is(.warning,[data-sc-state="warning"]) {
+  border-color:#897345;background:#3b3225;color:#f3c779;
+}
+body [data-sc-component="notice"]:is(.success,[data-sc-state="success"]) {
+  border-color:#31775f;background:#19382e;color:#91efb5;
+}
+body [data-sc-component="table-wrap"] {
+  width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;
+}
+body [data-sc-component="table"] {width:100%;border-collapse:collapse;font-size:11px}
+body [data-sc-component="table"] :is(th,td) {
+  padding:7px 9px;border-bottom:var(--sc-border-width,1px) solid var(--sc-ui-line,#344457);
+  font-size:11px;line-height:1.4;vertical-align:top;
+}
+body [data-sc-component="table"] th {color:var(--sc-ui-muted,#a6b6c4);font-weight:650}
+@media(max-width:900px) {
+  body [data-sc-component="section-tabs"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
+}
+
+
+/* Canonical telemetry tile: label, value, detail. Every measurement uses
+   exactly three direct semantic rows (<small>, <strong>, <span>). */
+body [data-sc-component="measurement"] {
+  display:grid!important;
+  grid-template-rows:auto auto minmax(14px,auto);
+  align-content:start;
+  gap:2px;
+  min-width:0;
+}
+body [data-sc-component="measurement"] > small:first-child {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  font-weight:500;
+}
+body [data-sc-component="measurement"] > strong {
+  display:block;
+  min-width:0;
+  margin:0!important;
+  color:var(--sc-control-text,#edf5fa);
+  font-size:var(--sc-font-metric,20px);
+  line-height:1.25;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span {
+  display:block;
+  min-width:0;
+  min-height:14px;
+  margin:0!important;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+body [data-sc-component="measurement"] > span:empty {
+  visibility:hidden;
+}
+
+/* Section Tabs use one of twelve equal desktop tracks. Unused
+   tracks remain empty; labels begin at the left edge of each track. */
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
+  display:grid!important;
+  grid-template-columns:repeat(12,minmax(0,1fr))!important;
+  justify-content:start!important;
+  justify-items:stretch!important;
+  align-items:stretch;
+  gap:var(--sc-space-sm,8px)!important;
+  width:100%!important;
+  max-width:none!important;
+}
+body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]),
+body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) > :is(button,a,[role="tab"]) {
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  justify-content:flex-start!important;
+  text-align:left!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+@media(max-width:900px) {
+  body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
+  body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+
+/* Explicit descriptions are explanatory paragraphs only. Status, warnings,
+   metric details and form help are not description-toggle content. */
+body.sc-lab main .sc-description,
+body:has(> .sc-masthead) main .sc-description {
+  display:block;
+  margin:7px 0;
+  color:var(--sc-ui-muted,#a6b6c4);
+  font-size:var(--sc-font-secondary,11px);
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+html[data-sc-descriptions="hidden"] .sc-description {
+  display:none!important;
+}
+
+/* All positioners share Nav2 Planner's real court viewport geometry. */
+body :is(#courtMap,#courtmap,#robotPoseMap) {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-width:0;
+  aspect-ratio:2/1;
+  max-width:none;
+}
+/* SCROBOT_LAB_THEME_END */
+</style><script>
+// Report the existing status request; no additional network polling.
+async function scStatusRequest(url, options) {
+  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
+  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
+  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
+  catch(error){report(false,error.message||'Disconnected');throw error;}
+}
+</script></head><body>
+<header><div><div class="eyebrow">SCROBOT · REAL COMPARISON</div><h1>Odometry Lab</h1><p>Wheel encoders · D435i IMU · magnetic heading · Madgwick · EKF · independent Gazebo truth</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
+<main class="layout">
+ <aside>
+  <div class="panel"><h2>01 · Test trajectory</h2>
+   <div class="field"><label for="profile">Motion profile</label><select id="profile">
+    <option value="stationary">Stationary · 30 s</option><option value="straight">Straight · 4 s</option>
+    <option value="reverse">Reverse · 4 s</option><option value="spin90">Spin · 90°</option>
+    <option value="spin180">Spin · 180°</option><option value="spin360">Spin · 360°</option>
+    <option value="square">Square · four 0.5 m legs</option><option value="figure8">Figure-eight</option>
+   </select></div>
+   <div id="motion-controls"></div>
+   <p id="wheelSpeedStatus" class="hint" aria-live="polite">Wheel-speed preview will appear here.</p>
+   <p id="actualWheelSpeed" class="hint">Measured wheel speed: waiting for /joint_states</p>
+   <div class="buttons"><button id="nominalPreset">Set 0.50 m/s straight</button><button id="run" class="primary">▶ Run test</button><button id="stop" class="danger">■ Stop</button><button id="save">Save CSV + report</button></div>
+   <p id="runStatus" class="hint" aria-live="polite">Checking whether the test can start.</p>
+   <p id="motorInfo" class="sc-description">No Nav2, no AprilTags, no smoother. Reuses published Mobility Lab actuation when enabled.</p><p>Nominal wheel-rim limit: <b>0.50 m/s per wheel</b> (95.49 RPM at 0.05 m radius). A physical 95 RPM limiter or the optional simulation motor filter can cap actual speed near 0.497 m/s.</p>
+  </div>
+  <div class="panel"><h2>02 · Sensor and fusion frequency</h2>
+   <p>Controller and STM32 PID run at 100 Hz. These are requested simulation publication/update rates; the table shows measured topic rates, jitter and ages.</p>
+   <div id="rate-controls"></div>
+   <div class="switch"><label for="use_magnetometer">Fuse magnetometer in Madgwick</label><input id="use_magnetometer" type="checkbox" checked></div>
+   <div class="buttons">
+    <button id="start-simulation" class="primary" type="button">Start Simulation</button>
+    <button id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
+    <button id="restart" type="button" disabled>Restart Simulation</button>
+   </div>
+   <p id="rateStatus" class="hint"></p>
+   <div class="notice">Changing Gazebo sensor update rates or EKF rate needs a restart. More Hz improves temporal resolution only if real sensors provide fresh data and CPU / simulator throughput can keep up.</div>
+  </div>
+  <div class="panel"><h2>03 · Publish after validation</h2>
+   <p>Publish saved frequencies to <code>src/scrobot_simulation/config/odometry_calibration.yaml</code>. The normal simulator then uses them; real hardware settings remain unchanged.</p>
+   <div class="buttons"><button id="apply">Save Odometry Lab YAML</button><button id="publish" class="primary">Publish to Simulation</button></div>
+   <p id="publishStatus" class="hint">Checking configuration...</p>
+<p id="labYamlStatus" class="hint">Odometry Lab YAML: not saved yet.</p>
+<p id="mobilityYamlStatus" class="hint">Mobility Lab YAML handoff: checking.</p>
+  </div>
+ </aside>
+ <section>
+  <div class="panel">
+   <div class="row"><h2>Live sensor publication health</h2><span id="clock" class="status">Sim time —</span></div>
+   <table class="frequency"><thead><tr><th>Stream</th><th>Target sim Hz</th><th>Measured sim Hz</th><th>Wall Hz</th><th>Jitter</th><th>Age</th><th>Frame</th></tr></thead><tbody id="sensorRows"></tbody></table>
+   <p>Measured rate is calculated from message-header timestamps (simulation time), not from browser refreshes. Stale streams and repeated timestamps are flagged.</p>
+  </div>
+  <div class="panel">
+   <h2>Local trajectory vs ground truth</h2>
+   <canvas class="plot" id="trajectory" role="img" aria-label="Ground truth, wheel odometry and EKF trajectories"></canvas>
+   <div class="legend"><span style="--key:var(--amber)">Gazebo truth</span><span style="--key:var(--violet)">Wheel odom</span><span style="--key:var(--mint)">EKF fused</span></div>
+   <p>The three trajectories are aligned to their own initial poses before comparison. They share a common distance scale; a drifting estimator is not re-aligned at the end of the test.</p>
+   <div class="compare">
+    <div class="tile"><small>Wheel position RMSE</small><strong id="wheelPos">—</strong><span>meters</span></div>
+    <div class="tile"><small>EKF position RMSE</small><strong id="ekfPos">—</strong><span>meters</span></div>
+    <div class="tile"><small>EKF yaw RMSE</small><strong id="ekfYaw">—</strong><span>degrees</span></div>
+   </div>
+  </div>
+  <div class="panel">
+   <h2>Heading comparison</h2>
+   <canvas class="plot" id="heading" role="img" aria-label="Relative heading from Gazebo, wheel, IMU and EKF"></canvas>
+   <div class="legend"><span style="--key:var(--amber)">Truth</span><span style="--key:var(--violet)">Wheel yaw</span><span style="--key:var(--mint)">EKF yaw</span><span style="--key:var(--rose)">Madgwick IMU yaw</span></div>
+   <div class="compare">
+    <div class="tile"><small>Wheel yaw RMSE</small><strong id="wheelYaw">—</strong><span>degrees</span></div>
+    <div class="tile"><small>IMU yaw RMSE</small><strong id="imuYaw">—</strong><span>degrees</span></div>
+    <div class="tile"><small>Magnetic field</small><strong id="fieldStrength">—</strong><span>µT (raw field magnitude)</span></div>
+   </div>
+   <h3 style="margin-top:18px">Sensor accuracy vs independent Gazebo truth</h3>
+   <div class="compare">
+    <div class="tile"><small>Wheel forward-speed RMSE</small><strong id="wheelVelocity">—</strong><span>m/s</span></div>
+    <div class="tile"><small>Wheel yaw-rate RMSE</small><strong id="wheelYawRate">—</strong><span>rad/s</span></div>
+    <div class="tile"><small>IMU gyro-z rate RMSE</small><strong id="gyroYawRate">—</strong><span>rad/s</span></div>
+    <div class="tile"><small>Magnetic relative yaw RMSE</small><strong id="magneticYaw">—</strong><span>degrees</span></div>
+    <div class="tile"><small>IMU mean gyro-z</small><strong id="gyroMean">—</strong><span>rad/s; bias only when stationary</span></div>
+   </div>
+   <div class="notice">Magnetic field-vector angle is not an absolute heading without axis/declination calibration. The simulation currently does not guarantee realistic sensor noise or long-term gyro bias. RPM-derived wheel heading is useful for comparison even though the EKF intentionally ignores wheel yaw.</div>
+  </div>
+  <p id="error"></p>
+  <p>CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
+ </section>
+<section class="panel">
+  <h2>Runtime logs</h2>
+  <details><summary>Gazebo server / ROS launch</summary><pre id="labGazeboLog">No Gazebo log yet.</pre></details>
+  <details><summary>Gazebo GUI client</summary><pre id="labGuiLog">Gazebo GUI closed.</pre></details>
+
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const descriptors={
+ "motion-controls":[["linear_m_s","Linear command / straight-wheel speed",0.05,0.50,0.01," m/s"],["angular_rad_s","Yaw command",0.1,2.30,0.05," rad/s"],["pre_s","Rest before test",0.2,2.0,0.1," s"]],
+ "rate-controls":[["wheel_odom_hz","Wheel odometry",10,100,5," Hz"],["imu_hz","D435i IMU",10,200,5," Hz"],["magnetometer_hz","Magnetometer",10,200,5," Hz"],["ekf_hz","EKF output",10,200,5," Hz"],["ground_truth_hz","Ground truth (reference)",10,200,5," Hz"]]
+};
+const keys=["profile","linear_m_s","angular_rad_s","pre_s","use_magnetometer","wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz"];
+let first=false,busy=false,last=null;
+$("toggleGazeboGui").onclick=()=>invoke(async()=>{
+ const closing=Boolean(last?.gazebo_gui?.running);
+ await api(closing?"/api/gazebo-gui/close":"/api/gazebo-gui/open",{});
+ show(closing?"Gazebo desktop closed; simulation unchanged.":"Gazebo desktop opened.");
+});
+for(const [parent,controls] of Object.entries(descriptors))for(const [id,label,min,max,step,unit]of controls){
+ const box=document.createElement("div");box.className="field";
+ box.innerHTML='<label for="'+id+'">'+label+'<output id="out-'+id+'"></output></label><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'">';
+ $(parent).append(box);
+ $(id).oninput=()=>{$("out-"+id).textContent=Number($(id).value).toFixed(step<.1?2:0)+unit};
+}
+function fields(){const d={};for(const k of keys)d[k]=k==="profile"?$(k).value:k==="use_magnetometer"?$(k).checked:Number($(k).value);return d}
+const nominalWheelLimit=0.50;
+const wheelRadius=0.05;
+const wheelSeparation=0.42;
+function profilePeakSpeed(c){
+ const v=c.linear_m_s,w=c.angular_rad_s,kind=c.profile;
+ const turn=wheelSeparation*w/2;
+ if(kind==="stationary")return 0;
+ if(kind==="straight"||kind==="reverse")return v;
+ if(kind.startsWith("spin"))return turn;
+ if(kind==="square")return Math.max(v,turn);
+ if(kind==="figure8")return v*.6+turn;
+ return NaN;
+}
+function updateMotionReadout(){
+ if(!first)return;
+ const cfg=fields(),peak=profilePeakSpeed(cfg),rpm=peak*60/(2*Math.PI*wheelRadius),good=peak<=nominalWheelLimit+1e-9;
+ const scenario=cfg.profile==="stationary"?"Stationary (no wheel motion)":
+  ["straight","reverse"].includes(cfg.profile)?"Both wheels commanded at "+cfg.linear_m_s.toFixed(2)+" m/s":
+  cfg.profile.startsWith("spin")?"Opposite wheel directions":
+  cfg.profile==="square"?"Straight legs and turns executed separately":
+  "Combined wheel velocities on the arcs";
+ $("wheelSpeedStatus").textContent=scenario+
+  " · peak |wheel| = "+peak.toFixed(3)+" m/s ("+rpm.toFixed(1)+" RPM)."+
+  (good?" Within 0.50 m/s per wheel.":" EXCEEDS 0.50 m/s per wheel: reduce linear or yaw command.");
+ $("wheelSpeedStatus").className=good?"ok hint":"warn hint";
+ const latest=last?.latest?.joints;
+ if(latest?.left_rpm!=null&&latest?.right_rpm!=null){
+  const rim=r=>r*2*Math.PI*wheelRadius/60;
+  $("actualWheelSpeed").textContent="Measured joint RPM: L "+latest.left_rpm.toFixed(1)+
+   ", R "+latest.right_rpm.toFixed(1)+" · wheel rims: L "+rim(latest.left_rpm).toFixed(3)+
+   " m/s, R "+rim(latest.right_rpm).toFixed(3)+" m/s";
+ }
+}
+for(const id of ["profile","linear_m_s","angular_rad_s"])$(id).addEventListener("input",updateMotionReadout);
+function load(s){for(const k of keys){if(s[k]===undefined)continue;if(k==="use_magnetometer")$(k).checked=s[k];else $(k).value=s[k];if($("out-"+k))$(k).oninput()}first=true;updateMotionReadout()}
+function changed(s){const c=fields();return keys.some(k=>c[k]!==s[k])}
+function show(msg,err=false){$("error").textContent=msg;$("error").className=err?"warn":"ok"}
+async function api(url,payload){const r=await scStatusRequest(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}
+async function invoke(fn){if(busy)return;busy=true;try{await fn()}catch(e){show(e.message,true)}finally{busy=false}}
+$("nominalPreset").onclick=()=>{
+ $("profile").value="straight";
+ $("linear_m_s").value="0.50";
+ $("linear_m_s").oninput();
+ updateMotionReadout();
+ if(last)display(last);
+ show("Nominal speed preset: straight at 0.50 m/s for both wheels. Click Run test; motion settings save automatically.");
+};
+$("apply").onclick=()=>invoke(async()=>{
+ await api("/api/settings",fields());
+ const result=await api("/api/config/save",{});
+ show("Saved Odometry Lab YAML: "+result.saved+". Restart the simulation to apply frequency/magnetic changes.");
+});
+$("start-simulation").onclick=()=>invoke(async()=>{
+ await api("/api/settings",fields());
+ await api("/api/simulation/start",{});
+ show("Odometry Lab simulation started. Waiting for wheel and sensor feedback.");
+ await poll();
+});
+$("stop-simulation").onclick=()=>invoke(async()=>{
+ await api("/api/simulation/stop",{});
+ show("Odometry Lab simulation stopped.");
+ await poll();
+});
+$("restart").onclick=()=>invoke(async()=>{
+ await api("/api/settings",fields());
+ await api("/api/simulation/restart",{});
+ show("Odometry Lab simulation restarting with the saved rates. Wait for joint feedback.");
+ await poll();
+});
+$("run").onclick=()=>invoke(async()=>{await api("/api/settings",fields());let r=await api("/api/run",{});show("Running "+r.profile+" for "+r.duration_s+" s of simulation time.")});
+$("stop").onclick=()=>invoke(async()=>{await api("/api/stop",{});show("Experiment cancelled.")});
+$("save").onclick=()=>invoke(async()=>{let r=await api("/api/save",{});show("Saved: "+r.saved)});
+$("publish").onclick=()=>invoke(async()=>{if(!confirm("Publish SAVED rates to the MAIN SIMULATION? A backup is created. Restart the normal simulator after rebuilding. This does not affect the STM32/hardware."))return;let r=await api("/api/publish",{confirm:true});show(r.changed?"Published to "+r.path+" (backup: "+r.backup+").":"Main sim already matches saved rates.")});
+const streams=[
+ ["joints","Wheel joints","100 Hz"],["wheel_odom","Wheel odometry","wheel_odom_hz"],["raw_imu","Raw D435i IMU","imu_hz"],["imu_transformed","Transformed IMU","imu_hz"],["magnetometer","Magnetometer","magnetometer_hz"],["imu_orientation","Madgwick","imu_hz"],["ekf","EKF fused","ekf_hz"],["ground_truth","Gazebo ground truth","ground_truth_hz"]
+];
+function fmt(x,dp=2){return x==null?"—":Number(x).toFixed(dp)}
+function drawCanvas(id,func){const c=$(id),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const g=c.getContext("2d");g.scale(d,d);func(g,r.width,r.height)}
+function lines(g,points,color,width=2){if(points.length<2)return;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+function graph(name,trajectory){
+ drawCanvas(name,(g,w,h)=>{
+  const pad=30,ws=w-2*pad,hs=h-2*pad;
+  g.font="11px system-ui";g.strokeStyle="#2b4052";g.fillStyle="#9fb3c4";
+  for(let i=0;i<5;i++){const y=pad+i*hs/4;g.beginPath();g.moveTo(pad,y);g.lineTo(w-pad,y);g.stroke()}
+  const data=[];
+  if(name==="trajectory")for(const [id,color]of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"]]){
+   let rows=trajectory[id]||[];if(rows.length<2)continue;
+   const x0=rows[0].x,y0=rows[0].y,yaw=rows[0].yaw;
+   const c=Math.cos(yaw),s=Math.sin(yaw);
+   data.push({id,color,coords:rows.map(r=>{let x=r.x-x0,y=r.y-y0;return [c*x+s*y,-s*x+c*y]})});
+  }
+  else for(const [id,color]of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"],["imu_orientation","#ed8ca8"]]){
+   const rows=(trajectory[id]||[]).filter(r=>r.yaw!=null);
+   if(rows.length<2)continue;
+   const t0=rows[0].t;let lastYaw=rows[0].yaw,unwrapped=0;
+   const coords=rows.map((r,i)=>{
+    if(i){let dy=r.yaw-lastYaw;dy=((dy+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;unwrapped+=dy;lastYaw=r.yaw}
+    return [r.t-t0,unwrapped*180/Math.PI];
+   });
+   data.push({id,color,coords});
+  }
+  if(!data.length){g.fillText("Run a trajectory to populate this plot",pad,h/2);return}
+  const all=data.flatMap(d=>d.coords);
+  let xmin=Math.min(0,...all.map(p=>p[0])),xmax=Math.max(.1,...all.map(p=>p[0]));
+  let ymin=Math.min(0,...all.map(p=>p[1])),ymax=Math.max(.1,...all.map(p=>p[1]));
+  if(name==="trajectory"){let centerX=(xmin+xmax)/2,centerY=(ymin+ymax)/2;let span=Math.max(xmax-xmin,ymax-ymin,.1)*1.2;xmin=centerX-span/2;xmax=centerX+span/2;ymin=centerY-span/2;ymax=centerY+span/2}
+  else{let padY=Math.max(10,(ymax-ymin)*.1);ymin-=padY;ymax+=padY}
+  const X=x=>pad+(x-xmin)/Math.max(.01,xmax-xmin)*ws;
+  const Y=y=>h-pad-(y-ymin)/Math.max(.01,ymax-ymin)*hs;
+  for(const d of data)lines(g,d.coords.map(p=>[X(p[0]),Y(p[1])]),d.color);
+  g.fillText(name==="trajectory"?"Meters (relative start)": "Seconds after first sample",pad,h-7);
+  g.fillText(name==="trajectory"?"Relative X/Y":"Relative heading (deg)",pad,18);
+ });
+}
+function display(s){
+ last=s;if(!first&&s.settings)load(s.settings);
+ $("toggleGazeboGui").textContent=s.gazebo_gui?.running?"Close Gazebo UI":"Open Gazebo UI";
+ $("toggleGazeboGui").disabled=!s.gazebo_gui?.running&&!s.gazebo_alive;
+ $("labGazeboLog").textContent=s.logs?.gazebo||"No Gazebo log yet.";
+ $("labGuiLog").textContent=s.logs?.gazebo_gui||"Gazebo GUI not launched.";
+ $("stage").textContent=s.state.toUpperCase();$("clock").textContent="Simulation "+fmt(s.sim_time)+" s";
+ $("readiness").textContent=s.ready?"Wheel controller ready":"Waiting for controller";
+ $("motorInfo").textContent="Motor response: "+(s.motor_model||"unknown")+
+  " · commands -> "+(s.command_topic||"wheel controller")+
+  ". No Nav2, AprilTags or smoother. Physics and motor model come from published Mobility Lab calibration.";
+ const saved=changed(s.settings),inrun=["pre","running"].includes(s.state);
+const labYaml=s.lab_yaml||{},mobilityYaml=s.mobility_lab_yaml||{};
+$("labYamlStatus").textContent=labYaml.saved?
+ "Shared Odometry Lab YAML: "+labYaml.path+
+ (labYaml.matches_live?" · matches running settings":" · unsaved live changes"):
+ "No Odometry Lab YAML saved yet.";
+$("mobilityYamlStatus").textContent=mobilityYaml.saved?
+ "Mobility Lab settings available at "+mobilityYaml.path+
+ " · live odometry uses production mobility values until they are published.":
+ "Mobility Lab YAML not saved; live odometry uses published mobility calibration.";
+ const cfg=fields(),peak=profilePeakSpeed(cfg);
+ const pendingSensorChanges=["wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz","use_magnetometer"].some(k=>cfg[k]!==s.settings[k]);
+ const invalidSpeed=!Number.isFinite(peak)||peak>nominalWheelLimit+1e-9;
+ const blockers=[];
+ if(inrun)blockers.push("experiment already running");
+ if(!s.gazebo_alive)blockers.push("simulation is not running");
+ if(!s.ready)blockers.push("wheel controller not ready");
+ if(s.rates_changed||pendingSensorChanges)blockers.push("save sensor rates and restart Gazebo");
+ if(invalidSpeed)blockers.push("selected profile exceeds 0.50 m/s per wheel");
+ $("run").disabled=busy||blockers.length>0;
+ $("runStatus").textContent=blockers.length?"Run unavailable: "+blockers.join("; ")+".":"Ready. Motion changes save automatically when you run.";
+ $("runStatus").className=blockers.length?"warn hint":"ok hint";
+ updateMotionReadout();
+ $("stop").disabled=!inrun;
+ const simulationRunning=!!s.gazebo_alive;
+ $("start-simulation").disabled=busy||simulationRunning||s.gazebo_managed===false;
+ $("stop-simulation").disabled=busy||!simulationRunning||s.gazebo_managed===false;
+ $("restart").disabled=busy||!simulationRunning||s.gazebo_managed===false;
+ $("save").disabled=!s.metrics;
+ $("publish").disabled=busy||!labYaml.saved||inrun;
+ $("rateStatus").textContent=s.rates_changed?"⚠ Restart the simulation to apply saved rates/magnetic mode":"Simulation using saved sensor/fusion settings";
+ $("rateStatus").className=s.rates_changed?"warn hint":"ok hint";
+ $("publishStatus").textContent=s.published_match&&!saved?"Normal simulation matches saved publication rates":saved?"Unsaved slider values; click Save Odometry Lab YAML first":"Normal simulation differs from saved rates. Publish to transfer.";
+ const body=$("sensorRows");body.innerHTML="";
+ for(const [id,title,target]of streams){
+  const m=s.streams?.[id]||{},row=document.createElement("tr");
+  const configured=target==="100 Hz"?"100":fmt(s.settings[target],0);
+  const stale=m.last_age_wall_s==null||m.last_age_wall_s>1.8;
+  row.innerHTML='<td>'+title+'</td><td class="mono">'+configured+'</td><td class="mono '+(stale?"warn":"ok")+'">'+fmt(m.sim_hz??m.hz,1)+' Hz</td><td class="mono">'+fmt(m.wall_hz,1)+' Hz</td><td class="mono">'+fmt(m.jitter_ms,2)+' ms</td><td class="mono">'+fmt(m.last_age_wall_s,2)+' s</td><td class="mono">'+(m.frame_id||"—")+'</td>';
+  body.append(row)
+ }
+ const m=s.metrics||{};
+ $("wheelPos").textContent=fmt(m.wheel?.position_rmse_m,4);
+ $("ekfPos").textContent=fmt(m.ekf?.position_rmse_m,4);
+ $("ekfYaw").textContent=fmt(m.ekf?.yaw_rmse_deg,2);
+ $("wheelYaw").textContent=fmt(m.wheel?.yaw_rmse_deg,2);
+ $("imuYaw").textContent=fmt(m.imu?.yaw_rmse_deg,2);
+ $("fieldStrength").textContent=fmt(s.latest?.magnetometer?.field_strength_ut,1);
+ $("wheelVelocity").textContent=fmt(m.wheel_speed?.rmse,4);
+ $("wheelYawRate").textContent=fmt(m.wheel_yaw_rate?.rmse,4);
+ $("gyroYawRate").textContent=fmt(m.imu_yaw_rate?.rmse,4);
+ $("magneticYaw").textContent=fmt(m.magnetic_relative_heading?.yaw_rmse_deg,2);
+ $("gyroMean").textContent=fmt(m.stationary_gyro?.gyro_mean_rad_s,5);
+ graph("trajectory",s.trajectory||{});
+ graph("heading",s.trajectory||{});
+ if(s.server_error)show(s.server_error,true)
+}
+async function poll(){try{const r=await scStatusRequest("/api/status",{cache:"no-store"});if(!r.ok)throw Error("Cannot reach lab status");display(await r.json())}catch(e){$("readiness").textContent=e.message}}
+setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));poll();
+
+/* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
+(function(){
+  async function initRtfControl(){
+    if(typeof document.querySelector!=="function")return;
+    const main=document.querySelector("main");
+    if(!main || document.getElementById("lab-rtf-control"))return;
+    const box=document.createElement("section");
+    box.id="lab-rtf-control";
+    box.style.cssText="grid-column:1/-1;max-width:100%;background:var(--panel,#142331);border:1px solid var(--line,var(--border,#344457));border-radius:11px;padding:13px 17px;margin:10px 0 16px;color:inherit";
+    box.innerHTML='<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
+      '<strong style="min-width:150px">Gazebo speed cap</strong>'+
+      '<input type="range" id="lab-rtf-slider" min="0.10" max="1.00" step="0.05" value="1.00" aria-label="Maximum Gazebo real-time factor" style="flex:1;min-width:135px;accent-color:var(--mint,var(--teal,var(--accent,#34c8b2)))">'+
+      '<strong id="lab-rtf-value" style="min-width:54px;font-variant-numeric:tabular-nums">1.00×</strong>'+
+      '<button type="button" id="lab-rtf-save">Save RTF cap</button></div>'+
+      '<p id="lab-rtf-note" style="font-size:12px;opacity:.80;margin:8px 0 0">100 simulated Hz is ~100 wall Hz at 1.00×. Changing the cap requires restarting this lab simulation; no sensor/controller Hz is modified.</p>';
+    main.insertBefore(box,main.firstChild);
+    const slider=box.querySelector("#lab-rtf-slider");
+    const value=box.querySelector("#lab-rtf-value");
+    const note=box.querySelector("#lab-rtf-note");
+    const btn=box.querySelector("#lab-rtf-save");
+    const show=()=>{
+      const cap=Number(slider.value);
+      value.textContent=cap.toFixed(2)+"×";
+      note.textContent="At this cap, 30 simulated Hz corresponds to up to "+
+        (30*cap).toFixed(2)+" wall Hz and 100 simulated Hz to up to "+
+        (100*cap).toFixed(2)+" wall Hz. Actual wall rates depend on measured RTF. Restart Gazebo after saving.";
+    };
+    slider.addEventListener("input",show);
+    try{
+      const r=await scStatusRequest("/api/sim-speed",{cache:"no-store"});
+      if(!r.ok)throw new Error("RTF settings HTTP "+r.status);
+      const info=await r.json();
+      slider.value=String(info.max_rtf);
+      show();
+    }catch(e){note.textContent="Unable to load RTF cap: "+e.message;}
+    btn.addEventListener("click",async()=>{
+      btn.disabled=true;
+      try{
+        const r=await scStatusRequest("/api/sim-speed",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({max_rtf:Number(slider.value)})
+        });
+        const result=await r.json();
+        if(!r.ok || result.error)throw new Error(result.error||"HTTP "+r.status);
+        note.textContent="Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
+          "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.";
+      }catch(e){note.textContent="Unable to save RTF cap: "+e.message;}
+      finally{btn.disabled=false;}
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initRtfControl);
+  else initRtfControl();
+})();
+</script>
+<!-- SCROBOT_LAB_LAYOUT_BEGIN -->
+<script id="scrobot-layout" data-lab="odometry">
+/* Shared Nav2-style layout. Moves original nodes; never clones controls or calls ROS APIs. */
+(() => {
+  'use strict';
+  const script = document.currentScript;
+  const lab = script && script.dataset.lab;
+  const names = {lighting:'Lighting',camera:'Camera & AprilTags',mobility:'Mobility',odometry:'Odometry',yolo:'YOLO',mesh:'Mesh',performance:'Performance'};
+  if (!names[lab]) return;
+  const q = (s, root=document) => root.querySelector(s);
+  const qa = (s, root=document) => [...root.querySelectorAll(s)];
+  const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.className=cls; if(text!==undefined)n.textContent=text; return n; };
+  const move = (parent, ...nodes) => { for(const node of nodes.flat()) if(node)parent.append(node); return parent; };
+  let sourceIds = null;
+  const byId = id => document.getElementById(id) || (sourceIds && sourceIds.get(id));
+  function rename(node, text) {
+    if (!node || node.querySelector('[id]')) return;
+    const old=node.textContent.trim(); if(old!==text && !node.title)node.title=old;
+    node.textContent=text;
+  }
+  function card(title, ...nodes) {return move(el('div','sc-card'),el('h2','',title),nodes);}
+  function grid(cls, ...nodes) {return move(el('div','sc-grid '+(cls||'')),nodes);}
+  function stack(...nodes) {return move(el('div','sc-stack'),nodes);}
+  function fromHeading(text, root=document) {
+    const h=qa('h2,h3',root).find(n=>n.textContent.includes(text));
+    return h && h.closest('.panel,.card');
+  }
+  function splitAt(parent, marker, title) {
+    if (!parent || !marker) return null;
+    const next=card(title); let node=marker.nextSibling;
+    while(node){const follow=node.nextSibling; next.append(node); node=follow;}
+    marker.remove(); return next;
+  }
+  // Shared shell factory: native controls are attached by each lab adapter.
+  function createShell(name){
+    const masthead=el('header','sc-masthead');
+    const brand=move(el('div','sc-brand'),el('div','sc-monogram','S\u00b7'),move(el('div'),el('strong','','SCROBOT'),el('small','','ROBOTICS LABORATORY')));
+    const family=el('div','sc-family',name.toUpperCase());
+    const headStatus=el('div','sc-head-status');
+    move(masthead,brand,family,headStatus);
+    const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
+    const status=el('div','sc-experiment-status sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const actions=el('div','sc-action-groups');move(footer,status,actions);
+    return {masthead,headStatus,footer,status,actions};
+  }
+  function normalizeShell(main){
+    // One page shell owns the workspace. Preserve the legacy .content selector
+    // on main, but remove nested content wrappers.
+    let shell;
+    if(main.classList.contains('shell') || main.classList.contains('wrap')){
+      main.classList.remove('shell','wrap');
+      shell=el('div','sc-shell');
+      main.before(shell);
+      shell.append(main);
+    }else{
+      const parent=main.parentElement;
+      if(parent===document.body){
+        shell=el('div','sc-shell');
+        main.before(shell);
+        shell.append(main);
+      }else{
+        shell=parent;
+        shell.classList.remove('shell','wrap');
+        shell.classList.add('sc-shell');
+      }
+    }
+    main.classList.add('sc-content','content');
+    const legacyContent=q(':scope > .content',main);
+    if(legacyContent){
+      while(legacyContent.firstChild)main.insertBefore(legacyContent.firstChild,legacyContent);
+      legacyContent.remove();
+    }
+    return shell;
+  }
+  function init(){
+    const main=q('main'); if(!main || document.body.dataset.scLayout)return;
+    const originalIds=new Map(qa('[id]').map(n=>[n.id,n]));sourceIds=originalIds;
+    normalizeShell(main);
+    document.body.dataset.scLayout='nav2-v1';
+    document.body.classList.add('sc-lab','sc-'+lab);
+    const oldHeader=q('body > header') || q('.lab-head');
+    const oldTitle=q('h1');
+    const hero=el('div','sc-hero');
+    const title=oldTitle || el('h1'); rename(title,names[lab]+' Lab'); hero.append(title);
+    const {masthead,headStatus,footer,status,actions}=createShell(names[lab]);
+    document.body.prepend(masthead);document.body.append(footer);
+    main.prepend(hero);
+    const afterHero=[]; const paneGroups=[]; const nativeTabs=[];
+    function group(selector, specs){
+      const g=el('div','sc-action-group');
+      if(selector){g.dataset.scPane=selector;paneGroups.push(g);}
+      for(const spec of specs){
+        const [key,label]=Array.isArray(spec)?spec:[spec,null];
+        const node=typeof key==='string'?(key.startsWith('#')?q(key):byId(key)):key;
+        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)/.test(label))node.classList.add('danger');}g.append(node);}
+      }
+      if(g.children.length)actions.append(g);
+      return g;
+    }
+    function putStatus(...ids){for(const id of ids){const n=byId(id);if(n)status.append(n);}}
+    function customViews(defs){
+      const nav=el('div','sc-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label',names[lab]+' sections');
+      const panes=[];
+      defs.forEach(([key,label,children],i)=>{
+        const pane=move(el('div','sc-view'),children);pane.id='sc-'+lab+'-'+key;pane.hidden=i!==0;pane.setAttribute('role','tabpanel');
+        const b=el('button',i===0?'active':'',label);b.type='button';b.id=pane.id+'-tab';b.setAttribute('role','tab');b.setAttribute('aria-controls',pane.id);pane.setAttribute('aria-labelledby',b.id);
+        nav.append(b);panes.push(pane);
+        b.addEventListener('click',()=>{panes.forEach(p=>p.hidden=p!==pane);qa('button',nav).forEach(x=>x.classList.toggle('active',x===b));refresh();});
+      });
+      afterHero.push(nav,...panes);nativeTabs.push(nav);
+    }
+    function existingTabs(nav, defs){
+      if(!nav)return;
+      nav.classList.add('sc-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label',names[lab]+' sections');
+      defs.forEach(([button,selector,label])=>{
+        const b=typeof button==='string'?q(button):button,p=q(selector);if(!b||!p)return;
+        if(label)rename(b,label);if(!b.id)b.id='sc-'+lab+'-'+p.id+'-tab';
+        b.setAttribute('role','tab');b.setAttribute('aria-controls',p.id);p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',b.id);p.classList.add('sc-view');
+      });
+      afterHero.push(nav);nativeTabs.push(nav);
+    }
+    function diagnostics(nodes){
+      const d=move(el('details','sc-diagnostics'),el('summary','','Runtime logs'));
+      nodes.filter(Boolean).forEach(n=>{n.classList.add('sc-log-content');d.append(n);});
+      main.append(d);return d;
+    }
+    // Reparent all common actions once, retaining the original IDs and listeners.
+    if(lab==='lighting'){
+      const metrics=q('main > .metrics');if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
+      const panels=qa('.panelgrid > .panel',main), views=q('.views',main);
+      if(views)views.classList.add('sc-light-feeds');
+      const [lights,materials,pose,shuttles,rendering]=panels;
+      if(pose && shuttles){
+        const viewport=byId('courtmap'), heading=q('.paneltitle h2',pose);
+        rename(heading,'Robot positioner');
+        const oldSub=qa('h3',pose).find(n=>n.textContent.trim()==='Robot camera position');if(oldSub)oldSub.remove();
+        const right=el('div','sc-positioner-controls');
+        const header=q('.paneltitle',pose);
+        for(const child of Array.from(pose.children))if(child!==header && child!==viewport)right.append(child);
+        const shuttleHeading=q('.paneltitle h2',shuttles);
+        const shuttleTitle=el('h3',null,shuttleHeading?.textContent||'Shuttle distribution');
+        right.append(el('div','divider'),shuttleTitle);
+        for(const child of Array.from(shuttles.children))if(!child.matches('.paneltitle'))right.append(child);
+        shuttles.remove();
+        pose.classList.add('sc-robot-positioner');
+        pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+      }
+      customViews([
+        ['scene','Scene',[views,pose]],
+        ['lighting','Lighting',[grid('sc-two',lights,materials)]],
+        ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
+      ]);
+      putStatus('toast');
+      group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation']]);
+      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
+      const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
+      // Remove only now-empty grid wrappers, not any lab controls.
+      qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
+      const s=byId('worldlabel');if(s)headStatus.append(s);
+      const conn=byId('conn');if(conn)headStatus.append(conn);
+      if(rendering){rendering.classList.add('sc-rendering');}
+    }else if(lab==='mobility'){
+      const columns=qa(':scope > section:not(#lab-rtf-control)',main);const left=columns[0],right=columns[1];
+      const controls=left?qa(':scope > .panel',left):[];
+      const live=right&&q(':scope > .panel',right);
+      const result=right&&qa(':scope > .panel',right)[1];
+      const metrics=live&&q('.metrics',live);if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
+      const trajectory=live&&q('.trajectory-section',live);
+      if(trajectory)trajectory.classList.add('sc-card','sc-trajectory-card');
+      const reference=result&&splitAt(result,q('hr',result),'Reference dataset');
+      if(reference){const repeated=q('h2',reference);if(repeated && repeated.nextElementSibling && repeated.nextElementSibling.tagName==='H2')repeated.nextElementSibling.remove();}
+      if(live)live.classList.add('sc-wheel-card');
+      customViews([
+        ['experiment','Experiment',[grid('sc-workspace',stack(controls[0],trajectory),live)]],
+        ['calibration','Calibration',[grid('sc-two',controls[1],controls[2]),controls[3]]],
+        ['results','Results',[grid('sc-two',result,reference)]],
+      ]);
+      const actionError=byId('actionError');if(actionError)hero.append(actionError);
+      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save result'],['csv','Export CSV'],['run','Run'],['abort','Stop'],['toggleGazeboGui','Gazebo']]);
+      const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
+      [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
+      const ready=byId('readyDot');if(ready)headStatus.append(ready);
+    }else if(lab==='odometry'){
+      const aside=q(':scope > aside',main), data=q(':scope > section:not(#lab-rtf-control)',main);
+      const controls=aside?qa(':scope > .panel',aside):[],panels=data?qa(':scope > .panel',data):[];
+      if(panels[1])panels[1].classList.add('sc-trajectory-card');
+      if(panels[2])panels[2].classList.add('sc-heading-card');
+      customViews([
+        ['experiment','Experiment',[grid('sc-workspace',controls[0],panels[1])]],
+        ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
+        ['analysis','Analysis',[panels[2]]],
+      ]);
+      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save report'],['run','Run'],['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      const error=byId('error');if(error)hero.append(error);
+      const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
+      [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
+    }else if(lab==='camera'){
+      const nav=q('main > .tabs');existingTabs(nav,[['#cameraTab','#cameraPane','Camera'],['#tagTab','#tagPane','AprilTags']]);
+      const camera=byId('cameraPane');if(camera)camera.classList.add('sc-camera-grid');
+      const settings=camera&&q(':scope > .card',camera);
+      if(settings){
+        const fields=el('div','sc-fields-two');const heading=q('h2',settings);heading.after(fields);
+        for(const id of ['color','color_fps','depth','depth_fps']){
+          const input=byId(id), label=q('label[for="'+id+'"]',settings);
+          if(input)fields.append(move(el('div','sc-field'),label,input));
+        }
+      }
+      const tags=byId('tagPane');if(tags){
+        tags.classList.add('sc-unboxed');
+        const tagLayout=q('.tag-layout',tags);if(tagLayout){
+          tagLayout.classList.add('sc-camera-grid');
+          const cols=qa(':scope > div',tagLayout);cols.forEach(n=>n.classList.add('sc-card'));
+          // Geometry and robot placement are separate cards rather than one long column.
+          const left=cols[0],marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
+          const pose=marker&&splitAt(left,marker,'Robot pose');
+          if(pose){const holder=el('div','sc-stack');left.replaceWith(holder);move(holder,left,pose);pose.classList.add('sc-tag-pose');}
+          if(cols[1])cols[1].classList.add('sc-tag-preview');
+        }
+      }
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish'],['save','Save report'],['start','Start']]);
+      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish'],['startTag','Start / restart']]);
+      group(null,[['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      const message=byId('message');if(message)hero.append(message);
+      putStatus('gazeboGuiStatus');
+      diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
+    }else if(lab==='yolo'){
+      const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
+      const controls=fromHeading('Lab controls',main);if(controls){
+        const msg=byId('message');if(msg)hero.append(msg);
+        const cfg=byId('configStatus');if(cfg)hero.append(cfg);
+      }
+      const throughput=fromHeading('Actual ROS camera throughput',main);
+      if(throughput){
+        const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
+        if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
+        if(bridge){bridge.hidden=true;hero.append(bridge);}
+        throughput.remove();
+        const cameraGrid=q('#cameraPane > .grid');if(cameraGrid)cameraGrid.classList.remove('grid');
+      }
+      const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
+      if(scene&&spawn&&preview){
+        const [pose,rgb]=qa(':scope > .card',preview);
+        const viewport=byId('robotPoseMap'),header=q('h2',pose),fields=q('.fields',pose);
+        rename(header,'Robot positioner');pose.classList.add('sc-positioner','sc-robot-positioner');
+        viewport.classList.add('sc-court-viewport');fields.classList.add('sc-pose-fields');
+        const right=el('div','sc-positioner-controls');right.append(el('h3',null,'Current pose'));
+        for(const child of Array.from(pose.children))if(child!==header&&child!==viewport)right.append(child);
+        const spawnHeader=q('h2',spawn);
+        rename(spawnHeader,'Shuttle distribution');
+        spawn.classList.add('sc-shuttle-controls');
+        // Keep the original control card connected: other lab code may retain
+        // references to it, and the layout contract requires stable DOM identity.
+        right.append(el('div','divider'),spawn);
+        pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+        preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
+      }
+      ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
+      group('#cameraPane',[['saveCamera','Save YAML']]);group('#yoloPane',[['saveYolo','Save YAML']]);
+      group('#datasetPane',[['saveDatasetSettings','Save settings']]);group('#trainPane',[['saveTrainingSettings','Save settings']]);
+      group('#comparePane',[['saveValidationSettings','Save validation'],['saveLiveSettings','Save live settings']]);
+      group(null,[['startScene','Start / restart'],['stopScene','Stop'],['toggleGui','Gazebo']]);
+      const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
+      if(controls && !qa('[id]',controls).length)controls.remove();
+    }else if(lab==='mesh'){
+      const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');
+      const [inspection,frames]=qa(':scope > .grid > .panel',geometry);
+      const [preset,workload]=qa(':scope > .grid > .panel',lighting);
+      const [setup,telemetryCard]=qa(':scope > .grid > .panel',benchmark);
+      const audit=q(':scope > .panel',geometry),result=q(':scope > .panel',benchmark);
+      const metrics=byId('metrics');metrics.classList.add('sc-telemetry');afterHero.push(metrics);
+      group(null,[[q('#geometry button[onclick="apply()"]'),'Apply scene'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
+      group(null,[[q('button[onclick="save()"]'),'Save YAML']]);
+      group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
+      putStatus('notice');q('body > footer.statusbar')?.remove();
+      const connection=byId('connection');if(connection)headStatus.append(connection);
+      qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
+      qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
+      const notes=q('p.muted',telemetryCard);if(notes)setup.append(notes);
+      const columns=grid('sc-mesh-columns',stack(inspection),stack(frames),stack(preset,workload),stack(setup,result));
+      main.append(columns,audit);
+      q('body > nav')?.remove();
+      // Keep the original section nodes connected after moving their panels.
+      // Shared layout contracts preserve the identity of every source ID;
+      // these empty, hidden shells retain that contract without rendering the
+      // old tab panes alongside the combined Mesh workspace.
+      for(const section of [geometry,lighting,benchmark]){
+        section.replaceChildren();
+        section.classList.remove('active');
+        section.hidden=true;
+        section.setAttribute('aria-hidden','true');
+        main.append(section);
+      }
+      const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
+    }else if(lab==='performance'){
+      const nav=q('.lab-head nav');existingTabs(nav,qa('button',nav).map(b=>[b,'#tab-'+b.dataset.tab,b.textContent]));
+      const overview=byId('tab-overview');const metric=overview&&q(':scope > .metric-grid',overview);if(metric){metric.classList.add('sc-telemetry');afterHero.unshift(metric);}
+      if(overview){
+        const cards=qa(':scope > .panel',overview);const layout=grid('sc-two',cards[0],stack(cards[1],cards[2]));overview.prepend(layout);
+      }
+      const sync=byId('tab-synchronization');if(sync){const cards=qa(':scope > .panel',sync);if(cards[2]&&cards[3]){const row=grid('sc-two',cards[2],cards[3]);sync.append(row);}}
+      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
+      putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
+      const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
+    }
+    // Place common telemetry and navigation before the work area, in a stable order.
+    let anchor=hero;for(const n of afterHero){if(n){anchor.after(n);anchor=n;}}
+    const speed=byId('lab-rtf-control');if(speed){speed.classList.add('sc-speed');speed.style.cssText='';hero.before(speed);}
+    // Preserve any remaining live header fields, then discard decorative old branding.
+    if(oldHeader){
+      qa('[id]',oldHeader).filter(n=>!n.parentElement.closest('[id]')).forEach(n=>headStatus.append(n));
+      if(!qa('[id]',oldHeader).length)oldHeader.remove();
+    }
+    const oldHero=q('.hero',main);if(oldHero&&!qa('[id]',oldHero).length)oldHero.remove();
+    if(lab==='camera'){qa(':scope > p.hint',main).filter(n=>!n.id).forEach(n=>n.remove());}
+    // Empty original button rows and layout wrappers should not create visual gaps.
+    qa('.buttons,.buttonrow,.button-row,.actions,.statusbar,.statusline',main).filter(n=>!n.id && !n.children.length && !n.textContent.trim()).forEach(n=>n.remove());
+    qa('body > .wrap,body > .shell,body > .sc-shell').filter(n=>n!==main && !n.children.length).forEach(n=>n.remove());
+    qa('.panel,.card',main).forEach(n=>n.classList.add('sc-card'));
+    qa('.sc-card h2,.sc-card h3',main).forEach(n=>{
+      if(!n.querySelector('[id]'))rename(n,n.textContent.trim().replace(/^\d+\s*[\u00b7.]\s*/,''));
+    });
+    qa('table',main).forEach(table=>{
+      if(!table.parentElement.matches('.scroll,.table-wrap,.sc-table-wrap,#geometryRows,#jointRows')){
+        const wrap=el('div','sc-table-wrap');table.replaceWith(wrap);wrap.append(table);
+      }
+    });
+    qa('.sc-actionbar button').forEach(b=>{b.type='button';});
+    // Keep the original GUI toggle handler while displaying Nav2's compact label.
+    ['toggleGazeboGui','toggleGui'].forEach(id=>{
+      const b=byId(id);if(!b)return;
+      const syncLabel=()=>{
+        const text=b.textContent.trim();
+        if(/^(Open|Close) Gazebo/i.test(text)){
+          b.title=text;b.setAttribute('aria-label',text);
+          b.setAttribute('aria-pressed',String(/^Close/.test(text)));b.textContent='Gazebo';
+        }
+      };
+      new MutationObserver(syncLabel).observe(b,{childList:true,characterData:true,subtree:true});syncLabel();
+    });
+    const activePane = selector => {const p=q(selector);return !!p&&!p.hidden&&getComputedStyle(p).display!=='none';};
+    let queued=false;
+    function refresh(){
+      if(queued)return;queued=true;
+      requestAnimationFrame(()=>{
+        queued=false;
+        paneGroups.forEach(g=>{g.hidden=!activePane(g.dataset.scPane);});
+        nativeTabs.forEach(nav=>qa('button[role="tab"]',nav).forEach(b=>{
+          const active=activePane('#'+b.getAttribute('aria-controls'));
+          b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;
+        }));
+        document.documentElement.style.setProperty('--sc-footer-height',Math.ceil(footer.getBoundingClientRect().height)+'px');
+        window.dispatchEvent(new Event('resize'));
+      });
+    }
+    nativeTabs.forEach(nav=>{
+      nav.addEventListener('click',refresh);
+      nav.addEventListener('keydown',e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        const buttons=qa('button[role="tab"]',nav),i=buttons.indexOf(document.activeElement);if(i<0)return;
+        e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowLeft'?-1:1)+buttons.length)%buttons.length;
+        buttons[j].click();buttons[j].focus();
+      });
+      qa('button[aria-controls]',nav).forEach(b=>{const pane=byId(b.getAttribute('aria-controls'));if(pane)new MutationObserver(refresh).observe(pane,{attributes:true,attributeFilter:['hidden','class','style']});});
+    });
+    if(window.ResizeObserver)new ResizeObserver(()=>{
+      document.documentElement.style.setProperty('--sc-footer-height',Math.ceil(footer.getBoundingClientRect().height)+'px');
+    }).observe(footer);
+    // Protect control identity across future markup changes.
+    const missing=[...originalIds].filter(([id,node])=>!node.isConnected);
+    if(missing.length)console.error('SCROBOT layout detached original controls:',missing.map(([id])=>id));
+    document.dispatchEvent(new CustomEvent('scrobot:layout-ready',{detail:{lab,missingIds:missing.map(([id])=>id)}}));
+    refresh();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+<!-- SCROBOT_LAB_LAYOUT_END -->
+<!-- SCROBOT_LAB_COMPONENTS_BEGIN -->
+<script id="scrobot-components">
+/* SCROBOT Laboratory shared interface controls.
+ * Presentation only: existing run, ROS, viewer, publish and recorder handlers
+ * remain with their owning lab. No HTTP writes are performed here.
+ */
+(() => {
+  'use strict';
+  if (window.__scrobotComponentsInstalled) return;
+  window.__scrobotComponentsInstalled = true;
+  const q = (s, root = document) => root.querySelector(s);
+  const qa = (s, root = document) => Array.from(root.querySelectorAll(s));
+  const create = (tag, className, label) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (label !== undefined) node.textContent = label;
+    return node;
+  };
+  const key = 'scrobot.lab.descriptions.v1';
+  let showDescriptions = false;
+  try {showDescriptions = window.localStorage.getItem(key) === 'true';} catch (_) {}
+
+  function descriptions() {
+    const hero = q('.sc-hero, .content > .hero, .hero');
+    if (!hero) return;
+    let check = q('.sc-description-toggle input', hero);
+    if (!check) {
+      const title = q('h1', hero);
+      if (!title) return;
+      const row = create('div', 'sc-lab-title-row');
+      title.parentElement.insertBefore(row, title);
+      row.append(title);
+      const control = create('label', 'sc-description-toggle');
+      check = create('input');
+      check.type = 'checkbox'; check.checked = showDescriptions;
+      check.id = 'sc-description-visible'; check.setAttribute('role','switch');
+      control.append(check, document.createTextNode(' Description'));
+      row.append(control);
+    }
+
+    const rpp = q('#rpp-description');
+    if (rpp) {
+      const original = rpp.closest('label');
+      if (original) original.classList.add('sc-original-description-toggle');
+    }
+
+    // Descriptions are explicit explanatory paragraphs. Status, validation,
+    // warnings, telemetry detail and field help are not inferred as descriptions.
+    const selector = '.sc-description,.phase-description,.rpp-desc,.rpp-field-description';
+    const paragraphizeDescription = node => {
+      let paragraph = node;
+      if (node.tagName.toLowerCase() !== 'p') {
+        paragraph = document.createElement('p');
+        Array.from(node.attributes).forEach(attribute =>
+          paragraph.setAttribute(attribute.name, attribute.value));
+        while (node.firstChild) paragraph.append(node.firstChild);
+        node.replaceWith(paragraph);
+      }
+      paragraph.classList.add('sc-description');
+      paragraph.dataset.scDescription = '1';
+    };
+    const mark = root => qa(selector, root).forEach(paragraphizeDescription);
+    const work = q('main') || document.body;
+    mark(work);
+    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+
+    const apply = () => {
+      document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
+      if (rpp && rpp.checked !== check.checked) {
+        rpp.checked = check.checked;
+        rpp.dispatchEvent(new Event('change', {bubbles:true}));
+      }
+      try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
+    };
+    if (check.dataset.scDescriptionBound !== '1') {
+      check.addEventListener('change', apply);
+      check.dataset.scDescriptionBound = '1';
+    }
+    apply();
+    if (rpp) {
+      const editor = q('#card-rpp');
+      if (editor) new MutationObserver(() => mark(editor))
+        .observe(editor, {childList:true,subtree:true});
+    }
+  }
+  const actionGroup = button => {
+    const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
+    if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
+    if (/^(?:open |close |toggle )?(?:gazebo|rviz)(?: gui)?$/.test(text) || /toggle(gui|gazebo)|(?:gazebo|gz|rviz)-toggle/.test(id)) return 'viewers';
+    if (/publish|save|load|preset|export|csv|config/.test(id + ' ' + text)) return 'config';
+    if (/run|batch|bench|cancel|abort|capture|train|validat/.test(id + ' ' + text)) return 'experiment';
+    if (/start|stop|restart|reset|respawn/.test(id + ' ' + text)) return 'session';
+    return 'other';
+  };
+  function actionBar() {
+    const container = q('.sc-actionbar .sc-action-groups, .sc-actionbar .actions');
+    if (!container || container.dataset.scOrganized) return;
+    container.dataset.scOrganized = 'true';
+    const original = Array.from(container.children);
+    const grouped = new Map(['session','experiment','config','viewers','other'].map(x=>[x,create('div','sc-action-cluster')]));
+    grouped.forEach((node,name) => node.dataset.scGroup=name);
+    for (const node of original) {
+      if (node.matches('button')) grouped.get(actionGroup(node)).append(node);
+      else if (node.matches('.sc-action-group')) {
+        // Pane-bound groups must remain intact so the native layout can show
+        // the right actions for the selected experiment tab.
+        if (node.dataset.scPane) {
+          const names=new Set(qa('button',node).map(actionGroup));
+          grouped.get(names.size===1 ? names.values().next().value : 'other').append(node);
+        } else {
+          for (const button of Array.from(node.children)) {
+            if (button.matches('button')) grouped.get(actionGroup(button)).append(button);
+            else grouped.get('other').append(button);
+          }
+          node.remove();
+        }
+      } else if (node.querySelector('button[id*="publish"]')) grouped.get('config').append(node);
+      else grouped.get('other').append(node);
+    }
+    const rank=button=>{const n=button.dataset.scActionOrder;if(n!==undefined && Number.isFinite(Number(n)))return Number(n);const t=button.textContent.trim().toLowerCase();return /^(start|run|load|gazebo|open gazebo)/.test(t)?10:/^(stop|cancel|abort|save|close gazebo)/.test(t)?20:/^(reset|publish|rviz|open rviz|close rviz)/.test(t)?30:40;};
+    grouped.forEach(cluster=>{const nodes=Array.from(cluster.children);if(nodes.every(n=>n.matches('button')))nodes.sort((a,b)=>rank(a)-rank(b)).forEach(n=>cluster.append(n));});
+    container.replaceChildren(...Array.from(grouped.values()).filter(x=>x.childNodes.length));
+    const syncClusters=()=>{for(const cluster of container.children){if(cluster.classList.contains('sc-action-cluster')){const hidden=!Array.from(cluster.children).some(n=>!n.hidden && n.style.display!=='none' && (n.matches('button')||n.querySelector('button:not([hidden])')));if(cluster.hidden!==hidden)cluster.hidden=hidden;}}};
+    new MutationObserver(syncClusters).observe(container,{subtree:true,attributes:true,attributeFilter:['hidden','style']});
+    syncClusters();
+    qa('button',container).forEach(button => {
+      if (/^(gazebo|rviz)$/i.test(button.textContent.trim()) && button.hasAttribute('aria-pressed')) {
+        button.classList.add('sc-viewer-toggle');
+      }
+    });
+  }
+
+  const logSelector = '.sc-diagnostics,.run-diagnostics .lab-logs,.lab-logs,.runtime-logs,#logs-view';
+  function logs() {
+    // Nested native log groups belong to their outer inspector.
+    qa(logSelector).filter(panel => !panel.parentElement?.closest(logSelector)).forEach(installLogInspector);
+  }
+  function installLogInspector(panel) {
+    if (!panel || q('.sc-log-controls',panel)) return;
+    const logs = qa('pre',panel).filter(pre => !pre.closest('.sc-log-controls'));
+    if (!logs.length) return;
+    panel.classList.add('sc-standard-diagnostics');
+    const summary=q(':scope > summary',panel);
+    if (summary) summary.textContent = 'Diagnostics';
+    const toolbar=create('div','sc-log-controls');
+    const chooser=create('select'); chooser.setAttribute('aria-label','Log source');
+    logs.forEach((pre,i) => {
+      const source=pre.closest('details');
+      const label=(source && q(':scope > summary',source)?.textContent.trim()) || pre.id || 'Log '+(i+1);
+      const opt=create('option','',label); opt.value=String(i);chooser.append(opt);
+    });
+    const search=create('input');search.type='search';search.placeholder='Filter log lines';search.setAttribute('aria-label','Filter log lines');
+    const paused=create('button','sc-log-pause','Pause');paused.type='button';paused.setAttribute('aria-pressed','false');
+    const copy=create('button','','Copy');copy.type='button';
+    const exportBtn=create('button','','Export');exportBtn.type='button';
+    const count=create('small','sc-log-match','');
+    toolbar.append(chooser,search,paused,copy,exportBtn,count);
+    const preview=create('pre','sc-log-preview','');preview.tabIndex=0;
+    const body=create('div','sc-log-inspector');body.append(toolbar,preview);
+    if (summary) summary.after(body);else panel.prepend(body);
+    const snapshot = () => logs[Number(chooser.value) || 0]?.textContent || '';
+    let pausedText = '', isPaused = false, previous=null;
+    const render = () => {
+      if (panel.matches('details:not([open])')) return;
+      const raw=isPaused?pausedText:snapshot();
+      const term=search.value.trim().toLowerCase();
+      if (raw===previous && preview.dataset.filter===term) return;
+      previous=raw;preview.dataset.filter=term;
+      if (term) {
+        const matching=raw.split('\n').filter(line=>line.toLowerCase().includes(term));
+        preview.textContent=matching.join('\n') || 'No matching log lines.';
+        count.textContent=matching.length+' matching lines';
+      } else {preview.textContent=raw || 'No log output yet.';count.textContent=raw ? raw.split('\n').length+' lines' : '';}
+    };
+    chooser.addEventListener('change',()=>{previous=null;if(isPaused)pausedText=snapshot();render();});
+    search.addEventListener('input',render);
+    paused.addEventListener('click',()=>{isPaused=!isPaused;if(isPaused)pausedText=snapshot();paused.textContent=isPaused?'Resume':'Pause';paused.setAttribute('aria-pressed',String(isPaused));previous=null;render();});
+    copy.addEventListener('click',()=>{
+      const value=isPaused?pausedText:snapshot();
+      if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).catch(()=>{});
+      else {const selection=document.createRange();selection.selectNodeContents(preview);window.getSelection().removeAllRanges();window.getSelection().addRange(selection);}
+    });
+    exportBtn.addEventListener('click',()=>{
+      const source=chooser.selectedOptions[0]?.textContent || 'log';
+      const value=isPaused?pausedText:snapshot();
+      const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
+      const a=create('a');a.href=url;a.download='scrobot-'+source.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.log';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    panel.classList.add('sc-log-native-collapsed');
+    // Mirror only: existing log elements remain alive for native subscribers.
+    if(panel.tagName==='DETAILS')panel.addEventListener('toggle',render);
+    render();
+    const timer=window.setInterval(()=>{
+      if(!body.isConnected){clearInterval(timer);return;}
+      if(!isPaused && !document.hidden)render();
+    },800);
+  }
+
+  function topics() {
+    qa('table',document).filter(table => {
+      const headers=qa('thead th',table).map(n=>n.textContent.trim().toLowerCase());
+      return headers.length>=3 && headers.some(x=>/topic|stream/.test(x)) && headers.some(x=>/hz/.test(x));
+    }).forEach((table,i)=>{
+      if(table.dataset.scTopics) return;
+      table.dataset.scTopics='true';table.classList.add('sc-topic-table');
+      const headings=qa('thead th',table).map(n=>n.textContent.trim());
+      const advanced=headings.map((s,i) => /jitter|header|unique|offset|gap|repeats|qos|frame/i.test(s)?i:-1).filter(i=>i>=0);
+      const wrap=table.closest('.table-wrap,.sc-table-wrap,.scroll')||table.parentElement;
+      const controls=create('div','sc-topic-controls');
+      const caption=create('span','sc-topic-caption','Topic rates · simulated and wall time are distinct');
+      controls.append(caption);
+      const check=create('input');check.type='checkbox';check.id='sc-topic-advanced-'+i;
+      const label=create('label','sc-topic-advanced-toggle');label.append(check,document.createTextNode(' Advanced'));
+      if(advanced.length) controls.append(label);
+      wrap.before(controls);
+      const tbody=table.tBodies[0];
+      let busy=false;
+      const format=()=>{
+        if(busy)return;busy=true;
+        const rows=qa('tr',table);
+        rows.forEach(row=>{
+          if(row.cells.length===1 && row.cells[0].colSpan>1)return;
+          Array.from(row.cells).forEach((cell,index)=>{
+            if(advanced.includes(index)){
+              const hidden=!check.checked;
+              if(cell.hidden!==hidden)cell.hidden=hidden;
+              cell.classList.toggle('sc-topic-advanced-cell',true);
+            }
+          });
+        });
+        busy=false;
+      };
+      check.addEventListener('change',format);
+      format();
+      if(tbody) new MutationObserver(format).observe(tbody,{childList:true,subtree:false});
+    });
+  }
+
+  function plotTools() {
+    qa('canvas.plot,canvas[aria-label*="trajectory" i],canvas[aria-label*="plot" i],canvas[aria-label*="error" i]',document).forEach((canvas,i)=>{
+      if(canvas.dataset.scPlotControls)return;
+      canvas.dataset.scPlotControls='true';
+      const tools=create('div','sc-plot-tools');
+      const expand=create('button','','Expand');expand.type='button';expand.title='Fullscreen plot';
+      expand.addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else (canvas.closest('.sc-card,.panel')||canvas).requestFullscreen?.().catch(()=>{});});
+      const exportBtn=create('button','','PNG');exportBtn.type='button';exportBtn.title='Export current plot as PNG';
+      exportBtn.addEventListener('click',()=>{try{const a=create('a');a.download='scrobot-plot-'+(canvas.id||i)+'.png';a.href=canvas.toDataURL('image/png');a.click();}catch(_){}});
+      tools.append(expand,exportBtn);
+      canvas.before(tools);
+    });
+  }
+  // Semantic hooks shared by native Nav2/Hub pages and standalone layouts.
+  // Do not move or recreate native headers, cards, or action controls here.
+  function shellRoles() {
+    const roles = [
+      ['brand', '.sc-brand, .sidebar > header'],
+      ['actionbar', '.sc-actionbar'],
+      ['toolbar', '.sc-hub-toolbar'],
+      ['card', 'main .sc-card, main .panel, main .card'],
+    ];
+    for (const [role, selector] of roles) {
+      qa(selector).forEach(node => {node.dataset.scComponent = role;});
+    }
+  }
+  function cardContract() {
+    qa('[data-sc-component="card"]').forEach(card=>{
+      const header=Array.from(card.children).find(n=>n.matches('h2,.paneltitle,.panel-head,.between')&&(n.matches('h2')||n.querySelector('h2')));
+      if(header)header.dataset.scCardHeader='';
+      Array.from(card.children).filter(n=>n.matches('h3')&&n!==header?.nextElementSibling&&!n.previousElementSibling?.matches('.divider,hr')).forEach(n=>n.dataset.scSubheader='');
+    });
+    qa('main .grid-two,main .grid').filter(n=>n.children.length===2&&Array.from(n.children).every(child=>child.matches('.panel,.card,.sc-card'))).forEach(n=>n.dataset.scGrid='12');
+    qa('.sc-robot-positioner').forEach(n=>n.classList.add('sc-positioner'));
+  }
+  function tabContract() {
+    qa('.sc-section-tabs,.section-tabs,.tabs,[role="tablist"]', document).forEach(group => {
+      if (group.matches('.sc-masthead-nav') || group.closest('.sc-masthead')) return;
+      group.dataset.scComponent = 'section-tabs';
+      qa(':scope > button,:scope > a,:scope > [role="tab"]', group).forEach(tab => {
+        tab.dataset.scComponent = 'section-tab';
+        if (!tab.hasAttribute('aria-selected')) {
+          tab.setAttribute('aria-selected', String(tab.classList.contains('active')));
+        }
+      });
+    });
+  }
+
+  function fieldContract() {
+    qa('main .field,main .control,main .sc-field,main .triplet,main .quad', document)
+      .forEach(field => { field.dataset.scComponent = 'field'; });
+  }
+
+  function tableContract() {
+    qa('main table', document).forEach(table => {
+      table.dataset.scComponent = 'table';
+      const wrapper = table.closest('.table-wrap,.sc-table-wrap,.scroll');
+      if (wrapper) wrapper.dataset.scComponent = 'table-wrap';
+    });
+  }
+
+  function notificationContract() {
+    qa('main .notice,main .alert,main [role="alert"]', document)
+      .filter(node => !node.closest('.sc-diagnostics,.sc-actionbar'))
+      .forEach(node => {
+        node.dataset.scComponent = 'notice';
+        if (node.classList.contains('error') || node.classList.contains('danger')) {
+          node.dataset.scState = 'failure';
+        } else if (node.classList.contains('warning')) {
+          node.dataset.scState = 'warning';
+        } else if (node.classList.contains('success')) {
+          node.dataset.scState = 'success';
+        }
+      });
+  }
+
+  function elementAs(node, tagName) {
+    if (node.tagName.toLowerCase() === tagName) return node;
+    const replacement = document.createElement(tagName);
+    Array.from(node.attributes).forEach(attribute =>
+      replacement.setAttribute(attribute.name, attribute.value));
+    while (node.firstChild) replacement.append(node.firstChild);
+    node.replaceWith(replacement);
+    return replacement;
+  }
+
+  function normalizeMeasurement(metric) {
+    const children = Array.from(metric.children);
+    const label = children.find(node =>
+      node.matches('small,[data-sc-measurement-label],.metric-label,.stat-label'));
+    const value = children.find(node =>
+      node.matches('b,strong,[data-sc-measurement-value],.metric-value'));
+    if (!label || !value || children.indexOf(label) > children.indexOf(value)) return;
+
+    const remaining = children.filter(node => node !== label && node !== value);
+    let detail;
+    if (remaining.length === 1) {
+      detail = elementAs(remaining[0], 'span');
+    } else {
+      detail = create('span');
+      remaining.forEach(node => detail.append(node));
+    }
+    if (!detail) detail = create('span');
+
+    const labelRow = elementAs(label, 'small');
+    const valueRow = elementAs(value, 'strong');
+    metric.replaceChildren(labelRow, valueRow, detail);
+    metric.dataset.scMeasurementRows = 'label-value-detail';
+  }
+
+  function telemetry() {
+    // Native lab polling remains authoritative; this only canonicalizes markup.
+    qa('main .metrics, main .metric-grid, main .stats, main .sc-telemetry').forEach(group => {
+      group.dataset.scComponent = 'telemetry';
+      const normalize = () => {
+        qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
+          metric.dataset.scComponent = 'measurement';
+          const rows = Array.from(metric.children);
+          if (rows.length === 3 &&
+              rows[0].tagName === 'SMALL' &&
+              rows[1].tagName === 'STRONG' &&
+              rows[2].tagName === 'SPAN') {
+            metric.dataset.scMeasurementRows = 'label-value-detail';
+            return;
+          }
+          normalizeMeasurement(metric);
+        });
+      };
+      normalize();
+      new MutationObserver(normalize).observe(group,{childList:true,subtree:true});
+    });
+  }
+
+  function courtViewports() {
+    const viewBox = window.SCCourtMap?.VIEW_BOX || '40 45 680 340';
+    qa('main svg#courtMap, main svg#courtmap, main svg#robotPoseMap').forEach(svg => {
+      svg.setAttribute('viewBox', viewBox);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.classList.add('sc-court-viewport');
+    });
+  }
+  function masthead() {
+    let head=q('.sc-masthead');
+    if(!head){
+      const original=q('.sidebar > header');
+      if(!original)return;
+      head=create('header','sc-masthead');
+      const family=q('.sidebar > .label-upper');
+      const name=family ? family.textContent.trim() : 'LAB HUB';
+      original.className='sc-brand';
+      const logo=q('.monogram',original);if(logo)logo.className='sc-monogram';
+      // Move the brand contents, not the sidebar navigation.
+      const brand=create('div','sc-brand');brand.append(...original.childNodes);
+      original.remove();if(family)family.remove();
+      head.append(brand,create('div','sc-family',name),create('div','sc-head-status'));
+      document.body.prepend(head);
+    }
+    const family=q('.sc-family',head);
+    const nav=q('.sidebar > nav');
+    if(family && /^NAV2 LAB/i.test(family.textContent) && nav){
+      family.textContent='NAV2 LAB';
+      nav.classList.add('sc-masthead-nav');
+      nav.setAttribute('aria-label','Nav2 labs');
+      qa('a',nav).forEach(a=>{if(a.classList.contains('active'))a.setAttribute('aria-current','page');});
+      family.after(nav);
+      document.body.classList.add('sc-nav2-masthead');
+    }
+    const slot=q('.sc-head-status',head);
+    if(!slot)return;
+    // Existing runtime indicators remain available; connection has its own badge.
+    const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
+    badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+    // Keep original status nodes alive for their native update handlers.
+    const hero=q('.sc-hero, .content > .hero, .hero');
+    const messages=create('div','sc-infrastructure-status sc-status-messages');
+    messages.setAttribute('aria-live','polite');
+    if(hero){
+      hero.append(messages);
+      const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
+      if(telemetry)hero.after(telemetry);
+      const rtf=document.getElementById('lab-rtf-control');
+      if(rtf)hero.append(rtf);
+      hero.append(messages);
+      if(document.body.classList.contains('sc-performance')){
+        const notice=document.getElementById('notice');if(notice){notice.classList.add('sc-infrastructure-message');messages.append(notice);}
+      }
+      if(document.body.classList.contains('sc-mesh')){
+        messages.classList.add('sc-infrastructure-status');
+        const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
+        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
+        renderMeshInfrastructure();
+      }
+      for(const id of ['message','configStatus','actionError','error']){
+        const node=document.getElementById(id);
+        if(node && hero.contains(node)){node.classList.add('sc-infrastructure-message','sc-status-message');messages.append(node);}
+      }
+      const row=hero.querySelector('h1');if(row)hero.prepend(row);
+    }
+    const sources = {
+      conn:'Simulation',readiness:'Controller',health:'Simulation',
+      sceneStatus:'Scene','top-status':'Simulation','stack-state':'Simulation',
+      'ros-state':'ROS','session-state':'Session'
+    };
+    function normalize(raw,label){
+      const t=raw.toLowerCase();
+      if(/not sourced/.test(t))return 'Not sourced';
+      if(/fail|error|disconnect|exited|aborted/.test(t))return 'Failed';
+      if(/not running|not started|no .*scene|start .*scene|start .*simulation|stopped|not generated/.test(t))return 'Stopped';
+      if(/stopping/.test(t))return 'Stopping';
+      if(/starting|loading|initializ/.test(t))return 'Starting';
+      if(/waiting|connecting|unknown|checking/.test(t))return 'Waiting';
+      if(/completed|finished|success/.test(t))return 'Ready';
+      if(/idle|no session/.test(t))return 'Idle';
+      if(/running|live|active/.test(t))return 'Running';
+      if(/ready|online|sourced/.test(t))return label==='ROS'?'Sourced':'Ready';
+      return 'Unknown';
+    }
+    const legacy = create('div','sc-status-sources');
+    legacy.hidden=true;head.append(legacy);
+    const makeBadge = (label, read) => {
+      const item=create('span','sc-infrastructure-badge sc-status-badge sc-runtime-badge');
+      slot.append(item);
+      const refresh=()=>{
+        const value=read();item.hidden=!value;
+        if(!value)return;
+        item.textContent=label ? label+': '+value : value;
+        item.dataset.state=/fail|error|disconnect|exited/i.test(value)?'failed':
+          /stopped|closed|not running|not opened|idle/i.test(value)?'stopped':
+          /waiting|connecting|starting|stopping|unknown|not sourced/i.test(value)?'pending':
+          /live|running|ready|open|sourced/i.test(value)?'ready':'stopped';
+      };
+      refresh();return refresh;
+    };
+    for(const [id,label] of Object.entries(sources)){
+      const source=document.getElementById(id);if(!source)continue;
+      if(hero && ['readiness','health','sceneStatus'].includes(id)){
+        source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
+      }else legacy.append(source);
+      const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
+      new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
+    }
+    for(const id of ['gazeboGuiStatus','sidebar-state']){
+      const source=document.getElementById(id);if(!source)continue;
+      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);}
+      else legacy.append(source);
+    }
+    const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
+    connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
+    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
+      const source=document.getElementById(id);if(source)legacy.append(source);
+    }
+    for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
+      const button=ids.map(id=>document.getElementById(id)).find(Boolean);
+      if(!button)continue;
+      const refresh=makeBadge(label,()=>{
+        const pressed=button.getAttribute('aria-pressed');
+        if(pressed!==null)return pressed==='true'?'Open':'Closed';
+        const text=button.textContent+' '+button.title;
+        return /close/i.test(text)?'Open':/open/i.test(text)?'Closed':'Unknown';
+      });
+      new MutationObserver(refresh).observe(button,{attributes:true,childList:true,characterData:true,subtree:true});
+    }
+    slot.append(badge);
+    const update=()=>{
+      const state=window.__scConnection;
+      badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
+      badge.textContent=state?.ok===true?'Connected':state?.ok===false?'Disconnected':'Connecting…';
+      connectionMessage.textContent=state?.ok===false?(state.message||'Backend unavailable'):'';
+      connectionMessage.hidden=state?.ok!==false;
+    };
+    window.addEventListener('scrobot:connection',update);update();
+  }
+  function mastheadClearance() {
+    const head=q('body > .sc-masthead');
+    if(!head)return;
+    const update=()=>{
+      const height=Math.ceil(head.getBoundingClientRect().height);
+      if(height>0)document.documentElement.style.setProperty('--sc-masthead-height',height+'px');
+    };
+    update();
+    if(window.ResizeObserver)new ResizeObserver(update).observe(head);
+    else window.addEventListener('resize',update,{passive:true});
+  }
+  function actionBarClearance() {
+    const footer=q('.sc-actionbar');
+    if(!footer)return;
+    const update=()=>{
+      const height=Math.ceil(footer.getBoundingClientRect().height);
+      if(height>0)document.documentElement.style.setProperty('--sc-footer-height',height+'px');
+    };
+    update();
+    if(window.ResizeObserver)new ResizeObserver(update).observe(footer);
+    else window.addEventListener('resize',update,{passive:true});
+  }
+  function init() {
+    masthead();
+    mastheadClearance();
+    const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
+    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();courtViewports();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
+    actionBarClearance();
+    const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
+    if(stage&&experiment&&!experiment.contains(stage))experiment.append(stage);
+    document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
+<!-- SCROBOT_LAB_COMPONENTS_END -->
+</body></html>
