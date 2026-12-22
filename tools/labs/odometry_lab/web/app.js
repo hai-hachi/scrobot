@@ -41,7 +41,10 @@ function getPath(obj,path){return path.split('.').reduce((v,k)=>v?.[k],obj);}
 function setPath(obj,path,value){const parts=path.split('.');obj[parts[0]][parts[1]]=value;}
 function fmt(x,dec=2){return typeof x==='number'&&Number.isFinite(x)?x.toFixed(dec):'—';}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
-function message(text,error=false){const el=$('notice');el.textContent=text;el.classList.remove('hidden');el.classList.toggle('error',error);clearTimeout(message.timer);message.timer=setTimeout(()=>el.classList.add('hidden'),error?11000:5500);}
+function message(text,error=false){
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(text,error?'error':'success');return;}
+  const el=$('notice');el.textContent=text;el.classList.remove('hidden');el.classList.toggle('error',error);
+}
 function dirty(){state.dirty=true;$('unsaved').classList.remove('hidden');}
 function clearDirty(){state.dirty=false;$('unsaved').classList.add('hidden');}
 
