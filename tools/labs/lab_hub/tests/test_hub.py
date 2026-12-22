@@ -167,14 +167,23 @@ class RuntimeTests(unittest.TestCase):
             with patch.dict(BY_KEY, {'testlocal': spec}):
                 runtime = Runtime(Path(tmp)/'logs', spawn=fake_spawn)
                 try:
-                    self.assertEqual(runtime.start('testlocal')['state'], 'starting')
+                    initial = runtime.start('testlocal')
+                    self.assertEqual(initial['state'], 'starting')
+                    self.assertEqual(initial['runtime_contract']['state'], 'starting')
                     for _ in range(50):
-                        if runtime.status()['ready']:
+                        current = runtime.status()
+                        if current['ready']:
                             break
                         time.sleep(.03)
-                    self.assertTrue(runtime.status()['ready'])
+                    ready = runtime.status()
+                    self.assertTrue(ready['ready'])
+                    self.assertEqual(ready['runtime_contract']['state'], 'ready')
+                    self.assertTrue(ready['runtime_contract']['process']['managed'])
+                    self.assertTrue(ready['runtime_contract']['readiness']['checks']['http_server']['ready'])
                     self.assertEqual(runtime.start('testlocal')['lab'], 'testlocal')
-                    self.assertEqual(runtime.stop()['state'], 'stopped')
+                    stopped = runtime.stop()
+                    self.assertEqual(stopped['state'], 'stopped')
+                    self.assertEqual(stopped['runtime_contract']['state'], 'stopped')
                     self.assertFalse(runtime.running())
                 finally:
                     runtime.close()
@@ -274,7 +283,9 @@ class MissionFrontendAssetTests(unittest.TestCase):
             self.assertIn('padding:var(--sc-space-sm)', mission_style)
             self.assertIn('</div>\n<footer class="actionbar sc-actionbar">', html)
             with urlopen(base + '/api/status') as response:
-                self.assertEqual(json.load(response)['runtime']['state'], 'stopped')
+                payload = json.load(response)
+                self.assertEqual(payload['runtime']['state'], 'stopped')
+                self.assertEqual(payload['runtime_contract']['state'], 'stopped')
             with urlopen(base + '/api/sim-speed') as response:
                 speed = json.load(response)
                 self.assertGreaterEqual(speed['max_rtf'], 0.10)
