@@ -14,6 +14,7 @@ async function api(route,body){
   return data;
 }
 function alertText(msg,isError=false){
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(msg,isError?'error':'success');return;}
   const box=$('notice');box.hidden=false;box.textContent=msg;
   box.classList.toggle('error',isError);
 }
