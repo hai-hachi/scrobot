@@ -26,7 +26,7 @@ These components must share the same visual dimensions, typography, states and s
 | Infrastructure badge | One compact badge geometry; stopped (neutral), starting (cyan), ready/running (green), degraded/warning (amber), failed (red) |
 | Infrastructure status | Full-width message surface below the speed cap; 12px padding, 6px radius, 1px border |
 | Speed-cap control | One 12px-padded card, 8px internal control gap, shared slider/value/save-button geometry |
-| Telemetry | Equal-track grid; 9px vertical / 12px horizontal tile padding; 11px labels and 20px tabular values |
+| Telemetry | Centered 12-track row; each desktop tile occupies 1/12 of the available width, with 12px gaps; centered label/value/detail; 9px vertical / 12px horizontal padding; 11px labels and 20px tabular values. At ≤1150px use six tiles per row; at ≤600px use three |
 | Section tabs | 34px minimum height, 8px gap, shared selected/hover/focus states |
 | Cards | 12px padding, 6px radius, 1px border, shared panel surface; no default external margin |
 | Card headers | 14px bold, 30px minimum row height, 8px bottom padding and divider |
@@ -221,24 +221,25 @@ Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and
 
 #### Court Viewport
 - Orthographic top-down view, origin at court center, +X right and +Y up.
-- Default venue extent 21 x 12 m; use actual configured venue clearance edge to edge.
-- Equal physical scale on both axes; preserve accurate transforms at every viewport size.
+- Use the NAV2 Planner default venue extent of 21 x 12 m, or the active lab's configured venue extent edge to edge.
+- Use the exact shared `SCCourtMap` transform (`toPixel` / `toWorld`) and `40 45 680 340` viewBox. Never copy court geometry or coordinate arithmetic into a lab. Preserve the NAV2 mapping at every viewport size.
 - Court mat 15.4 x 7.2 m; doubles court 13.4 x 6.1 m; singles width 5.18 m; short service lines 1.98 m from net; doubles long service lines 0.76 m from baseline.
 - Draw net, poles and four AprilTag plates at their physical locations and dimensions. Source tag geometry from production court_landmarks.yaml and the model generator, including quiet border, mount radius and orientation. Current reference: 150mm active edge, 200mm full plate width, 3mm thickness, 110mm mount radius, headings -45/+45/-135/+135 degrees.
-- Draw tags as top-down lines at physical plate length, with a 6 mm equivalent display stroke (twice the physical 3 mm thickness) for visibility. No text inside viewport; keep legends outside and omit redundant venue-size and placement captions. Border radius 6px.
+- Use `tools/labs/shared/court_map.js` and its `drawSurface()` implementation as the sole surface renderer. The SVG uses a `40 45 680 340` viewBox, a 680 × 340 drawing region, a 7-unit floor corner radius, a 2-unit floor outline, and a 2-unit mat outline. Keep text and legends outside the viewport; omit redundant venue-size and placement captions. Border radius 6px.
+- Match NAV2's shared layer geometry exactly: floor `#152b36` with `#456477` outline; mat `#203e46` with `#9bb7c7` outline; horizontal markings `#9bb7c7` at 0.65 opacity and 1-unit stroke; vertical markings `#91a6b5` at 0.42 opacity and 1-unit stroke; gold net-post circles `#f2ca36` with 25 mm radius; AprilTag indicator lines `#318fe8` with stroke width derived from 30 mm and the smaller viewport scale.
 
 | Surface or marker | Color |
 | --- | --- |
 | Venue floor | #152b36 |
 | Court mat | #203e46 |
-| Court markings | #9bb7c7 |
-| Net | #d8d0aa |
-| Net poles | #f1b77b |
-| AprilTag plates | #ffffff |
+| Horizontal court markings / mat outline | #9bb7c7 |
+| Vertical court markings | #91a6b5 |
+| Net-post markers | #f2ca36 |
+| AprilTag indicator lines | #318fe8 |
 | Robot pose marker | #4ae0b0 |
 
 #### Pose marker and interaction
-- Small filled circle and straight heading line from its center. Use the compact Lighting reference marker (4.5 SVG-unit radius and 13-unit heading line in an 840 x 480 viewBox).
+- Use `SCCourtMap.drawPoseMarker()` for every positioner marker. NAV2 defaults are a 4-unit radius, 12-unit heading line, 2.5-unit line stroke, white `#f7f7f7` outline at 1.3 units, and teal `#4ae0b0` fill. Change only the fill color when a lab needs distinct start/goal markers.
 - Click to select position; hold and drag to select heading; release to confirm selection.
 - Update fields continuously during interaction; editing fields also updates the marker.
 - Positive heading is counterclockwise from +X.
@@ -292,7 +293,7 @@ The following is the target architecture, not a claim that every existing lab ha
 - Use semantic header/main/nav/section/footer, real buttons, labels associated with unique input IDs, native details/summary for disclosure, and accessible tab selection. Keep hidden panes and conditional fields hidden from layout and keyboard navigation. Use type="button" for non-submit actions.
 - Use data-sc-component for component identity, data-sc-card-header and data-sc-subheader for header roles, and explicit action group/order attributes. Prefer stable IDs or role selectors over matching visible headings, child indices or button text. Keep existing backend-bound IDs intact.
 - Reuse card, stack, grid, metric, field, viewport, toolbar, status, configuration inspector, diagnostics and experiment table structures. Do not duplicate an element simply to move it between sections.
-- Keep the seven Integration telemetry tiles in a single equal-track desktop row; telemetry and control rows may use their own equal-track grids rather than forcing the 12-column card grid.
+- All telemetry groups use a centered 12-track row. Each desktop tile spans exactly one twelfth of available width; use six tiles per row at widths ≤1150px and three per row at widths ≤600px. Center labels, values and detail text inside each tile. Do not restore auto-fit equal-width tiles for individual labs.
 - The Hub is a launcher, not a second experiment dashboard, but it follows the same outer shell and single `main.sc-content` contract. Its optional sidebar owns navigation; its named dynamic view host (target: `#hub-view-root`) lives inside the one main element. Do not retain a generic inner `.content` wrapper as a Hub exception. Its stopped state panel fills the available workspace. When a selected lab is running, maximize the native iframe; hide duplicate telemetry, RTF controls, configuration provenance, descriptions and banners. Retain lab selection, stop/restart, standalone opening and access to process diagnostics. Native labs own their experiment controls.
 
 ### CSS: one owner per styling rule
