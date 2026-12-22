@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""SCROBOT Gazebo Harmonic lighting lab -- local three-camera dashboard.
+"""SCROBOT Gazebo Harmonic Lighting Lab web backend.
 
-Starts ONLY the standard simulation (no Nav2/mission/evaluator), generates a
-temporary derivative SDF, and uses Gazebo Transport for every runtime action.
-The original badminton_court.sdf is never edited.
+Opening the workspace serves the dashboard only. The simulation is started
+explicitly from the lab UI. Each workspace uses its own Gazebo Transport
+partition; the original badminton_court.sdf is never edited.
 """
 from __future__ import annotations
 
