@@ -86,7 +86,10 @@ def runtime_status(
         for name, value in (checks or {}).items()
     }
     required = [item for item in normalized.values() if item["required"]]
-    all_required_ready = all(item["ready"] is True for item in required)
+    all_required_ready = (
+        all(item["ready"] is True for item in required)
+        if required else process is not None and exit_code is None
+    )
     waiting_required = [
         item for item in required if item["ready"] is not True
     ]
