@@ -83,11 +83,14 @@
   }
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
+    const key = id + ' ' + text;
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
     if (/^(?:open |close |toggle )?(?:gazebo|rviz)(?: gui)?$/.test(text) || /toggle(gui|gazebo)|(?:gazebo|gz|rviz)-toggle/.test(id)) return 'viewers';
-    if (/publish|save|load|preset|export|csv|config/.test(id + ' ' + text)) return 'config';
-    if (/run|batch|bench|cancel|abort|capture|train|validat/.test(id + ' ' + text)) return 'experiment';
-    if (/start|stop|restart|reset|respawn/.test(id + ' ' + text)) return 'session';
+    if (/^(?:save result|save report|export|download|delete|refresh|review|inspect|use .*preset|restore .*data|import )/.test(text) ||
+        /export|download|delete|refresh|history|audit|review/.test(id)) return 'other';
+    if (/run|batch|bench|cancel|abort|capture|train|validat|sweep|comparison|inspection/.test(key)) return 'experiment';
+    if (/publish|save yaml|load yaml|save settings|save validation|save live|preset|config/.test(key)) return 'config';
+    if (/start|stop|restart|respawn/.test(key)) return 'session';
     return 'other';
   };
   function actionBar() {
