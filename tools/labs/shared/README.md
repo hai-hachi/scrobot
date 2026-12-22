@@ -20,16 +20,26 @@ Runtime-owning services expose the common object as `runtime_contract`.
 The envelope uses `state` values `stopped`, `starting`, `ready`,
 `degraded`, or `failed`; `process` describes ownership and exit state;
 `readiness.checks` names required and optional probes; and `error` /
-`log_ref` provide diagnostic context. The Hub's HTTP bind, Lighting's
-Gazebo world statistics and camera feed, and Navigation's stack/map monitor
-remain distinct probes. Mission's existing `runtime` response and each
-lab's legacy top-level fields are retained for API compatibility.
+`log_ref` provide diagnostic context. The Hub's HTTP bind; Lighting and Camera's image/world streams; Mobility
+and Odometry's managed or attached Gazebo server; YOLO's camera stream; Mesh's
+world statistics; Performance's monitor observer; and Navigation's map,
+health and monitor reports remain lab-owned probes. Mission's existing
+`runtime` response and each lab's legacy top-level fields are retained for
+API compatibility.
 
 Readiness is not inferred from process liveness when a lab declares required
 domain checks. Attached sessions use `managed=False` and must report at
 least one explicit external readiness probe before they can be considered
-ready. Optional telemetry (such as Mission clock telemetry) is visible but
-does not block readiness.
+ready. Optional telemetry (such as Mission's clock telemetry, optional camera
+previews, and Mesh's optional Gazebo transport binding) is visible but does
+not block readiness.
+
+All current process-owning lab runtimes—Hub, Mission, Lighting, Camera,
+Mobility, Odometry, YOLO, Mesh, Performance, Nav2 Planner, Tracker and
+Integration—expose `runtime_contract`. Each keeps its experiment state,
+sampling, and domain-specific status fields. Child-process Python/ROS setup
+uses `lab_python_environment`; process groups are stopped through the shared
+owned-process helper.
 
 
 - `sim_speed.py` — shared RTF caps; the Planner, Tracker and Integration aliases use one Nav2 setting.
