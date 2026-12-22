@@ -22,6 +22,7 @@ except ImportError:
     psutil = None
 
 from tools.labs.shared.processes import stop_process
+from tools.labs.shared.python_env import lab_python_environment
 from tools.labs.shared.runtime_status import runtime_status
 from tools.labs.shared.process_metrics import ProcessSampler
 from tools.labs.shared.gpu_metrics import GPUSampler
@@ -105,15 +106,13 @@ class MissionRuntime:
         return max(10.0, min(20.0, 1.0 / max(cap, 0.05)))
 
     def _environment(self):
-        env = os.environ.copy()
-        env.update({
+        return lab_python_environment(ROOT, overrides={
             "ROS_DOMAIN_ID": str(ROS_DOMAIN_ID),
             "GZ_PARTITION": f"scrobot_mission_lab_{os.getuid()}_{ROS_DOMAIN_ID}",
             "GZ_IP": "127.0.0.1",
             "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
             "SCROBOT_MISSION_RTF_WALL_FACTOR": str(self._wall_factor()),
         })
-        return env
 
     def _preflight(self):
         if shutil.which("ros2") is None:
