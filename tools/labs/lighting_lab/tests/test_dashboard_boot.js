@@ -42,6 +42,8 @@ class Element {
   }
   get id() {return this._id;}
   appendChild(child) {this.children.push(child); return child;}
+  append(...children) {this.children.push(...children);}
+  replaceChildren(...children) {this.children = children;}
   addEventListener(event, fn) {
     (this.listeners[event] ||= []).push(fn);
   }
@@ -77,9 +79,15 @@ registry.get("shuttle-density").value = "uniform";
 const document = {
   getElementById(id) {return registry.get(id) || null;},
   createElement(tag) {const elem = new Element();elem.tagName=tag.toUpperCase();return elem;},
+  createElementNS(_namespace, tag) {const elem = new Element();elem.tagName=tag.toUpperCase();return elem;},
   activeElement: {tagName: "BODY"},
 };
-const win = {addEventListener() {}, dispatchEvent() {}, lastErr: ""};
+const courtMap = {
+  toPixel(x,y,venue) {return [380+680*x/venue.x,215-340*y/venue.y];},
+  toWorld(x,y,venue) {return [venue.x*(x-380)/680,venue.y*(215-y)/340];},
+  drawSurface(group) {group.replaceChildren();},
+};
+const win = {addEventListener() {}, dispatchEvent() {}, lastErr: "", SCCourtMap:courtMap};
 const context = vm.createContext({
   document, window: win,
   Event: class {constructor(type) {this.type = type;}},
