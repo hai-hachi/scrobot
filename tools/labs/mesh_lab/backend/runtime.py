@@ -9,7 +9,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
-import signal
 import subprocess
 import tempfile
 import threading
@@ -25,7 +24,7 @@ if __package__ in (None, ""):
 from tools.labs.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from tools.labs.shared.web_assets import read_web_asset
 from tools.labs.shared.experiment_results import run_metadata, write_result
-from tools.labs.shared.processes import signal_group as process_tree
+from tools.labs.shared.processes import stop_process
 from tools.labs.shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from tools.labs.mesh_lab.audit import audit
 from tools.labs.mesh_lab.scene import build_world
@@ -164,17 +163,9 @@ class Runtime(BenchmarkMixin):
         self.gui.close()
         for name in ("rviz", "proc"):
             proc = getattr(self, name)
-            if proc and proc.poll() is None:
-                process_tree(proc.pid, signal.SIGINT)
-                try:
-                    proc.wait(timeout=8)
-                except subprocess.TimeoutExpired:
-                    process_tree(proc.pid, signal.SIGTERM)
-                    try:
-                        proc.wait(timeout=3)
-                    except subprocess.TimeoutExpired:
-                        process_tree(proc.pid, signal.SIGKILL)
-                        proc.wait(timeout=3)
+            if proc is not None:
+                timeouts = (5, 2, 1) if name == "rviz" else (8, 3, 3)
+                stop_process(proc, timeouts=timeouts)
             setattr(self, name, None)
         for fh in self.logs.values():
             fh.close()
@@ -206,12 +197,8 @@ class Runtime(BenchmarkMixin):
         return "RViz launched; robot description/TF use existing simulation publishers"
 
     def close_rviz(self):
-        if self.rviz and self.rviz.poll() is None:
-            process_tree(self.rviz.pid, signal.SIGINT)
-            try:
-                self.rviz.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process_tree(self.rviz.pid, signal.SIGTERM)
+        if self.rviz is not None:
+            stop_process(self.rviz, timeouts=(5, 2, 1))
         self.rviz = None
         log = self.logs.pop("rviz", None)
         if log:
