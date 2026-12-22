@@ -1,0 +1,83 @@
+# Lab action-bar inventory
+
+This is the current source-level inventory for the action bars in the standalone
+labs, Nav2 pages and Mission Lab. It documents the visible controls and their
+meaning; it is not a replacement for the frontend component contract in
+[FRONTEND.md](FRONTEND.md).
+
+## Shared contract
+
+Action bars use five groups in this order: **Session → Experiment →
+Configuration → Viewers → Other**. The shared action classifier uses explicit
+`data-sc-action-group` / `data-sc-action-order` metadata when present, then
+falls back to the compact label vocabulary. Preserve existing button IDs,
+handlers, API routes and tab ownership when changing labels or grouping.
+
+| Group | Compact labels | Contract |
+|---|---|---|
+| Session | Start Sim, Stop Sim, Restart Sim, Respawn | Owns the lab simulation lifecycle. Respawn is a domain-specific robot reset, not a process restart. |
+| Experiment | Run, Run Batch, Cancel, Cancel Batch, Benchmark, Distance Sweep, Heading Sweep, Capture, Cancel Capture, Inspect, Cancel Inspect, Train, Validate, Start Compare, Stop Compare | Starts or cancels a specific experiment within the current lab session. Use a contextual noun when multiple jobs are visible together. |
+| Configuration | Load YAML, Save YAML, Save Settings, Save Validation, Save Live, Publish, Nominal Preset; planner/controller selectors | Loads or persists lab-owned settings, applies a named preset, or explicitly publishes selected settings to production. Publish is not Save. |
+| Viewers | Gazebo, RViz | Toggles optional desktop viewers. Opening a viewer must not start or restart the simulation. |
+| Other | Save Result, Export CSV, Export JSON, Import CSV, Restore Data, Refresh | Data management and utility actions outside the simulation and experiment lifecycle. |
+
+Use short verbs when the surrounding tab makes the operation unambiguous.
+Keep a short noun where two or more jobs coexist: YOLO uses **Cancel Capture**
+and **Cancel Inspect** because both cancellation controls can be visible at the
+same time. Likewise, keep **Run Batch** distinct from **Run** when the action
+starts a multi-pose or multi-trial batch.
+
+## Per-lab inventory
+
+| Lab / page | Session | Experiment | Configuration | Viewers | Other |
+|---|---|---|---|---|---|
+| Lighting | Start Sim; Stop Sim | — | Load YAML; Save YAML; Publish | Gazebo | — |
+| Mobility | Start Sim; Stop Sim; Restart Sim | Run; Cancel | Save YAML; Publish | Gazebo | Save Result; Export CSV; Export JSON; Import CSV; Restore Data |
+| Odometry | Start Sim; Stop Sim; Restart Sim | Run; Cancel | Save YAML; Publish; Nominal Preset | Gazebo | Save Result |
+| Camera & AprilTags — Camera tab | Start Sim; global Stop Sim | — | Save YAML; Publish | Gazebo | Export JSON |
+| Camera & AprilTags — AprilTags tab | Start Sim; global Stop Sim | Distance Sweep; Heading Sweep; Cancel | Save YAML; Publish | Gazebo | — |
+| YOLO — Camera / Scene | Start Sim; Stop Sim | — | Save YAML | Gazebo | — |
+| YOLO — Dataset | Start Sim; Stop Sim | Capture; Cancel Capture; Inspect; Cancel Inspect | Save Settings | Gazebo | — |
+| YOLO — Training | Start Sim; Stop Sim | Train; Cancel | Save Settings | Gazebo | — |
+| YOLO — Comparison | Start Sim; Stop Sim | Validate; Start Compare; Stop Compare | Save Validation; Save Live | Gazebo | — |
+| Mesh | Start Sim; Stop Sim; Restart Sim | Benchmark | Save YAML | Gazebo; RViz | — |
+| Performance | Start Sim; Stop Sim | Benchmark; Cancel | Save YAML | Gazebo; RViz | — |
+| Nav2 Planner | Start Sim; Stop Sim | Run; Cancel | Planner selector; Publish; Save YAML; Load YAML | Gazebo; RViz | — |
+| Nav2 Tracker | Start Sim; Stop Sim; Respawn | Run Batch; Cancel | Controller selector; Publish; Save YAML; Load YAML | Gazebo; RViz | — |
+| Nav2 Integration | Start Sim; Stop Sim; Respawn | Run Batch; Cancel | Save YAML; Load YAML | Gazebo; RViz | — |
+| Mission — Case A | Start Sim; Stop Sim | — | Save YAML; Load YAML | Gazebo; RViz | Refresh |
+
+Camera & AprilTags and YOLO controls are view-dependent. Their global Session
+and Viewer actions remain available as defined by the page. Nav2's Planner,
+Tracker and Integration are separate pages served by one Nav2 backend session.
+
+The Lab Hub is intentionally excluded. Its Open Workspace, Close Workspace
+and Restart Workspace controls manage a web-backend process; they do not own
+or control a lab's ROS 2/Gazebo simulation.
+
+## Status slot
+
+The action-bar status area is not a button group. It uses two lines:
+
+1. Primary action/session state.
+2. Detail, progress or feedback message.
+
+On desktop it occupies about half of the available action-bar width, leaving
+the rest for right-aligned action groups. On narrow viewports it becomes
+full-width above the horizontally scrollable action row. Long lines are
+truncated rather than increasing the fixed desktop bar height. Infrastructure
+health belongs in the masthead/infrastructure status, not in the experiment
+status slot.
+
+## Change checklist
+
+- Keep original element IDs and event listeners; change visible text only.
+- Keep the action's group and order explicit when automatic classification
+  would be ambiguous.
+- Keep tab-scoped actions hidden with their owning tab; do not expose actions
+  for inactive panes.
+- Keep Save, Load and Publish distinct and preserve the existing validation
+  and persistence boundaries.
+- Keep viewer toggles independent from simulation start/stop.
+- Run shared UI tests, snapshot synchronization checks and browser layout
+  regression after changing shared action-bar behavior.
