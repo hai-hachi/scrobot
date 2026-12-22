@@ -34,7 +34,7 @@ from tools.labs.performance_lab.settings import (
 from tools.labs.shared.lab_ui import GazeboGUI,log_tail
 from tools.labs.shared.web_assets import read_web_asset
 from tools.labs.shared.experiment_results import run_metadata, write_result
-from tools.labs.shared.processes import is_running as running, signal_group
+from tools.labs.shared.processes import is_running as running, signal_group, stop_process
 from tools.labs.shared.process_metrics import ProcessSampler
 from tools.labs.performance_lab.thread_metrics import ThreadSampler
 from tools.labs.performance_lab.nav2_timing import (
@@ -54,14 +54,8 @@ RUN_NAME=re.compile(r"performance_[0-9]{8}T[0-9]{6}_[0-9a-f]{6}\.json\Z")
 
 
 def kill_group(proc):
-    if not running(proc):return
-    for sig,delay in ((signal.SIGINT,5),(signal.SIGTERM,4),(signal.SIGKILL,2)):
-        if not running(proc):break
-        try:
-            signal_group(proc.pid,sig, missing_ok=False)
-            proc.wait(timeout=delay)
-        except (ProcessLookupError,subprocess.TimeoutExpired):
-            pass
+    """Stop one process group created by this runtime."""
+    return stop_process(proc, timeouts=(5, 4, 2))
 
 
 def json_file(path):
