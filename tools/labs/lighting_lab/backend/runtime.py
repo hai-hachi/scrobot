@@ -836,7 +836,9 @@ class Lab:
             return "Lighting Lab simulation is already running."
         if self.proc is not None or self.loghandle is not None:
             self._stop_simulation()
-        self.load_config()
+        # Start from the current lab-owned settings. The Load YAML action
+        # explicitly refreshes them from disk; Save YAML also persists them.
+        # Do not silently overwrite in-memory changes at simulation start.
         self._clear_runtime_samples()
         with self.adapter.lock:
             initial_lights = checked_lights(self.settings["lights"])
