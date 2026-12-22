@@ -52,6 +52,9 @@ def main():
                         help="Also render the 848x480 D435i depth sensor (off by default)")
     args = parser.parse_args()
     configure_warp_safe_network()
+    # Keep telemetry and marker requests isolated from an existing production
+    # or default Gazebo instance while the workspace backend is idle.
+    os.environ.setdefault("GZ_PARTITION", f"scrobot_lighting_{os.getuid()}")
     print(
         "WARP-safe local transport: GZ_IP=127.0.0.1; "
         "ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST (applied every run)",
