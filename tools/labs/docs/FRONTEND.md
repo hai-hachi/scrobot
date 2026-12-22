@@ -41,6 +41,8 @@ The component source of truth is split by responsibility: `lab_theme.css` owns t
 
 The `.sc-actionbar` class is reserved for an experiment-owned footer and is the only target for the fixed two-line experiment status slot and measured content clearance. The Lab Hub's session controls use a separate direct-child `footer.sc-hub-toolbar`; it must not be classified, styled or measured as an experiment action bar.
 
+For process-owning labs, place **Start/Stop Simulation** in one session action group and **Load/Save/Publish YAML** in a separate configuration group. Keep their semantics distinct: Load reads lab-owned settings into the controls, Save persists the lab YAML, and Publish is the explicit production-artifact update. Reflect ownership and runtime state in the buttons' enabled/disabled state.
+
 FHD and QHD use the same CSS-pixel component dimensions. The workspace expands fluidly at wider CSS viewport widths; plots, previews and data tables may use the added space, while control heights, card padding, typography and button dimensions remain unchanged. Breakpoints respond to the browser's CSS viewport, not the monitor's advertised physical resolution.
 
 Every common component must have a semantic role (`data-sc-component`) so the same CSS contract works across legacy standalone, native Nav2, Mission and Hub layouts.
