@@ -746,7 +746,7 @@ class Lab:
         self.spawned = []
         self.spawn_counter = 0
         self.log = workdir / "gazebo_launch.log"
-        self.gui = GazeboGUI(workdir / "gazebo_gui.log", env=os.environ.copy())
+        self.gui = GazeboGUI(workdir / "gazebo_gui.log", env=lab_python_environment(ROOT))
         self.loghandle = None
         if launch:
             self._launch_simulation()
