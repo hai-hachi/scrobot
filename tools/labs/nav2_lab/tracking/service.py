@@ -7,7 +7,6 @@ from datetime import datetime
 from pathlib import Path
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
