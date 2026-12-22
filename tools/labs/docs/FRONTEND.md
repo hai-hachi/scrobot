@@ -181,7 +181,7 @@ and single content-container rule are identical to every lab.
   scrollable 30px action row. The content bottom inset follows the measured
   action-bar height, not a per-lab constant.
 - Group action order: Session, Experiment, Configuration, Viewers, Other;
-  Start before Stop, Run before Stop/Reset, Load before Save/Publish, and
+  Start before Stop, Run before Cancel/Reset, Load before Save/Publish, and
   Gazebo before RViz.
 
 ## 6. Status and message convention
