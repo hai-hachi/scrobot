@@ -857,7 +857,11 @@ async function scStatusRequest(url, options) {
    <p>Controller and STM32 PID run at 100 Hz. These are requested simulation publication/update rates; the table shows measured topic rates, jitter and ages.</p>
    <div id="rate-controls"></div>
    <div class="switch"><label for="use_magnetometer">Fuse magnetometer in Madgwick</label><input id="use_magnetometer" type="checkbox" checked></div>
-   <div class="buttons"><button id="restart">Restart Gazebo with rates</button></div>
+   <div class="buttons">
+    <button id="start-simulation" class="primary" type="button">Start Simulation</button>
+    <button id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
+    <button id="restart" type="button" disabled>Restart Simulation</button>
+   </div>
    <p id="rateStatus" class="hint"></p>
    <div class="notice">Changing Gazebo sensor update rates or EKF rate needs a restart. More Hz improves temporal resolution only if real sensors provide fresh data and CPU / simulator throughput can keep up.</div>
   </div>
@@ -985,9 +989,25 @@ $("nominalPreset").onclick=()=>{
 $("apply").onclick=()=>invoke(async()=>{
  await api("/api/settings",fields());
  const result=await api("/api/config/save",{});
- show("Saved Odometry Lab YAML: "+result.saved+". Restart Gazebo to apply frequency/magnetic changes.");
+ show("Saved Odometry Lab YAML: "+result.saved+". Restart the simulation to apply frequency/magnetic changes.");
 });
-$("restart").onclick=()=>invoke(async()=>{await api("/api/settings",fields());await api("/api/restart",{});show("Gazebo restarting with the saved odometry rates. Wait for joint feedback.")});
+$("start-simulation").onclick=()=>invoke(async()=>{
+ await api("/api/settings",fields());
+ await api("/api/simulation/start",{});
+ show("Odometry Lab simulation started. Waiting for wheel and sensor feedback.");
+ await poll();
+});
+$("stop-simulation").onclick=()=>invoke(async()=>{
+ await api("/api/simulation/stop",{});
+ show("Odometry Lab simulation stopped.");
+ await poll();
+});
+$("restart").onclick=()=>invoke(async()=>{
+ await api("/api/settings",fields());
+ await api("/api/simulation/restart",{});
+ show("Odometry Lab simulation restarting with the saved rates. Wait for joint feedback.");
+ await poll();
+});
 $("run").onclick=()=>invoke(async()=>{await api("/api/settings",fields());let r=await api("/api/run",{});show("Running "+r.profile+" for "+r.duration_s+" s of simulation time.")});
 $("stop").onclick=()=>invoke(async()=>{await api("/api/stop",{});show("Stop command sent.")});
 $("save").onclick=()=>invoke(async()=>{let r=await api("/api/save",{});show("Saved: "+r.saved)});
@@ -1059,7 +1079,7 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  const invalidSpeed=!Number.isFinite(peak)||peak>nominalWheelLimit+1e-9;
  const blockers=[];
  if(inrun)blockers.push("experiment already running");
- if(!s.gazebo_alive)blockers.push("Gazebo is not running");
+ if(!s.gazebo_alive)blockers.push("Simulation is not running");
  if(!s.ready)blockers.push("wheel controller not ready");
  if(s.rates_changed||pendingSensorChanges)blockers.push("save sensor rates and restart Gazebo");
  if(invalidSpeed)blockers.push("selected profile exceeds 0.50 m/s per wheel");
@@ -1068,9 +1088,13 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  $("runStatus").className=blockers.length?"warn hint":"ok hint";
  updateMotionReadout();
  $("stop").disabled=!inrun;
+ const simulationRunning=!!s.gazebo_alive;
+ $("start-simulation").disabled=busy||simulationRunning||s.gazebo_managed===false;
+ $("stop-simulation").disabled=busy||!simulationRunning||s.gazebo_managed===false;
+ $("restart").disabled=busy||!simulationRunning||s.gazebo_managed===false;
  $("save").disabled=!s.metrics;
  $("publish").disabled=busy||!labYaml.saved||inrun;
- $("rateStatus").textContent=s.rates_changed?"⚠ Restart Gazebo to apply saved rates/magnetic mode":"Gazebo using saved sensor/fusion settings";
+ $("rateStatus").textContent=s.rates_changed?"⚠ Restart the simulation to apply saved rates/magnetic mode":"Simulation using saved sensor/fusion settings";
  $("rateStatus").className=s.rates_changed?"warn hint":"ok hint";
  $("publishStatus").textContent=s.published_match&&!saved?"Normal simulation matches saved publication rates":saved?"Unsaved slider values; click Save Odometry Lab YAML first":"Normal simulation differs from saved rates. Publish to transfer.";
  const body=$("sensorRows");body.innerHTML="";
