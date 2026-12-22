@@ -787,16 +787,78 @@ class Lab:
         )
         print(f"Gazebo PID {self.proc.pid}; log {self.log}", flush=True)
 
+    @property
+    def simulation_running(self):
+        return self.proc is not None and self.proc.poll() is None
+
+    def _clear_runtime_samples(self):
+        """Discard stale sensor and world samples across a simulation restart."""
+        with self.adapter.lock:
+            self.adapter.frames.clear()
+            self.adapter.sim_stats.clear()
+            self.adapter.exposures.clear()
+            self.adapter.frame_sizes.clear()
+            for collection in (
+                self.adapter.frame_times,
+                self.adapter.sensor_times,
+                self.adapter.sensor_stamps,
+                self.adapter.image_costs,
+            ):
+                for samples in collection.values():
+                    samples.clear()
+
     def _stop_simulation(self):
         self.gui.close()
-        stop_process(self.proc, timeouts=(15, 5, 5))
+        proc = self.proc
+        if proc is not None:
+            stopped = stop_process(proc, timeouts=(15, 5, 5))
+            if not stopped and proc.poll() is None:
+                raise RuntimeError("Gazebo did not exit after SIGINT/SIGTERM/SIGKILL")
         if self.loghandle is not None:
             self.loghandle.close()
             self.loghandle = None
+        self.proc = None
+
+    def load_config(self):
+        """Load the saved lab calibration into memory and return its UI sections."""
+        saved = read_lab_config(LAB_CONFIG)
+        if saved:
+            self.settings.update(copy.deepcopy(saved))
+        return {
+            key: copy.deepcopy(self.settings[key])
+            for key in ("lights", "colors", "venue")
+        }
+
+    def start_simulation(self):
+        if not self.owns_simulation:
+            raise RuntimeError("Cannot start an attached Lighting Lab simulation")
+        if self.simulation_running:
+            return "Lighting Lab simulation is already running."
+        if self.proc is not None or self.loghandle is not None:
+            self._stop_simulation()
+        self.load_config()
+        self._clear_runtime_samples()
+        self._launch_simulation()
+        self.adapter.last_action = "Lighting Lab Gazebo simulation started."
+        return self.adapter.last_action
+
+    def stop_simulation(self):
+        if not self.owns_simulation:
+            raise RuntimeError("Cannot stop an attached Lighting Lab simulation")
+        if not self.simulation_running:
+            if self.proc is not None or self.loghandle is not None:
+                self._stop_simulation()
+            return "Lighting Lab simulation is already stopped."
+        self._stop_simulation()
+        self.spawned = []
+        self._clear_runtime_samples()
+        self.adapter.last_action = "Lighting Lab Gazebo simulation stopped."
+        return self.adapter.last_action
 
     def apply_venue(self, raw):
         if not self.owns_simulation:
             raise RuntimeError("Venue clearance cannot restart a --attach session")
+        was_running = self.simulation_running
         venue = checked_venue(raw)
         previous = self.settings["venue"]
         self.settings["venue"] = venue
@@ -809,8 +871,9 @@ class Lab:
             self.settings["venue"] = previous
             raise
         # Collision geometry cannot be resized in place safely while the
-        # robot is resting on it. Start a new, consistent derivative world.
-        self._stop_simulation()
+        # robot is resting on it. Restart only if this lab was already running.
+        if was_running:
+            self._stop_simulation()
         self.spawned = []
         with self.adapter.lock:
             initial_lights = checked_lights(self.settings["lights"])
@@ -837,12 +900,18 @@ class Lab:
                 timestamps.clear()
             for timestamps in self.adapter.sensor_stamps.values():
                 timestamps.clear()
-        self._launch_simulation()
-        self.adapter.last_action = (
-            f"Venue clearance X={venue['clearance_x']:.2f}m, "
-            f"Y={venue['clearance_y']:.2f}m; Gazebo restarted. "
-            "Re-spawn shuttles if needed."
-        )
+        if was_running:
+            self._launch_simulation()
+            self.adapter.last_action = (
+                f"Venue clearance X={venue['clearance_x']:.2f}m, "
+                f"Y={venue['clearance_y']:.2f}m; Gazebo restarted. "
+                "Re-spawn shuttles if needed."
+            )
+        else:
+            self.adapter.last_action = (
+                f"Venue clearance X={venue['clearance_x']:.2f}m, "
+                f"Y={venue['clearance_y']:.2f}m saved. Start Gazebo to apply."
+            )
         return self.adapter.last_action
 
     def apply_render_budget(self, raw):
@@ -930,6 +999,7 @@ class Lab:
         # Only an explicit button press modifies the lab-only YAML. Validate
         # every control first; the writer performs one atomic file replacement.
         path = write_lab_config(LAB_CONFIG, raw)
+        self.settings.update(read_lab_config(LAB_CONFIG))
         self.adapter.last_action = (
             f"Updated {path}. Restart Lighting, Camera or AprilTags Lab to load these saved defaults; "
             "running Gazebo is unchanged."
