@@ -126,7 +126,7 @@ body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16
 body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
 body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
-body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
+body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
 body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:left;box-shadow:none}
 body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
 body.sc-lab .sc-view{min-width:0;margin:0}
@@ -846,12 +846,12 @@ body [data-sc-component="measurement"] > span:empty {
   visibility:hidden;
 }
 
-/* Section Tabs always occupy one track in an eight-column strip. Unused
+/* Section Tabs use one of twelve equal desktop tracks. Unused
    tracks remain empty; labels begin at the left edge of each track. */
 body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
 body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
   display:grid!important;
-  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  grid-template-columns:repeat(12,minmax(0,1fr))!important;
   justify-content:start!important;
   justify-items:stretch!important;
   align-items:stretch;
@@ -868,6 +868,13 @@ body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-
   text-align:left!important;
   white-space:normal;
   overflow-wrap:anywhere;
+}
+
+@media(max-width:900px) {
+  body.sc-lab main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav),
+  body:has(> .sc-masthead) main :is(.sc-section-tabs,.section-tabs,.tabs):not(.sc-masthead-nav) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
 }
 
 /* Explicit descriptions are explanatory paragraphs only. Status, warnings,
@@ -894,48 +901,6 @@ body :is(#courtMap,#courtmap,#robotPoseMap) {
   min-width:0;
   aspect-ratio:2/1;
   max-width:none;
-}
-
-
-/* Canonical telemetry layout: each desktop tile occupies one of twelve tracks. */
-body :is([data-sc-component="telemetry"],.sc-telemetry) {
-  display:flex!important;
-  flex-flow:row wrap;
-  align-items:stretch;
-  justify-content:center;
-  gap:12px;
-  width:100%;
-}
-body :is([data-sc-component="telemetry"],.sc-telemetry) > :is(.metric,.stat,.metric-card,.tile) {
-  box-sizing:border-box;
-  display:flex;
-  flex:0 0 calc(8.333333% - 11px);
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  width:calc(8.333333% - 11px);
-  min-width:0;
-  max-width:none;
-  text-align:center;
-}
-body :is([data-sc-component="telemetry"],.sc-telemetry) > :is(.metric,.stat,.metric-card,.tile) > :is(small,strong,b,span,em,label) {
-  box-sizing:border-box;
-  width:100%;
-  max-width:100%;
-  text-align:center;
-  overflow-wrap:anywhere;
-}
-@media(max-width:1150px) {
-  body :is([data-sc-component="telemetry"],.sc-telemetry) > :is(.metric,.stat,.metric-card,.tile) {
-    flex-basis:calc(16.666667% - 10px);
-    width:calc(16.666667% - 10px);
-  }
-}
-@media(max-width:600px) {
-  body :is([data-sc-component="telemetry"],.sc-telemetry) > :is(.metric,.stat,.metric-card,.tile) {
-    flex-basis:calc(33.333333% - 8px);
-    width:calc(33.333333% - 8px);
-  }
 }
 /* SCROBOT_LAB_THEME_END */
 </style>
