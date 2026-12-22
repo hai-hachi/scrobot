@@ -564,7 +564,7 @@ async function refresh(){
     renderGpu(status.gpu_resources);
     renderResults(status.trial_running&&status.summary?.mode==='live'&&status.summary.scene_revision!==status.scene_revision?null:status.summary);
     setButtons();
-  }catch(e){$('connection').textContent='Disconnected';$('action-state').textContent=e.message;}
+  }catch(e){$('connection').textContent='Disconnected';notify('Planner backend disconnected: '+e.message,true);}
 }
 $('clear-history').onclick=()=>{
   if(busy||status?.trial_running)return;
