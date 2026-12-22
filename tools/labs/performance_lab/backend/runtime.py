@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import threading
@@ -34,7 +33,7 @@ from tools.labs.performance_lab.settings import (
 from tools.labs.shared.lab_ui import GazeboGUI,log_tail
 from tools.labs.shared.web_assets import read_web_asset
 from tools.labs.shared.experiment_results import run_metadata, write_result
-from tools.labs.shared.processes import is_running as running, signal_group, stop_process
+from tools.labs.shared.processes import is_running as running, stop_process
 from tools.labs.shared.process_metrics import ProcessSampler
 from tools.labs.performance_lab.thread_metrics import ThreadSampler
 from tools.labs.performance_lab.nav2_timing import (
