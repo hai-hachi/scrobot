@@ -36,6 +36,13 @@ page-level scope label so its save feedback correctly identifies Mission Lab.
 Mission-specific CSS is limited to case controls, the six-column
 published-configuration grid, telemetry and the Case A action/status layout.
 
+The shared section-tab row uses twelve equal desktop tracks with left-aligned
+labels; telemetry retains the shared equal-width responsive auto-fit grid.
+The fixed action bar uses the shared two-line status slot at about half of the
+available desktop width, with actions in the remaining space. The visible
+Case A controls are Save YAML, Load YAML, Start Sim, Stop Sim, Gazebo, RViz
+and Refresh. Viewer toggles are independent of the simulation lifecycle.
+
 ## Runtime ownership
 
 The web server starts without launching Gazebo. Press **Start** to launch the production scrobot_bringup sim.launch.py composition in ROS domain 81 and a Mission Lab-specific Gazebo partition. Mission autostart is disabled, YOLO is disabled, and no shuttles are spawned. Mission Lab stops only the process group it owns. It does not attach to or terminate another lab's simulation.
