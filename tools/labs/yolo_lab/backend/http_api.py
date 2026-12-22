@@ -13,6 +13,7 @@ from modes import COLOR, DEPTH, DEFAULT as CAMERA_DEFAULT
 from yolo_settings import DEFAULT as YOLO_DEFAULT
 from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
+from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
 OUTPUT = HERE.parents[2] / 'evaluation_results/yolo_lab'
 
@@ -20,18 +21,10 @@ class Handler(BaseHTTPRequestHandler):
     lab: Lab
 
     def respond(self, code, body, content_type="application/json"):
-        payload = (json.dumps(body).encode("utf-8")
-                   if content_type == "application/json" else body)
-        self.send_response(code)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        try:
-            self.wfile.write(payload)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        if content_type == "application/json":
+            return send_json(self, body, status=code)
+        payload = body if isinstance(body, bytes) else str(body).encode("utf-8")
+        return send_body(self, payload, status=code, content_type=content_type)
 
     def request_body(self):
         size = int(self.headers.get("Content-Length", "0"))
