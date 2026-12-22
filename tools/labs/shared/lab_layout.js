@@ -148,7 +148,7 @@
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
         ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
       ]);
-      putStatus('toast');
+      // Action feedback is rendered in the shared notice region, not the action bar.
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim']]);
       group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
@@ -292,7 +292,7 @@
       group(null,[[q('button[onclick*="/api/benchmark"]'),'Benchmark']]);
       group(null,[['save','Save YAML']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('notice');q('body > footer.statusbar')?.remove();
+      q('body > footer.statusbar')?.remove();
       const connection=byId('connection');if(connection)headStatus.append(connection);
       qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
       qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
