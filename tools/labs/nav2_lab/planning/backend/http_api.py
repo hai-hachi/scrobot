@@ -10,6 +10,7 @@ import time
 import threading
 import re
 from shared.browser_assets import browser_asset
+from shared.http_responses import send_json
 from shared.processes import is_running as running
 from shared.sim_speed import get as read_speed, save as save_speed
 HERE = Path(__file__).resolve().parents[1]
@@ -58,17 +59,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.shared_speed_status()
 
     def json_reply(self,data,code=200):
-        body=json.dumps(data).encode()
-        try:
-            self.send_response(code)
-            self.send_header("Content-Type","application/json; charset=utf-8")
-            self.send_header("Cache-Control","no-store")
-            self.send_header("X-Content-Type-Options","nosniff")
-            self.send_header("Content-Length",str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-            self.close_connection = True
+        return send_json(self,data,status=code)
 
     def do_GET(self):
         path=urlparse(self.path).path
