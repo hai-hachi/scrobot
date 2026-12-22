@@ -1042,9 +1042,9 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <section class="card">
 <h2>Collection progress</h2>
 <div class="metrics">
-<div class="metric"><small>Images saved</small><strong id="datasetCount">—</strong><span></span></div>
-<div class="metric"><small>Target images</small><strong id="datasetTarget">—</strong><span></span></div>
-<div class="metric"><small>Progress</small><strong id="datasetPercent">—</strong><span></span></div>
+<div class="metric"><small>Images saved</small><strong id="datasetCount">—</strong><span>Captured dataset images on disk</span></div>
+<div class="metric"><small>Target images</small><strong id="datasetTarget">—</strong><span>Configured collection target</span></div>
+<div class="metric"><small>Progress</small><strong id="datasetPercent">—</strong><span>Saved images divided by target</span></div>
 </div>
 <p id="datasetState" class="muted">Not collecting.</p>
 <table><thead><tr><th>Split</th><th>Images</th><th>Labels</th></tr></thead><tbody id="datasetSplits"><tr><td colspan="3">No dataset yet</td></tr></tbody></table>
@@ -1137,9 +1137,9 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <section class="card">
 <h2>Training progress</h2>
 <div class="metrics">
-<div class="metric"><small>Epochs logged</small><strong id="trainingEpoch">—</strong><span></span></div>
-<div class="metric"><small>mAP@50</small><strong id="trainingMap">—</strong><span></span></div>
-<div class="metric"><small>Recall</small><strong id="trainingRecall">—</strong><span></span></div>
+<div class="metric"><small>Epochs logged</small><strong id="trainingEpoch">—</strong><span>Training epochs in the run history</span></div>
+<div class="metric"><small>mAP@50</small><strong id="trainingMap">—</strong><span>Validation score · IoU threshold 0.50</span></div>
+<div class="metric"><small>Recall</small><strong id="trainingRecall">—</strong><span>Validation recall across classes</span></div>
 </div>
 <p id="trainingState" class="muted">Training not started.</p>
 <details open><summary>Trainer / model import logs</summary><pre id="trainingLog">Awaiting training.</pre></details>
@@ -1237,13 +1237,13 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <section class="card">
     <h3 id="compareTitleA">Model A</h3>
     <div class="metrics">
-      <div class="metric"><small>Precision</small><strong id="cmpAPrecision">—</strong><span></span></div>
-      <div class="metric"><small>Recall</small><strong id="cmpARecall">—</strong><span></span></div>
-      <div class="metric"><small>mAP@50</small><strong id="cmpAMap50">—</strong><span></span></div>
-      <div class="metric"><small>mAP@50–95</small><strong id="cmpAMap95">—</strong><span></span></div>
-      <div class="metric"><small>Live processed FPS</small><strong id="cmpAFps">—</strong><span></span></div>
-      <div class="metric"><small>Inference ms</small><strong id="cmpALatency">—</strong><span></span></div>
-      <div class="metric"><small>Live boxes</small><strong id="cmpABoxes">—</strong><span></span></div>
+      <div class="metric"><small>Precision</small><strong id="cmpAPrecision">—</strong><span>Validation precision across classes</span></div>
+      <div class="metric"><small>Recall</small><strong id="cmpARecall">—</strong><span>Validation recall across classes</span></div>
+      <div class="metric"><small>mAP@50</small><strong id="cmpAMap50">—</strong><span>Validation score · IoU threshold 0.50</span></div>
+      <div class="metric"><small>mAP@50–95</small><strong id="cmpAMap95">—</strong><span>Mean AP across IoU 0.50–0.95</span></div>
+      <div class="metric"><small>Live processed FPS</small><strong id="cmpAFps">—</strong><span>Frames processed per wall second</span></div>
+      <div class="metric"><small>Inference ms</small><strong id="cmpALatency">—</strong><span>Model inference latency per frame</span></div>
+      <div class="metric"><small>Live boxes</small><strong id="cmpABoxes">—</strong><span>Current detections in the preview</span></div>
     </div>
     <img id="cmpAImage" alt="Model A predicted shuttle boxes" style="width:100%;max-height:420px;object-fit:contain;min-height:200px;background:#08131c;border-radius:9px">
     <p id="cmpAStatus" class="muted">Waiting for model A.</p>
@@ -1252,13 +1252,13 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <section class="card">
     <h3 id="compareTitleB">Model B</h3>
     <div class="metrics">
-      <div class="metric"><small>Precision</small><strong id="cmpBPrecision">—</strong><span></span></div>
-      <div class="metric"><small>Recall</small><strong id="cmpBRecall">—</strong><span></span></div>
-      <div class="metric"><small>mAP@50</small><strong id="cmpBMap50">—</strong><span></span></div>
-      <div class="metric"><small>mAP@50–95</small><strong id="cmpBMap95">—</strong><span></span></div>
-      <div class="metric"><small>Live processed FPS</small><strong id="cmpBFps">—</strong><span></span></div>
-      <div class="metric"><small>Inference ms</small><strong id="cmpBLatency">—</strong><span></span></div>
-      <div class="metric"><small>Live boxes</small><strong id="cmpBBoxes">—</strong><span></span></div>
+      <div class="metric"><small>Precision</small><strong id="cmpBPrecision">—</strong><span>Validation precision across classes</span></div>
+      <div class="metric"><small>Recall</small><strong id="cmpBRecall">—</strong><span>Validation recall across classes</span></div>
+      <div class="metric"><small>mAP@50</small><strong id="cmpBMap50">—</strong><span>Validation score · IoU threshold 0.50</span></div>
+      <div class="metric"><small>mAP@50–95</small><strong id="cmpBMap95">—</strong><span>Mean AP across IoU 0.50–0.95</span></div>
+      <div class="metric"><small>Live processed FPS</small><strong id="cmpBFps">—</strong><span>Frames processed per wall second</span></div>
+      <div class="metric"><small>Inference ms</small><strong id="cmpBLatency">—</strong><span>Model inference latency per frame</span></div>
+      <div class="metric"><small>Live boxes</small><strong id="cmpBBoxes">—</strong><span>Current detections in the preview</span></div>
     </div>
     <img id="cmpBImage" alt="Model B predicted shuttle boxes" style="width:100%;max-height:420px;object-fit:contain;min-height:200px;background:#08131c;border-radius:9px">
     <p id="cmpBStatus" class="muted">Waiting for model B.</p>
