@@ -57,11 +57,13 @@ The spawn pose is passed to Gazebo only. It is never passed to the EKF,
 `/approach_tag` or `/relocalize`. Case A uses the production global
 localization launch and action servers:
 
-1. `/approach_tag` performs the production full-rotation AprilTag search,
-   observation/selection and approach to the configured stand-off distance.
-2. `/relocalize` requests stationary samples from the tag selected by the
-   approach action, then uses the production outlier rejection and
-   `map -> odom` commit.
+1. `/approach_tag` performs the production full-rotation AprilTag search
+   and stationary observation/selection. Mission Lab enables the controller's
+   opt-in `hold_after_lock` mode: after selecting a tag, it publishes a
+   `locked` phase and keeps zero velocity until the evaluator cancels the
+   action. The normal production launch retains its existing approach behavior.
+2. `/relocalize` requests stationary samples from the selected tag, then uses
+   the production outlier rejection and `map -> odom` commit.
 3. The evaluator observes `map -> base_footprint` and independently samples
    `/evaluation/ground_truth_odom`. Ground truth is never fed into either
    production action or estimator.
