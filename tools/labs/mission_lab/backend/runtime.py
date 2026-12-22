@@ -118,6 +118,44 @@ class MissionRuntime:
             raise RuntimeError("ros2 was not found. Source ROS 2 Jazzy and the SCROBOT workspace first.")
         if not os.environ.get("AMENT_PREFIX_PATH"):
             raise RuntimeError("ROS 2 workspace is not sourced. Source install/setup.bash first.")
+        try:
+            from ament_index_python.packages import (
+                get_package_share_directory,
+                PackageNotFoundError,
+            )
+        except ImportError as exc:
+            raise RuntimeError(
+                "ament_index_python is unavailable. Source /opt/ros/jazzy/setup.bash "
+                "and the SCROBOT workspace overlay."
+            ) from exc
+
+        required_packages = (
+            "scrobot_bringup",
+            "scrobot_simulation",
+            "scrobot_description",
+            "scrobot_control",
+            "scrobot_localization",
+            "scrobot_perception",
+            "scrobot_navigation",
+            "scrobot_mission",
+            "scrobot_collection",
+            "scrobot_interfaces",
+        )
+        missing = []
+        for package in required_packages:
+            try:
+                share = Path(get_package_share_directory(package))
+            except PackageNotFoundError:
+                missing.append(package)
+                continue
+            if not share.is_dir():
+                missing.append(package)
+        if missing:
+            raise RuntimeError(
+                "SCROBOT workspace overlay is incomplete; package shares are missing: "
+                + ", ".join(missing)
+                + ". Build the workspace packages and source the matching install/setup.bash."
+            )
         if not WORLD.is_file():
             raise RuntimeError(f"Production simulation world is missing: {WORLD}")
 
@@ -158,6 +196,7 @@ class MissionRuntime:
                 "headless:=true", "mission_enabled:=true", "mission_autostart:=false",
                 "global_localization_enabled:=true",
                 f"tag_search_angular_velocity:={settings['localization']['search_angular_speed']}",
+                "tag_search_hold_after_lock:=true",
                 "enable_yolo:=false", "shuttle_count:=0", f"world:={self.world_path}",
                 f"robot_x:={pose['x']}", f"robot_y:={pose['y']}", f"robot_yaw:={pose['yaw']}",
             ]
@@ -304,6 +343,11 @@ class MissionRuntime:
         with self.lock:
             if self.batch_running:
                 raise RuntimeError("A Mission Lab batch is already running")
+            if self.process is not None and self.process.poll() is None:
+                raise RuntimeError(
+                    "Stop the manual Mission Lab simulation before starting a batch. "
+                    "Batch trials always launch a fresh production stack."
+                )
             batch_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:4]
             batch_dir = BATCHES / batch_id
             batch_dir.mkdir(parents=True, exist_ok=False)
