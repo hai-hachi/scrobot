@@ -11,22 +11,17 @@ import threading
 import re
 from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
+from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
 
 class Handler(BaseHTTPRequestHandler):
     server_version="ScrobotOdometryLab/1.0"
     def send_data(self,status,obj,content_type="application/json"):
-        data=obj if isinstance(obj,bytes) else (
-            obj.encode("utf-8") if isinstance(obj,str) else
-            json.dumps(obj,allow_nan=False).encode("utf-8")
-        )
-        self.send_response(status)
-        self.send_header("Content-Type",content_type)
-        self.send_header("Cache-Control","no-store")
-        self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Content-Length",str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        if isinstance(obj,bytes):
+            return send_body(self,obj,status=status,content_type=content_type)
+        if isinstance(obj,str):
+            return send_body(self,obj.encode("utf-8"),status=status,content_type=content_type)
+        return send_json(self,obj,status=status,allow_nan=False,ensure_ascii=False)
 
     def body(self):
         n=int(self.headers.get("Content-Length","0"))
