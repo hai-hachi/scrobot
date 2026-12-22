@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import json
 from shared.web_assets import read_web_asset
+from shared.http_responses import send_body, send_json
 from shared.sim_speed import save as save_speed, response as speed_response
 HERE = Path(__file__).resolve().parents[1]
 
@@ -16,17 +17,11 @@ class Handler(BaseHTTPRequestHandler):
         return self.server.lab
 
     def respond(self, code, payload, content_type="application/json"):
-        data = payload if isinstance(payload, bytes) else (
-            payload.encode("utf8") if isinstance(payload, str)
-            else json.dumps(payload, allow_nan=False).encode("utf8")
-        )
-        self.send_response(code)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        if isinstance(payload, bytes):
+            return send_body(self, payload, status=code, content_type=content_type)
+        if isinstance(payload, str):
+            return send_body(self, payload.encode("utf-8"), status=code, content_type=content_type)
+        return send_json(self, payload, status=code, allow_nan=False, ensure_ascii=False)
 
     def request_json(self):
         length = int(self.headers.get("Content-Length", "0"))
