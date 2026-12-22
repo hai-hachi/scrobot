@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SCROBOT · Lighting Lab</title>
+  <script src="/court-map.js"></script>
   <style>
     :root{color-scheme:dark;--bg:#0c1119;--panel:#141d29;--raised:#1b2735;--line:#29384a;--fg:#e6edf7;--mute:#93a4b8;--primary:#4ae0b0;--blue:#75abff;--yellow:#f7c36a;--red:#f1848b}
     *{box-sizing:border-box}
@@ -647,7 +648,7 @@ async function scStatusRequest(url, options) {
 </script><style>
 body.sc-lighting .sc-robot-positioner{width:100%;max-width:none;box-sizing:border-box}
 body.sc-lighting .sc-positioner-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:12px;align-items:start}
-body.sc-lighting .sc-positioner-grid #courtmap{width:100%;height:auto;max-height:none;aspect-ratio:21/12;touch-action:none;cursor:crosshair;display:block}
+body.sc-lighting .sc-positioner-grid #courtmap{width:100%;height:auto;max-height:none;aspect-ratio:2/1;touch-action:none;cursor:crosshair;display:block}
 body.sc-lighting .sc-positioner-controls{min-width:0;display:flex;flex-direction:column;gap:8px}
 body.sc-lighting .sc-positioner-controls :is(.coord,.fields){display:grid;gap:8px}
 body.sc-lighting .sc-positioner-controls .coord{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -771,21 +772,9 @@ body.sc-lighting #lightfields{gap:8px}
     <article class="panel">
       <div class="paneltitle"><h2>Camera positioning</h2><small>Gazebo set_pose</small></div>
       <h3>Robot camera position</h3>
-      <svg id="courtmap" class="map" viewBox="0 0 840 480" role="img" aria-label="Click to select robot position, drag to select heading">
-        <rect width="840" height="480" fill="#152b36"/>
-        <g transform="translate(420 240) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
-          <rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
-          <rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
-          <path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
-          <path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
-          <circle cx="0" cy="-3.05" r=".025" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".025" fill="#f1b77b"/>
-        <line x1="0.007071" y1="2.901508" x2="0.148492" y2="3.042929" stroke="#ffffff" stroke-width=".006" />
-          <line x1="0.148492" y1="-3.042929" x2="0.007071" y2="-2.901508" stroke="#ffffff" stroke-width=".006" />
-          <line x1="-0.148492" y1="3.042929" x2="-0.007071" y2="2.901508" stroke="#ffffff" stroke-width=".006" />
-          <line x1="-0.007071" y1="-2.901508" x2="-0.148492" y2="-3.042929" stroke="#ffffff" stroke-width=".006" />
-        </g>
-        <circle id="robotdot" cx="496" cy="53.6" r="4.5" fill="#4ae0b0" stroke="#101820" stroke-width="1"/>
-        <path id="robothdg" d="M496 53.6L470 53.6" stroke="#4ae0b0" stroke-width="1.5"/>
+      <svg id="courtmap" class="map" viewBox="40 45 680 340" role="img" aria-label="Interactive badminton court: click to place the robot and drag to set its heading">
+        <g id="courtSurface"></g>
+        <g id="robotMarker"></g>
       </svg>
       <h3>Current pose</h3>
       <div class="coord">
@@ -1110,14 +1099,32 @@ async function publishSimulation(){
  if(!confirm("Apply the SAVED lighting_lab.yaml calibration to the normal badminton_court.sdf? This edits the Git-tracked production world on disk; pending unsaved sliders are not included. Restart normal Gazebo afterwards. Continue?"))return;
  await action("/api/publish",{},"publish-simulation");
 }
+const COURT_SVG_NS="http://www.w3.org/2000/svg";
+const poseMap=$("courtmap");
+let courtVenue={x:15.4+2*n("venue-clearance_x"),y:7.2+2*n("venue-clearance_y")};
+let poseDrag=null;
+function courtSvgTag(name,attrs={}){
+ const node=document.createElementNS(COURT_SVG_NS,name);
+ for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));
+ return node;
+}
+function drawCourt(){
+ courtVenue={
+  x:15.4+2*n("venue-clearance_x"),
+  y:7.2+2*n("venue-clearance_y"),
+ };
+ window.SCCourtMap.drawSurface($("courtSurface"),courtVenue,courtSvgTag,()=>{});
+ updateRobotDot();
+}
 function updateRobotDot(){
  const x=n("robot-x"),y=n("robot-y"),yaw=n("robot-yaw")*Math.PI/180;
- const cx=420+x*40,cy=240-y*40;
- $("robotdot").setAttribute("cx",cx);$("robotdot").setAttribute("cy",cy);
- $("robothdg").setAttribute("d","M"+cx+" "+cy+" L"+(cx+13*Math.cos(yaw))+" "+(cy-13*Math.sin(yaw)));
+ const [cx,cy]=window.SCCourtMap.toPixel(x,y,courtVenue);
+ const marker=$("robotMarker");
+ marker.replaceChildren(
+  courtSvgTag("circle",{id:"robotdot",cx,cy,r:5,fill:"#4ae0b0",stroke:"#101820","stroke-width":1.4}),
+  courtSvgTag("path",{id:"robothdg",d:"M"+cx+" "+cy+" L"+(cx+14*Math.cos(yaw))+" "+(cy-14*Math.sin(yaw)),stroke:"#4ae0b0","stroke-width":2,"stroke-linecap":"round"})
+ );
 }
-const poseMap=$("courtmap");
-let poseDrag=null;
 function posePoint(evt){
  const p=poseMap.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;
  return p.matrixTransform(poseMap.getScreenCTM().inverse());
@@ -1125,9 +1132,11 @@ function posePoint(evt){
 poseMap.addEventListener("pointerdown",evt=>{
  if(evt.button!==0)return;
  const p=posePoint(evt);
- const x=Math.max(-6.7,Math.min(6.7,(p.x-420)/40)),y=Math.max(-3.05,Math.min(3.05,(240-p.y)/40));
+ const [worldX,worldY]=window.SCCourtMap.toWorld(p.x,p.y,courtVenue);
+ const x=Math.max(-6.7,Math.min(6.7,worldX)),y=Math.max(-3.05,Math.min(3.05,worldY));
  $("robot-x").value=x.toFixed(2);$("robot-y").value=y.toFixed(2);
- poseDrag={id:evt.pointerId,x:420+n("robot-x")*40,y:240-n("robot-y")*40};
+ const [px,py]=window.SCCourtMap.toPixel(x,y,courtVenue);
+ poseDrag={id:evt.pointerId,x:px,y:py};
  poseMap.setPointerCapture(evt.pointerId);updateRobotDot();
 });
 function poseHeading(evt){
@@ -1139,7 +1148,8 @@ poseMap.addEventListener("pointermove",poseHeading);
 poseMap.addEventListener("pointerup",evt=>{poseHeading(evt);poseDrag=null;});
 poseMap.addEventListener("pointercancel",()=>{poseDrag=null;});
 for(const id of ["robot-x","robot-y","robot-yaw"])$(id).addEventListener("input",updateRobotDot);
-updateRobotDot();
+for(const id of ["venue-clearance_x","venue-clearance_y"])$(id).addEventListener("input",drawCourt);
+drawCourt();
 async function spawnShuttles(){
  await action("/api/shuttles",{count:n("shuttle-count"),seed:n("shuttle-seed"),density:$("shuttle-density").value},"spawn-btn");
 }
@@ -1193,7 +1203,9 @@ let lastStatus=null;
 function lightingInfrastructureMessages(s){
  if(!s)return ["Simulation status unavailable"];
  const messages=[];
- if(s.gazebo_alive===false)messages.push("Gazebo process exited");
+ const readiness=s.simulation;
+ if(readiness?.message)messages.push(readiness.message);
+ else if(s.gazebo_alive===false)messages.push("Gazebo process exited");
  else if(s.sim?.stats_age_s==null || s.sim.stats_age_s>=5)messages.push("Waiting for Gazebo simulation statistics");
  if(s.gazebo_alive!==false && !s.feeds?.robot?.fps && !s.feeds?.robot?.wall_fps)messages.push("Waiting for robot RGB camera frames");
  if(s.light_frames?.requested && !s.light_frames.active)messages.push(s.light_frames.error||"Waiting for Gazebo GUI marker service");
@@ -1312,9 +1324,13 @@ async function getStatus(){
   $("toggleGazeboGui").disabled=s.gazebo_alive===false;
   $("labGazeboLog").textContent=s.logs?.gazebo||"No Gazebo log yet.";
   $("labGuiLog").textContent=s.logs?.gazebo_gui||"Gazebo GUI has not been opened.";
-  const active=s.gazebo_alive!==false && s.sim.stats_age_s!==null&&s.sim.stats_age_s<5;
-  $("conn").textContent=s.gazebo_alive===false?"Gazebo exited":(active?"● Gazebo live":"◌ Connecting…");
-  $("conn").style.color=active?"var(--primary)":"var(--yellow)";
+  const simulation=s.simulation||{};
+  const active=simulation.state==="ready";
+  $("conn").textContent=simulation.state==="failed"?"Gazebo exited":
+   simulation.state==="degraded"?"⚠ Check Gazebo logs":
+   active?"● Gazebo live":"◌ Starting · "+(simulation.startup_age_s??0)+"s";
+  $("conn").style.color=active?"var(--primary)":
+   (simulation.state==="failed"||simulation.state==="degraded"?"var(--red)":"var(--yellow)");
   $("diagnosis").textContent=!exp?"Awaiting robot camera image to estimate clipping.":
     exp.clipped_bright>10?"High clipped-highlight fraction: reduce intensity or change light angle.":
     exp.clipped_dark>30?"Many dark pixels: inspect shadow coverage and exposure settings.":
