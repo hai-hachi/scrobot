@@ -44,6 +44,9 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Port must be between 1024 and 65535")
+    # Separate the dashboard subscriber and explicitly started simulation
+    # from any production/default Gazebo partition.
+    os.environ.setdefault("GZ_PARTITION", f"scrobot_mesh_{os.getuid()}")
     if not WORLD_FILE.is_file():
         parser.error(f"Source world not found: {WORLD_FILE}")
     with tempfile.TemporaryDirectory(prefix="scrobot_mesh_lab_") as folder:
