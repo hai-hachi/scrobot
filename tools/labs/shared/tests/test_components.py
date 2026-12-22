@@ -62,6 +62,42 @@ class SharedComponentContracts(unittest.TestCase):
             with self.subTest(hook=hook):
                 self.assertIn(hook, js)
 
+    def test_shared_notice_is_full_width_and_wraps_long_errors(self):
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
+        layout = (ROOT / 'tools/labs/shared/lab_layout.js').read_text()
+        for token in (
+            '.sc-notice-host', '.sc-notice', 'width:100%',
+            'max-height:none', 'white-space:pre-wrap',
+            'overflow-wrap:anywhere',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, css)
+        self.assertIn('window.SCROBOT.notify', js)
+        self.assertIn("host.after(anchor)", js)
+        self.assertIn("'aria-live'", js)
+        self.assertNotIn("putStatus('toast')", layout)
+        self.assertNotIn("putStatus('notice')", layout)
+
+        notification_adapters = (
+            'nav2_lab/planning/web/app.js',
+            'nav2_lab/tracking/web/app.js',
+            'nav2_lab/integration/web/app.js',
+            'lighting_lab/web/index.html',
+            'camera_lab/web/index.html',
+            'mobility_lab/web/index.html',
+            'odometry_lab/web/app.js',
+            'yolo_lab/web/index.html',
+            'mesh_lab/web/index.html',
+            'performance_lab/web/app.js',
+            'mission_lab/web/app.js',
+            'lab_hub/web/app.js',
+        )
+        for relative in notification_adapters:
+            source = (ROOT / 'tools/labs' / relative).read_text(encoding='utf-8')
+            with self.subTest(adapter=relative):
+                self.assertIn('SCROBOT', source)
+
     def test_theme_asset_is_available_to_all_native_shells(self):
         for route, filename in (
             ('/lab-theme.css', 'lab_theme.css'),
