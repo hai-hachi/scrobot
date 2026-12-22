@@ -344,6 +344,8 @@
       const level = severity === true ? 'error' :
         ['success', 'warning', 'error'].includes(String(severity).toLowerCase())
           ? String(severity).toLowerCase() : 'info';
+      if (!notice.hidden && notice.textContent === text &&
+          notice.dataset.scState === (level === 'error' ? 'failure' : level)) return;
       notice.textContent = text;
       notice.classList.toggle('error', level === 'error');
       notice.classList.toggle('warning', level === 'warning');
