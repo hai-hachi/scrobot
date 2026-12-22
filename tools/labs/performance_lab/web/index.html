@@ -258,10 +258,10 @@
         <div class="panel-heading"><h2>CPU · RAM · GPU</h2>
           <span>Scoped to full-stack launch and its descendant processes</span></div>
         <div class="metric-grid">
-          <div class="metric"><small>CPU (one core = 100%)</small><strong id="proc-cpu">—</strong><span></span></div>
-          <div class="metric"><small>Process RSS (MiB)</small><strong id="proc-ram">—</strong><span></span></div>
-          <div class="metric"><small>Whole-machine CPU</small><strong id="host-cpu">—</strong><span></span></div>
-          <div class="metric"><small>Whole-machine RAM</small><strong id="host-ram">—</strong><span></span></div>
+          <div class="metric"><small>CPU (one core = 100%)</small><strong id="proc-cpu">—</strong><span>Selected lab process tree · can exceed 100%</span></div>
+          <div class="metric"><small>Process RSS (MiB)</small><strong id="proc-ram">—</strong><span>Summed resident memory of lab processes</span></div>
+          <div class="metric"><small>Whole-machine CPU</small><strong id="host-cpu">—</strong><span>All processes on the host</span></div>
+          <div class="metric"><small>Whole-machine RAM</small><strong id="host-ram">—</strong><span>Host memory utilization</span></div>
         </div>
         <div class="table-wrap"><table>
           <thead><tr><th>Process category</th><th>CPU / 1 core (%)</th>
