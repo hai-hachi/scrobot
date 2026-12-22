@@ -6,10 +6,6 @@ import json
 import math
 import os
 import tempfile
-import time
-
-from tools.labs.shared.python_env import lab_python_environment
-from tools.labs.shared.runtime_status import runtime_status
 
 from planning.scene import validate_scene
 from tracking.core import CONTROLLERS
@@ -183,7 +179,9 @@ from planning.calibration import saved_summary
 from integration.failure import classify_failure
 from shared.process_metrics import ProcessSampler
 from shared.gpu_metrics import GPUSampler
-from tools.labs.shared.processes import stop_process
+from shared.processes import stop_process
+from shared.python_env import lab_python_environment
+from shared.runtime_status import runtime_status
 from tracking.service import (
     running, interrupt, read_json, preflight as tracker_preflight,
     choose_tracking_domain, cleanup_owned_session,
