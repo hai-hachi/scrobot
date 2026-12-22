@@ -45,6 +45,39 @@ def test_components():
             tab = page.locator('[data-sc-component="section-tab"]').first
             assert tab.evaluate('(el)=>getComputedStyle(el).minHeight')=='34px'
             assert page.locator('[data-sc-component="notice"]').is_visible()
+            # The canonical notice is a full-width, auto-growing region. Long
+            # controller startup instructions must wrap and remain readable.
+            page.wait_for_function("() => Boolean(window.SCROBOT?.notify && document.querySelector('#sc-notice-host #notice'))")
+            long_error = (
+                "Nav2 ROS-clock controller overlay is not active. Run: "
+                "python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build; "
+                "source install/setup.bash. Unpatched Jazzy WallRate would invalidate 0.25 RTF tracking."
+            )
+            page.evaluate("(message) => window.SCROBOT.notify(message, 'error')", long_error)
+            notice = page.locator('#sc-notice-host #notice')
+            assert notice.is_visible()
+            assert notice.inner_text() == long_error
+            assert notice.get_attribute('role') == 'alert'
+            assert notice.get_attribute('aria-live') == 'assertive'
+            for width in (1920, 768, 390):
+                page.set_viewport_size({'width':width,'height':900})
+                geometry = notice.evaluate("""el => {
+                    const s=getComputedStyle(el), r=el.getBoundingClientRect();
+                    return {width:r.width, parent:el.parentElement.clientWidth,
+                            scrollWidth:el.scrollWidth, clientWidth:el.clientWidth,
+                            scrollHeight:el.scrollHeight, clientHeight:el.clientHeight,
+                            maxHeight:s.maxHeight, whiteSpace:s.whiteSpace,
+                            overflowWrap:s.overflowWrap};
+                }""")
+                assert geometry['width'] <= geometry['parent'] + 1, (width,geometry)
+                assert geometry['scrollWidth'] <= geometry['clientWidth'] + 1, (width,geometry)
+                assert geometry['scrollHeight'] <= geometry['clientHeight'] + 1, (width,geometry)
+                assert geometry['maxHeight'] == 'none', geometry
+                assert geometry['whiteSpace'] == 'pre-wrap', geometry
+                assert geometry['overflowWrap'] == 'anywhere', geometry
+            page.evaluate("() => window.SCROBOT.notify('Temporary notice', 'success', {durationMs:50})")
+            page.wait_for_timeout(120)
+            assert notice.is_hidden()
             assert page.locator('[data-sc-description="1"]').first.is_hidden()
             assert page.get_by_text('Warning: sensor calibration is missing.').is_visible()
             page.locator('#sc-description-visible').check()
