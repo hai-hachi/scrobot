@@ -1182,6 +1182,18 @@ $("courtMap").onclick=evt=>{
      (215-local.y)*(venue.floor_y/2)/160)).toFixed(2);
   drawCourt();
  };
+function sweepRequest(kind){
+ const payload={
+  kind,tag_id:Number($("tagId").value),
+  distance_min:Number($("distanceMin").value),
+  distance_max:Number($("distanceMax").value),
+  distance_step:Number($("distanceStep").value),
+  fixed_distance:Number($("fixedDistance").value),
+  angle_min:Number($("angleMin").value),
+  angle_max:Number($("angleMax").value),
+  angle_step:Number($("angleStep").value),
+  dwell_s:Number($("dwell").value)
+ };
  return action(async()=>{
   const result=await request("/api/tag/sweep",payload);
   notify(kind+" sweep started across "+result.points+" robot poses. See progress below.");
