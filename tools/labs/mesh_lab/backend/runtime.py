@@ -25,6 +25,8 @@ from tools.labs.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from tools.labs.shared.web_assets import read_web_asset
 from tools.labs.shared.experiment_results import run_metadata, write_result
 from tools.labs.shared.processes import stop_process
+from tools.labs.shared.python_env import lab_python_environment
+from tools.labs.shared.runtime_status import runtime_status
 from tools.labs.shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from tools.labs.mesh_lab.audit import audit
 from tools.labs.mesh_lab.scene import build_world
@@ -37,11 +39,11 @@ WORLD_NAME = "badminton_court"
 
 
 def local_environment():
-    env = os.environ.copy()
-    env["GZ_IP"] = "127.0.0.1"
-    env["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "LOCALHOST"
-    env.pop("ROS_LOCALHOST_ONLY", None)
-    return env
+    return lab_python_environment(ROOT, overrides={
+        "GZ_IP": "127.0.0.1",
+        "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
+        "ROS_LOCALHOST_ONLY": None,
+    })
 
 
 
@@ -87,6 +89,8 @@ class Runtime(BenchmarkMixin):
         self.lighting = read_lighting()
         self.workdir = root
         self.proc = None
+        self.started_at = None
+        self.started_monotonic = None
         self.rviz = None
         self.gui = GazeboGUI(root / "gazebo_gui.log", env=local_environment())
         self.logs = {}
@@ -151,6 +155,8 @@ class Runtime(BenchmarkMixin):
         cap_world(worldfile, worldfile, read_speed("mesh"))
         log = (self.workdir / "gazebo.log").open("a")
         self.logs["gazebo"] = log
+        self.started_at = time.time()
+        self.started_monotonic = time.monotonic()
         self.proc = subprocess.Popen(self.command(), stdout=log,
                                      stderr=subprocess.STDOUT,
                                      start_new_session=True, env=local_environment())
@@ -263,8 +269,29 @@ class Runtime(BenchmarkMixin):
             # Status is observational: sampling and completion are owned by
             # _record_benchmark, not by HTTP request frequency.
             item = self.sample()
+            gazebo_running = self.proc is not None and self.proc.poll() is None
+            stats_fresh = (
+                self.last_stats_at is not None
+                and time.monotonic() - self.last_stats_at < 4.0
+            )
+            runtime_contract = runtime_status(
+                self.proc,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                checks={
+                    "world_statistics": {
+                        "ready": stats_fresh,
+                        "required": self.gz_node is not None,
+                        "message": "Waiting for fresh Gazebo world statistics.",
+                    },
+                },
+                error="; ".join(self.errors) if self.errors else None,
+                log_ref=self.workdir / "gazebo.log",
+                startup_timeout_s=45.0,
+            )
             return {
-                "gazebo_running": self.proc is not None and self.proc.poll() is None,
+                "runtime_contract": runtime_contract,
+                "gazebo_running": gazebo_running,
                 "rviz_running": self.rviz is not None and self.rviz.poll() is None,
                 "gazebo_gui": self.gui.status(),
                 "logs": {"gazebo": lab_log_tail(self.workdir / "gazebo.log"),
