@@ -53,7 +53,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         try:
             if path == "/api/status":
-                return self.reply({"runtime": self.runtime.status(), "log": self.runtime.log()})
+                status = self.runtime.status()
+                return self.reply({
+                    "runtime": status,
+                    "runtime_contract": status["runtime_contract"],
+                    "log": self.runtime.log(),
+                })
             if path == "/api/config":
                 return self.reply({"settings": load()})
             if path == "/api/production-config":
