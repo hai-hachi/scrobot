@@ -121,7 +121,6 @@ def csv_text(rows):
 class Lab:
     def __init__(self,attach=False):
         from ament_index_python.packages import get_package_share_directory
-        from ros_adapter import RosBridge
         self.share=get_package_share_directory
         self.lock=threading.RLock()
         self.settings=saved_settings()
@@ -137,7 +136,8 @@ class Lab:
             "/cmd_vel_motor_target" if self.motor_model=="first_order"
             else "/diff_drive_controller/cmd_vel"
         )
-        self.bridge=RosBridge(self.settings,self.command_topic)
+        # Do not initialize rclpy or any simulator process when the workspace opens.
+        self.bridge=None
         self.attach=attach
         self.proc=None
         self.started_at=None
@@ -147,13 +147,32 @@ class Lab:
         self.restarting=False
         self.error=None
         self.active_rates=None
-        if not self.attach:
-            self.restart()
-        else:
+        if self.attach:
+            self._ensure_bridge()
             self.active_rates=rates_of(self.settings)
 
-    def stop_sim(self):
+    def _ensure_bridge(self):
+        if self.bridge is None:
+            from ros_adapter import RosBridge
+            self.bridge=RosBridge(self.settings,self.command_topic)
+        return self.bridge
+
+    def start_simulation(self):
+        if self.attach:
+            raise RuntimeError("Cannot start a simulation in attach mode")
+        if self.proc is not None and self.proc.poll() is None:
+            return {"started":True,"already_running":True}
+        self._ensure_bridge()
+        return self.restart()
+
+    def stop_sim(self, *, close_bridge=False):
         self.gui.close()
+        if self.bridge is not None and close_bridge:
+            try:
+                self.bridge.node.abort()
+            finally:
+                self.bridge.close()
+                self.bridge=None
         proc=self.proc
         self.proc=None
         if proc is not None:
@@ -161,6 +180,8 @@ class Lab:
         if self.log is not None:
             self.log.close()
             self.log=None
+        if close_bridge:
+            self.active_rates=None
 
     def restart(self):
         if self.attach:
@@ -171,8 +192,8 @@ class Lab:
             self.restarting=True
             config=dict(self.settings)
         try:
-            self.bridge.node.reset_for_restart()
-            self.stop_sim()
+            self._ensure_bridge().node.reset_for_restart()
+            self.stop_sim(close_bridge=False)
             if not shutil.which("ros2"):
                 raise RuntimeError("ROS 2 unavailable: source Jazzy and workspace install")
             controllers=(
@@ -218,34 +239,40 @@ class Lab:
 
     def change_settings(self,raw):
         with self.lock:
-            if self.bridge.node.state in ("pre","running"):
-                raise RuntimeError("Stop experiment before changing parameters")
+            if self.bridge is not None and self.bridge.node.state in ("pre","running"):
+                raise RuntimeError("Cancel experiment before changing parameters")
             self.settings=validate({**self.settings,**raw})
             persist(self.settings)
             return dict(self.settings)
 
     def save_lab_yaml(self):
         with self.lock:
-            if self.bridge.node.state in ("pre", "running"):
-                raise RuntimeError("Stop experiment before saving Odometry Lab YAML")
+            if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
+                raise RuntimeError("Cancel experiment before saving Odometry Lab YAML")
             path = save_lab_yaml("odometry", self.settings, validator=validate)
             return {"saved": str(path), "settings": dict(self.settings)}
 
     def run(self):
         with self.lock:
             if self.restarting:
-                raise RuntimeError("Gazebo restarting")
+                raise RuntimeError("Simulation restarting")
+            if self.bridge is None:
+                raise RuntimeError("Start Simulation before running an experiment")
             if self.active_rates!=rates_of(self.settings):
-                raise RuntimeError("Rates changed: restart Gazebo to apply")
+                raise RuntimeError("Rates changed: restart Simulation to apply")
             if not self.attach and (self.proc is None or self.proc.poll() is not None):
-                raise RuntimeError("Gazebo not running")
+                raise RuntimeError("Simulation not running")
             if self.bridge.node.settings["use_magnetometer"]!=self.settings["use_magnetometer"]:
-                raise RuntimeError("Magnetometer mode changed: restart Gazebo")
+                raise RuntimeError("Magnetometer mode changed: restart Simulation")
             return self.bridge.node.start(self.settings)
 
     def status(self):
         with self.lock:
-            status=self.bridge.node.status()
+            status=self.bridge.node.status() if self.bridge is not None else {
+                "state":"idle","sim_time":0.0,"ready":False,"command":{"linear":0.0,"angular":0.0},
+                "streams":{},"latest":{},"trajectory":{},"metrics":None,"settings":dict(self.settings),
+                "command_topic":self.command_topic,"error":None,"elapsed":None,
+            }
             gazebo_alive=self.attach or (self.proc is not None and self.proc.poll() is None)
             runtime_contract=runtime_status(
                 self.proc,
@@ -271,7 +298,7 @@ class Lab:
                 "runtime_contract":runtime_contract,
                 "settings":dict(self.settings),
                 "rates_changed":self.active_rates!=rates_of(self.settings) or
-                     self.bridge.node.settings["use_magnetometer"]!=self.settings["use_magnetometer"],
+                     (self.bridge is not None and self.bridge.node.settings["use_magnetometer"]!=self.settings["use_magnetometer"]),
                 "gazebo_gui":self.gui.status(),
                 "logs":{"gazebo":lab_log_tail(OUT/"gazebo.log"),"gazebo_gui":lab_log_tail(self.gui.log_path)},
                 "gazebo_alive":self.attach or
@@ -299,15 +326,15 @@ class Lab:
 
     def publish(self):
         with self.lock:
-            if self.bridge.node.state in ("pre","running"):
-                raise RuntimeError("Stop experiment before publishing")
+            if self.bridge is not None and self.bridge.node.state in ("pre","running"):
+                raise RuntimeError("Cancel experiment before publishing")
             saved = read_lab_yaml("odometry")
             if saved is None:
                 raise RuntimeError("Save Odometry Lab YAML before publishing")
             return publish_settings(validate(saved))
 
     def save(self):
-        result=self.bridge.node.result()
+        result=self.bridge.node.result() if self.bridge is not None else None
         if not result:
             raise RuntimeError("No complete experiment to save")
         folder=OUT/"recordings"/(
@@ -324,8 +351,6 @@ class Lab:
                 "metrics":result["metrics"]}
 
     def close(self):
-        self.bridge.node.abort()
-        self.stop_sim()
-        self.bridge.close()
+        self.stop_sim(close_bridge=True)
 
 
