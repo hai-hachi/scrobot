@@ -85,11 +85,11 @@
           </div>
         </div>
         <div class="button-row">
-          <button class="btn primary" id="start">Start full-stack simulation</button>
-          <button class="btn danger" id="stop">Stop simulation</button>
-          <button class="btn secondary" id="save">Save Performance Lab YAML</button>
-          <button class="btn secondary" id="bench-start">Run timed benchmark</button>
-          <button class="btn outline" id="bench-cancel">Cancel benchmark</button>
+          <button class="btn primary" id="start">Start Simulation</button>
+          <button class="btn danger" id="stop">Stop Simulation</button>
+          <button class="btn secondary" id="save">Save YAML</button>
+          <button class="btn secondary" id="bench-start">Run Benchmark</button>
+          <button class="btn outline" id="bench-cancel">Cancel Benchmark</button>
         </div>
         <p class="fineprint" id="run-info">Start the full simulator, then measure a repeatable warm-up and test window.</p>
         <p class="fineprint sc-description">The lab copies the production court into
@@ -136,7 +136,7 @@
           <span>Message arrival measured in both time domains</span></div>
         <div class="button-row">
           <button id="monitor-restart" class="btn secondary" type="button">
-            Restart clock observer</button>
+            Restart Clock Observer</button>
           <span class="small-muted">Restarts monitoring only; Gazebo and controllers keep running.</span>
         </div>
         <div class="sync-heading">
@@ -220,7 +220,7 @@
       </section>
       <section class="panel">
         <div class="panel-heading"><h2>ROS node clock audit</h2>
-          <button id="audit-start" class="btn secondary">Check use_sim_time parameters</button>
+          <button id="audit-start" class="btn secondary">Run Clock Audit</button>
         </div>
         <p id="audit-note" class="fineprint">Checks discovered ROS nodes in the lab domain.
           A true use_sim_time parameter does not prove a custom node never calls wall timers.</p>
@@ -306,7 +306,7 @@
       </section>
       <section class="panel">
         <div class="panel-heading"><h2>Saved performance experiments</h2>
-          <button class="btn secondary" id="history-refresh">Refresh</button></div>
+          <button class="btn secondary" id="history-refresh">Refresh Results</button></div>
         <div class="table-wrap"><table>
           <thead><tr><th>Run</th><th>Profile</th><th>Mode</th><th>Avg RTF</th>
             <th>Sensor cadence</th><th>Nav2 coverage</th><th>Outcome</th>
