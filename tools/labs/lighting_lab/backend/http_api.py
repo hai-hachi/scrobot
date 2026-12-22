@@ -43,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
             feeds = result.get("feeds", {})
             world_age = sim.get("stats_age_s")
             robot_age = feeds.get("robot", {}).get("age_s")
-            result["runtime"] = runtime_status(
+            result["runtime_contract"] = runtime_status(
                 self.lab.proc,
                 started_at=self.lab.started_at,
                 started_monotonic=self.lab.started_monotonic,
