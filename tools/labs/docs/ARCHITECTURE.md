@@ -81,6 +81,37 @@ to add new variants.
 R8 is a frontend-only migration. It must not change ROS nodes, Gazebo worlds,
 lab API contracts, experiment logic, production YAML or saved result formats.
 
+## Runtime and session lifecycle
+
+A lab workspace and its simulation are separate resources:
+
+1. The Lab Hub starts or stops the lab's **web backend** when a workspace is
+   opened or closed. Opening a workspace must not launch ROS 2, Gazebo, RViz,
+   controllers, sensors or an experiment.
+2. The lab's **Start Sim** action explicitly starts its owned ROS 2/Gazebo
+   process group. The action bar exposes Stop Sim and, where supported,
+   Restart Sim. A simulation is not considered ready merely because its
+   launch process exists; the lab checks its required nodes, topics, TF,
+   sensors and action servers.
+3. **Gazebo** and **RViz** are independent optional viewer controls. Opening
+   or closing a viewer must not start, stop or restart the simulation.
+4. Each runtime owns and terminates only its own process groups. Lab-specific
+   ROS domains and Gazebo partitions isolate concurrent sessions; a lab must
+   not terminate another lab's runtime or attach to an unrelated process
+   merely because it uses a known port.
+5. **Run** and **Run Batch** operate inside an already configured session.
+   Canceling an experiment is not the same as stopping the simulation.
+   Session, Experiment, Configuration, Viewers and Other controls remain
+   separate action groups.
+
+The Hub manages at most one Hub-launched lab workspace at a time, but a lab
+may also be started directly through its standalone entrypoint. Hub workspace
+management does not replace the lab's own simulation lifecycle controls.
+
+The action-bar control inventory and compact visible labels are maintained in
+[ACTION_BAR.md](ACTION_BAR.md). The frontend geometry and shared component
+contract are maintained in [FRONTEND.md](FRONTEND.md).
+
 
 # R7 legacy cleanup inventory
 
