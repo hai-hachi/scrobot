@@ -44,7 +44,7 @@ from shared.browser_assets import browser_asset
 from shared.process_metrics import ProcessSampler
 from shared.gpu_metrics import GPUSampler
 from shared.lab_ui import GazeboGUI
-from shared.processes import is_running as running, interrupt_process as interrupt
+from shared.processes import (is_running as running, interrupt_process as interrupt, stop_process)
 from shared.log_text import clean as clean_log
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world
 from shared.lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
@@ -468,23 +468,13 @@ class Service:
 
     def stop(self):
         with self.lock:
-            interrupt(self.trial)
-            if running(self.trial):
-                try:self.trial.wait(timeout=5)
-                except subprocess.TimeoutExpired:interrupt(self.trial,signal.SIGTERM)
-            interrupt(self.rviz)
+            # Stop only process groups created by this runtime. Starting with
+            # SIGINT preserves normal launch-file cleanup before escalation.
+            stop_process(self.trial, timeouts=(5, 2, 1))
+            stop_process(self.rviz, timeouts=(3, 2, 1))
             if self.gui:
                 self.gui.close()
-            interrupt(self.stack)
-            if running(self.stack):
-                try:
-                    self.stack.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    interrupt(self.stack,signal.SIGTERM)
-                    try:self.stack.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        interrupt(self.stack,signal.SIGKILL)
-                        self.stack.wait(timeout=3)
+            stop_process(self.stack, timeouts=(10, 5, 3))
             self.loaded_config=None
             self.loaded_inputs=None
             self._pose_file=None
