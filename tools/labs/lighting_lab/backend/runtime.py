@@ -839,7 +839,7 @@ class Lab:
             message = f"ROS 2 launch exited with code {exit_code}; inspect the Gazebo launch log."
         elif stats_fresh:
             state = "ready"
-            message = "Gazebo is publishing fresh world statistics."
+            message = ""
         elif startup_age < 45.0:
             state = "starting"
             if not sim.get("world_stats_subscribed", False):
