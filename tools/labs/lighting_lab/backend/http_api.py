@@ -10,6 +10,7 @@ import time
 import threading
 import re
 from shared.web_assets import read_web_asset
+from shared.browser_assets import browser_asset
 from shared.lab_ui import log_tail as lab_log_tail
 from shared.sim_speed import get as read_speed, save as save_speed, response as speed_response
 HTML = Path(__file__).resolve().parents[1] / 'web/index.html'
@@ -34,10 +35,18 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/":
             self.reply(200, read_web_asset(HTML), "text/html; charset=utf-8")
+        elif path == "/court-map.js":
+            asset = browser_asset(path)
+            if asset is None:
+                self.reply(404, {"error": "Not found"})
+            else:
+                asset_path, content_type = asset
+                self.reply(200, asset_path.read_bytes(), content_type)
         elif path == "/api/sim-speed":
             self.reply(200, speed_response("lighting", self.lab.proc is not None and self.lab.proc.poll() is None))
         elif path == "/api/status":
             result = self.lab.adapter.status()
+            result["simulation"] = self.lab.simulation_status(result.get("sim"))
             result["gazebo_alive"] = (
                 self.lab.proc.poll() is None if self.lab.proc is not None else None
             )
