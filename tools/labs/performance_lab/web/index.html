@@ -428,7 +428,7 @@
       for(const spec of specs){
         const [key,label]=Array.isArray(spec)?spec:[spec,null];
         const node=typeof key==='string'?(key.startsWith('#')?q(key):byId(key)):key;
-        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)$/.test(label))node.classList.add('danger');}g.append(node);}
+        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)/.test(label))node.classList.add('danger');}g.append(node);}
       }
       if(g.children.length)actions.append(g);
       return g;
@@ -486,7 +486,9 @@
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
         ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
       ]);
-      putStatus('toast'); group(null,[['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
+      putStatus('toast');
+      group(null,[['start-simulation','Start Simulation'],['stop-simulation','Stop Simulation']]);
+      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
       // Remove only now-empty grid wrappers, not any lab controls.
       qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
