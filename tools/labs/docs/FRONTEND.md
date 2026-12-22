@@ -26,8 +26,8 @@ These components must share the same visual dimensions, typography, states and s
 | Infrastructure badge | One compact badge geometry; stopped (neutral), starting (cyan), ready/running (green), degraded/warning (amber), failed (red) |
 | Infrastructure status | Full-width message surface below the speed cap; 12px padding, 6px radius, 1px border |
 | Speed-cap control | One 12px-padded card, 8px internal control gap, shared slider/value/save-button geometry |
-| Telemetry | Centered 12-track row; each desktop tile occupies 1/12 of the available width, with 12px gaps; centered label/value/detail; 9px vertical / 12px horizontal padding; 11px labels and 20px tabular values. At ≤1150px use six tiles per row; at ≤600px use three |
-| Section tabs | 34px minimum height, 8px gap, shared selected/hover/focus states |
+| Telemetry | Equal-track responsive grid; 9px vertical / 12px horizontal tile padding; 11px labels and 20px tabular values |
+| Section tabs | Desktop tabs each occupy one of twelve equal full-width tracks; left-aligned labels; 34px minimum height, 8px gap, shared selected/hover/focus states. At ≤900px, use two responsive columns |
 | Cards | 12px padding, 6px radius, 1px border, shared panel surface; no default external margin |
 | Card headers | 14px bold, 30px minimum row height, 8px bottom padding and divider |
 | Subsection headers | 12px semibold, 8px top padding and divider |
