@@ -78,6 +78,7 @@ def test_components():
             page.evaluate("() => window.SCROBOT.notify('Temporary notice', 'success', {durationMs:50})")
             page.wait_for_timeout(120)
             assert notice.is_hidden()
+            page.set_viewport_size({'width':1040,'height':768})
             assert page.locator('[data-sc-description="1"]').first.is_hidden()
             assert page.get_by_text('Warning: sensor calibration is missing.').is_visible()
             page.locator('#sc-description-visible').check()
