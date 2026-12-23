@@ -334,6 +334,8 @@ body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
 .sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 
 /* Lab Header messages and overlay scrollbars. */
+body .sc-status-messages [data-sc-infrastructure-key][data-sc-state="warning"] {color:#f3c779}
+body .sc-status-messages [data-sc-infrastructure-key][data-sc-state="failure"] {color:#ffb8c0}
 :is(.sc-infrastructure-status,.sc-status-messages) {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
 :is(.sc-infrastructure-status,.sc-status-messages):empty {display:none}
 body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message) {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
@@ -854,6 +856,75 @@ body :is(#courtMap,#courtmap,#robotPoseMap) {
   aspect-ratio:2/1;
   max-width:none;
 }
+
+/* Shared message architecture: one stable destination for each message family. */
+body.sc-performance .sc-infrastructure-panel {
+  display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+  margin:0;padding:10px 12px;border:1px solid var(--sc-ui-line,#344457);
+  border-radius:var(--sc-radius,6px);background:var(--sc-ui-panel,#15202b);
+}
+body.sc-performance .sc-infrastructure-heading {
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  min-width:0;margin:0 0 7px;padding:0 0 7px;border-bottom:1px solid var(--sc-ui-line,#344457);
+}
+body.sc-performance .sc-infrastructure-heading h2 {
+  margin:0;font-size:12px;line-height:1.4;font-weight:700;color:var(--sc-control-text,#edf5fa);
+}
+body.sc-performance .sc-infrastructure-caption {
+  min-width:0;color:var(--sc-ui-muted,#a6b6c4);font-size:10px;line-height:1.4;text-align:right;
+}
+body.sc-performance .sc-infrastructure-panel .sc-status-messages {
+  display:flex;flex-direction:column;gap:0;min-width:0;margin:0;padding:0;border:0;
+  background:none;box-shadow:none;
+}
+body.sc-performance .sc-infrastructure-panel .sc-infrastructure-message {
+  display:grid;grid-template-columns:minmax(125px,190px) minmax(0,1fr);
+  gap:10px;align-items:start;min-width:0;margin:0;padding:6px 0;
+  border:0;border-bottom:1px solid #27394a;background:none;box-shadow:none;
+  color:var(--sc-control-text,#edf5fa);font:12px/1.45 Inter,system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+body.sc-performance .sc-infrastructure-panel .sc-infrastructure-message:last-child {border-bottom:0}
+body.sc-performance .sc-infrastructure-label {font-weight:650;color:#c4d4e1;overflow-wrap:anywhere}
+body.sc-performance .sc-infrastructure-detail {min-width:0;color:#a6b6c4;overflow-wrap:anywhere;white-space:pre-wrap}
+body.sc-lab .sc-infrastructure-message[data-sc-state="failure"] .sc-infrastructure-detail {color:#ffb8c0}
+body.sc-lab .sc-infrastructure-message[data-sc-state="warning"] .sc-infrastructure-detail {color:#f3c779}
+body.sc-performance .sc-infrastructure-empty {
+  margin:0;padding:2px 0 0;color:var(--sc-ui-muted,#a6b6c4);
+  font-size:11px;line-height:1.45;
+}
+body.sc-performance .sc-infrastructure-empty[hidden] {display:none!important}
+body.sc-lab .sc-hero>.sc-infrastructure-panel {flex:0 0 100%;width:100%;min-width:0}
+body.sc-performance .sc-notice-host:not([hidden])::before {
+  content:"Notification";display:block;margin:0 0 5px;
+  color:var(--sc-ui-muted,#a6b6c4);font-size:10px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;
+}
+body.sc-performance .sc-experiment-status {
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:3px;
+  min-width:245px;max-width:440px;margin:0;padding:2px 12px 2px 0;
+  border:0;border-right:1px solid var(--sc-ui-line,#344457);
+  color:var(--sc-control-text,#edf5fa);text-align:left;
+}
+body.sc-lab .sc-experiment-heading {
+  display:block;min-width:0;color:#e7f2f8;font-size:11px;font-weight:700;line-height:1.35;
+  overflow-wrap:anywhere;
+}
+body.sc-lab .sc-experiment-detail {
+  display:block;min-width:0;color:var(--sc-ui-muted,#a6b6c4);
+  font-size:10px;line-height:1.4;overflow-wrap:anywhere;
+}
+body.sc-performance .sc-experiment-status[data-state="running"] .sc-experiment-heading {color:#91efb5}
+body.sc-performance .sc-experiment-status[data-state="failed"] .sc-experiment-heading {color:#ff9aa0}
+body.sc-performance .sc-experiment-status[data-state="completed"] .sc-experiment-heading {color:#91efb5}
+body.sc-performance .sc-contextual-message {max-width:100%;overflow-wrap:anywhere}
+@media(max-width:900px) {
+  body.sc-performance .sc-experiment-status {min-width:0;max-width:none;width:100%;padding:0 0 8px;border-right:0;border-bottom:1px solid var(--sc-ui-line,#344457)}
+  body.sc-performance .sc-infrastructure-caption {text-align:left}
+}
+@media(max-width:650px) {
+  body.sc-performance .sc-infrastructure-panel .sc-infrastructure-message {grid-template-columns:minmax(0,1fr);gap:2px}
+}
 /* SCROBOT_LAB_THEME_END */
 </style>
 <script>
@@ -1249,7 +1320,10 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     const headStatus=el('div','sc-head-status');
     move(masthead,brand,family,headStatus);
     const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
-    const status=el('div','sc-experiment-status sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const status=el('div','sc-experiment-status sc-action-status');
+    status.id='sc-experiment-status';
+    status.dataset.scComponent='experiment-status';
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
   }
@@ -1388,7 +1462,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
-      putStatus('stage','readiness');
+      putStatus('stage');
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['abort','Cancel']]);
       group(null,[['apply','Save YAML'],['publish','Publish']]);
@@ -1407,7 +1481,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
         ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
         ['analysis','Analysis',[panels[2]]],
       ]);
-      putStatus('stage','readiness');
+      putStatus('stage');
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['stop','Cancel']]);
       group(null,[['apply','Save YAML'],['publish','Publish']]);
@@ -1447,12 +1521,10 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       group('#tagPane',[['distanceRun','Distance Sweep'],['headingRun','Heading Sweep'],['cancelSweep','Cancel']]);
       group(null,[['stop','Stop Sim']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
-      const message=byId('message');if(message)hero.append(message);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
       const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const controls=fromHeading('Lab controls',main);if(controls){
-        const msg=byId('message');if(msg)hero.append(msg);
         const cfg=byId('configStatus');if(cfg)hero.append(cfg);
       }
       const throughput=fromHeading('Actual ROS camera throughput',main);
@@ -1535,7 +1607,10 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       group(null,[['bench-start','Benchmark'],['bench-cancel','Cancel']]);
       group(null,[['save','Save YAML']]);
       group(null,[['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
+      // Keep simulation lifecycle out of the experiment slot. The shared
+      // component reads this native source into the masthead Infrastructure badge.
+      const simulationState=byId('top-status');if(simulationState)headStatus.append(simulationState);
+      const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }
     // Place common telemetry and navigation before the work area, in a stable order.
@@ -1621,6 +1696,33 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
   'use strict';
   if (window.__scrobotComponentsInstalled) return;
   window.__scrobotComponentsInstalled = true;
+  // The new message presentation is opt-in during its Performance Lab review.
+  // Other labs keep their current message routing until the prototype is approved.
+  const messagePrototype = document.body?.dataset.scMessagePrototype === 'performance';
+  if (messagePrototype) {
+    const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
+      ? window.__scPendingNotifications : [];
+    window.__scPendingNotifications = pendingNotificationQueue;
+    const pendingInfrastructureQueue = Array.isArray(window.__scPendingInfrastructure)
+      ? window.__scPendingInfrastructure : [];
+    window.__scPendingInfrastructure = pendingInfrastructureQueue;
+    window.SCROBOT = window.SCROBOT || {};
+    // Deferred app scripts can report before DOMContentLoaded creates the hosts.
+    window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
+      const text = String(message ?? '').trim();
+      if (text) pendingNotificationQueue.push({message: text, severity, options});
+    };
+    window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
+      const id = String(key || '').trim();
+      if (id) pendingInfrastructureQueue.push({
+        key: id, message: String(message ?? '').trim(), severity
+      });
+    };
+    window.SCROBOT.clearInfrastructureMessage = key => {
+      const id = String(key || '').trim();
+      if (id) pendingInfrastructureQueue.push({key: id, clear: true});
+    };
+  }
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => Array.from(root.querySelectorAll(s));
   const create = (tag, className, label) => {
@@ -1929,6 +2031,9 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       else main.prepend(host);
     }
 
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', 'Notifications');
+
     let notice = q('#notice');
     if (!notice) {
       notice = create('div', 'notice sc-notice');
@@ -1948,7 +2053,104 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
 
     let sequence = 0;
     let timer = null;
+    const infrastructureState = new Map();
     window.SCROBOT = window.SCROBOT || {};
+    window.SCROBOT.reportConnection = (kind, message = '') => {
+      const connected = kind === 'connected';
+      window.__scConnection = {
+        ok: connected, kind, message: String(message || '')
+      };
+      window.dispatchEvent(new Event('scrobot:connection'));
+    };
+    const renderInfrastructureMessages = () => {
+      const area = q('.sc-status-messages', main);
+      if (!area) return;
+      const existing = new Map(qa('[data-sc-infrastructure-key]', area).map(node =>
+        [node.dataset.scInfrastructureKey, node]));
+      for (const [key, entry] of infrastructureState) {
+        let node = existing.get(key);
+        if (!entry.message) { if (node) node.remove(); continue; }
+        if (!node) {
+          node = create('div', 'sc-status-message sc-infrastructure-message');
+          node.dataset.scInfrastructureKey = key;
+          if (messagePrototype) {
+            node.append(create('strong', 'sc-infrastructure-label'),
+              create('span', 'sc-infrastructure-detail'));
+          }
+          node.setAttribute('role', 'status');
+          node.setAttribute('aria-live', 'polite');
+          area.append(node);
+        }
+        if (messagePrototype) {
+          const label = q(':scope > .sc-infrastructure-label', node);
+          const detail = q(':scope > .sc-infrastructure-detail', node);
+          const readableKey = key
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .replace(/[-_]+/g, ' ')
+            .replace(/\b\w/g, value => value.toUpperCase());
+          label.textContent = readableKey;
+          detail.textContent = entry.message;
+        } else {
+          node.textContent = entry.message;
+        }
+        node.dataset.scState = entry.severity === 'error' ? 'failure' : entry.severity;
+        node.setAttribute('role', entry.severity === 'error' ? 'alert' : 'status');
+        node.setAttribute('aria-live', entry.severity === 'error' ? 'assertive' : 'polite');
+        node.classList.toggle('sc-infrastructure-warning', entry.severity === 'warning');
+        node.classList.toggle('sc-infrastructure-error', entry.severity === 'error');
+        existing.delete(key);
+      }
+      for (const node of existing.values()) node.remove();
+      window.SCROBOT?.applyInfrastructureConnectionState?.(
+        ['transport-error','http-error'].includes(window.__scConnection?.kind)
+      );
+      const empty = q('.sc-infrastructure-empty', main);
+      if (empty) empty.hidden = Array.from(area.children).some(node =>
+        !node.hidden && Boolean(node.textContent.trim()));
+    };
+    window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
+      const id = String(key || '').trim();
+      if (!id) return;
+      const text = String(message ?? '').trim();
+      if (!text) infrastructureState.delete(id);
+      else infrastructureState.set(id, {
+        message: text,
+        severity: ['warning', 'error', 'success'].includes(String(severity).toLowerCase())
+          ? String(severity).toLowerCase() : 'warning'
+      });
+      renderInfrastructureMessages();
+    };
+    window.SCROBOT.clearInfrastructureMessage = key => {
+      infrastructureState.delete(String(key || ''));
+      renderInfrastructureMessages();
+    };
+    const offlineVisibility = new WeakMap();
+    window.SCROBOT.applyInfrastructureConnectionState = offline => {
+      const area = q('.sc-status-messages', main);
+      if (!area) return;
+      Array.from(area.children).filter(node => node.id !== 'sc-connection-message').forEach(node => {
+        if (offline) {
+          if (!offlineVisibility.has(node)) offlineVisibility.set(node, node.hidden);
+          node.hidden = true;
+        } else if (offlineVisibility.has(node)) {
+          node.hidden = offlineVisibility.get(node);
+          offlineVisibility.delete(node);
+        }
+      });
+    };
+    window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
+    const queuedInfrastructure = messagePrototype && Array.isArray(window.__scPendingInfrastructure)
+      ? window.__scPendingInfrastructure.splice(0) : [];
+    queuedInfrastructure.forEach(item => {
+      if (!item || !item.key) return;
+      if (item.clear) window.SCROBOT.clearInfrastructureMessage(item.key);
+      else window.SCROBOT.setInfrastructureMessage(item.key, item.message, item.severity);
+    });
+    window.SCROBOT.isTransportFailure = error => {
+      const text = String(error?.message ?? error ?? '');
+      return window.__scConnection?.kind === 'transport-error' &&
+        /failed to fetch|networkerror|network request failed|load failed|err_connection_refused|err_network|local web service unavailable|lab service unavailable/i.test(text);
+    };
     window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
       const text = String(message ?? '').trim();
       if (!text) {
@@ -1956,6 +2158,9 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
         host.hidden = true;
         return;
       }
+      // A rejected fetch belongs to Infrastructure, where the connection
+      // monitor reports it. Do not echo the same transport failure here.
+      if (window.SCROBOT.isTransportFailure(text)) return;
       const level = severity === true ? 'error' :
         ['success', 'warning', 'error'].includes(String(severity).toLowerCase())
           ? String(severity).toLowerCase() : 'info';
@@ -1984,6 +2189,11 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       }, duration) : null;
     };
 
+    const pendingNotifications = Array.isArray(window.__scPendingNotifications)
+      ? window.__scPendingNotifications.splice(0) : [];
+    pendingNotifications.forEach(item => {
+      if (item && item.message) window.SCROBOT.notify(item.message, item.severity || 'info', item.options || {});
+    });
     // Other static notices keep their local position; only the canonical
     // #notice node is promoted into the shared notification region.
     qa('main .notice,main .alert,main [role="alert"]', document)
@@ -2101,21 +2311,46 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
+    let infrastructurePanel=null;
+    let infrastructureEmpty=null;
+    if(messagePrototype){
+      infrastructurePanel=create('section','sc-infrastructure-panel');
+      infrastructurePanel.dataset.scComponent='infrastructure';
+      infrastructurePanel.setAttribute('aria-labelledby','sc-infrastructure-title');
+      const infrastructureHeading=create('div','sc-infrastructure-heading');
+      const infrastructureTitle=create('h2','sc-infrastructure-title','Infrastructure');
+      infrastructureTitle.id='sc-infrastructure-title';
+      const infrastructureCaption=create('span','sc-infrastructure-caption',
+        'Backend · simulation · required services');
+      infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
+      infrastructureEmpty=create('p','sc-infrastructure-empty',
+        'No active infrastructure alerts reported.');
+      infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+    }
+    const updateInfrastructureEmpty=()=>{
+      if(infrastructureEmpty)infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
+        !node.hidden && Boolean(node.textContent.trim()));
+    };
+    const runtimeBadges=[];
+    const runtimeBadgeRefreshers=[];
     if(hero){
-      hero.append(messages);
+      if(infrastructurePanel)hero.append(infrastructurePanel);
+      else hero.append(messages);
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
       if(telemetry)hero.after(telemetry);
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
-      hero.append(messages);
+      if(infrastructurePanel)hero.append(infrastructurePanel);
+      else hero.append(messages);
       if(document.body.classList.contains('sc-mesh')){
         messages.classList.add('sc-infrastructure-status');
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
-        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
+        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);runtimeBadges.push(sim);
         renderMeshInfrastructure();
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
+    window.SCROBOT?.syncInfrastructureMessages?.();
     const sources = {
       conn:'Simulation',readiness:'Controller',health:'Simulation',
       sceneStatus:'Scene','top-status':'Simulation','stack-state':'Simulation',
@@ -2139,7 +2374,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     legacy.hidden=true;head.append(legacy);
     const makeBadge = (label, read) => {
       const item=create('span','sc-infrastructure-badge sc-status-badge sc-runtime-badge');
-      slot.append(item);
+      slot.append(item);runtimeBadges.push(item);
       const refresh=()=>{
         const value=read();item.hidden=!value;
         if(!value)return;
@@ -2149,7 +2384,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
           /waiting|connecting|starting|stopping|unknown|not sourced/i.test(value)?'pending':
           /live|running|ready|open|sourced/i.test(value)?'ready':'stopped';
       };
-      refresh();return refresh;
+      refresh();runtimeBadgeRefreshers.push(refresh);return refresh;
     };
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
@@ -2157,15 +2392,24 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
         source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
-      new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
+      const refreshSource=()=>{refresh();updateInfrastructureEmpty();};
+      new MutationObserver(refreshSource).observe(source,{childList:true,characterData:true,subtree:true});
     }
+    updateInfrastructureEmpty();
     // Viewer-specific text stays beside its viewer control. It is not a
     // runtime failure unless the viewer process itself reports an error.
     const sidebarState=document.getElementById('sidebar-state');
     if(sidebarState)legacy.append(sidebarState);
     const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
+    connectionMessage.id='sc-connection-message';
+    let connectionLabel=null,connectionDetail=null;
+    if(messagePrototype){
+      connectionLabel=create('strong','sc-infrastructure-label','Backend');
+      connectionDetail=create('span','sc-infrastructure-detail');
+      connectionMessage.append(connectionLabel,connectionDetail);
+    }
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
-    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
+    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot']){
       const source=document.getElementById(id);if(source)legacy.append(source);
     }
     for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
@@ -2182,10 +2426,30 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     slot.append(badge);
     const update=()=>{
       const state=window.__scConnection;
-      badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
-      badge.textContent=state?.ok===true?'Connected':state?.ok===false?'Disconnected':'Connecting…';
-      connectionMessage.textContent=state?.ok===false?(state.message||'Backend unavailable'):'';
-      connectionMessage.hidden=state?.ok!==false;
+      const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
+      badge.dataset.state=kind==='connected'?'ready':kind==='http-error'?'warning':kind==='pending'?'pending':'failed';
+      badge.textContent=messagePrototype
+        ?(kind==='connected'?'Backend: Connected':kind==='http-error'?'Backend: API error':kind==='pending'?'Backend: Connecting…':'Backend: Disconnected')
+        :(kind==='connected'?'Connected':kind==='http-error'?'API error':kind==='pending'?'Connecting…':'Disconnected');
+      const connectionText=kind==='transport-error'
+        ?'Backend unreachable · '+(state.message||'No response from the lab server.')
+        :kind==='http-error'?'Backend responded with '+(state.message||'an HTTP error')+'. Live status is unavailable.':'';
+      if(messagePrototype && connectionDetail){
+        connectionDetail.textContent=kind==='transport-error'
+          ?(state.message||'No response from the lab server.')
+          :kind==='http-error'?'HTTP '+(state.message||'error')+'. Live status is unavailable.':'';
+      }else{
+        connectionMessage.textContent=connectionText;
+      }
+      connectionMessage.dataset.scState=kind==='http-error'?'warning':'failure';
+      connectionMessage.hidden=kind!=='transport-error'&&kind!=='http-error';
+      connectionMessage.setAttribute('role',kind==='transport-error'?'alert':'status');
+      connectionMessage.setAttribute('aria-live',kind==='transport-error'?'assertive':'polite');
+      const offline=kind==='transport-error'||kind==='http-error';
+      runtimeBadgeRefreshers.forEach(refresh=>refresh());
+      runtimeBadges.forEach(item=>{if(offline)item.hidden=true;});
+      window.SCROBOT?.applyInfrastructureConnectionState?.(offline);
+      updateInfrastructureEmpty();
     };
     window.addEventListener('scrobot:connection',update);update();
   }
