@@ -6,6 +6,29 @@
   'use strict';
   if (window.__scrobotComponentsInstalled) return;
   window.__scrobotComponentsInstalled = true;
+  const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
+    ? window.__scPendingNotifications : [];
+  window.__scPendingNotifications = pendingNotificationQueue;
+  const pendingInfrastructureQueue = Array.isArray(window.__scPendingInfrastructure)
+    ? window.__scPendingInfrastructure : [];
+  window.__scPendingInfrastructure = pendingInfrastructureQueue;
+  window.SCROBOT = window.SCROBOT || {};
+  // The lab's deferred app script may report an error before DOMContentLoaded.
+  // Queue it now so the shared notice host receives it after initialization.
+  window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
+    const text = String(message ?? '').trim();
+    if (text) pendingNotificationQueue.push({message: text, severity, options});
+  };
+  window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
+    const id = String(key || '').trim();
+    if (id) pendingInfrastructureQueue.push({
+      key: id, message: String(message ?? '').trim(), severity
+    });
+  };
+  window.SCROBOT.clearInfrastructureMessage = key => {
+    const id = String(key || '').trim();
+    if (id) pendingInfrastructureQueue.push({key: id, clear: true});
+  };
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => Array.from(root.querySelectorAll(s));
   const create = (tag, className, label) => {
@@ -314,6 +337,9 @@
       else main.prepend(host);
     }
 
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', 'Notifications');
+
     let notice = q('#notice');
     if (!notice) {
       notice = create('div', 'notice sc-notice');
@@ -353,18 +379,35 @@
         if (!node) {
           node = create('div', 'sc-status-message sc-infrastructure-message');
           node.dataset.scInfrastructureKey = key;
+          const label = create('strong', 'sc-infrastructure-label');
+          const detail = create('span', 'sc-infrastructure-detail');
+          node.append(label, detail);
           node.setAttribute('role', 'status');
           node.setAttribute('aria-live', 'polite');
           area.append(node);
         }
-        node.textContent = entry.message;
+        const label = q(':scope > .sc-infrastructure-label', node);
+        const detail = q(':scope > .sc-infrastructure-detail', node);
+        const readableKey = key
+          .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+          .replace(/[-_]+/g, ' ')
+          .replace(/\\b\\w/g, value => value.toUpperCase());
+        label.textContent = readableKey;
+        detail.textContent = entry.message;
         node.dataset.scState = entry.severity === 'error' ? 'failure' : entry.severity;
+        node.setAttribute('role', entry.severity === 'error' ? 'alert' : 'status');
+        node.setAttribute('aria-live', entry.severity === 'error' ? 'assertive' : 'polite');
         node.classList.toggle('sc-infrastructure-warning', entry.severity === 'warning');
         node.classList.toggle('sc-infrastructure-error', entry.severity === 'error');
         existing.delete(key);
       }
       for (const node of existing.values()) node.remove();
-      window.SCROBOT?.applyInfrastructureConnectionState?.(['transport-error','http-error'].includes(window.__scConnection?.kind));
+      window.SCROBOT?.applyInfrastructureConnectionState?.(
+        ['transport-error','http-error'].includes(window.__scConnection?.kind)
+      );
+      const empty = q('.sc-infrastructure-empty', main);
+      if (empty) empty.hidden = Array.from(area.children).some(node =>
+        !node.hidden && Boolean(node.textContent.trim()));
     };
     window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
       const id = String(key || '').trim();
@@ -397,6 +440,13 @@
       });
     };
     window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
+    const queuedInfrastructure = Array.isArray(window.__scPendingInfrastructure)
+      ? window.__scPendingInfrastructure.splice(0) : [];
+    queuedInfrastructure.forEach(item => {
+      if (!item || !item.key) return;
+      if (item.clear) window.SCROBOT.clearInfrastructureMessage(item.key);
+      else window.SCROBOT.setInfrastructureMessage(item.key, item.message, item.severity);
+    });
     window.SCROBOT.isTransportFailure = error => {
       const text = String(error?.message ?? error ?? '');
       return window.__scConnection?.kind === 'transport-error' &&
@@ -562,15 +612,31 @@
     const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
+    const infrastructurePanel=create('section','sc-infrastructure-panel');
+    infrastructurePanel.dataset.scComponent='infrastructure';
+    infrastructurePanel.setAttribute('aria-labelledby','sc-infrastructure-title');
+    const infrastructureHeading=create('div','sc-infrastructure-heading');
+    const infrastructureTitle=create('h2','sc-infrastructure-title','Infrastructure');
+    infrastructureTitle.id='sc-infrastructure-title';
+    const infrastructureCaption=create('span','sc-infrastructure-caption',
+      'Backend · simulation · required services');
+    infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
+    const infrastructureEmpty=create('p','sc-infrastructure-empty',
+      'No active infrastructure alerts reported.');
+    infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+    const updateInfrastructureEmpty=()=>{
+      infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
+        !node.hidden && Boolean(node.textContent.trim()));
+    };
     const runtimeBadges=[];
     const runtimeBadgeRefreshers=[];
     if(hero){
-      hero.append(messages);
+      hero.append(infrastructurePanel);
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
       if(telemetry)hero.after(telemetry);
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
-      hero.append(messages);
+      hero.append(infrastructurePanel);
       if(document.body.classList.contains('sc-mesh')){
         messages.classList.add('sc-infrastructure-status');
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
@@ -621,14 +687,19 @@
         source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
-      new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
+      const refreshSource=()=>{refresh();updateInfrastructureEmpty();};
+      new MutationObserver(refreshSource).observe(source,{childList:true,characterData:true,subtree:true});
     }
+    updateInfrastructureEmpty();
     // Viewer-specific text stays beside its viewer control. It is not a
     // runtime failure unless the viewer process itself reports an error.
     const sidebarState=document.getElementById('sidebar-state');
     if(sidebarState)legacy.append(sidebarState);
     const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
     connectionMessage.id='sc-connection-message';
+    const connectionLabel=create('strong','sc-infrastructure-label','Backend');
+    const connectionDetail=create('span','sc-infrastructure-detail');
+    connectionMessage.append(connectionLabel,connectionDetail);
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot']){
       const source=document.getElementById(id);if(source)legacy.append(source);
@@ -649,16 +720,20 @@
       const state=window.__scConnection;
       const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
       badge.dataset.state=kind==='connected'?'ready':kind==='http-error'?'warning':kind==='pending'?'pending':'failed';
-      badge.textContent=kind==='connected'?'Connected':
-        kind==='http-error'?'API error':kind==='pending'?'Connecting…':'Disconnected';
-      connectionMessage.textContent=kind==='transport-error'
-        ?'Backend unreachable · '+(state.message||'No response from the lab server.')
-        :kind==='http-error'?'Backend responded with '+(state.message||'an HTTP error')+'. Live status is unavailable.':'';
+      badge.textContent=kind==='connected'?'Backend: Connected':
+        kind==='http-error'?'Backend: API error':kind==='pending'?'Backend: Connecting…':'Backend: Disconnected';
+      connectionDetail.textContent=kind==='transport-error'
+        ?(state.message||'No response from the lab server.')
+        :kind==='http-error'?'HTTP '+(state.message||'error')+'. Live status is unavailable.':'';
+      connectionMessage.dataset.scState=kind==='http-error'?'warning':'failure';
       connectionMessage.hidden=kind!=='transport-error'&&kind!=='http-error';
+      connectionMessage.setAttribute('role',kind==='transport-error'?'alert':'status');
+      connectionMessage.setAttribute('aria-live',kind==='transport-error'?'assertive':'polite');
       const offline=kind==='transport-error'||kind==='http-error';
       runtimeBadgeRefreshers.forEach(refresh=>refresh());
       runtimeBadges.forEach(item=>{if(offline)item.hidden=true;});
       window.SCROBOT?.applyInfrastructureConnectionState?.(offline);
+      updateInfrastructureEmpty();
     };
     window.addEventListener('scrobot:connection',update);update();
   }
