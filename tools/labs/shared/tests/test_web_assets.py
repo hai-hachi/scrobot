@@ -55,7 +55,16 @@ class WebAssetsTests(unittest.TestCase):
         self.assertNotIn(sync_lab_theme.END, rendered)
         self.assertTrue(rendered.rstrip().endswith("</html>"))
         self.assertEqual(sync_lab_theme.expected_for(path, rendered), rendered)
-        self.assertIn(sync_lab_theme.START, original)  # Legacy snapshot exercises migration.
+
+        legacy = (
+            original.rstrip() + "\n\n" + sync_lab_theme.START + "\n" +
+            sync_lab_theme.shared_css() + "\n" + sync_lab_theme.END + "\n"
+        )
+        migrated = sync_lab_theme.expected_for(path, legacy)
+        self.assertNotIn(sync_lab_theme.START, migrated)
+        self.assertNotIn(sync_lab_theme.END, migrated)
+        self.assertTrue(migrated.rstrip().endswith("</html>"))
+        self.assertEqual(sync_lab_theme.expected_for(path, migrated), migrated)
 
     def test_other_assets_unchanged(self):
         with tempfile.TemporaryDirectory() as directory:
