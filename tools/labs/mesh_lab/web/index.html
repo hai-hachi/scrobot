@@ -1140,7 +1140,7 @@ body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-detail{min-width:0;colo
 body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-empty{margin:0;padding:2px 0 0;color:var(--sc-muted);font-size:11px;line-height:1.45}
 body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-empty[hidden]{display:none!important}
 body.sc-mesh .sc-contextual-message{max-width:100%;overflow-wrap:anywhere}
-body.sc-mesh #connection{display:none!important}
+body.sc-mesh #connection,body.sc-mesh .sc-head-status .sc-runtime-badge{display:none!important}
 @media(max-width:900px){body.sc-mesh .sc-infrastructure-caption{text-align:left}}
 @media(max-width:650px){body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-message{grid-template-columns:minmax(0,1fr);gap:2px}}
 body.sc-mesh .sc-telemetry{gap:12px}
@@ -1327,7 +1327,7 @@ async function refreshAudit(userInitiated=false){
   $('auditError').textContent=data.robot.error||'';
   $('auditError').hidden=!$('auditError').textContent;
   if(userInitiated){
-   meshNotify(data.robot.error?'Geometry audit completed with an issue. Details are shown in the audit panel.':'Geometry audit refreshed.','success');
+   meshNotify(data.robot.error?'Geometry audit completed with an issue. Details are shown in the audit panel.':'Geometry audit refreshed.',data.robot.error?'warning':'success');
   }
  }catch(e){
   if(!window.SCROBOT?.isTransportFailure?.(e)){
