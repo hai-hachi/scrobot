@@ -1009,13 +1009,13 @@ body > footer.sc-actionbar .sc-experiment-status > [data-sc-experiment-lines="tr
 </style><script>
  // Report API transport through the shared connection badge; do not add polling.
  async function scStatusRequest(url, options) {
-   const isApi = /^\\/api\\//.test(String(url));
+   const isApi = String(url).startsWith("/api/");
    const report = (kind,message='') => {
      if(!isApi)return;
      if(window.SCROBOT?.reportConnection)window.SCROBOT.reportConnection(kind,message);
      else {window.__scConnection={ok:kind==='connected',kind,message};window.dispatchEvent(new Event('scrobot:connection'));}
    };
-   try {const response=await fetch(url,options);report('connected');return response;}
+   try {const response=await fetch(url,options);report(response.ok?'connected':'http-error',response.ok?'':'HTTP '+response.status);return response;}
    catch(error){report('transport-error',error.message||'Disconnected');throw error;}
  }
 </script></head><body class="sc-lab sc-odometry" data-sc-message-prototype="shared">
