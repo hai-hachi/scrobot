@@ -421,6 +421,11 @@
       }, duration) : null;
     };
 
+    const pendingNotifications = Array.isArray(window.__scPendingNotifications)
+      ? window.__scPendingNotifications.splice(0) : [];
+    pendingNotifications.forEach(item => {
+      if (item && item.message) window.SCROBOT.notify(item.message, item.severity || 'info', item.options || {});
+    });
     // Other static notices keep their local position; only the canonical
     // #notice node is promoted into the shared notification region.
     qa('main .notice,main .alert,main [role="alert"]', document)
