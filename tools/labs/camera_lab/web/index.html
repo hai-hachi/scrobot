@@ -1713,7 +1713,7 @@ async function initialize(){
  setInterval(poll,1000);
  setInterval(showTagFrame,500);
 }
-initialize().catch(err=>{$("health").textContent=err.message});
+initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health").textContent=err.message});
 
 /* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
 (function(){
@@ -1749,7 +1749,7 @@ initialize().catch(err=>{$("health").textContent=err.message});
       const info=await r.json();
       slider.value=String(info.max_rtf);
       show();
-    }catch(e){note.textContent="Unable to load RTF cap: "+e.message;}
+    }catch(e){if(!window.SCROBOT?.isTransportFailure(e))note.textContent="Unable to load RTF cap: "+e.message;}
     btn.addEventListener("click",async()=>{
       btn.disabled=true;
       try{
@@ -1761,7 +1761,7 @@ initialize().catch(err=>{$("health").textContent=err.message});
         if(!r.ok || result.error)throw new Error(result.error||"HTTP "+r.status);
         note.textContent="Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
           "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.";
-      }catch(e){note.textContent="Unable to save RTF cap: "+e.message;}
+      }catch(e){if(!window.SCROBOT?.isTransportFailure(e))note.textContent="Unable to save RTF cap: "+e.message;}
       finally{btn.disabled=false;}
     });
   }
