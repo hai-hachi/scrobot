@@ -364,6 +364,7 @@
         existing.delete(key);
       }
       for (const node of existing.values()) node.remove();
+      window.SCROBOT?.applyInfrastructureConnectionState?.(['transport-error','http-error'].includes(window.__scConnection?.kind));
     };
     window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
       const id = String(key || '').trim();
@@ -380,6 +381,20 @@
     window.SCROBOT.clearInfrastructureMessage = key => {
       infrastructureState.delete(String(key || ''));
       renderInfrastructureMessages();
+    };
+    const offlineVisibility = new WeakMap();
+    window.SCROBOT.applyInfrastructureConnectionState = offline => {
+      const area = q('.sc-status-messages', main);
+      if (!area) return;
+      Array.from(area.children).filter(node => node.id !== 'sc-connection-message').forEach(node => {
+        if (offline) {
+          if (!offlineVisibility.has(node)) offlineVisibility.set(node, node.hidden);
+          node.hidden = true;
+        } else if (offlineVisibility.has(node)) {
+          node.hidden = !node.textContent.trim();
+          offlineVisibility.delete(node);
+        }
+      });
     };
     window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
     window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
@@ -543,6 +558,8 @@
     const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
+    const runtimeBadges=[];
+    const runtimeBadgeRefreshers=[];
     if(hero){
       hero.append(messages);
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
@@ -553,7 +570,7 @@
       if(document.body.classList.contains('sc-mesh')){
         messages.classList.add('sc-infrastructure-status');
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
-        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
+        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);runtimeBadges.push(sim);
         renderMeshInfrastructure();
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
@@ -582,7 +599,7 @@
     legacy.hidden=true;head.append(legacy);
     const makeBadge = (label, read) => {
       const item=create('span','sc-infrastructure-badge sc-status-badge sc-runtime-badge');
-      slot.append(item);
+      slot.append(item);runtimeBadges.push(item);
       const refresh=()=>{
         const value=read();item.hidden=!value;
         if(!value)return;
@@ -592,7 +609,7 @@
           /waiting|connecting|starting|stopping|unknown|not sourced/i.test(value)?'pending':
           /live|running|ready|open|sourced/i.test(value)?'ready':'stopped';
       };
-      refresh();return refresh;
+      refresh();runtimeBadgeRefreshers.push(refresh);return refresh;
     };
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
@@ -607,6 +624,7 @@
     const sidebarState=document.getElementById('sidebar-state');
     if(sidebarState)legacy.append(sidebarState);
     const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
+    connectionMessage.id='sc-connection-message';
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot']){
       const source=document.getElementById(id);if(source)legacy.append(source);
@@ -633,6 +651,10 @@
         ?'Backend unreachable · '+(state.message||'No response from the lab server.')
         :kind==='http-error'?'Backend responded with '+(state.message||'an HTTP error')+'. Live status is unavailable.':'';
       connectionMessage.hidden=kind!=='transport-error'&&kind!=='http-error';
+      const offline=kind==='transport-error'||kind==='http-error';
+      runtimeBadgeRefreshers.forEach(refresh=>refresh());
+      runtimeBadges.forEach(item=>{if(offline)item.hidden=true;});
+      window.SCROBOT?.applyInfrastructureConnectionState?.(offline);
     };
     window.addEventListener('scrobot:connection',update);update();
   }
