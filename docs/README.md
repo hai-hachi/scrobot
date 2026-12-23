@@ -21,6 +21,14 @@ contains cross-cutting architecture, operations, CI, validation, and history.
   control interfaces, actions, and hardware interfaces.
 - Package-level details belong in each `src/<package>/README.md`.
 
+## Mathematical references
+
+- [LaTeX mathematical notes](latex/README.md) — editable `.tex` sources and
+  compiled PDFs for repository-wide equations and estimation models.
+- [Extended Kalman Filter (PDF)](latex/EKF.pdf) and
+  [LaTeX source](latex/EKF.tex) — SCROBOT's 15-state EKF, sensor fusion,
+  covariance matrices, and tuning mathematics.
+
 ## Build, deployment, and operations
 
 - [CI workflow guide](ci/README.md) — workflow triggers, checks, validation
@@ -57,11 +65,12 @@ procedures or a substitute for the present package and lab READMEs.
 ## Documentation ownership
 
 - Repository-wide or cross-package topics: `docs/`.
+- Mathematical and estimation references with LaTeX source and PDF: `docs/latex/`.
 - ROS package API, implementation, and launch behavior: `src/<package>/README.md`.
 - Repeatable debug/regression commands: `src/scrobot_debug/debug_md/`.
-- Developer tools and lab catalog: `tools/README.md`.
+- Developer tool catalog: `tools/README.md`.
 - Individual lab procedures: `tools/labs/<lab>/README.md`.
-- Shared lab frontend, architecture, and configuration rules:
+- Shared lab architecture, configuration and frontend standards:
   `tools/labs/docs/`.
 
 For edits, follow [documentation standards](documentation-standards.md).
