@@ -391,7 +391,7 @@
         const readableKey = key
           .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
           .replace(/[-_]+/g, ' ')
-          .replace(/\\b\\w/g, value => value.toUpperCase());
+          .replace(/\b\w/g, value => value.toUpperCase());
         label.textContent = readableKey;
         detail.textContent = entry.message;
         node.dataset.scState = entry.severity === 'error' ? 'failure' : entry.severity;
