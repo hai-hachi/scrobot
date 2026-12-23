@@ -228,7 +228,10 @@ class SharedComponentContracts(unittest.TestCase):
             'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {',
             1,
         )[1].split('}', 1)[0]
-        mobile_section = css.split('@media(max-width:900px)', 1)[1]
+        mobile_section = css.split(
+            '/* Narrow viewports use the same status slot above a horizontally scrollable action row. */',
+            1,
+        )[1]
         mobile = mobile_section.split(
             'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {',
             1,
