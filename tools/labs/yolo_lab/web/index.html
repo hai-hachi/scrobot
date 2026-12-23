@@ -470,7 +470,8 @@ body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status)
   align-content:center;align-items:center;gap:0!important;
   flex:0 1 50%!important;width:50%;min-width:180px;max-width:50%;
   height:36px!important;min-height:36px!important;max-height:36px!important;
-  margin:0!important;padding:0!important;overflow:hidden!important;
+  margin:0!important;padding:0 12px 0 0!important;overflow:hidden!important;
+  border:0!important;border-right:1px solid var(--sc-line,#344457)!important;
   color:var(--sc-muted,#a6b6c4);font-size:11px;line-height:1.4
 }
 body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > * {
@@ -539,7 +540,9 @@ body > .sc-actionbar :is(.publish-control,.publish-tracker-control) > :is(select
     overflow:visible!important
   }
   body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {
-    flex:0 0 36px!important;width:100%!important;max-width:none!important
+    flex:0 0 36px!important;width:100%!important;max-width:none!important;
+    padding:0 0 8px!important;border-right:0!important;
+    border-bottom:1px solid var(--sc-line,#344457)!important
   }
   body > .sc-actionbar :is(.sc-action-groups,.actions) {
     flex:0 0 30px!important;width:100%!important;justify-content:flex-start!important;
@@ -931,8 +934,7 @@ body.sc-performance .sc-notice-host:not([hidden])::before {
 }
 body.sc-performance .sc-experiment-status {
   display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:3px;
-  min-width:245px;max-width:440px;margin:0;padding:2px 12px 2px 0;
-  border:0;border-right:1px solid var(--sc-ui-line,#344457);
+  min-width:245px;max-width:440px;margin:0;
   color:var(--sc-control-text,#edf5fa);text-align:left;
 }
 body.sc-lab .sc-experiment-heading {
