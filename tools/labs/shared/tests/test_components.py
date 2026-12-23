@@ -210,7 +210,7 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn('function renderExperimentStatus(data)', app)
         self.assertIn("renderExperimentStatus(result)", app)
         self.assertIn("class=\"fineprint sc-contextual-message\" id=\"run-info\"", html)
-        self.assertIn("id=\"sc-experiment-status\"", html)
+        self.assertIn("status.id='sc-experiment-status'", html)
         self.assertEqual(expected_for(PERFORMANCE_HTML, html), html)
 
     def test_components_do_not_issue_ros_or_setting_requests(self):
