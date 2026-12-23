@@ -603,7 +603,7 @@
     if(sidebarState)legacy.append(sidebarState);
     const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
-    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
+    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot']){
       const source=document.getElementById(id);if(source)legacy.append(source);
     }
     for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
