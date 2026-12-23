@@ -61,3 +61,27 @@ Do not introduce a new generic `.content` or `.shell` wrapper, duplicate
 shared component CSS in a lab stylesheet, or make the Hub an exception to the
 single-main contract. Lab-owned CSS should describe domain-specific layout
 and visualization geometry only.
+
+## Shared message presentation
+
+`lab_components.js` and `lab_components.css` own the common message
+presentation. The message-system prototype is opt-in through
+`body[data-sc-message-prototype="shared"]`; do not enable it for a lab until
+that lab has a domain-owned adapter and tests.
+
+The shared API is:
+
+- `SCROBOT.setInfrastructureMessage(key, message, severity)`
+- `SCROBOT.clearInfrastructureMessage(key)`
+- `SCROBOT.notify(message, severity, options)`
+- `SCROBOT.reportConnection(kind, message)`
+
+Infrastructure messages are keyed persistent conditions. Notifications are
+one-shot user feedback. Connection state is separate from simulation
+readiness. The shared component does not poll ROS, Gazebo or lab APIs and does
+not own experiment state. Each lab maps its existing status snapshot into
+these presentation APIs.
+
+Lighting Lab is the approved reference adapter and visual baseline; see
+[`MESSAGE_SYSTEM.md`](../docs/MESSAGE_SYSTEM.md) for its ownership map and
+the required migration sequence.
