@@ -3,7 +3,7 @@
 schema_version: 1
 lab: mobility
 settings:
-  profile: spin
+  profile: forward
   target_rpm: 90.0
   pre_s: 1.0
   hold_s: 5.0

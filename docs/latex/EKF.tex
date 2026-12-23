@@ -10,6 +10,7 @@
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage{fancyhdr}
+\usepackage{xurl}
 \usepackage{hyperref}
 \setcounter{MaxMatrixCols}{20}
 
@@ -89,9 +90,9 @@ SCROBOT uses two measurement paths which meet at the EKF:
 
 \begin{itemize}
   \item \textbf{Wheel path:} STM32 encoder counts on the real robot, or
-  Gazebo wheel-joint state in simulation, become \texttt{/joint\_states}.
-  \texttt{diff\_drive\_controller} integrates wheel position and publishes
-  \texttt{/diff\_drive\_controller/odom}.
+  Gazebo wheel-joint state in simulation, become \nolinkurl{/joint_states}.
+  \nolinkurl{diff_drive_controller} integrates wheel position and publishes
+  \nolinkurl{/diff_drive_controller/odom}.
   \item \textbf{IMU path:} The D435i raw IMU is transformed into the robot frame.
   \texttt{imu\_filter\_madgwick} estimates orientation and publishes
   \texttt{/imu/data}.
@@ -190,7 +191,7 @@ These equations are a planar explanatory reduction. The package evaluates its
 full three-dimensional transfer function and its Jacobian, then applies the
 planar constraints when \texttt{two\_d\_mode} is enabled.
 
-\subsection{The transition Jacobian $F_k$}
+\subsection{The transition Jacobian \texorpdfstring{$F_k$}{F sub k}}
 
 The Extended Kalman Filter linearizes the nonlinear transition around the
 current estimate:
@@ -280,7 +281,7 @@ the EKF. Acceleration fusion would require enabling the appropriate
 \texttt{imu0\_config} entries and verifying frame, units, gravity handling,
 and covariance.
 
-\subsection{How $H$ is constructed}
+\subsection{How \texorpdfstring{$H$}{H} is constructed}
 
 For each incoming measurement, the implementation builds a reduced matrix
 whose rows correspond only to enabled, finite measurement components. In
@@ -345,7 +346,7 @@ covariance properties in finite-precision computation.
 
 \section{Meaning and tuning of the covariance matrices}
 
-\subsection{Process-noise covariance $Q$}
+\subsection{Process-noise covariance \texorpdfstring{$Q$}{Q}}
 
 $Q$ describes uncertainty in the prediction model: wheel slip, unmodelled
 acceleration, imperfect kinematics, and other disturbances. Increasing a
@@ -379,7 +380,7 @@ The parameter accepts either all 225 entries of the $15\times15$ matrix or
 its 15 diagonal entries. Off-diagonal terms can represent correlated process
 noise, but should not be added without a defensible model.
 
-\subsection{Measurement-noise covariance $R$}
+\subsection{Measurement-noise covariance \texorpdfstring{$R$}{R}}
 
 $R$ describes uncertainty in the current sensor measurement. It is taken from
 the covariance fields in the incoming ROS message, then reduced to the
@@ -403,7 +404,7 @@ runtime before tuning $Q$. In the EKF implementation, selected measurement
 variances below $10^{-9}$ are raised to $10^{-9}$ for numerical stability;
 this is not a substitute for meaningful sensor covariance values.
 
-\subsection{State-estimate covariance $P$}
+\subsection{State-estimate covariance \texorpdfstring{$P$}{P}}
 
 $P$ describes uncertainty in the EKF's current estimate. It is propagated in
 every prediction and correction. The initial value can be set with
@@ -413,7 +414,7 @@ covariance affects startup behavior; it is not a sensor-noise parameter.
 
 \section{Other relevant EKF parameters}
 
-\begin{tabularx}{\textwidth}{@{}>{\ttfamily}p{0.34\textwidth}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\raggedright\arraybackslash}p{0.48\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \normalfont Parameter & Purpose and SCROBOT value\\
 \midrule
