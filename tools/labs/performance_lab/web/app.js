@@ -363,7 +363,7 @@ async function refreshHistory(){
       actions.append(button);tr.append(actions);
       tbody.append(tr);
     }
-  }catch(e){alertText(e.message,true)}
+  }catch(e){$('history-rows').replaceChildren(emptyRow(9,'Run history unavailable; backend status is shown above.'));}
   finally{historyBusy=false}
 }
 
@@ -411,8 +411,8 @@ async function refresh(){
     }
     buttons();
   }catch(e){
-    $('connection').textContent='Disconnected';
-    $('top-status').textContent=e.message;
+    // Background status failures belong to the shared Infrastructure channel.
+    // Keep the last known simulation and experiment state; do not emit a notice.
   }
 }
 
