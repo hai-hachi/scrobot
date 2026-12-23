@@ -6,7 +6,7 @@ import unittest
 
 from tools.labs.shared.sync_lab_theme import (
     INLINE, EXTERNAL, PERFORMANCE_HTML, ROOT, START, END,
-    LAYOUT_START, LAYOUT_END, expected_for,
+    LAYOUT_START, LAYOUT_END, expected_for, shared_css,
 )
 
 
@@ -16,7 +16,11 @@ class LabVisualStyleTests(unittest.TestCase):
             with self.subTest(path=str(path.relative_to(ROOT))):
                 text = path.read_text(encoding='utf-8')
                 self.assertEqual(expected_for(path, text), text)
-                if path != PERFORMANCE_HTML:
+                if path == EXTERNAL:
+                    self.assertEqual(text.count(START), 0)
+                    self.assertEqual(text.count(END), 0)
+                    self.assertTrue(text.rstrip().endswith(shared_css()))
+                elif path != PERFORMANCE_HTML:
                     self.assertEqual(text.count(START), 1)
                     self.assertEqual(text.count(END), 1)
                 if path != EXTERNAL:
