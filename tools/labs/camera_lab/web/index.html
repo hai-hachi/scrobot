@@ -1681,7 +1681,7 @@ function update(s){
 }
 async function poll(){
  try{const response=await scStatusRequest("/api/status",{cache:"no-store"});if(response.ok)update(await response.json())}
- catch(err){$("health").textContent="Dashboard connection lost: "+err.message}
+ catch(err){ /* Shared Infrastructure status owns backend polling failures. */ }
 }
 async function initialize(){
  const response=await scStatusRequest("/api/modes");modes=await response.json();
