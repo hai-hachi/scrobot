@@ -397,6 +397,11 @@
       });
     };
     window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
+    window.SCROBOT.isTransportFailure = error => {
+      const text = String(error?.message ?? error ?? '');
+      return window.__scConnection?.kind === 'transport-error' &&
+        /failed to fetch|networkerror|network request failed|load failed|err_connection_refused|err_network|local web service unavailable/i.test(text);
+    };
     window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
       const text = String(message ?? '').trim();
       if (!text) {
@@ -406,8 +411,7 @@
       }
       // A rejected fetch belongs to Infrastructure, where the connection
       // monitor reports it. Do not echo the same transport failure here.
-      const transportFailure = /failed to fetch|networkerror|network request failed|load failed|err_connection_refused|err_network|local web service unavailable/i.test(text);
-      if (transportFailure && window.__scConnection?.kind === 'transport-error') return;
+      if (window.SCROBOT.isTransportFailure(text)) return;
       const level = severity === true ? 'error' :
         ['success', 'warning', 'error'].includes(String(severity).toLowerCase())
           ? String(severity).toLowerCase() : 'info';
