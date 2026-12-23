@@ -1680,7 +1680,7 @@ async function getStatus(){
    $("v-"+key+"-exp").textContent=f.exposure?("B "+f.exposure.mean+"% / dark "+f.exposure.clipped_dark+"%"):"—";
   }
   updateLightingInfrastructure(s);
- }catch(e){$("conn").textContent="Disconnected";updateLightingInfrastructure(null);}
+ }catch(e){ /* Shared Infrastructure status owns backend polling failures. */ }
  finally{statusBusy=false;}
 }
 let controlsHydrated=false;
