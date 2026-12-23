@@ -2031,7 +2031,7 @@ async function init(){
  loadCamera(status.saved_camera||status.camera||options.camera_default);
  loadYolo(status.saved_yolo||status.yolo||options.yolo_default);
  await poll();notify("Ready. Save camera settings and YOLO scene settings separately, then Start YOLO inspection scene.");
- setInterval(()=>poll().catch(e=>notify(e.message,true)),1100);
+ setInterval(()=>poll().catch(()=>{}),1100); // Shared Infrastructure status owns poll failures.
 }
 init().catch(e=>notify(e.message,true));
 
