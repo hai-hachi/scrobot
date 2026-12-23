@@ -410,6 +410,7 @@ Both labs opt into the shared message presentation. The adapters use their exist
 - The published-calibration mismatch stays beside its Publish controls as Contextual information; it is not Infrastructure health.
 - User-triggered action outcomes go to Notifications. A continuing runtime/readiness condition stays in Infrastructure.
 - The same shared message CSS contract is synchronized into all standalone page snapshots. Lighting remains visually unchanged by the new Mobility/Odometry selectors.
+- The Experiment slot uses two direct children, `.sc-experiment-heading` and `.sc-experiment-detail`, matching Performance Lab. Keep the same 245–440px desktop width cap; the secondary detail line must use normal weight rather than inheriting the bold heading weight.
 
 ### Validation checklist
 
