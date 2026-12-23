@@ -80,29 +80,22 @@ footer{text-align:center;font-size:10px;letter-spacing:1.5px;color:#7893a6;paddi
 @media(max-width:1020px){.form-grid,.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content{padding:20px 15px}.lab-head{padding:12px 15px}}
 @media(max-width:680px){.form-grid,.metric-grid{grid-template-columns:1fr}.split{gap:8px}.hero{flex-direction:column;align-items:flex-start}.panel{padding:13px}.panel-heading{flex-direction:column;align-items:flex-start}.connection{margin-left:0}.tab{padding:7px 9px}.content{padding:15px 10px}}
 
-/* Keep Performance Lab notices as full cards inside the shared action bar. */
-body.sc-lab :is(.sc-experiment-status,.sc-action-status) > #notice {
+/* Restore the full notice card after the shared status-message reset. */
+body.sc-lab .sc-hero > .sc-status-messages > #notice.error {
   display:block;
-  flex:1 1 100%;
   width:100%;
   min-width:0;
   max-width:100%;
   margin:0;
   padding:8px 12px;
-  border:1px solid #327866;
+  border:1px solid #85515f;
   border-radius:6px;
-  background:#184038;
-  color:#c8ffee;
+  background:#40242b;
+  color:#ffd0d3;
   line-height:1.45;
   white-space:pre-wrap;
   overflow-wrap:anywhere;
 }
-body.sc-lab :is(.sc-experiment-status,.sc-action-status) > #notice.error {
-  border-color:#85515f;
-  background:#40242b;
-  color:#ffd0d3;
-}
-
 /* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
  * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
 :root{
