@@ -1261,24 +1261,25 @@ function pathPlot(data){
  g.font="11px system-ui";g.fillStyle="#9eafbf";g.fillText("Start at center",10,h-9);
 }
 function renderMobilityExperimentStatus(data){
- const stage=$("stage");stage.dataset.scExperimentLines="true";
- let heading=stage.querySelector("[data-sc-experiment-title]");
- let detail=stage.querySelector("[data-sc-experiment-detail]");
- if(!heading||!detail){
-  heading=document.createElement("span");heading.dataset.scExperimentTitle="";
-  detail=document.createElement("span");detail.dataset.scExperimentDetail="";
-  stage.replaceChildren(heading,detail);
- }
+ const stage=$("stage"),slot=$("sc-experiment-status");
+ if(!stage)return;
  const raw=String(data.stage||"idle").toLowerCase();
  const labels={idle:"Ready",pre:"Preparing",hold:"Holding",post:"Settling",complete:"Completed",aborted:"Cancelled"};
- heading.textContent="Mobility · "+(labels[raw]||raw.replace(/_/g," "));
+ const heading="Mobility · "+(labels[raw]||raw.replace(/_/g," "));
  const simTime=Number.isFinite(Number(data.sim_time))?Number(data.sim_time).toFixed(2)+" s":"—";
- detail.textContent=raw==="idle"?(data.gazebo_alive?"Step-response experiment ready":"Start the simulation to prepare a step-response test"):
+ const detailText=raw==="idle"?(data.gazebo_alive?"Step-response experiment ready":"Start the simulation to prepare a step-response test"):
   raw==="complete"?"Step-response complete · results available below":
   raw==="aborted"?"Step-response cancelled · inspect the run diagnostics":
   "Step-response phase · simulation time "+simTime;
- stage.dataset.state=raw==="complete"?"completed":raw==="aborted"?"failed":raw==="idle"?"ready":"running";
+ const detail=slot?.querySelector(".sc-experiment-detail")||document.createElement("span");
+ stage.className="sc-experiment-heading";
+ stage.textContent=heading;
+ detail.className="sc-experiment-detail";
+ detail.textContent=detailText;
+ const state=raw==="complete"?"completed":raw==="aborted"?"failed":raw==="idle"?"ready":"running";
+ if(slot){slot.replaceChildren(stage,detail);slot.dataset.state=state;}
 }
+document.addEventListener("scrobot:components-ready",()=>{if(last)renderMobilityExperimentStatus(last);});
 function display(data){
  last=data;
  if(!initial&&data.settings)loadConfig(data.settings);
