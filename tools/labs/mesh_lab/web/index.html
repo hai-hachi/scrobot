@@ -1241,6 +1241,7 @@ function renderMeshInfrastructure(){
  else window.SCROBOT?.clearInfrastructureMessage?.('gazebo-scene');
  const badge=$('mesh-simulation-badge');
  if(badge){
+  badge.hidden=false;
   badge.textContent='Simulation: '+(!meshState?'Waiting':meshState.gazebo_running?'Running':'Stopped');
   badge.dataset.state=!meshState?'pending':meshState.gazebo_running?'ready':'stopped';
  }
@@ -1423,9 +1424,9 @@ poll();refreshAudit();setInterval(poll,1000);
         });
         const result=await r.json();
         if(!r.ok || result.error)throw new Error(result.error||"HTTP "+r.status);
-        note.textContent="Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
-          "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.";
-      }catch(e){if(!window.SCROBOT?.isTransportFailure(e))note.textContent="Unable to save RTF cap: "+e.message;}
+        meshNotify("Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
+          "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.","success");
+      }catch(e){if(!window.SCROBOT?.isTransportFailure(e))meshNotify("Unable to save RTF cap: "+e.message,"error");}
       finally{btn.disabled=false;}
     });
   }
