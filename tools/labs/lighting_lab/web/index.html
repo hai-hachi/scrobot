@@ -1048,10 +1048,20 @@ body.sc-lighting .sc-card>.paneltitle{padding-bottom:8px;margin-bottom:8px}
 body.sc-lighting .sc-card h3:not(:first-child){border-top:1px solid var(--sc-line);padding-top:8px;margin-top:8px}
 body.sc-lighting .sc-card .divider:has(+h3){display:none}
 body.sc-lighting .sc-infrastructure-status{padding:12px!important;min-height:calc(12px * 1.45 + 26px)!important;gap:4px}
+body.sc-lighting .sc-infrastructure-panel{width:100%;min-width:0;padding:12px;background:var(--sc-panel);border:1px solid var(--sc-line);border-radius:var(--sc-radius)}
+body.sc-lighting .sc-infrastructure-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+body.sc-lighting .sc-infrastructure-title{font-size:12px;font-weight:700}
+body.sc-lighting .sc-infrastructure-caption{color:var(--sc-muted);font-size:10px}
+body.sc-lighting .sc-infrastructure-status{display:flex;flex-direction:column;gap:6px;min-width:0}
+body.sc-lighting .sc-infrastructure-message{display:grid;grid-template-columns:minmax(130px,190px) minmax(0,1fr);gap:10px;padding:6px 8px;border-radius:4px;background:var(--sc-raised);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+body.sc-lighting .sc-infrastructure-label{color:var(--sc-muted);font-weight:650}
+body.sc-lighting .sc-infrastructure-detail{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+body.sc-lighting .sc-infrastructure-empty{margin:0;color:var(--sc-muted);font-size:11px}
+body.sc-lighting .sc-infrastructure-empty[hidden],body.sc-lighting .sc-infrastructure-message[hidden]{display:none!important}
 body.sc-lighting #lightfields{gap:8px}
 @media(max-width:1000px){body.sc-lighting :is(.sc-two,.sc-light-feeds,.sc-light-render-grid,.sc-positioner-grid)>*{grid-column:1/-1!important}}
 </style></head>
-<body>
+<body class="sc-lighting" data-sc-message-prototype="shared">
 <header>
   <div class="brand">
     <div class="logo">S</div>
@@ -1369,6 +1379,7 @@ function materialsPayload(){
 function toast(message,bad=false){
  window.SCROBOT?.notify(message,bad?"error":"success");
 }
+async function action(path,data={},button=null){
  const b=button?$(button):null;
  if(b)b.disabled=true;
  try{
@@ -1625,10 +1636,41 @@ function lightingInfrastructureMessages(s){
  return messages;
 }
 function updateLightingInfrastructure(s){
- const node=$("lighting-infrastructure-detail");
- if(node){node.textContent=lightingInfrastructureMessages(s).join("\\n");node.hidden=!node.textContent;}
- const errors=$("lighting-backend-errors");
- if(errors)errors.textContent=(s?.errors||[]).join("\\n");
+ const set=window.SCROBOT?.setInfrastructureMessage;
+ const clear=window.SCROBOT?.clearInfrastructureMessage;
+ if(!set||!clear)return;
+ if(!s){
+  set("lighting-status","Status response is unavailable.", "error");
+  return;
+ }
+ clear("lighting-status");
+ const runtime=s.runtime_contract||{};
+ const process=runtime.process||{};
+ const checks=runtime.readiness?.checks||{};
+ if(s.simulation_managed!==false){
+  if(runtime.state==="failed"||s.gazebo_alive===false){
+   set("lighting-gazebo","Gazebo process exited"+(process.exit_code!==null&&process.exit_code!==undefined?" (exit "+process.exit_code+")":"")+". Check the Gazebo/ROS launch log.","error");
+  }else if(runtime.state==="starting"||runtime.state==="degraded"){
+   const pending=Object.entries(checks).filter(([,v])=>v.required&&v.ready!==true).map(([k])=>k.replaceAll("_"," "));
+   set("lighting-gazebo",runtime.readiness?.message||("Gazebo is running; waiting for "+(pending.join(", ")||"required runtime readiness")+"."),
+     runtime.state==="degraded"?"warning":"info");
+  }else if(runtime.state==="ready"){
+   clear("lighting-gazebo");
+  }else if(runtime.state==="stopped"){
+   set("lighting-gazebo","Simulation stopped. Start Gazebo when you are ready to inspect the scene.","info");
+  }
+ }
+ const world=checks.world_statistics;
+ if(world&&world.ready!==true&&runtime.state!=="starting"&&runtime.state!=="degraded"){
+  set("lighting-world-stats",world.message||"Waiting for fresh Gazebo world statistics.","warning");
+ }else clear("lighting-world-stats");
+ const camera=checks.robot_rgb_camera;
+ if(camera&&camera.ready!==true&&runtime.state!=="starting"&&runtime.state!=="degraded"){
+  set("lighting-robot-camera",camera.message||"Waiting for the robot RGB camera feed.","warning");
+ }else clear("lighting-robot-camera");
+ if(s.light_frames?.requested&&!s.light_frames.active){
+  set("lighting-marker-service",s.light_frames.error||"Light-frame overlay is waiting for the Gazebo GUI marker service.","warning");
+ }else clear("lighting-marker-service");
 }
 let statusBusy=false;
 async function getStatus(){
@@ -2298,7 +2340,7 @@ getStatus();
   window.__scrobotComponentsInstalled = true;
   // The new message presentation is opt-in during its Performance Lab review.
   // Other labs keep their current message routing until the prototype is approved.
-  const messagePrototype = document.body?.dataset.scMessagePrototype === 'performance';
+  const messagePrototype = ['performance', 'shared'].includes(document.body?.dataset.scMessagePrototype);
   if (messagePrototype) {
     const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
       ? window.__scPendingNotifications : [];
