@@ -1697,7 +1697,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
   window.__scrobotComponentsInstalled = true;
   // The new message presentation is opt-in during its Performance Lab review.
   // Other labs keep their current message routing until the prototype is approved.
-  const messagePrototype = document.body?.dataset.scMessagePrototype === 'performance';
+  const messagePrototype = ['performance', 'shared'].includes(document.body?.dataset.scMessagePrototype);
   if (messagePrototype) {
     const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
       ? window.__scPendingNotifications : [];
