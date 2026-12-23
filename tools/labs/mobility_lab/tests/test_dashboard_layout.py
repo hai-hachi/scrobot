@@ -71,6 +71,28 @@ class MobilityDashboardLayoutTests(unittest.TestCase):
         self.assertNotIn("trajectory-section",
                          self.inspector.canvases["rightChart"]["hierarchy"])
 
+    def test_slider_outputs_align_to_the_right_edge_of_each_control_card(self):
+        self.assertIn("body.sc-mobility :is(#controls-experiment,#controls-motor,#controls-physics) > .control > label", self.html)
+        self.assertIn("margin-left:auto", self.html)
+        self.assertIn("text-align:right", self.html)
+
+    def test_action_bar_yaml_and_result_actions_are_described(self):
+        for action_id in ("load-lab-config", "apply", "publish", "save", "csv",
+                          "downloadJson", "import", "builtin"):
+            self.assertIn(f'id="{action_id}"', self.html)
+        for label in ("Save Result", "Export CSV", "Export JSON",
+                      "Import CSV", "Restore Data"):
+            self.assertIn(label, self.html)
+        self.assertIn('id="result-actions-help"', self.html)
+        self.assertIn("Load YAML", self.html)
+        self.assertNotIn("Publish to main simulation", self.html)
+        self.assertNotIn('id="publishStatus"', self.html)
+        self.assertNotIn('id="labYamlStatus"', self.html)
+
+    def test_notice_host_follows_description_toggle(self):
+        self.assertIn("noticeHost.dataset.scDescription = '1'", self.html)
+        self.assertIn('html[data-sc-descriptions="hidden"] [data-sc-description="1"]', self.html)
+
     def test_both_wheels_use_same_chart_renderer_and_axes(self):
         self.assertIn('chart("leftChart",data,"left")', self.html)
         self.assertIn('chart("rightChart",data,"right")', self.html)

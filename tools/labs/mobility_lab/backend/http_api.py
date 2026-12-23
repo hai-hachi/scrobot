@@ -91,6 +91,10 @@ class Handler(BaseHTTPRequestHandler):
                 result = self.lab.upload_reference(body.get("csv", ""))
             elif route == "/api/reference/reset":
                 result = self.lab.reset_reference()
+            elif route == "/api/config/load":
+                if body != {}:
+                    raise ValueError("Load Lab YAML expects an empty object")
+                result = self.lab.load_lab_yaml()
             elif route == "/api/config/save":
                 if body != {}:
                     raise ValueError("Save Lab YAML uses current validated settings")

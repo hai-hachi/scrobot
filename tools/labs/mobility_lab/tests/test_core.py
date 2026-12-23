@@ -13,7 +13,7 @@ from core import (
 )
 from reference import (
     bundled_validation, compare_validation, phase_aligned_reference,
-    active_real_wheel,
+    active_real_wheel, status_label,
 )
 
 
@@ -148,6 +148,11 @@ class MobilityCoreTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 validate_settings(bad)
+
+
+    def test_combined_profiles_do_not_show_non_comparable_banner(self):
+        settings=validate_settings({**DEFAULTS,"profile":"forward","target_rpm":90.0})
+        self.assertEqual(status_label(settings,"builtin"), "")
 
 
 if __name__ == "__main__":
