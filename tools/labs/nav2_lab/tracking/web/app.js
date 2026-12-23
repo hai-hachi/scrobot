@@ -1438,25 +1438,19 @@ function showStatus(s){
   const running=s.stack_running,trial=s.trial_running;
   $('stack-dot').classList.toggle('on',running);
   $('stack-state').textContent=running?'Simulation running':'Simulation stopped';
-  $('action-state').textContent=s.controller_error?
-    'NAV2 CONTROLLER FAILED · Stop and restart Tracker':
-    trial?phaseProgress(s)+' · '+compactRunLabel(s.run_name,s.summary||s.live||{})+' · ROS '+(s.ros_domain_id??'—'):
-    running?'Gazebo ready · ROS domain '+(s.ros_domain_id??'—')+
-      ' · start a FollowPath trial':'Tracking simulator stopped';
-  if(running&&s.ros_domain_id!==78&&
-      s.ros_domain_id!==shownFallbackDomain){
-    shownFallbackDomain=s.ros_domain_id;
+  $('action-state').textContent=trial?
+    phaseProgress(s)+' · '+compactRunLabel(s.run_name,s.summary||s.live||{})+' · ROS '+(s.ros_domain_id??'—'):
+    running?'Tracker ready · start a FollowPath trial':'No active FollowPath experiment';
+  if(running&&s.ros_domain_id!==78){
     const busy=Object.keys(s.occupied_ros_domains||{}).join(', ');
-    notify('A previous ROS participant was found in domain '+(busy||'78')+
-      '. This Tracker session is isolated in domain '+s.ros_domain_id+
-      '. Existing processes were not terminated; stop old sessions to free resources.');
-  }
-  if(!running)shownFallbackDomain=null;
-  if(s.controller_error&&s.controller_error!==shownControllerError){
-    shownControllerError=s.controller_error;
-    notify(s.controller_error,true);
-  }
-  if(!s.controller_error)shownControllerError=null;
+    window.SCROBOT?.setInfrastructureMessage('nav2-tracker-domain',
+      'ROS domain isolation · '+(busy||'previous ROS participant detected')+
+      ' occupied; Tracker is isolated in domain '+s.ros_domain_id+
+      '. Existing processes were not terminated.', 'warning');
+  } else window.SCROBOT?.clearInfrastructureMessage('nav2-tracker-domain');
+  if(s.controller_error){
+    window.SCROBOT?.setInfrastructureMessage('nav2-tracker-controller',s.controller_error,'error');
+  } else window.SCROBOT?.clearInfrastructureMessage('nav2-tracker-controller');
   $('stack-log').textContent=s.stack_log||'No stack log.';
   $('run-log').textContent=s.trial_log||'No tracking log.';
   $('gazebo-log').textContent=s.gazebo_log||'Gazebo UI closed.';
