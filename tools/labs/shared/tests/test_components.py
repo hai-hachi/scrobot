@@ -213,6 +213,17 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn("status.id='sc-experiment-status'", html)
         self.assertIn('data-sc-message-prototype="performance"', html)
         self.assertEqual(expected_for(PERFORMANCE_HTML, html), html)
+
+        mesh_html = (ROOT / 'tools/labs/mesh_lab/web/index.html').read_text()
+        self.assertIn('data-sc-message-prototype="shared"', mesh_html)
+        self.assertIn("setInfrastructureMessage?.('gazebo-scene'", mesh_html)
+        self.assertIn('renderMeshExperimentStatus(', mesh_html)
+        self.assertIn("meshNotify(body.message||'Completed','success')", mesh_html)
+        self.assertIn('class="muted sc-contextual-message" id="auditError"', mesh_html)
+        self.assertNotIn('function experimentNotice(', mesh_html)
+
+        lighting_html = (ROOT / 'tools/labs/lighting_lab/web/index.html').read_text()
+        self.assertNotIn('data-sc-message-prototype="shared"', lighting_html)
         for relative in (
             'lighting_lab/web/index.html', 'camera_lab/web/index.html',
             'mobility_lab/web/index.html', 'odometry_lab/web/dashboard.html',
