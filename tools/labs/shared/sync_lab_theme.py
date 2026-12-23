@@ -46,7 +46,7 @@ def render_external(source):
     without leaving marker comments in the served stylesheet.
     """
     replacement = shared_css()
-    old = re.compile(re.escape(START) + r"[\\s\\S]*?" + re.escape(END))
+    old = re.compile(re.escape(START) + r"[\s\S]*?" + re.escape(END))
     if START in source or END in source:
         if source.count(START) != 1 or source.count(END) != 1:
             raise ValueError("Expected one complete theme marker pair")
