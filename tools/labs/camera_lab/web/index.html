@@ -2143,7 +2143,14 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
       group(null,[[q('button[onclick*="/api/benchmark"]'),'Benchmark']]);
       group(null,[['save','Save YAML']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
-      q('body > footer.statusbar')?.remove();
+      const legacyStatusbar=q('body > footer.statusbar');
+      const legacyNotice=byId('notice');
+      if(legacyStatusbar){
+        // Preserve the original notification node; the shared component moves
+        // it into the canonical notice host after this layout adapter finishes.
+        if(legacyNotice && legacyStatusbar.contains(legacyNotice)) legacyStatusbar.before(legacyNotice);
+        legacyStatusbar.remove();
+      }
       const connection=byId('connection');if(connection)headStatus.append(connection);
       qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
       qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
