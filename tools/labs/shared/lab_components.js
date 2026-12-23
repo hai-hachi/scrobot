@@ -333,7 +333,55 @@
 
     let sequence = 0;
     let timer = null;
+    const infrastructureState = new Map();
     window.SCROBOT = window.SCROBOT || {};
+    window.SCROBOT.reportConnection = (kind, message = '') => {
+      const connected = kind === 'connected';
+      window.__scConnection = {
+        ok: connected, kind, message: String(message || '')
+      };
+      window.dispatchEvent(new Event('scrobot:connection'));
+    };
+    const renderInfrastructureMessages = () => {
+      const area = q('.sc-status-messages', main);
+      if (!area) return;
+      const existing = new Map(qa('[data-sc-infrastructure-key]', area).map(node =>
+        [node.dataset.scInfrastructureKey, node]));
+      for (const [key, entry] of infrastructureState) {
+        let node = existing.get(key);
+        if (!entry.message) { if (node) node.remove(); continue; }
+        if (!node) {
+          node = create('div', 'sc-status-message sc-infrastructure-message');
+          node.dataset.scInfrastructureKey = key;
+          node.setAttribute('role', 'status');
+          node.setAttribute('aria-live', 'polite');
+          area.append(node);
+        }
+        node.textContent = entry.message;
+        node.dataset.scState = entry.severity === 'error' ? 'failure' : entry.severity;
+        node.classList.toggle('sc-infrastructure-warning', entry.severity === 'warning');
+        node.classList.toggle('sc-infrastructure-error', entry.severity === 'error');
+        existing.delete(key);
+      }
+      for (const node of existing.values()) node.remove();
+    };
+    window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
+      const id = String(key || '').trim();
+      if (!id) return;
+      const text = String(message ?? '').trim();
+      if (!text) infrastructureState.delete(id);
+      else infrastructureState.set(id, {
+        message: text,
+        severity: ['warning', 'error', 'success'].includes(String(severity).toLowerCase())
+          ? String(severity).toLowerCase() : 'warning'
+      });
+      renderInfrastructureMessages();
+    };
+    window.SCROBOT.clearInfrastructureMessage = key => {
+      infrastructureState.delete(String(key || ''));
+      renderInfrastructureMessages();
+    };
+    window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
     window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
       const text = String(message ?? '').trim();
       if (!text) {
@@ -341,6 +389,10 @@
         host.hidden = true;
         return;
       }
+      // A rejected fetch belongs to Infrastructure, where the connection
+      // monitor reports it. Do not echo the same transport failure here.
+      const transportFailure = /failed to fetch|networkerror|network request failed|load failed|err_connection_refused|err_network|local web service unavailable/i.test(text);
+      if (transportFailure && window.__scConnection?.kind === 'transport-error') return;
       const level = severity === true ? 'error' :
         ['success', 'warning', 'error'].includes(String(severity).toLowerCase())
           ? String(severity).toLowerCase() : 'info';
@@ -501,6 +553,7 @@
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
+    window.SCROBOT?.syncInfrastructureMessages?.();
     const sources = {
       conn:'Simulation',readiness:'Controller',health:'Simulation',
       sceneStatus:'Scene','top-status':'Simulation','stack-state':'Simulation',
@@ -567,10 +620,14 @@
     slot.append(badge);
     const update=()=>{
       const state=window.__scConnection;
-      badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
-      badge.textContent=state?.ok===true?'Connected':state?.ok===false?'Disconnected':'Connecting…';
-      connectionMessage.textContent=state?.ok===false?(state.message||'Backend unavailable'):'';
-      connectionMessage.hidden=state?.ok!==false;
+      const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
+      badge.dataset.state=kind==='connected'?'ready':kind==='http-error'?'warning':kind==='pending'?'pending':'failed';
+      badge.textContent=kind==='connected'?'Connected':
+        kind==='http-error'?'API error':kind==='pending'?'Connecting…':'Disconnected';
+      connectionMessage.textContent=kind==='transport-error'
+        ?'Backend unreachable · '+(state.message||'No response from the lab server.')
+        :kind==='http-error'?'Backend responded with '+(state.message||'an HTTP error')+'. Live status is unavailable.':'';
+      connectionMessage.hidden=kind!=='transport-error'&&kind!=='http-error';
     };
     window.addEventListener('scrobot:connection',update);update();
   }
