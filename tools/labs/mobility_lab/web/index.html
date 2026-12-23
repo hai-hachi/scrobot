@@ -948,6 +948,7 @@ async function scStatusRequest(url, options) {
 }
 </script></head>
 <body class="sc-lab sc-mobility" data-sc-message-prototype="shared">
+<span id="top-status" hidden>Simulation stopped</span>
 <header>
   <div><div class="eyebrow">SCROBOT · CALIBRATION TOOLS</div><h1>Mobility Lab</h1><p>Floor-loaded wheel dynamics and tire contact calibration</p></div>
   <div class="statusline"><span id="stage" class="tag">Connecting</span><span id="readyDot" class="dot"></span><span id="readiness" class="hint">Waiting for /joint_states</span><button id="toggleGazeboGui">Open Gazebo UI</button></div>
@@ -960,7 +961,6 @@ async function scStatusRequest(url, options) {
   <div class="control"><label>90 RPM floor-loaded test profile</label><select id="profile"><option value="left">Left wheel only</option><option value="right">Right wheel only</option><option value="forward">Both wheels forward</option><option value="reverse">Both wheels reverse</option><option value="spin">Spin in place (L− / R+)</option></select></div>
   <div id="controls-experiment"></div>
   <div class="buttons"><button id="run" class="primary">▶ Run 90 RPM test</button><button id="abort" class="danger">■ Stop</button><button id="save">Save result</button><button id="csv">Export CSV</button></div>
-  <div id="actionError" class="error"></div>
   <p class="hint sc-description">Direct command to <code>/diff_drive_controller/cmd_vel</code>, with NO Nav2, no mission and no velocity smoother. The robot stays on Gazebo's floor with wheel and caster collisions enabled.</p>
  </div>
  <div class="panel">
@@ -978,15 +978,15 @@ async function scStatusRequest(url, options) {
     <button id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
     <button id="restart" type="button" disabled>Restart Simulation</button>
   </div>
-  <p class="hint" style="margin-top:9px" id="physicsStatus">Physics changes require respawning the floor-loaded robot.</p>
+  <p class="hint sc-contextual-message" style="margin-top:9px" id="physicsStatus">Physics changes require respawning the floor-loaded robot.</p>
  </div>
  <div class="panel">
   <h2>04 · Publish to main simulation</h2>
   <p>After you validate the wheel response and floor contact, explicitly publish the <b>saved</b> calibration. This updates only <code>src/scrobot_simulation/config/mobility_calibration.yaml</code>, with a backup of the previous values.</p>
   <div class="note">Publishing does not change the real robot, main court scene, or live Gazebo process. Rebuild as needed and restart the normal simulation to apply. If the first-order motor model is selected, the main simulation inserts a <b>simulation-only</b> motor response between the collision monitor and differential-drive controller.</div>
   <div class="buttons"><button id="apply">Save Mobility Lab YAML</button><button id="publish" class="primary">Publish to Simulation</button></div>
-  <p id="publishStatus" class="hint" style="margin-top:10px">Checking published calibration...</p>
-<p id="labYamlStatus" class="hint">Shared Mobility Lab YAML: not saved yet.</p>
+  <p id="publishStatus" class="hint sc-contextual-message" style="margin-top:10px">Checking published calibration...</p>
+<p id="labYamlStatus" class="hint sc-contextual-message">Shared Mobility Lab YAML: not saved yet.</p>
  </div>
 </section>
 <section>
@@ -1028,7 +1028,7 @@ async function scStatusRequest(url, options) {
   <hr style="border:0;border-top:1px solid var(--line);margin:17px 0">
   <h2>Real floor-loaded 90 RPM validation · included</h2>
   <p style="margin-bottom:10px">September 22, 2026 STM32 PID validation, 903 samples per motor at ~100 Hz. Left settled within 2% in <b>0.210 s</b>; right in <b>0.220 s</b>.</p>
-  <p id="referenceInfo" class="hint" style="margin-bottom:14px">Loading bundled WL/WR references...</p>
+  <p id="referenceInfo" class="hint sc-contextual-message" style="margin-bottom:14px">Loading bundled WL/WR references...</p>
   <div class="upload"><input id="matlabFile" type="file" accept=".csv,text/csv"><button id="import">Override with CSV</button><button id="builtin">Restore bundled data</button></div>
   <p class="hint sc-description" style="margin-top:9px">CSV: <code>time_s,left_actual_rpm,right_actual_rpm</code> (either wheel column optional). Time zero is the rising RPM command edge. The bundled data includes separately aligned stopping responses. Each physical run tested only one wheel: combined forward/spin tests intentionally have no direct real-world RPM comparison.</p>
   <div class="metrics" style="grid-template-columns:1fr 1fr">
@@ -1068,8 +1068,9 @@ const names=["profile","target_rpm","pre_s","hold_s","post_s","model","tau_left"
 function loadConfig(cfg){for(const key of names)if(cfg[key]!==undefined){$(key).value=cfg[key];if($("out-"+key))$(key).oninput()}initial=true;}
 function currentConfig(){const out={};for(const key of names)out[key]=["profile","model"].includes(key)?$(key).value:Number($(key).value);return out}
 function notify(msg,isError=false){
-  if(window.SCROBOT?.notify){window.SCROBOT.notify(msg,isError?"error":"success");return;}
-  $("actionError").textContent=msg;$("actionError").className=isError?"error":"hint";
+  const severity=isError?"error":"success";
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(msg,severity);return;}
+  (window.__scPendingNotifications ||= []).push({message:String(msg),severity});
 }
 async function api(path,body){let response=await scStatusRequest(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let data=await response.json();if(!response.ok)throw Error(data.error||"Request failed");return data}
 async function invoke(fn){if(busy)return;busy=true;try{await fn()}catch(e){notify(e.message,true)}finally{busy=false}}
@@ -1178,18 +1179,38 @@ function pathPlot(data){
  g.strokeStyle="#3ed8c5";g.lineWidth=2;g.beginPath();g.moveTo(...tail);g.lineTo(tail[0]+Math.cos(yaw)*20,tail[1]-Math.sin(yaw)*20);g.stroke();
  g.font="11px system-ui";g.fillStyle="#9eafbf";g.fillText("Start at center",10,h-9);
 }
+function renderMobilityExperimentStatus(data){
+ const stage=$("stage");stage.dataset.scExperimentLines="true";
+ let heading=stage.querySelector("[data-sc-experiment-title]");
+ let detail=stage.querySelector("[data-sc-experiment-detail]");
+ if(!heading||!detail){
+  heading=document.createElement("span");heading.dataset.scExperimentTitle="";
+  detail=document.createElement("span");detail.dataset.scExperimentDetail="";
+  stage.replaceChildren(heading,detail);
+ }
+ const raw=String(data.stage||"idle").toLowerCase();
+ const labels={idle:"Ready",pre:"Preparing",hold:"Holding",post:"Settling",complete:"Completed",aborted:"Cancelled"};
+ heading.textContent="Mobility · "+(labels[raw]||raw.replace(/_/g," "));
+ const simTime=Number.isFinite(Number(data.sim_time))?Number(data.sim_time).toFixed(2)+" s":"—";
+ detail.textContent=raw==="idle"?(data.gazebo_alive?"Step-response experiment ready":"Start the simulation to prepare a step-response test"):
+  raw==="complete"?"Step-response complete · results available below":
+  raw==="aborted"?"Step-response cancelled · inspect the run diagnostics":
+  "Step-response phase · simulation time "+simTime;
+ stage.dataset.state=raw==="complete"?"completed":raw==="aborted"?"failed":raw==="idle"?"ready":"running";
+}
 function display(data){
  last=data;
  if(!initial&&data.settings)loadConfig(data.settings);
- $("stage").textContent=(data.stage||"idle").toUpperCase();
+ renderMobilityExperimentStatus(data);
+ $("top-status").textContent="Simulation "+(data.restarting?"Starting":data.server_error?"Failed":data.gazebo_alive?"Running":"Stopped");
  $("toggleGazeboGui").textContent=data.gazebo_gui?.running?"Close Gazebo UI":"Open Gazebo UI";
  $("toggleGazeboGui").disabled=!data.gazebo_gui?.running&&!data.gazebo_alive;
  $("labGazeboLog").textContent=data.logs?.gazebo||"No Gazebo log yet.";
  $("labGuiLog").textContent=data.logs?.gazebo_gui||"Gazebo GUI not launched.";
  $("readyDot").className="dot"+(data.controller_ready&&data.gazebo_alive?" ready":"");
- $("readiness").textContent=data.controller_ready?"Wheel feedback online":"Waiting for wheel controllers";
+ $("readiness").textContent=!data.gazebo_alive?"":data.controller_ready?"Wheel feedback online":"Waiting for wheel controllers";
  $("clock").textContent="Sim "+number(data.sim_time,2)+" s";
- $("groundTruth").textContent=data.truth_age_wall_s!=null&&data.truth_age_wall_s<2?"Online":"Missing";
+ $("groundTruth").textContent=data.truth_age_wall_s==null?"—":number(data.truth_age_wall_s,2)+" s";
  $("leftRpm").textContent=number(data.joints_rpm?.[0],1);
  $("rightRpm").textContent=number(data.joints_rpm?.[1],1);
  $("referenceInfo").textContent=data.reference_label||"No applicable real reference";
@@ -1221,8 +1242,14 @@ $("labYamlStatus").textContent=labYaml.saved?
  $("csv").disabled=!data.metrics;
  $("downloadJson").disabled=!data.metrics;
  renderMetrics(data);chart("leftChart",data,"left");chart("rightChart",data,"right");pathPlot(data);
- if(data.server_error)window.SCROBOT?.setInfrastructureMessage('mobility-runtime',data.server_error,'error');
- else window.SCROBOT?.clearInfrastructureMessage('mobility-runtime');
+ const infra=window.SCROBOT;
+ if(data.server_error)infra?.setInfrastructureMessage('mobility-runtime',data.server_error,'error');
+ else infra?.clearInfrastructureMessage('mobility-runtime');
+ if(data.restarting)infra?.setInfrastructureMessage('mobility-restarting','Gazebo is restarting; wait for the runtime and wheel feedback to return.','warning');
+ else infra?.clearInfrastructureMessage('mobility-restarting');
+ const truthStale=data.gazebo_alive&&(data.truth_age_wall_s==null||data.truth_age_wall_s>2);
+ if(truthStale)infra?.setInfrastructureMessage('mobility-ground-truth','Ground truth · Gazebo body odometry has not delivered a fresh sample.','warning');
+ else infra?.clearInfrastructureMessage('mobility-ground-truth');
 }
 async function poll(){try{const r=await scStatusRequest("/api/status",{cache:"no-store"});if(!r.ok)throw Error("status HTTP "+r.status);const data=await r.json();display(data)}catch(e){/* Shared Infrastructure status owns backend polling failures. */}}
 setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last)});poll();
