@@ -25,6 +25,16 @@ class WebAssetsTests(unittest.TestCase):
         self.assertIn(b"/* live theme test */", rendered)
         self.assertEqual(path.read_bytes(), original)
 
+    def test_external_theme_is_markerless_and_idempotent(self):
+        path = sync_lab_theme.EXTERNAL
+        original = path.read_text(encoding="utf-8")
+        rendered = sync_lab_theme.expected_for(path, original)
+        self.assertNotIn("SCROBOT_LAB_THEME_BEGIN", rendered)
+        self.assertNotIn("SCROBOT_LAB_THEME_END", rendered)
+        self.assertIn("body.sc-lab :is(.sc-experiment-status,.sc-action-status) > #notice.error", rendered)
+        self.assertIn("background:#40242b", rendered)
+        self.assertEqual(sync_lab_theme.expected_for(path, rendered), rendered)
+
     def test_other_assets_unchanged(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "app.js"
