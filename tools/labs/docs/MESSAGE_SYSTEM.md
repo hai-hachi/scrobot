@@ -364,4 +364,4 @@ Do not bulk-enable the prototype flag across the repository. Migrate one lab at 
 
 ### Frozen baseline
 
-PR #41 freezes Lighting's current message behavior as the reference point. Future message-system improvements and migrations belong in PR #42 or later. Changes to the shared component contract should be deliberate, documented and regression-tested; do not silently alter Lighting while migrating another lab.
+PR #41 freezes Lighting's current message behavior as the approved reference point. Future message-system improvements and lab migrations belong in separate follow-up PRs. Do not change Lighting's page, runtime adapter or visible message behavior as part of another lab migration. If a shared-component change is unavoidable, keep Lighting behavior unchanged and run its dashboard/message regression tests. Changes to the shared contract must be deliberate, documented and regression-tested.
