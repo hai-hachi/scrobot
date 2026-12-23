@@ -32,7 +32,18 @@ const defs = {
 async function api(url,body){
   const opts=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
   let response;
-  try{response=await fetch(url,{...opts,cache:'no-store'});}catch(e){throw new Error('Local web service unavailable: '+e.message);}
+  try{response=await fetch(url,{...opts,cache:'no-store'});}catch(e){
+    const message='Local web service unavailable: '+e.message;
+    if(window.SCROBOT?.reportConnection)window.SCROBOT.reportConnection('transport-error',message);
+    else {window.__scConnection={ok:false,kind:'transport-error',message};window.dispatchEvent(new Event('scrobot:connection'));}
+    throw new Error(message);
+  }
+  if(url==='/api/status'){
+    const kind=response.ok?'connected':'http-error';
+    const message=response.ok?'':'HTTP '+response.status;
+    if(window.SCROBOT?.reportConnection)window.SCROBOT.reportConnection(kind,message);
+    else {window.__scConnection={ok:response.ok,kind,message};window.dispatchEvent(new Event('scrobot:connection'));}
+  }
   const payload=await response.json();
   if(!response.ok)throw new Error(payload.error||`HTTP ${response.status}`);
   return payload;
@@ -245,7 +256,7 @@ async function poll(){
   try{
     const s=await api('/api/status');updateStatus(s);
     state.lastError='';
-  }catch(e){$('connection-label').textContent='Server disconnected';if(state.lastError!==e.message){message(e.message,true);state.lastError=e.message;}}
+  }catch(e){$('connection-label').textContent='Server disconnected';state.lastError=e.message; /* Shared Infrastructure status owns backend failures. */}
 }
 async function pollSamples(){
   try{const r=await api('/api/samples?limit=2200');state.samples=r.samples||[];drawAll();}catch(e){/* Status poll surfaces connectivity errors. */}
