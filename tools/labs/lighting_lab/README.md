@@ -61,3 +61,29 @@ acceptance tests before merging a published calibration.
 
 For shared rules see [lab configuration ownership](../docs/CONFIGURATION.md)
 and the [tool index](../../README.md).
+
+## Message and status behavior
+
+Lighting is the approved reference for the shared lab message presentation. Its
+page opts into the shared component with
+`data-sc-message-prototype="shared"`. The shared component owns the connection
+badge, persistent Infrastructure panel, one-shot Notification host and their
+visual presentation.
+
+Lighting's status adapter reads the existing `/api/status` snapshot and maps
+Gazebo lifecycle, world-statistics readiness, required robot RGB camera
+readiness and requested light-frame marker-service availability into keyed
+Infrastructure entries. A key is updated in place on subsequent polls and is
+cleared when its condition resolves. Viewer state is not equivalent to
+simulation readiness: closing the Gazebo GUI does not mean the Gazebo server
+has stopped.
+
+User-triggered actions such as applying lights/materials, saving/loading YAML,
+exporting frames and opening/closing the viewer use Notifications. Exposure
+analysis, render-budget/restart guidance and unsaved configuration information
+remain beside their owning controls. Experiment progress belongs in the
+action-bar status slot; raw Gazebo and GUI output remains in Diagnostics.
+
+Use [the lab message-system contract](../docs/MESSAGE_SYSTEM.md) as the
+migration guide for other labs. Do not copy Lighting-specific readiness probes
+into another lab; map that lab's own authoritative status fields instead.
