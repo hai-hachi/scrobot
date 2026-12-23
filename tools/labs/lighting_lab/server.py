@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""SCROBOT Gazebo Harmonic lighting lab -- local three-camera dashboard.
+"""SCROBOT Gazebo Harmonic Lighting Lab web backend.
 
-Starts ONLY the standard simulation (no Nav2/mission/evaluator), generates a
-temporary derivative SDF, and uses Gazebo Transport for every runtime action.
-The original badminton_court.sdf is never edited.
+Opening the workspace serves the dashboard only. The simulation is started
+explicitly from the lab UI. Each workspace uses its own Gazebo Transport
+partition; the original badminton_court.sdf is never edited.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 import webbrowser
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lighting_lab.backend.runtime import (
     Lab, GazeboAdapter, quaternion_from_yaw_pitch, configure_warp_safe_network,
     SOURCE, HTML, LAB_CONFIG, PRESSTS, CAMERAS, INSPECTION_PROFILES,
@@ -52,6 +52,9 @@ def main():
                         help="Also render the 848x480 D435i depth sensor (off by default)")
     args = parser.parse_args()
     configure_warp_safe_network()
+    # Keep telemetry and marker requests isolated from an existing production
+    # or default Gazebo instance while the workspace backend is idle.
+    os.environ.setdefault("GZ_PARTITION", f"scrobot_lighting_{os.getuid()}")
     print(
         "WARP-safe local transport: GZ_IP=127.0.0.1; "
         "ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST (applied every run)",
@@ -78,15 +81,13 @@ def main():
     settings["venue"] = checked_venue(settings.get("venue", {}))
     if not SOURCE.is_file():
         parser.error("Missing source world: " + str(SOURCE))
-    if shutil.which("ros2") is None and not args.attach:
-        parser.error("ros2 not found; source /opt/ros/jazzy/setup.bash and workspace")
     with tempfile.TemporaryDirectory(prefix="scrobot_lighting_lab_") as tmp:
-        lab = Lab(settings, not args.attach, Path(tmp), SOURCE)
+        lab = Lab(settings, not args.attach, Path(tmp), SOURCE, auto_start=False)
         Handler.lab = lab
         server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
         url = f"http://127.0.0.1:{args.port}"
         print("SCROBOT lighting lab:", url, flush=True)
-        print("Full Gazebo log:", lab.log, flush=True)
+        print("Simulation: stopped (use Start Simulation in the workspace)", flush=True)
         if not args.no_browser:
             webbrowser.open_new_tab(url)
         try:

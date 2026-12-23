@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
+const SCCourtMap = require("../../shared/court_map.js");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 // The page has a small shared status helper before the application script.
@@ -42,6 +43,8 @@ class Element {
   }
   get id() {return this._id;}
   appendChild(child) {this.children.push(child); return child;}
+  append(...children) {this.children.push(...children);}
+  replaceChildren(...children) {this.children=[...children];}
   addEventListener(event, fn) {
     (this.listeners[event] ||= []).push(fn);
   }
@@ -77,9 +80,10 @@ registry.get("shuttle-density").value = "uniform";
 const document = {
   getElementById(id) {return registry.get(id) || null;},
   createElement(tag) {const elem = new Element();elem.tagName=tag.toUpperCase();return elem;},
+  createElementNS(_namespace,tag) {const elem = new Element();elem.tagName=tag.toUpperCase();return elem;},
   activeElement: {tagName: "BODY"},
 };
-const win = {addEventListener() {}, dispatchEvent() {}, lastErr: ""};
+const win = {addEventListener() {}, dispatchEvent() {}, lastErr: "", SCCourtMap};
 const context = vm.createContext({
   document, window: win,
   Event: class {constructor(type) {this.type = type;}},
@@ -98,6 +102,7 @@ for (const id of [
   "light-h", "light-s", "light-v", "li-intensity",
   "li-constant", "li-quadratic",
   "venue-clearance_x", "venue-clearance_y", "court-h", "poles-v",
+  "courtSurface", "robotPose",
 ]) {
   assert(registry.has(id), "Missing dynamically rendered slider " + id);
 }
@@ -162,7 +167,13 @@ assert(registry.has("apply-venue"));
 assert.match(html, /\/api\/orbit/);
 assert.match(html, /\/api\/venue/);
 assert(registry.has("update-lab-config"));
+assert(registry.has("load-lab-config"), "Missing Load YAML button");
+assert(registry.has("start-simulation"), "Missing Start Simulation button");
+assert(registry.has("stop-simulation"), "Missing Stop Simulation button");
 assert.match(html, /\/api\/config/);
+assert.match(html, /\/api\/simulation\/start/);
+assert.match(html, /\/api\/simulation\/stop/);
+assert.match(html, /<script src="\/court-map\.js"><\/script>/);
 assert(registry.has("preview-mode"), "Missing preview quality selector");
 assert(registry.has("shadow-preview"), "Missing shadow-free preview toggle");
 assert(registry.has("show-light-frames"), "Missing Gazebo light frame checkbox");
@@ -186,6 +197,12 @@ assert.match(html, /\/api\/publish/);
 // The court positioner uses one pointer gesture: pointerdown selects the
 // robot position, pointermove updates heading, and pointerup ends the drag.
 const court = registry.get("courtmap");
+assert(registry.get("courtSurface").children.length>10,
+  "Expected court geometry from shared SCCourtMap renderer");
+assert.equal(registry.get("robotPose").children.length,2,
+  "Expected standard circle and heading pose marker");
+assert(!registry.has("robotdot")&&!registry.has("robothdg"),
+  "Legacy inline pose marker must be removed");
 for (const event of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) {
   assert((court.listeners[event] || []).length >= 1,
     "Missing court-map " + event + " handler");

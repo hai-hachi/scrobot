@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SCROBOT · Nav2 Lab</title>
-<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lab-components.css"><script defer src="/app.js"></script><script defer src="/lab-components.js"></script>
 </head>
 <body>
 <div class="layout">
@@ -23,6 +23,7 @@
 <div class="content">
 <section class="hero"><div class="eyebrow">NAVIGATION EXPERIMENT WORKSPACE</div><h1>Nav2 <em>Lab</em></h1>
 <p>Compare global paths, controller tracking and real robot motion using the existing SCROBOT Gazebo model and safety pipeline.</p></section>
+<div id="infra-status" class="sc-infrastructure-status sc-status-messages" role="status" aria-live="polite"></div>
 <div id="notice" class="notice" role="status" hidden></div>
 
 <section class="pane active" id="setup">

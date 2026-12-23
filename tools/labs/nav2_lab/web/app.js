@@ -2,6 +2,28 @@
 const $ = id => document.getElementById(id);
 let config = null, status = null, busy = false, runHistory = [];
 
+function reportConnection(kind,message=''){
+  window.__scConnection={ok:kind==='connected',kind,message:String(message||'')};
+  window.dispatchEvent(new Event('scrobot:connection'));
+  const box=$('infra-status');
+  if(box){
+    box.replaceChildren();
+    if(kind==='transport-error'||kind==='http-error'){
+      const row=document.createElement('div');row.className='sc-status-message sc-infrastructure-message';
+      row.textContent=kind==='transport-error'?'Backend unreachable · '+(message||'No response from the lab server.'):'Backend API error · '+message;
+      box.append(row);
+    }
+  }
+  $('conn').textContent=kind==='connected'?'Connected':kind==='http-error'?'API error':kind==='pending'?'Connecting…':'Disconnected';
+}
+function renderInfrastructure(status){
+  const box=$('infra-status');if(!box)return;
+  if(window.__scConnection?.kind!=='connected')return;
+  box.replaceChildren();
+  const add=text=>{const row=document.createElement('div');row.className='sc-status-message sc-infrastructure-message';row.textContent=text;box.append(row);};
+  add('Simulation · '+(status.stack_running?'Running':'Stopped'));
+  add('Nav2 stack · '+(status.stack_running?'Started':'Stopped'));
+}
 async function api(route, data) {
   const options = data === undefined ? {} : {
     method:'POST', headers:{'Content-Type':'application/json'},
@@ -9,14 +31,16 @@ async function api(route, data) {
   };
   let response;
   try { response = await fetch(route, {...options, cache:'no-store'}); }
-  catch (error) { throw new Error('Lab service unavailable: '+error.message); }
+  catch (error) { reportConnection('transport-error',error.message||'Disconnected'); throw new Error('Lab service unavailable: '+error.message); }
+  if(route==='/api/status')reportConnection(response.ok?'connected':'http-error',response.ok?'':'HTTP '+response.status);
   const json = await response.json();
   if (!response.ok) throw new Error(json.error || 'HTTP '+response.status);
   return json;
 }
 function notice(message, error=false) {
-  const n = $('notice'); n.hidden=false; n.textContent=message; n.classList.toggle('error', error);
-  clearTimeout(notice.timer); notice.timer=setTimeout(()=>n.hidden=true,7500);
+  const severity=error?'error':'success';
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(message,severity);return;}
+  (window.__scPendingNotifications ||= []).push({message,severity});
 }
 function populate(cfg) {
   config=structuredClone(cfg);
@@ -129,14 +153,14 @@ function drawPlot(s) {
 async function refresh() {
   try {
     status=await api('/api/status');
-    $('conn').textContent='Local service connected';
+    renderInfrastructure(status);
     $('stack-led').classList.toggle('live',status.stack_running);
     $('stack-label').textContent=status.stack_running?'Stack running':'Stack stopped';
     $('kpi-status').textContent=status.experiment_running?'Running':status.summary?.status||'Idle';
     $('run-name').textContent=status.run_name||'No run';
-    $('action-status').textContent=status.stack_running?
-      (status.experiment_running?'Experiment in progress':'Nav2 stack ready for actions'):
-      'Stack stopped · click Start simulation';
+    $('action-status').textContent=status.experiment_running?
+      'Nav2 experiment running · '+(status.summary?.status||'in progress'):
+      'No active experiment';
     $('logs').textContent=status.experiment_running ?
       (status.runner_log_tail||'Waiting for Nav2 action server…') :
       (status.summary?.error||status.runner_log_tail||status.stack_log_tail||'No output available');
@@ -144,8 +168,7 @@ async function refresh() {
     drawPlot(status);
     updateButtons();
   } catch (e) {
-    $('conn').textContent='Disconnected';
-    $('action-status').textContent=e.message;
+    // Backend connectivity is rendered only in the Infrastructure card.
   }
 }
 async function refreshRuns() {

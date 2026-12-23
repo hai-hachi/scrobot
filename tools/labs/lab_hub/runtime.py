@@ -1,14 +1,14 @@
-"""Exclusive, owned subprocess sessions for the Lab Hub.
+"""Exclusive, Hub-owned lab web backends.
 
-No user-provided commands, ports or file paths.  The Hub never attaches to or
-kills a pre-existing server.  A browser opening a lab is not a run command.
+No user-provided commands, ports or file paths. The Hub never attaches to or
+kills a pre-existing server. Opening a workspace starts only its web backend;
+each lab owns its separate, explicit simulation lifecycle.
 """
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import os
 from pathlib import Path
-import signal
 import socket
 import subprocess
 import sys
@@ -17,7 +17,9 @@ import time
 from typing import Callable
 
 from .catalog import BY_KEY, ROOT
-from tools.labs.shared.processes import signal_group
+from tools.labs.shared.processes import stop_process
+from tools.labs.shared.python_env import lab_python_environment
+from tools.labs.shared.runtime_status import runtime_status
 
 class Busy(RuntimeError):
     pass
@@ -36,6 +38,7 @@ class Session:
     log_path: Path
     started: float
     opened: str
+    started_monotonic: float
 
 class Runtime:
     def __init__(self, logs: Path, *, python: str | None = None,
@@ -65,7 +68,7 @@ class Runtime:
             if self._active():
                 if self.current.lab == key:
                     return self.status()
-                raise Busy(f'{self.current.lab} owns the simulation session. Stop it before launching {key}.')
+                raise Busy(f'{self.current.lab} workspace backend is already open. Close it before opening {key}.')
             if self.probe(lab.port):
                 raise Busy(f'Port {lab.port} is already in use by an unmanaged process. Stop that server or use it standalone; Hub will not terminate it.')
             # Refuse a new session until any tracked exit has been reaped.
@@ -80,11 +83,12 @@ class Runtime:
             with path.open('ab', buffering=0) as stream:
                 try:
                     proc = self.spawn(command, cwd=str(ROOT), stdout=stream,
-                                      stderr=subprocess.STDOUT, start_new_session=True)
+                                      stderr=subprocess.STDOUT, start_new_session=True,
+                                      env=lab_python_environment(ROOT))
                 except OSError as exc:
                     self.last_error = str(exc)
                     raise RuntimeError(f'Could not start {key}: {exc}') from exc
-            self.current = Session(key, proc, path, time.time(), stamp)
+            self.current = Session(key, proc, path, time.time(), stamp, time.monotonic())
             self.last_log = path
             self.last_error = ''
             return self.status()
@@ -95,31 +99,9 @@ class Runtime:
             if session is None:
                 return self.status()
             proc = session.process
-            if proc.poll() is None:
-                # SIGINT allows native servers to run their KeyboardInterrupt
-                # finally blocks and close their own Gazebo/RViz processes.
-                # Escalation is a last resort, restricted to this owned group.
-                try:
-                    signal_group(proc.pid, signal.SIGINT, missing_ok=False)
-                except ProcessLookupError:
-                    pass
-                try:
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    try:
-                        signal_group(proc.pid, signal.SIGTERM, missing_ok=False)
-                    except ProcessLookupError:
-                        pass
-                    try:
-                        proc.wait(timeout=3)
-                    except subprocess.TimeoutExpired:
-                        try:
-                            signal_group(proc.pid, signal.SIGKILL, missing_ok=False)
-                        except ProcessLookupError:
-                            pass
-                        proc.wait(timeout=3)
-            else:
-                proc.wait(timeout=1)
+            # Graceful SIGINT gives the server its normal finally/cleanup path;
+            # escalation remains restricted to this Hub-owned process group.
+            stop_process(proc, timeouts=(10, 3, 3))
             self.current = None
             return self.status()
 
@@ -134,19 +116,43 @@ class Runtime:
         with self.lock:
             s = self.current
             if s is None:
-                return {'state': 'stopped', 'lab': None, 'ready': False,
-                        'log': self.last_log.name if self.last_log else None,
-                        'error': self.last_error}
+                log_name = self.last_log.name if self.last_log else None
+                return {
+                    'state': 'stopped', 'lab': None, 'ready': False,
+                    'log': log_name, 'error': self.last_error,
+                    'runtime_contract': runtime_status(
+                        None, error=self.last_error or None, log_ref=log_name,
+                    ),
+                }
             ret = s.process.poll()
+            port = BY_KEY[s.lab].port
+            http_ready = self.probe(port)
             if ret is not None:
                 self.last_error = f'{s.lab} exited with status {ret}; inspect logs.'
                 state = 'exited'
             else:
-                state = 'ready' if self.probe(BY_KEY[s.lab].port) else 'starting'
-            return {'state': state, 'lab': s.lab, 'ready': state == 'ready',
-                    'port': BY_KEY[s.lab].port, 'started_at': s.started,
-                    'log': s.log_path.name, 'exit_code': ret,
-                    'error': self.last_error if ret is not None else ''}
+                state = 'ready' if http_ready else 'starting'
+            runtime = runtime_status(
+                s.process,
+                started_at=s.started,
+                started_monotonic=s.started_monotonic,
+                checks={
+                    'http_server': {
+                        'ready': http_ready,
+                        'message': f'Waiting for {s.lab} HTTP server on port {port}.',
+                    },
+                },
+                error=self.last_error if ret is not None else None,
+                log_ref=s.log_path.name,
+                startup_timeout_s=30.0,
+            )
+            return {
+                'state': state, 'lab': s.lab, 'ready': state == 'ready',
+                'port': port, 'started_at': s.started,
+                'log': s.log_path.name, 'exit_code': ret,
+                'error': self.last_error if ret is not None else '',
+                'runtime_contract': runtime,
+            }
 
     def log(self, limit=16000):
         with self.lock:

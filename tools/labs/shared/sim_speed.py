@@ -19,7 +19,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 FILE = ROOT / "tools/labs/configs/labs/simulation_speed.yaml"
 LABS = ("lighting", "mobility", "odometry", "camera", "apriltags",
-        "yolo", "mesh", "nav2", "tracking", "integration")
+        "yolo", "mesh", "nav2", "tracking", "integration", "mission")
 DEFAULT = 0.25
 
 

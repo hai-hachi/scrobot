@@ -179,6 +179,9 @@ from planning.calibration import saved_summary
 from integration.failure import classify_failure
 from shared.process_metrics import ProcessSampler
 from shared.gpu_metrics import GPUSampler
+from shared.processes import stop_process
+from shared.python_env import lab_python_environment
+from shared.runtime_status import runtime_status
 from tracking.service import (
     running, interrupt, read_json, preflight as tracker_preflight,
     choose_tracking_domain, cleanup_owned_session,
@@ -211,6 +214,7 @@ class IntegrationService:
         self.results_path=Path(results_path)
         self.lock=RLock()
         self.stack=None
+        self.started_at=None
         self.trial=None
         self.worker=None
         self.abort_event=threading.Event()
@@ -298,7 +302,7 @@ class IntegrationService:
         if running(self.stack):
             raise RuntimeError("Integration simulation already running")
         from integration.runtime import generate
-        self.env=os.environ.copy()
+        self.env=lab_python_environment(ROOT)
         self._preflight(self.env)
         self.domain_id,occupied=choose_tracking_domain(self.env)
         self.partition="scrobot_integration_"+str(self.domain_id)+"_"+uuid.uuid4().hex[:8]
@@ -344,25 +348,16 @@ class IntegrationService:
         with self.stack_log.open("w") as log:
             self.stack=subprocess.Popen(command,env=self.env,cwd=ROOT,
                 stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+            self.started_at=time.time()
         return self.status()
 
     def _stop_stack(self):
-        interrupt(self.trial)
-        if running(self.trial):
-            try:self.trial.wait(timeout=6)
-            except subprocess.TimeoutExpired:
-                interrupt(self.trial,signal.SIGTERM)
-                try:self.trial.wait(timeout=3)
-                except subprocess.TimeoutExpired:interrupt(self.trial,signal.SIGKILL)
-        interrupt(self.rviz)
+        # Share the same owned-process-group escalation used by the Hub,
+        # Mission and standalone Gazebo labs. Preserve domain cleanup ordering.
+        stop_process(self.trial,timeouts=(6,3,1))
+        stop_process(self.rviz,timeouts=(3,2,1))
         if self.gui:self.gui.close()
-        interrupt(self.stack)
-        if running(self.stack):
-            try:self.stack.wait(timeout=12)
-            except subprocess.TimeoutExpired:
-                interrupt(self.stack,signal.SIGTERM)
-                try:self.stack.wait(timeout=4)
-                except subprocess.TimeoutExpired:interrupt(self.stack,signal.SIGKILL)
+        stop_process(self.stack,timeouts=(12,4,1))
         cleanup_owned_session(self.partition,self.domain_id)
         self.stack=None
         self.trial=None
@@ -611,7 +606,25 @@ class IntegrationService:
                         if active and self.active_dir else None)
             live=read_json(self.run_dir/"live.json") if self.run_dir else None
             summary=read_json(self.run_dir/"summary.json") if self.run_dir else None
+            runtime=runtime_status(
+                self.stack,
+                started_at=self.started_at,
+                checks={
+                    "nav2_monitor": {
+                        "ready": monitor is not None,
+                        "message": "Waiting for the Nav2 runtime monitor.",
+                    },
+                    "map_status": {
+                        "ready": map_health is not None,
+                        "message": "Waiting for the map/localization status report.",
+                    },
+                },
+                error=self.last_error,
+                log_ref=self.stack_log,
+                startup_timeout_s=90.0,
+            )
             return {
+                "runtime_contract":runtime,
                 "stack_running":active,"trial_running":running(self.trial),
                 "batch_running":self.batch_running,"batch_id":self.batch_id,
                 "batch_done":self.batch_done,"batch_total":self.batch_total,

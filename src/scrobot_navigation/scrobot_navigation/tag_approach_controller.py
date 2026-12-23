@@ -123,6 +123,7 @@ class TagApproachController(Node):
         self.declare_parameter('pending_detection_max_age', 0.25)
 
         self.declare_parameter('search_angular_velocity', 0.45)
+        self.declare_parameter('hold_after_lock', False)
         self.declare_parameter('search_rotation_rad', 2.0 * math.pi)
         self.declare_parameter('max_linear_velocity', 0.25)
         self.declare_parameter('max_angular_velocity', 0.60)
@@ -212,6 +213,9 @@ class TagApproachController(Node):
 
         self.search_angular_velocity = float(
             self.get_parameter('search_angular_velocity').value
+        )
+        self.hold_after_lock = bool(
+            self.get_parameter('hold_after_lock').value
         )
         self.search_rotation_rad = max(
             0.1,
@@ -859,7 +863,13 @@ class TagApproachController(Node):
             self.biarc_last_replan_time = None
             self.ray_heading = None
 
-            if self.control_strategy == 'main_branch':
+            if self.hold_after_lock:
+                # Mission Lab needs the selected tag without allowing this
+                # controller to begin the production approach motion. The
+                # action remains active and publishes a stable `locked` phase
+                # until the evaluator cancels it.
+                self.phase = 'locked'
+            elif self.control_strategy == 'main_branch':
                 self.phase = 'main_approach'
             elif self.control_strategy == 'biarc_smc':
                 self.phase = 'biarc_smc'
@@ -1623,6 +1633,11 @@ class TagApproachController(Node):
                 success=False,
                 message=f'Approach timed out in phase {phase}.',
             )
+            return
+
+        if phase == 'locked':
+            self.stable_since = None
+            self.publish_cmd(0.0, 0.0)
             return
 
         if phase == 'search':

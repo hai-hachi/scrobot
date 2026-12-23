@@ -7,7 +7,6 @@ from datetime import datetime
 from pathlib import Path
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -21,9 +20,11 @@ TOOLS=ROOT/"tools"/"labs"
 sys.path.insert(0,str(TOOLS))
 from shared.lab_configs import read as read_lab,save as save_lab,path_for
 from shared.lab_ui import GazeboGUI,log_tail
-from shared.processes import is_running as running, interrupt_process as interrupt
+from shared.processes import (is_running as running, interrupt_process as interrupt, stop_process)
 from shared.sim_speed import get as speed_get,save as speed_save
 from shared.process_metrics import ProcessSampler
+from shared.python_env import lab_python_environment
+from shared.runtime_status import runtime_status
 from tracking.core import (defaults,validate,reference,initial_pose,
                            downsample_error_series,integrate_squared_error,
                            convergence_time)
@@ -162,6 +163,8 @@ class TrackingService:
         self.root=Path(run_root)
         self.lock=threading.RLock()
         self.stack=None
+        self.started_at=None
+        self.started_monotonic=None
         self.trial=None
         self.rviz=None
         self.gui=None
@@ -640,7 +643,7 @@ class TrackingService:
     def _stack_start(self,checked):
         if running(self.stack):
             raise RuntimeError("Tracker simulator is already running")
-        self.env=os.environ.copy()
+        self.env=lab_python_environment(ROOT)
         preflight(self.env)
         self.domain_id,self.occupied_domains=choose_tracking_domain(self.env)
         self.partition=f"scrobot_tracker_lab_{self.domain_id}_{uuid.uuid4().hex[:8]}"
@@ -684,6 +687,8 @@ class TrackingService:
         with self.stack_log.open("w") as logfile:
             self.stack=subprocess.Popen(args,env=self.env,cwd=ROOT,
                 stdout=logfile,stderr=subprocess.STDOUT,start_new_session=True)
+        self.started_at=time.time()
+        self.started_monotonic=time.monotonic()
         return self.status()
 
     def start(self,values):
@@ -792,23 +797,13 @@ class TrackingService:
 
     def stop(self):
         with self.lock:
-            interrupt(self.trial)
-            if running(self.trial):
-                try:self.trial.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    interrupt(self.trial,signal.SIGTERM)
-            interrupt(self.rviz)
+            # The shared helper terminates the process groups owned directly
+            # by this service. The domain/partition sweep remains necessary:
+            # ros2 launch can exit while Gazebo/controller descendants survive.
+            stop_process(self.trial, timeouts=(5, 2, 1))
+            stop_process(self.rviz, timeouts=(3, 2, 1))
             if self.gui:self.gui.close()
-            interrupt(self.stack)
-            if running(self.stack):
-                try:self.stack.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    interrupt(self.stack,signal.SIGTERM)
-                    try:self.stack.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        interrupt(self.stack,signal.SIGKILL)
-            # Crucial when ros2 launch itself has already exited. Its
-            # Gazebo/controller children may still survive and hold domain 78.
+            stop_process(self.stack, timeouts=(10, 5, 3))
             self.last_cleanup_count=cleanup_owned_session(
                 self.partition,self.domain_id)
             self.sampler.reset()
@@ -823,10 +818,27 @@ class TrackingService:
 
     def status(self):
         with self.lock:
+            active=running(self.stack)
+            health=read_json(self.active_dir/"health.json") if active and self.active_dir else None
+            runtime_contract=runtime_status(
+                self.stack,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                checks={
+                    "nav2_health": {
+                        "ready": health is not None,
+                        "message": "Waiting for the Tracker Nav2 health monitor.",
+                    },
+                },
+                error=controller_failure(self.stack_log) if active else None,
+                log_ref=self.stack_log,
+                startup_timeout_s=90.0,
+            )
             summary=read_json(self.run_dir/"summary.json") if self.run_dir else None
             live=read_json(self.run_dir/"live.json") if self.run_dir else None
             return {
-                "stack_running":running(self.stack),
+                "runtime_contract":runtime_contract,
+                "stack_running":active,
                 "ros_domain_id":self.domain_id if running(self.stack) else None,
                 "gazebo_partition":self.partition if running(self.stack) else None,
                 "occupied_ros_domains":self.occupied_domains,
@@ -840,8 +852,7 @@ class TrackingService:
                 "gazebo_gui":self.gui.status() if self.gui else {"running":False},
                 "run_name":self.run_dir.name if self.run_dir else None,
                 "summary":summary,"live":live,
-                "health":read_json(self.active_dir/"health.json")
-                    if running(self.stack) and self.active_dir else None,
+                "health":health,
                 "applied_max_rtf":self.applied_rtf,
                 "calibration_source":(
                     read_json(self.active_dir/"config_snapshot.json")

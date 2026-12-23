@@ -38,6 +38,8 @@ from distribution import geometry as spawn_geometry
 from workflow import Workflow
 from shared.log_text import tail as clean_tail
 from shared.processes import stop_process
+from shared.python_env import lab_python_environment
+from shared.runtime_status import runtime_status
 
 OUTPUT = ROOT / "evaluation_results/yolo_lab"
 CAMERA_METER = ROOT / "tools/labs/camera_lab/monitor.py"
@@ -66,6 +68,8 @@ class Lab:
         self.error = None
         self.processes = {}
         self.handles = {}
+        self.started_at = None
+        self.started_monotonic = None
         self.manifest = None
         self.started_with = None
         self.workflow = Workflow(self)
@@ -74,16 +78,17 @@ class Lab:
         self.runtime_robot_pose = None
 
     def environment(self):
-        env = os.environ.copy()
-        env["ROS_DOMAIN_ID"] = "83"
-        env["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "LOCALHOST"
-        env["GZ_PARTITION"] = f"scrobot_yolo_lab_{os.getuid()}_83"
-        env["GZ_IP"] = "127.0.0.1"
-        env.pop("ROS_LOCALHOST_ONLY", None)
+        env = lab_python_environment(ROOT, overrides={
+            "ROS_DOMAIN_ID": "83",
+            "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
+            "GZ_PARTITION": f"scrobot_yolo_lab_{os.getuid()}_83",
+            "GZ_IP": "127.0.0.1",
+            "ROS_LOCALHOST_ONLY": None,
+        })
         additional = [
             str(ROOT / "src/scrobot_simulation/models"),
             str(HERE / "models"),
-            str(ROOT / "src/scrobot_debug/models"),  # compatibility with old debug tools
+            str(ROOT / "src/scrobot_debug/models"),
             str(ROOT / "install/scrobot_simulation/share/scrobot_simulation/models"),
         ]
         existing = env.get("GZ_SIM_RESOURCE_PATH")
@@ -107,6 +112,9 @@ class Lab:
             raise
         self.processes[name] = proc
         self.handles[name] = handle
+        if name == "gazebo":
+            self.started_at = time.time()
+            self.started_monotonic = time.monotonic()
         return proc
 
     def _launch_camera_scene(self, path, camera):
@@ -366,7 +374,29 @@ class Lab:
                 "pid": proc.pid, "alive": proc.poll() is None,
                 "exit_code": proc.poll(),
             } for name, proc in self.processes.items()}
+            gazebo_process = self.processes.get("gazebo")
+            color_frames = ((raw.get("streams") or {}).get("color") or {}).get("frames", 0)
+            runtime_contract = runtime_status(
+                gazebo_process,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                checks={
+                    "camera_stream": {
+                        "ready": color_frames > 0 and self.phase == "streaming",
+                        "message": "Waiting for the YOLO Lab camera stream.",
+                    },
+                    "scene_settle": {
+                        "ready": self.phase != "settling",
+                        "required": False,
+                        "message": "Waiting for the shuttle scene to settle.",
+                    },
+                },
+                error=self.error or self.settle_error,
+                log_ref=OUTPUT / "gazebo.log",
+                startup_timeout_s=60.0,
+            )
             return {
+                "runtime_contract": runtime_contract,
                 "phase": self.phase, "error": self.error,
                 "settle_error": self.settle_error,
                 "camera": self.camera, "yolo": self.yolo,

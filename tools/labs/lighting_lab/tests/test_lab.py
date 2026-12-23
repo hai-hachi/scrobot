@@ -311,8 +311,12 @@ class SceneTests(unittest.TestCase):
         launcher = (ROOT / "tools/labs/lighting_lab/server.py").read_text()
         self.assertIn("from lighting_lab.http_api import Handler", launcher)
         self.assertIn("from lighting_lab.backend.runtime import", launcher)
-        for route in ("/api/venue", "/api/orbit", "/api/config"):
+        for route in (
+            "/api/venue", "/api/orbit", "/api/config",
+            "/api/simulation/start", "/api/simulation/stop",
+        ):
             self.assertIn(f'"{route}"', http)
+        self.assertIn('"/court-map.js"', http)
 
     def test_dashboard_has_three_cameras_and_actions(self):
         text = HTML.read_text()
@@ -320,7 +324,9 @@ class SceneTests(unittest.TestCase):
         parser.feed(text)
         for field in (
             "img-robot", "img-overhead", "img-free",
-            "apply-lights", "apply-material", "update-lab-config", "move-robot",
+            "courtSurface", "robotPose",
+            "apply-lights", "apply-material", "load-lab-config",
+            "update-lab-config", "start-simulation", "stop-simulation", "move-robot",
             "spawn-btn", "shuttle-count", "shuttle-seed",
             "m-rtf", "m-robot-fps", "m-bright", "m-cpu",
             "apply-venue", "copy-orbit", "follow-orbit",
@@ -332,6 +338,10 @@ class SceneTests(unittest.TestCase):
         self.assertNotIn("free-pitch", parser.ids)
         self.assertNotIn("move-free", parser.ids)
         self.assertNotIn("Free camera · position and rotation", text)
+        self.assertIn('<script src="/court-map.js"></script>', text)
+        self.assertIn('async function action(path,data={},button=null)', text)
+        self.assertIn('data-sc-message-prototype="shared"', text)
+        self.assertIn('window.SCROBOT?.setInfrastructureMessage', text)
 
 
 if __name__ == "__main__":

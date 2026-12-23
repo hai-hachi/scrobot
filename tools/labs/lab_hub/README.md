@@ -8,9 +8,26 @@ python3 tools/labs/lab_hub/server.py
 
 The local dashboard opens at `http://127.0.0.1:8760`. Pass `--no-browser` to suppress browser launch, or `--port` if 8760 is occupied. Existing `python3 tools/<lab>/server.py` entrypoints remain supported; the Hub is additive.
 
+## Frontend shell contract
+
+The Hub is a launcher, but it is not exempt from the lab frontend shell
+standard in `tools/labs/docs/FRONTEND.md`. The target structure is one
+`.sc-shell`, an optional `aside.sc-sidebar`, and exactly one
+`main.sc-content`. The Hub's persistent top line and dynamic view host belong
+inside that main element; the dynamic host should have a specific identity
+such as `#hub-view-root`.
+
+The Hub shell migration is implemented: its masthead is followed by
+one `.sc-shell`, with `aside.sc-sidebar` and exactly one `main.sc-content`
+as siblings. The dynamic workspace is hosted by `#hub-view-root` inside the
+main element. The shell contract is covered by the shared frontend regression
+tests. Do not reintroduce a generic nested `.content` wrapper or move the
+session toolbar into an experiment action bar. The Hub remains session owner;
+frontend changes must not alter its API or process lifecycle.
+
 ## What is shared now
 
-- Four workspaces: **World** (Lighting, Mesh, Performance), **Robot** (Mobility, Odometry), **Perception** (Camera/AprilTags, YOLO), **Navigation** (Nav2 Planner/Tracker/Integration). Nav2 uses **one** backend for its three pages.
+- Four workspaces: **World** (Lighting, Mesh, Performance), **Robot** (Mobility, Odometry), **Perception** (Camera/AprilTags, YOLO), **Navigation** (Nav2 Planner/Tracker/Integration and Mission). Nav2 uses **one** backend for its three pages; Mission has its own isolated session.
 - A left navigation panel, compact Nav2-style status/RTF strip, session control bar, recipe shortcuts and common logs page.
 - **On-demand launch:** opening a workspace does not launch a Gazebo server. Clicking **Start lab** launches its existing backend with `--no-browser`. The active lab page opens in an embedded iframe; **Open standalone** opens the same session in another browser tab.
 - **Exclusive managed sessions:** one active backend at a time, no silent switching. A pre-existing occupied lab port is treated as a conflict, never as permission to stop/attach to another process. Stop/restart terminates only the Hub-owned subprocess group. Native lab Run/Cancel/Save/Publish controls remain authoritative inside the embedded page.

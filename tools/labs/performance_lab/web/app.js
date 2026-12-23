@@ -14,6 +14,7 @@ async function api(route,body){
   return data;
 }
 function alertText(msg,isError=false){
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(msg,isError?'error':'success');return;}
   const box=$('notice');box.hidden=false;box.textContent=msg;
   box.classList.toggle('error',isError);
 }
@@ -292,6 +293,39 @@ function renderProvenance(provenance){
   }
 }
 
+function renderExperimentStatus(data){
+  const slot=$('sc-experiment-status');
+  if(!slot)return;
+  const bench=data?.benchmark;
+  const report=data?.last_result;
+  let state='idle',heading='Experiment · Idle',detail='No benchmark is running.';
+  if(bench){
+    state='running';
+    const phase=String(bench.phase||'Running');
+    heading='Performance benchmark · '+phase;
+    detail=fmt(bench.elapsed_s,0)+' s elapsed · '+(bench.sample_count??0)+' measured samples';
+  }else if(report){
+    const failed=Boolean(report.error)||/fail|error|abort/i.test(String(report.outcome||''));
+    state=failed?'failed':'completed';
+    heading='Performance benchmark · '+(failed?'Failed':'Completed');
+    detail=(report.run_id?report.run_id+' · ':'')+
+      (report.error||report.outcome||'Result recorded');
+    if(report.summary?.avg_rtf!=null)detail+=' · Average RTF '+fmt(report.summary.avg_rtf,3)+'×';
+  }else{
+    detail=data?.stack_running
+      ?'Simulation is ready; start a benchmark when the workload is initialized.'
+      :'Start the simulation, then run a benchmark.';
+  }
+  const title=document.createElement('strong');
+  title.className='sc-experiment-heading';
+  title.textContent=heading;
+  const description=document.createElement('span');
+  description.className='sc-experiment-detail';
+  description.textContent=detail;
+  slot.replaceChildren(title,description);
+  slot.dataset.state=state;
+}
+
 function renderSummary(data){
   const report=data?.last_result;
   const area=$('run-summary');
@@ -362,7 +396,7 @@ async function refreshHistory(){
       actions.append(button);tr.append(actions);
       tbody.append(tr);
     }
-  }catch(e){alertText(e.message,true)}
+  }catch(e){$('history-rows').replaceChildren(emptyRow(9,'Run history unavailable; backend status is shown above.'));}
   finally{historyBusy=false}
 }
 
@@ -370,13 +404,16 @@ async function refresh(){
   try{
     const result=await api('/api/status');
     status=result;
+    renderExperimentStatus(result);
     $('connection').textContent='Local server connected';
     const active=result.stack_running;
-    $('top-status').textContent=active?(
-      result.observer_running
-        ?'Full stack running · '+result.launch_settings?.mode
-        :'Full stack running · CLOCK OBSERVER OFFLINE'):
+    $('top-status').textContent=active?
+      'Full stack running · '+result.launch_settings?.mode:
       'Simulation stopped';
+    if(active&&!result.observer_running)
+      window.SCROBOT?.setInfrastructureMessage('performance-clock-observer',
+        'CLOCK OBSERVER OFFLINE · timing and simulation-clock measurements may be incomplete.','error');
+    else window.SCROBOT?.clearInfrastructureMessage('performance-clock-observer');
     const meter=result.monitor;
     $('rtf').textContent=meter?.rtf==null?'—':fmt(meter.rtf,3)+'×';
     $('rtf-sub').textContent=meter?.paused?'Clock paused / unavailable':
@@ -399,9 +436,7 @@ async function refresh(){
     $('gazebo-log').textContent=result.logs?.gazebo||'Gazebo GUI not opened.';
     $('rviz-log').textContent=result.logs?.rviz||'RViz not opened.';
     $('run-info').textContent=result.benchmark?
-      'Benchmark '+result.benchmark.phase+' · '+
-      fmt(result.benchmark.elapsed_s,0)+' s elapsed · '+result.benchmark.sample_count+
-      ' measured samples':active?
+      'Benchmark phase and sample progress are shown in the Experiment status bar.':active?
       'Running '+result.launch_settings?.profile+
       '. Saved settings changed during runtime apply only after restart.':
       'Start simulation to profile complete robot software.';
@@ -410,10 +445,13 @@ async function refresh(){
     }
     buttons();
   }catch(e){
-    $('connection').textContent='Disconnected';
-    $('top-status').textContent=e.message;
+    // Background status failures belong to the shared Infrastructure channel.
+    // Keep the last known simulation and experiment state; do not emit a notice.
   }
 }
+
+renderExperimentStatus(null);
+document.addEventListener('scrobot:components-ready',()=>renderExperimentStatus(status));
 
 $('save').onclick=()=>action(async()=>{
   const result=await api('/api/save',{settings:readInputs()});
@@ -478,7 +516,16 @@ $('rviz-toggle').onclick=()=>action(async()=>{
 // Report the existing status request; no additional network polling.
 async function scStatusRequest(url, options) {
   const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
-  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
-  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
-  catch(error){report(false,error.message||'Disconnected');throw error;}
+  const report = (kind,message='') => {
+    window.__scConnection={ok:kind==='connected',kind,message:String(message||'')};
+    window.dispatchEvent(new Event('scrobot:connection'));
+  };
+  try {
+    const response=await fetch(url,options);
+    if(status)report(response.ok?'connected':'http-error',response.ok?'':'HTTP '+response.status);
+    return response;
+  } catch(error) {
+    report('transport-error',error.message||'Disconnected');
+    throw error;
+  }
 }

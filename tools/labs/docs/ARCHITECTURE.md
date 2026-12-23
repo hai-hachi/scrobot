@@ -8,6 +8,110 @@ Canonical HTTP transport is in backend/http_api.py; existing root HTTP paths are
 
 Keep domain-specific modules in their current locations until their import and direct CLI contracts are audited. Legacy removal belongs to R7. Inline dashboard CSS and JS remain self-contained; splitting them is a separate frontend change, not required for directory relocation.
 
+## Frontend shell normalization (R8)
+
+The canonical frontend contract is maintained in
+[docs/FRONTEND.md](FRONTEND.md). All lab dashboards, including the Lab Hub,
+use one shared outer structure:
+
+```html
+<body class="sc-lab">
+  <header class="sc-masthead">...</header>
+  <div class="sc-shell">
+    <aside class="sc-sidebar">...</aside><!-- optional -->
+    <main class="sc-content">
+      <section class="sc-hero">...</section>
+      <div id="lab-workspace">...</div>
+    </main>
+  </div>
+  <footer class="sc-actionbar">...</footer><!-- optional -->
+</body>
+```
+
+The rules are structural, not visual aliases:
+
+- Exactly one `.sc-shell` owns the optional sidebar and exactly one
+  `main.sc-content`; the sidebar and main are siblings.
+- `main.sc-content` is the only page-content container. Generic nested
+  `div.content`, `div.sc-content`, a second `main`, or `main.shell`
+  are not allowed in canonical markup.
+- The Lab Hub follows the same rule. Its dynamic navigation/view host must be
+  a named child inside `main.sc-content` (target: `#hub-view-root`), not a
+  special `.content` wrapper.
+- The masthead and any experiment-owned action bar are direct children of
+  `body`. The Hub has no experiment action bar; its direct-child
+  `footer.sc-hub-toolbar` owns session controls and is not an experiment
+  status/clearance surface.
+
+### Compatibility state observed on the Mission Lab PR branch
+
+The Hub shell migration is now implemented: its source has a direct masthead,
+one `.sc-shell`, sibling `aside.sc-sidebar` and `main.sc-content`, a named
+`#hub-view-root`, and a separate `footer.sc-hub-toolbar`. Mobility and
+Odometry runtime-log panels also now start inside their owning main workspace.
+
+The broader R8 migration remains in progress. Older standalone labs are still
+normalized by `shared/lab_layout.js`; that adapter currently adds a legacy
+`.content` alias to `main` while unwrapping an immediate nested `.content`
+wrapper. Nav2 and Mission source pages also retain the alias on the main
+element. Those transitional inputs are not design choices and are not reasons
+to add new variants.
+
+### R8 migration requirements
+
+1. **Complete on this branch:** migrate the Hub view host into the single
+   `main.sc-content` as `#hub-view-root`, with session controls kept in the
+   separate `footer.sc-hub-toolbar`. Keep the Hub DOM-contract test in place.
+2. Remove the legacy `.content` class from `main` only after all shared and
+   lab-owned CSS/JS selectors have moved to `.sc-content` or semantic roles.
+3. Remove generic `.content`, `.shell` and `.wrap` layout selectors after
+   callers are migrated; keep domain classes only where they describe a real
+   component rather than a page wrapper.
+4. Preserve all existing element IDs, form values, event listeners, tab
+   ownership, iframe behavior, API routes, experiment actions and backend
+   semantics. Move original nodes; never clone controls to satisfy the shell.
+5. Update generated snapshots and native asset routes together with their
+   canonical sources. Add DOM-contract tests for one `.sc-shell`, one
+   `main.sc-content`, optional sibling sidebar, no nested generic content
+   wrapper, and the same contract for the Hub.
+6. Run the full browser-layout regression at FHD and QHD, plus the complete
+   existing offline and integration suites. Do not claim the migration complete
+   from source-level checks alone.
+
+R8 is a frontend-only migration. It must not change ROS nodes, Gazebo worlds,
+lab API contracts, experiment logic, production YAML or saved result formats.
+
+## Runtime and session lifecycle
+
+A lab workspace and its simulation are separate resources:
+
+1. The Lab Hub starts or stops the lab's **web backend** when a workspace is
+   opened or closed. Opening a workspace must not launch ROS 2, Gazebo, RViz,
+   controllers, sensors or an experiment.
+2. The lab's **Start Sim** action explicitly starts its owned ROS 2/Gazebo
+   process group. The action bar exposes Stop Sim and, where supported,
+   Restart Sim. A simulation is not considered ready merely because its
+   launch process exists; the lab checks its required nodes, topics, TF,
+   sensors and action servers.
+3. **Gazebo** and **RViz** are independent optional viewer controls. Opening
+   or closing a viewer must not start, stop or restart the simulation.
+4. Each runtime owns and terminates only its own process groups. Lab-specific
+   ROS domains and Gazebo partitions isolate concurrent sessions; a lab must
+   not terminate another lab's runtime or attach to an unrelated process
+   merely because it uses a known port.
+5. **Run** and **Run Batch** operate inside an already configured session.
+   Canceling an experiment is not the same as stopping the simulation.
+   Session, Experiment, Configuration, Viewers and Other controls remain
+   separate action groups.
+
+The Hub manages at most one Hub-launched lab workspace at a time, but a lab
+may also be started directly through its standalone entrypoint. Hub workspace
+management does not replace the lab's own simulation lifecycle controls.
+
+The action-bar control inventory and compact visible labels are maintained in
+[ACTION_BAR.md](ACTION_BAR.md). The frontend geometry and shared component
+contract are maintained in [FRONTEND.md](FRONTEND.md).
+
 
 # R7 legacy cleanup inventory
 
@@ -60,6 +164,7 @@ R1: extract owned process termination, migrate Lighting first; Mesh next after v
 R2: shared monitoring. R3: shared frontend assets and plotting.
 R4: separate HTTP/runtime/experiment logic. R5: common run metadata.
 R6: directory migration with compatibility launchers. R7: verified legacy cleanup.
+R8: normalize all lab frontends to one `.sc-shell` and one `main.sc-content`.
 
 Preserve ports, launch commands, controller equations, YAML, experiment behavior,
 and production publication boundaries. No Full Run changes.

@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import json
 from shared.web_assets import read_web_asset
+from shared.http_responses import send_body, send_json
 from shared.sim_speed import save as save_speed, response as speed_response
 HERE = Path(__file__).resolve().parents[1]
 
@@ -16,17 +17,11 @@ class Handler(BaseHTTPRequestHandler):
         return self.server.lab
 
     def respond(self, code, payload, content_type="application/json"):
-        data = payload if isinstance(payload, bytes) else (
-            payload.encode("utf8") if isinstance(payload, str)
-            else json.dumps(payload, allow_nan=False).encode("utf8")
-        )
-        self.send_response(code)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        if isinstance(payload, bytes):
+            return send_body(self, payload, status=code, content_type=content_type)
+        if isinstance(payload, str):
+            return send_body(self, payload.encode("utf-8"), status=code, content_type=content_type)
+        return send_json(self, payload, status=code, allow_nan=False, ensure_ascii=False)
 
     def request_json(self):
         length = int(self.headers.get("Content-Length", "0"))
@@ -44,9 +39,10 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/status":
                 return self.respond(200, self.lab.status())
             if route == "/api/result":
-                return self.respond(200, self.lab.bridge.node.result() or {})
+                result = self.lab.bridge.node.result() if self.lab.bridge is not None else None
+                return self.respond(200, result or {})
             if route == "/api/last.csv":
-                result = self.lab.bridge.node.result()
+                result = self.lab.bridge.node.result() if self.lab.bridge is not None else None
                 if not result:
                     raise RuntimeError("No completed experiment")
                 return self.respond(200, self.lab.csv_result(result["samples"]), "text/csv; charset=utf-8")
@@ -61,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
             if route == "/api/sim-speed":
                 if set(body) != {"max_rtf"}:
                     raise ValueError("Set only max_rtf")
-                result = speed_response("mobility", True)
+                result = speed_response("mobility", self.lab.proc is not None and self.lab.proc.poll() is None)
                 result["max_rtf"] = save_speed("mobility", body["max_rtf"])
             elif route == "/api/settings":
                 if not isinstance(body, dict):
@@ -70,8 +66,9 @@ class Handler(BaseHTTPRequestHandler):
             elif route == "/api/run":
                 result = self.lab.run()
             elif route == "/api/abort":
-                self.lab.bridge.node.abort()
-                result = {"stage": "aborted"}
+                if self.lab.bridge is not None:
+                    self.lab.bridge.node.abort()
+                result = {"stage": "aborted" if self.lab.bridge is not None else "idle"}
             elif route == "/api/gazebo-gui/open":
                 if body != {}:
                     raise ValueError("GUI open expects empty object")
@@ -82,6 +79,11 @@ class Handler(BaseHTTPRequestHandler):
                 if body != {}:
                     raise ValueError("GUI close expects empty object")
                 result = {"message": self.lab.gui.close()}
+            elif route in ("/api/simulation/start", "/api/simulation/restart"):
+                result = self.lab.start_simulation() if route.endswith("/start") else self.lab.restart() or {"started": True}
+            elif route == "/api/simulation/stop":
+                self.lab.stop_sim()
+                result = {"stopped": True}
             elif route == "/api/restart":
                 self.lab.restart()
                 result = {"started": True}

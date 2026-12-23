@@ -1,4 +1,72 @@
-# Cross-lab tests
+# Lab tests
 
-Run from repository root: `python3 -m pytest tools/labs/tests -q`.
-Lab-specific tests remain in their owning modules. Browser checks require Playwright and Chromium.
+Lab-specific tests remain in their owning modules. Browser checks require
+Playwright and Chromium.
+
+## Frontend structure and consistency
+
+The canonical shell and shared visual contract are defined in
+[`../docs/FRONTEND.md`](../docs/FRONTEND.md). Frontend changes should verify
+both the common component dimensions and the actual page structure.
+
+The target DOM contract is:
+
+- One `.sc-shell` per page.
+- Exactly one `main.sc-content`, directly inside `.sc-shell`.
+- An optional sidebar is a sibling of `main.sc-content`, never a wrapper
+  around it.
+- No nested generic `.content` or `.sc-content` wrapper and no
+  `main.shell` or `main.content` authoring pattern.
+- The Lab Hub uses the same contract; its dynamic workspace is a named host
+  inside `main.sc-content`.
+
+When migrating a legacy lab, preserve IDs, event handlers, values, tab state,
+API routes and experiment behavior. Test both the standalone entrypoint and
+the Hub/embedded entrypoint where applicable.
+
+## Recommended checks
+
+```bash
+python3 -m unittest tools.labs.tests.test_lab_visual_style tools.labs.tests.test_lab_ui_consistency -v
+python3 -m unittest tools.labs.shared.tests.test_components -v
+python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/scrobot-layout
+python3 tools/labs/shared/tests/browser_components.py
+```
+
+Run the browser checks at FHD (1920×1080) and QHD (2560×1440), plus the
+configured intermediate widths. A source-level selector check is not a
+replacement for checking the rendered DOM and computed layout.
+
+## Server and dashboard startup
+
+Every standalone lab server is started by its own `server.py` entrypoint and
+the Lab Hub launches those same entrypoints. Check both import/CLI startup and
+the HTTP dashboard routes across all labs with:
+
+```bash
+python3 tools/labs/tests/test_lab_server_smoke.py -v
+```
+
+This boots each real HTTP handler in an isolated child process, requests its
+dashboard and separately served JavaScript/CSS assets, and checks each
+entrypoint's `--help` import path. The standalone launcher and Lab Hub both
+use `shared/python_env.py` so package-style imports such as
+`lighting_lab.backend` resolve when server scripts are started from the repo
+root. It deliberately does not construct a ROS or Gazebo runtime.
+
+For a full simulation check, stop all standalone lab servers, source ROS 2
+Jazzy and the workspace, then manually run the **SCROBOT Live Lab Runtime
+Smoke** workflow on the self-hosted Gazebo workstation. It checks that all
+lab ports are free before starting anything, launches each runtime through
+its real API action, checks the process state, and stops the owned session
+before continuing. Existing standalone servers are never terminated. This
+check is manual because the workstation is also used for interactive lab
+sessions; it must not collide with or take over a developer's open dashboards.
+
+The live runtime pass is automated on the dedicated ROS 2 Jazzy / Gazebo
+self-hosted runner by `.github/workflows/lab_runtime_live.yml`. It launches
+each Hub-managed lab sequentially, checks the expected simulation process
+(or intentional idle state), verifies its HTTP routes, and stops the session
+before the next lab. It does not start experiments or publish production
+calibration. Run this workflow after changing launch files, runtime
+dependencies, or lab startup code.

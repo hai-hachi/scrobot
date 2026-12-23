@@ -22,6 +22,21 @@ HTML = {
     "nav2_lab": ROOT / "tools/labs/nav2_lab/planning/web/index.html",
     "performance_lab": ROOT / "tools/labs/performance_lab/web/index.html",
 }
+STRUCTURAL_HTML = (
+    ROOT / "tools/labs/lighting_lab/web/index.html",
+    ROOT / "tools/labs/camera_lab/web/index.html",
+    ROOT / "tools/labs/mobility_lab/web/index.html",
+    ROOT / "tools/labs/odometry_lab/web/dashboard.html",
+    ROOT / "tools/labs/yolo_lab/web/index.html",
+    ROOT / "tools/labs/mesh_lab/web/index.html",
+    ROOT / "tools/labs/nav2_lab/planning/web/index.html",
+    ROOT / "tools/labs/nav2_lab/tracking/web/index.html",
+    ROOT / "tools/labs/nav2_lab/integration/web/index.html",
+    ROOT / "tools/labs/mission_lab/web/index.html",
+    ROOT / "tools/labs/performance_lab/web/index.html",
+    ROOT / "tools/labs/lab_hub/web/index.html",
+)
+
 SERVERS = {
     "nav2_lab": ROOT / "tools/labs/nav2_lab/planning/web_server.py",
     **{name: ROOT / f"tools/labs/{name}/server.py" for name in LABS if name != "nav2_lab"},
@@ -49,6 +64,20 @@ class LabInterfaceTests(unittest.TestCase):
                 ids = re.findall(r'\bid="([^"]+)"', html)
                 self.assertEqual(len(ids), len(set(ids)), f"Duplicate HTML IDs in {lab}")
 
+    def test_canonical_html_shells(self):
+        """Every current lab dashboard authors one semantic main workspace."""
+        for path in STRUCTURAL_HTML:
+            with self.subTest(path=path.relative_to(ROOT)):
+                html = path.read_text(encoding="utf-8")
+                mains = re.findall(r"<main\b([^>]*)>", html, flags=re.IGNORECASE)
+                self.assertEqual(len(mains), 1, "expected one main landmark")
+                match = re.search(r'\bclass=["\']([^"\']*)["\']', mains[0])
+                self.assertIsNotNone(match, "main must declare its semantic class")
+                classes = set(match.group(1).split())
+                self.assertIn("sc-content", classes)
+                self.assertNotIn("content", classes)
+                self.assertEqual(html.count('class="sc-shell"'), 1)
+
     def test_headless_baseline(self):
         launch = ROOT / "src/scrobot_simulation/launch"
         gazebo = (launch / "gazebo.launch.py").read_text()
@@ -65,6 +94,56 @@ class LabInterfaceTests(unittest.TestCase):
         self.assertIn('"gz_args": ["-r -s -v 3 "', nav2)
         performance = (ROOT / "tools/labs/performance_lab/backend/runtime.py").read_text()
         self.assertIn('"use_sim_time:=true","headless:=true"', performance)
+
+    def test_opening_workspace_does_not_start_simulation(self):
+        """A Hub-launched backend is idle until its lab receives Start Simulation."""
+        lighting_server = (ROOT / "tools/labs/lighting_lab/server.py").read_text()
+        lighting_runtime = (ROOT / "tools/labs/lighting_lab/backend/runtime.py").read_text()
+        self.assertIn("auto_start=False", lighting_server)
+        self.assertIn("def __init__(self, settings, launch, workdir, source, *, auto_start=False)", lighting_runtime)
+        self.assertIn("if launch and auto_start:", lighting_runtime)
+
+        mesh_server = (ROOT / "tools/labs/mesh_lab/server.py").read_text()
+        mesh_runtime = (ROOT / "tools/labs/mesh_lab/backend/runtime.py").read_text()
+        self.assertIn("Runtime(Path(folder), launch=False)", mesh_server)
+        self.assertIn("def __init__(self, root: Path, launch=False", mesh_runtime)
+        self.assertIn('"/api/start"', (ROOT / "tools/labs/mesh_lab/backend/http_api.py").read_text())
+
+        mobility_runtime = (ROOT / "tools/labs/mobility_lab/backend/runtime.py").read_text()
+        mobility_init = mobility_runtime.split("def __init__(self, attach=False):", 1)[1].split("def _ensure_bridge", 1)[0]
+        self.assertIn("self.bridge = None", mobility_init)
+        self.assertNotIn("self.restart()", mobility_init)
+        self.assertIn("def start_simulation(self):", mobility_runtime)
+        self.assertIn('"/api/simulation/start"', (ROOT / "tools/labs/mobility_lab/backend/http_api.py").read_text())
+
+        odometry_runtime = (ROOT / "tools/labs/odometry_lab/backend/runtime.py").read_text()
+        odometry_init = odometry_runtime.split("def __init__(self,attach=False):", 1)[1].split("def _ensure_bridge", 1)[0]
+        self.assertIn("self.bridge=None", odometry_init)
+        self.assertNotIn("self.restart()", odometry_init)
+        self.assertIn("def start_simulation(self):", odometry_runtime)
+        self.assertIn('"/api/simulation/start"', (ROOT / "tools/labs/odometry_lab/backend/http_api.py").read_text())
+
+        hub_runtime = (ROOT / "tools/labs/lab_hub/runtime.py").read_text()
+        self.assertIn("lab.entrypoint), '--no-browser'", hub_runtime)
+        self.assertIn("Opening a workspace starts only its web backend", hub_runtime)
+
+    def test_shared_action_vocabulary(self):
+        layout = (ROOT / "tools/labs/shared/lab_layout.js").read_text()
+        components = (ROOT / "tools/labs/shared/lab_components.js").read_text()
+        for label in ("Start Sim", "Stop Sim", "Restart Sim",
+                      "Run", "Save YAML", "Load YAML",
+                      "Publish", "Gazebo", "RViz"):
+            self.assertIn(label, layout)
+        tracker = (ROOT / "tools/labs/nav2_lab/tracking/web/index.html").read_text()
+        mission = (ROOT / "tools/labs/mission_lab/web/index.html").read_text()
+        self.assertIn(">Run Batch</button>", tracker)
+        self.assertIn(">Run Batch</button>", mission)
+        self.assertIn(">Cancel Batch</button>", mission)
+        self.assertIn("new Map(['session','experiment','config','viewers','other']", components)
+        self.assertIn("return 'config'", components)
+        self.assertIn("return 'experiment'", components)
+        self.assertIn("return 'viewers'", components)
+        self.assertIn("return 'session'", components)
 
     def test_optional_viewer_routes(self):
         for lab in ("lighting_lab", "mobility_lab", "odometry_lab", "mesh_lab"):

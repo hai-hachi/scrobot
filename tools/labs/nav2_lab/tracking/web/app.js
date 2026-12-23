@@ -107,10 +107,9 @@ async function api(path,body){
 const fmt=(x,d=2)=>typeof x==='number'&&Number.isFinite(x)?x.toFixed(d):'—';
 const num=id=>Number($(id).value);
 function notify(message,error=false){
+  if(window.SCROBOT?.notify){window.SCROBOT.notify(message,error?'error':'success');return;}
   const n=$('notice');n.textContent=message;n.hidden=false;
   n.classList.toggle('error',error);
-  clearTimeout(notify.timer);
-  notify.timer=setTimeout(()=>n.hidden=true,error?15000:8500);
 }
 async function operate(task){
   if(busy)return;
@@ -779,7 +778,7 @@ function guardedPreview(){
   clearTimeout(guardedPreview.timer);
   guardedPreview.timer=setTimeout(async()=>{
     try{await refreshPreview();}
-    catch(e){$('pose-label').textContent=e.message;}
+    catch(e){if(!window.SCROBOT?.isTransportFailure(e))$('pose-label').textContent=e.message;}
   },100);
 }
 // Native Plotly SVG scatter renderer for every Tracker plot.
@@ -1097,7 +1096,7 @@ async function refreshCommonComparison(){
       view.append(caution);
     }
   }catch(e){
-    if(request===comparisonRequest)
+    if(request===comparisonRequest&&!window.SCROBOT?.isTransportFailure(e))
       view.textContent='Comparison unavailable: '+e.message;
   }
 }
@@ -1175,7 +1174,7 @@ async function loadTimeline(name){
     drawTimeline();
     renderTrajectoryRunList();
   }catch(e){
-    if(timelineName===name){
+    if(timelineName===name&&!window.SCROBOT?.isTransportFailure(e)){
       $('timeline-fields').textContent=e.message;
       notify('Could not open trajectory: '+e.message,true);
     }
@@ -1439,25 +1438,19 @@ function showStatus(s){
   const running=s.stack_running,trial=s.trial_running;
   $('stack-dot').classList.toggle('on',running);
   $('stack-state').textContent=running?'Simulation running':'Simulation stopped';
-  $('action-state').textContent=s.controller_error?
-    'NAV2 CONTROLLER FAILED · Stop and restart Tracker':
-    trial?phaseProgress(s)+' · '+compactRunLabel(s.run_name,s.summary||s.live||{})+' · ROS '+(s.ros_domain_id??'—'):
-    running?'Gazebo ready · ROS domain '+(s.ros_domain_id??'—')+
-      ' · start a FollowPath trial':'Tracking simulator stopped';
-  if(running&&s.ros_domain_id!==78&&
-      s.ros_domain_id!==shownFallbackDomain){
-    shownFallbackDomain=s.ros_domain_id;
+  $('action-state').textContent=trial?
+    phaseProgress(s)+' · '+compactRunLabel(s.run_name,s.summary||s.live||{})+' · ROS '+(s.ros_domain_id??'—'):
+    running?'Tracker ready · start a FollowPath trial':'No active FollowPath experiment';
+  if(running&&s.ros_domain_id!==78){
     const busy=Object.keys(s.occupied_ros_domains||{}).join(', ');
-    notify('A previous ROS participant was found in domain '+(busy||'78')+
-      '. This Tracker session is isolated in domain '+s.ros_domain_id+
-      '. Existing processes were not terminated; stop old sessions to free resources.');
-  }
-  if(!running)shownFallbackDomain=null;
-  if(s.controller_error&&s.controller_error!==shownControllerError){
-    shownControllerError=s.controller_error;
-    notify(s.controller_error,true);
-  }
-  if(!s.controller_error)shownControllerError=null;
+    window.SCROBOT?.setInfrastructureMessage('nav2-tracker-domain',
+      'ROS domain isolation · '+(busy||'previous ROS participant detected')+
+      ' occupied; Tracker is isolated in domain '+s.ros_domain_id+
+      '. Existing processes were not terminated.', 'warning');
+  } else window.SCROBOT?.clearInfrastructureMessage('nav2-tracker-domain');
+  if(s.controller_error){
+    window.SCROBOT?.setInfrastructureMessage('nav2-tracker-controller',s.controller_error,'error');
+  } else window.SCROBOT?.clearInfrastructureMessage('nav2-tracker-controller');
   $('stack-log').textContent=s.stack_log||'No stack log.';
   $('run-log').textContent=s.trial_log||'No tracking log.';
   $('gazebo-log').textContent=s.gazebo_log||'Gazebo UI closed.';
@@ -1670,7 +1663,7 @@ async function refreshBatchPerformance(){
     if(request!==performanceRequest)return;
     renderBatchPerformance(data);
   }catch(e){
-    if(request===performanceRequest){
+    if(request===performanceRequest&&!window.SCROBOT?.isTransportFailure(e)){
       view.textContent='Batch comparison unavailable: '+e.message;performanceKey=null;
     }
   }
@@ -2448,11 +2441,11 @@ $('clear-history').onclick=()=>{
     await refreshPreview();
     await refresh();await history();
     renderSingleRunSeries();
-  }catch(e){notify(e.message,true);}
+  }catch(e){ /* Initial status/API failures are reported by the shared connection monitor. */ }
   initializing=false;
   setInterval(async()=>{
     if(busy)return;
-    try{await refresh();}catch(e){$('action-state').textContent=e.message;}
+    try{await refresh();}catch(e){ /* Shared Infrastructure status owns background API failures. */ }
   },1800);
   setInterval(async()=>{if(!busy)try{await history();}catch(e){}},9000);
 })();
@@ -2461,7 +2454,16 @@ $('clear-history').onclick=()=>{
 // Report the existing status request; no additional network polling.
 async function scStatusRequest(url, options) {
   const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
-  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
-  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
-  catch(error){report(false,error.message||'Disconnected');throw error;}
+  const report = (kind,message='') => {
+    window.__scConnection={ok:kind==='connected',kind,message:String(message||'')};
+    window.dispatchEvent(new Event('scrobot:connection'));
+  };
+  try {
+    const response=await fetch(url,options);
+    if(status)report(response.ok?'connected':'http-error',response.ok?'':'HTTP '+response.status);
+    return response;
+  } catch(error) {
+    report('transport-error',error.message||'Disconnected');
+    throw error;
+  }
 }

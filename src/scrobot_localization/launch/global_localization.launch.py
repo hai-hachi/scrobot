@@ -16,6 +16,8 @@ def generate_launch_description():
     tag_control_strategy = LaunchConfiguration('tag_control_strategy')
     tag_max_linear_velocity = LaunchConfiguration('tag_max_linear_velocity')
     tag_max_angular_velocity = LaunchConfiguration('tag_max_angular_velocity')
+    search_angular_velocity = LaunchConfiguration('search_angular_velocity')
+    hold_after_lock = LaunchConfiguration('hold_after_lock')
 
     # Exactly one node owns /relocalize and map -> odom.
     global_localizer = Node(package='scrobot_localization', executable='tag_global_localizer.py', name='tag_global_localizer', output='screen', parameters=[params, {'use_sim_time': use_sim_time}])
@@ -47,6 +49,14 @@ def generate_launch_description():
                 'max_angular_velocity': ParameterValue(
                     tag_max_angular_velocity,
                     value_type=float,
+                ),
+                'search_angular_velocity': ParameterValue(
+                    search_angular_velocity,
+                    value_type=float,
+                ),
+                'hold_after_lock': ParameterValue(
+                    hold_after_lock,
+                    value_type=bool,
                 ),
             },
         ],
@@ -82,6 +92,17 @@ def generate_launch_description():
             'tag_max_linear_velocity',
             default_value='0.25',
             description='Tag approach linear speed limit [m/s].',
+        ),
+        DeclareLaunchArgument(
+            'search_angular_velocity',
+            default_value='0.45',
+            description='Tag-search angular velocity [rad/s].',
+        ),
+        DeclareLaunchArgument(
+            'hold_after_lock',
+            default_value='false',
+            choices=['true', 'false'],
+            description='Stop after tag selection and wait for action cancellation.',
         ),
         DeclareLaunchArgument(
             'tag_max_angular_velocity',

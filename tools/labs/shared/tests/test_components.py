@@ -38,6 +38,138 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertTrue(source.is_file())
                 self.assertEqual(content_type, mime + '; charset=utf-8')
 
+    def test_level_a_shared_assets_and_contract(self):
+        theme = (ROOT / 'tools/labs/shared/lab_theme.css').read_text()
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
+        for token in (
+            '--sc-font-body:13px', '--sc-space-md:12px',
+            '--sc-control-height:34px', '--sc-button-height:30px',
+            '--sc-toolbar-button-height:28px',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, theme)
+        for role in (
+            'data-sc-component="card"', 'data-sc-card-header',
+            'data-sc-component="measurement"', 'data-sc-component="telemetry"',
+            'data-sc-component="section-tabs"', 'data-sc-component="section-tab"',
+            'data-sc-component="notice"', 'data-sc-component="table"',
+        ):
+            with self.subTest(role=role):
+                self.assertIn(role, css)
+        for hook in ('function tabContract()', 'function fieldContract()',
+                     'function tableContract()', 'function notificationContract()'):
+            with self.subTest(hook=hook):
+                self.assertIn(hook, js)
+
+    def test_shared_notice_is_full_width_and_wraps_long_errors(self):
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
+        layout = (ROOT / 'tools/labs/shared/lab_layout.js').read_text()
+        for token in (
+            '.sc-notice-host', '.sc-notice', 'width:100%',
+            'max-height:none', 'white-space:pre-wrap',
+            'overflow-wrap:anywhere',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, css)
+        self.assertIn('window.SCROBOT.notify', js)
+        self.assertIn("anchor.after(host)", js)
+        self.assertIn("'aria-live'", js)
+        self.assertNotIn("putStatus('toast')", layout)
+        self.assertNotIn("putStatus('notice')", layout)
+
+        notification_adapters = (
+            'nav2_lab/planning/web/app.js',
+            'nav2_lab/tracking/web/app.js',
+            'nav2_lab/integration/web/app.js',
+            'lighting_lab/web/index.html',
+            'camera_lab/web/index.html',
+            'mobility_lab/web/index.html',
+            'odometry_lab/web/app.js',
+            'yolo_lab/web/index.html',
+            'mesh_lab/web/index.html',
+            'performance_lab/web/app.js',
+            'mission_lab/web/app.js',
+            'lab_hub/web/app.js',
+        )
+        for relative in notification_adapters:
+            source = (ROOT / 'tools/labs' / relative).read_text(encoding='utf-8')
+            with self.subTest(adapter=relative):
+                self.assertIn('SCROBOT', source)
+
+    def test_theme_asset_is_available_to_all_native_shells(self):
+        for route, filename in (
+            ('/lab-theme.css', 'lab_theme.css'),
+            ('/lab-components.css', 'lab_components.css'),
+        ):
+            with self.subTest(route=route):
+                source, content_type = browser_asset(route, nav2=True)
+                self.assertEqual(source, ROOT / 'tools/labs/shared' / filename)
+                self.assertEqual(content_type, 'text/css; charset=utf-8')
+        source, content_type = browser_asset('/lab-theme.css')
+        self.assertEqual(source, ROOT / 'tools/labs/shared/lab_theme.css')
+        self.assertEqual(content_type, 'text/css; charset=utf-8')
+        pages = (
+            ROOT / 'tools/labs/nav2_lab/planning/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/tracking/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/integration/web/index.html',
+            ROOT / 'tools/labs/mission_lab/web/index.html',
+            ROOT / 'tools/labs/lab_hub/web/index.html',
+        )
+        for path in pages:
+            with self.subTest(path=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertIn('/lab-theme.css', html)
+                self.assertIn('/lab-components.css', html)
+
+
+    def test_native_lab_pages_use_one_semantic_main(self):
+        root = ROOT / 'tools/labs'
+        pages = (
+            root / 'nav2_lab/planning/web/index.html',
+            root / 'nav2_lab/tracking/web/index.html',
+            root / 'nav2_lab/integration/web/index.html',
+            root / 'mission_lab/web/index.html',
+        )
+        for path in pages:
+            with self.subTest(path=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertIn('<div class="sc-shell">', html)
+                self.assertIn('<main class="sc-content">', html)
+                self.assertNotIn('<div class="content">', html)
+                self.assertIn('</main></div>\n<footer class="actionbar sc-actionbar">', html)
+                self.assertIn('<footer class="actionbar sc-actionbar">', html)
+        for path in (
+            root / 'nav2_lab/planning/web/style.css',
+            root / 'nav2_lab/tracking/web/style.css',
+            root / 'nav2_lab/integration/web/style.css',
+            root / 'shared/lab_components.css',
+        ):
+            with self.subTest(path=path):
+                css = path.read_text(encoding='utf-8')
+                self.assertNotIn('.shell main .content', css)
+                self.assertNotIn('.sc-shell main .content', css)
+        layout = (root / 'shared/lab_layout.js').read_text(encoding='utf-8')
+        self.assertIn('function normalizeShell(main)', layout)
+        self.assertIn("main.classList.remove('content')", layout)
+        self.assertIn("main.classList.add('sc-content')", layout)
+        standalone = (
+            root / 'lighting_lab/web/index.html',
+            root / 'camera_lab/web/index.html',
+            root / 'mobility_lab/web/index.html',
+            root / 'odometry_lab/web/dashboard.html',
+            root / 'yolo_lab/web/index.html',
+            root / 'mesh_lab/web/index.html',
+            root / 'performance_lab/web/index.html',
+        )
+        for path in standalone:
+            with self.subTest(path=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertNotRegex(html, r'<main\b[^>]*class="[^"]*\b(?:shell|wrap)\b')
+        hub = (root / 'lab_hub/web/index.html').read_text(encoding='utf-8')
+        self.assertIn('<div class="sc-shell">', hub)
+
     def test_single_native_viewer_buttons(self):
         html = (ROOT / 'tools/labs/mesh_lab/index.html').read_text()
         self.assertIn('id="rviz-toggle"', html)
@@ -50,6 +182,100 @@ class SharedComponentContracts(unittest.TestCase):
         js = (ROOT / 'tools/labs/performance_lab/web/app.js').read_text()
         self.assertIn('Boolean(status?.gazebo_gui?.running)', js)
         self.assertIn('Boolean(status?.rviz_running)', js)
+
+
+    def test_message_surfaces_have_one_semantic_destination(self):
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        layout = (ROOT / 'tools/labs/shared/lab_layout.js').read_text()
+        app = (ROOT / 'tools/labs/performance_lab/web/app.js').read_text()
+        html = (ROOT / 'tools/labs/performance_lab/web/index.html').read_text()
+
+        for token in (
+            'sc-infrastructure-panel', 'sc-infrastructure-empty',
+            'sc-connection-message', 'sc-notice-host',
+            '__scPendingNotifications', '__scPendingInfrastructure',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, js)
+        for token in (
+            '.sc-infrastructure-panel', '.sc-notice-host',
+            '.sc-experiment-status', '.sc-contextual-message',
+            'overflow-wrap:anywhere',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, css)
+        self.assertIn("status.id='sc-experiment-status'", layout)
+        self.assertNotIn("putStatus('top-status')", layout)
+        self.assertIn('function renderExperimentStatus(data)', app)
+        self.assertIn("renderExperimentStatus(result)", app)
+        self.assertIn("class=\"fineprint sc-contextual-message\" id=\"run-info\"", html)
+        self.assertIn("status.id='sc-experiment-status'", html)
+        self.assertIn('data-sc-message-prototype="performance"', html)
+        self.assertEqual(expected_for(PERFORMANCE_HTML, html), html)
+
+        mesh_html = (ROOT / 'tools/labs/mesh_lab/web/index.html').read_text()
+        self.assertIn('data-sc-message-prototype="shared"', mesh_html)
+        self.assertIn("setInfrastructureMessage?.('gazebo-scene'", mesh_html)
+        self.assertIn('renderMeshExperimentStatus(', mesh_html)
+        self.assertIn("meshNotify(body.message||'Completed','success')", mesh_html)
+        self.assertIn('class="muted sc-contextual-message" id="auditError"', mesh_html)
+        self.assertNotIn('function experimentNotice(', mesh_html)
+
+        lighting_html = (ROOT / 'tools/labs/lighting_lab/web/index.html').read_text()
+        self.assertIn('<body class="sc-lighting" data-sc-message-prototype="shared">', lighting_html)
+        for relative in (
+            'lighting_lab/web/index.html', 'camera_lab/web/index.html',
+            'mobility_lab/web/index.html', 'odometry_lab/web/dashboard.html',
+            'yolo_lab/web/index.html', 'mesh_lab/web/index.html',
+        ):
+            other = (ROOT / 'tools/labs' / relative).read_text(encoding='utf-8')
+            with self.subTest(prototype_is_opt_in=relative):
+                self.assertNotIn('data-sc-message-prototype="performance"', other)
+
+    def test_actionbar_status_divider_is_shared_across_labs(self):
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        desktop = css.split(
+            'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {',
+            1,
+        )[1].split('}', 1)[0]
+        mobile_section = css.split(
+            '/* Narrow viewports use the same status slot above a horizontally scrollable action row. */',
+            1,
+        )[1]
+        mobile = mobile_section.split(
+            'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {',
+            1,
+        )[1].split('}', 1)[0]
+        performance = css.split('body.sc-performance .sc-experiment-status {', 1)[1].split('}', 1)[0]
+
+        self.assertIn('border-right:1px solid var(--sc-line,#344457)!important', desktop)
+        self.assertIn('padding:0 12px 0 0!important', desktop)
+        self.assertIn('border-right:0!important', mobile)
+        self.assertIn('border-bottom:1px solid var(--sc-line,#344457)!important', mobile)
+        self.assertNotIn('border-right', performance)
+
+        # Standalone pages generate the footer through the shared layout adapter.
+        layout = (ROOT / 'tools/labs/shared/lab_layout.js').read_text()
+        self.assertIn("el('footer','sc-actionbar')", layout)
+        for path in INLINE:
+            with self.subTest(standalone=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertIn('id="scrobot-layout"', html)
+                self.assertEqual(expected_for(path, html), html)
+
+        # Mission and the three native Nav2 pages declare their own footer,
+        # but use the same .sc-actionbar selector and shared stylesheet.
+        native_pages = (
+            ROOT / 'tools/labs/mission_lab/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/planning/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/tracking/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/integration/web/index.html',
+        )
+        for path in native_pages:
+            with self.subTest(native=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertIn('class="actionbar sc-actionbar"', html)
 
     def test_components_do_not_issue_ros_or_setting_requests(self):
         js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()

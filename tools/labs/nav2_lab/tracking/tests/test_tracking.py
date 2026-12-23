@@ -964,7 +964,7 @@ def test_heading_smc_config_and_tracker_ui_integration():
     assert 'self.output["total_duration_sim_s"]' in runner
     assert "/tracker/cmd_vel_raw" in runner
     assert ".tracker-tuning-grid>.heading-smc-panel" in css
-    assert ".shell main .content>.lab-logs{" in css
+    assert ".sc-shell main.sc-content>.lab-logs{" in css
     assert "width:100%;max-width:100%;min-width:0;" in css
 
 
@@ -1101,7 +1101,10 @@ def test_shared_lookahead_overrides_rpp_fixed_carrot_and_layout(tmp_path):
     assert "#card-rpp.rpp-hide-descriptions .rpp-desc{display:none!important}" in css
     assert "result.lookahead_dist=num('carrot-radius')" in js
     assert "rppInput('lookahead_dist').value=$('carrot-radius').value" in js
-    assert ".shell .actionbar{" in css and "left:0;right:0;bottom:0;width:100%" in css
+    shared_css=(REPO/"tools/labs/shared/lab_components.css").read_text()
+    assert ".tracker-lab>.actionbar{" not in css
+    assert "body > footer.sc-actionbar {" in shared_css
+    assert "height:64px!important" in shared_css
 
 def test_complete_rpp_jazzy_tuning_and_migration(tmp_path):
     cfg=defaults()
@@ -1256,7 +1259,7 @@ def test_smc_physical_limits_are_shared_not_editable():
     assert "max_angular_accel:physicalLimits?.max_angular_accel_radps2" in js
     assert "Controller to run</strong>" not in html
     assert 'class="tracker-controller-toggles"' in html
-    assert ".shell main .content>.lab-logs{" in css
+    assert ".sc-shell main.sc-content>.lab-logs{" in css
     assert ".controller-card .tuning-head h2{font-size:18px" in css
 
 
@@ -1266,7 +1269,7 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     tracker_js=(HERE/"web/app.js").read_text()
     planner_css=(HERE.parent/"planning/web/style.css").read_text()
 
-    assert ".content{max-width:1800px}" in planner_css
+    assert "main.sc-content{max-width:1800px}" in planner_css
     assert "width:100%;max-width:1800px;min-width:0;" in tracker_css
     assert "class=\"controller-collection\"" in tracker_html
     assert "class=\"controller-card-grid\"" in tracker_html
@@ -1285,12 +1288,12 @@ def test_planner_tracker_panel_width_and_rpp_smc_visual_consistency():
     assert "section.append(pane)" in tracker_js
     assert "class=\"lab-logs\"" in tracker_html
     assert "width:100%;max-width:none;margin:16px 0 25px;" in tracker_css
-    # The logs must be INSIDE .content so width and spacing rules apply.
+    # The logs must be inside main.sc-content so width and spacing rules apply.
     logs_at=tracker_html.index('<details class="lab-logs">')
-    footer_at=tracker_html.index('<footer class="actionbar">')
+    footer_at=tracker_html.index('<footer class="actionbar sc-actionbar">')
     assert '</section>\n</div>\n<footer' not in tracker_html
     assert logs_at<footer_at
-    assert tracker_html[logs_at:footer_at].endswith("</details>\n</div></details>\n</div>\n")
+    assert tracker_html[logs_at:footer_at].endswith("</details>\n</div></details>\n</div>\n\n</main></div>\n")
 
 
 

@@ -7,9 +7,8 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
-<body>
-<div class="shell">
-  <header class="lab-head">
+<body data-sc-message-prototype="performance">
+<header class="lab-head">
     <div class="branding"><div class="brandmark">SC</div>
       <div><strong>SCROBOT</strong><span>SIMULATION LABORATORY</span></div>
     </div>
@@ -21,8 +20,9 @@
     </nav>
     <div id="connection" class="connection">Connecting…</div>
   </header>
+<div class="sc-shell">
 
-  <main class="content">
+  <main class="sc-content">
     <div class="hero">
       <div><div class="eyebrow">SYSTEM-WIDE VALIDATION · REAL-COMPARISON</div>
         <h1>Performance <em>Lab</em></h1>
@@ -43,7 +43,7 @@
               <option value="synchronized">Synchronized simulation · sim-time cadence</option>
               <option value="real_time">Real-time performance · wall-time cadence</option>
             </select>
-            <p class="small-muted">In synchronized mode, RTF below 1.0 is acceptable if
+            <p class="small-muted sc-description">In synchronized mode, RTF below 1.0 is acceptable if
               nodes and sensor streams maintain their rates per simulated second.</p>
           </div>
           <div class="field"><label for="profile">Full-stack workload</label>
@@ -51,14 +51,14 @@
               <option value="full_idle">Parked full-stack baseline — Nav2 launched, mission inactive</option>
               <option value="full_mission">Full mission — same stack plus shuttle collection mission</option>
             </select>
-            <p class="small-muted">Both profiles retain RGB, depth, physics, perception, navigation and collection processes.
+            <p class="small-muted sc-description">Both profiles retain RGB, depth, physics, perception, navigation and collection processes.
               Parked mode prevents mission movement but leaves Nav2 lifecycle/costmaps
               inactive until mission initialization. Use Full mission for active navigation.</p>
           </div>
           <div class="field"><label for="max_rtf">Maximum simulation speed
             <strong id="rtf-choice">1.00×</strong></label>
             <input type="range" id="max_rtf" min=".10" max="1" step=".05" value="1">
-            <p class="small-muted">RTF cap, not a guarantee. A slow computer may run below
+            <p class="small-muted sc-description">RTF cap, not a guarantee. A slow computer may run below
               the cap. Physics step size, sensor FPS and controller frequencies stay unchanged.</p>
           </div>
           <div class="split">
@@ -85,32 +85,26 @@
           </div>
         </div>
         <div class="button-row">
-          <button class="btn primary" id="start">Start full-stack simulation</button>
-          <button class="btn danger" id="stop">Stop simulation</button>
-          <button class="btn secondary" id="save">Save Performance Lab YAML</button>
-          <button class="btn secondary" id="bench-start">Run timed benchmark</button>
-          <button class="btn outline" id="bench-cancel">Cancel benchmark</button>
+          <button class="btn primary" id="start">Start Simulation</button>
+          <button class="btn danger" id="stop">Stop Simulation</button>
+          <button class="btn secondary" id="save">Save YAML</button>
+          <button class="btn secondary" id="bench-start">Run Benchmark</button>
+          <button class="btn outline" id="bench-cancel">Cancel Benchmark</button>
         </div>
-        <p class="fineprint" id="run-info">Start the full simulator, then measure a repeatable warm-up and test window.</p>
-        <p class="fineprint">The lab copies the production court into
+        <p class="fineprint sc-contextual-message" id="run-info">Start the full simulator, then measure a repeatable warm-up and test window.</p>
+        <p class="fineprint sc-description">The lab copies the production court into
           <code>evaluation_results/performance_lab/_active</code> and modifies
           only its RTF cap. Production launch defaults and calibration files are unchanged.
           Settings applied while the stack is already running require a restart.</p>
       </section>
 
       <div class="metric-grid">
-        <div class="metric"><small>Actual Gazebo RTF</small>
-          <strong id="rtf">—</strong><span id="rtf-sub">Waiting for /clock</span></div>
-        <div class="metric"><small>RGB · wall / sim</small>
-          <strong id="rgb-rate">—</strong><span>Target: saved production camera FPS</span></div>
-        <div class="metric"><small>Depth cloud · wall / sim</small>
-          <strong id="depth-rate">—</strong><span id="depth-note">Gazebo → ROS</span></div>
-        <div class="metric"><small>Wheel odom · wall / sim</small>
-          <strong id="odom-rate">—</strong><span>Proxy; not direct PID callback measurement</span></div>
-        <div class="metric"><small>Lab CPU / one core</small>
-          <strong id="cpu">—</strong><span>Can exceed 100% with multiple cores</span></div>
-        <div class="metric"><small>GPU utilization</small>
-          <strong id="gpu">—</strong><span>NVIDIA, whole device only</span></div>
+        <div class="metric"><small>Actual Gazebo RTF</small><strong id="rtf">—</strong><span id="rtf-sub">Waiting for /clock</span></div>
+        <div class="metric"><small>RGB · wall / sim</small><strong id="rgb-rate">—</strong><span>Target: saved production camera FPS</span></div>
+        <div class="metric"><small>Depth cloud · wall / sim</small><strong id="depth-rate">—</strong><span id="depth-note">Gazebo → ROS</span></div>
+        <div class="metric"><small>Wheel odom · wall / sim</small><strong id="odom-rate">—</strong><span>Proxy; not direct PID callback measurement</span></div>
+        <div class="metric"><small>Lab CPU / one core</small><strong id="cpu">—</strong><span>Can exceed 100% with multiple cores</span></div>
+        <div class="metric"><small>GPU utilization</small><strong id="gpu">—</strong><span>NVIDIA, whole device only</span></div>
       </div>
 
       <section class="panel">
@@ -122,14 +116,14 @@
           <text x="8" y="16" fill="#95acbe" font-size="11">1.0× target</text>
           <path id="rtf-line" fill="none" stroke="#4bd8b1" stroke-width="2.5"/>
         </svg>
-        <p class="fineprint" id="clock-note">Wall-clock rates naturally fall with RTF.
+        <p class="fineprint sc-description" id="clock-note">Wall-clock rates naturally fall with RTF.
           Sim-time rates should remain at the target unless updates are missed.</p>
       </section>
       <section class="panel">
         <div class="panel-heading"><h2>3 · Calibration provenance</h2>
           <span>Read-only snapshots · not auto-published</span></div>
         <div id="calibration" class="calibration-grid">No input snapshot yet.</div>
-        <p class="fineprint">The production full-stack launch reads its published
+        <p class="fineprint sc-description">The production full-stack launch reads its published
           Camera, Mobility and Odometry settings. Saved lab YAML checksums are
           included for traceability; a saved calibration is not automatically
           equivalent to a published one.</p>
@@ -142,7 +136,7 @@
           <span>Message arrival measured in both time domains</span></div>
         <div class="button-row">
           <button id="monitor-restart" class="btn secondary" type="button">
-            Restart clock observer</button>
+            Restart Clock Observer</button>
           <span class="small-muted">Restarts monitoring only; Gazebo and controllers keep running.</span>
         </div>
         <div class="sync-heading">
@@ -159,7 +153,7 @@
           <tbody id="topic-rows"><tr><td colspan="11">Start simulation to measure topic rates.</td></tr></tbody>
         </table></div>
         <p id="publisher-graph" class="fineprint">Controller source publisher graph: waiting for audit.</p>
-        <p class="fineprint">Wall Hz is measured against monotonic wall time.
+        <p class="fineprint sc-description">Wall Hz is measured against monotonic wall time.
           Sim Hz divides message arrivals by the /clock progression in the same window.
           Image and PointCloud2 payloads are received as serialized messages;
           the monitor reads only their CDR header timestamps, not their pixel
@@ -188,7 +182,7 @@
           <div>Incremental map updates <strong id="costmap-update-count">—</strong></div>
           <div>Nav2 command output <strong id="nav2-cmd-hz">—</strong></div>
         </div>
-        <p class="fineprint" id="costmap-note">
+        <p class="fineprint sc-description" id="costmap-note">
           A full OccupancyGrid is often published only once with reliable,
           transient-local QoS. Additional messages are published on
           /global_costmap/costmap_updates when cells change; silence on that
@@ -215,7 +209,7 @@
           <div>Reported computation frequency (latest)
             <strong id="nav2-current-reported-hz">—</strong></div>
         </div>
-        <p class="fineprint" id="nav2-timing-note">
+        <p class="fineprint sc-description" id="nav2-timing-note">
           SCROBOT requires a version-matched ROS-clock overlay for the Jazzy
           controller server and velocity smoother in synchronized mode.
           Install with python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py
@@ -226,7 +220,7 @@
       </section>
       <section class="panel">
         <div class="panel-heading"><h2>ROS node clock audit</h2>
-          <button id="audit-start" class="btn secondary">Check use_sim_time parameters</button>
+          <button id="audit-start" class="btn secondary">Run Clock Audit</button>
         </div>
         <p id="audit-note" class="fineprint">Checks discovered ROS nodes in the lab domain.
           A true use_sim_time parameter does not prove a custom node never calls wall timers.</p>
@@ -237,20 +231,20 @@
       </section>
       <section class="panel">
         <h2>Correct interpretation</h2>
-        <p class="fineprint">At 0.5× RTF, a correctly synchronized 30-Hz
+        <p class="fineprint sc-description">At 0.5× RTF, a correctly synchronized 30-Hz
           simulated depth camera normally produces about 15 messages/second
           in wall time. A 100-Hz simulated ROS timer normally fires about
           50 times per wall second. We flag unexpectedly low/high simulated-time
           cadence and excessive timestamp jitter separately from a valid
           wall-clock slowdown.</p>
-        <p class="fineprint"><strong>Nav2 controller warning:</strong>
+        <p class="fineprint sc-description"><strong>Nav2 controller warning:</strong>
           A log line saying the 25 Hz controller missed its rate while showing
           a higher "current loop rate" is possible. The reported figure is
           calculated from computation time for that cycle; the warning comes
           from the rate scheduler missing its wake-up deadline. Do not lower
           the configured controller Hz until sim-time cadence, costmap timing,
           TF availability and scheduler behavior are checked.</p>
-        <p class="fineprint">Important limitation: <strong>shared /clock does
+        <p class="fineprint sc-description">Important limitation: <strong>shared /clock does
           not guarantee lockstep</strong> between Gazebo and callbacks.
           We still have to inspect queueing, timestamp age, simulated
           timeouts and controller deadline warnings. This initial lab
@@ -264,17 +258,17 @@
         <div class="panel-heading"><h2>CPU · RAM · GPU</h2>
           <span>Scoped to full-stack launch and its descendant processes</span></div>
         <div class="metric-grid">
-          <div class="metric"><small>CPU (one core = 100%)</small><strong id="proc-cpu">—</strong></div>
-          <div class="metric"><small>Process RSS (MiB)</small><strong id="proc-ram">—</strong></div>
-          <div class="metric"><small>Whole-machine CPU</small><strong id="host-cpu">—</strong></div>
-          <div class="metric"><small>Whole-machine RAM</small><strong id="host-ram">—</strong></div>
+          <div class="metric"><small>CPU (one core = 100%)</small><strong id="proc-cpu">—</strong><span>Selected lab process tree · can exceed 100%</span></div>
+          <div class="metric"><small>Process RSS (MiB)</small><strong id="proc-ram">—</strong><span>Summed resident memory of lab processes</span></div>
+          <div class="metric"><small>Whole-machine CPU</small><strong id="host-cpu">—</strong><span>All processes on the host</span></div>
+          <div class="metric"><small>Whole-machine RAM</small><strong id="host-ram">—</strong><span>Host memory utilization</span></div>
         </div>
         <div class="table-wrap"><table>
           <thead><tr><th>Process category</th><th>CPU / 1 core (%)</th>
             <th>RSS (MiB)</th><th>PIDs</th></tr></thead>
           <tbody id="process-rows"><tr><td colspan="4">Start the simulation.</td></tr></tbody>
         </table></div>
-        <p class="fineprint">CPU percentages are relative to one logical
+        <p class="fineprint sc-description">CPU percentages are relative to one logical
           core and may exceed 100%; summed RSS can count shared memory pages
           more than once. GPU utilization is whole-device if nvidia-smi
           is available. Neither a high thread count nor CPU affinity guarantees
@@ -288,13 +282,13 @@
             <th>CPU / 1 core (%)</th><th>PID</th><th>TID</th></tr></thead>
           <tbody id="thread-rows"><tr><td colspan="5">Start simulation to inspect threads.</td></tr></tbody>
         </table></div>
-        <p class="fineprint">DDS receive workers and rendering threads may be
+        <p class="fineprint sc-description">DDS receive workers and rendering threads may be
           bottlenecks even when the whole machine has idle cores.</p>
       </section>
       <section class="panel">
         <h2>GPU and rendering</h2>
         <div id="gpu-details" class="small-muted">No GPU measurements.</div>
-        <p class="fineprint">Profile full-stack load without permanently
+        <p class="fineprint sc-description">Profile full-stack load without permanently
           disabling sensors or changing calibrated camera resolution. Gazebo's
           OGRE2 rendering backend, illumination/shadows, physics and transport
           can each be limiting even if many CPU cores are idle.</p>
@@ -305,21 +299,21 @@
       <section class="panel">
         <div class="panel-heading"><h2>Benchmark outcome</h2><span id="bench-status">No current benchmark</span></div>
         <div id="run-summary" class="run-summary">A completed timed benchmark will report cadence acceptance and RTF separately.</div>
-        <p class="fineprint">A pass here means only that measured topic
+        <p class="fineprint sc-description">A pass here means only that measured topic
           frequencies met their targets. It is not a proof of 100-Hz
           controller-loop execution, YOLO inference accuracy, absence of ROS
           queue delays or physical hardware real-time safety.</p>
       </section>
       <section class="panel">
         <div class="panel-heading"><h2>Saved performance experiments</h2>
-          <button class="btn secondary" id="history-refresh">Refresh</button></div>
+          <button class="btn secondary" id="history-refresh">Refresh Results</button></div>
         <div class="table-wrap"><table>
           <thead><tr><th>Run</th><th>Profile</th><th>Mode</th><th>Avg RTF</th>
             <th>Sensor cadence</th><th>Nav2 coverage</th><th>Outcome</th>
             <th>Artifact</th><th>Delete</th></tr></thead>
           <tbody id="history-rows"><tr><td colspan="9">No experiments saved.</td></tr></tbody>
         </table></div>
-        <p class="fineprint">Experiments include sampled topic rates, RTF,
+        <p class="fineprint sc-description">Experiments include sampled topic rates, RTF,
           process CPU/RAM, GPU observations and frozen input checksums. Deletion
           requires confirmation and never touches calibration YAMLs or active
           Gazebo files.</p>
@@ -381,15 +375,49 @@
     const headStatus=el('div','sc-head-status');
     move(masthead,brand,family,headStatus);
     const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
-    const status=el('div','sc-experiment-status sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const status=el('div','sc-experiment-status sc-action-status');
+    status.id='sc-experiment-status';
+    status.dataset.scComponent='experiment-status';
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
+  }
+  function normalizeShell(main){
+    // One page shell owns the workspace. main.sc-content is the only content landmark.
+    // Unwrap an immediate legacy content wrapper without retaining its class on main.
+    let shell;
+    if(main.classList.contains('shell') || main.classList.contains('wrap')){
+      main.classList.remove('shell','wrap');
+      shell=el('div','sc-shell');
+      main.before(shell);
+      shell.append(main);
+    }else{
+      const parent=main.parentElement;
+      if(parent===document.body){
+        shell=el('div','sc-shell');
+        main.before(shell);
+        shell.append(main);
+      }else{
+        shell=parent;
+        shell.classList.remove('shell','wrap');
+        shell.classList.add('sc-shell');
+      }
+    }
+    main.classList.remove('content');
+    main.classList.add('sc-content');
+    const legacyContent=q(':scope > .content',main);
+    if(legacyContent){
+      while(legacyContent.firstChild)main.insertBefore(legacyContent.firstChild,legacyContent);
+      legacyContent.remove();
+    }
+    return shell;
   }
   function init(){
     const main=q('main'); if(!main || document.body.dataset.scLayout)return;
     const originalIds=new Map(qa('[id]').map(n=>[n.id,n]));sourceIds=originalIds;
+    normalizeShell(main);
     document.body.dataset.scLayout='nav2-v1';
-    document.body.classList.add('sc-lab','sc-'+lab); main.classList.add('sc-content');
+    document.body.classList.add('sc-lab','sc-'+lab);
     const oldHeader=q('body > header') || q('.lab-head');
     const oldTitle=q('h1');
     const hero=el('div','sc-hero');
@@ -404,7 +432,7 @@
       for(const spec of specs){
         const [key,label]=Array.isArray(spec)?spec:[spec,null];
         const node=typeof key==='string'?(key.startsWith('#')?q(key):byId(key)):key;
-        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)$/.test(label))node.classList.add('danger');}g.append(node);}
+        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)/.test(label))node.classList.add('danger');}g.append(node);}
       }
       if(g.children.length)actions.append(g);
       return g;
@@ -462,7 +490,10 @@
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
         ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
       ]);
-      putStatus('toast'); group(null,[['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
+      // Action feedback is rendered in the shared notice region, not the action bar.
+      group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim']]);
+      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
       // Remove only now-empty grid wrappers, not any lab controls.
       qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
@@ -486,7 +517,12 @@
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
-      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save result'],['csv','Export CSV'],['run','Run'],['abort','Stop'],['toggleGazeboGui','Gazebo']]);
+      putStatus('stage');
+      group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
+      group(null,[['run','Run'],['abort','Cancel']]);
+      group(null,[['apply','Save YAML'],['publish','Publish']]);
+      group(null,[['save','Save Result'],['csv','Export CSV'],['downloadJson','Export JSON'],['import','Import CSV'],['builtin','Restore Data']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
       const ready=byId('readyDot');if(ready)headStatus.append(ready);
@@ -500,7 +536,12 @@
         ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
         ['analysis','Analysis',[panels[2]]],
       ]);
-      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save report'],['run','Run'],['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      putStatus('stage');
+      group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
+      group(null,[['run','Run'],['stop','Cancel']]);
+      group(null,[['apply','Save YAML'],['publish','Publish']]);
+      group(null,[['save','Save Result'],['nominalPreset','Nominal Preset']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const error=byId('error');if(error)hero.append(error);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
@@ -527,16 +568,18 @@
           if(cols[1])cols[1].classList.add('sc-tag-preview');
         }
       }
-      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish'],['save','Save report'],['start','Start']]);
-      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish'],['startTag','Start / restart']]);
-      group(null,[['stop','Stop'],['toggleGazeboGui','Gazebo']]);
-      const message=byId('message');if(message)hero.append(message);
-      putStatus('gazeboGuiStatus');
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish']]);
+      group('#cameraPane',[['save','Export JSON']]);
+      group('#cameraPane',[['start','Start Sim']]);
+      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish']]);
+      group('#tagPane',[['startTag','Start Sim']]);
+      group('#tagPane',[['distanceRun','Distance Sweep'],['headingRun','Heading Sweep'],['cancelSweep','Cancel']]);
+      group(null,[['stop','Stop Sim']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
       const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const controls=fromHeading('Lab controls',main);if(controls){
-        const msg=byId('message');if(msg)hero.append(msg);
         const cfg=byId('configStatus');if(cfg)hero.append(cfg);
       }
       const throughput=fromHeading('Actual ROS camera throughput',main);
@@ -565,10 +608,16 @@
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#cameraPane',[['saveCamera','Save YAML']]);group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save settings']]);group('#trainPane',[['saveTrainingSettings','Save settings']]);
-      group('#comparePane',[['saveValidationSettings','Save validation'],['saveLiveSettings','Save live settings']]);
-      group(null,[['startScene','Start / restart'],['stopScene','Stop'],['toggleGui','Gazebo']]);
+      group('#cameraPane',[['saveCamera','Save YAML']]);
+      group('#yoloPane',[['saveYolo','Save YAML']]);
+      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
+      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
+      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
+      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
+      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
+      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim']]);
+      group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
       if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
@@ -578,10 +627,11 @@
       const [setup,telemetryCard]=qa(':scope > .grid > .panel',benchmark);
       const audit=q(':scope > .panel',geometry),result=q(':scope > .panel',benchmark);
       const metrics=byId('metrics');metrics.classList.add('sc-telemetry');afterHero.push(metrics);
-      group(null,[[q('#geometry button[onclick="apply()"]'),'Apply scene'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
-      group(null,[[q('button[onclick="save()"]'),'Save YAML']]);
+      group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart-simulation','Restart Sim']]);
+      group(null,[[q('button[onclick*="/api/benchmark"]'),'Benchmark']]);
+      group(null,[['save','Save YAML']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('notice');q('body > footer.statusbar')?.remove();
+      q('body > footer.statusbar')?.remove();
       const connection=byId('connection');if(connection)headStatus.append(connection);
       qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
       qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
@@ -608,8 +658,14 @@
         const cards=qa(':scope > .panel',overview);const layout=grid('sc-two',cards[0],stack(cards[1],cards[2]));overview.prepend(layout);
       }
       const sync=byId('tab-synchronization');if(sync){const cards=qa(':scope > .panel',sync);if(cards[2]&&cards[3]){const row=grid('sc-two',cards[2],cards[3]);sync.append(row);}}
-      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
+      group(null,[['start','Start Sim'],['stop','Stop Sim']]);
+      group(null,[['bench-start','Benchmark'],['bench-cancel','Cancel']]);
+      group(null,[['save','Save YAML']]);
+      group(null,[['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
+      // Keep simulation lifecycle out of the experiment slot. The shared
+      // component reads this native source into the masthead Infrastructure badge.
+      const simulationState=byId('top-status');if(simulationState)headStatus.append(simulationState);
+      const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }
     // Place common telemetry and navigation before the work area, in a stable order.
@@ -624,7 +680,7 @@
     if(lab==='camera'){qa(':scope > p.hint',main).filter(n=>!n.id).forEach(n=>n.remove());}
     // Empty original button rows and layout wrappers should not create visual gaps.
     qa('.buttons,.buttonrow,.button-row,.actions,.statusbar,.statusline',main).filter(n=>!n.id && !n.children.length && !n.textContent.trim()).forEach(n=>n.remove());
-    qa('body > .wrap,body > .shell').filter(n=>n!==main && !n.children.length).forEach(n=>n.remove());
+    qa('body > .wrap,body > .shell,body > .sc-shell').filter(n=>n!==main && !n.children.length).forEach(n=>n.remove());
     qa('.panel,.card',main).forEach(n=>n.classList.add('sc-card'));
     qa('.sc-card h2,.sc-card h3',main).forEach(n=>{
       if(!n.querySelector('[id]'))rename(n,n.textContent.trim().replace(/^\d+\s*[\u00b7.]\s*/,''));
@@ -695,6 +751,33 @@
   'use strict';
   if (window.__scrobotComponentsInstalled) return;
   window.__scrobotComponentsInstalled = true;
+  // The new message presentation is opt-in during its Performance Lab review.
+  // Other labs keep their current message routing until the prototype is approved.
+  const messagePrototype = ['performance', 'shared'].includes(document.body?.dataset.scMessagePrototype);
+  if (messagePrototype) {
+    const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
+      ? window.__scPendingNotifications : [];
+    window.__scPendingNotifications = pendingNotificationQueue;
+    const pendingInfrastructureQueue = Array.isArray(window.__scPendingInfrastructure)
+      ? window.__scPendingInfrastructure : [];
+    window.__scPendingInfrastructure = pendingInfrastructureQueue;
+    window.SCROBOT = window.SCROBOT || {};
+    // Deferred app scripts can report before DOMContentLoaded creates the hosts.
+    window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
+      const text = String(message ?? '').trim();
+      if (text) pendingNotificationQueue.push({message: text, severity, options});
+    };
+    window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
+      const id = String(key || '').trim();
+      if (id) pendingInfrastructureQueue.push({
+        key: id, message: String(message ?? '').trim(), severity
+      });
+    };
+    window.SCROBOT.clearInfrastructureMessage = key => {
+      const id = String(key || '').trim();
+      if (id) pendingInfrastructureQueue.push({key: id, clear: true});
+    };
+  }
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => Array.from(root.querySelectorAll(s));
   const create = (tag, className, label) => {
@@ -708,45 +791,49 @@
   try {showDescriptions = window.localStorage.getItem(key) === 'true';} catch (_) {}
 
   function descriptions() {
-    const hero = q('.sc-hero, .content > .hero, .hero');
-    if (!hero || q('.sc-description-toggle', hero)) return;
-    const title = q('h1', hero);
-    if (!title) return;
-    const row = create('div', 'sc-lab-title-row');
-    title.parentElement.insertBefore(row, title);
-    row.append(title);
-    const control = create('label', 'sc-description-toggle');
-    const check = create('input'); check.type = 'checkbox'; check.checked = showDescriptions;
-    check.id = 'sc-description-visible'; check.setAttribute('role','switch');
-    control.append(check, document.createTextNode(' Description'));
-    row.append(control);
+    const hero = q('.sc-hero, .sc-content > .hero, .hero');
+    if (!hero) return;
+    let check = q('.sc-description-toggle input', hero);
+    if (!check) {
+      const title = q('h1', hero);
+      if (!title) return;
+      const row = create('div', 'sc-lab-title-row');
+      title.parentElement.insertBefore(row, title);
+      row.append(title);
+      const control = create('label', 'sc-description-toggle');
+      check = create('input');
+      check.type = 'checkbox'; check.checked = showDescriptions;
+      check.id = 'sc-description-visible'; check.setAttribute('role','switch');
+      control.append(check, document.createTextNode(' Description'));
+      row.append(control);
+    }
+
     const rpp = q('#rpp-description');
     if (rpp) {
       const original = rpp.closest('label');
       if (original) original.classList.add('sc-original-description-toggle');
     }
-    const excluded = '.sc-status-messages,.sc-diagnostics,.lab-logs,.run-diagnostics,.runtime-logs,.sc-actionbar,.actionbar,' +
-      '.metric,.metrics,.stat,.stats,.notice,.alert,.warning,.error,[role="alert"],[role="status"],' +
-      '.chart-legend,.legend,.plot-legend,.calibration-list,.calibration-row,.provenance';
-    const mark = () => {
-      const work = q('main') || document.body;
-      qa('p.hint,p.fineprint,p.helper,p.muted,p.note,p.description,.description,.desc,.card-description,.panel-description,p:not([id]),small:not([id])', work).forEach(node => {
-        if (node.closest(excluded) || node.closest('label,summary,button,td,th,pre,.sc-log-controls')) return;
-        if (node.id || node.getAttribute('role') || node.querySelector('input,button,select,textarea')) return;
-        const str = (node.textContent || '').trim();
-        if (!str || /^(warning|error|failed|unavailable|restart required|missing calibration|not ready|blocked)\b/i.test(str)) return;
-        // Never conceal an active diagnostic or validation warning.
-        if (node.classList.contains('warning') || node.classList.contains('error')) return;
-        node.dataset.scDescription = '1';
-      });
-      if(document.body.classList.contains('sc-lighting')){
-        qa('small,.helper,.hint,.fineprint,.small-muted,.muted,.note,[data-sc-lighting-description]',work).forEach(node=>{
-          if(node.closest(excluded)||node.closest('label,button,summary,pre,td,th')||node.querySelector('input,button,select,textarea'))return;
-          node.dataset.scDescription='1';
-        });
+
+    // Descriptions are explicit explanatory paragraphs. Status, validation,
+    // warnings, telemetry detail and field help are not inferred as descriptions.
+    const selector = '.sc-description,.phase-description,.rpp-desc,.rpp-field-description';
+    const paragraphizeDescription = node => {
+      let paragraph = node;
+      if (node.tagName.toLowerCase() !== 'p') {
+        paragraph = document.createElement('p');
+        Array.from(node.attributes).forEach(attribute =>
+          paragraph.setAttribute(attribute.name, attribute.value));
+        while (node.firstChild) paragraph.append(node.firstChild);
+        node.replaceWith(paragraph);
       }
-      qa('.rpp-desc,.rpp-field-description',work).forEach(n => {n.dataset.scDescription = '1';});
+      paragraph.classList.add('sc-description');
+      paragraph.dataset.scDescription = '1';
     };
+    const mark = root => qa(selector, root).forEach(paragraphizeDescription);
+    const work = q('main') || document.body;
+    mark(work);
+    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
       if (rpp && rpp.checked !== check.checked) {
@@ -755,30 +842,31 @@
       }
       try {window.localStorage.setItem(key, String(check.checked));} catch (_) {}
     };
-    mark();
-    new MutationObserver(mark).observe(q('main') || document.body,{childList:true,subtree:true});
-    check.addEventListener('change', apply);
+    if (check.dataset.scDescriptionBound !== '1') {
+      check.addEventListener('change', apply);
+      check.dataset.scDescriptionBound = '1';
+    }
     apply();
-    // Some controller editors build explanatory rows after initialization.
     if (rpp) {
       const editor = q('#card-rpp');
-      if (editor) new MutationObserver(() => {
-        qa('.rpp-desc,.rpp-field-description', editor).forEach(n => {n.dataset.scDescription = '1';});
-      }).observe(editor, {childList:true,subtree:true});
+      if (editor) new MutationObserver(() => mark(editor))
+        .observe(editor, {childList:true,subtree:true});
     }
   }
-
   const actionGroup = button => {
     const id = (button.id || '').toLowerCase(), text = (button.textContent || '').trim().toLowerCase();
+    const key = id + ' ' + text;
     if (['session','experiment','config','viewers','other'].includes(button.dataset.scActionGroup)) return button.dataset.scActionGroup;
     if (/^(?:open |close |toggle )?(?:gazebo|rviz)(?: gui)?$/.test(text) || /toggle(gui|gazebo)|(?:gazebo|gz|rviz)-toggle/.test(id)) return 'viewers';
-    if (/publish|save|load|preset|export|csv|config/.test(id + ' ' + text)) return 'config';
-    if (/run|batch|bench|cancel|abort|capture|train|validat/.test(id + ' ' + text)) return 'experiment';
-    if (/start|stop|restart|reset|respawn/.test(id + ' ' + text)) return 'session';
+    if (/^(?:save result|save report|save frame|save benchmark|export|download|delete|refresh|review|inspect|rename|import |restore .*data|clear(?: all)?$|add (?:cube|cylinder))/.test(text) ||
+        /export|download|delete|refresh|history|audit|review|rename|observer|monitor/.test(id)) return 'other';
+    if (/run|batch|bench|cancel|abort|capture|train|validat|sweep|comparison|inspection/.test(key)) return 'experiment';
+    if (/publish|save|load|apply(?! robot pose)|reset .*parameters|reset-(?:shared|rpp|smc)|rtf-cap|preset|config/.test(key)) return 'config';
+    if (/start|stop|restart|respawn/.test(key)) return 'session';
     return 'other';
   };
   function actionBar() {
-    const container = q('.sc-actionbar .sc-action-groups, .actionbar .actions');
+    const container = q('.sc-actionbar .sc-action-groups, .sc-actionbar .actions');
     if (!container || container.dataset.scOrganized) return;
     container.dataset.scOrganized = 'true';
     const original = Array.from(container.children);
@@ -939,7 +1027,8 @@
   function shellRoles() {
     const roles = [
       ['brand', '.sc-brand, .sidebar > header'],
-      ['actionbar', '.sc-actionbar, .actionbar'],
+      ['actionbar', '.sc-actionbar'],
+      ['toolbar', '.sc-hub-toolbar'],
       ['card', 'main .sc-card, main .panel, main .card'],
     ];
     for (const [role, selector] of roles) {
@@ -955,13 +1044,291 @@
     qa('main .grid-two,main .grid').filter(n=>n.children.length===2&&Array.from(n.children).every(child=>child.matches('.panel,.card,.sc-card'))).forEach(n=>n.dataset.scGrid='12');
     qa('.sc-robot-positioner').forEach(n=>n.classList.add('sc-positioner'));
   }
-  function telemetry() {
-    // Native lab polling remains authoritative; never duplicate requests or values.
-    qa('main .metrics, main .metric-grid, main .sc-telemetry').forEach(group => {
-      group.dataset.scComponent = 'telemetry';
-      qa('.metric, .stat, .metric-card', group).forEach(metric => {
-        metric.dataset.scComponent = 'measurement';
+  function tabContract() {
+    qa('.sc-section-tabs,.section-tabs,.tabs,[role="tablist"]', document).forEach(group => {
+      if (group.matches('.sc-masthead-nav') || group.closest('.sc-masthead')) return;
+      group.dataset.scComponent = 'section-tabs';
+      qa(':scope > button,:scope > a,:scope > [role="tab"]', group).forEach(tab => {
+        tab.dataset.scComponent = 'section-tab';
+        if (!tab.hasAttribute('aria-selected')) {
+          tab.setAttribute('aria-selected', String(tab.classList.contains('active')));
+        }
       });
+    });
+  }
+
+  function fieldContract() {
+    qa('main .field,main .control,main .sc-field,main .triplet,main .quad', document)
+      .forEach(field => { field.dataset.scComponent = 'field'; });
+  }
+
+  function tableContract() {
+    qa('main table', document).forEach(table => {
+      table.dataset.scComponent = 'table';
+      const wrapper = table.closest('.table-wrap,.sc-table-wrap,.scroll');
+      if (wrapper) wrapper.dataset.scComponent = 'table-wrap';
+    });
+  }
+
+  function notificationContract() {
+    const main = q('main.sc-content,main', document);
+    if (!main) return;
+
+    // One Nav2-style notice slot per page. Keep its original ID so existing
+    // lab adapters remain compatible, but own its placement and presentation.
+    let host = q(':scope > .sc-notice-host', main);
+    if (!host) {
+      host = create('div', 'sc-notice-host');
+      host.id = 'sc-notice-host';
+      const anchor = q(':scope > .topline', main) ||
+        q(':scope > .sc-hero, :scope > .hero', main);
+      if (anchor) anchor.after(host);
+      else main.prepend(host);
+    }
+
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', 'Notifications');
+
+    let notice = q('#notice');
+    if (!notice) {
+      notice = create('div', 'notice sc-notice');
+      notice.id = 'notice';
+      host.append(notice);
+    } else {
+      if (notice.tagName.toLowerCase() !== 'div') notice = elementAs(notice, 'div');
+      if (notice.parentElement !== host) host.replaceChildren(notice);
+    }
+    notice.classList.add('notice', 'sc-notice');
+    notice.dataset.scComponent = 'notice';
+    notice.setAttribute('aria-atomic', 'true');
+    if (!notice.hasAttribute('role')) notice.setAttribute('role', 'status');
+    if (!notice.hasAttribute('aria-live')) notice.setAttribute('aria-live', 'polite');
+    if (!notice.textContent.trim()) notice.hidden = true;
+    host.hidden = notice.hidden;
+
+    let sequence = 0;
+    let timer = null;
+    const infrastructureState = new Map();
+    window.SCROBOT = window.SCROBOT || {};
+    window.SCROBOT.reportConnection = (kind, message = '') => {
+      const connected = kind === 'connected';
+      window.__scConnection = {
+        ok: connected, kind, message: String(message || '')
+      };
+      window.dispatchEvent(new Event('scrobot:connection'));
+    };
+    const renderInfrastructureMessages = () => {
+      const area = q('.sc-status-messages', main);
+      if (!area) return;
+      const existing = new Map(qa('[data-sc-infrastructure-key]', area).map(node =>
+        [node.dataset.scInfrastructureKey, node]));
+      for (const [key, entry] of infrastructureState) {
+        let node = existing.get(key);
+        if (!entry.message) { if (node) node.remove(); continue; }
+        if (!node) {
+          node = create('div', 'sc-status-message sc-infrastructure-message');
+          node.dataset.scInfrastructureKey = key;
+          if (messagePrototype) {
+            node.append(create('strong', 'sc-infrastructure-label'),
+              create('span', 'sc-infrastructure-detail'));
+          }
+          node.setAttribute('role', 'status');
+          node.setAttribute('aria-live', 'polite');
+          area.append(node);
+        }
+        if (messagePrototype) {
+          const label = q(':scope > .sc-infrastructure-label', node);
+          const detail = q(':scope > .sc-infrastructure-detail', node);
+          const readableKey = key
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .replace(/[-_]+/g, ' ')
+            .replace(/\b\w/g, value => value.toUpperCase());
+          label.textContent = readableKey;
+          detail.textContent = entry.message;
+        } else {
+          node.textContent = entry.message;
+        }
+        node.dataset.scState = entry.severity === 'error' ? 'failure' : entry.severity;
+        node.setAttribute('role', entry.severity === 'error' ? 'alert' : 'status');
+        node.setAttribute('aria-live', entry.severity === 'error' ? 'assertive' : 'polite');
+        node.classList.toggle('sc-infrastructure-warning', entry.severity === 'warning');
+        node.classList.toggle('sc-infrastructure-error', entry.severity === 'error');
+        existing.delete(key);
+      }
+      for (const node of existing.values()) node.remove();
+      window.SCROBOT?.applyInfrastructureConnectionState?.(
+        ['transport-error','http-error'].includes(window.__scConnection?.kind)
+      );
+      const empty = q('.sc-infrastructure-empty', main);
+      if (empty) empty.hidden = Array.from(area.children).some(node =>
+        !node.hidden && Boolean(node.textContent.trim()));
+    };
+    window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
+      const id = String(key || '').trim();
+      if (!id) return;
+      const text = String(message ?? '').trim();
+      if (!text) infrastructureState.delete(id);
+      else infrastructureState.set(id, {
+        message: text,
+        severity: ['warning', 'error', 'success'].includes(String(severity).toLowerCase())
+          ? String(severity).toLowerCase() : 'warning'
+      });
+      renderInfrastructureMessages();
+    };
+    window.SCROBOT.clearInfrastructureMessage = key => {
+      infrastructureState.delete(String(key || ''));
+      renderInfrastructureMessages();
+    };
+    const offlineVisibility = new WeakMap();
+    window.SCROBOT.applyInfrastructureConnectionState = offline => {
+      const area = q('.sc-status-messages', main);
+      if (!area) return;
+      Array.from(area.children).filter(node => node.id !== 'sc-connection-message').forEach(node => {
+        if (offline) {
+          if (!offlineVisibility.has(node)) offlineVisibility.set(node, node.hidden);
+          node.hidden = true;
+        } else if (offlineVisibility.has(node)) {
+          node.hidden = offlineVisibility.get(node);
+          offlineVisibility.delete(node);
+        }
+      });
+    };
+    window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
+    const queuedInfrastructure = messagePrototype && Array.isArray(window.__scPendingInfrastructure)
+      ? window.__scPendingInfrastructure.splice(0) : [];
+    queuedInfrastructure.forEach(item => {
+      if (!item || !item.key) return;
+      if (item.clear) window.SCROBOT.clearInfrastructureMessage(item.key);
+      else window.SCROBOT.setInfrastructureMessage(item.key, item.message, item.severity);
+    });
+    window.SCROBOT.isTransportFailure = error => {
+      const text = String(error?.message ?? error ?? '');
+      return window.__scConnection?.kind === 'transport-error' &&
+        /failed to fetch|networkerror|network request failed|load failed|err_connection_refused|err_network|local web service unavailable|lab service unavailable/i.test(text);
+    };
+    window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
+      const text = String(message ?? '').trim();
+      if (!text) {
+        notice.hidden = true;
+        host.hidden = true;
+        return;
+      }
+      // A rejected fetch belongs to Infrastructure, where the connection
+      // monitor reports it. Do not echo the same transport failure here.
+      if (window.SCROBOT.isTransportFailure(text)) return;
+      const level = severity === true ? 'error' :
+        ['success', 'warning', 'error'].includes(String(severity).toLowerCase())
+          ? String(severity).toLowerCase() : 'info';
+      if (!notice.hidden && notice.textContent === text &&
+          notice.dataset.scState === (level === 'error' ? 'failure' : level)) return;
+      notice.textContent = text;
+      notice.classList.toggle('error', level === 'error');
+      notice.classList.toggle('warning', level === 'warning');
+      notice.classList.toggle('success', level === 'success');
+      notice.dataset.scState = level === 'error' ? 'failure' : level;
+      notice.setAttribute('role', level === 'error' || level === 'warning' ? 'alert' : 'status');
+      notice.setAttribute('aria-live', level === 'error' ? 'assertive' : 'polite');
+      notice.hidden = false;
+      host.hidden = false;
+
+      if (timer !== null) window.clearTimeout(timer);
+      const current = ++sequence;
+      const requested = Number(options.durationMs);
+      const duration = Number.isFinite(requested) && requested >= 0
+        ? requested : level === 'error' ? 0 : level === 'warning' ? 12000 : 6000;
+      timer = duration > 0 ? window.setTimeout(() => {
+        if (current === sequence) {
+          notice.hidden = true;
+          host.hidden = true;
+        }
+      }, duration) : null;
+    };
+
+    const pendingNotifications = Array.isArray(window.__scPendingNotifications)
+      ? window.__scPendingNotifications.splice(0) : [];
+    pendingNotifications.forEach(item => {
+      if (item && item.message) window.SCROBOT.notify(item.message, item.severity || 'info', item.options || {});
+    });
+    // Other static notices keep their local position; only the canonical
+    // #notice node is promoted into the shared notification region.
+    qa('main .notice,main .alert,main [role="alert"]', document)
+      .filter(node => node !== notice &&
+        !node.closest('.sc-diagnostics,.sc-actionbar,.sc-notice-host'))
+      .forEach(node => {
+        node.dataset.scComponent = 'notice';
+        if (node.classList.contains('error') || node.classList.contains('danger')) {
+          node.dataset.scState = 'failure';
+        } else if (node.classList.contains('warning')) {
+          node.dataset.scState = 'warning';
+        } else if (node.classList.contains('success')) {
+          node.dataset.scState = 'success';
+        }
+      });
+  }
+
+  function elementAs(node, tagName) {
+    if (node.tagName.toLowerCase() === tagName) return node;
+    const replacement = document.createElement(tagName);
+    Array.from(node.attributes).forEach(attribute =>
+      replacement.setAttribute(attribute.name, attribute.value));
+    while (node.firstChild) replacement.append(node.firstChild);
+    node.replaceWith(replacement);
+    return replacement;
+  }
+
+  function normalizeMeasurement(metric) {
+    const children = Array.from(metric.children);
+    const label = children.find(node =>
+      node.matches('small,[data-sc-measurement-label],.metric-label,.stat-label'));
+    const value = children.find(node =>
+      node.matches('b,strong,[data-sc-measurement-value],.metric-value'));
+    if (!label || !value || children.indexOf(label) > children.indexOf(value)) return;
+
+    const remaining = children.filter(node => node !== label && node !== value);
+    let detail;
+    if (remaining.length === 1) {
+      detail = elementAs(remaining[0], 'span');
+    } else {
+      detail = create('span');
+      remaining.forEach(node => detail.append(node));
+    }
+    if (!detail) detail = create('span');
+
+    const labelRow = elementAs(label, 'small');
+    const valueRow = elementAs(value, 'strong');
+    metric.replaceChildren(labelRow, valueRow, detail);
+    metric.dataset.scMeasurementRows = 'label-value-detail';
+  }
+
+  function telemetry() {
+    // Native lab polling remains authoritative; this only canonicalizes markup.
+    qa('main .metrics, main .metric-grid, main .stats, main .sc-telemetry').forEach(group => {
+      group.dataset.scComponent = 'telemetry';
+      const normalize = () => {
+        qa('.metric, .stat, .metric-card, .tile', group).forEach(metric => {
+          metric.dataset.scComponent = 'measurement';
+          const rows = Array.from(metric.children);
+          if (rows.length === 3 &&
+              rows[0].tagName === 'SMALL' &&
+              rows[1].tagName === 'STRONG' &&
+              rows[2].tagName === 'SPAN') {
+            metric.dataset.scMeasurementRows = 'label-value-detail';
+            return;
+          }
+          normalizeMeasurement(metric);
+        });
+      };
+      normalize();
+      new MutationObserver(normalize).observe(group,{childList:true,subtree:true});
+    });
+  }
+
+  function courtViewports() {
+    const viewBox = window.SCCourtMap?.VIEW_BOX || '40 45 680 340';
+    qa('main svg#courtMap, main svg#courtmap, main svg#robotPoseMap').forEach(svg => {
+      svg.setAttribute('viewBox', viewBox);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.classList.add('sc-court-viewport');
     });
   }
   function masthead() {
@@ -996,31 +1363,49 @@
     const badge=create('span','sc-infrastructure-badge sc-status-badge sc-connection-badge','Connecting…');
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
-    const hero=q('.sc-hero, .content > .hero, .hero');
+    const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
+    let infrastructurePanel=null;
+    let infrastructureEmpty=null;
+    if(messagePrototype){
+      infrastructurePanel=create('section','sc-infrastructure-panel');
+      infrastructurePanel.dataset.scComponent='infrastructure';
+      infrastructurePanel.setAttribute('aria-labelledby','sc-infrastructure-title');
+      const infrastructureHeading=create('div','sc-infrastructure-heading');
+      const infrastructureTitle=create('h2','sc-infrastructure-title','Infrastructure');
+      infrastructureTitle.id='sc-infrastructure-title';
+      const infrastructureCaption=create('span','sc-infrastructure-caption',
+        'Backend · simulation · required services');
+      infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
+      infrastructureEmpty=create('p','sc-infrastructure-empty',
+        'No active infrastructure alerts reported.');
+      infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+    }
+    const updateInfrastructureEmpty=()=>{
+      if(infrastructureEmpty)infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
+        !node.hidden && Boolean(node.textContent.trim()));
+    };
+    const runtimeBadges=[];
+    const runtimeBadgeRefreshers=[];
     if(hero){
-      hero.append(messages);
+      if(infrastructurePanel)hero.append(infrastructurePanel);
+      else hero.append(messages);
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
       if(telemetry)hero.after(telemetry);
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
-      hero.append(messages);
-      if(document.body.classList.contains('sc-performance')){
-        const notice=document.getElementById('notice');if(notice){notice.classList.add('sc-infrastructure-message');messages.append(notice);}
-      }
+      if(infrastructurePanel)hero.append(infrastructurePanel);
+      else hero.append(messages);
       if(document.body.classList.contains('sc-mesh')){
         messages.classList.add('sc-infrastructure-status');
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
-        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);
+        const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);runtimeBadges.push(sim);
         renderMeshInfrastructure();
-      }
-      for(const id of ['message','configStatus','actionError','error']){
-        const node=document.getElementById(id);
-        if(node && hero.contains(node)){node.classList.add('sc-infrastructure-message','sc-status-message');messages.append(node);}
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
+    window.SCROBOT?.syncInfrastructureMessages?.();
     const sources = {
       conn:'Simulation',readiness:'Controller',health:'Simulation',
       sceneStatus:'Scene','top-status':'Simulation','stack-state':'Simulation',
@@ -1044,7 +1429,7 @@
     legacy.hidden=true;head.append(legacy);
     const makeBadge = (label, read) => {
       const item=create('span','sc-infrastructure-badge sc-status-badge sc-runtime-badge');
-      slot.append(item);
+      slot.append(item);runtimeBadges.push(item);
       const refresh=()=>{
         const value=read();item.hidden=!value;
         if(!value)return;
@@ -1054,7 +1439,7 @@
           /waiting|connecting|starting|stopping|unknown|not sourced/i.test(value)?'pending':
           /live|running|ready|open|sourced/i.test(value)?'ready':'stopped';
       };
-      refresh();return refresh;
+      refresh();runtimeBadgeRefreshers.push(refresh);return refresh;
     };
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
@@ -1062,16 +1447,24 @@
         source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
-      new MutationObserver(refresh).observe(source,{childList:true,characterData:true,subtree:true});
+      const refreshSource=()=>{refresh();updateInfrastructureEmpty();};
+      new MutationObserver(refreshSource).observe(source,{childList:true,characterData:true,subtree:true});
     }
-    for(const id of ['gazeboGuiStatus','sidebar-state']){
-      const source=document.getElementById(id);if(!source)continue;
-      if(hero && id==='gazeboGuiStatus'){source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);}
-      else legacy.append(source);
-    }
+    updateInfrastructureEmpty();
+    // Viewer-specific text stays beside its viewer control. It is not a
+    // runtime failure unless the viewer process itself reports an error.
+    const sidebarState=document.getElementById('sidebar-state');
+    if(sidebarState)legacy.append(sidebarState);
     const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
+    connectionMessage.id='sc-connection-message';
+    let connectionLabel=null,connectionDetail=null;
+    if(messagePrototype){
+      connectionLabel=create('strong','sc-infrastructure-label','Backend');
+      connectionDetail=create('span','sc-infrastructure-detail');
+      connectionMessage.append(connectionLabel,connectionDetail);
+    }
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
-    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot','connection']){
+    for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot']){
       const source=document.getElementById(id);if(source)legacy.append(source);
     }
     for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
@@ -1088,21 +1481,64 @@
     slot.append(badge);
     const update=()=>{
       const state=window.__scConnection;
-      badge.dataset.state=state?.ok===true?'ready':state?.ok===false?'failed':'pending';
-      badge.textContent=state?.ok===true?'Connected':state?.ok===false?'Disconnected':'Connecting…';
-      connectionMessage.textContent=state?.ok===false?(state.message||'Backend unavailable'):'';
-      connectionMessage.hidden=state?.ok!==false;
+      const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
+      badge.dataset.state=kind==='connected'?'ready':kind==='http-error'?'warning':kind==='pending'?'pending':'failed';
+      badge.textContent=messagePrototype
+        ?(kind==='connected'?'Backend: Connected':kind==='http-error'?'Backend: API error':kind==='pending'?'Backend: Connecting…':'Backend: Disconnected')
+        :(kind==='connected'?'Connected':kind==='http-error'?'API error':kind==='pending'?'Connecting…':'Disconnected');
+      const connectionText=kind==='transport-error'
+        ?'Backend unreachable · '+(state.message||'No response from the lab server.')
+        :kind==='http-error'?'Backend responded with '+(state.message||'an HTTP error')+'. Live status is unavailable.':'';
+      if(messagePrototype && connectionDetail){
+        connectionDetail.textContent=kind==='transport-error'
+          ?(state.message||'No response from the lab server.')
+          :kind==='http-error'?'HTTP '+(state.message||'error')+'. Live status is unavailable.':'';
+      }else{
+        connectionMessage.textContent=connectionText;
+      }
+      connectionMessage.dataset.scState=kind==='http-error'?'warning':'failure';
+      connectionMessage.hidden=kind!=='transport-error'&&kind!=='http-error';
+      connectionMessage.setAttribute('role',kind==='transport-error'?'alert':'status');
+      connectionMessage.setAttribute('aria-live',kind==='transport-error'?'assertive':'polite');
+      const offline=kind==='transport-error'||kind==='http-error';
+      runtimeBadgeRefreshers.forEach(refresh=>refresh());
+      runtimeBadges.forEach(item=>{if(offline)item.hidden=true;});
+      window.SCROBOT?.applyInfrastructureConnectionState?.(offline);
+      updateInfrastructureEmpty();
     };
     window.addEventListener('scrobot:connection',update);update();
   }
+  function mastheadClearance() {
+    const head=q('body > .sc-masthead');
+    if(!head)return;
+    const update=()=>{
+      const height=Math.ceil(head.getBoundingClientRect().height);
+      if(height>0)document.documentElement.style.setProperty('--sc-masthead-height',height+'px');
+    };
+    update();
+    if(window.ResizeObserver)new ResizeObserver(update).observe(head);
+    else window.addEventListener('resize',update,{passive:true});
+  }
+  function actionBarClearance() {
+    const footer=q('.sc-actionbar');
+    if(!footer)return;
+    const update=()=>{
+      const height=Math.ceil(footer.getBoundingClientRect().height);
+      if(height>0)document.documentElement.style.setProperty('--sc-footer-height',height+'px');
+    };
+    update();
+    if(window.ResizeObserver)new ResizeObserver(update).observe(footer);
+    else window.addEventListener('resize',update,{passive:true});
+  }
   function init() {
     masthead();
+    mastheadClearance();
     const rtf=document.getElementById('lab-rtf-control');if(rtf)rtf.classList.add('sc-rtf-card');
-    shellRoles();cardContract();telemetry();descriptions();actionBar();logs();topics();plotTools();
-    qa('.actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
+    shellRoles();cardContract();tabContract();fieldContract();tableContract();notificationContract();courtViewports();telemetry();descriptions();actionBar();logs();topics();plotTools();
+    qa('.sc-actionbar .action-status,.sc-actionbar .sc-action-status').forEach(n=>n.classList.add('sc-experiment-status'));
+    actionBarClearance();
     const stage=document.getElementById('stage'), experiment=q('.sc-experiment-status');
     if(stage&&experiment&&!experiment.contains(stage))experiment.append(stage);
-    const footerState=document.getElementById('footer-state');if(footerState)footerState.classList.add('sc-experiment-status');
     document.dispatchEvent(new CustomEvent('scrobot:components-ready'));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});

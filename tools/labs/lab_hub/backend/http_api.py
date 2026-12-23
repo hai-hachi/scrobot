@@ -10,6 +10,7 @@ import time
 import threading
 import re
 from tools.labs.shared.browser_assets import browser_asset
+from tools.labs.shared.http_responses import send_body, send_json
 from tools.labs.lab_hub.catalog import BY_KEY, catalog
 from tools.labs.lab_hub.visual_preview import PAGES, preview
 from tools.labs.lab_hub.provenance import production_status
@@ -27,21 +28,22 @@ class Handler(BaseHTTPRequestHandler):
         return
 
     def _send(self, content: bytes, code=200, mime='application/json; charset=utf-8'):
-        self.send_response(code)
-        self.send_header('Content-Type', mime)
-        self.send_header('Content-Length', str(len(content)))
-        self.send_header('Cache-Control', 'no-store')
-        self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Referrer-Policy', 'same-origin')
-        self.send_header('X-Frame-Options', 'SAMEORIGIN')
-        self.end_headers()
-        try:
-            self.wfile.write(content)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        return send_body(
+            self, content, status=code, content_type=mime,
+            headers={
+                'Referrer-Policy': 'same-origin',
+                'X-Frame-Options': 'SAMEORIGIN',
+            },
+        )
 
     def reply(self, data, code=200):
-        self._send(json.dumps(data, ensure_ascii=False, allow_nan=False).encode('utf-8'), code)
+        return send_json(
+            self, data, status=code, ensure_ascii=False, allow_nan=False,
+            headers={
+                'Referrer-Policy': 'same-origin',
+                'X-Frame-Options': 'SAMEORIGIN',
+            },
+        )
 
     def _host_ok(self):
         host = self.headers.get('Host', '')

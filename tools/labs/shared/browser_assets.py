@@ -4,6 +4,7 @@ from pathlib import Path
 _COMPONENTS = {
     "/lab-components.js": "lab_components.js",
     "/lab-components.css": "lab_components.css",
+    "/lab-theme.css": "lab_theme.css",
 }
 _NAV2 = {
     **_COMPONENTS,

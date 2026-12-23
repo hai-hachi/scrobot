@@ -44,13 +44,14 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Port must be between 1024 and 65535")
+    # Separate the dashboard subscriber and explicitly started simulation
+    # from any production/default Gazebo partition.
+    os.environ.setdefault("GZ_PARTITION", f"scrobot_mesh_{os.getuid()}")
     if not WORLD_FILE.is_file():
         parser.error(f"Source world not found: {WORLD_FILE}")
-    if not args.attach and not __import__("shutil").which("ros2"):
-        parser.error("ROS 2 not available; source Jazzy and scrobot_ws/install/setup.bash")
     with tempfile.TemporaryDirectory(prefix="scrobot_mesh_lab_") as folder:
         # Import here to make the rest of the module unit-testable off workstation.
-        lab = Runtime(Path(folder), launch=not args.attach)
+        lab = Runtime(Path(folder), launch=False)
         Handler.lab = lab
         server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
         address = f"http://127.0.0.1:{args.port}"

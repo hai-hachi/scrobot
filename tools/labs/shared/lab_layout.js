@@ -37,15 +37,49 @@
     const headStatus=el('div','sc-head-status');
     move(masthead,brand,family,headStatus);
     const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
-    const status=el('div','sc-experiment-status sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const status=el('div','sc-experiment-status sc-action-status');
+    status.id='sc-experiment-status';
+    status.dataset.scComponent='experiment-status';
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
+  }
+  function normalizeShell(main){
+    // One page shell owns the workspace. main.sc-content is the only content landmark.
+    // Unwrap an immediate legacy content wrapper without retaining its class on main.
+    let shell;
+    if(main.classList.contains('shell') || main.classList.contains('wrap')){
+      main.classList.remove('shell','wrap');
+      shell=el('div','sc-shell');
+      main.before(shell);
+      shell.append(main);
+    }else{
+      const parent=main.parentElement;
+      if(parent===document.body){
+        shell=el('div','sc-shell');
+        main.before(shell);
+        shell.append(main);
+      }else{
+        shell=parent;
+        shell.classList.remove('shell','wrap');
+        shell.classList.add('sc-shell');
+      }
+    }
+    main.classList.remove('content');
+    main.classList.add('sc-content');
+    const legacyContent=q(':scope > .content',main);
+    if(legacyContent){
+      while(legacyContent.firstChild)main.insertBefore(legacyContent.firstChild,legacyContent);
+      legacyContent.remove();
+    }
+    return shell;
   }
   function init(){
     const main=q('main'); if(!main || document.body.dataset.scLayout)return;
     const originalIds=new Map(qa('[id]').map(n=>[n.id,n]));sourceIds=originalIds;
+    normalizeShell(main);
     document.body.dataset.scLayout='nav2-v1';
-    document.body.classList.add('sc-lab','sc-'+lab); main.classList.add('sc-content');
+    document.body.classList.add('sc-lab','sc-'+lab);
     const oldHeader=q('body > header') || q('.lab-head');
     const oldTitle=q('h1');
     const hero=el('div','sc-hero');
@@ -60,7 +94,7 @@
       for(const spec of specs){
         const [key,label]=Array.isArray(spec)?spec:[spec,null];
         const node=typeof key==='string'?(key.startsWith('#')?q(key):byId(key)):key;
-        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)$/.test(label))node.classList.add('danger');}g.append(node);}
+        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)/.test(label))node.classList.add('danger');}g.append(node);}
       }
       if(g.children.length)actions.append(g);
       return g;
@@ -118,7 +152,10 @@
         ['lighting','Lighting',[grid('sc-two',lights,materials)]],
         ['rendering','Rendering',[grid('sc-light-render-grid',rendering,byId('render-budget-card'),byId('preview-performance-card'))]],
       ]);
-      putStatus('toast'); group(null,[['update-lab-config','Save YAML'],['publish-simulation','Publish'],['toggleGazeboGui','Gazebo']]);
+      // Action feedback is rendered in the shared notice region, not the action bar.
+      group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim']]);
+      group(null,[['load-lab-config','Load YAML'],['update-lab-config','Save YAML'],['publish-simulation','Publish']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs',main);if(logs)diagnostics([logs]);
       // Remove only now-empty grid wrappers, not any lab controls.
       qa('.panelgrid',main).filter(n=>!n.children.length).forEach(n=>n.remove());
@@ -142,7 +179,12 @@
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
-      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save result'],['csv','Export CSV'],['run','Run'],['abort','Stop'],['toggleGazeboGui','Gazebo']]);
+      putStatus('stage');
+      group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
+      group(null,[['run','Run'],['abort','Cancel']]);
+      group(null,[['apply','Save YAML'],['publish','Publish']]);
+      group(null,[['save','Save Result'],['csv','Export CSV'],['downloadJson','Export JSON'],['import','Import CSV'],['builtin','Restore Data']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
       const ready=byId('readyDot');if(ready)headStatus.append(ready);
@@ -156,7 +198,12 @@
         ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
         ['analysis','Analysis',[panels[2]]],
       ]);
-      putStatus('stage','readiness');group(null,[['apply','Save YAML'],['publish','Publish'],['save','Save report'],['run','Run'],['stop','Stop'],['toggleGazeboGui','Gazebo']]);
+      putStatus('stage');
+      group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
+      group(null,[['run','Run'],['stop','Cancel']]);
+      group(null,[['apply','Save YAML'],['publish','Publish']]);
+      group(null,[['save','Save Result'],['nominalPreset','Nominal Preset']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       const error=byId('error');if(error)hero.append(error);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
@@ -183,16 +230,18 @@
           if(cols[1])cols[1].classList.add('sc-tag-preview');
         }
       }
-      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish'],['save','Save report'],['start','Start']]);
-      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish'],['startTag','Start / restart']]);
-      group(null,[['stop','Stop'],['toggleGazeboGui','Gazebo']]);
-      const message=byId('message');if(message)hero.append(message);
-      putStatus('gazeboGuiStatus');
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish']]);
+      group('#cameraPane',[['save','Export JSON']]);
+      group('#cameraPane',[['start','Start Sim']]);
+      group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish']]);
+      group('#tagPane',[['startTag','Start Sim']]);
+      group('#tagPane',[['distanceRun','Distance Sweep'],['headingRun','Heading Sweep'],['cancelSweep','Cancel']]);
+      group(null,[['stop','Stop Sim']]);
+      group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
       const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const controls=fromHeading('Lab controls',main);if(controls){
-        const msg=byId('message');if(msg)hero.append(msg);
         const cfg=byId('configStatus');if(cfg)hero.append(cfg);
       }
       const throughput=fromHeading('Actual ROS camera throughput',main);
@@ -221,10 +270,16 @@
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#cameraPane',[['saveCamera','Save YAML']]);group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save settings']]);group('#trainPane',[['saveTrainingSettings','Save settings']]);
-      group('#comparePane',[['saveValidationSettings','Save validation'],['saveLiveSettings','Save live settings']]);
-      group(null,[['startScene','Start / restart'],['stopScene','Stop'],['toggleGui','Gazebo']]);
+      group('#cameraPane',[['saveCamera','Save YAML']]);
+      group('#yoloPane',[['saveYolo','Save YAML']]);
+      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
+      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
+      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
+      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
+      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
+      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim']]);
+      group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
       if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
@@ -234,10 +289,11 @@
       const [setup,telemetryCard]=qa(':scope > .grid > .panel',benchmark);
       const audit=q(':scope > .panel',geometry),result=q(':scope > .panel',benchmark);
       const metrics=byId('metrics');metrics.classList.add('sc-telemetry');afterHero.push(metrics);
-      group(null,[[q('#geometry button[onclick="apply()"]'),'Apply scene'],[q('button[onclick*="/api/benchmark"]'),'Run benchmark']]);
-      group(null,[[q('button[onclick="save()"]'),'Save YAML']]);
+      group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart-simulation','Restart Sim']]);
+      group(null,[[q('button[onclick*="/api/benchmark"]'),'Benchmark']]);
+      group(null,[['save','Save YAML']]);
       group(null,[['toggleGazeboGui','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('notice');q('body > footer.statusbar')?.remove();
+      q('body > footer.statusbar')?.remove();
       const connection=byId('connection');if(connection)headStatus.append(connection);
       qa('button[onclick="apply()"]',lighting).forEach(b=>b.remove());
       qa('button[onclick="apply()"]',benchmark).forEach(b=>b.remove());
@@ -264,8 +320,14 @@
         const cards=qa(':scope > .panel',overview);const layout=grid('sc-two',cards[0],stack(cards[1],cards[2]));overview.prepend(layout);
       }
       const sync=byId('tab-synchronization');if(sync){const cards=qa(':scope > .panel',sync);if(cards[2]&&cards[3]){const row=grid('sc-two',cards[2],cards[3]);sync.append(row);}}
-      group(null,[['save','Save YAML'],['start','Start'],['bench-start','Run benchmark'],['bench-cancel','Cancel'],['stop','Stop'],['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
+      group(null,[['start','Start Sim'],['stop','Stop Sim']]);
+      group(null,[['bench-start','Benchmark'],['bench-cancel','Cancel']]);
+      group(null,[['save','Save YAML']]);
+      group(null,[['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
+      // Keep simulation lifecycle out of the experiment slot. The shared
+      // component reads this native source into the masthead Infrastructure badge.
+      const simulationState=byId('top-status');if(simulationState)headStatus.append(simulationState);
+      const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }
     // Place common telemetry and navigation before the work area, in a stable order.
@@ -280,7 +342,7 @@
     if(lab==='camera'){qa(':scope > p.hint',main).filter(n=>!n.id).forEach(n=>n.remove());}
     // Empty original button rows and layout wrappers should not create visual gaps.
     qa('.buttons,.buttonrow,.button-row,.actions,.statusbar,.statusline',main).filter(n=>!n.id && !n.children.length && !n.textContent.trim()).forEach(n=>n.remove());
-    qa('body > .wrap,body > .shell').filter(n=>n!==main && !n.children.length).forEach(n=>n.remove());
+    qa('body > .wrap,body > .shell,body > .sc-shell').filter(n=>n!==main && !n.children.length).forEach(n=>n.remove());
     qa('.panel,.card',main).forEach(n=>n.classList.add('sc-card'));
     qa('.sc-card h2,.sc-card h3',main).forEach(n=>{
       if(!n.querySelector('[id]'))rename(n,n.textContent.trim().replace(/^\d+\s*[\u00b7.]\s*/,''));
