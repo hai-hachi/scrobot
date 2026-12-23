@@ -1226,26 +1226,27 @@ function graph(name,trajectory){
  });
 }
 function renderOdometryExperimentStatus(s){
- const stage=$("stage");stage.dataset.scExperimentLines="true";
- let heading=stage.querySelector("[data-sc-experiment-title]");
- let detail=stage.querySelector("[data-sc-experiment-detail]");
- if(!heading||!detail){
-  heading=document.createElement("span");heading.dataset.scExperimentTitle="";
-  detail=document.createElement("span");detail.dataset.scExperimentDetail="";
-  stage.replaceChildren(heading,detail);
- }
+ const stage=$("stage"),slot=$("sc-experiment-status");
+ if(!stage)return;
  const state=String(s.state||"idle").toLowerCase();
  const labels={idle:"Ready",pre:"Preparing",running:"Running",complete:"Completed",aborted:"Cancelled"};
  const profile=String(s.settings?.profile||$("profile")?.value||"selected scenario").replace(/_/g," ");
- heading.textContent="Odometry · "+(labels[state]||state.replace(/_/g," "));
+ const heading="Odometry · "+(labels[state]||state.replace(/_/g," "));
  const elapsed=Number.isFinite(Number(s.elapsed))?Math.max(0,Number(s.elapsed)).toFixed(1)+" s":"—";
- detail.textContent=state==="running"?profile+" · "+elapsed+" elapsed":
+ const detailText=state==="running"?profile+" · "+elapsed+" elapsed":
   state==="pre"?profile+" · waiting for the scheduled start":
   state==="complete"?profile+" · accuracy report available":
   state==="aborted"?String(s.error||"Experiment cancelled"):
   profile+" · ready when simulation and required streams are available";
- stage.dataset.state=state==="complete"?"completed":state==="aborted"?"failed":state==="idle"?"ready":state==="running"?"running":"pending";
+ const detail=slot?.querySelector(".sc-experiment-detail")||document.createElement("span");
+ stage.className="sc-experiment-heading";
+ stage.textContent=heading;
+ detail.className="sc-experiment-detail";
+ detail.textContent=detailText;
+ const displayState=state==="complete"?"completed":state==="aborted"?"failed":state==="idle"?"ready":state==="running"?"running":"pending";
+ if(slot){slot.replaceChildren(stage,detail);slot.dataset.state=displayState;}
 }
+document.addEventListener("scrobot:components-ready",()=>{if(last)renderOdometryExperimentStatus(last);});
 function display(s){
  last=s;if(!first&&s.settings)load(s.settings);
  $("toggleGazeboGui").textContent=s.gazebo_gui?.running?"Close Gazebo UI":"Open Gazebo UI";
