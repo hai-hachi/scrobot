@@ -10,19 +10,13 @@ import time
 import threading
 import re
 from tools.labs.shared.web_assets import read_web_asset
+from tools.labs.shared.http_responses import send_json
 WEB = Path(__file__).resolve().parents[1] / 'web'
 
 class Handler(BaseHTTPRequestHandler):
     lab=None
     def reply(self,payload,status=200):
-        blob=json.dumps(payload).encode()
-        self.send_response(status)
-        self.send_header("Content-Type","application/json; charset=utf-8")
-        self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Cache-Control","no-store")
-        self.send_header("Content-Length",str(len(blob)))
-        self.end_headers()
-        self.wfile.write(blob)
+        return send_json(self,payload,status=status)
 
     def do_GET(self):
         path=urlparse(self.path).path

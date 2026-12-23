@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import threading
@@ -34,7 +33,9 @@ from tools.labs.performance_lab.settings import (
 from tools.labs.shared.lab_ui import GazeboGUI,log_tail
 from tools.labs.shared.web_assets import read_web_asset
 from tools.labs.shared.experiment_results import run_metadata, write_result
-from tools.labs.shared.processes import is_running as running, signal_group
+from tools.labs.shared.processes import is_running as running, stop_process
+from tools.labs.shared.python_env import lab_python_environment
+from tools.labs.shared.runtime_status import runtime_status
 from tools.labs.shared.process_metrics import ProcessSampler
 from tools.labs.performance_lab.thread_metrics import ThreadSampler
 from tools.labs.performance_lab.nav2_timing import (
@@ -54,14 +55,8 @@ RUN_NAME=re.compile(r"performance_[0-9]{8}T[0-9]{6}_[0-9a-f]{6}\.json\Z")
 
 
 def kill_group(proc):
-    if not running(proc):return
-    for sig,delay in ((signal.SIGINT,5),(signal.SIGTERM,4),(signal.SIGKILL,2)):
-        if not running(proc):break
-        try:
-            signal_group(proc.pid,sig, missing_ok=False)
-            proc.wait(timeout=delay)
-        except (ProcessLookupError,subprocess.TimeoutExpired):
-            pass
+    """Stop one process group created by this runtime."""
+    return stop_process(proc, timeouts=(5, 4, 2))
 
 
 def json_file(path):
@@ -70,14 +65,14 @@ def json_file(path):
 
 
 def local_environment(settings):
-    env=os.environ.copy()
-    env["ROS_DOMAIN_ID"]=str(settings["ros_domain_id"])
-    env["ROS_AUTOMATIC_DISCOVERY_RANGE"]="LOCALHOST"
-    env.pop("ROS_LOCALHOST_ONLY",None)
-    env["GZ_PARTITION"]=f"scrobot_performance_lab_{os.getuid()}_{settings['ros_domain_id']}"
-    env["GZ_IP"]="127.0.0.1"
-    # Honor an explicit GPU/Mesa backend setting from the user's environment.
-    return env
+    # Honor explicit GPU/Mesa and already-sourced workspace settings.
+    return lab_python_environment(ROOT, overrides={
+        "ROS_DOMAIN_ID":str(settings["ros_domain_id"]),
+        "ROS_AUTOMATIC_DISCOVERY_RANGE":"LOCALHOST",
+        "ROS_LOCALHOST_ONLY":None,
+        "GZ_PARTITION":f"scrobot_performance_lab_{os.getuid()}_{settings['ros_domain_id']}",
+        "GZ_IP":"127.0.0.1",
+    })
 
 
 def gpu_metrics():
@@ -317,6 +312,8 @@ class Runtime:
         self.settings=read_settings()
         self.env=local_environment(self.settings)
         self.stack=None
+        self.started_at=None
+        self.started_monotonic=None
         self.observer=None
         self.rviz=None
         self.gui=GazeboGUI(ACTIVE/"gazebo_gui.log",env=self.env,cwd=ROOT)
@@ -438,6 +435,8 @@ class Runtime:
                         "--mode",self.settings["mode"]],
                         env=self.env,cwd=ROOT,stdout=log,
                         stderr=subprocess.STDOUT,start_new_session=True)
+                self.started_at=time.time()
+                self.started_monotonic=time.monotonic()
             except Exception:
                 kill_group(self.observer)
                 kill_group(self.stack)
@@ -518,7 +517,30 @@ class Runtime:
             data=json_file(self.monitor_file) if running(self.stack) else None
             if data and time.time()-data.get("observer_wall_time",0)>4:
                 data=None  # stale monitor or aborted process
+            runtime_contract=runtime_status(
+                self.stack,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                checks={
+                    "observer_process": {
+                        "ready":running(self.observer),
+                        "message":"Waiting for the Performance Lab monitor process.",
+                    },
+                    "monitor_telemetry": {
+                        "ready":data is not None,
+                        "message":"Waiting for fresh ROS topic and clock telemetry.",
+                    },
+                },
+                error=(
+                    "Clock observer exited unexpectedly."
+                    if running(self.stack) and self.observer is not None
+                    and not running(self.observer) else None
+                ),
+                log_ref=self.log_file,
+                startup_timeout_s=90.0,
+            )
             return {
+                "runtime_contract":runtime_contract,
                 "stack_running":running(self.stack),
                 "stack_exit_code":self.stack.poll() if self.stack else None,
                 "observer_running":running(self.observer),

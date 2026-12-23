@@ -1,0 +1,303 @@
+/* Only Case A domain layout remains here. Nav2's exact stylesheet and
+   shared components own all common layout, padding and spacing. */
+.mission-lab .mission-readiness{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mission-lab .mission-readiness .metric{
+  min-width:0;
+  min-height:0;
+  padding:var(--sc-space-sm);
+}
+.mission-lab .mission-readiness .metric strong{
+  font-size:15px;
+  overflow-wrap:anywhere;
+}
+@media(max-width:720px){
+  .mission-lab .mission-readiness{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Mission Lab: pose collection, read-only published config, and batch results. */
+.mission-lab .mission-pose-manager .pose-manager-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:var(--sc-space-sm);
+  align-items:end;
+}
+.mission-lab .pose-manager-row>label{min-width:0}
+.mission-lab .pose-preset-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--sc-space-xs);
+  align-items:center;
+}
+.mission-lab .pose-preset-actions button{white-space:nowrap}
+.mission-lab .batch-pose-list{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--sc-space-xs);
+  margin-top:var(--sc-space-sm);
+}
+.mission-lab .batch-pose-option{
+  display:grid;
+  grid-template-columns:16px 22px minmax(0,1fr);
+  align-items:center;
+  gap:var(--sc-space-xs);
+  min-width:0;
+  padding:6px 8px;
+  border:1px solid var(--line);
+  border-radius:var(--sc-radius,6px);
+  background:var(--raised);
+  cursor:pointer;
+}
+.mission-lab .batch-pose-option input{margin:0}
+.mission-lab .batch-pose-option strong{color:var(--sc-text);font-size:11px}
+.mission-lab .batch-pose-option span{
+  min-width:0;
+  color:var(--muted);
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.mission-lab .production-config-grid{
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:var(--sc-space-md);
+  margin-top:var(--sc-space-md);
+}
+.mission-lab .production-config-card{
+  min-width:0;
+  padding:var(--sc-space-md);
+  border:1px solid var(--line);
+  border-radius:var(--sc-radius);
+  background:var(--raised);
+}
+.mission-lab .production-config-card h3{
+  margin:0 0 var(--sc-space-sm);
+  padding:0 0 var(--sc-space-sm);
+  border-bottom:1px solid var(--line);
+  color:var(--sc-text);
+  font-size:12px;
+}
+.mission-lab .production-config-card dl{display:grid;gap:6px;margin:0}
+.mission-lab .production-config-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:baseline;
+  gap:var(--sc-space-sm);
+}
+.mission-lab .production-config-row dt{
+  color:var(--muted);
+  font-size:10px;
+  overflow-wrap:anywhere;
+}
+.mission-lab .production-config-row dd{
+  margin:0;
+  color:var(--sc-text);
+  font-size:11px;
+  font-weight:650;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.mission-lab .production-config-sources{margin-top:var(--sc-space-md)}
+.mission-lab .production-config-source-list summary{
+  color:var(--muted);
+  font-size:11px;
+  cursor:pointer;
+}
+.mission-lab .production-config-source-list ul{
+  display:grid;
+  gap:5px;
+  padding-left:18px;
+  color:var(--muted);
+  font-size:10px;
+  overflow-wrap:anywhere;
+}
+.mission-lab .production-config-warning{
+  margin:4px 0;
+  color:var(--sc-warning,#e3b45d);
+  font-size:11px;
+}
+.mission-lab .batch-progress-track{
+  width:100%;
+  height:6px;
+  margin:var(--sc-space-sm) 0;
+  overflow:hidden;
+  border-radius:99px;
+  background:var(--raised);
+}
+.mission-lab .batch-progress-track>div{
+  width:0;
+  height:100%;
+  background:var(--sc-action);
+  transition:width .2s ease;
+}
+.mission-lab .mission-results-table{min-width:620px}
+.mission-lab .mission-results-table td{font-variant-numeric:tabular-nums}
+.mission-lab .mission-production-config{margin-top:var(--sc-space-md)}
+@media(max-width:1500px){
+  .mission-lab .production-config-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:1050px){
+  .mission-lab .production-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+  .mission-lab .production-config-grid{grid-template-columns:1fr}
+  .mission-lab .mission-pose-manager .pose-manager-row{grid-template-columns:1fr}
+}
+
+
+.mission-lab .production-config-advanced{margin-top:var(--sc-space-md)}
+.mission-lab .production-config-advanced>summary{
+  color:var(--muted);font-size:11px;cursor:pointer;
+}
+.mission-lab .production-config-raw-group{
+  margin-top:var(--sc-space-md);padding-top:var(--sc-space-sm);
+  border-top:1px solid var(--line);min-width:0;
+}
+.mission-lab .production-config-raw-group h3{
+  margin:0 0 var(--sc-space-sm);font-size:11px;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--sc-text);
+}
+.mission-lab .production-config-raw-group table{
+  width:100%;border-collapse:collapse;table-layout:fixed;
+}
+.mission-lab .production-config-raw-group tr{
+  border-bottom:1px solid var(--line);
+}
+.mission-lab .production-config-raw-group th,
+.mission-lab .production-config-raw-group td{
+  padding:5px 8px;vertical-align:top;font-size:10px;text-align:left;
+  overflow-wrap:anywhere;word-break:break-word;
+}
+.mission-lab .production-config-raw-group th{
+  width:34%;font-weight:500;color:var(--muted);
+}
+.mission-lab .production-config-raw-group td{
+  color:var(--sc-text);font-variant-numeric:tabular-nums;
+}
+
+
+/* Mission positioner: do not leave a mouse-click focus halo around the map. */
+.mission-lab #courtMap{
+  cursor:crosshair;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.mission-lab #courtMap:focus{
+  outline:none;
+}
+.mission-lab #courtMap:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
+
+/* Mission Lab's top-level Case A/B/C navigation stays in one horizontal row. */
+.mission-lab .mission-case-view[hidden]{display:none!important}
+.mission-lab .mission-case-nav{
+  display:flex!important;
+  flex:0 0 auto;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.mission-lab .mission-case-nav>a.tab{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  white-space:nowrap;
+}
+
+/* Saved-pose actions follow the selectable batch pose list. */
+.mission-lab .mission-pose-manager .pose-manager-row{
+  grid-template-columns:minmax(0,1fr);
+}
+.mission-lab .mission-pose-manager .pose-preset-actions{
+  margin-top:var(--sc-space-sm);
+}
+
+/* Keep the saved-pose selector on the right side of its row. */
+.mission-lab .mission-pose-manager .pose-manager-row>label{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(160px,280px);
+  align-items:center;
+  gap:var(--sc-space-md);
+  width:100%;
+}
+.mission-lab .mission-pose-manager #pose-preset{
+  width:100%;
+  min-width:0;
+  margin-left:auto;
+}
+
+/* Case A reports the planner-following and tag-observation experiments independently. */
+.mission-lab .mission-track-panel{margin-top:var(--sc-space-md)}
+.mission-lab .mission-track-metrics{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:var(--sc-space-sm);
+  margin:var(--sc-space-sm) 0 var(--sc-space-md);
+}
+.mission-lab .mission-track-metrics .metric{
+  min-width:0;
+  min-height:0;
+  padding:var(--sc-space-sm);
+}
+.mission-lab .mission-track-metrics .metric small{
+  display:block;
+  min-height:2.6em;
+}
+.mission-lab .mission-track-metrics .metric strong{
+  display:block;
+  font-size:15px;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.mission-lab .mission-navigation-table{min-width:1040px}
+.mission-lab .mission-tag-table{min-width:620px}
+.mission-lab :is(.mission-navigation-table,.mission-tag-table) td{
+  font-variant-numeric:tabular-nums;
+}
+@media(max-width:1100px){
+  .mission-lab .mission-track-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:650px){
+  .mission-lab .mission-track-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.mission-lab .mission-tag-charts{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--sc-space-md);
+  margin:var(--sc-space-md) 0;
+}
+.mission-lab .mission-tag-charts>div{
+  min-width:0;
+  padding:var(--sc-space-sm);
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--raised);
+}
+.mission-lab .mission-tag-charts h3{
+  margin:0 0 var(--sc-space-xs);
+  color:var(--muted);
+  font-size:11px;
+  font-weight:600;
+}
+.mission-lab .mission-tag-charts svg{display:block;width:100%;height:auto;overflow:visible}
+.mission-lab .mission-tag-charts .chart-grid{stroke:var(--line);stroke-width:1;opacity:.65}
+.mission-lab .mission-tag-charts .chart-axis{stroke:var(--muted);stroke-width:1}
+.mission-lab .mission-tag-charts .chart-series{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.mission-lab .mission-tag-charts .chart-point{fill:var(--accent);stroke:var(--raised);stroke-width:1.5}
+.mission-lab .mission-tag-charts .chart-tick{fill:var(--muted);font-size:10px}
+.mission-lab .mission-tag-charts .chart-label{fill:var(--sc-text);font-size:10px}
+.mission-lab .mission-tag-charts .chart-empty{fill:var(--muted);font-size:11px}
+@media(max-width:800px){.mission-lab .mission-tag-charts{grid-template-columns:1fr}}
+
+/* Preserve the Nav2 diagnostics content inset after its summary row. */
+.mission-lab .run-diagnostics .diagnostics-content{
+  margin-top:0;
+  padding-top:12px;
+}

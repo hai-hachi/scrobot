@@ -158,6 +158,14 @@ class ArchitectureContracts(unittest.TestCase):
         launch = source("src/scrobot_localization/launch/global_localization.launch.py")
         self.assertIn("package='scrobot_navigation'", launch)
         self.assertIn("executable='tag_approach_controller.py'", launch)
+        self.assertIn("self.declare_parameter('hold_after_lock', False)", impl)
+        self.assertIn("if self.hold_after_lock:", impl)
+        self.assertIn("self.phase = 'locked'", impl)
+        self.assertIn("if phase == 'locked':", impl)
+        self.assertIn("'hold_after_lock': ParameterValue(", launch)
+        sim_launch = source("src/scrobot_bringup/launch/sim.launch.py")
+        self.assertIn("tag_search_hold_after_lock", sim_launch)
+        self.assertIn("'hold_after_lock': tag_search_hold_after_lock", sim_launch)
 
     def test_scenarios_is_opt_in_and_legacy_compatible(self):
         launches = sorted((SRC / "scrobot_scenarios/launch").glob("*.launch.py"))

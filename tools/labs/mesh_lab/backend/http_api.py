@@ -8,6 +8,7 @@ import subprocess
 from urllib.parse import urlparse
 
 from tools.labs.shared.web_assets import read_web_asset
+from tools.labs.shared.http_responses import send_body, send_json as send_json_response
 from tools.labs.shared.sim_speed import save as save_speed, response as speed_response
 from tools.labs.mesh_lab.audit import audit
 from tools.labs.mesh_lab.settings import save_settings
@@ -19,24 +20,14 @@ class Handler(BaseHTTPRequestHandler):
     lab = None
 
     def send_json(self, status, data):
-        output = json.dumps(data).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(output)))
-        self.end_headers()
-        self.wfile.write(output)
+        return send_json_response(self, data, status=status)
 
     def do_GET(self):
         path = urlparse(self.path).path
         try:
             if path == "/":
                 data = read_web_asset(HTML_FILE)
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
+                send_body(self, data, content_type="text/html; charset=utf-8")
             elif path == "/api/sim-speed":
                 self.send_json(200,speed_response("mesh", bool(self.lab.proc and self.lab.proc.poll() is None)))
             elif path == "/api/status":
@@ -52,10 +43,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path not in ("/api/apply", "/api/save", "/api/rviz/open",
-                        "/api/rviz/close", "/api/benchmark",
-                        "/api/gazebo-gui/open", "/api/gazebo-gui/close",
-                        "/api/sim-speed"):
+        if path not in ("/api/apply", "/api/start", "/api/stop", "/api/restart",
+                        "/api/save", "/api/rviz/open", "/api/rviz/close",
+                        "/api/benchmark", "/api/gazebo-gui/open",
+                        "/api/gazebo-gui/close", "/api/sim-speed"):
             self.send_json(404, {"error": "Unknown endpoint"})
             return
         try:
@@ -70,9 +61,14 @@ class Handler(BaseHTTPRequestHandler):
                     if set(payload) != {"max_rtf"}:raise ValueError("Set only max_rtf")
                     speed=save_speed("mesh",payload["max_rtf"])
                     msg=f"Saved {speed:.2f}x RTF cap; restart Gazebo to apply"
-                elif path == "/api/apply":
+                elif path == "/api/start":
+                    msg = self.lab.start(payload)
+                elif path == "/api/stop":
+                    self.lab.stop()
+                    msg = "Mesh Lab simulation stopped"
+                elif path in ("/api/apply", "/api/restart"):
                     self.lab.restart(payload)
-                    msg = "Restarted temporary inspection world; saved YAML unchanged"
+                    msg = "Mesh Lab simulation restarted with current settings; saved YAML unchanged"
                 elif path == "/api/save":
                     p = save_settings(payload)
                     msg = f"Saved Mesh Lab preferences to {p}; production unchanged"

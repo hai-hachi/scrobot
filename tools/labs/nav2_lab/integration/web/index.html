@@ -10,22 +10,29 @@
 <script defer src="/court-map.js"></script>
 <script defer src="/integration/app.js"></script>
 <script defer src="/lab-rtf.js"></script>
+<link rel="stylesheet" href="/lab-theme.css">
 <link rel="stylesheet" href="/lab-components.css"><script defer src="/lab-components.js"></script>
 </head>
-<body class="planner-lab integration-lab"><div class="shell">
-<aside class="sidebar"><header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
-<div class="label-upper">NAV2 LAB · INTEGRATION</div>
+<body class="planner-lab integration-lab">
+<header class="sc-masthead">
+  <div class="sc-brand"><div class="sc-monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></div>
+  <div class="sc-family">NAV2 LAB</div>
+  <div class="sc-head-status"></div>
+</header>
+<div class="sc-shell">
+<aside class="sidebar">
+
 <nav><a class="tab" href="/">▦ &nbsp; Planner</a><a class="tab" href="/tracker">◎ &nbsp; Tracker</a><a class="tab active" href="/integration">◇ &nbsp; Integration</a></nav>
 <div class="sidebar-bottom"><span class="dot"></span> <b>Integration setup</b><p>Gazebo navigation · zero-pose convergence · RPP vs SMC.</p></div>
 </aside>
-<main><div class="content">
+<main class="sc-content">
 <section class="hero"><h1>Nav2 <em>Integration</em></h1></section>
 <div id="notice" class="notice" hidden role="alert"></div>
 <div class="metrics planner-live-metrics">
-<div class="metric"><small>RTF</small><strong id="perf-rtf">—</strong></div>
-<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong></div>
-<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong></div>
-<div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong></div>
+<div class="metric"><small>RTF</small><strong id="perf-rtf">—</strong><span>Simulated seconds per wall second</span></div>
+<div class="metric"><small>CPU</small><strong id="perf-cpu">—</strong><span>CPU use · 100% equals one logical core</span></div>
+<div class="metric"><small>RAM</small><strong id="perf-ram">—</strong><span>RSS summed across the lab process tree</span></div>
+<div class="metric"><small>Sim time</small><strong id="perf-clock">—</strong><span>Elapsed Gazebo simulation time</span></div>
 <div class="metric"><small>Position error</small><strong id="perf-final-pos">—</strong><span>Goal 0 m</span></div>
 <div class="metric"><small>Heading error</small><strong id="perf-final-heading">—</strong><span>Goal 0°</span></div>
 <div class="metric"><small>Collisions</small><strong id="perf-collisions">—</strong><span>Gazebo contacts</span></div>
@@ -85,14 +92,14 @@
        <p class="fineprint" id="move-error"></p>
        <p class="warning fineprint" id="scene-warning"></p><p class="fineprint" id="environment-status">Unsaved changes are local to this page.</p>
        <div class="scene-actions">
-         <button class="btn primary" id="save-environment" title="Save all three environment cases and the shared poses">Save environment</button>
-         <button class="btn outline" id="reload-environment" title="Reload saved integration YAML">Load environment</button>
+         <button class="btn primary" id="save-environment" title="Save all three environment cases and the shared poses">Save Environment</button>
+         <button class="btn outline" id="reload-environment" title="Reload saved integration YAML">Load Environment</button>
        </div>
      </details></div>
 <div class="scene-map sc-court-viewport">
       
-      <svg id="courtMap" viewBox="0 0 760 430" role="img" tabindex="0"
-          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
+      <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0"
+          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
         <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
       </svg>
       <p class="fineprint" id="court-coordinates" hidden>Court dimensions</p>
@@ -114,7 +121,7 @@
 <div class="controller-rows"><div class="controller-entry"><small>Controller A · fixed</small><strong>RPP</strong></div>
 <div class="controller-entry"><label for="controller-b">Controller B · SMC</label><select id="controller-b"><option value="SMC_EY_1ST">SMC-y1</option><option value="SMC_EY_2ND">SMC-y2</option><option value="SMC_EX_1ST">SMC-x1</option><option value="SMC_EX_2ND">SMC-x2</option></select></div></div>
 <label class="toggle-label integration-rpp-collision"><input id="rpp-collision-detection" type="checkbox"> RPP predictive collision checking</label>
-<p class="fineprint">Off for this test. Gazebo collision monitoring remains active for both controllers, including failed runs. This setting overrides Tracker RPP only inside Integration.</p>
+<p class="fineprint sc-description">Off for this test. Gazebo collision monitoring remains active for both controllers, including failed runs. This setting overrides Tracker RPP only inside Integration.</p>
 <div class="completion-controls">
 <h3>Completion tolerance</h3>
 <div class="completion-grid">
@@ -122,14 +129,14 @@
 <label for="completion-heading">Heading (°)<input id="completion-heading" type="number" min="0.1" max="30" step="0.1" value="1"></label>
 <label for="steady-timeout">Steady-state timeout (sim s)<input id="steady-timeout" type="number" min="1" max="60" step="0.5" value="5"></label>
 </div>
-<p class="fineprint">Both controllers target zero error. Inside both tolerances: success. If the robot remains nearly motionless outside tolerance for the specified simulated-time window: failed.</p>
+<p class="fineprint sc-description">Both controllers target zero error. Inside both tolerances: success. If the robot remains nearly motionless outside tolerance for the specified simulated-time window: failed.</p>
 </div>
 <p class="fineprint" id="tracker-parameters">Checking saved Tracker Lab YAML…</p>
 <details class="tracker-sync-panel"><summary>Resolved Tracker parameters</summary><pre id="tracker-config-preview" tabindex="0" style="max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">Waiting for Tracker parameters…</pre><small>Read-only API snapshot (JSON); not the original YAML file.</small></details>
 <div class="tracker-sync-panel"><small>Heading controller source · Tracker Lab</small><div id="tracker-heading-modes">Waiting for Tracker parameters…</div><small id="tracker-sync-note">Save YAML in Tracker Lab after changing gains or heading settings. A batch snapshots those values when it starts.</small></div>
-<p class="fineprint">Integration inherits RPP and SMC gains, velocity limits, and initial/terminal heading controls from the saved Tracker Lab configuration. Integration overrides completion acceptance tolerances and the experimental RPP collision-check toggle; all other Tracker tuning remains unchanged.</p></section>
+<p class="fineprint sc-description">Integration inherits RPP and SMC gains, velocity limits, and initial/terminal heading controls from the saved Tracker Lab configuration. Integration overrides completion acceptance tolerances and the experimental RPP collision-check toggle; all other Tracker tuning remains unchanged.</p></section>
 <section class="panel"><div class="between"><h2>Disturbance</h2><label class="toggle-label"><input id="disturbance-enabled" type="checkbox"> Enable</label></div>
-<p class="fineprint">Single setting for the batch; not a second experiment dimension. External planar force in the world frame and yaw torque.</p>
+<p class="fineprint sc-description">Single setting for the batch; not a second experiment dimension. External planar force in the world frame and yaw torque.</p>
 <div id="disturbance-fields">
 <div class="triplet"><label>Delay (sim s)<input id="delay-s" type="number" min="0" max="120" step="0.5"></label>
 <label>Duration (sim s)<input id="duration-s" type="number" min="0.05" max="10" step="0.05"></label>
@@ -141,16 +148,16 @@
 </div>
 <div id="experiments-panel" class="view" hidden>
 <section class="panel"><div class="between"><h2>Batch comparison</h2><div class="batch-select-row"><label for="batch-select">Batch</label><select id="batch-select" aria-label="Select saved integration batch"><option value="">No saved batches</option></select><span class="fineprint">18 runs / batch</span></div></div>
-<p class="fineprint"><span id="completion-summary">Both controllers target zero error; completion is evaluated against the selected position and heading tolerances.</span> RMSE/ISE use the fixed goal pose, not the path or carrot, over the full run including initial and terminal heading. Heading durations use common ground-truth windows.</p>
+<p class="fineprint sc-description"><span id="completion-summary">Both controllers target zero error; completion is evaluated against the selected position and heading tolerances.</span> RMSE/ISE use the fixed goal pose, not the path or carrot, over the full run including initial and terminal heading. Heading durations use common ground-truth windows.</p>
 <div id="run-error-panel" class="run-error-panel" hidden role="status">
   <strong id="run-error-heading">Latest run diagnostic</strong>
   <div id="run-error-reason"></div>
   <pre id="run-error-detail"></pre>
  </div>
  <div class="table-wrap"><table><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Singularity</th><th>Collision</th><th>Collision</th><th>Goal pos RMSE (m)</th><th>Goal pos ISE (m²·s)</th><th>Goal yaw RMSE (°)</th><th>Goal yaw ISE (rad²·s)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Travel (m)</th><th>Time (s)</th><th>Replans</th><th>Initial align (s)</th><th>Terminal align (s)</th></tr></thead><tbody id="scorecard-rows"><tr><td colspan="19">No runs recorded.</td></tr></tbody></table></div>
-<h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong></div></div>
-<p class="fineprint">Collision reports physical Gazebo robot-fixture contacts independently of success/failure, including RPP with predictive checking off. No data is reported explicitly if the sensor bridge is unavailable. Singularity reports guard interventions for SMC independently of success/failure; RPP has no SMC denominator. Lower valid metrics are highlighted within each planner/case pair. Initial align: before moving 4 cm from start. Terminal align: after first entering XY goal tolerance. These ground-truth windows include both controllers, with no SMC-only scoring advantage.</p></section>
-<section class="panel"><div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><button id="refresh-results" class="btn outline small" type="button">Refresh</button><button id="delete-batch" class="btn danger small" type="button">Delete batch</button></div></div>
+<h3>Score tally</h3><div class="metrics score-tally"><div class="metric"><small>RPP wins</small><strong id="rpp-wins">0</strong><span>Wins across paired cases</span></div><div class="metric"><small>SMC wins</small><strong id="smc-wins">0</strong><span>Wins across paired cases</span></div><div class="metric"><small>Paired cases</small><strong id="paired-cases">0</strong><span>Completed matched trials</span></div></div>
+<p class="fineprint sc-description">Collision reports physical Gazebo robot-fixture contacts independently of success/failure, including RPP with predictive checking off. No data is reported explicitly if the sensor bridge is unavailable. Singularity reports guard interventions for SMC independently of success/failure; RPP has no SMC denominator. Lower valid metrics are highlighted within each planner/case pair. Initial align: before moving 4 cm from start. Terminal align: after first entering XY goal tolerance. These ground-truth windows include both controllers, with no SMC-only scoring advantage.</p></section>
+<section class="panel"><div class="between"><h2>Saved runs manager</h2><div class="batch-actions"><button id="refresh-results" class="btn outline small" type="button">Refresh Results</button><button id="delete-batch" class="btn danger small" type="button">Delete Batch</button></div></div>
 <p class="fineprint" id="results-state">No saved runs yet.</p>
 <div class="table-wrap"><table class="saved-results-table"><thead><tr><th>Case</th><th>Planner</th><th>Controller</th><th>Status</th><th>Error by</th><th>Reason</th><th>Singularity</th><th>Goal pos RMSE (m)</th><th>Goal yaw RMSE (°)</th><th>Final pos (m)</th><th>Final heading (°)</th><th>Time (s)</th><th>Replans</th><th>Inspect</th></tr></thead><tbody id="saved-run-rows"><tr><td colspan="15">No saved runs.</td></tr></tbody></table></div>
 <div id="trace-inspector" hidden>
@@ -166,8 +173,8 @@
   <div><h3>Linear velocity v (m/s)</h3><div id="trace-v" class="trace-plot" role="img" aria-label="trace-v interactive Plotly chart"></div></div>
   <div><h3>Angular velocity ω (rad/s)</h3><div id="trace-w" class="trace-plot" role="img" aria-label="trace-w interactive Plotly chart"></div></div>
  </div>
- <p class="fineprint">Velocity plots: cyan = command to wheel router, amber = measured ground-truth twist, teal dashed = SMC request before physical limits. Gaps indicate unavailable or stale commands. Historical runs may have no velocity telemetry.</p>
- <p class="fineprint" id="trace-meta">Original path, latest active path and ground-truth trajectory; goal errors aim for zero.</p>
+ <p class="fineprint sc-description">Velocity plots: cyan = command to wheel router, amber = measured ground-truth twist, teal dashed = SMC request before physical limits. Gaps indicate unavailable or stale commands. Historical runs may have no velocity telemetry.</p>
+ <p class="fineprint sc-description" id="trace-meta">Original path, latest active path and ground-truth trajectory; goal errors aim for zero.</p>
  <p class="fineprint" id="trace-collision-meta">Gazebo contact events appear here after inspecting a run.</p>
  <p class="fineprint" id="trace-phase-meta">Initial and terminal heading stage measurements appear here after inspecting a run.</p>
 </div></section>
@@ -187,7 +194,7 @@
   </section>
   <section class="panel">
    <div class="between"><h2>Calibration</h2><span>Read-only · other labs</span></div>
-   <div id="calibration-list" class="calibration-list"><p class="muted">Calibration is loaded at simulation start.</p></div>
+   <div id="calibration-list" class="calibration-list"><p class="muted sc-description">Calibration is loaded at simulation start.</p></div>
    <p id="calibration-warning" class="warning fineprint"></p>
   </section>
  </div>
@@ -221,14 +228,16 @@
  </details>
 </div></details>
 </div>
-<footer class="actionbar"><div class="action-status"><div id="action-state">Integration setup · not running</div><small id="publish-state">RPP vs SMC · 18 runs</small></div>
+
+</main></div>
+<footer class="actionbar sc-actionbar"><div class="action-status"><div id="action-state">Integration setup · not running</div><small id="publish-state">RPP vs SMC · 18 runs</small></div>
 <div class="actions"><button id="save-settings" class="btn outline" type="button">Save YAML</button>
 <button id="load-settings" class="btn secondary" type="button">Load YAML</button>
 <button id="reset" class="btn outline" type="button">Respawn</button>
-<button id="start" class="btn secondary" type="button">Start</button>
-<button id="run" class="btn primary" type="button">Run batch</button>
+<button id="start" class="btn secondary" type="button">Start Sim</button>
+<button id="run" class="btn primary" type="button">Run Batch</button>
 <button id="cancel" class="btn danger" type="button">Cancel</button>
-<button id="stop" class="btn danger" type="button">Stop</button>
+<button id="stop" class="btn danger" type="button">Stop Sim</button>
 <button id="gz-toggle" class="btn outline" type="button" aria-pressed="false">Gazebo</button>
 <button id="rviz-toggle" class="btn outline" type="button" aria-pressed="false">RViz</button></div></footer>
-</main></div></body></html>
+</body></html>

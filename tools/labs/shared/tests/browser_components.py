@@ -5,12 +5,17 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[4]
 
-FIXTURE = '''<!doctype html><html><body><main>
-<div class="hero"><h1>Test Lab</h1><p class="fineprint">Optional explanation about testing a robot controller and tracing the result.</p><p class="warning">Warning: sensor calibration is missing.</p></div>
+FIXTURE = '''<!doctype html><html><body class="planner-lab">\n<header class="sc-masthead"><div class="sc-head-status"></div></header>\n<div class="sc-shell">
+<aside class="sidebar"><header><span class="monogram">S·</span><b>SCROBOT</b></header><p class="label-upper">TEST LAB</p></aside>
+<main class="sc-content">
+<div class="hero"><h1>Test Lab</h1><p class="fineprint sc-description">Optional explanation about testing a robot controller and tracing the result.</p><p class="warning">Warning: sensor calibration is missing.</p></div>
+<div class="metrics"><div class="metric"><small>RTF</small><strong>1.00</strong></div><div class="metric"><small>CPU</small><strong>12%</strong></div></div>
+<div class="section-tabs" role="tablist" aria-label="Test sections"><button class="tab active" role="tab" aria-selected="true">Setup</button><button class="tab" role="tab" aria-selected="false">Results</button></div>
+<div class="panel"><div class="between"><h2>Shared card</h2><span>Level A</span></div><div class="field"><label for="fixture-number">Maximum speed</label><input id="fixture-number" type="number" value="0.5"></div><button class="btn primary" type="button">Run</button></div>
+<div class="notice">Information: fixture ready.</div>
 <div class="panel"><table id="topics"><thead><tr><th>ROS topic</th><th>Target sim Hz</th><th>Wall Hz</th><th>Sim Hz</th><th>Header p95 jitter (ms)</th><th>Assessment</th></tr></thead><tbody><tr><td>/odom</td><td>100</td><td>25</td><td>100</td><td>5.1</td><td>Pass</td></tr></tbody></table></div>
 <details class="sc-diagnostics" open><summary>Runtime logs</summary><details open><summary>Stack</summary><pre id="stack">INFO first\nERROR second</pre></details><details><summary>Viewer</summary><pre id="viewer">VIEWER started</pre></details></details>
-<footer class="actionbar"><div class="actions"><button id="save">Save YAML</button><button id="run">Run</button><button id="start">Start</button><button id="cancel">Cancel</button><button id="stop">Stop</button><button id="gazebo-toggle" aria-pressed="false">Gazebo</button></div></footer>
-</main></body></html>'''
+</main></div><footer class="sc-actionbar"><div class="action-status"><div id="action-state">Simulation stopped</div><small id="publish-state">Configuration saved · ready</small></div><div class="actions"><button id="save">Save YAML</button><button id="run">Run</button><button id="start">Start</button><button id="cancel">Cancel</button><button id="stop">Stop</button><button id="gazebo-toggle" aria-pressed="false">Gazebo</button></div></footer></body></html>'''
 
 
 def test_components():
@@ -21,9 +26,59 @@ def test_components():
             errors=[]
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.set_content(FIXTURE)
+            page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_theme.css'))
             page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
             page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
             assert page.locator('#sc-description-visible').count()==1
+            card = page.locator('main .panel').first
+            card_style = card.evaluate('(el) => {const s=getComputedStyle(el);return {padding:s.padding,borderRadius:s.borderRadius,borderWidth:s.borderTopWidth}}')
+            assert card_style == {'padding':'12px','borderRadius':'6px','borderWidth':'1px'}, card_style
+            heading = card.locator('[data-sc-card-header]')
+            assert heading.count()==1
+            assert heading.evaluate('(el)=>getComputedStyle(el).fontSize')=='14px'
+            measurement = page.locator('[data-sc-component="measurement"]').first
+            assert measurement.evaluate('(el)=>getComputedStyle(el).padding')=='9px 12px'
+            field = page.locator('#fixture-number')
+            assert field.evaluate('(el)=>getComputedStyle(el).height')=='34px'
+            primary = card.locator('button.primary')
+            assert primary.evaluate('(el)=>getComputedStyle(el).minHeight')=='30px'
+            tab = page.locator('[data-sc-component="section-tab"]').first
+            assert tab.evaluate('(el)=>getComputedStyle(el).minHeight')=='34px'
+            assert page.locator('[data-sc-component="notice"]:not(#notice)').is_visible()
+            # The canonical notice is a full-width, auto-growing region. Long
+            # controller startup instructions must wrap and remain readable.
+            page.wait_for_function("() => Boolean(window.SCROBOT?.notify && document.querySelector('#sc-notice-host #notice'))")
+            long_error = (
+                "Nav2 ROS-clock controller overlay is not active. Run: "
+                "python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build; "
+                "source install/setup.bash. Unpatched Jazzy WallRate would invalidate 0.25 RTF tracking."
+            )
+            page.evaluate("(message) => window.SCROBOT.notify(message, 'error')", long_error)
+            notice = page.locator('#sc-notice-host #notice')
+            assert notice.is_visible()
+            assert notice.inner_text() == long_error
+            assert notice.get_attribute('role') == 'alert'
+            assert notice.get_attribute('aria-live') == 'assertive'
+            for width in (1920, 768, 390):
+                page.set_viewport_size({'width':width,'height':900})
+                geometry = notice.evaluate("""el => {
+                    const s=getComputedStyle(el), r=el.getBoundingClientRect();
+                    return {width:r.width, parent:el.parentElement.clientWidth,
+                            scrollWidth:el.scrollWidth, clientWidth:el.clientWidth,
+                            scrollHeight:el.scrollHeight, clientHeight:el.clientHeight,
+                            maxHeight:s.maxHeight, whiteSpace:s.whiteSpace,
+                            overflowWrap:s.overflowWrap};
+                }""")
+                assert geometry['width'] <= geometry['parent'] + 1, (width,geometry)
+                assert geometry['scrollWidth'] <= geometry['clientWidth'] + 1, (width,geometry)
+                assert geometry['scrollHeight'] <= geometry['clientHeight'] + 1, (width,geometry)
+                assert geometry['maxHeight'] == 'none', geometry
+                assert geometry['whiteSpace'] == 'pre-wrap', geometry
+                assert geometry['overflowWrap'] == 'anywhere', geometry
+            page.evaluate("() => window.SCROBOT.notify('Temporary notice', 'success', {durationMs:50})")
+            page.wait_for_timeout(120)
+            assert notice.is_hidden()
+            page.set_viewport_size({'width':1040,'height':768})
             assert page.locator('[data-sc-description="1"]').first.is_hidden()
             assert page.get_by_text('Warning: sensor calibration is missing.').is_visible()
             page.locator('#sc-description-visible').check()
@@ -45,13 +100,102 @@ def test_components():
             assert page.locator('#topics th').nth(4).is_visible()
             page.locator('#topics tbody').evaluate('(el)=>{el.innerHTML="<tr><td>/clock</td><td>100</td><td>25</td><td>100</td><td>3</td><td>Pass</td></tr>"}')
             assert page.locator('#topics tbody td').nth(4).is_visible()
-            order=page.locator('.actionbar button').all_text_contents()
+            order=page.locator('.sc-actionbar button').all_text_contents()
             assert order==['Start','Stop','Run','Cancel','Save YAML','Gazebo'],order
+            desktop_bar=page.evaluate("""() => ({
+              height:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
+              statusHeight:document.querySelector('.action-status').getBoundingClientRect().height,
+              footerToken:getComputedStyle(document.documentElement).getPropertyValue('--sc-footer-height').trim()
+            })""")
+            assert desktop_bar['height']==64,desktop_bar
+            assert desktop_bar['statusHeight']==36,desktop_bar
+            assert desktop_bar['footerToken']=='64px',desktop_bar
+            page.set_viewport_size({'width':768,'height':768})
+            page.wait_for_timeout(120)
+            mobile_bar=page.evaluate("""() => ({
+              height:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
+              bottomPadding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),
+              footerToken:getComputedStyle(document.documentElement).getPropertyValue('--sc-footer-height').trim()
+            })""")
+            assert mobile_bar['height']>=90,mobile_bar
+            assert mobile_bar['footerToken']==f"{round(mobile_bar['height'])}px",mobile_bar
+            assert mobile_bar['bottomPadding']>=mobile_bar['height']+15,mobile_bar
+            # FHD and QHD use identical component dimensions.
+            dimensions = []
+            for width in (1920,2560):
+                page.set_viewport_size({'width':width,'height':1080 if width==1920 else 1440})
+                dimensions.append(page.locator('main .panel').first.evaluate(
+                    '(el)=>({padding:getComputedStyle(el).padding,radius:getComputedStyle(el).borderRadius})'
+                ))
+            assert dimensions[0] == dimensions[1], dimensions
             assert not errors,errors
             print('Shared component controls passed browser checks')
         finally:
             browser.close()
 
 
+def test_publish_and_save_actions_do_not_overlap():
+    """Planner and Tracker compound publish controls keep clear space before Save YAML."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium',
+                                    args=['--no-sandbox'])
+        try:
+            for wrapper_class, local_css in (
+                ("publish-control", """
+                    .publish-control{display:flex;align-items:stretch;gap:5px;max-width:100%}
+                    .publish-control select{max-width:160px}
+                """),
+                ("publish-tracker-control", """
+                    .publish-tracker-control{display:flex;align-items:center;gap:5px;flex-shrink:0}
+                    .publish-tracker-control select{max-width:180px}
+                """),
+            ):
+                for width in (1920, 1440, 1024, 900, 768):
+                    page = browser.new_page(viewport={'width': width, 'height': 900})
+                    page.set_content(f"""
+                    <!doctype html><html><body class="planner-lab">
+                    <main class="sc-content"><p>Test workspace</p></main>
+                    <footer class="sc-actionbar">
+                      <div class="action-status"><div>Ready</div><small>Configuration loaded</small></div>
+                      <div class="actions">
+                        <div class="{wrapper_class}">
+                          <select aria-label="Target to publish"><option>Long controller or planner name</option></select>
+                          <button id="publish-main" type="button">Publish</button>
+                        </div>
+                        <button id="save-settings" type="button">Save YAML</button>
+                        <button id="load-settings" type="button">Load YAML</button>
+                        <button id="start" type="button">Start</button>
+                        <button id="run" type="button">Run</button>
+                        <button id="stop" type="button">Stop</button>
+                        <button id="gazebo" type="button">Gazebo</button>
+                        <button id="rviz" type="button">RViz</button>
+                      </div>
+                    </footer></body></html>
+                    """)
+                    page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_theme.css'))
+                    page.add_style_tag(content=local_css)
+                    page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
+                    page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
+                    page.wait_for_timeout(30)
+                    geometry = page.evaluate("""(wrapperClass) => {
+                      const wrapper=document.querySelector('.'+CSS.escape(wrapperClass));
+                      const publish=document.querySelector('#publish-main').getBoundingClientRect();
+                      const group=wrapper.getBoundingClientRect();
+                      const save=document.querySelector('#save-settings').getBoundingClientRect();
+                      return {wrapperRight:group.right,publishRight:publish.right,
+                              saveLeft:save.left,wrapperWidth:group.width,
+                              saveWidth:save.width,viewport:innerWidth};
+                    }""", wrapper_class)
+                    assert geometry['wrapperWidth'] > 0, (wrapper_class, width, geometry)
+                    assert geometry['wrapperRight'] <= geometry['saveLeft'] + 1, (
+                        wrapper_class, width, geometry)
+                    assert geometry['publishRight'] <= geometry['saveLeft'] + 1, (
+                        wrapper_class, width, geometry)
+                    page.close()
+        finally:
+            browser.close()
+
+
 if __name__ == '__main__':
     test_components()
+    test_publish_and_save_actions_do_not_overlap()

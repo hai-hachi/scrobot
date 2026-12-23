@@ -1,0 +1,64 @@
+name: SCROBOT Live Lab Runtime Smoke
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scrobot-live-lab-runtime-smoke
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+
+jobs:
+  live-startup:
+    name: Start, health-check and stop every lab
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 60
+    env:
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+      ROS_DOMAIN_ID: "84"
+      GZ_IP: 127.0.0.1
+      GZ_PARTITION: scrobot_lab_runtime_smoke
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Source ROS 2 Jazzy and the persistent SCROBOT workspace
+        shell: bash
+        run: |
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          CACHE="$HOME/.cache/scrobot/colcon"
+          test -f "$CACHE/install/setup.bash" || {
+            echo "::error::Missing persistent SCROBOT install; run the ROS package build on main first."
+            exit 1
+          }
+          source "$CACHE/install/setup.bash"
+          command -v ros2
+          command -v gz
+          test "$ROS_DISTRO" = jazzy
+          ros2 pkg prefix scrobot_simulation
+          gz sim --versions
+
+      - name: Start all labs through the real Hub and verify live processes
+        shell: bash
+        run: |
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          source "$HOME/.cache/scrobot/colcon/install/setup.bash"
+          python3 tools/labs/tests/live_lab_runtime_smoke.py \
+            --timeout 180 \
+            --log-dir "$RUNNER_TEMP/lab-runtime-smoke"
+
+      - name: Upload live lab startup logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: live-lab-runtime-smoke
+          path: |
+            ${{ runner.temp }}/lab-runtime-smoke/
+          if-no-files-found: warn
+          retention-days: 7

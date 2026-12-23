@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 import webbrowser
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mobility_lab.backend.runtime import (
     Lab, HERE, OUTPUT, SETTINGS_PATH, PHYSICS, CSV_FIELDS,
     time_label, read_settings, write_settings, make_csv, shutil_which,

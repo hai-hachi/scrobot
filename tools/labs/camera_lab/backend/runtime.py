@@ -36,6 +36,8 @@ from shared.sim_speed import get as read_speed, save as save_speed, cap_world, r
 from shared.web_assets import read_web_asset
 from shared.log_text import tail as clean_tail
 from shared.processes import stop_process as stop_owned_process
+from shared.python_env import lab_python_environment
+from shared.runtime_status import runtime_status
 
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[2]
@@ -81,6 +83,8 @@ class Lab:
         self.settings = validate(read_lab_yaml("camera") or dict(DEFAULT))
         self.procs = {}
         self.logs = {}
+        self.started_at = None
+        self.started_monotonic = None
         self.previous_cpu = {}
         self.previous_time = None
         self.phase = "idle"
@@ -95,17 +99,19 @@ class Lab:
         self.sweep = {"state": "idle", "kind": None, "rows": []}
 
     def environment(self):
-        env = os.environ.copy()
-        env["ROS_DOMAIN_ID"] = "82"
-        env["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "LOCALHOST"
-        env["GZ_PARTITION"] = f"scrobot_camera_lab_{os.getuid()}_82"
-        env["GZ_IP"] = "127.0.0.1"
-        # Generated plate textures, built by the canonical SCROBOT tag model
-        # generator, resolve as model://court_apriltags/... in the lab only.
+        # Generated plate textures resolve as model://court_apriltags/... in
+        # the Camera Lab only. Preserve the sourced ROS/workspace environment.
+        env = lab_python_environment(ROOT, overrides={
+            "ROS_DOMAIN_ID": "82",
+            "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
+            "GZ_PARTITION": f"scrobot_camera_lab_{os.getuid()}_82",
+            "GZ_IP": "127.0.0.1",
+            "ROS_LOCALHOST_ONLY": None,
+        })
         extra = str(RESULTS / "tag_models")
-        env["GZ_SIM_RESOURCE_PATH"] = (extra + os.pathsep +
-            env.get("GZ_SIM_RESOURCE_PATH", ""))
-        env.pop("ROS_LOCALHOST_ONLY", None)
+        env["GZ_SIM_RESOURCE_PATH"] = os.pathsep.join(
+            item for item in (extra, env.get("GZ_SIM_RESOURCE_PATH", "")) if item
+        )
         return env
 
     def launch(self, name, args):
@@ -119,6 +125,9 @@ class Lab:
             raise
         self.procs[name] = p
         self.logs[name] = handle
+        if name == "gazebo":
+            self.started_at = time.time()
+            self.started_monotonic = time.monotonic()
 
     def open_gazebo_gui(self):
         """Attach a GUI-only Gazebo client to the existing headless server.
@@ -693,7 +702,34 @@ class Lab:
                     logs[name] = clean_tail(path, 1800)
             saved_camera = read_lab_yaml("camera")
             saved_tags = read_lab_yaml("apriltags")
+            gazebo_process = self.procs.get("gazebo")
+            rgb = (obs.get("streams") or {}).get("color") or {}
+            runtime_contract = runtime_status(
+                gazebo_process,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                checks={
+                    "rgb_camera_stream": {
+                        "ready": rgb.get("last_age_s") is not None and rgb["last_age_s"] < 2.0,
+                        "message": "Waiting for fresh Camera Lab RGB frames.",
+                    },
+                    "apriltag_pipeline": {
+                        "ready": self.mode != "apriltags" or (
+                            self.phase == "streaming" and not any(
+                                name in running and not running[name]
+                                for name in ("image_bridge", "info_bridge", "tag_monitor", "detector")
+                            )
+                        ),
+                        "required": self.mode == "apriltags",
+                        "message": "Waiting for the AprilTag detector pipeline.",
+                    },
+                },
+                error=self.error,
+                log_ref=RESULTS / "gazebo.log",
+                startup_timeout_s=45.0,
+            )
             return {
+                "runtime_contract": runtime_contract,
                 "lab_yaml": {
                     "camera": {"path": str(lab_yaml_path("camera")),
                                "saved": saved_camera is not None,

@@ -67,6 +67,7 @@ def test_all_nav2_labs_use_exactly_the_same_speed_control():
     assert tracker.count('id="lab-rtf-slider"') == 0
     assert shared.count('id="lab-rtf-slider"') == 1
     assert 'container.insertBefore(section, container.firstChild)' in shared
+    assert "document.querySelector('main.sc-content')" in shared
     assert 'for all three Nav2 labs' in shared
     assert "'/api/sim-speed'" in shared
     assert '"planner"' in server and '"tracker"' in server

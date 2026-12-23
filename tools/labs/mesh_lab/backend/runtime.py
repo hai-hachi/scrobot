@@ -9,7 +9,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
-import signal
 import subprocess
 import tempfile
 import threading
@@ -25,7 +24,9 @@ if __package__ in (None, ""):
 from tools.labs.shared.lab_ui import GazeboGUI, log_tail as lab_log_tail
 from tools.labs.shared.web_assets import read_web_asset
 from tools.labs.shared.experiment_results import run_metadata, write_result
-from tools.labs.shared.processes import signal_group as process_tree
+from tools.labs.shared.processes import stop_process
+from tools.labs.shared.python_env import lab_python_environment
+from tools.labs.shared.runtime_status import runtime_status
 from tools.labs.shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from tools.labs.mesh_lab.audit import audit
 from tools.labs.mesh_lab.scene import build_world
@@ -38,11 +39,11 @@ WORLD_NAME = "badminton_court"
 
 
 def local_environment():
-    env = os.environ.copy()
-    env["GZ_IP"] = "127.0.0.1"
-    env["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "LOCALHOST"
-    env.pop("ROS_LOCALHOST_ONLY", None)
-    return env
+    return lab_python_environment(ROOT, overrides={
+        "GZ_IP": "127.0.0.1",
+        "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
+        "ROS_LOCALHOST_ONLY": None,
+    })
 
 
 
@@ -81,13 +82,15 @@ from tools.labs.mesh_lab.backend.experiments import BenchmarkMixin
 
 
 class Runtime(BenchmarkMixin):
-    def __init__(self, root: Path, launch=True, result_dir=None, *, subscribe_stats=True):
+    def __init__(self, root: Path, launch=False, result_dir=None, *, subscribe_stats=True):
         self.result_dir = RESULT_DIR if result_dir is None else result_dir
         self.lock = threading.RLock()
         self.settings = read_settings()
         self.lighting = read_lighting()
         self.workdir = root
         self.proc = None
+        self.started_at = None
+        self.started_monotonic = None
         self.rviz = None
         self.gui = GazeboGUI(root / "gazebo_gui.log", env=local_environment())
         self.logs = {}
@@ -144,18 +147,23 @@ class Runtime(BenchmarkMixin):
             "headless:=true", "gz_verbosity:=2",
         ]
 
-    def start(self):
+    def start(self, settings=None):
+        if settings is not None:
+            self.settings = validate(settings)
         if self.proc and self.proc.poll() is None:
-            return
+            return "Mesh Lab simulation is already running"
         worldfile = self.workdir / "mesh_lab_world.sdf"
         worldfile.write_text(build_world(WORLD_FILE, self.lighting, self.settings))
         cap_world(worldfile, worldfile, read_speed("mesh"))
         log = (self.workdir / "gazebo.log").open("a")
         self.logs["gazebo"] = log
+        self.started_at = time.time()
+        self.started_monotonic = time.monotonic()
         self.proc = subprocess.Popen(self.command(), stdout=log,
                                      stderr=subprocess.STDOUT,
                                      start_new_session=True, env=local_environment())
         self.reset_measurements()
+        return "Mesh Lab simulation started"
 
     def stop(self):
         # Cancellation on restart/shutdown never leaves an orphan recorder.
@@ -164,17 +172,9 @@ class Runtime(BenchmarkMixin):
         self.gui.close()
         for name in ("rviz", "proc"):
             proc = getattr(self, name)
-            if proc and proc.poll() is None:
-                process_tree(proc.pid, signal.SIGINT)
-                try:
-                    proc.wait(timeout=8)
-                except subprocess.TimeoutExpired:
-                    process_tree(proc.pid, signal.SIGTERM)
-                    try:
-                        proc.wait(timeout=3)
-                    except subprocess.TimeoutExpired:
-                        process_tree(proc.pid, signal.SIGKILL)
-                        proc.wait(timeout=3)
+            if proc is not None:
+                timeouts = (5, 2, 1) if name == "rviz" else (8, 3, 3)
+                stop_process(proc, timeouts=timeouts)
             setattr(self, name, None)
         for fh in self.logs.values():
             fh.close()
@@ -206,12 +206,8 @@ class Runtime(BenchmarkMixin):
         return "RViz launched; robot description/TF use existing simulation publishers"
 
     def close_rviz(self):
-        if self.rviz and self.rviz.poll() is None:
-            process_tree(self.rviz.pid, signal.SIGINT)
-            try:
-                self.rviz.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process_tree(self.rviz.pid, signal.SIGTERM)
+        if self.rviz is not None:
+            stop_process(self.rviz, timeouts=(5, 2, 1))
         self.rviz = None
         log = self.logs.pop("rviz", None)
         if log:
@@ -276,8 +272,29 @@ class Runtime(BenchmarkMixin):
             # Status is observational: sampling and completion are owned by
             # _record_benchmark, not by HTTP request frequency.
             item = self.sample()
+            gazebo_running = self.proc is not None and self.proc.poll() is None
+            stats_fresh = (
+                self.last_stats_at is not None
+                and time.monotonic() - self.last_stats_at < 4.0
+            )
+            runtime_contract = runtime_status(
+                self.proc,
+                started_at=self.started_at,
+                started_monotonic=self.started_monotonic,
+                checks={
+                    "world_statistics": {
+                        "ready": stats_fresh,
+                        "required": self.gz_node is not None,
+                        "message": "Waiting for fresh Gazebo world statistics.",
+                    },
+                },
+                error="; ".join(self.errors) if self.errors else None,
+                log_ref=self.workdir / "gazebo.log",
+                startup_timeout_s=45.0,
+            )
             return {
-                "gazebo_running": self.proc is not None and self.proc.poll() is None,
+                "runtime_contract": runtime_contract,
+                "gazebo_running": gazebo_running,
                 "rviz_running": self.rviz is not None and self.rviz.poll() is None,
                 "gazebo_gui": self.gui.status(),
                 "logs": {"gazebo": lab_log_tail(self.workdir / "gazebo.log"),

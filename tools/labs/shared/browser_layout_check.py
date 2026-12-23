@@ -46,6 +46,14 @@ def source_page(lab: str) -> str:
     path = LAB_ROOT / (lab + "_lab") / (
         "web/index.html" if lab == "performance" else "index.html")
     html = path.read_text(encoding="utf-8")
+    if lab == "lighting":
+        # Lighting serves the same shared NAV2 court renderer at /court-map.js.
+        # Inline that exact source for this fully offline set_content harness.
+        court_source = (LAB_ROOT / "shared/court_map.js").read_text(encoding="utf-8")
+        external = '<script src="/court-map.js"></script>'
+        if html.count(external) != 1:
+            raise AssertionError("Lighting page must load one shared court-map.js asset")
+        html = html.replace(external, "<script>" + court_source + "</script>")
     if lab == "performance":
         html = html.replace('<link rel="stylesheet" href="/style.css">',
                             '<style>' + (path.parent / 'style.css').read_text() + '</style>')

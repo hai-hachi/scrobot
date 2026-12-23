@@ -44,6 +44,9 @@ jobs:
       - name: Run package architecture and mission contracts
         run: python3 tools/labs/tests/test_package_architecture.py -v
 
+      - name: Run Mission Lab backend contracts
+        run: python3 -m unittest tools.labs.tests.test_mission_lab -v
+
       - name: Run mission geometry and behavior tests
         run: python3 -m unittest discover -s src/scrobot_mission/test -v
 

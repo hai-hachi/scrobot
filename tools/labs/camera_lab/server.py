@@ -20,7 +20,7 @@ import threading
 import time
 import webbrowser
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from camera_lab.backend import runtime as _runtime
 from camera_lab.backend.runtime import Lab, proc_tree, usage, stop_process
 from camera_lab.http_api import Handler

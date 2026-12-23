@@ -14,31 +14,19 @@ from tag_math import TAG_DEFAULT, VENUE, validate as validate_tag
 from shared.lab_configs import read as read_lab_yaml, path_for as lab_yaml_path
 from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
+from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
 RESULTS = HERE.parents[2] / 'evaluation_results/camera_lab'
 
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, payload):
-        body = json.dumps(payload).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        try:
-            self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        return send_json(self, payload, status=status)
 
     def do_GET(self):
         route = urlparse(self.path).path
         if route == "/":
             payload = read_web_asset(HERE / "index.html")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
+            send_body(self, payload, content_type="text/html; charset=utf-8")
         elif route == "/api/sim-speed":
             lab = self.server.lab
             self.respond(200, speed_response("camera", bool(lab.procs.get("gazebo") and lab.procs["gazebo"].poll() is None)))

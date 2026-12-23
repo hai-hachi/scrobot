@@ -56,6 +56,9 @@ def generate_launch_description():
     world = LaunchConfiguration('world')
     mission_enabled = LaunchConfiguration('mission_enabled')
     mission_autostart = LaunchConfiguration('mission_autostart')
+    global_localization_enabled = LaunchConfiguration('global_localization_enabled')
+    tag_search_angular_velocity = LaunchConfiguration('tag_search_angular_velocity')
+    tag_search_hold_after_lock = LaunchConfiguration('tag_search_hold_after_lock')
     use_magnetometer = LaunchConfiguration('use_magnetometer')
 
     model_path = LaunchConfiguration('model_path')
@@ -133,6 +136,17 @@ def generate_launch_description():
         },
     )
 
+    global_localization = include(
+        'scrobot_localization',
+        'global_localization.launch.py',
+        {
+            'use_sim_time': use_sim_time,
+            'search_angular_velocity': tag_search_angular_velocity,
+            'hold_after_lock': tag_search_hold_after_lock,
+        },
+        condition=IfCondition(global_localization_enabled),
+    )
+
     perception = include(
         'scrobot_perception',
         'perception.launch.py',
@@ -190,6 +204,13 @@ def generate_launch_description():
         # Full-stack idle performance test uses mission_autostart:=false to
         # launch Nav2 and collection components without initiating movement.
         DeclareLaunchArgument('mission_autostart', default_value='true',
+                              choices=['true', 'false']),
+        # The standard full-simulation launch keeps the on-demand global
+        # localizer optional; Mission Lab enables its production action servers.
+        DeclareLaunchArgument('global_localization_enabled', default_value='false',
+                              choices=['true', 'false']),
+        DeclareLaunchArgument('tag_search_angular_velocity', default_value='0.45'),
+        DeclareLaunchArgument('tag_search_hold_after_lock', default_value='false',
                               choices=['true', 'false']),
         DeclareLaunchArgument(
             'use_magnetometer',
@@ -277,6 +298,7 @@ def generate_launch_description():
                 control,
                 local_localization,
                 perception,
+                global_localization,
             ],
         ),
         TimerAction(period=shuttle_delay, actions=[shuttles]),

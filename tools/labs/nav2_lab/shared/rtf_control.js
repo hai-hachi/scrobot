@@ -3,6 +3,8 @@
    which tab currently owns a Gazebo process. Never scales ROS simulated Hz. */
 (function() {
   const api = '/api/sim-speed';
+  const scope = document.body.dataset.rtfScope || '';
+  const scopeMessage = scope ? 'for ' + scope : 'for all three Nav2 labs';
   let saved = null;
   let dirty = false;
   let saving = false;
@@ -13,7 +15,7 @@
       number.toFixed(2) + '×' : '—';
 
   function init() {
-    const container = document.querySelector('main .content');
+    const container = document.querySelector('main.sc-content');
     if (!container || document.getElementById('lab-rtf-control')) return;
     const section = document.createElement('section');
     section.id = 'lab-rtf-control';
@@ -57,7 +59,8 @@
           dirty = false;
         show();
       } catch (error) {
-        note.textContent = 'Unable to read shared Gazebo speed cap: ' + error.message;
+        note.textContent = 'Unable to read ' + (scope ? scope + ' ' : 'shared ') +
+          'Gazebo speed cap: ' + error.message;
       }
     }
 
@@ -81,12 +84,12 @@
         saved = Number(result.max_rtf);
         dirty = false;
         slider.value = String(saved);
-        lastMessage = 'Saved ' + label(saved) +
-          ' for all three Nav2 labs. A running simulation with a different ' +
-          'applied cap needs its own restart. ';
+        lastMessage = 'Saved ' + label(saved) + ' ' + scopeMessage +
+          '. A running simulation with a different applied cap needs its own restart. ';
         show();
       } catch (error) {
-        lastMessage = 'Unable to save shared Gazebo speed cap: ' + error.message + '. ';
+        lastMessage = 'Unable to save ' + (scope ? scope + ' ' : 'shared ') +
+          'Gazebo speed cap: ' + error.message + '. ';
         show();
       } finally {
         saving = false;

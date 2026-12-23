@@ -50,6 +50,34 @@ class LabCleanupTests(unittest.TestCase):
         self.assertEqual(script.count('"headless:=true"'), 2)
         self.assertNotIn('"headless:=true", "headless:=true"', script)
 
+    def test_managed_runtime_shutdown_uses_shared_process_helper(self):
+        modules = {
+            "Camera": "tools/labs/camera_lab/backend/runtime.py",
+            "Lighting": "tools/labs/lighting_lab/backend/runtime.py",
+            "Mesh": "tools/labs/mesh_lab/backend/runtime.py",
+            "Mobility": "tools/labs/mobility_lab/backend/runtime.py",
+            "Odometry": "tools/labs/odometry_lab/backend/runtime.py",
+            "Performance": "tools/labs/performance_lab/backend/runtime.py",
+            "YOLO": "tools/labs/yolo_lab/backend/runtime.py",
+            "Mission": "tools/labs/mission_lab/backend/runtime.py",
+            "Nav2 Planner": "tools/labs/nav2_lab/planning/backend/runtime.py",
+            "Nav2 Tracker": "tools/labs/nav2_lab/tracking/service.py",
+            "Lab Hub": "tools/labs/lab_hub/runtime.py",
+        }
+        for label, path in modules.items():
+            with self.subTest(runtime=label):
+                content = (ROOT / path).read_text(encoding="utf-8")
+                self.assertIn(
+                    "stop_process",
+                    content,
+                    f"{label} must use the shared owned-process shutdown helper",
+                )
+
+        # Nav2 Tracker also needs its ROS-domain cleanup because a launch
+        # parent may exit before all Gazebo/controller descendants do.
+        tracker = (ROOT / modules["Nav2 Tracker"]).read_text(encoding="utf-8")
+        self.assertIn("cleanup_owned_session", tracker)
+
     def test_runtime_lock_is_ignored_and_not_committed(self):
         ignore = (ROOT / ".gitignore").read_text()
         self.assertIn("/tools/labs/configs/labs/*.lock", ignore)

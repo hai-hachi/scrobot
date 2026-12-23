@@ -11,22 +11,17 @@ import threading
 import re
 from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
+from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
 
 class Handler(BaseHTTPRequestHandler):
     server_version="ScrobotOdometryLab/1.0"
     def send_data(self,status,obj,content_type="application/json"):
-        data=obj if isinstance(obj,bytes) else (
-            obj.encode("utf-8") if isinstance(obj,str) else
-            json.dumps(obj,allow_nan=False).encode("utf-8")
-        )
-        self.send_response(status)
-        self.send_header("Content-Type",content_type)
-        self.send_header("Cache-Control","no-store")
-        self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Content-Length",str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        if isinstance(obj,bytes):
+            return send_body(self,obj,status=status,content_type=content_type)
+        if isinstance(obj,str):
+            return send_body(self,obj.encode("utf-8"),status=status,content_type=content_type)
+        return send_json(self,obj,status=status,allow_nan=False,ensure_ascii=False)
 
     def body(self):
         n=int(self.headers.get("Content-Length","0"))
@@ -45,7 +40,8 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/status":
                 return self.send_data(200,self.server.lab.status())
             if path=="/api/result":
-                return self.send_data(200,self.server.lab.bridge.node.result() or {})
+                result=self.server.lab.bridge.node.result() if self.server.lab.bridge is not None else None
+                return self.send_data(200,result or {})
             return self.send_data(404,{"error":"Unknown route"})
         except (ValueError,OSError,RuntimeError) as exc:
             return self.send_data(400,{"error":str(exc)})
@@ -70,11 +66,18 @@ class Handler(BaseHTTPRequestHandler):
                 result={"message":lab.gui.close()}
             elif path=="/api/restart":
                 result=lab.restart()
+            elif path=="/api/simulation/start":
+                result=lab.start_simulation()
+            elif path=="/api/simulation/stop":
+                result=lab.stop_simulation()
+            elif path=="/api/simulation/restart":
+                result=lab.restart()
             elif path=="/api/run":
                 result=lab.run()
             elif path=="/api/stop":
-                lab.bridge.node.abort()
-                result={"stopped":True}
+                if lab.bridge is not None:
+                    lab.bridge.node.abort()
+                result={"aborted":lab.bridge is not None}
             elif path=="/api/save":
                 result=lab.save()
             elif path=="/api/config/save":

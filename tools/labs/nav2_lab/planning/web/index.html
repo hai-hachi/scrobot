@@ -4,24 +4,30 @@
 <title>SCROBOT | Nav2 Planner Lab</title>
 <link rel="stylesheet" href="/style.css"><script defer src="/court-map.js"></script>
 <script defer src="/app.js"></script><script defer src="/lab-rtf.js"></script>
+<link rel="stylesheet" href="/lab-theme.css">
 <link rel="stylesheet" href="/lab-components.css"><script defer src="/lab-components.js"></script>
-</head><body class="planner-lab"><div class="shell">
+</head><body class="planner-lab">
+<header class="sc-masthead">
+  <div class="sc-brand"><div class="sc-monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></div>
+  <div class="sc-family">NAV2 LAB</div>
+  <div class="sc-head-status"></div>
+</header>
+<div class="sc-shell">
 <aside class="sidebar">
- <header><div class="monogram">S·</div><div><strong>SCROBOT</strong><small>ROBOTICS LABORATORY</small></div></header>
- <div class="label-upper">NAV2 LAB · PLANNER</div>
+ 
+ 
  <nav><a class="tab active" href="/">▦ &nbsp; Planner</a><a class="tab" href="/tracker">◎ &nbsp; Tracker</a><a class="tab" href="/integration">◇ &nbsp; Integration</a></nav>
  <div class="sidebar-bottom"><span id="stack-dot" class="dot"></span> <b id="stack-state">Simulation stopped</b>
  
  </div>
-</aside><main>
-<div class="content">
+</aside><main class="sc-content">
 <section class="hero"><h1>Nav2 <em>Planner</em></h1></section>
 <div id="notice" class="notice" hidden role="alert"></div>
 <div class="metrics planner-live-metrics">
-  <div class="metric"><small title="Sim seconds per wall second">RTF</small><strong id="rtf-value">—</strong></div>
-  <div class="metric"><small title="Percent of one logical core">CPU</small><strong id="lab-cpu">—</strong></div>
-  <div class="metric"><small title="Summed RSS (MB)">RAM</small><strong id="lab-ram">—</strong></div>
-  <div class="metric"><small title="Simulated seconds">Sim time</small><strong id="perf-clock">—</strong></div>
+  <div class="metric"><small title="Sim seconds per wall second">RTF</small><strong id="rtf-value">—</strong><span>Simulated seconds per wall second</span></div>
+  <div class="metric"><small title="Percent of one logical core">CPU</small><strong id="lab-cpu">—</strong><span>CPU use · 100% equals one logical core</span></div>
+  <div class="metric"><small title="Summed RSS (MB)">RAM</small><strong id="lab-ram">—</strong><span>RSS summed across the lab process tree</span></div>
+  <div class="metric"><small title="Simulated seconds">Sim time</small><strong id="perf-clock">—</strong><span>Elapsed Gazebo simulation time</span></div>
 </div>
 <div class="section-tabs" role="tablist" aria-label="Planner Lab sections">
   <button class="tab active" data-view="setup" role="tab" aria-selected="true" aria-controls="planner-setup" type="button">Setup</button>
@@ -88,8 +94,8 @@
      </details></div>
 <div class="scene-map sc-court-viewport">
       
-      <svg id="courtMap" viewBox="0 0 760 430" role="img" tabindex="0"
-          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B">
+      <svg id="courtMap" viewBox="40 45 680 340" role="img" tabindex="0"
+          aria-label="Interactive badminton court: drag robot or goal heading, or click walking-route points A then B" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
         <g id="courtSurface"></g><g id="courtObstacles"></g><g id="courtDraft"></g>
       </svg>
       <p class="fineprint" id="court-coordinates" hidden>Court dimensions</p>
@@ -143,7 +149,7 @@
      <th title="Action roundtrip in simulated time">Sim (ms)</th><th>Length (m)</th><th>Clearance (m)</th><th>CPU (ms)</th><th>RAM (MB)</th><th>Δ RAM (MB)</th></tr></thead>
      <tbody id="results"></tbody>
    </table></div>
-   <p class="fineprint">CPU/RAM: shared planner process. RAM is RSS.</p>
+   <p class="fineprint sc-description">CPU/RAM: shared planner process. RAM is RSS.</p>
  </section>
  <section class="panel">
    <details class="saved-runs-manager" open>
@@ -217,19 +223,21 @@
  </details>
 </div></details>
 </div>
-<footer class="actionbar"><div class="action-status"><div id="action-state">Simulation stopped</div><small id="publish-state">Reading production planner…</small></div>
+
+</main></div>
+<footer class="actionbar sc-actionbar"><div class="action-status"><div id="action-state">Simulation stopped</div><small id="publish-state">Reading production planner…</small></div>
   <div class="actions">
     <div class="publish-control"><select id="publish-default" aria-label="Planner to publish"><option value="NavFnAStar">NavFn A*</option><option value="SmacLattice">SMAC Lattice</option><option value="ThetaStar">Theta*</option></select><button class="btn secondary" id="publish-main" type="button" title="Publish selected planner to main navigation">Publish</button></div>
     <button class="btn outline" id="save" title="Save planner settings to lab YAML">Save YAML</button>
     <button class="btn secondary" id="load-settings" title="Load saved planner settings and goal (scene obstacles are separate)">Load YAML</button>
-    <button class="btn secondary" id="start">Start</button>
+    <button class="btn secondary" id="start">Start Sim</button>
     <button class="btn primary" id="plan">Run</button>
     <button class="btn danger" id="cancel">Cancel</button>
-    <button class="btn danger" id="stop">Stop</button>
+    <button class="btn danger" id="stop">Stop Sim</button>
     <button class="btn outline" id="gz-toggle" aria-pressed="false" title="Open Gazebo">Gazebo</button>
     <button class="btn outline" id="rviz-toggle" aria-pressed="false" title="Open RViz">RViz</button>
   </div>
 </footer>
-</main></div>
+
 
 </body></html>
