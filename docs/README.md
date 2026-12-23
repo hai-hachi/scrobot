@@ -24,10 +24,10 @@ contains cross-cutting architecture, operations, CI, validation, and history.
 ## Mathematical references
 
 - [LaTeX mathematical notes](latex/README.md) — editable `.tex` sources and
-  compiled PDFs for repository-wide equations and estimation models.
-- [Extended Kalman Filter (PDF)](latex/EKF.pdf) and
-  [LaTeX source](latex/EKF.tex) — SCROBOT's 15-state EKF, sensor fusion,
-  covariance matrices, and tuning mathematics.
+  their compiled PDF outputs for repository-wide equations and estimation
+  models.
+- [Extended Kalman Filter (LaTeX source)](latex/EKF.tex) — SCROBOT's 15-state
+  EKF, sensor fusion, covariance matrices, and tuning mathematics.
 
 ## Build, deployment, and operations
 
