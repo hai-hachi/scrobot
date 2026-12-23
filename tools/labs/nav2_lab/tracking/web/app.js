@@ -2447,11 +2447,11 @@ $('clear-history').onclick=()=>{
     await refreshPreview();
     await refresh();await history();
     renderSingleRunSeries();
-  }catch(e){notify(e.message,true);}
+  }catch(e){ /* Initial status/API failures are reported by the shared connection monitor. */ }
   initializing=false;
   setInterval(async()=>{
     if(busy)return;
-    try{await refresh();}catch(e){$('action-state').textContent=e.message;}
+    try{await refresh();}catch(e){ /* Shared Infrastructure status owns background API failures. */ }
   },1800);
   setInterval(async()=>{if(!busy)try{await history();}catch(e){}},9000);
 })();
