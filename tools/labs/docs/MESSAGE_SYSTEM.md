@@ -365,3 +365,32 @@ Do not bulk-enable the prototype flag across the repository. Migrate one lab at 
 ### Frozen baseline
 
 PR #41 freezes Lighting's current message behavior as the approved reference point. Future message-system improvements and lab migrations belong in separate follow-up PRs. Do not change Lighting's page, runtime adapter or visible message behavior as part of another lab migration. If a shared-component change is unavoidable, keep Lighting behavior unchanged and run its dashboard/message regression tests. Changes to the shared contract must be deliberate, documented and regression-tested.
+
+
+## MOBILITY and ODOMETRY migration (PR #48)
+
+Both labs opt into the approved shared message presentation without changing their API schemas or polling cadence.
+
+### MOBILITY
+
+- Uses the shared Infrastructure panel and connection badge through its existing runtime adapter.
+- Persistent runtime failures are keyed by condition; status polling updates rather than appends messages.
+- User actions use `SCROBOT.notify`; experiment progress remains in the action-bar experiment slot.
+- Existing diagnostics/log surfaces remain the owner of raw Gazebo and backend output.
+
+### ODOMETRY
+
+- The standalone dashboard opts into the shared Infrastructure panel.
+- `/api/status` remains the single source for runtime facts. Its existing `server_error`, `restarting`, `gazebo_alive`, `gazebo_managed`, and `published_match` fields are mapped to stable infrastructure keys.
+- Transport failures are reported only through `SCROBOT.reportConnection`; they are not duplicated as notifications.
+- Apply, start, stop, save and other user-triggered outcomes use `SCROBOT.notify`. Active run state remains in the existing run/action controls; detailed logs remain Diagnostics.
+- No new polling loop, backend field, or API endpoint is introduced.
+
+### Validation checklist
+
+- [ ] Healthy/ready runtime clears previous infrastructure keys.
+- [ ] Stopped, restarting, failed and configuration-mismatch states render one keyed row per condition.
+- [ ] Disconnected HTTP transport changes the shared connection badge without duplicating the same error as a notice.
+- [ ] Repeated polling does not duplicate infrastructure rows.
+- [ ] User action confirmations/errors use Notifications.
+- [ ] Existing experiment controls, API routes and diagnostic logs remain unchanged.
