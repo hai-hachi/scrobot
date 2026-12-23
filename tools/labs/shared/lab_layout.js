@@ -37,7 +37,10 @@
     const headStatus=el('div','sc-head-status');
     move(masthead,brand,family,headStatus);
     const footer=el('footer','sc-actionbar');footer.setAttribute('aria-label',name+' simulation actions');
-    const status=el('div','sc-experiment-status sc-action-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const status=el('div','sc-experiment-status sc-action-status');
+    status.id='sc-experiment-status';
+    status.dataset.scComponent='experiment-status';
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const actions=el('div','sc-action-groups');move(footer,status,actions);
     return {masthead,headStatus,footer,status,actions};
   }
@@ -321,7 +324,9 @@
       group(null,[['bench-start','Benchmark'],['bench-cancel','Cancel']]);
       group(null,[['save','Save YAML']]);
       group(null,[['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
-      putStatus('top-status');const connection=byId('connection');if(connection)headStatus.append(connection);
+      // Simulation lifecycle is represented by the masthead Infrastructure badge.
+      // Keep the action-bar slot exclusively for benchmark progress and outcome.
+      const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }
     // Place common telemetry and navigation before the work area, in a stable order.
