@@ -451,6 +451,7 @@ async function refresh(){
 }
 
 renderExperimentStatus(null);
+document.addEventListener('scrobot:components-ready',()=>renderExperimentStatus(status));
 
 $('save').onclick=()=>action(async()=>{
   const result=await api('/api/save',{settings:readInputs()});
