@@ -95,8 +95,9 @@ class MobilityDashboardLayoutTests(unittest.TestCase):
         self.assertNotIn('id="publishStatus"', self.html)
         self.assertNotIn('id="labYamlStatus"', self.html)
 
-    def test_notice_host_follows_description_toggle(self):
-        self.assertIn("noticeHost.dataset.scDescription = '1'", self.html)
+    def test_motor_model_note_follows_description_toggle_not_shared_notice(self):
+        self.assertIn('<div class="note sc-description">A first-order command filter emulates', self.html)
+        self.assertNotIn("noticeHost.dataset.scDescription = '1'", self.html)
         self.assertIn('html[data-sc-descriptions="hidden"] [data-sc-description="1"]', self.html)
 
     def test_both_wheels_use_same_chart_renderer_and_axes(self):

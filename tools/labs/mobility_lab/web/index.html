@@ -1042,7 +1042,7 @@ async function scStatusRequest(url, options) {
   <h2>02 · Closed-loop motor model</h2>
   <div class="control"><label>Simulator motor response mode</label><select id="model"><option value="baseline">Baseline · Gazebo direct velocity</option><option value="first_order">First-order · command-side approximation</option></select></div>
   <div id="controls-motor"></div>
-  <div class="note">A first-order command filter emulates measured closed-loop RPM dynamics; it does <b>not</b> simulate motor torque or make acceleration depend on tire load. Compare its joint feedback to MATLAB before accepting the fit. Typical 2% settling: 0.2 s ≈ τ 0.05 s.</div>
+  <div class="note sc-description">A first-order command filter emulates measured closed-loop RPM dynamics; it does <b>not</b> simulate motor torque or make acceleration depend on tire load. Compare its joint feedback to MATLAB before accepting the fit. Typical 2% settling: 0.2 s ≈ τ 0.05 s.</div>
  </div>
  <div class="panel">
   <h2>03 · Floor and drivetrain physics</h2>
@@ -1879,12 +1879,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     const mark = root => qa(selector, root).forEach(paragraphizeDescription);
     const work = q('main') || document.body;
     mark(work);
-    // Mobility Lab treats its shared notification region as explanatory feedback.
-    if (document.body.classList.contains('sc-mobility')) {
-      const noticeHost = q('.sc-notice-host', work);
-      if (noticeHost) noticeHost.dataset.scDescription = '1';
-    }
-    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
 
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
