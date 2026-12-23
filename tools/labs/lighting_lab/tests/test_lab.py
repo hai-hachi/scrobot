@@ -339,6 +339,9 @@ class SceneTests(unittest.TestCase):
         self.assertNotIn("move-free", parser.ids)
         self.assertNotIn("Free camera · position and rotation", text)
         self.assertIn('<script src="/court-map.js"></script>', text)
+        self.assertIn('async function action(path,data={},button=null)', text)
+        self.assertIn('data-sc-message-prototype="shared"', text)
+        self.assertIn('window.SCROBOT?.setInfrastructureMessage', text)
 
 
 if __name__ == "__main__":
