@@ -324,8 +324,9 @@
       group(null,[['bench-start','Benchmark'],['bench-cancel','Cancel']]);
       group(null,[['save','Save YAML']]);
       group(null,[['gazebo-toggle','Gazebo'],['rviz-toggle','RViz']]);
-      // Simulation lifecycle is represented by the masthead Infrastructure badge.
-      // Keep the action-bar slot exclusively for benchmark progress and outcome.
+      // Keep simulation lifecycle out of the experiment slot. The shared
+      // component reads this native source into the masthead Infrastructure badge.
+      const simulationState=byId('top-status');if(simulationState)headStatus.append(simulationState);
       const connection=byId('connection');if(connection)headStatus.append(connection);
       const logs=q('.runtime-logs');if(logs)diagnostics([logs]);
     }
