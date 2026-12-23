@@ -280,6 +280,16 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn('min-width:245px;max-width:440px;margin:0', css)
         self.assertIn('.sc-experiment-status[data-state="running"] .sc-experiment-heading', css)
         self.assertNotIn('[data-sc-experiment-title]', css)
+        actionbar_text = css.split(
+            'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :first-child {',
+            1,
+        )[1].split('}', 1)[0]
+        actionbar_detail = css.split(
+            'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :nth-child(n+2) {',
+            1,
+        )[1].split('}', 1)[0]
+        self.assertIn('font-weight:650!important', actionbar_text)
+        self.assertIn('font-weight:400!important', actionbar_detail)
         self.assertNotIn('data-sc-experiment-lines="true"', css)
 
         # No accidental code path or new source of truth is added to Odometry web/app.js.
