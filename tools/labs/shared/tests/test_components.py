@@ -245,13 +245,14 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertNotIn('id="actionError"', mobility)
         self.assertNotIn('id="error"', odometry)
 
-        # Experiment is the action-bar owner; neither page reuses it for lifecycle.
+        # Match Performance Lab's direct two-child action-bar status structure.
         for source in (mobility, odometry):
             with self.subTest(page='Mobility' if source is mobility else 'Odometry'):
-                self.assertIn('data-sc-experiment-lines', source)
-                self.assertIn('data-sc-experiment-title', source)
-                self.assertIn('data-sc-experiment-detail', source)
+                self.assertIn('stage.className="sc-experiment-heading"', source)
+                self.assertIn('detail.className="sc-experiment-detail"', source)
+                self.assertIn('slot.replaceChildren(stage,detail)', source)
                 self.assertIn('id="top-status"', source)
+                self.assertIn('scrobot:components-ready', source)
                 self.assertIn('sc-contextual-message', source)
 
         # Mobility health messages are keyed from its existing status snapshot.
@@ -276,7 +277,10 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn('body:is(.sc-mobility,.sc-odometry) .sc-infrastructure-panel', css)
         self.assertIn('body:is(.sc-mobility,.sc-odometry) .sc-notice-host', css)
         self.assertIn('body:is(.sc-mobility,.sc-odometry) .sc-contextual-message', css)
-        self.assertIn('data-sc-experiment-lines="true"', css)
+        self.assertIn('min-width:245px;max-width:440px;margin:0', css)
+        self.assertIn('.sc-experiment-status[data-state="running"] .sc-experiment-heading', css)
+        self.assertNotIn('[data-sc-experiment-title]', css)
+        self.assertNotIn('data-sc-experiment-lines="true"', css)
 
         # No accidental code path or new source of truth is added to Odometry web/app.js.
         unused = (ROOT / 'tools/labs/odometry_lab/web/app.js').read_text(encoding='utf-8')
