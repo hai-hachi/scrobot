@@ -101,6 +101,8 @@ body .sc-masthead .sc-head-status {flex-wrap:wrap;gap:6px}
 .sc-runtime-badge::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 
 /* Lab Header messages and overlay scrollbars. */
+body .sc-status-messages [data-sc-infrastructure-key][data-sc-state="warning"] {color:#f3c779}
+body .sc-status-messages [data-sc-infrastructure-key][data-sc-state="failure"] {color:#ffb8c0}
 :is(.sc-infrastructure-status,.sc-status-messages) {display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:4px}
 :is(.sc-infrastructure-status,.sc-status-messages):empty {display:none}
 body :is(.sc-infrastructure-status,.sc-status-messages) :is(.sc-infrastructure-message,.sc-status-message) {display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#a6b6c4;font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
