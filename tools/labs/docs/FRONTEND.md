@@ -529,3 +529,24 @@ are not stretched arbitrarily. The browser viewport is measured in CSS pixels;
 physical monitor resolution and OS display scaling are not layout breakpoints.
 Tablet and mobile breakpoints are unchanged.
 The offline browser regression checks 2560, 1920, 1440, 1024, 768 and 390px. The canonical DOM shell and component dimensions do not change between FHD (1920×1080) and QHD (2560×1440); only the available CSS-pixel workspace width changes.
+
+## Shared message components: approved Lighting reference
+
+Lighting Lab is the approved reference implementation for the shared message surfaces. Its current opt-in is:
+
+```html
+<body class="sc-lighting" data-sc-message-prototype="shared">
+```
+
+The shared component script builds the connection badge, infrastructure panel and keyed infrastructure rows from the page's existing shell. It also owns the single notice host. Shared styles are in `lab_components.css`; do not copy these rules into a lab stylesheet.
+
+- Persistent infrastructure conditions use `SCROBOT.setInfrastructureMessage(key, message, severity)` and `SCROBOT.clearInfrastructureMessage(key)`. Keys are stable condition identifiers, not generated per-poll IDs.
+- One-shot action feedback uses `SCROBOT.notify(message, severity, options)`.
+- Transport/API state uses the shared connection reporting path. It is not inferred from Gazebo process state.
+- Experiment progress remains in the reserved two-line action-bar status slot.
+- Contextual information remains beside the control/result it describes.
+- Raw process output and stack traces remain in Diagnostics.
+
+The shared script is presentation-only. Each lab owns its status adapter, required/optional readiness semantics, experiment state and API calls. The Lighting adapter is a pattern for mapping an existing runtime snapshot; its Gazebo, world-statistics, RGB-camera and marker-service checks are not generic checks for other labs.
+
+Keep the shared prototype opt-in until a lab has an audited adapter and regression coverage. See [MESSAGE_SYSTEM.md](MESSAGE_SYSTEM.md) for the complete routing contract, Lighting ownership map and migration checklist.
