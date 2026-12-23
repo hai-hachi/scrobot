@@ -211,7 +211,16 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn("renderExperimentStatus(result)", app)
         self.assertIn("class=\"fineprint sc-contextual-message\" id=\"run-info\"", html)
         self.assertIn("status.id='sc-experiment-status'", html)
+        self.assertIn('data-sc-message-prototype="performance"', html)
         self.assertEqual(expected_for(PERFORMANCE_HTML, html), html)
+        for relative in (
+            'lighting_lab/web/index.html', 'camera_lab/web/index.html',
+            'mobility_lab/web/index.html', 'odometry_lab/web/dashboard.html',
+            'yolo_lab/web/index.html', 'mesh_lab/web/index.html',
+        ):
+            other = (ROOT / 'tools/labs' / relative).read_text(encoding='utf-8')
+            with self.subTest(prototype_is_opt_in=relative):
+                self.assertNotIn('data-sc-message-prototype="performance"', other)
 
     def test_components_do_not_issue_ros_or_setting_requests(self):
         js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
