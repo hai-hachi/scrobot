@@ -224,3 +224,58 @@ Remaining status-model work is separate from the notice presentation:
 5. Continue moving configuration provenance and prerequisites beside their owning controls.
 
 Keep this as a semantic routing migration, not a global CSS rename. Update this audit as each lab reaches the contract.
+
+## Reference implementation: Lighting Lab (PR #41 baseline)
+
+Lighting is the first approved implementation of the opt-in shared infrastructure-message presentation. Treat its current behavior and component contract as the visual and behavioral reference for subsequent migrations. This does **not** mean copying Lighting's Gazebo-specific probes or runtime assumptions into other labs.
+
+### Shared presentation contract
+
+Lighting opts into the shared infrastructure panel on its document body:
+
+```html
+<body class="sc-lighting" data-sc-message-prototype="shared">
+```
+
+The shared `lab_components.js` owns the infrastructure panel, connection badge, keyed message rendering, empty state, notice host and notification lifetime. The shared CSS owns their common appearance. Lab code supplies facts from its existing status snapshot; it does not create another polling loop.
+
+Use these APIs from lab-owned handlers:
+
+- `window.SCROBOT.setInfrastructureMessage(key, message, severity)` creates or updates one persistent infrastructure entry.
+- `window.SCROBOT.clearInfrastructureMessage(key)` removes the entry when its condition resolves.
+- `window.SCROBOT.notify(message, severity, options)` reports one-shot user feedback in the shared notice host.
+- `window.SCROBOT.reportConnection(kind, message)` reports transport/API connectivity to the shared connection badge. Use the existing shared request/error adapter rather than inferring connection health from simulation state.
+
+Infrastructure keys must be stable, unique within the lab and tied to a single condition. Repeated polling updates the same key; it must not append another row. Clear a key on recovery and when its condition is no longer applicable. Severity is `info`, `success`, `warning` or `error`; infrastructure entries default to `warning`.
+
+### Lighting's ownership map
+
+| Signal or event | Owner | Rendering |
+|---|---|---|
+| HTTP/API transport failure | Shared connection adapter | Connection badge; do not mirror the same failure as a second notice |
+| Gazebo process failed / runtime starting / runtime ready / intentionally stopped | Lighting runtime adapter | Keyed Infrastructure entry while attention or explanation is needed; ready clears the active issue |
+| Required world-statistics readiness | Lighting runtime adapter | Keyed Infrastructure entry |
+| Required robot RGB camera readiness | Lighting runtime adapter | Keyed Infrastructure entry |
+| Requested light-frame overlay cannot activate because the GUI marker service is unavailable | Lighting runtime adapter | Keyed Infrastructure entry; distinct from simulation readiness |
+| Apply lights/materials, save/load YAML, export, viewer action | Lighting action handler | One-shot Notification |
+| Exposure/clipping analysis, update timing, render budget, unsaved values and restart requirement | Owning Lighting panel/control | Contextual status |
+| Gazebo/GUI/backend raw output and detailed errors | Diagnostics | Existing log/diagnostic surfaces |
+| A benchmark or explicitly started measurement | Experiment handler | Two-line Experiment Status/action-bar slot |
+
+The Lighting implementation intentionally distinguishes simulation state from optional GUI/viewer state. A closed Gazebo GUI is not, by itself, a failed simulation. Optional camera feeds and GUI overlays must not be promoted to required readiness checks unless the operation being performed explicitly requires them.
+
+### Migration recipe for the next labs
+
+1. Inspect the lab's existing status payload and identify its authoritative connection, process and required-readiness fields. Do not add duplicate polling or change backend schemas just to fit the component.
+2. Opt the page into the shared infrastructure presentation only after its status adapter is ready. Preserve the lab's existing body classes and add the shared prototype data attribute.
+3. Implement a lab-owned adapter that maps the existing snapshot to stable keyed infrastructure messages. Update/clear keys on every status refresh; handle a missing status response as a connection/transport problem, not as a fabricated Gazebo or ROS failure.
+4. Route user-triggered confirmations and rejected actions through `SCROBOT.notify`; keep experiment progress in the action bar, local configuration hints beside their controls, and raw evidence in Diagnostics.
+5. Remove duplicate legacy displays only after confirming that their facts are represented in the new owner location. Never display the same failure in Infrastructure, Notification and Experiment Status.
+6. Add tests for healthy, starting, degraded, failed, stopped, disconnected and recovery states; verify that repeated polling does not duplicate messages and that clearing a condition removes its row.
+7. Validate the rendered page at the repository's required viewport sizes and verify a live runtime separately when the migration changes runtime behavior.
+
+Do not bulk-enable the prototype flag across the repository. Migrate one lab at a time, review its domain-specific mapping, and update the per-lab routing matrix and migration status only after its tests pass.
+
+### Frozen baseline
+
+PR #41 freezes Lighting's current message behavior as the reference point. Future message-system improvements and migrations belong in PR #42 or later. Changes to the shared component contract should be deliberate, documented and regression-tested; do not silently alter Lighting while migrating another lab.
