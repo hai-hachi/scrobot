@@ -20,22 +20,32 @@
       headers:{"Content-Type":"application/json","X-SCROBOT-LAB":"mission"},
       body:JSON.stringify(body)
     };
-    const response = await fetch(path,options);
+    let response;
+    try {
+      response = await fetch(path,options);
+    } catch(error) {
+      setConnection(false,error.message,"transport-error");
+      throw error;
+    }
+    if(path==="/api/status")
+      setConnection(response.ok,"HTTP "+response.status,response.ok?"connected":"http-error");
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
     return data;
   }
 
-  function setConnection(ok,message) {
-    window.__scConnection = {ok:ok,message:message || ""};
-    window.dispatchEvent(new CustomEvent("scrobot:connection"));
+  function setConnection(ok,message,kind) {
+    const stateKind=kind || (ok?"connected":"transport-error");
+    if(window.SCROBOT?.reportConnection) window.SCROBOT.reportConnection(stateKind,message||"");
+    else {
+      window.__scConnection={ok:ok,kind:stateKind,message:message||""};
+      window.dispatchEvent(new Event("scrobot:connection"));
+    }
   }
 
   function inform(message) {
-    $("publish-state").textContent = message;
-    if (/could not|cannot|not available|not active|not installed|unavailable|missing|invalid|unable to|failed|failure|error|http [45]\d\d|exception/i.test(message)) {
-      window.SCROBOT?.notify(message, "error");
-    }
+    const error=/could not|cannot|not available|not active|not installed|unavailable|missing|invalid|unable to|failed|failure|error|http [45]\\d\\d|exception/i.test(message);
+    window.SCROBOT?.notify(message,error?"error":"success");
   }
 
   function yawDegrees(radians) {
@@ -609,10 +619,7 @@
       ?performance.sim_time_s.toFixed(1)+" s":"—";
     $("stack-state").textContent=state==="running"?"Simulation running":
       state==="failed"?"Simulation failed":"Simulation stopped";
-    $("action-state").textContent=activeCase==="A"
-      ? state==="running"?"Case A · simulation running":
-        state==="failed"?"Case A · simulation failed":"Case A · simulation stopped"
-      : "Case "+activeCase+" · workspace not configured";
+    // Runtime lifecycle is infrastructure state, not experiment progress.
     $("ros-state").textContent=state==="running"?"ROS startup pending":
       state==="failed"?"ROS failed":"ROS not started";
     $("start-runtime").disabled=state==="running"||batchRunning;
@@ -636,11 +643,7 @@
         : "Simulation is stopped. Batch trials launch the production stack in Mission Lab's isolated ROS and Gazebo domains.";
     $("readiness").textContent=details;
     renderDiagnostics(runtime,logText);
-    if(!batchRunning && state!==previousState && activeCase==="A") {
-      if(state==="running") inform("Simulation started · ready for a Case A batch");
-      else if(state==="failed") inform("Simulation failed · inspect Diagnostics");
-      else inform("Mission Lab setup · simulation stopped");
-    }
+    // Runtime transitions remain in Infrastructure and Diagnostics; they are not action notifications.
   }
 
   function renderTrialRows(rows) {
@@ -865,8 +868,16 @@
     $("start-runtime").disabled=active||currentRuntime?.state==="running";
     $("stop-runtime").disabled=!active&&currentRuntime?.state!=="running";
     if(active) {
-      inform(batch.message||"Mission Lab batch running");
-      $("publish-state").textContent="Fresh simulation per trial · tag lock → /relocalize → Nav2 /navigate_to_pose · separate path and tag-accuracy scoring";
+      $("action-state").textContent="Case A · Batch "+state;
+      $("publish-state").textContent=batch.message ||
+        (completed+" / "+total+" poses · "+(batch.current_pose||"waiting for next trial")+
+         " · tag lock → /relocalize → Nav2 /navigate_to_pose");
+    } else if(["completed","failed","cancelled","aborted","error"].includes(state)) {
+      $("action-state").textContent="Case A · Batch "+state;
+      $("publish-state").textContent=batch.message || (completed+" / "+total+" poses recorded");
+    } else {
+      $("action-state").textContent="Case "+activeCase+" · Ready";
+      $("publish-state").textContent="No active experiment";
     }
     const rows=summary?.trials||batch.trial_results||
       (batch.last_result?[batch.last_result]:[]);
@@ -897,9 +908,8 @@
         } catch(_) {renderBatch(batch);}
       } else renderBatch(batch);
     } catch(error) {
-      setConnection(false,error.message);
-      $("readiness").textContent="Mission Lab backend unavailable: "+error.message;
-      inform("Mission Lab backend unavailable");
+      setConnection(false,error.message,"transport-error");
+      // The shared Infrastructure card owns this persistent backend failure.
     } finally {
       refreshInFlight=false;
     }
@@ -1065,9 +1075,12 @@
       populate();
       setConnection(true);
     } catch(error) {
-      setConnection(false,error.message);
-      $("readiness").textContent="Mission Lab backend unavailable: "+error.message;
-      inform(error.message);
+      if(window.__scConnection?.kind==="transport-error") {
+        // The shared Infrastructure card owns initial backend connection failures.
+      } else {
+        $("readiness").textContent="Mission configuration unavailable: "+error.message;
+        inform(error.message);
+      }
     }
     await Promise.all([refreshProductionConfig(),refresh()]);
     window.setInterval(()=>{
