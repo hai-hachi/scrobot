@@ -183,6 +183,36 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn('Boolean(status?.gazebo_gui?.running)', js)
         self.assertIn('Boolean(status?.rviz_running)', js)
 
+
+    def test_message_surfaces_have_one_semantic_destination(self):
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        layout = (ROOT / 'tools/labs/shared/lab_layout.js').read_text()
+        app = (ROOT / 'tools/labs/performance_lab/web/app.js').read_text()
+        html = (ROOT / 'tools/labs/performance_lab/web/index.html').read_text()
+
+        for token in (
+            'sc-infrastructure-panel', 'sc-infrastructure-empty',
+            'sc-connection-message', 'sc-notice-host',
+            '__scPendingNotifications', '__scPendingInfrastructure',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, js)
+        for token in (
+            '.sc-infrastructure-panel', '.sc-notice-host',
+            '.sc-experiment-status', '.sc-contextual-message',
+            'overflow-wrap:anywhere',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, css)
+        self.assertIn("status.id='sc-experiment-status'", layout)
+        self.assertNotIn("putStatus('top-status')", layout)
+        self.assertIn('function renderExperimentStatus(data)', app)
+        self.assertIn("renderExperimentStatus(result)", app)
+        self.assertIn("class=\"fineprint sc-contextual-message\" id=\"run-info\"", html)
+        self.assertIn("id=\"sc-experiment-status\"", html)
+        self.assertEqual(expected_for(PERFORMANCE_HTML, html), html)
+
     def test_components_do_not_issue_ros_or_setting_requests(self):
         js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
         self.assertNotIn('fetch(', js)
