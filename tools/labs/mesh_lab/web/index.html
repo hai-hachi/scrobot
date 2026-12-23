@@ -1128,10 +1128,25 @@ body.sc-mesh .sc-card{padding:12px;min-width:0;border-radius:6px}
 body.sc-mesh .sc-card>h2:first-child{margin-bottom:8px;padding-bottom:8px}
 body.sc-mesh .sc-card h3{border-top:1px solid var(--sc-line);padding-top:8px;margin:8px 0}
 body.sc-mesh .sc-infrastructure-status{padding:12px!important;min-height:calc(12px * 1.45 + 26px)!important;gap:4px}
+body.sc-mesh .sc-infrastructure-panel{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:1px solid var(--sc-line);border-radius:6px;background:var(--sc-panel)}
+body.sc-mesh .sc-infrastructure-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0;margin:0 0 7px;padding:0 0 7px;border-bottom:1px solid var(--sc-line)}
+body.sc-mesh .sc-infrastructure-heading h2{margin:0;padding:0;border:0;font-size:12px;line-height:1.4;font-weight:700;color:var(--sc-text)}
+body.sc-mesh .sc-infrastructure-caption{min-width:0;color:var(--sc-muted);font-size:10px;line-height:1.4;text-align:right}
+body.sc-mesh .sc-infrastructure-panel .sc-status-messages{display:flex;flex-direction:column;gap:0;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;min-height:0}
+body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-message{display:grid;grid-template-columns:minmax(125px,190px) minmax(0,1fr);gap:10px;align-items:start;min-width:0;margin:0;padding:6px 0;border:0;border-bottom:1px solid #27394a;background:none;box-shadow:none;color:var(--sc-text);font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-message:last-child{border-bottom:0}
+body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-label{font-weight:650;color:#c4d4e1;overflow-wrap:anywhere}
+body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-detail{min-width:0;color:var(--sc-muted);overflow-wrap:anywhere;white-space:pre-wrap}
+body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-empty{margin:0;padding:2px 0 0;color:var(--sc-muted);font-size:11px;line-height:1.45}
+body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-empty[hidden]{display:none!important}
+body.sc-mesh .sc-contextual-message{max-width:100%;overflow-wrap:anywhere}
+body.sc-mesh #connection{display:none!important}
+@media(max-width:900px){body.sc-mesh .sc-infrastructure-caption{text-align:left}}
+@media(max-width:650px){body.sc-mesh .sc-infrastructure-panel .sc-infrastructure-message{grid-template-columns:minmax(0,1fr);gap:2px}}
 body.sc-mesh .sc-telemetry{gap:12px}
 body.sc-mesh .sc-telemetry>.metric{margin:0;min-width:0}
 @media(max-width:900px){body.sc-mesh :is(#geometry,#lighting,#benchmark)>.grid.sc-two>.panel{grid-column:1/-1}}
-body.sc-mesh .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start;margin:0 0 12px}body.sc-mesh .sc-mesh-columns>.sc-stack{grid-column:span 3;gap:12px}body.sc-mesh .sc-mesh-columns .panel,body.sc-mesh .sc-content>.panel{margin:0;min-width:0}body.sc-mesh #metrics.sc-telemetry{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px} @media(max-width:1100px){body.sc-mesh .sc-mesh-columns>.sc-stack{grid-column:span 6}} @media(max-width:650px){body.sc-mesh .sc-mesh-columns>.sc-stack{grid-column:1/-1}body.sc-mesh #metrics.sc-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head><body>
+body.sc-mesh .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start;margin:0 0 12px}body.sc-mesh .sc-mesh-columns>.sc-stack{grid-column:span 3;gap:12px}body.sc-mesh .sc-mesh-columns .panel,body.sc-mesh .sc-content>.panel{margin:0;min-width:0}body.sc-mesh #metrics.sc-telemetry{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px} @media(max-width:1100px){body.sc-mesh .sc-mesh-columns>.sc-stack{grid-column:span 6}} @media(max-width:650px){body.sc-mesh .sc-mesh-columns>.sc-stack{grid-column:1/-1}body.sc-mesh #metrics.sc-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head><body data-sc-message-prototype="shared">
 <header>
   <div class="brand">
     <div class="logo" aria-hidden="true">S</div>
@@ -1171,7 +1186,7 @@ body.sc-mesh .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minma
 </div></div>
 <div class="panel"><h2>03 · Model geometry audit</h2><p class="muted sc-description">Read-only extraction from expanded robot Xacro and original shuttle SDF, including existing STL triangle counts.</p>
 <div class="actions"><button onclick="refreshAudit(true)">Refresh audit</button></div>
-<div id="geometryRows"></div><h3>Joint origins</h3><div id="jointRows"></div><p class="muted" id="auditError"></p></div>
+<div id="geometryRows"></div><h3>Joint origins</h3><div id="jointRows"></div><p class="muted sc-contextual-message" id="auditError"></p></div>
 </section>
 <section id="lighting"><div class="grid">
 <div class="panel"><h2>01 · Saved Lighting Lab preset</h2>
@@ -1216,24 +1231,36 @@ const fields=['model','robot_visual_mode','shuttle_count','shuttle_seed','lighti
 const checkboxes=new Set(['lighting_enabled','shadows_enabled','depth_camera']);
 let dirty=false,initialized=false,guiLive=false,rvizLive=false;
 let meshState=null,benchmarkWasRunning=false,actionCount=0;
-function meshInfrastructureMessages(data){
- if(!data)return [];
- return data.gazebo_running?[]:["Gazebo inspection scene is not running"];
-}
 function renderMeshInfrastructure(){
- const node=$('mesh-infrastructure-detail');
- if(node){node.textContent=meshInfrastructureMessages(meshState).join('\n');node.hidden=!node.textContent;}
+ const legacyNode=$('mesh-infrastructure-detail');
+ // The shared component creates this compatibility node for older Mesh pages.
+ // Keep it hidden and publish the live condition through its keyed Infrastructure API.
+ if(legacyNode)legacyNode.hidden=true;
+ const stopped=!!meshState&&!meshState.gazebo_running;
+ if(stopped)window.SCROBOT?.setInfrastructureMessage?.('gazebo-scene','Inspection scene is stopped.','warning');
+ else window.SCROBOT?.clearInfrastructureMessage?.('gazebo-scene');
  const badge=$('mesh-simulation-badge');
- if(badge){badge.textContent='Simulation: '+(!meshState?'Waiting':meshState.gazebo_running?'Running':'Stopped');badge.dataset.state=!meshState?'pending':meshState.gazebo_running?'ready':'stopped';}
+ if(badge){
+  badge.textContent='Simulation: '+(!meshState?'Waiting':meshState.gazebo_running?'Running':'Stopped');
+  badge.dataset.state=!meshState?'pending':meshState.gazebo_running?'ready':'stopped';
+ }
 }
-function experimentNotice(text){
-  if(/^Benchmark ·/.test(text)){
-    const status=document.querySelector('.sc-experiment-status');
-    if(status){status.textContent=text;return;}
-  }
-  const error=/(error|unavailable|failed|without a result|could not)/i.test(text);
-  if(window.SCROBOT?.notify){window.SCROBOT.notify(text,error?'error':'success');return;}
-  $('notice').textContent=text;
+function meshNotify(message,severity='info'){
+ const text=String(message??'').trim();
+ if(!text)return;
+ if(window.SCROBOT?.notify){window.SCROBOT.notify(text,severity);return;}
+ const node=$('notice');
+ if(node){node.textContent=text;node.className='notice '+(severity==='error'?'error':severity==='warning'?'warning':severity==='success'?'success':'');node.hidden=false;}
+}
+function renderMeshExperimentStatus(state,headingText,detailText){
+ const status=document.querySelector('.sc-experiment-status');
+ if(!status)return;
+ const heading=document.createElement('strong');
+ heading.className='sc-experiment-heading';heading.textContent=headingText;
+ const detail=document.createElement('span');
+ detail.className='sc-experiment-detail';detail.textContent=detailText||'';
+ status.dataset.state=state;
+ status.replaceChildren(heading,detail);
 }
 
 async function toggleRviz(){
@@ -1255,10 +1282,15 @@ function loadSettings(data){for(const id of fields){
 }initialized=true;dirty=false}
 async function action(path,payload={}){
  actionCount++;
- try{const r=await scStatusRequest(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
- const body=await r.json();if(!r.ok||body.ok===false)throw new Error(body.error||'Request failed');
- experimentNotice(body.message||'Completed');return true
- }catch(err){experimentNotice('Error: '+err.message);return false}finally{actionCount--;}
+ if(path==='/api/benchmark')renderMeshExperimentStatus('pending','Mesh · Benchmark starting','Preparing benchmark…');
+ try{
+  const r=await scStatusRequest(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const body=await r.json();if(!r.ok||body.ok===false)throw new Error(body.error||'Request failed');
+  meshNotify(body.message||'Completed','success');return true;
+ }catch(err){
+  if(path==='/api/benchmark')renderMeshExperimentStatus('failed','Mesh · Benchmark failed',err.message||'The benchmark could not start.');
+  meshNotify('Error: '+err.message,'error');return false;
+ }finally{actionCount--;}
 }
 async function startSimulation(){
  if(await action('/api/start',settings())){dirty=false;await poll();refreshAudit();}
@@ -1279,15 +1311,33 @@ function makeTable(headers,rows){const t=document.createElement('table'),head=t.
  const tbody=t.createTBody();for(const row of rows){const tr=tbody.insertRow();
  for(const value of row){const td=tr.insertCell();td.textContent=value==null?'—':String(value)}}
  return t}
-async function refreshAudit(userInitiated=false){if(userInitiated)experimentNotice('Refreshing geometry audit…');try{const data=await (await scStatusRequest('/api/audit')).json();
- const parts=[];for(const [model,report] of Object.entries({Robot:data.robot,Shuttle:data.shuttle})){
- for(const link of report.links||[])for(const kind of ['visuals','collisions'])for(const g of link[kind]||[]){
- parts.push([model,link.name,kind.slice(0,-1),g.name,g.kind,g.triangles,g.exists===false?'MISSING':g.uri||JSON.stringify(g.dimensions||{}),g.pose])
- }}
- $('geometryRows').replaceChildren(makeTable(['Model','Link','Type','Name','Shape','Triangles','Source / sizes','Local pose'],parts));
- $('jointRows').replaceChildren(makeTable(['Joint','Type','Parent → child','Origin XYZ','Origin RPY'],(data.robot.joints||[]).map(j=>[j.name,j.type,j.parent+' → '+j.child,j.xyz,j.rpy])));
- $('auditError').textContent=data.robot.error||'';if(userInitiated)experimentNotice(data.robot.error?'Audit: '+data.robot.error:'Geometry audit refreshed');
- }catch(e){if(!window.SCROBOT?.isTransportFailure(e)){$('auditError').textContent='Audit unavailable: '+e.message;if(userInitiated)experimentNotice('Audit unavailable: '+e.message);}}}
+async function refreshAudit(userInitiated=false){
+ try{
+  const response=await scStatusRequest('/api/audit');
+  if(!response.ok)throw new Error('Audit request failed (HTTP '+response.status+')');
+  const data=await response.json();
+  const parts=[];
+  for(const [model,report] of Object.entries({Robot:data.robot,Shuttle:data.shuttle})){
+   for(const link of report.links||[])for(const kind of ['visuals','collisions'])for(const g of link[kind]||[]){
+    parts.push([model,link.name,kind.slice(0,-1),g.name,g.kind,g.triangles,g.exists===false?'MISSING':g.uri||JSON.stringify(g.dimensions||{}),g.pose]);
+   }
+  }
+  $('geometryRows').replaceChildren(makeTable(['Model','Link','Type','Name','Shape','Triangles','Source / sizes','Local pose'],parts));
+  $('jointRows').replaceChildren(makeTable(['Joint','Type','Parent → child','Origin XYZ','Origin RPY'],(data.robot.joints||[]).map(j=>[j.name,j.type,j.parent+' → '+j.child,j.xyz,j.rpy])));
+  $('auditError').textContent=data.robot.error||'';
+  $('auditError').hidden=!$('auditError').textContent;
+  if(userInitiated){
+   meshNotify(data.robot.error?'Geometry audit completed with an issue. Details are shown in the audit panel.':'Geometry audit refreshed.','success');
+  }
+ }catch(e){
+  if(!window.SCROBOT?.isTransportFailure?.(e)){
+   $('auditError').textContent='Audit unavailable: '+e.message;
+   $('auditError').hidden=false;
+   if(userInitiated)meshNotify('Geometry audit failed. Details are shown in the audit panel.','error');
+  }
+ }
+}
+
 async function poll(){try{const r=await scStatusRequest('/api/status');if(!r.ok)throw Error('Status unavailable');const data=await r.json();
  meshState=data;renderMeshInfrastructure();
  guiLive=!!data.gazebo_gui?.running;
@@ -1311,8 +1361,18 @@ async function poll(){try{const r=await scStatusRequest('/api/status');if(!r.ok)
  $('metricCpu').textContent=x.cpu_percent==null?'—':x.cpu_percent+'%';
  $('metricRam').textContent=x.rss_mib==null?'—':x.rss_mib;
  $('metricGpu').textContent=x.gpu?.util_percent==null?'—':x.gpu.util_percent+'%';
- if(data.benchmark){benchmarkWasRunning=true;if(!actionCount)experimentNotice('Benchmark · '+data.benchmark.elapsed+' / '+data.benchmark.duration+' s · '+data.benchmark.samples+' samples');}
- else if(benchmarkWasRunning){benchmarkWasRunning=false;if(!actionCount)experimentNotice(data.result?'Benchmark completed':'Benchmark ended without a result');}
+ if(data.benchmark){
+  benchmarkWasRunning=true;
+  if(!actionCount)renderMeshExperimentStatus('running','Mesh · Benchmark running',data.benchmark.elapsed+' / '+data.benchmark.duration+' s · '+data.benchmark.samples+' samples');
+ }
+ else if(benchmarkWasRunning){
+  benchmarkWasRunning=false;
+  if(!actionCount){
+   const completed=!!data.result;
+   renderMeshExperimentStatus(completed?'completed':'failed',completed?'Mesh · Benchmark completed':'Mesh · Benchmark failed',
+    completed?(data.result.sample_count+' samples recorded'):'The benchmark ended without a recorded result.');
+  }
+ }
  if(data.benchmark){/* Live progress belongs in the action bar; retain historical result. */}
  else if(data.result)$('benchmarkResult').textContent=JSON.stringify({file:data.result.file,averages:data.result.averages,samples:data.result.sample_count,notes:data.result.measurement_note},null,2);
  }catch(e){ /* Shared Infrastructure status owns backend polling failures. */ }}
@@ -1337,6 +1397,7 @@ poll();refreshAudit();setInterval(poll,1000);
     const slider=box.querySelector("#lab-rtf-slider");
     const value=box.querySelector("#lab-rtf-value");
     const note=box.querySelector("#lab-rtf-note");
+    note.classList.add("sc-contextual-message");
     const btn=box.querySelector("#lab-rtf-save");
     const show=()=>{
       const cap=Number(slider.value);
