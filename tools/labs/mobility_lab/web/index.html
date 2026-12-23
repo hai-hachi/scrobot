@@ -1077,7 +1077,7 @@ async function scStatusRequest(url, options) {
     <div class="metric"><small>Left wheel actual</small><strong id="leftRpm">—</strong><span>RPM</span></div>
     <div class="metric"><small>Right wheel actual</small><strong id="rightRpm">—</strong><span>RPM</span></div>
     <div class="metric"><small>MATLAB target</small><strong>0.20 s</strong><span>2% settling band</span></div>
-    <div class="metric"><small>Ground truth bridge</small><strong id="groundTruth">—</strong><span>Gazebo body odom</span></div>
+    <div class="metric"><small>Ground-truth sample age</small><strong id="groundTruth">—</strong><span>Wall time since Gazebo body odometry</span></div>
   </div>
   <div class="wheel-plot-stack">
     <div class="wheel-plot">
@@ -1283,7 +1283,7 @@ function display(data){
  last=data;
  if(!initial&&data.settings)loadConfig(data.settings);
  renderMobilityExperimentStatus(data);
- $("top-status").textContent="Simulation "+(data.restarting?"Starting":data.server_error?"Failed":data.gazebo_alive?"Running":"Stopped");
+ $("top-status").textContent="Simulation "+(data.restarting?"Starting":data.server_error||data.runtime_contract?.state==="failed"?"Failed":data.gazebo_alive?"Running":"Stopped");
  $("toggleGazeboGui").textContent=data.gazebo_gui?.running?"Close Gazebo UI":"Open Gazebo UI";
  $("toggleGazeboGui").disabled=!data.gazebo_gui?.running&&!data.gazebo_alive;
  $("labGazeboLog").textContent=data.logs?.gazebo||"No Gazebo log yet.";
@@ -1325,6 +1325,7 @@ $("labYamlStatus").textContent=labYaml.saved?
  renderMetrics(data);chart("leftChart",data,"left");chart("rightChart",data,"right");pathPlot(data);
  const infra=window.SCROBOT;
  if(data.server_error)infra?.setInfrastructureMessage('mobility-runtime',data.server_error,'error');
+ else if(data.runtime_contract?.state==="failed")infra?.setInfrastructureMessage('mobility-runtime','Gazebo · the Mobility Lab simulation process exited. Open Runtime logs for process output.','error');
  else infra?.clearInfrastructureMessage('mobility-runtime');
  if(data.restarting)infra?.setInfrastructureMessage('mobility-restarting','Gazebo is restarting; wait for the runtime and wheel feedback to return.','warning');
  else infra?.clearInfrastructureMessage('mobility-restarting');
