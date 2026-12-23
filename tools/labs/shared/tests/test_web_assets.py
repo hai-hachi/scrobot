@@ -31,7 +31,7 @@ class WebAssetsTests(unittest.TestCase):
         rendered = sync_lab_theme.expected_for(path, original)
         self.assertNotIn("SCROBOT_LAB_THEME_BEGIN", rendered)
         self.assertNotIn("SCROBOT_LAB_THEME_END", rendered)
-        self.assertIn("body.sc-lab :is(.sc-experiment-status,.sc-action-status) > #notice.error", rendered)
+        self.assertIn("body.sc-lab .sc-hero > .sc-status-messages > #notice.error", rendered)
         self.assertIn("background:#40242b", rendered)
         self.assertEqual(sync_lab_theme.expected_for(path, rendered), rendered)
     def test_legacy_external_theme_markers_are_removed(self):
