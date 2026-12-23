@@ -32,6 +32,18 @@ class LabVisualStyleTests(unittest.TestCase):
                     self.assertEqual(text.count(LAYOUT_END), 1)
                     self.assertEqual(text.count('id="scrobot-layout"'), 1)
 
+    def test_performance_html_migrates_legacy_raw_theme_tail(self):
+        original = PERFORMANCE_HTML.read_text(encoding='utf-8')
+        legacy = (
+            original.rstrip() + "\\n\\n" + START + "\\n" +
+            shared_css() + "\\n" + END + "\\n"
+        )
+        rendered = expected_for(PERFORMANCE_HTML, legacy)
+        self.assertNotIn(START, rendered)
+        self.assertNotIn(END, rendered)
+        self.assertTrue(rendered.rstrip().endswith("</html>"))
+        self.assertEqual(expected_for(PERFORMANCE_HTML, rendered), rendered)
+
     def test_nav2_component_dimensions_and_colors(self):
         css = (ROOT / 'tools/labs/shared/lab_theme.css').read_text()
         for token in ('--sc-bg:#0b121b', '--sc-panel:#15202b',
