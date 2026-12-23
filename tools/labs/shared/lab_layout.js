@@ -176,7 +176,7 @@
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
-      putStatus('stage','readiness');
+      putStatus('stage');
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['abort','Cancel']]);
       group(null,[['apply','Save YAML'],['publish','Publish']]);
@@ -195,7 +195,7 @@
         ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
         ['analysis','Analysis',[panels[2]]],
       ]);
-      putStatus('stage','readiness');
+      putStatus('stage');
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['stop','Cancel']]);
       group(null,[['apply','Save YAML'],['publish','Publish']]);
@@ -235,12 +235,10 @@
       group('#tagPane',[['distanceRun','Distance Sweep'],['headingRun','Heading Sweep'],['cancelSweep','Cancel']]);
       group(null,[['stop','Stop Sim']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
-      const message=byId('message');if(message)hero.append(message);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
       const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const controls=fromHeading('Lab controls',main);if(controls){
-        const msg=byId('message');if(msg)hero.append(msg);
         const cfg=byId('configStatus');if(cfg)hero.append(cfg);
       }
       const throughput=fromHeading('Actual ROS camera throughput',main);
