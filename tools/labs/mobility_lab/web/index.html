@@ -1148,9 +1148,10 @@ $("labYamlStatus").textContent=labYaml.saved?
  $("csv").disabled=!data.metrics;
  $("downloadJson").disabled=!data.metrics;
  renderMetrics(data);chart("leftChart",data,"left");chart("rightChart",data,"right");pathPlot(data);
- if(data.server_error)notify(data.server_error,true);
+ if(data.server_error)window.SCROBOT?.setInfrastructureMessage('mobility-runtime',data.server_error,'error');
+ else window.SCROBOT?.clearInfrastructureMessage('mobility-runtime');
 }
-async function poll(){try{const r=await scStatusRequest("/api/status",{cache:"no-store"});if(!r.ok)throw Error("status HTTP "+r.status);const data=await r.json();display(data)}catch(e){$("readiness").textContent=e.message;$("readyDot").className="dot"}}
+async function poll(){try{const r=await scStatusRequest("/api/status",{cache:"no-store"});if(!r.ok)throw Error("status HTTP "+r.status);const data=await r.json();display(data)}catch(e){/* Shared Infrastructure status owns backend polling failures. */}}
 setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last)});poll();
 
 /* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
