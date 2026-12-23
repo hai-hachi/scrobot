@@ -30,8 +30,35 @@ START = "/* SCROBOT_LAB_THEME_BEGIN */"
 END = "/* SCROBOT_LAB_THEME_END */"
 
 
+def shared_css():
+    return THEME.read_text(encoding="utf-8").rstrip() + "\n" + COMPONENT_CSS.read_text(encoding="utf-8").rstrip()
+
+
 def block():
-    return START + "\n" + THEME.read_text(encoding="utf-8").rstrip() + "\n" + COMPONENT_CSS.read_text(encoding="utf-8").rstrip() + "\n" + END
+    return START + "\n" + shared_css() + "\n" + END
+
+
+def render_external(source):
+    """Synchronize Performance Lab shared CSS without visible marker comments.
+
+    The generated shared CSS remains the final block in this external file.
+    Its exact contents let later syncs replace it without marker comments.
+    """
+    replacement = shared_css()
+    old = re.compile(re.escape(START) + r"[\s\S]*?" + re.escape(END))
+    if START in source or END in source:
+        if source.count(START) != 1 or source.count(END) != 1:
+            raise ValueError("Expected one complete theme marker pair")
+        source = old.sub("", source, count=1).rstrip()
+    else:
+        current = source.rstrip()
+        if current.endswith(replacement):
+            source = current[:-len(replacement)].rstrip()
+        elif replacement in current:
+            raise ValueError("Expected generated shared CSS at the end of performance style.css")
+        else:
+            source = current
+    return source.rstrip() + "\n\n" + replacement + "\n"
 
 
 def render(source, *, inline):
@@ -89,7 +116,10 @@ def expected_for(path, original):
     path = path.resolve()
     inline_path = next((candidate for candidate in INLINE if candidate.resolve() == path), None)
     is_performance = path == PERFORMANCE_HTML.resolve()
-    expected = original if is_performance else render(original, inline=inline_path is not None)
+    if path == EXTERNAL.resolve():
+        expected = render_external(original)
+    else:
+        expected = original if is_performance else render(original, inline=inline_path is not None)
     if inline_path is not None or is_performance:
         lab = (PERFORMANCE_HTML if is_performance else inline_path).parents[1].name.removesuffix("_lab")
         expected = render_components(render_layout(expected, lab))
