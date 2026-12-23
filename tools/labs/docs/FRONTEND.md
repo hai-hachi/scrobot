@@ -183,57 +183,69 @@ and single content-container rule are identical to every lab.
 
 ## 6. Status and message convention
 
-The canonical message taxonomy, per-lab routing matrix, current misroutes and
-migration plan live in [MESSAGE_SYSTEM.md](MESSAGE_SYSTEM.md). It defines five
-families: Infrastructure Badge, Infrastructure Status, Experiment Status,
-Notification and Contextual Status. Diagnostics, Results and Telemetry remain
-the detailed evidence layers, not additional global message surfaces.
+The canonical five-category contract, HTML structure, visual treatments,
+per-lab routing matrix, approved Lighting reference and migration plan live in
+[MESSAGE_SYSTEM.md](MESSAGE_SYSTEM.md). The five categories are **Infrastructure,
+Experiment, Notification, Contextual and Diagnostics**. Infrastructure has a
+compact masthead badge and a detailed status card; these are two presentations
+of one category, not two separate message families.
 
-### Global surfaces
+### Category treatments
 
-- **Infrastructure Badge** (.sc-infrastructure-badge): compact, persistent
-  masthead summary of backend connection and high-level runtime health.
-  Connection means HTTP/API connectivity; it must not be used as a synonym
-  for simulation readiness.
-- **Infrastructure Status** (.sc-infrastructure-status): persistent,
-  full-width multi-line conditions immediately below the title/RTF control.
-  Show active infrastructure prerequisites, degradation and errors; resolve
-  or remove each condition when it clears. Multiple concurrent conditions
-  are allowed.
-- **Experiment Status** (.sc-experiment-status): the two-line slot at the
-  bottom-left of the action bar, about 50% of available width on desktop.
-  It describes only the currently active experiment or job: primary state on
-  line one, progress/context on line two. Do not leave “Simulation stopped”
-  here as a permanent state.
-- **Notification** (.sc-notice): one shared Nav2-style, full-width notice
-  immediately below the title/hero (or Hub top line). It grows with its content,
-  preserves line breaks and wraps long commands; it has no fixed height,
-  max-height or ellipsis. Use `window.SCROBOT.notify(message, severity, options)`
-  for user-triggered success, warning and error feedback. Success/info default
-  to 6 seconds, warnings to 12 seconds, and errors remain until replaced.
-  Identical repeated messages are deduplicated. This is not a progress display
-  and must not be updated on every poll.
-- **Contextual Status**: local status and validation beside the relevant
-  control, configuration, prerequisite, viewer or result. Do not promote
-  local configuration provenance or a field warning to global infrastructure.
+- **Infrastructure** (.sc-infrastructure-badge, .sc-infrastructure-panel):
+  the persistent status card sits below the title/RTF control. It lists
+  backend connection, ROS 2, Gazebo, controllers, sensors, TF and required
+  dependencies. The compact masthead badge summarizes the same authoritative
+  runtime snapshot. HTTP/API connectivity must not be used as a synonym for
+  simulation readiness. Multiple keyed conditions may coexist in the card and
+  must be cleared when they resolve.
+- **Experiment** (.sc-experiment-status): the two-line slot at the bottom-left
+  of the action bar, about 50% of available width on desktop. It describes
+  only the foreground experiment/job: operation and primary state on line one,
+  progress/context on line two. A lab may show richer progress in its workspace,
+  but the progress panel and action-bar summary must share the same operation
+  state. Do not leave “Simulation stopped” here as a permanent state.
+- **Notification** (#sc-notice-host, #notice.sc-notice): one shared Nav2-style,
+  full-width notice immediately below the title/hero (or Hub top line). It
+  grows with its content, preserves line breaks and wraps long commands; it
+  has no fixed height, max-height or ellipsis. Use
+  `window.SCROBOT.notify(message, severity, options)` for user-triggered
+  success, warning and error feedback. Success/info default to 6 seconds,
+  warnings to 12 seconds, and errors remain until replaced. Identical repeated
+  messages are deduplicated. This is not a progress display and must not be
+  updated on every poll.
+- **Contextual** (.sc-contextual-message): local status and validation beside
+  the relevant control, configuration, prerequisite, viewer or result. Do not
+  promote local configuration provenance or a field warning to global
+  infrastructure.
+- **Diagnostics** (details.sc-diagnostics): expandable logs and technical
+  evidence, including ROS output, process logs, stack traces and detailed
+  failure records. Diagnostics is the fifth category/container, not another
+  transient alert. Keep raw evidence out of Infrastructure and Notifications.
 
 ### Ownership rules
 
+- **One message, one owner, one location.** A single failure must not be
+  repeated in Infrastructure, Notification and Experiment Status.
 - Infrastructure describes the environment and required dependencies;
-  Experiment Status describes the operation running inside that environment.
-  A simulation failure belongs in Infrastructure; an experiment aborted by
-  that failure also gets a terminal Experiment Status.
+  Experiment describes the operation running inside that environment. A
+  simulation failure belongs in Infrastructure; an experiment aborted by
+  that failure also gets a terminal Experiment outcome.
 - Routine action confirmations belong in Notifications, not the action bar.
-  Live operation progress belongs in Experiment Status, not Notifications.
-- Raw chronological logs remain in Diagnostics; historical outcomes and
-  detailed failure evidence remain in Results/run inspectors; numeric values
-  remain in Telemetry and plots.
+  Live operation progress belongs in Experiment, not Notifications.
+- Raw chronological logs and technical evidence belong in Diagnostics;
+  historical outcomes belong in Results/run inspectors; numeric values remain
+  in Telemetry and plots.
 - Optional Gazebo/RViz window open/closed state belongs on its viewer toggle.
   It is not an infrastructure warning while the headless simulation remains
   healthy. A viewer process failure may produce a contextual warning or
   notification when relevant.
 - Use explicit semantic markers, not generic element IDs such as message,
   notice, error or status, to decide where an element is rendered.
+- Use the runtime/component state vocabulary `ready`, `running`,
+  `pending`, `warning`, `failed`, `stopped` and `unknown`. Keep it
+  distinct from Notification severity (`info`, `success`, `warning`,
+  `error`). Always include readable state text; colour is supplementary.
 - Legacy naming: .sc-status-badge → .sc-infrastructure-badge;
   .sc-status-messages → .sc-infrastructure-status;
   .sc-action-status → .sc-experiment-status.
