@@ -43,10 +43,10 @@ class MobilityYamlTests(unittest.TestCase):
         lab.lock=threading.RLock()
         lab.bridge=None
         lab.settings=dict(DEFAULTS)
-        with patch.object(mobility_runtime,"read_lab_yaml",return_value=settings), \\
-             patch.object(mobility_runtime,"write_settings") as persist, \\
-             patch.object(mobility_runtime,"lab_yaml_path",return_value=Path("/tmp/mobility_lab.yaml")):
-            result=lab.load_lab_yaml()
+        with patch.object(mobility_runtime,"read_lab_yaml",return_value=settings):
+            with patch.object(mobility_runtime,"write_settings") as persist:
+                with patch.object(mobility_runtime,"lab_yaml_path",return_value=Path("/tmp/mobility_lab.yaml")):
+                    result=lab.load_lab_yaml()
         self.assertEqual(result["settings"],settings)
         self.assertEqual(result["loaded"],"/tmp/mobility_lab.yaml")
         self.assertEqual(lab.settings,settings)
