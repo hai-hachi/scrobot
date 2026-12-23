@@ -362,7 +362,7 @@ function renderCalibration(data){
 }
 async function refreshCalibration(){
   try{renderCalibration(await api('/api/calibration'));}
-  catch(error){$('calibration-warning').textContent=error.message;}
+  catch(error){if(!window.SCROBOT?.isTransportFailure(error))$('calibration-warning').textContent=error.message;}
 }
 function updateMapStatus(health){
   const label=(id,value)=>{$(id).textContent=value?'Receiving':'Waiting';};
