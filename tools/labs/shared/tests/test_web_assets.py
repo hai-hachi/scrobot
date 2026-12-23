@@ -34,6 +34,7 @@ class WebAssetsTests(unittest.TestCase):
         self.assertIn("body.sc-lab .sc-hero > .sc-status-messages > #notice.error", rendered)
         self.assertIn("background:#40242b", rendered)
         self.assertEqual(sync_lab_theme.expected_for(path, rendered), rendered)
+
     def test_legacy_external_theme_markers_are_removed(self):
         shared = sync_lab_theme.shared_css()
         legacy = (
