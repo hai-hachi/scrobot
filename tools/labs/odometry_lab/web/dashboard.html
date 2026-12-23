@@ -926,14 +926,19 @@ body.sc-performance .sc-contextual-message {max-width:100%;overflow-wrap:anywher
 }
 /* SCROBOT_LAB_THEME_END */
 </style><script>
-// Report the existing status request; no additional network polling.
-async function scStatusRequest(url, options) {
-  const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
-  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
-  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
-  catch(error){report(false,error.message||'Disconnected');throw error;}
-}
+ // Report API transport through the shared connection badge; do not add polling.
+ async function scStatusRequest(url, options) {
+   const isApi = /^\\/api\\//.test(String(url));
+   const report = (kind,message='') => {
+     if(!isApi)return;
+     if(window.SCROBOT?.reportConnection)window.SCROBOT.reportConnection(kind,message);
+     else {window.__scConnection={ok:kind==='connected',kind,message};window.dispatchEvent(new Event('scrobot:connection'));}
+   };
+   try {const response=await fetch(url,options);report('connected');return response;}
+   catch(error){report('transport-error',error.message||'Disconnected');throw error;}
+ }
 </script></head><body class="sc-lab sc-odometry" data-sc-message-prototype="shared">
+<span id="top-status" hidden>Simulation stopped</span>
 <header><div><div class="eyebrow">SCROBOT · REAL COMPARISON</div><h1>Odometry Lab</h1><p>Wheel encoders · D435i IMU · magnetic heading · Madgwick · EKF · independent Gazebo truth</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
 <div class="sc-shell">
 <main class="layout sc-content">
@@ -946,11 +951,11 @@ async function scStatusRequest(url, options) {
     <option value="square">Square · four 0.5 m legs</option><option value="figure8">Figure-eight</option>
    </select></div>
    <div id="motion-controls"></div>
-   <p id="wheelSpeedStatus" class="hint" aria-live="polite">Wheel-speed preview will appear here.</p>
+   <p id="wheelSpeedStatus" class="hint sc-contextual-message" aria-live="polite">Wheel-speed preview will appear here.</p>
    <p id="actualWheelSpeed" class="hint">Measured wheel speed: waiting for /joint_states</p>
    <div class="buttons"><button id="nominalPreset">Set 0.50 m/s straight</button><button id="run" class="primary">▶ Run test</button><button id="stop" class="danger">■ Stop</button><button id="save">Save CSV + report</button></div>
-   <p id="runStatus" class="hint" aria-live="polite">Checking whether the test can start.</p>
-   <p id="motorInfo" class="sc-description">No Nav2, no AprilTags, no smoother. Reuses published Mobility Lab actuation when enabled.</p><p>Nominal wheel-rim limit: <b>0.50 m/s per wheel</b> (95.49 RPM at 0.05 m radius). A physical 95 RPM limiter or the optional simulation motor filter can cap actual speed near 0.497 m/s.</p>
+   <p id="runStatus" class="hint sc-contextual-message" aria-live="polite">Checking whether the test can start.</p>
+   <p id="motorInfo" class="sc-description sc-contextual-message">No Nav2, no AprilTags, no smoother. Reuses published Mobility Lab actuation when enabled.</p><p>Nominal wheel-rim limit: <b>0.50 m/s per wheel</b> (95.49 RPM at 0.05 m radius). A physical 95 RPM limiter or the optional simulation motor filter can cap actual speed near 0.497 m/s.</p>
   </div>
   <div class="panel"><h2>02 · Sensor and fusion frequency</h2>
    <p>Controller and STM32 PID run at 100 Hz. These are requested simulation publication/update rates; the table shows measured topic rates, jitter and ages.</p>
@@ -961,15 +966,15 @@ async function scStatusRequest(url, options) {
     <button id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
     <button id="restart" type="button" disabled>Restart Simulation</button>
    </div>
-   <p id="rateStatus" class="hint"></p>
+   <p id="rateStatus" class="hint sc-contextual-message"></p>
    <div class="notice">Changing Gazebo sensor update rates or EKF rate needs a restart. More Hz improves temporal resolution only if real sensors provide fresh data and CPU / simulator throughput can keep up.</div>
   </div>
   <div class="panel"><h2>03 · Publish after validation</h2>
    <p>Publish saved frequencies to <code>src/scrobot_simulation/config/odometry_calibration.yaml</code>. The normal simulator then uses them; real hardware settings remain unchanged.</p>
    <div class="buttons"><button id="apply">Save Odometry Lab YAML</button><button id="publish" class="primary">Publish to Simulation</button></div>
-   <p id="publishStatus" class="hint">Checking configuration...</p>
-<p id="labYamlStatus" class="hint">Odometry Lab YAML: not saved yet.</p>
-<p id="mobilityYamlStatus" class="hint">Mobility Lab YAML handoff: checking.</p>
+   <p id="publishStatus" class="hint sc-contextual-message">Checking configuration...</p>
+<p id="labYamlStatus" class="hint sc-contextual-message">Odometry Lab YAML: not saved yet.</p>
+<p id="mobilityYamlStatus" class="hint sc-contextual-message">Mobility Lab YAML handoff: checking.</p>
   </div>
  </aside>
  <section>
@@ -1008,7 +1013,6 @@ async function scStatusRequest(url, options) {
    </div>
    <div class="notice">Magnetic field-vector angle is not an absolute heading without axis/declination calibration. The simulation currently does not guarantee realistic sensor noise or long-term gyro bias. RPM-derived wheel heading is useful for comparison even though the EKF intentionally ignores wheel yaw.</div>
   </div>
-  <p id="error"></p>
   <p>CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
  </section>
 <section class="panel">
@@ -1075,7 +1079,11 @@ function updateMotionReadout(){
 for(const id of ["profile","linear_m_s","angular_rad_s"])$(id).addEventListener("input",updateMotionReadout);
 function load(s){for(const k of keys){if(s[k]===undefined)continue;if(k==="use_magnetometer")$(k).checked=s[k];else $(k).value=s[k];if($("out-"+k))$(k).oninput()}first=true;updateMotionReadout()}
 function changed(s){const c=fields();return keys.some(k=>c[k]!==s[k])}
-function show(msg,err=false){$("error").textContent=msg;$("error").className=err?"warn":"ok"}
+function show(msg,err=false){
+ const severity=err?"error":"success";
+ if(window.SCROBOT?.notify){window.SCROBOT.notify(msg,severity);return;}
+ (window.__scPendingNotifications ||= []).push({message:String(msg),severity});
+}
 async function api(url,payload){const r=await scStatusRequest(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}
 async function invoke(fn){if(busy)return;busy=true;try{await fn()}catch(e){show(e.message,true)}finally{busy=false}}
 $("nominalPreset").onclick=()=>{
@@ -1153,14 +1161,38 @@ function graph(name,trajectory){
   g.fillText(name==="trajectory"?"Relative X/Y":"Relative heading (deg)",pad,18);
  });
 }
+function renderOdometryExperimentStatus(s){
+ const stage=$("stage");stage.dataset.scExperimentLines="true";
+ let heading=stage.querySelector("[data-sc-experiment-title]");
+ let detail=stage.querySelector("[data-sc-experiment-detail]");
+ if(!heading||!detail){
+  heading=document.createElement("span");heading.dataset.scExperimentTitle="";
+  detail=document.createElement("span");detail.dataset.scExperimentDetail="";
+  stage.replaceChildren(heading,detail);
+ }
+ const state=String(s.state||"idle").toLowerCase();
+ const labels={idle:"Ready",pre:"Preparing",running:"Running",complete:"Completed",aborted:"Cancelled"};
+ const profile=String(s.settings?.profile||$("profile")?.value||"selected scenario").replace(/_/g," ");
+ heading.textContent="Odometry · "+(labels[state]||state.replace(/_/g," "));
+ const elapsed=Number.isFinite(Number(s.elapsed))?Math.max(0,Number(s.elapsed)).toFixed(1)+" s":"—";
+ detail.textContent=state==="running"?profile+" · "+elapsed+" elapsed":
+  state==="pre"?profile+" · waiting for the scheduled start":
+  state==="complete"?profile+" · accuracy report available":
+  state==="aborted"?String(s.error||"Experiment cancelled"):
+  profile+" · ready when simulation and required streams are available";
+ stage.dataset.state=state==="complete"?"completed":state==="aborted"?"failed":state==="idle"?"ready":state==="running"?"running":"pending";
+}
 function display(s){
  last=s;if(!first&&s.settings)load(s.settings);
  $("toggleGazeboGui").textContent=s.gazebo_gui?.running?"Close Gazebo UI":"Open Gazebo UI";
  $("toggleGazeboGui").disabled=!s.gazebo_gui?.running&&!s.gazebo_alive;
  $("labGazeboLog").textContent=s.logs?.gazebo||"No Gazebo log yet.";
  $("labGuiLog").textContent=s.logs?.gazebo_gui||"Gazebo GUI not launched.";
- $("stage").textContent=s.state.toUpperCase();$("clock").textContent="Simulation "+fmt(s.sim_time)+" s";
- $("readiness").textContent=s.ready?"Wheel controller ready":"Waiting for controller";
+ renderOdometryExperimentStatus(s);
+ const runtime=s.runtime_contract||{};
+ $("top-status").textContent="Simulation "+(s.restarting?"Starting":runtime.state==="failed"?"Failed":s.gazebo_alive?"Running":"Stopped");
+ $("clock").textContent="Simulation "+fmt(s.sim_time)+" s";
+ $("readiness").textContent=!s.gazebo_alive?"":s.ready?"Wheel controller ready":"Waiting for controller";
  $("motorInfo").textContent="Motor response: "+(s.motor_model||"unknown")+
   " · commands -> "+(s.command_topic||"wheel controller")+
   ". No Nav2, AprilTags or smoother. Physics and motor model come from published Mobility Lab calibration.";
@@ -1219,9 +1251,23 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  $("gyroMean").textContent=fmt(m.stationary_gyro?.gyro_mean_rad_s,5);
  graph("trajectory",s.trajectory||{});
  graph("heading",s.trajectory||{});
- if(s.server_error)show(s.server_error,true)
+ const infra=window.SCROBOT;
+ if(s.server_error)infra?.setInfrastructureMessage('odometry-runtime',s.server_error,'error');
+ else if(runtime.state==="failed")infra?.setInfrastructureMessage('odometry-runtime','Gazebo · the Odometry Lab runtime process exited. Open Runtime logs for process output.','error');
+ else infra?.clearInfrastructureMessage('odometry-runtime');
+ if(s.restarting)infra?.setInfrastructureMessage('odometry-restarting','Odometry Lab is restarting; wait for Gazebo and required stream readiness.','warning');
+ else infra?.clearInfrastructureMessage('odometry-restarting');
+ const required=[['wheel_odom','wheel odometry'],['ground_truth','Gazebo ground truth']];
+ const stale=required.filter(([key])=>{
+  const age=s.streams?.[key]?.last_age_wall_s;
+  return age==null||age>1.8;
+ });
+ if(s.gazebo_alive&&stale.length)infra?.setInfrastructureMessage('odometry-required-streams','Required streams · waiting for fresh '+stale.map(([,label])=>label).join(' and ')+'.','warning');
+ else infra?.clearInfrastructureMessage('odometry-required-streams');
+ if(["starting","degraded"].includes(runtime.state)&&runtime.readiness?.message)infra?.setInfrastructureMessage('odometry-runtime-readiness',runtime.readiness.message,runtime.state==="degraded"?"error":"warning");
+ else infra?.clearInfrastructureMessage('odometry-runtime-readiness');
 }
-async function poll(){try{const r=await scStatusRequest("/api/status",{cache:"no-store"});if(!r.ok)throw Error("Cannot reach lab status");display(await r.json())}catch(e){$("readiness").textContent=e.message}}
+async function poll(){try{const r=await scStatusRequest("/api/status",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);display(await r.json())}catch(e){$("readiness").textContent="";}}
 setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));poll();
 
 /* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
