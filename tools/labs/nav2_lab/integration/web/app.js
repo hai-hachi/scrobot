@@ -394,7 +394,7 @@ async function refreshResults(){
   $('paired-cases').textContent=paired;
   $('results-state').textContent=data.runs+' saved runs in batch · '+
     paired+' RPP/SMC pairs · '+data.total_saved+' total saved runs.';
- }catch(e){$('results-state').textContent='Could not load scorecard: '+e.message;}
+ }catch(e){if(!window.SCROBOT?.isTransportFailure(e))$('results-state').textContent='Could not load scorecard: '+e.message;}
 }
 $('batch-select').addEventListener('change',()=>{
  resultBatch=$('batch-select').value||null;
@@ -791,9 +791,11 @@ async function refreshTrackerProfile(){
   const key=JSON.stringify(profile);
   if(key!==trackerSignature){trackerSignature=key;renderTrackerProfile(profile);}
  }catch(error){
-  $('tracker-parameters').textContent='Tracker configuration unavailable: '+error.message;
-  $('tracker-config-preview').textContent='Unavailable: '+error.message;
-  trackerSignature=null;
+  if(!window.SCROBOT?.isTransportFailure(error)){
+   $('tracker-parameters').textContent='Tracker configuration unavailable: '+error.message;
+   $('tracker-config-preview').textContent='Unavailable: '+error.message;
+   trackerSignature=null;
+  }
  }finally{loadingTrackerProfile=false;}
 }
 $('controller-b').addEventListener('change',()=>{if(trackerProfile)renderTrackerProfile(trackerProfile);});
