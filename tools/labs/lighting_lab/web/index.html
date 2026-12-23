@@ -2164,7 +2164,7 @@ getStatus();
       if(live)live.classList.add('sc-wheel-card');
       customViews([
         ['experiment','Experiment',[grid('sc-workspace',stack(controls[0],trajectory),live)]],
-        ['calibration','Calibration',[grid('sc-two',controls[1],controls[2]),controls[3]]],
+        ['calibration','Calibration',[grid('sc-two',controls[1],controls[2])]],
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
@@ -2490,6 +2490,11 @@ getStatus();
     const mark = root => qa(selector, root).forEach(paragraphizeDescription);
     const work = q('main') || document.body;
     mark(work);
+    // Mobility Lab treats its shared notification region as explanatory feedback.
+    if (document.body.classList.contains('sc-mobility')) {
+      const noticeHost = q('.sc-notice-host', work);
+      if (noticeHost) noticeHost.dataset.scDescription = '1';
+    }
     new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
 
     const apply = () => {

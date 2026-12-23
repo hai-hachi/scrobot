@@ -175,7 +175,7 @@
       if(live)live.classList.add('sc-wheel-card');
       customViews([
         ['experiment','Experiment',[grid('sc-workspace',stack(controls[0],trajectory),live)]],
-        ['calibration','Calibration',[grid('sc-two',controls[1],controls[2]),controls[3]]],
+        ['calibration','Calibration',[grid('sc-two',controls[1],controls[2])]],
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
