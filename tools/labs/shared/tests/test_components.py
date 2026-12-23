@@ -223,7 +223,7 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertNotIn('function experimentNotice(', mesh_html)
 
         lighting_html = (ROOT / 'tools/labs/lighting_lab/web/index.html').read_text()
-        self.assertNotIn('data-sc-message-prototype="shared"', lighting_html)
+        self.assertIn('<body class="sc-lighting" data-sc-message-prototype="shared">', lighting_html)
         for relative in (
             'lighting_lab/web/index.html', 'camera_lab/web/index.html',
             'mobility_lab/web/index.html', 'odometry_lab/web/dashboard.html',
