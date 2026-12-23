@@ -373,11 +373,13 @@ async function refresh(){
     status=result;
     $('connection').textContent='Local server connected';
     const active=result.stack_running;
-    $('top-status').textContent=active?(
-      result.observer_running
-        ?'Full stack running · '+result.launch_settings?.mode
-        :'Full stack running · CLOCK OBSERVER OFFLINE'):
+    $('top-status').textContent=active?
+      'Full stack running · '+result.launch_settings?.mode:
       'Simulation stopped';
+    if(active&&!result.observer_running)
+      window.SCROBOT?.setInfrastructureMessage('performance-clock-observer',
+        'Clock observer offline · timing and simulation-clock measurements may be incomplete.','error');
+    else window.SCROBOT?.clearInfrastructureMessage('performance-clock-observer');
     const meter=result.monitor;
     $('rtf').textContent=meter?.rtf==null?'—':fmt(meter.rtf,3)+'×';
     $('rtf-sub').textContent=meter?.paused?'Clock paused / unavailable':
