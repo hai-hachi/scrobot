@@ -35,8 +35,8 @@ class LabVisualStyleTests(unittest.TestCase):
     def test_performance_html_migrates_legacy_raw_theme_tail(self):
         original = PERFORMANCE_HTML.read_text(encoding='utf-8')
         legacy = (
-            original.rstrip() + "\\n\\n" + START + "\\n" +
-            shared_css() + "\\n" + END + "\\n"
+            original.rstrip() + "\n\n" + START + "\n" +
+            shared_css() + "\n" + END + "\n"
         )
         rendered = expected_for(PERFORMANCE_HTML, legacy)
         self.assertNotIn(START, rendered)
