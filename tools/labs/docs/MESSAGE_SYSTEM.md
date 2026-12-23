@@ -8,33 +8,39 @@ It covers operational messages and status indicators created by frontend code: c
 
 The goal is to make the message location describe the thing being reported. A ROS/Gazebo failure, a running experiment and a successful YAML save are different events and must not overwrite one another.
 
-## Decision: five message families
+## Decision: five message categories
 
-Use three global surfaces and two local/detail families. Do not add more permanent global bars.
+Use **four message treatments and one diagnostics container**. The categories describe ownership and purpose, not five competing global bars. Keep the locations below stable across all labs.
 
-| Family | Canonical location | Lifetime | Main question answered |
+| Category | Dedicated location | What belongs there | Lifetime / owner |
 |---|---|---|---|
-| Infrastructure badge | Masthead, top right | Persistent, derived from current state | Is the backend/runtime connected and healthy? |
-| Infrastructure status | Full-width area below the title/RTF control | Persistent while a condition exists | What infrastructure prerequisite is missing or degraded? |
-| Experiment status | Two-line action-bar slot | While an operation is active; retain its terminal outcome until the next operation or explicit clear | What operation is running, and how far has it progressed? |
-| Notification | Shared transient notification region | Brief for success/info; dismissible or persistent for warnings/errors | What just happened because of the action I took? |
-| Contextual status | Beside the control, feature or result it describes | Until the local condition changes | What should I know about this setting, input or result? |
+| **Infrastructure** | Full-width status card below the lab title (and RTF control when present). A compact masthead badge summarizes the same state. | Backend connection, ROS 2, Gazebo, controllers, sensors, TF, required services and dependencies. | Persistent while the condition exists; derived from the lab's authoritative runtime snapshot. |
+| **Experiment** | Two-line action-bar status, with an optional detailed progress area inside the experiment workspace. | Running, progress, completed, cancelled and failed experiments or benchmarks. | The active foreground operation owns the slot; retain its terminal outcome until the next operation or explicit clear. |
+| **Notification** | One shared `#sc-notice-host` containing `#notice.sc-notice`. | One-time action confirmations, rejected actions, user-triggered errors and attention warnings. | Success/info expire; warnings last longer; errors remain until replaced. |
+| **Contextual** | Beside the relevant control, configuration, prerequisite or result. | Unsaved settings, restart required, invalid fields, optional-model availability and configuration provenance. | Remains only while the local condition applies. |
+| **Diagnostics** | Expandable Diagnostics panels and log inspectors, using native `details` / `summary`. | ROS output, stack traces, process logs, detailed failure evidence and historical records. | Retained as technical evidence; opened when the user needs detail. |
 
-Detailed logs, stack traces, run records, plots and numeric measurements remain in Diagnostics, Results and Telemetry. They are not extra message channels.
+**One message, one owner, one location.** A single failure must not be repeated in Infrastructure, Notifications and Experiment Status. The Infrastructure badge and card are two presentations of the same Infrastructure category, not two categories. An experiment's action-bar summary and its optional progress panel likewise describe one operation and must share one state source.
 
-### 1. Infrastructure badge
+Telemetry, plots, scorecards and result tables remain output views. They may contain measured values and historical outcomes, but they must not become competing message channels.
 
-The masthead badge is a compact summary, not a sentence log. It may represent the local web/API connection and the high-level state of the lab runtime. Keep the concepts distinct:
+### 1. Infrastructure
+
+Infrastructure reports continuing facts about the lab environment and required dependencies. The masthead badge and the full-width card below the title are two levels of the same category: the badge gives a compact summary; the card explains active conditions.
+
+#### Masthead badge
+
+The masthead badge is a compact summary, not a sentence log. Keep these concepts distinct:
 
 - Backend: Connected / Disconnected.
 - Simulation: Stopped / Starting / Running / Failed.
 - Required subsystem: Ready / Degraded / Waiting / Failed.
 
-Do not label HTTP connectivity as simulation readiness. Do not display experiment progress or a successful Save/Publish action here. Avoid one badge per ROS topic; aggregate related signals into a subsystem state and show detail in Infrastructure Status.
+Do not label HTTP connectivity as simulation readiness. Do not display experiment progress or a successful Save/Publish action here. Avoid one badge per ROS topic; aggregate related signals into a subsystem state and show actionable detail in the Infrastructure card.
 
-### 2. Infrastructure status
+#### Infrastructure card
 
-This is a persistent, multi-line list of current environment conditions. Add a message when a condition becomes relevant; remove or resolve it when the condition clears. It may contain concurrent conditions.
+This is a persistent, multi-line list of current environment conditions, placed directly below the title/RTF control. It is always structurally present when the lab opts into the contract, but healthy state should remain compact. It expands naturally as active conditions are added. Multiple independent conditions may coexist.
 
 Belongs here:
 - ROS environment missing or not sourced, backend/API unavailable, runtime process exited.
@@ -53,7 +59,7 @@ Use concise statements with a subsystem name and actionable detail, for example:
 
 Do not put optional viewer state, routine telemetry, configuration provenance, or action confirmations here. A Gazebo GUI window being closed is not an infrastructure fault when the simulation is headless and healthy.
 
-### 3. Experiment status / action-bar slot
+### 2. Experiment status / action-bar slot
 
 The action bar describes the currently active user operation, not the overall machine. It has two lines:
 
@@ -70,11 +76,11 @@ Examples:
 
 Only one primary operation owns the slot at a time. If the page can run independent jobs simultaneously, define an explicit priority/selection rule (the user-selected or most recently started foreground task); do not concatenate unrelated jobs until the line becomes unreadable.
 
-When no experiment is active, show a neutral ready/idle state or leave the slot empty. Do not permanently show “Simulation stopped” here; simulation lifecycle belongs to Infrastructure Badge/Status. Starting or stopping a simulation may use a short notification, while the infrastructure state changes persistently.
+When no experiment is active, show a neutral ready/idle state or leave the slot empty. Do not permanently show “Simulation stopped” here; simulation lifecycle belongs to Infrastructure. Starting or stopping a simulation may use a short notification, while the infrastructure state changes persistently.
 
 A failed experiment should report its outcome here (for example, “Batch failed · 4/18 completed”), while its cause belongs in the local run diagnostic or Infrastructure Status if the cause is an infrastructure failure. An experiment failure does not automatically mean Gazebo or ROS failed.
 
-### 4. Notifications — shared Nav2-style notice
+### 3. Notifications — shared Nav2-style notice
 
 The shared notification region is now implemented for all labs, Nav2 pages,
 Mission Lab and Lab Hub. The shared shell creates one `#sc-notice-host` with a
@@ -121,7 +127,7 @@ progress, persistent readiness conditions, field-by-field validation or
 information that belongs in the result panel. Live job progress stays in
 Experiment Status; infrastructure health stays in Infrastructure Status.
 
-### 5. Contextual status
+### 4. Contextual status
 
 Keep messages beside the thing they explain. These should not be promoted to the global infrastructure area or action bar unless the condition genuinely affects the whole lab.
 
@@ -136,15 +142,95 @@ Examples:
 
 Use a shared visual treatment for success, warning and error, but preserve local ownership and avoid converting every hint paragraph into a status component.
 
+### 5. Diagnostics
+
+Diagnostics is the technical-evidence category, not a second notification surface. Keep raw chronological ROS/Gazebo output, process logs, stack traces, detailed failure evidence and historical records in expandable panels or dedicated run inspectors. Use native `details` and `summary` where possible. Do not copy a full log or stack trace into Infrastructure or Notifications; those surfaces should contain a concise summary and, when useful, a pointer to the relevant diagnostic panel.
+
+The shared log inspector may add source selection, search/filter, pause, copy and export controls. It must observe existing log elements rather than replacing their nodes or breaking the lab-owned update handlers.
+
+## Canonical HTML hierarchy
+
+The canonical shell and shared action bar remain defined by [FRONTEND.md](FRONTEND.md). The following fragment shows the message-category placement; lab-specific cards and controls are omitted:
+
+```html
+<main class="sc-content">
+  <header class="sc-hero">
+    <h1>Performance Lab</h1>
+    <p>Full-stack simulation performance testing.</p>
+  </header>
+
+  <!-- Infrastructure: one category, badge summary lives in the masthead. -->
+  <section class="sc-infrastructure-panel"
+           aria-labelledby="sc-infrastructure-title">
+    <div class="sc-infrastructure-heading">
+      <h2 id="sc-infrastructure-title">Infrastructure</h2>
+      <span class="sc-state-chip" data-state="warning">Degraded</span>
+    </div>
+    <div class="sc-status-messages" aria-live="polite">
+      <!-- Keyed subsystem messages are inserted by the shared component. -->
+    </div>
+  </section>
+
+  <!-- Notification: one shared, auto-growing destination. -->
+  <div id="sc-notice-host" class="sc-notice-host" hidden>
+    <div id="notice" class="sc-notice" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <section class="sc-telemetry"><!-- measurements only --></section>
+
+  <section class="sc-workspace">
+    <!-- Lab-owned tabs, controls, graphs and tables. -->
+
+    <!-- Optional detailed progress for the same foreground experiment. -->
+    <section class="sc-experiment-progress" aria-live="polite">
+      <!-- Domain-specific progress details; action bar remains the summary. -->
+    </section>
+
+    <!-- Contextual: keep the message with its owning control or result. -->
+    <p class="sc-contextual-message">
+      Physical settings changed; restart required before testing.
+    </p>
+  </section>
+
+  <!-- Diagnostics: detailed evidence, not a second notification. -->
+  <details class="sc-diagnostics">
+    <summary>Runtime diagnostics and logs</summary>
+    <pre class="sc-log-content"></pre>
+  </details>
+</main>
+
+<!-- Experiment summary and controls remain in the direct-child action bar. -->
+<footer class="sc-actionbar">
+  <div class="sc-experiment-status" aria-live="polite"></div>
+  <div class="sc-action-groups"></div>
+</footer>
+```
+
+The class names are semantic hooks, not permission to create per-lab styles. The current approved shared Infrastructure implementation uses `.sc-infrastructure-panel`, `.sc-infrastructure-heading`, `.sc-status-messages` and keyed `.sc-infrastructure-message` rows. Use the shared `SCROBOT` APIs described below; do not create another infrastructure poller or a second `#notice` element.
+
+## Visual treatment and state vocabulary
+
+Use the NAV2 theme tokens and shared component CSS. The visual weight should communicate severity without turning every message into a coloured alert:
+
+- **Infrastructure:** compact neutral card with a clear heading and concise subsystem rows. Healthy state stays short; warning/failure details expand the card vertically. Keep state text visible; colour is supplementary.
+- **Notification:** full-width notice with semantic severity styling. It grows to fit long commands and errors, preserves line breaks, wraps long paths and has no fixed height, max-height or ellipsis.
+- **Experiment:** restrained two-line action-bar status: operation/state on line one and concise progress/detail on line two. Detailed progress may live in the workspace, but must be driven by the same operation state.
+- **Contextual:** small, neutral inline message adjacent to the control/result. Use warning/error emphasis only when the local condition warrants it.
+- **Diagnostics:** expandable panel with compact monospace output, contained scrolling and controls for inspecting the existing log source.
+
+Use this shared state vocabulary for runtime/component state: `ready`, `running`, `pending`, `warning`, `failed`, `stopped` and `unknown`. Do not confuse those states with notification severity (`info`, `success`, `warning`, `error`). Never rely on colour alone; include readable state text and accessible roles/announcements.
+
+Common dimensions and styling belong in `tools/labs/shared/lab_components.css` and `lab_theme.css`; shared container creation, API adapters and lifetimes belong in `lab_components.js`. Lab-owned code supplies state and content. It must not invent a second source of truth, duplicate polling, or re-style a shared component locally.
+
 ## Routing rules
 
 Use these tests in order:
 
-1. Is it a continuing condition of the backend, simulation or required dependency? Infrastructure Badge/Status.
+1. Is it a continuing condition of the backend, simulation or required dependency? Infrastructure.
 2. Is it the live state/progress/outcome of the active experiment? Experiment Status.
 3. Is it feedback that a user action just succeeded, failed or was rejected? Notification.
 4. Does it describe one control, configuration, prerequisite, result or visualization? Contextual Status.
-5. Is it raw chronological output or detailed evidence? Diagnostics / Results / Telemetry.
+5. Is it raw chronological output or detailed evidence? Diagnostics.
 
 Do not route by an element's current ID or CSS class. Route by semantic meaning. A generic element called message or notice is not automatically infrastructure; an element called readiness is not automatically experiment status.
 
