@@ -1184,7 +1184,7 @@ body.sc-lighting #lightfields{gap:8px}
       <p class="helper" id="light-update-timing">Last lighting update: waiting</p>
       <p class="helper" id="material-update-timing">Last material update: waiting</p>
 </section>
-<div hidden><span id="toast"></span><span class="scope" id="worldlabel">WORLD: badminton_court</span></div>
+<div hidden><span class="scope" id="worldlabel">WORLD: badminton_court</span></div>
  <section class="panel" style="margin-top:16px">
    <div class="paneltitle"><h2>Runtime logs</h2><small>Most recent process output · opt-in Gazebo desktop</small></div>
    <details><summary>Gazebo server / ROS launch</summary><pre id="labGazeboLog" class="lablog">No Gazebo log yet.</pre></details>
@@ -1293,14 +1293,11 @@ function lightPayload(){
 function materialsPayload(){
  return {floor:hsv("floor"),walls:hsv("walls"),court:hsv("court"),poles:hsv("poles")};
 }
-function toast(message,bad){
- $("toast").textContent=message;$("toast").className=bad?"error":"";
+function toast(message,bad=false){
+ window.SCROBOT?.notify(message,bad?"error":"success");
 }
-async function action(path,data,button){
  const b=button?$(button):null;
  if(b)b.disabled=true;
- const labels={"/api/lights":"Applying lighting settings","/api/materials":"Applying materials","/api/robot":"Moving robot","/api/venue":"Rebuilding venue","/api/config":"Saving YAML","/api/publish":"Publishing configuration","/api/shuttles":"Spawning shuttles","/api/preset":"Saving preset","/api/orbit":"Updating camera orbit","/api/light_frames":"Updating light overlays","/api/render_budget":"Applying rendering budget","/api/preview":"Applying preview settings","/api/gazebo-gui/open":"Opening Gazebo GUI","/api/gazebo-gui/close":"Closing Gazebo GUI","/api/simulation/start":"Starting Gazebo simulation","/api/simulation/stop":"Stopping Gazebo simulation"};
- toast((labels[path]||"Applying settings")+"…");
  try{
   const response=await scStatusRequest(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
   const json=await response.json();
