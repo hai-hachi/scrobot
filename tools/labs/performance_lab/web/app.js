@@ -293,6 +293,39 @@ function renderProvenance(provenance){
   }
 }
 
+function renderExperimentStatus(data){
+  const slot=$('sc-experiment-status');
+  if(!slot)return;
+  const bench=data?.benchmark;
+  const report=data?.last_result;
+  let state='idle',heading='Experiment · Idle',detail='No benchmark is running.';
+  if(bench){
+    state='running';
+    const phase=String(bench.phase||'Running');
+    heading='Performance benchmark · '+phase;
+    detail=fmt(bench.elapsed_s,0)+' s elapsed · '+(bench.sample_count??0)+' measured samples';
+  }else if(report){
+    const failed=Boolean(report.error)||/fail|error|abort/i.test(String(report.outcome||''));
+    state=failed?'failed':'completed';
+    heading='Performance benchmark · '+(failed?'Failed':'Completed');
+    detail=(report.run_id?report.run_id+' · ':'')+
+      (report.error||report.outcome||'Result recorded');
+    if(report.summary?.avg_rtf!=null)detail+=' · Average RTF '+fmt(report.summary.avg_rtf,3)+'×';
+  }else{
+    detail=data?.stack_running
+      ?'Simulation is ready; start a benchmark when the workload is initialized.'
+      :'Start the simulation, then run a benchmark.';
+  }
+  const title=document.createElement('strong');
+  title.className='sc-experiment-heading';
+  title.textContent=heading;
+  const description=document.createElement('span');
+  description.className='sc-experiment-detail';
+  description.textContent=detail;
+  slot.replaceChildren(title,description);
+  slot.dataset.state=state;
+}
+
 function renderSummary(data){
   const report=data?.last_result;
   const area=$('run-summary');
@@ -371,6 +404,7 @@ async function refresh(){
   try{
     const result=await api('/api/status');
     status=result;
+    renderExperimentStatus(result);
     $('connection').textContent='Local server connected';
     const active=result.stack_running;
     $('top-status').textContent=active?
@@ -402,9 +436,7 @@ async function refresh(){
     $('gazebo-log').textContent=result.logs?.gazebo||'Gazebo GUI not opened.';
     $('rviz-log').textContent=result.logs?.rviz||'RViz not opened.';
     $('run-info').textContent=result.benchmark?
-      'Benchmark '+result.benchmark.phase+' · '+
-      fmt(result.benchmark.elapsed_s,0)+' s elapsed · '+result.benchmark.sample_count+
-      ' measured samples':active?
+      'Benchmark phase and sample progress are shown in the Experiment status bar.':active?
       'Running '+result.launch_settings?.profile+
       '. Saved settings changed during runtime apply only after restart.':
       'Start simulation to profile complete robot software.';
@@ -417,6 +449,8 @@ async function refresh(){
     // Keep the last known simulation and experiment state; do not emit a notice.
   }
 }
+
+renderExperimentStatus(null);
 
 $('save').onclick=()=>action(async()=>{
   const result=await api('/api/save',{settings:readInputs()});
