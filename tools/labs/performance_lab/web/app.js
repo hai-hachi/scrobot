@@ -479,7 +479,16 @@ $('rviz-toggle').onclick=()=>action(async()=>{
 // Report the existing status request; no additional network polling.
 async function scStatusRequest(url, options) {
   const status = /\/api\/(?:tracker\/|integration\/)?status(?:\?|$)/.test(String(url));
-  const report = (ok,message) => {if(status){window.__scConnection={ok,message};window.dispatchEvent(new Event('scrobot:connection'));}};
-  try {const response=await fetch(url,options);report(response.ok,response.ok?'':'HTTP '+response.status);return response;}
-  catch(error){report(false,error.message||'Disconnected');throw error;}
+  const report = (kind,message='') => {
+    window.__scConnection={ok:kind==='connected',kind,message:String(message||'')};
+    window.dispatchEvent(new Event('scrobot:connection'));
+  };
+  try {
+    const response=await fetch(url,options);
+    if(status)report(response.ok?'connected':'http-error',response.ok?'':'HTTP '+response.status);
+    return response;
+  } catch(error) {
+    report('transport-error',error.message||'Disconnected');
+    throw error;
+  }
 }
