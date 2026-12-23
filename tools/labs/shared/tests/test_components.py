@@ -222,6 +222,45 @@ class SharedComponentContracts(unittest.TestCase):
             with self.subTest(prototype_is_opt_in=relative):
                 self.assertNotIn('data-sc-message-prototype="performance"', other)
 
+    def test_actionbar_status_divider_is_shared_across_labs(self):
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
+        desktop = css.split(
+            'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {',
+            1,
+        )[1].split('}', 1)[0]
+        mobile_section = css.split('@media(max-width:900px)', 1)[1]
+        mobile = mobile_section.split(
+            'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {',
+            1,
+        )[1].split('}', 1)[0]
+        performance = css.split('body.sc-performance .sc-experiment-status {', 1)[1].split('}', 1)[0]
+
+        self.assertIn('border-right:1px solid var(--sc-line,#344457)!important', desktop)
+        self.assertIn('padding:0 12px 0 0!important', desktop)
+        self.assertIn('border-right:0!important', mobile)
+        self.assertIn('border-bottom:1px solid var(--sc-line,#344457)!important', mobile)
+        self.assertNotIn('border-right', performance)
+
+        # Standalone generated pages and native Nav2/Mission pages all consume
+        # this common action-bar contract.
+        for path in (
+            ROOT / 'tools/labs/lighting_lab/web/index.html',
+            ROOT / 'tools/labs/camera_lab/web/index.html',
+            ROOT / 'tools/labs/mobility_lab/web/index.html',
+            ROOT / 'tools/labs/odometry_lab/web/dashboard.html',
+            ROOT / 'tools/labs/yolo_lab/web/index.html',
+            ROOT / 'tools/labs/mesh_lab/web/index.html',
+            ROOT / 'tools/labs/mission_lab/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/planning/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/tracking/web/index.html',
+            ROOT / 'tools/labs/nav2_lab/integration/web/index.html',
+        ):
+            with self.subTest(path=path):
+                html = path.read_text(encoding='utf-8')
+                self.assertIn('class="actionbar sc-actionbar"', html)
+                if path in INLINE:
+                    self.assertEqual(expected_for(path, html), html)
+
     def test_components_do_not_issue_ros_or_setting_requests(self):
         js = (ROOT / 'tools/labs/shared/lab_components.js').read_text()
         self.assertNotIn('fetch(', js)
