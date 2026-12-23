@@ -261,7 +261,7 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn('Wheel feedback online', mobility)
 
         # ODOMETRY's served dashboard owns UI routing; the status endpoint is unchanged.
-        self.assertIn('read_web_asset(HERE/"dashboard.html")', odometry_handler)
+        self.assertIn('read_web_asset(HERE/"index.html")', odometry_handler)
         self.assertIn("setInfrastructureMessage('odometry-runtime'", odometry)
         self.assertIn("setInfrastructureMessage('odometry-restarting'", odometry)
         self.assertIn("setInfrastructureMessage('odometry-required-streams'", odometry)
