@@ -169,19 +169,6 @@ function updateStatus(s){
   $('run-name').textContent=s?.run_name||'No experiment selected';
   $('run-scenario').textContent=(live?.state||s?.scenario||'—').replaceAll('_',' ');
   $('connection-label').textContent='Local service online';
-  // Infrastructure owns persistent runtime readiness; polling updates stable keys.
-  const infra=window.SCROBOT;
-  if(infra?.setInfrastructureMessage){
-    const clear=key=>infra.clearInfrastructureMessage?.(key);
-    if(s?.server_error)infra.setInfrastructureMessage('odometry-runtime-error',s.server_error,'error');
-    else clear('odometry-runtime-error');
-    if(s?.restarting)infra.setInfrastructureMessage('odometry-restarting','Odometry Lab simulation is restarting. Runtime readiness will be restored when Gazebo is available.','warning');
-    else clear('odometry-restarting');
-    if(s?.gazebo_alive)clear('odometry-gazebo-stopped');
-    else infra.setInfrastructureMessage('odometry-gazebo-stopped',s?.gazebo_managed===false?'Gazebo is not active in attach mode. Start or attach to the intended simulation before running an experiment.':'Gazebo is stopped. Start the Odometry Lab simulation before running an experiment.','warning');
-    if(s?.published_match===false)infra.setInfrastructureMessage('odometry-published-config','Published odometry calibration differs from the saved lab YAML. Publish the intended calibration and restart the simulation when ready.','warning');
-    else clear('odometry-published-config');
-  }
   metrics(s);timingTable(live);perf(live);accuracyReport(s?.summary);exports(s);setButtons();
   if(s?.running){
     const hist={t:performance.now(),rtf:live.rtf,
