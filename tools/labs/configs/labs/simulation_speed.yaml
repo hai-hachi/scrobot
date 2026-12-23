@@ -4,4 +4,5 @@ lab: simulation_speed
 settings:
   nav2: 1.0
   tracking: 1.0
-  lighting: 0.25
+  lighting: 1.0
+  mesh: 1.0
