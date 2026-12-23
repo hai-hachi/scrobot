@@ -6,29 +6,33 @@
   'use strict';
   if (window.__scrobotComponentsInstalled) return;
   window.__scrobotComponentsInstalled = true;
-  const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
-    ? window.__scPendingNotifications : [];
-  window.__scPendingNotifications = pendingNotificationQueue;
-  const pendingInfrastructureQueue = Array.isArray(window.__scPendingInfrastructure)
-    ? window.__scPendingInfrastructure : [];
-  window.__scPendingInfrastructure = pendingInfrastructureQueue;
-  window.SCROBOT = window.SCROBOT || {};
-  // The lab's deferred app script may report an error before DOMContentLoaded.
-  // Queue it now so the shared notice host receives it after initialization.
-  window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
-    const text = String(message ?? '').trim();
-    if (text) pendingNotificationQueue.push({message: text, severity, options});
-  };
-  window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
-    const id = String(key || '').trim();
-    if (id) pendingInfrastructureQueue.push({
-      key: id, message: String(message ?? '').trim(), severity
-    });
-  };
-  window.SCROBOT.clearInfrastructureMessage = key => {
-    const id = String(key || '').trim();
-    if (id) pendingInfrastructureQueue.push({key: id, clear: true});
-  };
+  // The new message presentation is opt-in during its Performance Lab review.
+  // Other labs keep their current message routing until the prototype is approved.
+  const messagePrototype = document.body?.dataset.scMessagePrototype === 'performance';
+  if (messagePrototype) {
+    const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
+      ? window.__scPendingNotifications : [];
+    window.__scPendingNotifications = pendingNotificationQueue;
+    const pendingInfrastructureQueue = Array.isArray(window.__scPendingInfrastructure)
+      ? window.__scPendingInfrastructure : [];
+    window.__scPendingInfrastructure = pendingInfrastructureQueue;
+    window.SCROBOT = window.SCROBOT || {};
+    // Deferred app scripts can report before DOMContentLoaded creates the hosts.
+    window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
+      const text = String(message ?? '').trim();
+      if (text) pendingNotificationQueue.push({message: text, severity, options});
+    };
+    window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
+      const id = String(key || '').trim();
+      if (id) pendingInfrastructureQueue.push({
+        key: id, message: String(message ?? '').trim(), severity
+      });
+    };
+    window.SCROBOT.clearInfrastructureMessage = key => {
+      const id = String(key || '').trim();
+      if (id) pendingInfrastructureQueue.push({key: id, clear: true});
+    };
+  }
   const q = (s, root = document) => root.querySelector(s);
   const qa = (s, root = document) => Array.from(root.querySelectorAll(s));
   const create = (tag, className, label) => {
@@ -379,21 +383,26 @@
         if (!node) {
           node = create('div', 'sc-status-message sc-infrastructure-message');
           node.dataset.scInfrastructureKey = key;
-          const label = create('strong', 'sc-infrastructure-label');
-          const detail = create('span', 'sc-infrastructure-detail');
-          node.append(label, detail);
+          if (messagePrototype) {
+            node.append(create('strong', 'sc-infrastructure-label'),
+              create('span', 'sc-infrastructure-detail'));
+          }
           node.setAttribute('role', 'status');
           node.setAttribute('aria-live', 'polite');
           area.append(node);
         }
-        const label = q(':scope > .sc-infrastructure-label', node);
-        const detail = q(':scope > .sc-infrastructure-detail', node);
-        const readableKey = key
-          .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-          .replace(/[-_]+/g, ' ')
-          .replace(/\b\w/g, value => value.toUpperCase());
-        label.textContent = readableKey;
-        detail.textContent = entry.message;
+        if (messagePrototype) {
+          const label = q(':scope > .sc-infrastructure-label', node);
+          const detail = q(':scope > .sc-infrastructure-detail', node);
+          const readableKey = key
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .replace(/[-_]+/g, ' ')
+            .replace(/\b\w/g, value => value.toUpperCase());
+          label.textContent = readableKey;
+          detail.textContent = entry.message;
+        } else {
+          node.textContent = entry.message;
+        }
         node.dataset.scState = entry.severity === 'error' ? 'failure' : entry.severity;
         node.setAttribute('role', entry.severity === 'error' ? 'alert' : 'status');
         node.setAttribute('aria-live', entry.severity === 'error' ? 'assertive' : 'polite');
@@ -440,7 +449,7 @@
       });
     };
     window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
-    const queuedInfrastructure = Array.isArray(window.__scPendingInfrastructure)
+    const queuedInfrastructure = messagePrototype && Array.isArray(window.__scPendingInfrastructure)
       ? window.__scPendingInfrastructure.splice(0) : [];
     queuedInfrastructure.forEach(item => {
       if (!item || !item.key) return;
@@ -612,31 +621,37 @@
     const hero=q('.sc-hero, .sc-content > .hero, .hero');
     const messages=create('div','sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
-    const infrastructurePanel=create('section','sc-infrastructure-panel');
-    infrastructurePanel.dataset.scComponent='infrastructure';
-    infrastructurePanel.setAttribute('aria-labelledby','sc-infrastructure-title');
-    const infrastructureHeading=create('div','sc-infrastructure-heading');
-    const infrastructureTitle=create('h2','sc-infrastructure-title','Infrastructure');
-    infrastructureTitle.id='sc-infrastructure-title';
-    const infrastructureCaption=create('span','sc-infrastructure-caption',
-      'Backend · simulation · required services');
-    infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
-    const infrastructureEmpty=create('p','sc-infrastructure-empty',
-      'No active infrastructure alerts reported.');
-    infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+    let infrastructurePanel=null;
+    let infrastructureEmpty=null;
+    if(messagePrototype){
+      infrastructurePanel=create('section','sc-infrastructure-panel');
+      infrastructurePanel.dataset.scComponent='infrastructure';
+      infrastructurePanel.setAttribute('aria-labelledby','sc-infrastructure-title');
+      const infrastructureHeading=create('div','sc-infrastructure-heading');
+      const infrastructureTitle=create('h2','sc-infrastructure-title','Infrastructure');
+      infrastructureTitle.id='sc-infrastructure-title';
+      const infrastructureCaption=create('span','sc-infrastructure-caption',
+        'Backend · simulation · required services');
+      infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
+      infrastructureEmpty=create('p','sc-infrastructure-empty',
+        'No active infrastructure alerts reported.');
+      infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+    }
     const updateInfrastructureEmpty=()=>{
-      infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
+      if(infrastructureEmpty)infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
         !node.hidden && Boolean(node.textContent.trim()));
     };
     const runtimeBadges=[];
     const runtimeBadgeRefreshers=[];
     if(hero){
-      hero.append(infrastructurePanel);
+      if(infrastructurePanel)hero.append(infrastructurePanel);
+      else hero.append(messages);
       const telemetry=hero.parentElement.querySelector(':scope > .sc-telemetry, :scope > .metrics, :scope > .metric-grid');
       if(telemetry)hero.after(telemetry);
       const rtf=document.getElementById('lab-rtf-control');
       if(rtf)hero.append(rtf);
-      hero.append(infrastructurePanel);
+      if(infrastructurePanel)hero.append(infrastructurePanel);
+      else hero.append(messages);
       if(document.body.classList.contains('sc-mesh')){
         messages.classList.add('sc-infrastructure-status');
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
@@ -697,9 +712,12 @@
     if(sidebarState)legacy.append(sidebarState);
     const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
     connectionMessage.id='sc-connection-message';
-    const connectionLabel=create('strong','sc-infrastructure-label','Backend');
-    const connectionDetail=create('span','sc-infrastructure-detail');
-    connectionMessage.append(connectionLabel,connectionDetail);
+    let connectionLabel=null,connectionDetail=null;
+    if(messagePrototype){
+      connectionLabel=create('strong','sc-infrastructure-label','Backend');
+      connectionDetail=create('span','sc-infrastructure-detail');
+      connectionMessage.append(connectionLabel,connectionDetail);
+    }
     connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot']){
       const source=document.getElementById(id);if(source)legacy.append(source);
@@ -720,11 +738,19 @@
       const state=window.__scConnection;
       const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
       badge.dataset.state=kind==='connected'?'ready':kind==='http-error'?'warning':kind==='pending'?'pending':'failed';
-      badge.textContent=kind==='connected'?'Backend: Connected':
-        kind==='http-error'?'Backend: API error':kind==='pending'?'Backend: Connecting…':'Backend: Disconnected';
-      connectionDetail.textContent=kind==='transport-error'
-        ?(state.message||'No response from the lab server.')
-        :kind==='http-error'?'HTTP '+(state.message||'error')+'. Live status is unavailable.':'';
+      badge.textContent=messagePrototype
+        ?(kind==='connected'?'Backend: Connected':kind==='http-error'?'Backend: API error':kind==='pending'?'Backend: Connecting…':'Backend: Disconnected')
+        :(kind==='connected'?'Connected':kind==='http-error'?'API error':kind==='pending'?'Connecting…':'Disconnected');
+      const connectionText=kind==='transport-error'
+        ?'Backend unreachable · '+(state.message||'No response from the lab server.')
+        :kind==='http-error'?'Backend responded with '+(state.message||'an HTTP error')+'. Live status is unavailable.':'';
+      if(messagePrototype && connectionDetail){
+        connectionDetail.textContent=kind==='transport-error'
+          ?(state.message||'No response from the lab server.')
+          :kind==='http-error'?'HTTP '+(state.message||'error')+'. Live status is unavailable.':'';
+      }else{
+        connectionMessage.textContent=connectionText;
+      }
       connectionMessage.dataset.scState=kind==='http-error'?'warning':'failure';
       connectionMessage.hidden=kind!=='transport-error'&&kind!=='http-error';
       connectionMessage.setAttribute('role',kind==='transport-error'?'alert':'status');
