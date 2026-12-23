@@ -182,7 +182,7 @@
       if (state.status.state === 'exited' && old !== 'exited') notice(state.status.error, true);
       controls();
       if (state.view === 'lab') drawLab();
-    } catch (e) {notice('Hub connection: ' + e.message, true);}
+    } catch (e) { /* Shared Infrastructure status owns background API failures. */ }
   }
   async function start() {
     if (!state.lab) return notice('Select a lab first.', true);
