@@ -778,7 +778,7 @@ function guardedPreview(){
   clearTimeout(guardedPreview.timer);
   guardedPreview.timer=setTimeout(async()=>{
     try{await refreshPreview();}
-    catch(e){$('pose-label').textContent=e.message;}
+    catch(e){if(!window.SCROBOT?.isTransportFailure(e))$('pose-label').textContent=e.message;}
   },100);
 }
 // Native Plotly SVG scatter renderer for every Tracker plot.
@@ -1096,7 +1096,7 @@ async function refreshCommonComparison(){
       view.append(caution);
     }
   }catch(e){
-    if(request===comparisonRequest)
+    if(request===comparisonRequest&&!window.SCROBOT?.isTransportFailure(e))
       view.textContent='Comparison unavailable: '+e.message;
   }
 }
@@ -1174,7 +1174,7 @@ async function loadTimeline(name){
     drawTimeline();
     renderTrajectoryRunList();
   }catch(e){
-    if(timelineName===name){
+    if(timelineName===name&&!window.SCROBOT?.isTransportFailure(e)){
       $('timeline-fields').textContent=e.message;
       notify('Could not open trajectory: '+e.message,true);
     }
@@ -1663,7 +1663,7 @@ async function refreshBatchPerformance(){
     if(request!==performanceRequest)return;
     renderBatchPerformance(data);
   }catch(e){
-    if(request===performanceRequest){
+    if(request===performanceRequest&&!window.SCROBOT?.isTransportFailure(e)){
       view.textContent='Batch comparison unavailable: '+e.message;performanceKey=null;
     }
   }
