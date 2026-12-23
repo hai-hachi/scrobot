@@ -20,7 +20,11 @@ class LabVisualStyleTests(unittest.TestCase):
                     self.assertEqual(text.count(START), 0)
                     self.assertEqual(text.count(END), 0)
                     self.assertTrue(text.rstrip().endswith(shared_css()))
-                elif path != PERFORMANCE_HTML:
+                elif path == PERFORMANCE_HTML:
+                    self.assertEqual(text.count(START), 0)
+                    self.assertEqual(text.count(END), 0)
+                    self.assertTrue(text.rstrip().endswith("</html>"))
+                else:
                     self.assertEqual(text.count(START), 1)
                     self.assertEqual(text.count(END), 1)
                 if path != EXTERNAL:
