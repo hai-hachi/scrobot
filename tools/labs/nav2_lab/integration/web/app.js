@@ -725,7 +725,7 @@ async function refreshStatus(){
  if(refreshingStatus)return;
  refreshingStatus=true;
  try{const state=await api('/api/integration/status');displayStatus(state);}
- catch(error){$('connection').textContent='Disconnected';notice('Integration backend disconnected: '+error.message,true);}
+ catch(error){ /* Shared Infrastructure status owns background API failures. */ }
  finally{refreshingStatus=false;}
 }
 async function command(route,body){
