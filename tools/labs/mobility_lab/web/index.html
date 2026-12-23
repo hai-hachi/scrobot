@@ -1034,7 +1034,7 @@ async function scStatusRequest(url, options) {
   <h2>01 · Experiment</h2>
   <div class="control"><label>90 RPM floor-loaded test profile</label><select id="profile"><option value="left">Left wheel only</option><option value="right">Right wheel only</option><option value="forward">Both wheels forward</option><option value="reverse">Both wheels reverse</option><option value="spin">Spin in place (L− / R+)</option></select></div>
   <div id="controls-experiment"></div>
-  <div class="buttons"><button id="run" class="primary">▶ Run 90 RPM test</button><button id="abort" class="danger">■ Stop</button><button id="save" title="Save the completed run as a timestamped recording with CSV samples and result metadata.">Save result</button><button id="csv" title="Export the current run's recorded sample channels as CSV.">Export CSV</button></div>
+  <div class="buttons"><button id="run" class="primary">▶ Run 90 RPM test</button><button id="abort" class="danger">■ Stop</button><button id="save" title="Save the completed run as a timestamped recording containing samples.csv and the full result.json.">Save Result</button></div>
   <p class="hint sc-description">Direct command to <code>/diff_drive_controller/cmd_vel</code>, with NO Nav2, no mission and no velocity smoother. The robot stays on Gazebo's floor with wheel and caster collisions enabled.</p>
  </div>
  <div class="panel">
@@ -1100,13 +1100,12 @@ async function scStatusRequest(url, options) {
   <p style="margin-bottom:10px">September 22, 2026 STM32 PID validation, 903 samples per motor at ~100 Hz. Left settled within 2% in <b>0.210 s</b>; right in <b>0.220 s</b>.</p>
   <p id="referenceInfo" class="hint sc-contextual-message" style="margin-bottom:14px">Loading bundled WL/WR references...</p>
   <div class="upload"><input id="matlabFile" type="file" accept=".csv,text/csv"><button id="import" title="Use a MATLAB CSV file as the real wheel-response reference for comparison.">Override with CSV</button><button id="builtin" title="Remove the imported override and reload the bundled September 22 left/right wheel recordings.">Restore bundled data</button></div>
-  <p class="hint sc-description" id="result-actions-help" style="margin-top:9px"><b>Result actions:</b> <b>Save Result</b> stores the completed run in a timestamped recording folder with sample CSV and result JSON. <b>Export CSV</b> opens the current run's recorded samples as a CSV table. <b>Export JSON</b> opens the full structured result, including settings, samples and metrics. <b>Import CSV</b> replaces the real-response reference with your MATLAB-exported wheel data. <b>Restore Data</b> removes that imported override and reloads the bundled September 22 reference recordings.</p>
+  <p class="hint sc-description" id="result-actions-help" style="margin-top:9px"><b>Result actions:</b> <b>Save Result</b> stores the completed run in a timestamped recording folder. Each recording includes <code>samples.csv</code> with the recorded sample channels and <code>result.json</code> with settings, metrics, reference provenance and run metadata. Separate CSV and JSON export buttons are unnecessary because both files are included in the saved recording. <b>Import CSV</b> replaces the real-response reference with your MATLAB-exported wheel data. <b>Restore Data</b> removes that imported override and reloads the bundled September 22 reference recordings.</p>
   <p class="hint sc-description" style="margin-top:9px">CSV: <code>time_s,left_actual_rpm,right_actual_rpm</code> (either wheel column optional). Time zero is the rising RPM command edge. The bundled data includes separately aligned stopping responses. Each physical run tested only one wheel: combined forward/spin tests intentionally have no direct real-world RPM comparison.</p>
   <div class="metrics" style="grid-template-columns:1fr 1fr">
     <div class="metric"><small>Left RPM RMSE vs real</small><strong id="leftRmse">—</strong><span>Measured wheel speed vs reference · RPM</span></div>
     <div class="metric"><small>Right RPM RMSE vs real</small><strong id="rightRmse">—</strong><span>Measured wheel speed vs reference · RPM</span></div>
   </div>
-  <div class="buttons"><button id="downloadJson" title="Open the full current experiment result as JSON, including settings, samples and metrics.">Export full JSON</button></div>
  </div>
  <footer>Calibration-only environment. Physical friction and joint damping are applied when Gazebo respawns. The lab does not overwrite your production URDF, world, lighting settings, or normal velocity pipeline. Repeated tests start from rest; use Restart Gazebo for identical starting poses.</footer>
 </section>
@@ -1184,8 +1183,6 @@ $("publish").onclick=()=>invoke(async()=>{
 $("run").onclick=()=>invoke(async()=>{await api("/api/settings",currentConfig());await api("/api/run",{});notify("Running step-response test...")});
 $("abort").onclick=()=>invoke(async()=>{await api("/api/abort",{});notify("Stopped and commanded zero.")});
 $("save").onclick=()=>invoke(async()=>{const r=await api("/api/save",{});notify("Saved: "+r.saved)});
-$("csv").onclick=()=>window.open("/api/last.csv","_blank");
-$("downloadJson").onclick=()=>window.open("/api/result","_blank");
 $("import").onclick=()=>invoke(async()=>{
  const f=$("matlabFile").files[0];if(!f)throw Error("Choose a MATLAB-exported CSV first.");
  const res=await api("/api/reference",{csv:await f.text()});notify("Imported "+res.rows+" time-aligned samples.");
@@ -1309,8 +1306,6 @@ function display(data){
  $("run").disabled=busy||data.physics_dirty||!data.controller_ready||!data.gazebo_alive||["pre","hold","post"].includes(data.stage);
  $("abort").disabled=!["pre","hold","post"].includes(data.stage);
  $("save").disabled=!data.metrics;
- $("csv").disabled=!data.metrics;
- $("downloadJson").disabled=!data.metrics;
  renderMetrics(data);chart("leftChart",data,"left");chart("rightChart",data,"right");pathPlot(data);
  const infra=window.SCROBOT;
  if(data.server_error)infra?.setInfrastructureMessage('mobility-runtime',data.server_error,'error');
@@ -1566,7 +1561,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['abort','Cancel']]);
       group(null,[['load-lab-config','Load YAML'],['apply','Save YAML'],['publish','Publish']]);
-      group(null,[['save','Save Result'],['csv','Export CSV'],['downloadJson','Export JSON'],['import','Import CSV'],['builtin','Restore Data']]);
+      group(null,[['save','Save Result'],['import','Import CSV'],['builtin','Restore Data']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});

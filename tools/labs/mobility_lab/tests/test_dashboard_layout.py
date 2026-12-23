@@ -77,12 +77,18 @@ class MobilityDashboardLayoutTests(unittest.TestCase):
         self.assertIn("text-align:right", self.html)
 
     def test_action_bar_yaml_and_result_actions_are_described(self):
-        for action_id in ("load-lab-config", "apply", "publish", "save", "csv",
-                          "downloadJson", "import", "builtin"):
+        for action_id in ("load-lab-config", "apply", "publish", "save", "import", "builtin"):
             self.assertIn(f'id="{action_id}"', self.html)
-        for label in ("Save Result", "Export CSV", "Export JSON",
-                      "Import CSV", "Restore Data"):
+        for removed_id in ("csv", "downloadJson"):
+            self.assertNotIn(f'id="{removed_id}"', self.html)
+        for label in ("Save Result", "Import CSV", "Restore Data"):
             self.assertIn(label, self.html)
+        self.assertNotIn("Export CSV", self.html)
+        self.assertNotIn("Export full JSON", self.html)
+        self.assertNotIn('$("csv").onclick', self.html)
+        self.assertNotIn('$("downloadJson").onclick', self.html)
+        self.assertIn("samples.csv", self.html)
+        self.assertIn("result.json", self.html)
         self.assertIn('id="result-actions-help"', self.html)
         self.assertIn("Load YAML", self.html)
         self.assertNotIn("Publish to main simulation", self.html)

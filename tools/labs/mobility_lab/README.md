@@ -55,8 +55,11 @@ Gazebo process; it never launches or stops that process.
 4. Repeat on the right wheel, then forward, reverse and spin profiles. For
    identical starting poses, click **Restart Gazebo with physics** before each
    run. Wait for wheel states to become ready again.
-5. Save each recording; a complete CSV and metadata JSON are saved beneath
-   `~/scrobot_ws/evaluation_results/mobility_lab/recordings/`.
+5. Click **Save Result** after each completed run. It creates a timestamped
+   recording beneath `~/scrobot_ws/evaluation_results/mobility_lab/recordings/`,
+   containing `samples.csv` (all recorded sample channels) and `result.json`
+   (the full result, settings, metrics, reference provenance and run metadata).
+   Separate CSV/JSON export buttons are not needed: both files are saved together.
 
 The command generator uses `r=0.050 m` and wheel separation `L=0.420 m`:
 
