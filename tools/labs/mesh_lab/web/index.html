@@ -1144,7 +1144,7 @@ const checkboxes=new Set(['lighting_enabled','shadows_enabled','depth_camera']);
 let dirty=false,initialized=false,guiLive=false,rvizLive=false;
 let meshState=null,benchmarkWasRunning=false,actionCount=0;
 function meshInfrastructureMessages(data){
- if(!data)return ["Waiting for Mesh Lab backend status"];
+ if(!data)return [];
  return data.gazebo_running?[]:["Gazebo inspection scene is not running"];
 }
 function renderMeshInfrastructure(){
@@ -1181,8 +1181,7 @@ function loadSettings(data){for(const id of fields){
  if(checkboxes.has(id))$(id).checked=data[id];else $(id).value=data[id]
 }initialized=true;dirty=false}
 async function action(path,payload={}){
- const labels={'/api/start':'Starting simulation','/api/stop':'Stopping simulation','/api/restart':'Restarting simulation','/api/apply':'Applying inspection scene','/api/save':'Saving YAML','/api/benchmark':'Starting benchmark','/api/rviz/open':'Opening RViz','/api/rviz/close':'Closing RViz','/api/gazebo-gui/open':'Opening Gazebo GUI','/api/gazebo-gui/close':'Closing Gazebo GUI'};
- actionCount++;experimentNotice((labels[path]||'Applying settings')+'…');
+ actionCount++;
  try{const r=await scStatusRequest(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
  const body=await r.json();if(!r.ok||body.ok===false)throw new Error(body.error||'Request failed');
  experimentNotice(body.message||'Completed');return true
