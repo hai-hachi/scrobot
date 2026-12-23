@@ -83,7 +83,7 @@ def render_performance_html(source):
         raise ValueError("Expected one complete legacy theme block after Performance Lab </html>")
     if trailing.index(START) > trailing.index(END):
         raise ValueError("Legacy Performance Lab theme markers are out of order")
-    return source[:document_end].rstrip() + "\\n"
+    return source[:document_end].rstrip() + "\n"
 
 def render(source, *, inline):
     replacement = block()
