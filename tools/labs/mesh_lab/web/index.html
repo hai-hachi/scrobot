@@ -1214,7 +1214,7 @@ async function refreshAudit(userInitiated=false){if(userInitiated)experimentNoti
  $('geometryRows').replaceChildren(makeTable(['Model','Link','Type','Name','Shape','Triangles','Source / sizes','Local pose'],parts));
  $('jointRows').replaceChildren(makeTable(['Joint','Type','Parent → child','Origin XYZ','Origin RPY'],(data.robot.joints||[]).map(j=>[j.name,j.type,j.parent+' → '+j.child,j.xyz,j.rpy])));
  $('auditError').textContent=data.robot.error||'';if(userInitiated)experimentNotice(data.robot.error?'Audit: '+data.robot.error:'Geometry audit refreshed');
- }catch(e){$('auditError').textContent='Audit unavailable: '+e.message;if(userInitiated)experimentNotice('Audit unavailable: '+e.message)}}
+ }catch(e){if(!window.SCROBOT?.isTransportFailure(e)){$('auditError').textContent='Audit unavailable: '+e.message;if(userInitiated)experimentNotice('Audit unavailable: '+e.message);}}}
 async function poll(){try{const r=await scStatusRequest('/api/status');if(!r.ok)throw Error('Status unavailable');const data=await r.json();
  meshState=data;renderMeshInfrastructure();
  guiLive=!!data.gazebo_gui?.running;
@@ -1279,7 +1279,7 @@ poll();refreshAudit();setInterval(poll,1000);
       const info=await r.json();
       slider.value=String(info.max_rtf);
       show();
-    }catch(e){note.textContent="Unable to load RTF cap: "+e.message;}
+    }catch(e){if(!window.SCROBOT?.isTransportFailure(e))note.textContent="Unable to load RTF cap: "+e.message;}
     btn.addEventListener("click",async()=>{
       btn.disabled=true;
       try{
@@ -1291,7 +1291,7 @@ poll();refreshAudit();setInterval(poll,1000);
         if(!r.ok || result.error)throw new Error(result.error||"HTTP "+r.status);
         note.textContent="Saved "+Number(result.max_rtf??slider.value).toFixed(2)+
           "× Gazebo RTF cap. Stop and restart this lab simulation to apply. Production YAML and simulated-Hz targets are unchanged.";
-      }catch(e){note.textContent="Unable to save RTF cap: "+e.message;}
+      }catch(e){if(!window.SCROBOT?.isTransportFailure(e))note.textContent="Unable to save RTF cap: "+e.message;}
       finally{btn.disabled=false;}
     });
   }
