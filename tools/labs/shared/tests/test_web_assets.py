@@ -47,6 +47,16 @@ class WebAssetsTests(unittest.TestCase):
         self.assertIn("/* lab-specific CSS */", rendered)
         self.assertTrue(rendered.rstrip().endswith(shared))
 
+    def test_performance_html_drops_legacy_theme_text_after_document(self):
+        path = sync_lab_theme.PERFORMANCE_HTML
+        original = path.read_text(encoding="utf-8")
+        rendered = web_assets.read_web_asset(path).decode("utf-8")
+        self.assertNotIn(sync_lab_theme.START, rendered)
+        self.assertNotIn(sync_lab_theme.END, rendered)
+        self.assertTrue(rendered.rstrip().endswith("</html>"))
+        self.assertEqual(sync_lab_theme.expected_for(path, rendered), rendered)
+        self.assertIn(sync_lab_theme.START, original)  # Legacy snapshot exercises migration.
+
     def test_other_assets_unchanged(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "app.js"
