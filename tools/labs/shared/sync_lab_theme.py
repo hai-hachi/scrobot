@@ -61,6 +61,30 @@ def render_external(source):
     return source.rstrip() + "\n\n" + replacement + "\n"
 
 
+
+
+def render_performance_html(source):
+    """Drop the legacy raw CSS block accidentally appended after </html>.
+
+    Performance Lab uses /style.css. A shared theme block after the HTML
+    document is not CSS to the browser; it becomes visible page text.
+    Preserve the actual document and remove only the complete legacy tail.
+    """
+    html_end = source.rfind("</html>")
+    if html_end < 0:
+        raise ValueError("Performance Lab HTML is missing its closing </html> tag")
+    document_end = html_end + len("</html>")
+    trailing = source[document_end:]
+    if not trailing.strip():
+        return source
+    if START not in trailing and END not in trailing:
+        raise ValueError("Unexpected non-whitespace content after Performance Lab </html>")
+    if trailing.count(START) != 1 or trailing.count(END) != 1:
+        raise ValueError("Expected one complete legacy theme block after Performance Lab </html>")
+    if trailing.index(START) > trailing.index(END):
+        raise ValueError("Legacy Performance Lab theme markers are out of order")
+    return source[:document_end].rstrip() + "\\n"
+
 def render(source, *, inline):
     replacement = block()
     old = re.compile(re.escape(START) + r"[\s\S]*?" + re.escape(END))
@@ -118,8 +142,10 @@ def expected_for(path, original):
     is_performance = path == PERFORMANCE_HTML.resolve()
     if path == EXTERNAL.resolve():
         expected = render_external(original)
+    elif is_performance:
+        expected = render_performance_html(original)
     else:
-        expected = original if is_performance else render(original, inline=inline_path is not None)
+        expected = render(original, inline=inline_path is not None)
     if inline_path is not None or is_performance:
         lab = (PERFORMANCE_HTML if is_performance else inline_path).parents[1].name.removesuffix("_lab")
         expected = render_components(render_layout(expected, lab))
