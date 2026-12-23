@@ -87,8 +87,7 @@ body.sc-lab .sc-masthead{position:static;display:flex;align-items:center;gap:20p
 body.sc-lab main.sc-content{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;padding:24px 24px calc(var(--sc-footer-height) + 24px)}
 body.sc-lab .sc-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}
 body.sc-lab .sc-hero h1{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.4px;margin:0;padding:0}
-body.sc-lab .sc-hero :is(p,#message,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
-body.sc-lab .sc-hero #message{min-height:0;padding:0;border:0;color:var(--sc-muted)}
+body.sc-lab .sc-hero :is(p,#configStatus){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
 body.sc-lab .sc-section-tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;width:100%;max-width:none;margin:8px 0 12px;padding:0;border:0;justify-content:start}
 body.sc-lab .sc-section-tabs>button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:34px;margin:0;padding:7px 9px;border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);color:var(--sc-text);font-size:11px;font-weight:650;line-height:1.5;text-align:center;box-shadow:none}
 body.sc-lab .sc-section-tabs>button.active,body.sc-lab .sc-section-tabs>button.active:hover:not(:disabled){background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border);box-shadow:none}
@@ -220,9 +219,6 @@ body.sc-lab #lab-rtf-control.sc-speed strong{font-size:12px}
 body.sc-lab #lab-rtf-control.sc-speed #lab-rtf-note{font-size:11px!important;line-height:1.5;margin:6px 0 0!important}
 
 body.sc-lab .sc-actionbar{font-family:inherit;letter-spacing:0;text-transform:none}
-body.sc-lab .sc-hero :is(#actionError,#message):empty{display:none}
-body.sc-lab .sc-hero :is(#actionError,#message){flex-basis:100%;font-size:11px;line-height:1.5;margin:0}
-body.sc-lab .sc-hero :is(#actionError,#message).error{color:var(--sc-danger)}
 body.sc-lab .sc-actionbar button[aria-pressed="true"]{background:var(--sc-selected);color:var(--sc-selected-text);border-color:var(--sc-selected-border)}
 body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:1.4;margin:0 0 6px}
 
@@ -945,7 +941,6 @@ async function scStatusRequest(url, options) {
    <button id="publish">Publish to Main Simulation</button>
   </div>
   <p id="cameraYamlStatus" class="hint sc-description">Save Camera Lab YAML, then publish it separately when ready.</p>
-  <p id="message" class="hint" role="status"></p>
  </section>
  <div>
   <section class="card">
@@ -1139,10 +1134,9 @@ async function request(path,payload){
  return body;
 }
 function notify(message,error=false){
- const element=currentTab==="apriltags"?$("tagActionStatus"):$("message");
- if(!element)return;
- element.textContent=(error?"Action failed: ":"")+message;
- if(element.style)element.style.borderLeftColor=error?"#f3a77b":"#5bd9c8";
+ const severity=error?"error":"success";
+ if(window.SCROBOT?.notify){window.SCROBOT.notify(message,severity);return;}
+ (window.__scPendingNotifications ||= []).push({message,severity});
 }
 async function action(fn){
  if(busy)return;
