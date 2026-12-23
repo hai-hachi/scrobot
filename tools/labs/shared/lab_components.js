@@ -391,7 +391,7 @@
           if (!offlineVisibility.has(node)) offlineVisibility.set(node, node.hidden);
           node.hidden = true;
         } else if (offlineVisibility.has(node)) {
-          node.hidden = !node.textContent.trim();
+          node.hidden = offlineVisibility.get(node);
           offlineVisibility.delete(node);
         }
       });
@@ -400,7 +400,7 @@
     window.SCROBOT.isTransportFailure = error => {
       const text = String(error?.message ?? error ?? '');
       return window.__scConnection?.kind === 'transport-error' &&
-        /failed to fetch|networkerror|network request failed|load failed|err_connection_refused|err_network|local web service unavailable/i.test(text);
+        /failed to fetch|networkerror|network request failed|load failed|err_connection_refused|err_network|local web service unavailable|lab service unavailable/i.test(text);
     };
     window.SCROBOT.notify = (message, severity = 'info', options = {}) => {
       const text = String(message ?? '').trim();
