@@ -80,7 +80,23 @@ footer{text-align:center;font-size:10px;letter-spacing:1.5px;color:#7893a6;paddi
 @media(max-width:1020px){.form-grid,.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}main.sc-content{padding:20px 15px}.lab-head{padding:12px 15px}}
 @media(max-width:680px){.form-grid,.metric-grid{grid-template-columns:1fr}.split{gap:8px}.hero{flex-direction:column;align-items:flex-start}.panel{padding:13px}.panel-heading{flex-direction:column;align-items:flex-start}.connection{margin-left:0}.tab{padding:7px 9px}main.sc-content{padding:15px 10px}}
 
-/* SCROBOT_LAB_THEME_BEGIN */
+/* Full error card for Performance Lab notices after the shared status reset. */
+body.sc-lab .sc-hero > .sc-status-messages > #notice.error {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:8px 12px;
+  border:1px solid #85515f;
+  border-radius:6px;
+  background:#40242b;
+  color:#ffd0d3;
+  line-height:1.45;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
 /* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
  * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
 :root{
@@ -925,4 +941,3 @@ body :is(#courtMap,#courtmap,#robotPoseMap) {
   aspect-ratio:2/1;
   max-width:none;
 }
-/* SCROBOT_LAB_THEME_END */
