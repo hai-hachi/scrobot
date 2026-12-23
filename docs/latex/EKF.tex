@@ -1,0 +1,513 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,margin=24mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\setcounter{MaxMatrixCols}{20}
+
+\definecolor{navy}{HTML}{17324D}
+\definecolor{blue}{HTML}{2463A6}
+\definecolor{pale}{HTML}{EEF4F8}
+\definecolor{muted}{HTML}{526575}
+\definecolor{codebg}{HTML}{F3F6F8}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue,
+  pdftitle={SCROBOT Extended Kalman Filter Mathematics},
+  pdfauthor={SCROBOT},
+  pdfsubject={EKF state estimation model, equations, sensor selection, and tuning}
+}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SCROBOT / Localization}
+\rhead{Extended Kalman Filter}
+\cfoot{\thepage}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=18pt,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=20pt,itemsep=3pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{black!12},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\newcommand{\state}{\bm{x}}
+\newcommand{\measurement}{\bm{z}}
+\newcommand{\cov}[1]{\bm{#1}}
+\newcommand{\transpose}{^{\mathsf T}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{\Huge\bfseries SCROBOT Extended Kalman Filter\\[4pt]
+  \Large Mathematical Model, Sensor Fusion, and Tuning}
+\author{SCROBOT Robotics}
+\date{24 December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{center}
+\fcolorbox{navy!25}{pale}{\parbox{0.92\textwidth}{
+\textbf{Scope.} This note explains the 15-state Extended Kalman Filter (EKF)
+used by SCROBOT through ROS 2 \texttt{robot\_localization}. It distinguishes
+the general EKF mathematics from the measurements selected by the current
+SCROBOT configuration. It is a mathematical and configuration reference, not
+a claim that the covariance values have been physically calibrated.
+}}
+\end{center}
+
+\textbf{Status:} Current configuration reference\\
+\textbf{Owner:} \texttt{scrobot\_localization}\\
+\textbf{Verified against:} PR \#49 source snapshot\\
+\textbf{Source commit:} \texttt{74a113ca880d6b4d5e19e24b6e62b8e3eb9bcf4d}\\
+\textbf{Last reviewed:} 2026-12-24
+
+\tableofcontents
+\newpage
+
+\section{Where the EKF sits in SCROBOT}
+
+SCROBOT uses two measurement paths which meet at the EKF:
+
+\begin{itemize}
+  \item \textbf{Wheel path:} STM32 encoder counts on the real robot, or
+  Gazebo wheel-joint state in simulation, become \texttt{/joint\_states}.
+  \texttt{diff\_drive\_controller} integrates wheel position and publishes
+  \texttt{/diff\_drive\_controller/odom}.
+  \item \textbf{IMU path:} The D435i raw IMU is transformed into the robot frame.
+  \texttt{imu\_filter\_madgwick} estimates orientation and publishes
+  \texttt{/imu/data}.
+\end{itemize}
+
+The EKF consumes selected fields from those messages and publishes
+\texttt{/odometry/filtered}. Gazebo ground truth is an evaluation reference;
+it is not an EKF input in this configuration.
+
+\begin{lstlisting}[caption={Relevant SCROBOT EKF settings}]
+frequency: 100.0
+sensor_timeout: 0.1
+two_d_mode: true
+world_frame: odom
+publish_tf: true
+publish_acceleration: false
+
+odom0: /diff_drive_controller/odom
+odom0_config: [true, true, false,
+               false, false, false,
+               false, true, false,
+               false, false, false,
+               false, false, false]
+
+imu0: /imu/data
+imu0_config: [false, false, false,
+              false, false, true,
+              false, false, false,
+              false, false, true,
+              false, false, false]
+\end{lstlisting}
+
+The arrays follow this fixed state order:
+\[
+[x,y,z,\ \phi,\theta,\psi,\ v_x,v_y,v_z,\
+ \omega_x,\omega_y,\omega_z,\ a_x,a_y,a_z].
+\]
+A Boolean \texttt{true} selects the corresponding measurement variable;
+\texttt{false} excludes it from that sensor's correction step.
+
+\section{The 15-dimensional state}
+
+The filter maintains the state
+\begin{equation}
+\state_k =
+\begin{bmatrix}
+ x \\ y \\ z \\ 
+ \phi \\ \theta \\ \psi \\ 
+ v_x \\ v_y \\ v_z \\ 
+ \omega_x \\ \omega_y \\ \omega_z \\ 
+ a_x \\ a_y \\ a_z
+\end{bmatrix}\transpose \in \R^{15}.
+\label{eq:state}
+\end{equation}
+
+Here $(x,y,z)$ is position, $(\phi,\theta,\psi)$ is roll-pitch-yaw,
+$(v_x,v_y,v_z)$ is linear velocity, $(\omega_x,\omega_y,\omega_z)$ is
+angular velocity, and $(a_x,a_y,a_z)$ is linear acceleration. Linear
+velocities and accelerations are expressed in the robot/body coordinate frame;
+pose is represented in the world frame. The implementation's full motion model
+handles three-dimensional orientation coupling.
+
+\subsection{Planar constraint}
+
+SCROBOT sets \texttt{two\_d\_mode: true}. The filter retains its 15-state
+representation but constrains the out-of-plane variables to zero using
+zero-valued pseudo-measurements. These include $z$, roll, pitch, and their
+corresponding velocity and acceleration states. The intended operating model is
+therefore planar motion on the court, not a separately implemented 3-state EKF.
+
+\section{Prediction: the motion model}
+
+The nonlinear state transition is written generally as
+\begin{equation}
+\state_k^- = f(\state_{k-1}^+,\Delta t) + \bm{w}_{k-1},
+\qquad \bm{w}_{k-1}\sim\mathcal{N}(\bm{0},\cov{Q}_k).
+\label{eq:process}
+\end{equation}
+The superscript $+$ denotes the corrected estimate at the previous step; $-$
+denotes the prediction before the next measurement correction.
+
+For intuition, the planar part of the motion model can be written as
+\begin{align}
+ x_k^- &= x_{k-1}^+
+ +(v_x\cos\psi-v_y\sin\psi)\Delta t
+ +\tfrac12(a_x\cos\psi-a_y\sin\psi)\Delta t^2,\\
+ y_k^- &= y_{k-1}^+
+ +(v_x\sin\psi+v_y\cos\psi)\Delta t
+ +\tfrac12(a_x\sin\psi+a_y\cos\psi)\Delta t^2,\\
+ \psi_k^- &= \psi_{k-1}^+ + \omega_z\Delta t,\\
+ v_{x,k}^- &= v_{x,k-1}^+ + a_x\Delta t,\\
+ v_{y,k}^- &= v_{y,k-1}^+ + a_y\Delta t,\\
+ \omega_{z,k}^- &= \omega_{z,k-1}^+.
+\end{align}
+These equations are a planar explanatory reduction. The package evaluates its
+full three-dimensional transfer function and its Jacobian, then applies the
+planar constraints when \texttt{two\_d\_mode} is enabled.
+
+\subsection{The transition Jacobian $F_k$}
+
+The Extended Kalman Filter linearizes the nonlinear transition around the
+current estimate:
+\begin{equation}
+ F_k = \left.\frac{\partial f(\state,\Delta t)}
+ {\partial \state}\right|_{\state=\state_{k-1}^+}.
+\label{eq:F}
+\end{equation}
+$F_k$ is a $15\times15$ Jacobian. Its entries depend on the current attitude,
+velocity, acceleration, and elapsed time. The EKF computes it during each
+prediction; it is not normally entered manually in YAML.
+
+\subsection{Prediction covariance}
+
+Let $P_{k-1}^+$ describe uncertainty in the previous corrected state. The
+prediction is
+\begin{equation}
+ P_k^- = F_k P_{k-1}^+ F_k\transpose + \Delta t\,Q.
+\label{eq:predict_cov}
+\end{equation}
+The factor $\Delta t$ is important for this implementation: the Jazzy
+\texttt{robot\_localization} EKF adds the configured process-noise covariance
+scaled by elapsed time. This is the implementation's convention; other
+textbooks may define a time-discretized $Q_k$ which already includes the time
+scaling, and then write the equation without an explicit $\Delta t$.
+
+\section{Measurement model: what SCROBOT fuses}
+
+A sensor measurement is modelled as
+\begin{equation}
+ \measurement_k = h(\state_k) + \bm{v}_k,
+ \qquad \bm{v}_k\sim\mathcal{N}(\bm{0},R_k).
+\end{equation}
+For the selected pose, twist, and IMU fields in this configuration, the
+measurement function is a selection of state components. The resulting
+measurement matrices are formed dynamically from the enabled configuration
+entries.
+
+\subsection{Wheel odometry}
+
+The selected wheel-odometry measurement is
+\begin{equation}
+ \measurement_{\mathrm{wheel}} =
+ \begin{bmatrix}x_{\mathrm{wheel}}\\y_{\mathrm{wheel}}\\v_{y,\mathrm{wheel}}\end{bmatrix},
+ \qquad
+ H_{\mathrm{wheel}} =
+ \begin{bmatrix}
+ 1&0&0&0&0&0&0&0&0&0&0&0&0&0&0\\
+ 0&1&0&0&0&0&0&0&0&0&0&0&0&0&0\\
+ 0&0&0&0&0&0&0&1&0&0&0&0&0&0&0
+ \end{bmatrix}.
+\label{eq:Hwheel}
+\end{equation}
+The first two rows select the wheel-integrated $x$ and $y$ pose. The third
+row selects lateral velocity $v_y$. The differential-drive constraint is
+$v_y\simeq0$: the robot cannot command pure sideways translation. This
+zero-valued measurement helps constrain lateral drift, but its covariance must
+still allow for real wheel slip and model mismatch.
+
+Wheel-derived yaw, forward velocity $v_x$, and wheel-derived yaw rate are not
+fused by the current configuration. The controller still uses both wheel
+motions internally to calculate its odometry pose; excluding yaw from the EKF
+measurement does not mean wheel rotation is ignored by the odometry controller.
+
+\subsection{IMU}
+
+The selected IMU measurement is
+\begin{equation}
+ \measurement_{\mathrm{IMU}} =
+ \begin{bmatrix}\psi_{\mathrm{IMU}}\\\omega_{z,\mathrm{IMU}}\end{bmatrix},
+ \qquad
+ H_{\mathrm{IMU}} =
+ \begin{bmatrix}
+ 0&0&0&0&0&1&0&0&0&0&0&0&0&0&0\\
+ 0&0&0&0&0&0&0&0&0&0&0&1&0&0&0
+ \end{bmatrix}.
+\label{eq:Himu}
+\end{equation}
+Yaw provides heading information and $\omega_z$ provides the measured rate of
+rotation. Wheel yaw is deliberately excluded so the IMU owns the heading
+measurement in this configuration.
+
+The current IMU configuration does not fuse linear acceleration. The raw
+accelerometer is used upstream by the Madgwick filter for orientation
+estimation, but that does not automatically mean its acceleration is fused by
+the EKF. Acceleration fusion would require enabling the appropriate
+\texttt{imu0\_config} entries and verifying frame, units, gravity handling,
+and covariance.
+
+\subsection{How $H$ is constructed}
+
+For each incoming measurement, the implementation builds a reduced matrix
+whose rows correspond only to enabled, finite measurement components. In
+abstract form,
+\[
+ H_k =
+ \begin{bmatrix}
+ \bm{e}_{i_1}\transpose\\
+ \bm{e}_{i_2}\transpose\\
+ \vdots\\
+ \bm{e}_{i_m}\transpose
+ \end{bmatrix},
+\]
+where $\bm{e}_{i_j}$ is a 15-dimensional unit vector selecting state index
+$i_j$. Therefore, each sensor update uses its own reduced $H_k$ and
+corresponding measurement covariance submatrix $R_k$. The matrix is $m\times15$,
+not necessarily a fixed full matrix shared by all sensors. The wheel update in
+Equation~\eqref{eq:Hwheel} has $m=3$; the IMU update in
+Equation~\eqref{eq:Himu} has $m=2$.
+
+\section{Correction: comparing prediction with a measurement}
+
+For one selected measurement, the EKF first computes the innovation (the
+measurement minus its predicted value):
+\begin{equation}
+ \bm{r}_k = \measurement_k - H_k\state_k^-.
+\label{eq:innovation}
+\end{equation}
+For the selected state variables above, $h(\state)=H\state$. Angle innovations
+such as yaw are normalized to the interval $[-\pi,\pi]$ so that crossing the
+$-\pi/\pi$ boundary does not create a spurious full-turn error.
+
+The innovation covariance is
+\begin{equation}
+ S_k = H_kP_k^-H_k\transpose + R_k,
+\end{equation}
+and the Kalman gain is
+\begin{equation}
+ K_k = P_k^-H_k\transpose S_k^{-1}.
+\label{eq:gain}
+\end{equation}
+The state estimate is corrected by
+\begin{equation}
+ \state_k^+ = \state_k^- + K_k\bm{r}_k.
+\label{eq:correct_state}
+\end{equation}
+The gain balances uncertainty in the prediction ($P^-$) against uncertainty
+in the measurement ($R$). A smaller measurement variance generally gives that
+measurement more influence; larger prediction uncertainty generally makes
+the filter more receptive to a new measurement.
+
+\subsection{Covariance correction: Joseph form}
+
+The Jazzy implementation updates covariance using the Joseph form:
+\begin{equation}
+ P_k^+ = (I-K_kH_k)P_k^-(I-K_kH_k)\transpose
+       +K_kR_kK_k\transpose.
+\label{eq:joseph}
+\end{equation}
+This form is preferred for improved numerical behavior and preservation of
+covariance properties in finite-precision computation.
+
+\section{Meaning and tuning of the covariance matrices}
+
+\subsection{Process-noise covariance $Q$}
+
+$Q$ describes uncertainty in the prediction model: wheel slip, unmodelled
+acceleration, imperfect kinematics, and other disturbances. Increasing a
+diagonal entry generally increases predicted uncertainty for that state and
+therefore makes the filter more responsive to measurements that constrain it.
+The transition Jacobian and cross-covariances mean the effect is not always
+isolated to one output variable.
+
+SCROBOT does not currently set \texttt{process\_noise\_covariance} in its
+\texttt{ekf.yaml}. The Jazzy package defaults to the following diagonal values
+in state order. These are upstream defaults, not SCROBOT-calibrated values.
+\begin{center}
+\small
+\begin{tabular}{@{}ll|ll@{}}
+\toprule
+State & Default & State & Default\\
+\midrule
+$x$ & 0.050 & $y$ & 0.050\\
+$z$ & 0.060 & $\phi$ & 0.030\\
+$\theta$ & 0.030 & $\psi$ & 0.060\\
+$v_x$ & 0.025 & $v_y$ & 0.025\\
+$v_z$ & 0.040 & $\omega_x$ & 0.010\\
+$\omega_y$ & 0.010 & $\omega_z$ & 0.020\\
+$a_x$ & 0.010 & $a_y$ & 0.010\\
+$a_z$ & 0.015 & &\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The parameter accepts either all 225 entries of the $15\times15$ matrix or
+its 15 diagonal entries. Off-diagonal terms can represent correlated process
+noise, but should not be added without a defensible model.
+
+\subsection{Measurement-noise covariance $R$}
+
+$R$ describes uncertainty in the current sensor measurement. It is taken from
+the covariance fields in the incoming ROS message, then reduced to the
+selected variables and transformed as required by the message frame. For
+\texttt{nav\_msgs/Odometry}, the pose and twist covariances are separate; for
+\texttt{sensor\_msgs/Imu}, orientation, angular velocity, and linear
+acceleration each have covariance fields.
+
+Covariance stores variance, not standard deviation. If a measured position
+has standard deviation $\sigma_x=0.01\,\mathrm{m}$, its variance is
+\begin{equation}
+ R_{xx}=\sigma_x^2=0.0001\,\mathrm{m}^2.
+\end{equation}
+The message covariance must reflect observed uncertainty rather than a desired
+level of trust.
+
+The current SCROBOT controller YAML does not explicitly set the wheel
+odometry pose/twist covariance diagonals. The covariance actually published
+on \texttt{/diff\_drive\_controller/odom} should therefore be inspected at
+runtime before tuning $Q$. In the EKF implementation, selected measurement
+variances below $10^{-9}$ are raised to $10^{-9}$ for numerical stability;
+this is not a substitute for meaningful sensor covariance values.
+
+\subsection{State-estimate covariance $P$}
+
+$P$ describes uncertainty in the EKF's current estimate. It is propagated in
+every prediction and correction. The initial value can be set with
+\texttt{initial\_estimate\_covariance}. If omitted, the Jazzy implementation
+initializes it to $10^{-9}I$ before measurement initialization. Initial
+covariance affects startup behavior; it is not a sensor-noise parameter.
+
+\section{Other relevant EKF parameters}
+
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily}p{0.34\textwidth}X@{}}
+\toprule
+\normalfont Parameter & Purpose and SCROBOT value\\
+\midrule
+frequency & Output/prediction target; SCROBOT uses 100 Hz.\\
+sensor\_timeout & Time without a measurement before prediction-only operation; SCROBOT uses 0.1 s.\\
+two\_d\_mode & Applies planar constraints; enabled.\\
+world\_frame & Frame in which the continuous odometry estimate is maintained; SCROBOT uses \texttt{odom}.\\
+imu0\_relative & Uses the first IMU orientation as a relative reference; enabled.\\
+*\_differential & Converts absolute pose differences into velocity measurements; disabled for the current wheel and IMU sources.\\
+*\_queue\_size & Subscriber queue capacity for each measurement source.\\
+*\_pose\_rejection\_threshold / *\_twist\_rejection\_threshold & Optional Mahalanobis-distance outlier gates; not configured for the current inputs.\\
+dynamic\_process\_noise\_covariance & Option to scale pose process noise with estimated speed; not enabled by default.\\
+publish\_acceleration & Controls whether estimated acceleration is included in the output message; SCROBOT sets false. This does not itself disable acceleration fusion.\\
+\bottomrule
+\end{tabularx}
+
+\section{Practical tuning procedure for SCROBOT}
+
+The tuning order matters. Do not change $Q$ to compensate for an incorrect
+sensor covariance.
+
+\begin{enumerate}
+  \item \textbf{Verify message semantics and frames.} Confirm wheel odometry
+  pose is in the odometry frame, twist is in the child frame, the IMU is
+  transformed into the robot frame, timestamps are valid, and units follow
+  ROS conventions.
+  \item \textbf{Measure sensor covariance.} Record stationary and repeatable
+  motion data. Estimate variance for wheel pose, wheel lateral velocity, IMU
+  yaw, and IMU yaw rate. Set realistic covariance values in the publishers or
+  their configuration.
+  \item \textbf{Establish a baseline.} Keep the current measurement selection
+  and evaluate trajectories against independent Gazebo ground truth. Do not
+  feed ground truth into the EKF used for the comparison.
+  \item \textbf{Tune $Q$ one state family at a time.} Change only the relevant
+  diagonal entries, preserve a record of each trial, and compare position,
+  heading, and velocity errors as well as response lag.
+  \item \textbf{Add acceleration only as a controlled experiment.} Before
+  enabling $a_x$ or $a_y$, verify gravity compensation, axis alignment,
+  accelerometer bias, units, and the acceleration covariance. Raw specific
+  force is not automatically world-frame linear acceleration.
+  \item \textbf{Inspect innovations.} For each measurement, monitor
+  $\bm{r}_k$ and $S_k$. The normalized innovation squared
+  \begin{equation}
+   \mathrm{NIS}=\bm{r}_k\transpose S_k^{-1}\bm{r}_k
+  \end{equation}
+  helps reveal inconsistent measurements or underestimated covariance.
+\end{enumerate}
+
+Recommended evaluation metrics include position RMSE, heading RMSE, velocity
+error, stopping drift, response lag, and the consistency of innovation
+statistics. Report simulation results separately from physical-hardware
+validation.
+
+\section{Current SCROBOT interpretation}
+
+The current filter is deliberately conservative about which measurements it
+uses:
+\begin{itemize}
+  \item Wheel odometry contributes $x$, $y$, and the non-holonomic $v_y$
+  constraint.
+  \item The IMU contributes yaw and yaw rate.
+  \item Wheel-derived forward velocity and yaw are excluded from the EKF
+  correction, even though the wheel controller uses encoder feedback to
+  generate its odometry.
+  \item IMU linear acceleration is not fused. Madgwick's use of accelerometer
+  data for orientation estimation is a separate operation.
+  \item The filter's state includes acceleration variables, but that does not
+  imply they are directly measured or corrected by the current sensors.
+\end{itemize}
+
+The immediate calibration priority is to inspect and validate the covariance
+values actually published on the wheel-odometry and IMU topics. Only after
+$R$ is credible should $Q$ be tuned against repeatable trajectories and
+independent ground truth.
+
+\section{References and source files}
+
+\begin{enumerate}
+  \item SCROBOT EKF configuration:
+  \url{../../src/scrobot_localization/config/ekf.yaml}
+  \item SCROBOT localization launch and IMU pipeline:
+  \url{../../src/scrobot_localization/launch/localization.launch.py}
+  \item SCROBOT Madgwick configuration:
+  \url{../../src/scrobot_localization/config/imu_filter.yaml}
+  \item SCROBOT wheel controller configuration:
+  \url{../../src/scrobot_control/config/controllers.yaml}
+  \item \texttt{robot\_localization} Jazzy EKF correction and prediction:
+  \url{https://github.com/cra-ros-pkg/robot_localization/blob/jazzy-devel/src/ekf.cpp}
+  \item \texttt{robot\_localization} Jazzy defaults and covariance handling:
+  \url{https://github.com/cra-ros-pkg/robot_localization/blob/jazzy-devel/src/filter_base.cpp}
+  \item \texttt{robot\_localization} Jazzy configuration guide:
+  \url{https://github.com/cra-ros-pkg/robot_localization/blob/jazzy-devel/doc/configuring_robot_localization.rst}
+  \item \texttt{robot\_localization} Jazzy state-estimation parameters:
+  \url{https://github.com/cra-ros-pkg/robot_localization/blob/jazzy-devel/doc/state_estimation_nodes.rst}
+\end{enumerate}
+
+\end{document}
