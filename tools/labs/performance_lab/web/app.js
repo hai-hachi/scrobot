@@ -412,7 +412,7 @@ async function refresh(){
       'Simulation stopped';
     if(active&&!result.observer_running)
       window.SCROBOT?.setInfrastructureMessage('performance-clock-observer',
-        'Clock observer offline · timing and simulation-clock measurements may be incomplete.','error');
+        'CLOCK OBSERVER OFFLINE · timing and simulation-clock measurements may be incomplete.','error');
     else window.SCROBOT?.clearInfrastructureMessage('performance-clock-observer');
     const meter=result.monitor;
     $('rtf').textContent=meter?.rtf==null?'—':fmt(meter.rtf,3)+'×';
