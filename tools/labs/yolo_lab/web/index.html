@@ -2418,24 +2418,73 @@ init().catch(e=>notify(e.message,true));
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
       const ready=byId('readyDot');if(ready)headStatus.append(ready);
     }else if(lab==='odometry'){
-      const aside=q(':scope > aside',main), data=q(':scope > section:not(#lab-rtf-control)',main);
-      const controls=aside?qa(':scope > .panel',aside):[],panels=data?qa(':scope > .panel',data):[];
+      const sourceRoot=byId('odometry-legacy-layout');
+      const oldAside=sourceRoot&&q(':scope > aside',sourceRoot);
+      const oldSections=sourceRoot?qa(':scope > section',sourceRoot):[];
+      const oldData=oldSections.find(n=>qa(':scope > .panel',n).length>=3);
+      const oldLogs=oldSections.find(n=>/runtime logs/i.test(n.textContent));
+      const controls=oldAside?qa(':scope > .panel',oldAside):[];
+      const panels=oldData?qa(':scope > .panel',oldData):[];
+      const rates=controls[1],motion=controls[0],publishPanel=controls[2];
+      const telemetry=q(':scope > .odo-telemetry',main);
+      if(telemetry){
+        telemetry.classList.add('sc-telemetry');
+        const clock=byId('clock'),slot=byId('sim-time-slot');
+        if(clock&&slot){clock.classList.add('odo-sim-time-value');slot.replaceWith(clock);}
+        afterHero.push(telemetry);
+      }
+      if(rates){rename(q('h2',rates),'Sensor and estimator rates');byId('odo-source-rate-host').append(rates);}
+      if(panels[0])byId('odo-source-health-host').append(panels[0]);
+      if(motion){rename(q('h2',motion),'Motion profile');byId('odo-motion-host').append(motion);}
       if(panels[1])panels[1].classList.add('sc-trajectory-card');
       if(panels[2])panels[2].classList.add('sc-heading-card');
+      if(panels[1]&&panels[2])byId('odo-results-host').append(panels[1],panels[2]);
+      const configure=byId('configure-workspace');
+      const apply=byId('apply');
+      if(apply)q('.odo-workspace-heading',configure).append(apply);
+      const publish=byId('publish');
+      if(publish)byId('odo-legacy-publish').append(publish,byId('publishStatus'),byId('labYamlStatus'),byId('mobilityYamlStatus'));
+      if(publishPanel)publishPanel.remove();
+      if(oldLogs)diagnostics([oldLogs]);
+      if(sourceRoot)sourceRoot.remove();
+      const experiment=byId('experiment-workspace');
+      const results=byId('results-workspace');
       customViews([
-        ['experiment','Experiment',[grid('sc-workspace',controls[0],panels[1])]],
-        ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
-        ['analysis','Analysis',[panels[2]]],
+        ['configure','Configure',[configure]],
+        ['experiment','Experiment',[experiment]],
+        ['results','Results',[results]],
       ]);
+      const bindLocalTabs=(scope,buttonSelector,panelSelector,buttonKey,panelKey)=>{
+        if(!scope)return;
+        const buttons=qa(buttonSelector,scope),panels=qa(panelSelector,scope);
+        const activate=button=>{
+          const target=button.dataset[buttonKey];
+          buttons.forEach(item=>{
+            const active=item===button;
+            item.classList.toggle('active',active);
+            item.setAttribute('aria-selected',String(active));
+          });
+          panels.forEach(panel=>{panel.hidden=panel.dataset[panelKey]!==target;});
+          window.dispatchEvent(new Event('resize'));
+        };
+        buttons.forEach((button,index)=>{
+          button.addEventListener('click',()=>activate(button));
+          button.addEventListener('keydown',event=>{
+            if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+            event.preventDefault();
+            const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:
+              (index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+            buttons[next].focus();activate(buttons[next]);
+          });
+        });
+      };
+      bindLocalTabs(configure,'[data-config-tab]','[data-config-panel]','configTab','configPanel');
+      bindLocalTabs(results,'[data-result-tab]','[data-result-panel]','resultTab','resultPanel');
       putStatus('stage');
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['stop','Cancel']]);
-      group(null,[['apply','Save YAML'],['publish','Publish']]);
-      group(null,[['save','Save Result'],['nominalPreset','Nominal Preset']]);
+      group(null,[['apply','Save YAML'],['save','Save Result']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
-      const error=byId('error');if(error)hero.append(error);
-      const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
-      [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
     }else if(lab==='camera'){
       const nav=q('main > .tabs');existingTabs(nav,[['#cameraTab','#cameraPane','Camera'],['#tagTab','#tagPane','AprilTags']]);
       const camera=byId('cameraPane');if(camera)camera.classList.add('sc-camera-grid');
