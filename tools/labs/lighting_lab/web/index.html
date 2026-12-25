@@ -2172,7 +2172,7 @@ getStatus();
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['abort','Cancel']]);
       group(null,[['apply','Save YAML'],['publish','Publish']]);
-      group(null,[['save','Save Result'],['csv','Export CSV'],['downloadJson','Export JSON'],['import','Import CSV'],['builtin','Restore Data']]);
+      group(null,[['save','Save Result'],['import','Import CSV'],['builtin','Restore Data']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
