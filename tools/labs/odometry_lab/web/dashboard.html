@@ -1853,6 +1853,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const oldLogs=oldSections.find(n=>/runtime logs/i.test(n.textContent));
       const controls=oldAside?qa(':scope > .panel',oldAside):[];
       const panels=oldData?qa(':scope > .panel',oldData):[];
+      const legacyNotes=oldData?qa(':scope > p',oldData):[];
       const rates=controls[1],motion=controls[0],publishPanel=controls[2];
       const telemetry=q(':scope > .odo-telemetry',main);
       if(telemetry){
@@ -1867,6 +1868,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       if(panels[1])panels[1].classList.add('sc-trajectory-card');
       if(panels[2])panels[2].classList.add('sc-heading-card');
       if(panels[1]&&panels[2])byId('odo-results-host').append(panels[1],panels[2]);
+      legacyNotes.forEach(note=>{note.classList.add('odo-footnote');byId('odo-results-host').append(note);});
       const configure=byId('configure-workspace');
       const apply=byId('apply');
       if(apply)q('.odo-workspace-heading',configure).append(apply);
