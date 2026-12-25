@@ -1348,8 +1348,7 @@ body.sc-odometry .odo-empty p{max-width:720px;margin:0;color:var(--sc-muted);fon
       <section class="odo-subview" data-result-panel="history" role="tabpanel" hidden><div class="panel sc-card odo-card odo-empty"><span>◷</span><h2>Experiment history</h2><p>Results can currently be saved to disk. Searchable run history and saved configuration profiles will be added with the experiment manager.</p><span class="odo-pill">Planned</span></div></section>
     </section>
 
-    <div id="odo-actions-source" hidden><button id="start-simulation" type="button" class="primary">Start Sim</button><button id="stop-simulation" type="button" class="danger" disabled>Stop Sim</button><button id="restart" type="button" disabled>Restart Sim</button></div>
-    <div id="odo-legacy-publish" hidden><button id="publish" type="button">Publish to Simulation</button><p id="publishStatus"></p><p id="labYamlStatus"></p><p id="mobilityYamlStatus"></p></div>
+    <div id="odo-legacy-publish" hidden></div>
   </div></main>
 </div>
 <script>
@@ -1868,14 +1867,14 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       if(panels[1])panels[1].classList.add('sc-trajectory-card');
       if(panels[2])panels[2].classList.add('sc-heading-card');
       if(panels[1]&&panels[2])byId('odo-results-host').append(panels[1],panels[2]);
+      const configure=byId('configure-workspace');
       const apply=byId('apply');
-      if(apply)byId('odo-actions-source').append(apply);
+      if(apply)q('.odo-workspace-heading',configure).append(apply);
       const publish=byId('publish');
       if(publish)byId('odo-legacy-publish').append(publish,byId('publishStatus'),byId('labYamlStatus'),byId('mobilityYamlStatus'));
       if(publishPanel)publishPanel.remove();
       if(oldLogs)diagnostics([oldLogs]);
       if(sourceRoot)sourceRoot.remove();
-      const configure=byId('configure-workspace');
       const experiment=byId('experiment-workspace');
       const results=byId('results-workspace');
       customViews([
