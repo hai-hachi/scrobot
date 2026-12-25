@@ -218,6 +218,21 @@ class Lab:
             write_settings(self.settings)
             return self.settings
 
+    def load_lab_yaml(self):
+        """Restore the last explicitly saved shared YAML into active lab settings."""
+        with self.lock:
+            if self.bridge is not None and self.bridge.node.stage in ("pre", "hold", "post"):
+                raise RuntimeError("Cancel the experiment before loading settings")
+            saved = read_lab_yaml("mobility")
+            if saved is None:
+                raise RuntimeError("No saved Mobility Lab YAML. Save the current settings first.")
+            self.settings = validate_settings(saved)
+            write_settings(self.settings)
+            return {
+                "loaded": str(lab_yaml_path("mobility")),
+                "settings": self.settings,
+            }
+
     def save_lab_yaml(self):
         """One deliberate save action; interactive settings remain JSON drafts."""
         with self.lock:

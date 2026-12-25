@@ -76,9 +76,11 @@ jobs:
           ui = Path('tools/labs/mobility_lab/index.html').read_text()
           for name in ('drive_contact_mu', 'caster_contact_mu', 'wheel_joint_damping',
                        'wheel_collision_width', 'drive_slip1', 'drive_slip2',
-                       'tau_left', 'tau_right', 'leftChart',
-                       'rightChart', 'matlabFile', 'publish', 'publishStatus'):
+                       'tau_left', 'tau_right', 'leftChart', 'rightChart',
+                       'matlabFile', 'load-lab-config', 'apply', 'publish'):
               assert name in ui, name
+          for removed in ('publishStatus', 'labYamlStatus', 'Publish to main simulation'):
+              assert removed not in ui, removed
           PY
       - name: Syntax-check all inline browser JavaScript
         run: |

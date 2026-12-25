@@ -71,6 +71,35 @@ class MobilityDashboardLayoutTests(unittest.TestCase):
         self.assertNotIn("trajectory-section",
                          self.inspector.canvases["rightChart"]["hierarchy"])
 
+    def test_slider_outputs_align_to_the_right_edge_of_each_control_card(self):
+        self.assertIn("body.sc-mobility :is(#controls-experiment,#controls-motor,#controls-physics) > .control > label", self.html)
+        self.assertIn("margin-left:auto", self.html)
+        self.assertIn("text-align:right", self.html)
+
+    def test_action_bar_yaml_and_result_actions_are_described(self):
+        for action_id in ("load-lab-config", "apply", "publish", "save", "import", "builtin"):
+            self.assertIn(f'id="{action_id}"', self.html)
+        for removed_id in ("csv", "downloadJson"):
+            self.assertNotIn(f'id="{removed_id}"', self.html)
+        for label in ("Save Result", "Import CSV", "Restore Data"):
+            self.assertIn(label, self.html)
+        self.assertNotIn("Export CSV", self.html)
+        self.assertNotIn("Export full JSON", self.html)
+        self.assertNotIn('$("csv").onclick', self.html)
+        self.assertNotIn('$("downloadJson").onclick', self.html)
+        self.assertIn("samples.csv", self.html)
+        self.assertIn("result.json", self.html)
+        self.assertIn('id="result-actions-help"', self.html)
+        self.assertIn("Load YAML", self.html)
+        self.assertNotIn("Publish to main simulation", self.html)
+        self.assertNotIn('id="publishStatus"', self.html)
+        self.assertNotIn('id="labYamlStatus"', self.html)
+
+    def test_motor_model_note_follows_description_toggle_not_shared_notice(self):
+        self.assertIn('<div class="note sc-description">A first-order command filter emulates', self.html)
+        self.assertNotIn("noticeHost.dataset.scDescription = '1'", self.html)
+        self.assertIn('html[data-sc-descriptions="hidden"] [data-sc-description="1"]', self.html)
+
     def test_both_wheels_use_same_chart_renderer_and_axes(self):
         self.assertIn('chart("leftChart",data,"left")', self.html)
         self.assertIn('chart("rightChart",data,"right")', self.html)

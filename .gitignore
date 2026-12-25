@@ -63,3 +63,7 @@ rosbag2_*/
 # Generated, version-matched Nav2 Jazzy ROS-clock source overlay.
 # Recreate locally with tools/labs/performance_lab/prepare_nav2_sim_clock.py.
 /src/_scrobot_nav2_sim_clock/
+
+
+# build folder for the latex docs 
+/docs/latex/build

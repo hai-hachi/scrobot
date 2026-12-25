@@ -365,3 +365,61 @@ Do not bulk-enable the prototype flag across the repository. Migrate one lab at 
 ### Frozen baseline
 
 PR #41 freezes Lighting's current message behavior as the approved reference point. Future message-system improvements and lab migrations belong in separate follow-up PRs. Do not change Lighting's page, runtime adapter or visible message behavior as part of another lab migration. If a shared-component change is unavoidable, keep Lighting behavior unchanged and run its dashboard/message regression tests. Changes to the shared contract must be deliberate, documented and regression-tested.
+
+
+
+## MOBILITY and ODOMETRY migration (PR #49)
+
+Both labs opt into the shared message presentation. The adapters use their existing status snapshots and action handlers; no additional polling loop, backend field or API route is introduced.
+
+### MOBILITY routing
+
+| Source fact or event | Owner | Destination |
+|---|---|---|
+| Backend/runtime error | Infrastructure | Keyed `mobility-runtime` message; clear on recovery |
+| Simulation restarting | Infrastructure | Keyed `mobility-restarting` message; clear after restart |
+| Gazebo body ground-truth stream stale while simulation is active | Infrastructure | Keyed `mobility-ground-truth` message; clear when fresh or simulation stops |
+| Simulation lifecycle | Infrastructure | Existing `#top-status` source drives the shared Simulation badge |
+| Wheel-controller feedback readiness | Infrastructure | Existing `#readiness` source drives the shared Controller badge/card |
+| Step-response phase and terminal result | Experiment | Two-line action-bar status sourced from the existing `stage` value |
+| Save, publish, run, cancel, import/export, restore, and simulation/viewer actions | Notification | `window.SCROBOT.notify()` |
+| Physics changes/restart required, YAML provenance, publication parity, reference availability | Contextual | Existing `#physicsStatus`, `#labYamlStatus`, `#publishStatus` and `#referenceInfo` beside their controls |
+| Gazebo/GUI output and run evidence | Diagnostics | Existing Runtime logs and result data |
+
+### ODOMETRY routing
+
+| Source fact or event | Owner | Destination |
+|---|---|---|
+| Backend/runtime error or failed runtime process | Infrastructure | Keyed `odometry-runtime` message; clear on recovery |
+| Simulation restarting | Infrastructure | Keyed `odometry-restarting` message; clear after restart |
+| Required wheel-odometry or Gazebo ground-truth stream stale while simulation is active | Infrastructure | One keyed `odometry-required-streams` message; clear when fresh or simulation stops |
+| Runtime startup/degraded readiness | Infrastructure | Keyed `odometry-runtime-readiness` message, sourced from `runtime_contract.readiness` |
+| Simulation lifecycle | Infrastructure | Existing `#top-status` source drives the shared Simulation badge |
+| Wheel-controller feedback readiness | Infrastructure | Existing `#readiness` source drives the shared Controller badge/card |
+| Active trajectory/recording phase and terminal outcome | Experiment | Two-line action-bar status sourced from `state`, `settings.profile` and elapsed time |
+| Save settings/YAML, publish, start/stop/restart, run/cancel, export/save actions and rejected actions | Notification | `window.SCROBOT.notify()` |
+| Selected profile, stream rates/timing, unsaved configuration, restart requirement, calibration/YAML handoff and accuracy/reference context | Contextual | Existing controls, `#runStatus`, `#rateStatus`, `#labYamlStatus`, `#mobilityYamlStatus`, `#publishStatus`, `#wheelSpeedStatus` and accuracy report |
+| Gazebo/ROS process output and detailed run evidence | Diagnostics | Existing expandable Runtime logs and result report |
+
+### Implementation constraints
+
+- `dashboard.html` is the served ODOMETRY frontend; its inline application script owns the UI adapter. The unused `web/app.js` is not used by the HTTP handler.
+- Shared runtime and message adapters consume the existing status response. They do not add HTTP/ROS polling.
+- A stopped simulation is shown as stopped in the Simulation badge, not as an Infrastructure failure or an Experiment status.
+- The same transport failure is reported through the shared connection badge and is not repeated as a Notification.
+- The published-calibration mismatch stays beside its Publish controls as Contextual information; it is not Infrastructure health.
+- User-triggered action outcomes go to Notifications. A continuing runtime/readiness condition stays in Infrastructure.
+- The same shared message CSS contract is synchronized into all standalone page snapshots. Lighting remains visually unchanged by the new Mobility/Odometry selectors.
+- The Experiment slot uses two direct children, `.sc-experiment-heading` and `.sc-experiment-detail`, matching Performance Lab. Keep the same 245–440px desktop width cap; the secondary detail line must use normal weight rather than inheriting the bold heading weight.
+
+### Validation checklist
+
+- [ ] Shared asset synchronization passes for all standalone lab snapshots.
+- [ ] Healthy, stopped, starting, degraded, failed and recovery states clear/update keyed Infrastructure entries correctly.
+- [ ] Required stream age checks only report while the corresponding simulation is active.
+- [ ] Repeated polling updates stable keys and does not append duplicate messages.
+- [ ] Experiment phase/progress/terminal outcomes remain in the two-line action-bar slot.
+- [ ] Save/publish/run/stop errors and confirmations use Notifications.
+- [ ] Configuration, provenance, and restart-required information remain contextual.
+- [ ] Existing log nodes, API routes, backend schemas and experiment handlers remain intact.
+- [ ] Mobility and Odometry browser regressions pass at the supported desktop widths.

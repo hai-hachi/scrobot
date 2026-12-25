@@ -77,8 +77,7 @@ def compare_validation(samples, settings, step, stop=None):
 def status_label(settings, source):
     wheel = active_real_wheel(settings)
     if not wheel:
-        return ("No directly comparable real run: bundled recordings are "
-                "independent +90 RPM LEFT-ONLY and RIGHT-ONLY tests.")
+        return ""
     if source == "builtin":
         return (f"Real floor-loaded {wheel.upper()} 90 RPM (2026-09-22); "
                 "step and braking edges aligned separately; not a simultaneous two-wheel test.")

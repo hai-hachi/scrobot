@@ -87,7 +87,7 @@
     const mark = root => qa(selector, root).forEach(paragraphizeDescription);
     const work = q('main') || document.body;
     mark(work);
-    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
 
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';

@@ -233,6 +233,69 @@ class SharedComponentContracts(unittest.TestCase):
             with self.subTest(prototype_is_opt_in=relative):
                 self.assertNotIn('data-sc-message-prototype="performance"', other)
 
+
+    def test_mobility_and_odometry_follow_message_ownership_contract(self):
+        mobility = (ROOT / 'tools/labs/mobility_lab/web/index.html').read_text(encoding='utf-8')
+        odometry = (ROOT / 'tools/labs/odometry_lab/web/dashboard.html').read_text(encoding='utf-8')
+        odometry_handler = (ROOT / 'tools/labs/odometry_lab/http_api.py').read_text(encoding='utf-8')
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text(encoding='utf-8')
+
+        self.assertIn('data-sc-message-prototype="shared"', mobility)
+        self.assertIn('data-sc-message-prototype="shared"', odometry)
+        self.assertNotIn('id="actionError"', mobility)
+        self.assertNotIn('id="error"', odometry)
+
+        # Match Performance Lab's direct two-child action-bar status structure.
+        for source in (mobility, odometry):
+            with self.subTest(page='Mobility' if source is mobility else 'Odometry'):
+                self.assertIn('stage.className="sc-experiment-heading"', source)
+                self.assertIn('detail.className="sc-experiment-detail"', source)
+                self.assertIn('slot.replaceChildren(stage,detail)', source)
+                self.assertIn('id="top-status"', source)
+                self.assertIn('scrobot:components-ready', source)
+                self.assertIn('sc-contextual-message', source)
+
+        # Mobility health messages are keyed from its existing status snapshot.
+        self.assertIn("setInfrastructureMessage('mobility-runtime'", mobility)
+        self.assertIn("setInfrastructureMessage('mobility-restarting'", mobility)
+        self.assertIn("setInfrastructureMessage('mobility-ground-truth'", mobility)
+        self.assertIn('Wheel feedback online', mobility)
+
+        # ODOMETRY's served dashboard owns UI routing; the status endpoint is unchanged.
+        self.assertIn('read_web_asset(HERE/"index.html")', odometry_handler)
+        self.assertIn("setInfrastructureMessage('odometry-runtime'", odometry)
+        self.assertIn("setInfrastructureMessage('odometry-restarting'", odometry)
+        self.assertIn("setInfrastructureMessage('odometry-required-streams'", odometry)
+        self.assertIn("setInfrastructureMessage('odometry-runtime-readiness'", odometry)
+        self.assertIn('last_age_wall_s', odometry)
+        self.assertIn('s.published_match', odometry)
+        self.assertNotIn('odometry-published-config', odometry)
+        self.assertIn("window.SCROBOT.notify(msg,severity)", odometry)
+        self.assertIn("window.SCROBOT.notify(msg,severity)", mobility)
+
+        # The same visual treatment is shared by both opt-in pages.
+        self.assertIn('body:is(.sc-mobility,.sc-odometry) .sc-infrastructure-panel', css)
+        self.assertIn('body:is(.sc-mobility,.sc-odometry) .sc-notice-host', css)
+        self.assertIn('body:is(.sc-mobility,.sc-odometry) .sc-contextual-message', css)
+        self.assertIn('min-width:245px;max-width:440px;margin:0', css)
+        self.assertIn('.sc-experiment-status[data-state="running"] .sc-experiment-heading', css)
+        self.assertNotIn('[data-sc-experiment-title]', css)
+        actionbar_text = css.split(
+            'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :first-child {',
+            1,
+        )[1].split('}', 1)[0]
+        actionbar_detail = css.split(
+            'body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :nth-child(n+2) {',
+            1,
+        )[1].split('}', 1)[0]
+        self.assertIn('font-weight:650!important', actionbar_text)
+        self.assertIn('font-weight:400!important', actionbar_detail)
+        self.assertNotIn('data-sc-experiment-lines="true"', css)
+
+        # No accidental code path or new source of truth is added to Odometry web/app.js.
+        unused = (ROOT / 'tools/labs/odometry_lab/web/app.js').read_text(encoding='utf-8')
+        self.assertNotIn('odometry-required-streams', unused)
+
     def test_actionbar_status_divider_is_shared_across_labs(self):
         css = (ROOT / 'tools/labs/shared/lab_components.css').read_text()
         desktop = css.split(

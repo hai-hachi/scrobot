@@ -175,7 +175,7 @@
       if(live)live.classList.add('sc-wheel-card');
       customViews([
         ['experiment','Experiment',[grid('sc-workspace',stack(controls[0],trajectory),live)]],
-        ['calibration','Calibration',[grid('sc-two',controls[1],controls[2]),controls[3]]],
+        ['calibration','Calibration',[grid('sc-two',controls[1],controls[2])]],
         ['results','Results',[grid('sc-two',result,reference)]],
       ]);
       const actionError=byId('actionError');if(actionError)hero.append(actionError);
@@ -183,7 +183,7 @@
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['abort','Cancel']]);
       group(null,[['apply','Save YAML'],['publish','Publish']]);
-      group(null,[['save','Save Result'],['csv','Export CSV'],['downloadJson','Export JSON'],['import','Import CSV'],['builtin','Restore Data']]);
+      group(null,[['save','Save Result'],['import','Import CSV'],['builtin','Restore Data']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
