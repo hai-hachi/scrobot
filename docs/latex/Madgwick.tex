@@ -1,0 +1,532 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,margin=24mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage{hyperref}
+\setcounter{MaxMatrixCols}{20}
+\definecolor{navy}{HTML}{17324D}
+\definecolor{blue}{HTML}{2463A6}
+\definecolor{pale}{HTML}{EEF4F8}
+\definecolor{codebg}{HTML}{F3F6F8}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue,
+  pdftitle={SCROBOT Madgwick Orientation Filter},
+  pdfauthor={SCROBOT},
+  pdfsubject={Quaternion orientation estimation and ROS 2 implementation}}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SCROBOT / Localization}
+\rhead{Madgwick Orientation Filter}
+\cfoot{\thepage}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=18pt,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=20pt,itemsep=3pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.2}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},
+  frame=single,rulecolor=\color{black!12},breaklines=true,
+  columns=fullflexible,keepspaces=true,showstringspaces=false}
+\newcommand{\q}{\bm{q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\transpose}{^{\mathsf T}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\loss}{\mathcal{L}}
+
+\title{\Huge\bfseries SCROBOT Madgwick Orientation Filter\\[4pt]
+  \Large Quaternion Kinematics, Gradient Descent, and ROS 2 Implementation}
+\author{SCROBOT Robotics}
+\date{25 December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+\begin{center}
+\fcolorbox{navy!25}{pale}{\parbox{0.92\textwidth}{
+\textbf{Scope.} This note derives the Madgwick orientation filter from
+quaternion rotation and vector-observation residuals, explains its IMU and
+MARG forms, and maps the mathematics to the ROS 2
+\texttt{imu\_filter\_madgwick} implementation used by SCROBOT. It describes
+the current configuration; it does not claim that configured gains or
+sensor covariance have been physically calibrated.
+}}
+\end{center}
+\textbf{Status:} Current configuration reference\\
+\textbf{Owner:} \texttt{scrobot\_localization}\\
+\textbf{Verified against:} PR \#49 source snapshot\\
+\textbf{Source commit:} \texttt{c4b95ae8513dc777a2b6f6ce43d3d1785136ee84}\\
+\textbf{Last reviewed:} 2026-12-25
+
+\tableofcontents
+\newpage
+
+\section{Purpose and estimator architecture}
+
+A gyroscope measures angular velocity. Integrating it gives a responsive
+orientation estimate, but small bias and measurement errors accumulate.
+An accelerometer supplies a gravity-related direction reference; a
+magnetometer can supply a heading reference from the Earth's magnetic field.
+Madgwick combines these observations with gyroscope integration to estimate
+orientation as a unit quaternion \cite{madgwick2010}.
+
+Madgwick is an attitude estimator, not a complete mobile-robot localization
+system. It estimates IMU orientation; it does not estimate the robot's
+planar position. SCROBOT uses it as an intermediate stage:
+
+\begin{center}
+\fbox{\parbox{0.9\textwidth}{\centering
+D435i raw IMU $\rightarrow$ transform into \texttt{base\_link}
+$\rightarrow$ Madgwick $\rightarrow$ \texttt{/imu/data}
+$\rightarrow$ \texttt{robot\_localization} EKF + wheel odometry
+$\rightarrow$ \texttt{/odometry/filtered}}}
+\end{center}
+
+\section{Notation and quaternion convention}
+
+Use scalar-first quaternion notation:
+\begin{equation}
+\q=\begin{bmatrix}q_w&q_x&q_y&q_z\end{bmatrix}\transpose,
+\qquad \norm{\q}=1.
+\label{eq:unitq}
+\end{equation}
+The scalar component is $q_w$ and the vector component is
+$\bm q_v=[q_x,q_y,q_z]\transpose$. The conjugate is
+\begin{equation}
+\q^*=\begin{bmatrix}q_w&-q_x&-q_y&-q_z\end{bmatrix}\transpose.
+\end{equation}
+For a unit quaternion, $\q^*=\q^{-1}$.
+
+Embed a 3D vector in a pure quaternion by inserting a zero scalar component.
+Let $^{E}\bm d$ be a known reference direction in the Earth/world frame
+and $^{S}\bm s$ its measured direction in the sensor frame:
+\[
+{}^{E}d_q=[0,d_x,d_y,d_z]\transpose,\qquad
+{}^{S}s_q=[0,s_x,s_y,s_z]\transpose.
+\]
+With the convention used here, the predicted direction in sensor coordinates
+is the vector part of
+\begin{equation}
+{}^{S}\hat d_q(\q)=
+\q^*\otimes{}^{E}d_q\otimes\q.
+\label{eq:sandwich}
+\end{equation}
+Quaternion multiplication is not commutative. The quaternion order,
+conjugation, component order, and frame direction must therefore remain
+consistent. Here $q_w,q_x,q_y,q_z$ correspond to $q_1,q_2,q_3,q_4$ in the
+original report and $q_0,q_1,q_2,q_3$ in the ROS C++ implementation.
+
+\section{Gyroscope: orientation prediction}
+
+The gyroscope reports angular velocity in the sensor frame:
+\[
+\bm\omega=[\omega_x,\omega_y,\omega_z]\transpose,\qquad
+\Omega_q=[0,\omega_x,\omega_y,\omega_z]\transpose.
+\]
+The quaternion kinematics are
+\begin{equation}
+\dot{\q}_{\omega}=\frac{1}{2}\q\otimes\Omega_q.
+\label{eq:gyro_rate}
+\end{equation}
+Expanding the Hamilton product:
+\begin{equation}
+\dot{\q}_{\omega}=\frac{1}{2}
+\begin{bmatrix}
+-q_x\omega_x-q_y\omega_y-q_z\omega_z\\
+ q_w\omega_x+q_y\omega_z-q_z\omega_y\\
+ q_w\omega_y-q_x\omega_z+q_z\omega_x\\
+ q_w\omega_z+q_x\omega_y-q_y\omega_x
+\end{bmatrix}.
+\label{eq:gyro_expanded}
+\end{equation}
+For sample interval $\Delta t$, first-order integration gives
+\begin{equation}
+\q_{k+1}^{-}=\q_k^{+}+\dot{\q}_{\omega,k}\Delta t.
+\label{eq:gyro_integrate}
+\end{equation}
+Superscripts $-$ and $+$ denote predicted and corrected values. Gyroscope
+integration is responsive, but bias, noise, scale error, and axis
+misalignment cause drift.
+
+\section{Accelerometer: gravity-direction observation}
+
+An accelerometer measures specific force, not gravity in isolation. When
+the IMU is stationary or its linear acceleration is small, the normalized
+measurement is dominated by the gravity-related direction:
+\begin{equation}
+\hat{\bm a}=\frac{\bm a}{\norm{\bm a}}
+=\frac{1}{\sqrt{a_x^2+a_y^2+a_z^2}}
+\begin{bmatrix}a_x\\a_y\\a_z\end{bmatrix}.
+\label{eq:accel_norm}
+\end{equation}
+For ENU and NWU, the implementation uses positive world $z$ as the
+gravity-related reference:
+\begin{equation}
+{}^{E}\bm g=\begin{bmatrix}0\\0\\1\end{bmatrix}.
+\label{eq:gref}
+\end{equation}
+NED uses negative world $z$. This sign depends on the world-frame and
+specific-force convention; the sensor axes and driver convention must agree
+with \texttt{world\_frame}.
+
+Substituting \eqref{eq:gref} into \eqref{eq:sandwich} gives the predicted
+gravity-related direction in sensor coordinates:
+\begin{equation}
+\hat{\bm g}_S(\q)=
+\begin{bmatrix}
+2(q_xq_z-q_wq_y)\\
+2(q_wq_x+q_yq_z)\\
+1-2(q_x^2+q_y^2)
+\end{bmatrix}.
+\label{eq:gpred}
+\end{equation}
+Thus this familiar expression is not an arbitrary formula: it is the vector
+part of a quaternion rotation of the world $z$ reference.
+
+\section{Objective function}
+
+The predicted direction should agree with the normalized accelerometer
+measurement. Define the residual:
+\begin{equation}
+\bm f_g(\q)=\hat{\bm g}_S(\q)-\hat{\bm a}
+=
+\begin{bmatrix}
+2(q_xq_z-q_wq_y)-a_x\\
+2(q_wq_x+q_yq_z)-a_y\\
+1-2(q_x^2+q_y^2)-a_z
+\end{bmatrix}.
+\label{eq:residual}
+\end{equation}
+It is vector-valued: each component is the prediction-minus-measurement
+error along one sensor axis. The scalar least-squares cost is
+\begin{equation}
+\loss_g(\q)=\frac{1}{2}\bm f_g(\q)\transpose\bm f_g(\q)
+=\frac{1}{2}\norm{\bm f_g(\q)}^2.
+\label{eq:cost}
+\end{equation}
+The desired quaternion minimizes this cost subject to unit length:
+\begin{equation}
+\q_{\mathrm{opt}}=
+\underset{\q\in S^3}{\operatorname{arg\,min}}\;\loss_g(\q),
+\qquad
+S^3=\{\q\in\R^4:\norm{\q}=1\}.
+\label{eq:optimization}
+\end{equation}
+
+\section{Jacobian and gradient correction}
+
+The Jacobian tells how each residual changes when each quaternion component
+changes:
+\begin{equation}
+J_g(\q)=\frac{\partial\bm f_g}{\partial\q}
+=
+\begin{bmatrix}
+-2q_y&2q_z&-2q_w&2q_x\\
+ 2q_x&2q_w&2q_z&2q_y\\
+ 0&-4q_x&-4q_y&0
+\end{bmatrix}.
+\label{eq:jacobian}
+\end{equation}
+It is $3\times4$: three residual components and four quaternion parameters.
+
+Applying the chain rule to \eqref{eq:cost}:
+\begin{equation}
+\nabla_{\q}\loss_g=J_g(\q)\transpose\bm f_g(\q).
+\label{eq:gradient}
+\end{equation}
+This is a $4\times1$ vector. It points toward the steepest increase of the
+scalar cost in quaternion-parameter space. The negative gradient decreases
+the cost locally. Madgwick normalizes the gradient:
+\begin{equation}
+\boxed{\bm s=
+\frac{J_g(\q)\transpose\bm f_g(\q)}
+{\norm{J_g(\q)\transpose\bm f_g(\q)}}}.
+\label{eq:s}
+\end{equation}
+The four components $[s_0,s_1,s_2,s_3]\transpose$ are a direction in
+four-dimensional quaternion parameter space. They are not an orientation,
+angular velocity, or sensor measurement. Normalization separates the
+correction direction from its magnitude; the filter gain sets the correction
+strength. If the gradient norm is zero or numerically negligible, a safe
+implementation skips normalization and applies no gradient correction.
+The ROS implementation also skips accelerometer feedback for a zero
+acceleration vector.
+
+\section{IMU update: gyroscope plus accelerometer}
+
+The gyroscope gives the orientation rate and the accelerometer gradient
+gives a correction direction. Madgwick combines them:
+\begin{equation}
+\boxed{\dot{\q}=
+\frac{1}{2}\q\otimes\Omega_q-\beta\bm s}.
+\label{eq:update}
+\end{equation}
+The gain $\beta$ is exposed as \texttt{gain} by the ROS package. Integrate
+and renormalize:
+\begin{align}
+\q_{k+1}^{*}&=\q_k^{+}+\dot{\q}_k\Delta t,
+\label{eq:euler}\\
+\q_{k+1}^{+}&=\frac{\q_{k+1}^{*}}{\norm{\q_{k+1}^{*}}}.
+\label{eq:normalize}
+\end{align}
+Normalization keeps the numerical result on the unit-quaternion sphere.
+The implementation performs one normalized correction per sensor sample,
+using the previous quaternion as the next initial estimate.
+
+The original report relates $\beta$ to the estimated magnitude of
+mean-zero gyroscope measurement error:
+\begin{equation}
+\beta=\sqrt{\frac{3}{4}}\,\tilde{\omega}_{\beta}.
+\label{eq:beta}
+\end{equation}
+A larger gain strengthens correction and speeds convergence, but can inject
+accelerometer noise or motion-induced acceleration error into orientation.
+A smaller gain relies more heavily on gyro integration and corrects drift
+more slowly. A configured gain is not automatically an experimentally
+optimal gain.
+
+\section{MARG extension: adding a magnetometer}
+
+A magnetometer supplies a second measured reference direction:
+\[
+\hat{\bm m}=\frac{\bm m}{\norm{\bm m}}.
+\]
+Let $^{E}\bm b$ be the Earth's magnetic-field reference in the world
+frame. Its predicted sensor-frame direction is the vector part of
+\[
+\q^*\otimes
+\begin{bmatrix}0\\{}^{E}\bm b\end{bmatrix}
+\otimes\q.
+\]
+The magnetic residual is
+\begin{equation}
+\bm f_m(\q)=\hat{\bm b}_S(\q)-\hat{\bm m}.
+\label{eq:mag_res}
+\end{equation}
+Stack gravity and magnetic residuals and their Jacobians:
+\[
+\bm f_{g,m}=\begin{bmatrix}\bm f_g\\\bm f_m\end{bmatrix},
+\qquad
+J_{g,m}=\begin{bmatrix}J_g\\J_m\end{bmatrix}.
+\]
+The combined gradient is
+\begin{equation}
+\nabla_{\q}\loss_{g,m}
+=J_{g,m}\transpose\bm f_{g,m}
+=J_g\transpose\bm f_g+J_m\transpose\bm f_m.
+\label{eq:marg_grad}
+\end{equation}
+The normalized combined gradient replaces $\bm s$ in \eqref{eq:update}.
+Gravity and a non-collinear magnetic reference together constrain heading
+as well as roll and pitch.
+
+The ROS implementation estimates horizontal and vertical magnetic-field
+components from the current magnetometer measurement and orientation. It
+also supports subtracting hard-iron bias before the field reaches the filter.
+A magnetometer is not automatically a reliable heading reference: motors,
+steel, wiring currents, and hard-/soft-iron effects can distort the field.
+
+\subsection{Why gravity alone cannot correct yaw}
+
+Rotating the sensor around the world vertical axis does not change the
+gravity direction. Multiple yaw angles therefore produce the same
+accelerometer observation. In the IMU (6-DOF) form, yaw is propagated
+primarily by integrating $\omega_z$ and remains subject to gyroscope drift.
+In the MARG (9-DOF) form, the magnetic field supplies an additional heading
+reference when it is calibrated and sufficiently undistorted.
+
+\section{Gyroscope bias compensation}
+
+The original MARG formulation estimates slowly varying gyroscope bias.
+Let $\hat{\bm b}_{\omega}$ be the bias estimate. The ROS C++ implementation
+forms an angular error direction from the quaternion and normalized gradient:
+\begin{equation}
+\bm\omega_{\mathrm{err}}
+=2\,\operatorname{vec}(\q^*\otimes\bm s),
+\end{equation}
+where $\bm s$ is treated as a four-component quaternion-shaped vector for
+this product. The bias update and corrected gyro are
+\begin{align}
+\hat{\bm b}_{\omega,k+1}
+&=\hat{\bm b}_{\omega,k}
++\zeta\bm\omega_{\mathrm{err}}\Delta t,\\
+\bm\omega_{\mathrm{corr}}
+&=\bm\omega_{\mathrm{meas}}-\hat{\bm b}_{\omega}.
+\end{align}
+The parameter $\zeta$ controls bias adaptation.
+
+\textbf{ROS implementation detail.} In the ROS 2 Jazzy source, this
+bias-compensation routine is called by the MARG update path
+(\texttt{madgwickAHRSupdate}), not by the IMU-only path
+(\texttt{madgwickAHRSupdateIMU}). SCROBOT currently sets
+\texttt{use\_mag: false}; therefore its IMU-only path does not estimate gyro
+bias through $\zeta$. Its yaw remains susceptible to gyro bias drift.
+
+\section{Numerical and physical limitations}
+
+The accelerometer correction assumes its normalized direction approximately
+represents the gravity-related reference. During robot acceleration, the
+measurement combines gravity and translational specific force, so the
+correction can pull orientation away from the true attitude. Other practical
+constraints are:
+\begin{itemize}
+  \item Gravity alone does not make yaw observable.
+  \item Gyro bias, scale error, axis misalignment, and noise affect
+  integrated orientation.
+  \item Magnetic correction is reliable only when the magnetometer is
+  calibrated and the local field is not strongly distorted.
+  \item $\Delta t$ must be positive and correspond to the actual sample
+  interval; timestamp errors directly affect integration.
+  \item ROS angular velocity is in rad/s. Sensor axes, frames, and the
+  selected ENU/NED/NWU convention must agree.
+  \item Quaternion multiplication order, component ordering, and frame
+  direction must stay consistent in rotation, derivative, and publication.
+\end{itemize}
+
+\section{ROS 2 implementation}
+
+The ROS 2 package \texttt{imu\_filter\_madgwick} subscribes to
+\texttt{sensor\_msgs/msg/Imu}. It uses \texttt{angular\_velocity} and
+\texttt{linear\_acceleration}; the input orientation field is not used as
+the orientation estimate. With \texttt{use\_mag} enabled, it also
+synchronizes a \texttt{sensor\_msgs/msg/MagneticField} message.
+
+When \texttt{constant\_dt} is zero, the wrapper calculates $\Delta t$ from
+successive IMU header timestamps. It initializes orientation from the first
+valid accelerometer direction (and magnetometer direction when MARG is
+enabled). It publishes another IMU message, copying the input and replacing
+its orientation quaternion. The configured \texttt{orientation\_stddev}
+is squared and written to each diagonal of the output orientation covariance.
+Gravity can optionally be removed from the output acceleration; SCROBOT
+currently leaves this disabled. TF publication is also optional.
+
+\subsection{SCROBOT configuration}
+
+The active configuration is
+\texttt{src/scrobot\_localization/config/imu\_filter.yaml}:
+\begin{lstlisting}
+imu_filter_madgwick:
+  ros__parameters:
+    use_mag: false
+    world_frame: "enu"
+    publish_tf: false
+    remove_gravity_vector: false
+    gain: 0.1
+    zeta: 0.0
+    orientation_stddev: 0.05
+    magnetic_declination_radians: 0.0
+    yaw_offset: 0.0
+\end{lstlisting}
+
+The localization launch transforms the RealSense raw IMU from
+\texttt{/camera/camera/imu} into \texttt{base\_link}, publishing
+\texttt{/imu/data\_raw}. Madgwick consumes \texttt{/imu/data\_raw} and
+publishes \texttt{/imu/data}. The launch argument
+\texttt{use\_magnetometer} defaults to \texttt{false}.
+
+\begin{itemize}
+  \item \texttt{use\_mag: false}: the active filter is IMU (6-DOF), not
+  MARG (9-DOF); no magnetometer heading correction is active.
+  \item \texttt{world\_frame: enu}: the filter uses the ENU convention and
+  positive world $z$ gravity-related reference.
+  \item \texttt{gain: 0.1}: gradient correction gain; this is a configured
+  value, not a calibrated optimum.
+  \item \texttt{zeta: 0.0}: zero bias-adaptation gain. The MARG bias routine
+  is not called by the current IMU-only path.
+  \item \texttt{orientation\_stddev: 0.05}: the output orientation covariance
+  diagonal is set to $0.05^2=0.0025$. This is configured metadata, not
+  uncertainty inferred from the gradient.
+  \item \texttt{publish\_tf: false}: this node does not publish its own
+  orientation TF.
+  \item \texttt{remove\_gravity\_vector: false}: output acceleration is
+  not gravity-compensated by this node.
+\end{itemize}
+
+\textbf{Parameter-name check for future MARG use.} The SCROBOT YAML contains
+\texttt{magnetic\_declination\_radians}. The checked ROS 2 Jazzy node source
+declares the parameter \texttt{declination}. Since magnetometer fusion is
+currently disabled, this does not affect the active IMU-only path. Before
+enabling MARG, reconcile this YAML key with the exact installed package
+version and verify that the intended declination parameter is actually
+declared and applied.
+
+\subsection{Connection to the SCROBOT EKF}
+
+The current EKF subscribes to \texttt{/imu/data} and fuses IMU yaw and
+$z$-axis angular velocity; it does not fuse the IMU linear-acceleration
+components. Wheel odometry supplies selected planar position and the
+lateral-velocity constraint. See \texttt{docs/latex/EKF.tex} for the EKF
+state, sensor selection, and covariance discussion.
+
+Madgwick's orientation already depends on the raw gyroscope and
+accelerometer. Feeding its orientation and the same raw sensor components
+into another estimator as though they were independent measurements can
+double-count information. Any alternate EKF configuration must account for
+that dependence and verify frames, units, and covariance.
+
+\section{Practical tuning and validation}
+
+\begin{enumerate}
+  \item \textbf{Verify frame and units.} Check the raw IMU frame, its
+  transform into \texttt{base\_link}, rad/s angular velocity, acceleration
+  units, and timestamps.
+  \item \textbf{Check stationary behavior.} Confirm the accelerometer
+  direction agrees with the configured ENU convention. Measure yaw drift
+  over a sufficiently long stationary interval.
+  \item \textbf{Check dynamic behavior.} Rotate the robot about each axis
+  and compare orientation with an independent reference, including motion
+  that creates translational acceleration.
+  \item \textbf{Tune \texttt{gain}.} Compare steady-state noise, recovery
+  after tilt, and error during motion. Increase correction only when the
+  measured gravity direction is trustworthy.
+  \item \textbf{Validate heading separately.} With \texttt{use\_mag: false},
+  this filter has no absolute yaw reference. Quantify drift and decide
+  whether an external heading source is required.
+  \item \textbf{Validate the EKF separately.} Inspect enabled
+  \texttt{imu0\_config} fields and output covariance, then compare
+  \texttt{/odometry/filtered} against independent ground truth.
+\end{enumerate}
+Report simulation and physical-hardware results separately.
+
+\section{Summary}
+
+Madgwick combines gyroscope quaternion integration with a gradient-descent
+correction derived from vector observations. The IMU form uses gravity to
+correct roll and pitch; the MARG form adds the magnetic field to constrain
+heading and includes the gyroscope-bias compensation path. Each update
+integrates the corrected quaternion derivative and renormalizes the result.
+
+SCROBOT currently runs the IMU-only form. Its yaw is not magnetically
+corrected, and the downstream EKF fuses the resulting yaw and yaw rate with
+selected wheel-odometry measurements.
+
+\begin{thebibliography}{9}
+\bibitem{madgwick2010}
+S.~O.~H. Madgwick,
+\emph{An Efficient Orientation Filter for Inertial and Inertial/Magnetic
+Sensor Arrays}, University of Bristol, 30 April 2010.
+\url{https://www.samba.org/tridge/UAV/madgwick_internal_report.pdf}.
+
+\bibitem{imu_tools}
+CCNY Robotics Lab,
+\emph{imu\_tools: imu\_filter\_madgwick}, ROS 2 Jazzy source.
+\url{https://github.com/CCNYRoboticsLab/imu_tools/tree/jazzy/imu_filter_madgwick}.
+
+\bibitem{scrobot_config}
+SCROBOT, \emph{Madgwick configuration},
+\url{../../src/scrobot_localization/config/imu_filter.yaml}.
+
+\bibitem{scrobot_launch}
+SCROBOT, \emph{Localization launch description},
+\url{../../src/scrobot_localization/launch/localization.launch.py}.
+
+\bibitem{scrobot_ekf}
+SCROBOT, \emph{Extended Kalman Filter mathematical note},
+\url{EKF.tex}.
+\end{thebibliography}
+\end{document}
