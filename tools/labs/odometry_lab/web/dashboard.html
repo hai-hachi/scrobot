@@ -996,7 +996,7 @@ body.sc-odometry .odo-telemetry{grid-template-columns:repeat(4,minmax(0,1fr));ma
 body.sc-odometry .odo-telemetry .metric{min-width:0;min-height:86px;padding:11px 14px}
 body.sc-odometry .odo-telemetry .metric strong{display:block;margin:4px 0;font-size:19px;line-height:1.25}
 body.sc-odometry .odo-telemetry .metric span{display:block;color:var(--sc-muted);font-size:10px;line-height:1.4}
-body.sc-odometry #sim-time-slot{color:var(--sc-text);font-size:19px;font-weight:650}
+body.sc-odometry .odo-sim-time-value{display:block!important;margin:4px 0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:var(--sc-text)!important;font-size:19px!important;font-weight:650!important}
 body.sc-odometry .odo-workspace{min-width:0;margin:0 0 14px}
 body.sc-odometry .odo-workspace-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:3px 0 12px}
 body.sc-odometry .odo-workspace-heading h2{margin:0;font-size:18px;font-weight:720;letter-spacing:-.25px;line-height:1.35}
@@ -1095,7 +1095,7 @@ body.sc-odometry .odo-state-table td:first-child{font-weight:700}
 body.sc-odometry .odo-state-table .mask-selected{color:#9aeada;font-weight:800}
 body.sc-odometry .odo-experiment-grid{grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}
 body.sc-odometry #odo-motion-host>.panel{margin:0}
-body.sc-odometry #odo-motion-host .buttons{display:none}
+body.sc-odometry #odo-motion-host .buttons{display:flex;gap:8px;margin-top:10px}
 body.sc-odometry #odo-motion-host #runStatus{margin-top:12px}
 body.sc-odometry #odo-motion-host #motion-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
 body.sc-odometry .odo-protocol-step{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid #2c3d4e}
@@ -1128,7 +1128,7 @@ body.sc-odometry .odo-empty p{max-width:720px;margin:0;color:var(--sc-muted);fon
  }
 </script></head><body class="sc-lab sc-odometry" data-sc-message-prototype="shared">
 <span id="top-status" hidden>Simulation stopped</span>
-<header><div><div class="eyebrow">SCROBOT · REAL COMPARISON</div><h1>Odometry Lab</h1><p>Wheel encoders · D435i IMU · magnetic heading · Madgwick · EKF · independent Gazebo truth</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
+<header><div><div class="eyebrow">SCROBOT · SENSOR FUSION EXPERIMENTS</div><h1>Odometry Lab</h1><p>Configure the measurement pipeline, tune estimators, and evaluate localization against independent Gazebo ground truth.</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
 <div class="sc-shell">
 <main class="layout sc-content odometry-content">
   <div id="odometry-legacy-layout" hidden aria-hidden="true">
@@ -1858,12 +1858,12 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       if(telemetry){
         telemetry.classList.add('sc-telemetry');
         const clock=byId('clock'),slot=byId('sim-time-slot');
-        if(clock&&slot)slot.replaceWith(clock);
+        if(clock&&slot){clock.classList.add('odo-sim-time-value');slot.replaceWith(clock);}
         afterHero.push(telemetry);
       }
-      if(rates)byId('odo-source-rate-host').append(rates);
+      if(rates){rename(q('h2',rates),'Sensor and estimator rates');byId('odo-source-rate-host').append(rates);}
       if(panels[0])byId('odo-source-health-host').append(panels[0]);
-      if(motion)byId('odo-motion-host').append(motion);
+      if(motion){rename(q('h2',motion),'Motion profile');byId('odo-motion-host').append(motion);}
       if(panels[1])panels[1].classList.add('sc-trajectory-card');
       if(panels[2])panels[2].classList.add('sc-heading-card');
       if(panels[1]&&panels[2])byId('odo-results-host').append(panels[1],panels[2]);
