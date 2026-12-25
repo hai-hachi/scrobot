@@ -989,6 +989,131 @@ body:is(.sc-mobility,.sc-odometry) .sc-contextual-message {max-width:100%;overfl
   }
 }
 /* SCROBOT_LAB_THEME_END */
+
+/* ODOMETRY estimator workspace */
+body.sc-odometry .odometry-content{display:block;width:100%;max-width:1760px;margin:0 auto}
+body.sc-odometry .odo-telemetry{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 14px}
+body.sc-odometry .odo-telemetry .metric{min-width:0;min-height:86px;padding:11px 14px}
+body.sc-odometry .odo-telemetry .metric strong{display:block;margin:4px 0;font-size:19px;line-height:1.25}
+body.sc-odometry .odo-telemetry .metric span{display:block;color:var(--sc-muted);font-size:10px;line-height:1.4}
+body.sc-odometry .odo-sim-time-value{display:block!important;margin:4px 0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:var(--sc-text)!important;font-size:19px!important;font-weight:650!important}
+body.sc-odometry .odo-workspace{min-width:0;margin:0 0 14px}
+body.sc-odometry .odo-workspace-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:3px 0 12px}
+body.sc-odometry .odo-workspace-heading h2{margin:0;font-size:18px;font-weight:720;letter-spacing:-.25px;line-height:1.35}
+body.sc-odometry .odo-workspace-heading p{margin:4px 0 0;color:var(--sc-muted);font-size:11px;line-height:1.5}
+body.sc-odometry .odo-pill{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-height:22px;padding:3px 8px;border:1px solid var(--sc-line);border-radius:5px;background:#1d2c3b;color:var(--sc-muted);font-size:9px;font-weight:700;line-height:1.3;white-space:nowrap}
+body.sc-odometry .odo-pill-current{border-color:#286b61;background:#153a37;color:#9aeada}
+body.sc-odometry .odo-pill-guard{border-color:#765c37;background:#382f21;color:#f0d19a}
+body.sc-odometry .odo-subtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px;padding:5px;border:1px solid var(--sc-line);border-radius:7px;background:#101b27}
+body.sc-odometry .odo-result-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.sc-odometry .odo-subtab{display:flex;align-items:center;justify-content:center;min-width:0;min-height:34px;padding:7px 10px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--sc-muted);font-size:11px;font-weight:650}
+body.sc-odometry .odo-subtab.active{background:var(--sc-selected);border-color:var(--sc-selected-border);color:var(--sc-selected-text)}
+body.sc-odometry .odo-subview{min-width:0}
+body.sc-odometry .odo-card{min-width:0;margin:0 0 12px;padding:14px;border-radius:7px}
+body.sc-odometry .odo-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px;padding:0 0 9px;border-bottom:1px solid var(--sc-line)}
+body.sc-odometry .odo-card-heading h2{margin:0;font-size:14px;line-height:1.35;font-weight:700}
+body.sc-odometry .odo-card-heading p{margin:4px 0 0;color:var(--sc-muted);font-size:10px;line-height:1.45}
+body.sc-odometry .odo-grid-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;margin:0 0 12px}
+body.sc-odometry .odo-grid-two>.panel{margin:0}
+body.sc-odometry .odo-footnote{margin:10px 0 0;color:var(--sc-muted);font-size:10px;line-height:1.55}
+body.sc-odometry .odo-pipeline{display:grid;grid-template-columns:minmax(215px,1.05fr) minmax(44px,.24fr) minmax(215px,1.05fr) minmax(44px,.24fr) minmax(180px,.8fr);gap:8px;align-items:stretch}
+body.sc-odometry .odo-pipeline-column{display:flex;flex-direction:column;gap:9px;min-width:0}
+body.sc-odometry .odo-pipeline-label{padding:2px 2px 4px;color:#8199ad;font-size:9px;letter-spacing:1.3px;font-weight:800}
+body.sc-odometry .odo-node{display:flex;flex-direction:column;gap:5px;min-width:0;min-height:105px;padding:10px;border:1px solid #344b60;border-radius:6px;background:#101e2c}
+body.sc-odometry .odo-node strong{font-size:12px;line-height:1.35}
+body.sc-odometry .odo-node small{color:#829bae;font-size:8px;letter-spacing:.8px;font-weight:800}
+body.sc-odometry .odo-node code{color:#a8c0d2;font-size:10px;white-space:normal;overflow-wrap:anywhere}
+body.sc-odometry .odo-node span{color:var(--sc-muted);font-size:10px;line-height:1.4}
+body.sc-odometry .odo-wheel{border-left:3px solid #77a9e9}
+body.sc-odometry .odo-imu{border-left:3px solid #a99be5}
+body.sc-odometry .odo-mag{border-left:3px solid #d8aa73}
+body.sc-odometry .odo-madgwick{border-left:3px solid #bd9de9;background:#1a2034}
+body.sc-odometry .odo-ekf{border-left:3px solid #4bd8b1;background:#142b2b}
+body.sc-odometry .odo-output{border-color:#286b61;background:#153331}
+body.sc-odometry .odo-pipeline-arrows{display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding-top:24px;color:#91a6b9;font-size:8px;white-space:nowrap}
+body.sc-odometry .odo-pipeline-down{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--sc-action);font-size:18px;line-height:1}
+body.sc-odometry .odo-pipeline-down span{font-size:8px;color:var(--sc-muted)}
+body.sc-odometry .odo-ground-truth{display:grid;grid-template-columns:minmax(205px,1fr) 22px minmax(220px,1.1fr) auto;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border:1px dashed #806744;border-radius:6px;background:#252319}
+body.sc-odometry .odo-ground-truth>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+body.sc-odometry .odo-ground-truth small{color:#cfac6f;font-size:8px;letter-spacing:.8px;font-weight:800}
+body.sc-odometry .odo-ground-truth strong{font-size:11px}
+body.sc-odometry .odo-ground-truth code{color:#d6c59f;font-size:9px;overflow-wrap:anywhere}
+body.sc-odometry .odo-ground-truth p{margin:0;color:#c4b99c;font-size:9px;line-height:1.45}
+body.sc-odometry .odo-ground-truth>span:nth-child(2){color:#e0bd7d;text-align:center}
+body.sc-odometry .odo-topology-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2c3d4e}
+body.sc-odometry .odo-topology-row:last-child{border-bottom:0}
+body.sc-odometry .odo-topology-row>b{display:grid;place-items:center;flex-shrink:0;width:25px;height:25px;border:1px solid var(--sc-line);border-radius:5px;color:#9eb3c6;font:700 10px ui-monospace,monospace}
+body.sc-odometry .odo-topology-row>div{min-width:0;flex:1}
+body.sc-odometry .odo-topology-row strong,body.sc-odometry .odo-integrity strong{font-size:11px}
+body.sc-odometry .odo-topology-row p,body.sc-odometry .odo-integrity p{margin:3px 0 0;color:var(--sc-muted);font-size:10px;line-height:1.45}
+body.sc-odometry .odo-integrity{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #2c3d4e}
+body.sc-odometry .odo-integrity:last-child{border-bottom:0}
+body.sc-odometry .odo-integrity>b{display:grid;place-items:center;flex-shrink:0;width:21px;height:21px;border-radius:50%;background:#183b32;color:#8ce7bf;font-size:11px}
+body.sc-odometry .odo-integrity.warning>b{background:#45371f;color:#f1c77c}
+body.sc-odometry .odo-sources-top{grid-template-columns:minmax(340px,1fr) minmax(300px,.9fr)}
+body.sc-odometry .odo-source-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+body.sc-odometry .odo-source-list>div{display:flex;gap:9px;min-width:0;padding:9px;border:1px solid #304456;border-radius:5px;background:#111e2b}
+body.sc-odometry .odo-source-list>div>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+body.sc-odometry .odo-source-list strong{font-size:10px}
+body.sc-odometry .odo-source-list code{color:#a8c0d2;font-size:9px;white-space:normal;overflow-wrap:anywhere}
+body.sc-odometry .odo-source-list small{color:var(--sc-muted);font-size:9px}
+body.sc-odometry .odo-source-list i{width:8px;height:8px;flex-shrink:0;margin-top:4px;border-radius:50%;background:#77a9e9}
+body.sc-odometry .odo-source-list .source-imu{background:#a99be5}
+body.sc-odometry .odo-source-list .source-mag{background:#d8aa73}
+body.sc-odometry .odo-source-list .source-truth{background:#e0bd7d}
+body.sc-odometry #odo-source-rate-host>.panel,body.sc-odometry #odo-source-health-host>.panel{margin:0 0 12px}
+body.sc-odometry #odo-source-rate-host #rate-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px}
+body.sc-odometry #odo-source-rate-host .switch{margin-top:10px}
+body.sc-odometry #odo-source-health-host .frequency{min-width:900px}
+body.sc-odometry .odo-note-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border:1px solid #344b60;border-radius:6px;background:#111e2b;color:var(--sc-muted);font-size:10px;line-height:1.5}
+body.sc-odometry .odo-note-row strong{color:var(--sc-text);white-space:nowrap}
+body.sc-odometry .odo-subheading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:3px 0 12px}
+body.sc-odometry .odo-subheading h2{margin:0;font-size:16px}
+body.sc-odometry .odo-subheading p{margin:4px 0 0;color:var(--sc-muted);font-size:10px}
+body.sc-odometry .odo-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.sc-odometry .odo-editor-grid>.panel{margin:0}
+body.sc-odometry .odo-editor-item{display:flex;flex-direction:column;gap:4px;padding:9px 0;border-bottom:1px solid #2c3d4e}
+body.sc-odometry .odo-editor-item:last-child{border-bottom:0}
+body.sc-odometry .odo-editor-item strong{font-size:11px}
+body.sc-odometry .odo-editor-item code{color:#b5ccdc;font-size:10px}
+body.sc-odometry .odo-editor-item small{color:var(--sc-muted);font-size:10px;line-height:1.45}
+body.sc-odometry .odo-editor-notice{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:11px 13px;border:1px solid #43536b;border-radius:6px;background:#1a2636;color:#c7d5e4;font-size:10px;line-height:1.5}
+body.sc-odometry .odo-editor-notice strong{font-size:11px;color:#e4eef7}
+body.sc-odometry .odo-ekf-slot{padding:10px 0;border-bottom:1px solid #2c3d4e}
+body.sc-odometry .odo-ekf-slot>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+body.sc-odometry .odo-ekf-slot strong{font-size:11px}
+body.sc-odometry .odo-ekf-slot code{display:block;margin-top:5px;color:#b5ccdc;font-size:10px}
+body.sc-odometry .odo-ekf-slot small{display:block;margin-top:6px;color:var(--sc-muted);font-size:9px}
+body.sc-odometry .odo-selected{display:flex;gap:6px;margin-top:8px}
+body.sc-odometry .odo-selected b{min-width:35px;padding:4px 7px;border:1px solid #286b61;border-radius:4px;background:#173a36;color:#9aeada;font:700 10px ui-monospace,monospace;text-align:center}
+body.sc-odometry .odo-baseline-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.sc-odometry .odo-baseline-grid>div{padding:9px;border:1px solid #304456;border-radius:5px;background:#111e2b}
+body.sc-odometry .odo-baseline-grid small{display:block;color:var(--sc-muted);font-size:9px}
+body.sc-odometry .odo-baseline-grid strong{display:block;margin-top:4px;font-size:12px}
+body.sc-odometry .odo-state-table{min-width:550px}
+body.sc-odometry .odo-state-table td:first-child{font-weight:700}
+body.sc-odometry .odo-state-table .mask-selected{color:#9aeada;font-weight:800}
+body.sc-odometry .odo-experiment-grid{grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}
+body.sc-odometry #odo-motion-host>.panel{margin:0}
+body.sc-odometry #odo-motion-host .buttons{display:flex;gap:8px;margin-top:10px}
+body.sc-odometry #odo-motion-host #runStatus{margin-top:12px}
+body.sc-odometry #odo-motion-host #motion-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+body.sc-odometry .odo-protocol-step{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid #2c3d4e}
+body.sc-odometry .odo-protocol-step>b{display:grid;place-items:center;flex-shrink:0;width:24px;height:24px;border:1px solid #40566b;border-radius:5px;color:#a9c1d4;font:700 9px ui-monospace,monospace}
+body.sc-odometry .odo-protocol-step strong{font-size:11px}
+body.sc-odometry .odo-protocol-step p{margin:3px 0 0;color:var(--sc-muted);font-size:10px;line-height:1.5}
+body.sc-odometry .odo-experiment-grid .odo-note-row{flex-direction:column}
+body.sc-odometry #odo-results-host>.panel{margin:0 0 12px}
+body.sc-odometry #odo-results-host .plot{height:340px;min-height:260px}
+body.sc-odometry #odo-results-host .compare{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.sc-odometry .odo-empty{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;min-height:230px}
+body.sc-odometry .odo-empty>span{font-size:24px;color:#819aaf}
+body.sc-odometry .odo-empty h2{margin:0;font-size:16px}
+body.sc-odometry .odo-empty p{max-width:720px;margin:0;color:var(--sc-muted);font-size:11px;line-height:1.6}
+@media(max-width:1280px){body.sc-odometry .odo-pipeline{grid-template-columns:minmax(185px,1fr) 38px minmax(185px,1fr)}body.sc-odometry .odo-output-arrow,body.sc-odometry .odo-output-column{display:none}}
+@media(max-width:950px){body.sc-odometry .odo-grid-two,body.sc-odometry .odo-editor-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline-arrows{display:none}body.sc-odometry .odo-pipeline-column{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}body.sc-odometry .odo-pipeline-down{padding:5px}body.sc-odometry .odo-ground-truth{grid-template-columns:1fr 20px 1fr}body.sc-odometry .odo-ground-truth>.odo-pill{grid-column:1/-1;justify-self:start}}
+@media(max-width:700px){body.sc-odometry .odo-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-subtabs{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-source-list{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-source-rate-host #rate-controls,body.sc-odometry #odo-motion-host #motion-controls{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline-column{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-ground-truth{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-ground-truth>span:nth-child(2){transform:rotate(90deg);text-align:left}}
+
 </style><script>
  // Report API transport through the shared connection badge; do not add polling.
  async function scStatusRequest(url, options) {
@@ -1003,9 +1128,11 @@ body:is(.sc-mobility,.sc-odometry) .sc-contextual-message {max-width:100%;overfl
  }
 </script></head><body class="sc-lab sc-odometry" data-sc-message-prototype="shared">
 <span id="top-status" hidden>Simulation stopped</span>
-<header><div><div class="eyebrow">SCROBOT · REAL COMPARISON</div><h1>Odometry Lab</h1><p>Wheel encoders · D435i IMU · magnetic heading · Madgwick · EKF · independent Gazebo truth</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
+<header><div><div class="eyebrow">SCROBOT · SENSOR FUSION EXPERIMENTS</div><h1>Odometry Lab</h1><p>Configure the measurement pipeline, tune estimators, and evaluate localization against independent Gazebo ground truth.</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
 <div class="sc-shell">
-<main class="layout sc-content">
+<main class="layout sc-content odometry-content">
+  <div id="odometry-legacy-layout" hidden aria-hidden="true">
+
  <aside>
   <div class="panel"><h2>01 · Test trajectory</h2>
    <div class="field"><label for="profile">Motion profile</label><select id="profile">
@@ -1085,7 +1212,144 @@ body:is(.sc-mobility,.sc-odometry) .sc-contextual-message {max-width:100%;overfl
   <details><summary>Gazebo GUI client</summary><pre id="labGuiLog">Gazebo GUI closed.</pre></details>
 
 </section>
-</main>
+
+  </div>
+  <div class="odometry-page">
+    <section class="metrics sc-telemetry odo-telemetry" aria-label="Live lab telemetry">
+      <article class="metric"><small>RTF</small><strong>Not exposed</strong><span>Runtime telemetry is not supplied by this backend yet.</span></article>
+      <article class="metric"><small>CPU</small><strong>Not exposed</strong><span>Process CPU measurement is not supplied yet.</span></article>
+      <article class="metric"><small>RAM</small><strong>Not exposed</strong><span>Process memory measurement is not supplied yet.</span></article>
+      <article class="metric sim-time-metric"><small>Sim time</small><strong id="sim-time-slot">—</strong><span>Elapsed Gazebo simulation time</span></article>
+    </section>
+    <section id="configure-workspace" class="odo-workspace">
+      <div class="odo-workspace-heading"><div><h2>Configure</h2><p>Understand the sensor inventory, estimator topology, and active baseline.</p></div><span class="odo-pill odo-pill-current">Baseline configuration</span></div>
+      <div class="odo-subtabs" role="tablist" aria-label="Configuration sections">
+        <button type="button" class="odo-subtab" data-config-tab="sources" role="tab" aria-selected="false">Sources</button>
+        <button type="button" class="odo-subtab active" data-config-tab="pipeline" role="tab" aria-selected="true">Pipeline</button>
+        <button type="button" class="odo-subtab" data-config-tab="madgwick" role="tab" aria-selected="false">Madgwick</button>
+        <button type="button" class="odo-subtab" data-config-tab="ekf" role="tab" aria-selected="false">EKF</button>
+      </div>
+      <section class="odo-subview" data-config-panel="pipeline" role="tabpanel">
+        <section class="panel sc-card odo-card">
+          <div class="odo-card-heading"><div><h2>Estimator pipeline</h2><p>Documented baseline connections · not live ROS graph introspection</p></div><span class="odo-pill odo-pill-current">Current topology</span></div>
+          <div class="odo-pipeline">
+            <div class="odo-pipeline-column">
+              <div class="odo-pipeline-label">SENSOR SOURCES</div>
+              <article class="odo-node odo-wheel"><small>WHEEL · nav_msgs/Odometry</small><strong>Wheel odometry</strong><code>/diff_drive_controller/odom</code><span>X · Y · VY measurements</span></article>
+              <article class="odo-node odo-imu"><small>IMU · sensor_msgs/Imu</small><strong>Raw D435i IMU</strong><code>/imu/data_raw</code><span>Gyroscope + accelerometer</span></article>
+              <article class="odo-node odo-mag"><small>MAGNETOMETER · MagneticField</small><strong>Simulated magnetometer</strong><code>/imu/mag</code><span>Optional Madgwick input</span></article>
+            </div>
+            <div class="odo-pipeline-arrows" aria-hidden="true"><span>XY · VY →</span><span>IMU →</span><span>Mag →</span></div>
+            <div class="odo-pipeline-column">
+              <div class="odo-pipeline-label">ESTIMATORS</div>
+              <article class="odo-node odo-madgwick"><small>ATTITUDE ESTIMATOR</small><strong>Madgwick</strong><span>Raw IMU + optional magnetometer</span><code>Output · /imu/data</code></article>
+              <div class="odo-pipeline-down">↓ <span>Yaw + VYaw</span></div>
+              <article class="odo-node odo-ekf"><small>STATE ESTIMATOR</small><strong>robot_localization EKF</strong><span>Wheel odometry + Madgwick output</span></article>
+            </div>
+            <div class="odo-pipeline-arrows odo-output-arrow" aria-hidden="true"><span>Fused estimate →</span></div>
+            <div class="odo-pipeline-column odo-output-column"><div class="odo-pipeline-label">OUTPUT</div><article class="odo-node odo-output"><small>FILTERED ODOMETRY</small><strong>EKF output</strong><code>/odometry/filtered</code><span>odom → base_footprint</span></article></div>
+          </div>
+          <div class="odo-ground-truth">
+            <div><small>INDEPENDENT REFERENCE</small><strong>Gazebo ground truth</strong><code>/evaluation/ground_truth_odom</code></div>
+            <span>→</span><div><strong>Evaluation only</strong><p>Used to score estimates. It is never connected to Madgwick or EKF.</p></div>
+            <span class="odo-pill odo-pill-guard">Fusion isolated</span>
+          </div>
+          <p class="odo-footnote">The graph represents the documented baseline. Runtime topic health, TF availability, and measured rates are shown separately in Sources.</p>
+        </section>
+        <div class="odo-grid-two">
+          <section class="panel sc-card odo-card">
+            <div class="odo-card-heading"><div><h2>Supported topology targets</h2><p>Explicit experiment modes planned for this lab</p></div></div>
+            <div class="odo-topology-row active"><b>01</b><div><strong>Baseline Madgwick + EKF</strong><p>Wheel odometry and Madgwick output feed EKF.</p></div><span class="odo-pill odo-pill-current">Current</span></div>
+            <div class="odo-topology-row"><b>02</b><div><strong>Wheel-only EKF</strong><p>Wheel source only, with a validated measurement mask.</p></div><span class="odo-pill">Planned</span></div>
+            <div class="odo-topology-row"><b>03</b><div><strong>Raw-IMU EKF</strong><p>Raw IMU bypasses Madgwick and connects directly to EKF.</p></div><span class="odo-pill">Planned</span></div>
+          </section>
+          <section class="panel sc-card odo-card">
+            <div class="odo-card-heading"><div><h2>Configuration integrity</h2><p>Rules that experiments must preserve</p></div></div>
+            <div class="odo-integrity"><b>✓</b><div><strong>Ground truth isolation</strong><p>Reference data is evaluation-only.</p></div></div>
+            <div class="odo-integrity"><b>✓</b><div><strong>Production YAML protection</strong><p>Experiment overrides are generated separately.</p></div></div>
+            <div class="odo-integrity warning"><b>!</b><div><strong>Measurement correlation</strong><p>Warn about possible double-counting of related IMU observations.</p></div></div>
+          </section>
+        </div>
+      </section>
+      <section class="odo-subview" data-config-panel="sources" role="tabpanel" hidden>
+        <div class="odo-grid-two odo-sources-top">
+          <div id="odo-source-rate-host"></div>
+          <section class="panel sc-card odo-card">
+            <div class="odo-card-heading"><div><h2>Available sources</h2><p>Streams provided by the current simulation</p></div></div>
+            <div class="odo-source-list">
+              <div><i class="source-wheel"></i><span><strong>Wheel odometry</strong><code>/diff_drive_controller/odom</code><small>nav_msgs/Odometry</small></span></div>
+              <div><i class="source-imu"></i><span><strong>Raw D435i IMU</strong><code>/imu/data_raw</code><small>sensor_msgs/Imu</small></span></div>
+              <div><i class="source-mag"></i><span><strong>Magnetometer</strong><code>/imu/mag</code><small>sensor_msgs/MagneticField · optional</small></span></div>
+              <div><i class="source-truth"></i><span><strong>Gazebo ground truth</strong><code>/evaluation/ground_truth_odom</code><small>nav_msgs/Odometry · evaluation only</small></span></div>
+            </div>
+          </section>
+        </div>
+        <div id="odo-source-health-host"></div>
+        <div class="odo-note-row"><strong>Rate semantics</strong><span>Requested settings and measured deliveries differ. Madgwick is input-driven; EKF frequency does not create new sensor samples; ground truth remains evaluation-only.</span></div>
+      </section>
+      <section class="odo-subview" data-config-panel="madgwick" role="tabpanel" hidden>
+        <div class="odo-subheading"><div><h2>Madgwick attitude estimator</h2><p>Frontend layout preview · existing ROS 2 Jazzy implementation</p></div><span class="odo-pill">Read-only preview</span></div>
+        <div class="odo-editor-grid">
+          <section class="panel sc-card odo-card"><div class="odo-card-heading"><div><h2>01 · Inputs</h2><p>Subscriptions and remappings</p></div></div><div class="odo-editor-item"><strong>IMU source</strong><code>/imu/data_raw</code><small>Gyroscope and accelerometer input</small></div><div class="odo-editor-item"><strong>Magnetometer</strong><code>/imu/mag</code><small>Optional MARG input</small></div></section>
+          <section class="panel sc-card odo-card"><div class="odo-card-heading"><div><h2>02 · Algorithm</h2><p>Correction and integration parameters</p></div></div><div class="odo-editor-item"><strong>Gain / beta</strong><small>Gradient-descent correction strength</small></div><div class="odo-editor-item"><strong>Zeta</strong><small>Bias compensation; behavior depends on MARG mode</small></div><div class="odo-editor-item"><strong>Stateless · Constant dt</strong><small>Algorithm and integration options</small></div></section>
+          <section class="panel sc-card odo-card"><div class="odo-card-heading"><div><h2>03 · Reference and calibration</h2><p>Coordinate conventions</p></div></div><div class="odo-editor-item"><strong>World frame</strong><small>ENU / NED / NWU</small></div><div class="odo-editor-item"><strong>Yaw offset · Declination</strong><small>Heading reference and magnetic correction</small></div><div class="odo-editor-item"><strong>Magnetic bias</strong><small>Hard-iron calibration offsets</small></div></section>
+          <section class="panel sc-card odo-card"><div class="odo-card-heading"><div><h2>04 · Output</h2><p>Published orientation behavior</p></div></div><div class="odo-editor-item"><strong>TF publication</strong><small>Transform publication settings</small></div><div class="odo-editor-item"><strong>Gravity-vector removal</strong><small>Output acceleration handling</small></div><div class="odo-editor-item"><strong>Debug topics · Orientation covariance</strong><small>Diagnostics and uncertainty metadata</small></div></section>
+        </div>
+        <div class="odo-editor-notice"><strong>Controls are not wired yet.</strong><span>This is the target editor structure. We will add fields after verifying the installed Jazzy parameter contract and generated YAML path.</span></div>
+      </section>
+      <section class="odo-subview" data-config-panel="ekf" role="tabpanel" hidden>
+        <div class="odo-subheading"><div><h2>robot_localization EKF</h2><p>Sensor slots, 15-state measurement selection, and global filter settings</p></div><span class="odo-pill">Read-only preview</span></div>
+        <div class="odo-grid-two">
+          <section class="panel sc-card odo-card"><div class="odo-card-heading"><div><h2>Sensor slots</h2><p>Every slot owns a topic and message-specific mask</p></div></div>
+            <div class="odo-ekf-slot"><div><strong>odom0 · Wheel odometry</strong><span class="odo-pill odo-pill-current">Baseline</span></div><code>/diff_drive_controller/odom</code><div class="odo-selected"><b>X</b><b>Y</b><b>VY</b></div><small>nav_msgs/Odometry</small></div>
+            <div class="odo-ekf-slot"><div><strong>imu0 · Madgwick output</strong><span class="odo-pill odo-pill-current">Baseline</span></div><code>/imu/data</code><div class="odo-selected"><b>Yaw</b><b>VYaw</b></div><small>sensor_msgs/Imu · relative</small></div>
+            <p class="odo-footnote">Wheel yaw and yaw rate are intentionally excluded. Magnetometer connects to Madgwick, not directly to EKF.</p>
+          </section>
+          <section class="panel sc-card odo-card"><div class="odo-card-heading"><div><h2>Global filter settings</h2><p>Current baseline · read-only</p></div></div>
+            <div class="odo-baseline-grid"><div><small>Frequency</small><strong>100 Hz</strong></div><div><small>Sensor timeout</small><strong>0.1 s</strong></div><div><small>2D mode</small><strong>Enabled</strong></div><div><small>World frame</small><strong>odom</strong></div><div><small>Base link</small><strong>base_footprint</strong></div><div><small>Publish TF</small><strong>Enabled</strong></div></div>
+          </section>
+        </div>
+        <section class="panel sc-card odo-card"><div class="odo-card-heading"><div><h2>15-state measurement selection</h2><p>Checked fields represent the current baseline measurements.</p></div><span class="odo-pill">Display only</span></div>
+          <div class="table-wrap"><table class="frequency odo-state-table"><thead><tr><th>State</th><th>Wheel · odom0</th><th>Madgwick · imu0</th><th>Meaning</th></tr></thead><tbody>
+            <tr><td>X</td><td class="mask-selected">✓</td><td>—</td><td>Position X</td></tr><tr><td>Y</td><td class="mask-selected">✓</td><td>—</td><td>Position Y</td></tr><tr><td>Z</td><td>—</td><td>—</td><td>Position Z</td></tr>
+            <tr><td>Roll</td><td>—</td><td>—</td><td>Orientation roll</td></tr><tr><td>Pitch</td><td>—</td><td>—</td><td>Orientation pitch</td></tr><tr><td>Yaw</td><td>—</td><td class="mask-selected">✓</td><td>Orientation yaw</td></tr>
+            <tr><td>VX</td><td>—</td><td>—</td><td>Linear velocity X</td></tr><tr><td>VY</td><td class="mask-selected">✓</td><td>—</td><td>Non-holonomic lateral constraint</td></tr><tr><td>VZ</td><td>—</td><td>—</td><td>Linear velocity Z</td></tr>
+            <tr><td>VRoll</td><td>—</td><td>—</td><td>Angular velocity roll</td></tr><tr><td>VPitch</td><td>—</td><td>—</td><td>Angular velocity pitch</td></tr><tr><td>VYaw</td><td>—</td><td class="mask-selected">✓</td><td>Angular velocity yaw</td></tr>
+            <tr><td>AX</td><td>—</td><td>—</td><td>Linear acceleration X</td></tr><tr><td>AY</td><td>—</td><td>—</td><td>Linear acceleration Y</td></tr><tr><td>AZ</td><td>—</td><td>—</td><td>Linear acceleration Z</td></tr>
+          </tbody></table></div>
+        </section>
+        <div class="odo-editor-notice"><strong>Controls are not wired yet.</strong><span>This matrix documents the current baseline and is not an editable ROS parameter mask yet.</span></div>
+      </section>
+    </section>
+
+    <section id="experiment-workspace" class="odo-workspace">
+      <div class="odo-workspace-heading"><div><h2>Experiment</h2><p>Define a motion test, check readiness, and run it against the isolated simulation.</p></div><span class="odo-pill odo-pill-current">Existing run controls</span></div>
+      <div class="odo-grid-two odo-experiment-grid">
+        <div id="odo-motion-host"></div>
+        <section class="panel sc-card odo-card">
+          <div class="odo-card-heading"><div><h2>Experiment protocol</h2><p>Current execution and evaluation sequence</p></div></div>
+          <div class="odo-protocol-step"><b>01</b><div><strong>Start isolated simulation</strong><p>Wait for Gazebo, the wheel controller, and required publishers.</p></div></div>
+          <div class="odo-protocol-step"><b>02</b><div><strong>Record a motion profile</strong><p>Wheel odometry, IMU, Madgwick, EKF, and truth streams are recorded.</p></div></div>
+          <div class="odo-protocol-step"><b>03</b><div><strong>Evaluate estimates</strong><p>Compare relative trajectories and heading against independent truth.</p></div></div>
+          <div class="odo-note-row"><strong>Current scope</strong><span>One motion profile per run. Repeat and sweep managers will follow configuration snapshots.</span></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="results-workspace" class="odo-workspace">
+      <div class="odo-workspace-heading"><div><h2>Results</h2><p>Review localization accuracy, heading, and sensor timing.</p></div></div>
+      <div class="odo-subtabs odo-result-tabs" role="tablist" aria-label="Result sections">
+        <button type="button" class="odo-subtab active" data-result-tab="latest" role="tab" aria-selected="true">Latest run</button>
+        <button type="button" class="odo-subtab" data-result-tab="compare" role="tab" aria-selected="false">Compare</button>
+        <button type="button" class="odo-subtab" data-result-tab="history" role="tab" aria-selected="false">History</button>
+      </div>
+      <section class="odo-subview" data-result-panel="latest" role="tabpanel"><div id="odo-results-host"></div></section>
+      <section class="odo-subview" data-result-panel="compare" role="tabpanel" hidden><div class="panel sc-card odo-card odo-empty"><span>⇄</span><h2>Configuration comparison</h2><p>Compare saved runs using immutable snapshots, matching motion profiles, metric differences, and trajectory overlays. The backend does not expose this comparison API yet.</p><span class="odo-pill">Planned</span></div></section>
+      <section class="odo-subview" data-result-panel="history" role="tabpanel" hidden><div class="panel sc-card odo-card odo-empty"><span>◷</span><h2>Experiment history</h2><p>Results can currently be saved to disk. Searchable run history and saved configuration profiles will be added with the experiment manager.</p><span class="odo-pill">Planned</span></div></section>
+    </section>
+
+    <div id="odo-legacy-publish" hidden></div>
+  </div></main>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -1582,24 +1846,75 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       [left,right].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
       const ready=byId('readyDot');if(ready)headStatus.append(ready);
     }else if(lab==='odometry'){
-      const aside=q(':scope > aside',main), data=q(':scope > section:not(#lab-rtf-control)',main);
-      const controls=aside?qa(':scope > .panel',aside):[],panels=data?qa(':scope > .panel',data):[];
+      const sourceRoot=byId('odometry-legacy-layout');
+      const oldAside=sourceRoot&&q(':scope > aside',sourceRoot);
+      const oldSections=sourceRoot?qa(':scope > section',sourceRoot):[];
+      const oldData=oldSections.find(n=>qa(':scope > .panel',n).length>=3);
+      const oldLogs=oldSections.find(n=>/runtime logs/i.test(n.textContent));
+      const controls=oldAside?qa(':scope > .panel',oldAside):[];
+      const panels=oldData?qa(':scope > .panel',oldData):[];
+      const legacyNotes=oldData?qa(':scope > p',oldData):[];
+      const rates=controls[1],motion=controls[0],publishPanel=controls[2];
+      const telemetry=q(':scope > .odo-telemetry',main);
+      if(telemetry){
+        telemetry.classList.add('sc-telemetry');
+        const clock=byId('clock'),slot=byId('sim-time-slot');
+        if(clock&&slot){clock.classList.add('odo-sim-time-value');slot.replaceWith(clock);}
+        afterHero.push(telemetry);
+      }
+      if(rates){rename(q('h2',rates),'Sensor and estimator rates');byId('odo-source-rate-host').append(rates);}
+      if(panels[0])byId('odo-source-health-host').append(panels[0]);
+      if(motion){rename(q('h2',motion),'Motion profile');byId('odo-motion-host').append(motion);}
       if(panels[1])panels[1].classList.add('sc-trajectory-card');
       if(panels[2])panels[2].classList.add('sc-heading-card');
+      if(panels[1]&&panels[2])byId('odo-results-host').append(panels[1],panels[2]);
+      legacyNotes.forEach(note=>{note.classList.add('odo-footnote');byId('odo-results-host').append(note);});
+      const configure=byId('configure-workspace');
+      const apply=byId('apply');
+      if(apply)q('.odo-workspace-heading',configure).append(apply);
+      const publish=byId('publish');
+      if(publish)byId('odo-legacy-publish').append(publish,byId('publishStatus'),byId('labYamlStatus'),byId('mobilityYamlStatus'));
+      if(publishPanel)publishPanel.remove();
+      if(oldLogs)diagnostics([oldLogs]);
+      if(sourceRoot)sourceRoot.remove();
+      const experiment=byId('experiment-workspace');
+      const results=byId('results-workspace');
       customViews([
-        ['experiment','Experiment',[grid('sc-workspace',controls[0],panels[1])]],
-        ['sensors','Sensors',[grid('sc-workspace',controls[1],panels[0]),controls[2]]],
-        ['analysis','Analysis',[panels[2]]],
+        ['configure','Configure',[configure]],
+        ['experiment','Experiment',[experiment]],
+        ['results','Results',[results]],
       ]);
+      const bindLocalTabs=(scope,buttonSelector,panelSelector,buttonKey,panelKey)=>{
+        if(!scope)return;
+        const buttons=qa(buttonSelector,scope),panels=qa(panelSelector,scope);
+        const activate=button=>{
+          const target=button.dataset[buttonKey];
+          buttons.forEach(item=>{
+            const active=item===button;
+            item.classList.toggle('active',active);
+            item.setAttribute('aria-selected',String(active));
+          });
+          panels.forEach(panel=>{panel.hidden=panel.dataset[panelKey]!==target;});
+          window.dispatchEvent(new Event('resize'));
+        };
+        buttons.forEach((button,index)=>{
+          button.addEventListener('click',()=>activate(button));
+          button.addEventListener('keydown',event=>{
+            if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+            event.preventDefault();
+            const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:
+              (index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+            buttons[next].focus();activate(buttons[next]);
+          });
+        });
+      };
+      bindLocalTabs(configure,'[data-config-tab]','[data-config-panel]','configTab','configPanel');
+      bindLocalTabs(results,'[data-result-tab]','[data-result-panel]','resultTab','resultPanel');
       putStatus('stage');
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['stop','Cancel']]);
-      group(null,[['apply','Save YAML'],['publish','Publish']]);
-      group(null,[['save','Save Result'],['nominalPreset','Nominal Preset']]);
+      group(null,[['apply','Save YAML'],['save','Save Result']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
-      const error=byId('error');if(error)hero.append(error);
-      const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
-      [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
     }else if(lab==='camera'){
       const nav=q('main > .tabs');existingTabs(nav,[['#cameraTab','#cameraPane','Camera'],['#tagTab','#tagPane','AprilTags']]);
       const camera=byId('cameraPane');if(camera)camera.classList.add('sc-camera-grid');
