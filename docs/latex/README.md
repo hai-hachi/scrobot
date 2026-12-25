@@ -9,9 +9,10 @@ From this directory, compile a document with:
 
 ```bash
 latexmk -pdf -interaction=nonstopmode EKF.tex
+latexmk -pdf -interaction=nonstopmode Madgwick.tex
 ```
 
-The command writes `EKF.pdf` beside its source. Alternatively, run
+Each command writes a matching PDF beside its source. Alternatively, run
 `pdflatex` twice when the document uses a table of contents or
 cross-references. Keep the matching `.tex` and `.pdf` together; do not
 commit intermediate `.aux`, `.log`, `.out`, or `.toc` files.
@@ -21,3 +22,7 @@ commit intermediate `.aux`, `.log`, `.out`, or `.toc` files.
 - [Extended Kalman Filter (LaTeX source)](EKF.tex) — SCROBOT's 15-state EKF
   model, prediction and correction equations, current wheel/IMU measurement
   selections, covariance matrices, and tuning procedure.
+- [Madgwick orientation filter (LaTeX source)](Madgwick.tex) — quaternion
+  kinematics, gravity-vector prediction, objective function, Jacobian and
+  normalized gradient correction, IMU/MARG variants, ROS 2 implementation,
+  and SCROBOT's active configuration.
