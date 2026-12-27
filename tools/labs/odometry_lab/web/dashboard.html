@@ -1449,6 +1449,7 @@ body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-lef
                   <div class="odo-flow-node-top"><span class="odo-node-type">ODOMETRY · KINEMATICS</span><span class="odo-node-state" data-state-for="wheel-odom">Enabled</span></div>
                   <div class="odo-node-title-row"><strong>Wheel odometry</strong><label class="odo-node-toggle" title="Enable wheel odometry processing"><input type="checkbox" id="odo-node-wheel" data-pipeline-control checked><span></span></label></div>
                   <p>Encoder position / velocity feedback → differential-drive kinematics.</p>
+                  <label class="odo-route-toggle"><input type="checkbox" id="odo-input-wheel-feedback" data-pipeline-control checked><span>Consume wheel feedback</span></label>
                   <label class="odo-inline-select">Feedback mode
                     <select id="odo-wheel-mode" data-pipeline-control><option value="encoder">Encoder position</option><option value="velocity">Wheel velocity</option></select>
                   </label>
@@ -1478,6 +1479,7 @@ body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-lef
                   <div class="odo-flow-node-top"><span class="odo-node-type">HEADING ESTIMATOR</span><span class="odo-node-state" data-state-for="mag-heading">Disabled</span></div>
                   <div class="odo-node-title-row"><strong>Direct magnetic heading</strong><label class="odo-node-toggle" title="Enable direct magnetometer heading estimator"><input type="checkbox" id="odo-node-heading-enabled" data-pipeline-control><span></span></label></div>
                   <p>Calibrated magnetic field → yaw measurement. Independent of Madgwick.</p>
+                  <label class="odo-route-toggle"><input type="checkbox" id="odo-input-heading-mag" data-pipeline-control checked><span>Consume magnetometer input</span></label>
                   <div class="odo-node-output"><span>OUTPUT</span><code>PoseWithCovarianceStamped</code></div>
                   <label class="odo-route-toggle"><input type="checkbox" id="odo-route-heading-yaw" data-pipeline-control><span>Yaw → EKF</span></label>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="mag">Configure heading ↗</button>
@@ -1582,13 +1584,13 @@ body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-lef
               <div class="odo-field-source-heading"><div><strong>Madgwick output</strong><code>sensor_msgs/Imu · imu0</code></div><span class="odo-field-count" id="odo-madgwick-field-count">2 selected</span></div>
               <div class="odo-field-groups">
                 <div><b>Orientation estimate</b><div class="odo-field-options">
-                  <label><input type="checkbox" data-field-group="madgwick" data-field="roll"><span>Roll</span></label>
-                  <label><input type="checkbox" data-field-group="madgwick" data-field="pitch"><span>Pitch</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="madgwick" data-field="roll" disabled><span>Roll</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="madgwick" data-field="pitch" disabled><span>Pitch</span></label>
                   <label><input type="checkbox" data-field-group="madgwick" data-field="yaw" checked><span>Yaw</span></label>
                 </div></div>
                 <div><b>Gyroscope · raw passthrough</b><div class="odo-field-options">
-                  <label><input type="checkbox" data-field-group="madgwick" data-field="vroll"><span>VRoll</span></label>
-                  <label><input type="checkbox" data-field-group="madgwick" data-field="vpitch"><span>VPitch</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="madgwick" data-field="vroll" disabled><span>VRoll</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="madgwick" data-field="vpitch" disabled><span>VPitch</span></label>
                   <label><input type="checkbox" data-field-group="madgwick" data-field="vyaw" checked><span>VYaw</span></label>
                 </div></div>
                 <div><b>Accelerometer · raw passthrough</b><div class="odo-field-options">
@@ -1604,8 +1606,8 @@ body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-lef
               <div class="odo-field-source-heading"><div><strong>Raw IMU bypass</strong><code>sensor_msgs/Imu · imu1</code></div><span class="odo-field-count" id="odo-raw-field-count">0 selected</span></div>
               <div class="odo-field-groups">
                 <div><b>Gyroscope</b><div class="odo-field-options">
-                  <label><input type="checkbox" data-field-group="raw" data-field="vroll"><span>VRoll</span></label>
-                  <label><input type="checkbox" data-field-group="raw" data-field="vpitch"><span>VPitch</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="raw" data-field="vroll" disabled><span>VRoll</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="raw" data-field="vpitch" disabled><span>VPitch</span></label>
                   <label><input type="checkbox" data-field-group="raw" data-field="vyaw"><span>VYaw</span></label>
                 </div></div>
                 <div><b>Accelerometer</b><div class="odo-field-options">
@@ -3334,7 +3336,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   const has=(group,values)=>byGroup(group).some(value=>values.includes(value));
   const labels=values=>values.map(value=>fieldLabels[value]||value.toUpperCase());
   const active=()=>({
-    wheel:checked('odo-source-wheel')&&checked('odo-node-wheel')&&checked('odo-node-ekf-enabled')&&checked('odo-route-wheel-ekf')&&byGroup('wheel').length>0,
+    wheel:checked('odo-source-wheel')&&checked('odo-node-wheel')&&checked('odo-input-wheel-feedback')&&checked('odo-node-ekf-enabled')&&checked('odo-route-wheel-ekf')&&byGroup('wheel').length>0,
     madgwick:checked('odo-source-imu')&&checked('odo-node-madgwick-enabled')&&checked('odo-input-madgwick-imu')&&checked('odo-node-ekf-enabled')&&
       ((checked('odo-route-madgwick-yaw')&&has('madgwick',['roll','pitch','yaw']))||
        (checked('odo-route-madgwick-gyro')&&has('madgwick',['vroll','vpitch','vyaw']))||
@@ -3342,7 +3344,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     raw:checked('odo-source-imu')&&checked('odo-node-ekf-enabled')&&
       ((checked('odo-route-raw-gyro')&&has('raw',['vroll','vpitch','vyaw']))||
        (checked('odo-route-raw-accel')&&has('raw',['ax','ay','az']))),
-    heading:checked('odo-source-mag')&&checked('odo-node-heading-enabled')&&checked('odo-node-ekf-enabled')&&checked('odo-route-heading-yaw')&&has('heading',['yaw'])
+    heading:checked('odo-source-mag')&&checked('odo-node-heading-enabled')&&checked('odo-input-heading-mag')&&checked('odo-node-ekf-enabled')&&checked('odo-route-heading-yaw')&&has('heading',['yaw'])
   });
   function setNodeState(key,on,label){
     const node=root.querySelector('[data-node="'+key+'"]');
@@ -3401,19 +3403,19 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     const rawActive=ekfNode&&(rawGyro||rawAccel);
     const headingActive=ekfNode&&headingYaw;
     const count=(wheelActive?wheelFields.length:0)+(madgwickActive?madgwickFields.filter(x=>(['roll','pitch','yaw'].includes(x)&&checked('odo-route-madgwick-yaw'))||(['vroll','vpitch','vyaw'].includes(x)&&checked('odo-route-madgwick-gyro'))||(['ax','ay','az'].includes(x)&&checked('odo-route-madgwick-accel'))).length:0)+(rawActive?rawFields.filter(x=>(['vroll','vpitch','vyaw'].includes(x)&&checked('odo-route-raw-gyro'))||(['ax','ay','az'].includes(x)&&checked('odo-route-raw-accel'))).length:0)+(headingActive?1:0);
-    setNodeState('wheel-source',wheelSource,wheelSource?'Available':'Unavailable');
-    setNodeState('imu-source',imuSource,imuSource?'Available':'Unavailable');
-    setNodeState('mag-source',magSource,magSource?'Available':'Unavailable');
+    setNodeState('wheel-source',wheelSource,wheelSource?'Enabled':'Disabled');
+    setNodeState('imu-source',imuSource,imuSource?'Enabled':'Disabled');
+    setNodeState('mag-source',magSource,magSource?'Enabled':'Disabled');
     setNodeState('wheel-odom',wheelSource&&wheelNode,wheelNode?'Enabled':'Bypassed');
     setNodeState('madgwick',madgwickNode,madgwickNode?'Enabled':'Bypassed');
     setNodeState('mag-heading',headingNode,headingNode?'Enabled':'Bypassed');
     setNodeState('ekf',ekfNode,ekfNode?'Enabled':'Disabled');
     setNodeState('ekf-output',ekfNode&&count>0,ekfNode&&count>0?'Publishing':'Inactive');
     const edges={
-      'wheel-input':wheelSource&&wheelNode,
+      'wheel-input':wheelSource&&wheelNode&&checked('odo-input-wheel-feedback'),
       'imu-madgwick':imuSource&&madgwickNode&&checked('odo-input-madgwick-imu'),
       'mag-madgwick':magSource&&madgwickNode&&checked('odo-input-madgwick-mag'),
-      'mag-heading':magSource&&headingNode,
+      'mag-heading':magSource&&headingNode&&checked('odo-input-heading-mag'),
       'wheel-ekf':wheelActive,
       'raw-ekf':rawActive,
       'madgwick-ekf':madgwickActive,
@@ -3469,6 +3471,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     if(s.madgwickNode&&checked('odo-input-madgwick-mag')&&!s.magSource)add('error','Madgwick magnetometer input is unavailable','The magnetometer source is disabled or unavailable.');
     if(checked('odo-input-madgwick-mag')&&!s.madgwickNode)add('info','Magnetometer is not being consumed by Madgwick','The input preference is retained, but the Madgwick node is bypassed.');
     if(s.headingNode&&!s.magSource)add('error','Direct heading has no magnetometer','Enable the magnetic-field source before activating this estimator.');
+    if(s.headingNode&&s.magSource&&!checked('odo-input-heading-mag'))add('warning','Direct heading input is disconnected','The heading estimator is enabled, but it is not consuming magnetometer data.');
     if(s.headingNode&&!checked('odo-route-heading-yaw'))add('info','Direct heading is not routed','The heading estimator may run, but its yaw output is not connected to the EKF.');
     if(s.madgwickNode&&checked('odo-route-madgwick-gyro')&&s.rawActive&&checked('odo-route-raw-gyro')&&s.madgwickFields.includes('vyaw')&&s.rawFields.includes('vyaw'))add('warning','Duplicate gyro measurement','Raw IMU and Madgwick Imu angular_velocity are the same underlying gyro measurement. Choose one route for VYaw.');
     if(s.madgwickNode&&checked('odo-route-madgwick-accel')&&s.rawActive&&checked('odo-route-raw-accel')&&s.madgwickFields.some(x=>['ax','ay'].includes(x))&&s.rawFields.some(x=>['ax','ay'].includes(x)))add('warning','Duplicate acceleration measurement','Madgwick Imu linear_acceleration is passed through from the raw IMU. Do not fuse both as independent AX/AY measurements.');
@@ -3477,7 +3480,8 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     const twistSelected=s.wheelFields.some(x=>['vx','vy','vz','vroll','vpitch','vyaw'].includes(x));
     if(s.wheelActive&&poseSelected&&twistSelected)add('warning','Wheel pose and twist are correlated','Both are derived from the same encoder system. Fusing both can make the EKF overconfident; compare pose-only and twist-only variants deliberately.');
     if(s.wheelActive&&s.wheelFields.includes('vy'))add('info','VY is a non-holonomic constraint','This is an assumed zero lateral velocity, not a direct encoder measurement. Use realistic covariance; wheel slip can invalidate it.');
-    if(s.wheelNode&&!s.wheelSource)add('error','Wheel odometry has no wheel source','Enable wheel feedback before connecting wheel odometry.');
+    if(s.wheelNode&&!s.wheelSource)add('error','Wheel odometry has no wheel source','Enable the wheel source before connecting wheel odometry.');
+    if(s.wheelNode&&s.wheelSource&&!checked('odo-input-wheel-feedback'))add('warning','Wheel odometry input is disconnected','The wheel node is enabled, but its encoder/feedback input is not selected.');
     if(s.ekfNode&&!(s.wheelActive||s.madgwickActive||s.rawActive||s.headingActive))add('warning','No active EKF inputs','Enable a processing path, an output route, and at least one measurement field.');
     if(checked('odo-source-mag')&&checked('odo-route-heading-yaw')&&!s.headingNode)add('info','Magnetic field is not an EKF input','Raw MagneticField cannot be passed to robot_localization. Enable the direct heading estimator to generate a yaw-only pose measurement.');
     const host=$('odo-pipeline-validation');host.replaceChildren();
