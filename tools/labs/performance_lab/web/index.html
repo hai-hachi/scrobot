@@ -535,7 +535,7 @@
       const controls=oldAside?qa(':scope > .panel',oldAside):[];
       const panels=oldData?qa(':scope > .panel',oldData):[];
       const legacyNotes=oldData?qa(':scope > p',oldData):[];
-      const rates=controls[1],motion=controls[0],publishPanel=controls[2];
+      const rates=controls[1],motion=controls[0];
       const telemetry=q(':scope > .odo-telemetry',main);
       if(telemetry){
         telemetry.classList.add('sc-telemetry');
@@ -553,9 +553,7 @@
       const configure=byId('configure-workspace');
       const apply=byId('apply');
       if(apply)q('.odo-workspace-heading',configure).append(apply);
-      const publish=byId('publish');
-      if(publish)byId('odo-legacy-publish').append(publish,byId('publishStatus'),byId('labYamlStatus'),byId('mobilityYamlStatus'));
-      if(publishPanel)publishPanel.remove();
+      // Keep retired publish controls inside the hidden legacy wrapper for the old app script.
       if(oldLogs)diagnostics([oldLogs]);
       // Keep the hidden legacy wrapper so every authored DOM ID retains its original node identity.
       const experiment=byId('experiment-workspace');
