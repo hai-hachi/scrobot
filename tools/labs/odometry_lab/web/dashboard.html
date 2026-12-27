@@ -2468,12 +2468,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       check = create('input');
       check.type = 'checkbox'; check.checked = showDescriptions;
       check.id = 'sc-description-visible'; check.setAttribute('role','switch');
-      control.append(check, document.createTextNode(document.body.classList.contains('sc-odometry') ? ' Descriptions' : ' Description'));
-      if (document.body.classList.contains('sc-odometry')) {
-        control.title = 'Show or hide short explanations for the sources, nodes and EKF input slots.';
-        control.setAttribute('aria-label', 'Show or hide short explanations for the sources, nodes and EKF input slots.');
-        control.append(create('small', 'sc-description-toggle-note', 'Show / hide helper text'));
-      }
+      control.append(check, document.createTextNode(' Description'));
       row.append(control);
     }
 
@@ -3218,6 +3213,23 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
 <script id="odo-pipeline-editor">
 (() => {
   'use strict';
+  const enhanceDescriptionToggle=()=>{
+    if(!document.body.classList.contains('sc-odometry'))return;
+    const control=document.querySelector('.sc-hero .sc-description-toggle');
+    if(!control||control.dataset.odoHelperReady)return;
+    control.dataset.odoHelperReady='true';
+    control.title='Show or hide short explanations for the sources, nodes and EKF input slots.';
+    control.setAttribute('aria-label','Show or hide short explanations for the sources, nodes and EKF input slots.');
+    Array.from(control.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE)
+      .forEach(node=>{node.textContent=' Descriptions';});
+    const note=document.createElement('small');
+    note.className='sc-description-toggle-note';
+    note.textContent='Show / hide helper text';
+    control.append(note);
+  };
+  document.addEventListener('scrobot:components-ready',enhanceDescriptionToggle,{once:true});
+  if(document.querySelector('.sc-hero .sc-description-toggle'))enhanceDescriptionToggle();
+
   document.addEventListener('scrobot:layout-ready',()=>{
     const hero=document.querySelector('.sc-hero'),telemetry=document.querySelector('.odo-telemetry');
     if(!hero||!telemetry)return;
