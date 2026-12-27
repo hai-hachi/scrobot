@@ -1694,7 +1694,7 @@ function updateMotionReadout(){
  }
 }
 for(const id of ["profile","linear_m_s","angular_rad_s"])$(id).addEventListener("input",updateMotionReadout);
-function load(s){for(const k of keys){if(s[k]===undefined)continue;if(k==="use_magnetometer"){$(k).checked=s[k];const source=$("odo-source-mag");if(source)source.checked=s[k];}else $(k).value=s[k];if($("out-"+k))$(k).oninput()}first=true;updateMotionReadout()}
+function load(s){for(const k of keys){if(s[k]===undefined)continue;if(k==="use_magnetometer"){$(k).checked=s[k];const source=$("odo-source-mag");if(source&&source.checked!==s[k]){source.checked=s[k];source.dispatchEvent(new Event("change",{bubbles:true}));}}else $(k).value=s[k];if($("out-"+k))$(k).oninput()}first=true;updateMotionReadout()}
 function changed(s){const c=fields();return keys.some(k=>c[k]!==s[k])}
 function show(msg,err=false){
  const severity=err?"error":"success";
@@ -3246,11 +3246,6 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   const fieldValues=group=>Array.from(root.querySelectorAll('[data-field-group="'+group+'"]:checked')).map(input=>input.dataset.field);
   const fieldLabels={x:'X',y:'Y',yaw:'Yaw',vx:'VX',vy:'VY',vyaw:'VYaw',ax:'AX',ay:'AY'};
   const labels=values=>values.map(value=>fieldLabels[value]||value.toUpperCase());
-  const magnetometerToggle=$('odo-source-mag'),legacyMagnetometer=$('use_magnetometer');
-  if(magnetometerToggle&&legacyMagnetometer){
-    magnetometerToggle.checked=legacyMagnetometer.checked;
-    magnetometerToggle.addEventListener('change',()=>{legacyMagnetometer.checked=magnetometerToggle.checked;});
-  }
   function setNodeState(key,on,label){
     const node=root.querySelector('[data-node="'+key+'"]');
     if(node){node.classList.toggle('is-disabled',!on);node.classList.toggle('is-active',!!on);node.setAttribute('aria-disabled',String(!on));}
@@ -3391,7 +3386,6 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   }
   root.addEventListener('change',event=>{
     if(event.target.matches('[data-pipeline-control],[data-field-group]')){
-      if(event.target.id==='odo-source-mag'&&legacyMagnetometer)legacyMagnetometer.checked=event.target.checked;
       render();
     }
   });
@@ -3403,7 +3397,6 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       const selected=Array.from(select.options).find(option=>option.defaultSelected);
       select.value=selected?.value||select.options[0]?.value||'';
     });
-    if(legacyMagnetometer&&magnetometerToggle)legacyMagnetometer.checked=magnetometerToggle.checked;
     $('odo-node-editor').hidden=true;render();
   });
   window.addEventListener('resize',updateConnections,{passive:true});
