@@ -1130,6 +1130,8 @@ body.sc-odometry .odo-pipeline-links{position:absolute;inset:0;width:100%;height
 body.sc-odometry .odo-edge{fill:none;stroke:#536475;stroke-width:2;stroke-dasharray:5 5;opacity:.3;transition:stroke .16s ease,opacity .16s ease,stroke-width .16s ease}
 body.sc-odometry .odo-edge.is-active{stroke:#42d0c2;stroke-width:2.5;stroke-dasharray:none;opacity:.95;marker-end:url(#odo-arrow-active)}
 body.sc-odometry .odo-edge.is-inactive{stroke:#536475;opacity:.24;marker-end:url(#odo-arrow-inactive)}
+body.sc-odometry #odo-arrow-active path{fill:#42d0c2}
+body.sc-odometry #odo-arrow-inactive path{fill:#536475}
 body.sc-odometry .odo-pipeline-lane{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;min-width:0}
 body.sc-odometry .odo-lane-heading{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 0 8px;border-bottom:1px solid #344457}
 body.sc-odometry .odo-lane-heading>span{display:grid;place-items:center;width:23px;height:23px;flex-shrink:0;border:1px solid #3c5367;border-radius:5px;color:#9cb3c6;font:700 9px ui-monospace,monospace}
@@ -1402,6 +1404,10 @@ body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-lef
                 <path data-edge="raw-ekf" class="odo-edge" />
                 <path data-edge="madgwick-ekf" class="odo-edge" />
                 <path data-edge="heading-ekf" class="odo-edge" />
+                <path data-edge="slot-wheel-ekf" class="odo-edge" />
+                <path data-edge="slot-madgwick-ekf" class="odo-edge" />
+                <path data-edge="slot-raw-ekf" class="odo-edge" />
+                <path data-edge="slot-heading-ekf" class="odo-edge" />
                 <path data-edge="ekf-output" class="odo-edge" />
               </svg>
 
@@ -3355,10 +3361,14 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       'imu-madgwick':['odo-node-imu-source','odo-node-madgwick'],
       'mag-madgwick':['odo-node-mag-source','odo-node-madgwick'],
       'mag-heading':['odo-node-mag-source','odo-node-heading'],
-      'wheel-ekf':['odo-node-wheel-odom','odo-node-ekf'],
-      'raw-ekf':['odo-node-imu-source','odo-node-ekf'],
-      'madgwick-ekf':['odo-node-madgwick','odo-node-ekf'],
-      'heading-ekf':['odo-node-heading','odo-node-ekf'],
+      'wheel-ekf':['odo-node-wheel-odom','odo-ekf-slot-wheel'],
+      'raw-ekf':['odo-node-imu-source','odo-ekf-slot-raw'],
+      'madgwick-ekf':['odo-node-madgwick','odo-ekf-slot-madgwick'],
+      'heading-ekf':['odo-node-heading','odo-ekf-slot-heading'],
+      'slot-wheel-ekf':['odo-ekf-slot-wheel','odo-node-ekf'],
+      'slot-madgwick-ekf':['odo-ekf-slot-madgwick','odo-node-ekf'],
+      'slot-raw-ekf':['odo-ekf-slot-raw','odo-node-ekf'],
+      'slot-heading-ekf':['odo-ekf-slot-heading','odo-node-ekf'],
       'ekf-output':['odo-node-ekf','odo-node-filtered-output']
     };
     const box=board.getBoundingClientRect(),width=Math.max(board.scrollWidth,board.clientWidth),height=board.scrollHeight;
@@ -3408,6 +3418,10 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       'raw-ekf':rawActive,
       'madgwick-ekf':madgwickActive,
       'heading-ekf':headingActive,
+      'slot-wheel-ekf':wheelActive,
+      'slot-madgwick-ekf':madgwickActive,
+      'slot-raw-ekf':rawActive,
+      'slot-heading-ekf':headingActive,
       'ekf-output':ekfNode&&count>0
     };
     Object.entries(edges).forEach(([name,on])=>edge(name,on));
