@@ -1125,7 +1125,7 @@ body.sc-odometry .odo-pipeline-legend .legend-inactive{background:#536475}
 body.sc-odometry .odo-pipeline-legend .legend-evaluation{background:#d4a85e}
 body.sc-odometry .odo-secondary-button{min-height:29px;padding:5px 10px;border-radius:5px;font-size:10px}
 body.sc-odometry .odo-pipeline-scroll{width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid #2e4051;border-radius:7px;background:#0f1924}
-body.sc-odometry .odo-pipeline-board{position:relative;display:grid;grid-template-columns:minmax(175px,.9fr) minmax(220px,1.16fr) minmax(205px,1.05fr) minmax(175px,.85fr) minmax(150px,.72fr);gap:15px;align-items:stretch;min-width:1110px;padding:16px 13px 18px}
+body.sc-odometry .odo-pipeline-board{position:relative;display:grid;grid-template-columns:minmax(175px,.9fr) minmax(220px,1.16fr) minmax(205px,1.05fr) minmax(175px,.85fr) minmax(150px,.72fr);column-gap:30px;row-gap:15px;align-items:stretch;min-width:1240px;padding:16px 20px 18px}
 body.sc-odometry .odo-pipeline-links{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
 body.sc-odometry .odo-edge{fill:none;stroke:#536475;stroke-width:2;stroke-dasharray:5 5;opacity:.3;transition:stroke .16s ease,opacity .16s ease,stroke-width .16s ease}
 body.sc-odometry .odo-edge.is-active{stroke:#42d0c2;stroke-width:2.5;stroke-dasharray:none;opacity:.95;marker-end:url(#odo-arrow-active)}
@@ -1260,6 +1260,13 @@ body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-lef
 }
 
 body.sc-odometry .odo-field-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}body.sc-odometry .odo-global-field-note{margin:0 0 10px;padding:8px;border-left:2px solid #4b7b87;background:#111e2b}
+/* Keep dynamic slider readouts aligned to the right edge of their control card. */
+body.sc-odometry :is(#motion-controls,#rate-controls)>.field{width:100%;min-width:0}
+body.sc-odometry :is(#motion-controls,#rate-controls)>.field>label{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
+body.sc-odometry :is(#motion-controls,#rate-controls)>.field>label>output{flex:0 0 auto;margin-left:auto;min-width:7ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+body.sc-odometry :is(#motion-controls,#rate-controls)>.field>input[type=range]{display:block;width:100%}
+/* The live telemetry row is part of the hero stack, immediately after Infrastructure. */
+body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
 </style><script>
  // Report API transport through the shared connection badge; do not add polling.
  async function scStatusRequest(url, options) {
@@ -3317,6 +3324,25 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
 <script id="odo-pipeline-editor">
 (() => {
   'use strict';
+  // The shared shell creates Infrastructure after its layout-ready event.
+  // Anchor ODOMETRY telemetry directly beneath that card once it is available.
+  document.addEventListener('scrobot:layout-ready',()=>{
+    const hero=document.querySelector('.sc-hero');
+    const telemetry=document.querySelector('.odo-telemetry');
+    if(!hero||!telemetry)return;
+    const placeTelemetry=()=>{
+      const infrastructure=hero.querySelector('.sc-infrastructure-panel');
+      if(!infrastructure)return false;
+      infrastructure.after(telemetry);
+      return true;
+    };
+    if(!placeTelemetry()){
+      const observer=new MutationObserver(()=>{
+        if(placeTelemetry())observer.disconnect();
+      });
+      observer.observe(hero,{childList:true});
+    }
+  },{once:true});
   const root=document.querySelector('[data-config-panel="pipeline"]');
   if(!root || root.dataset.pipelineInitialized)return;
   root.dataset.pipelineInitialized='true';
