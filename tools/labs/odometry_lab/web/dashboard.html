@@ -3518,8 +3518,11 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   root.querySelectorAll('[data-open-node-editor]').forEach(button=>button.addEventListener('click',()=>openEditor(button.dataset.openNodeEditor)));
   $('odo-node-editor-close')?.addEventListener('click',()=>$('odo-node-editor').hidden=true);
   $('odo-pipeline-reset')?.addEventListener('click',()=>{
-    root.querySelectorAll('[data-pipeline-control],[data-field-group]').forEach(input=>input.checked=input.defaultChecked);
-    root.querySelectorAll('select[data-pipeline-control]').forEach(select=>select.value=select.defaultValue);
+    root.querySelectorAll('input[data-pipeline-control],input[data-field-group]').forEach(input=>input.checked=input.defaultChecked);
+    root.querySelectorAll('select[data-pipeline-control]').forEach(select=>{
+      const selected=Array.from(select.options).find(option=>option.defaultSelected);
+      select.value=selected?.value||select.options[0]?.value||'';
+    });
     $('odo-node-editor').hidden=true;render();
   });
   window.addEventListener('resize',updateConnections,{passive:true});
