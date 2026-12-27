@@ -1114,6 +1114,149 @@ body.sc-odometry .odo-empty p{max-width:720px;margin:0;color:var(--sc-muted);fon
 @media(max-width:950px){body.sc-odometry .odo-grid-two,body.sc-odometry .odo-editor-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline-arrows{display:none}body.sc-odometry .odo-pipeline-column{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}body.sc-odometry .odo-pipeline-down{padding:5px}body.sc-odometry .odo-ground-truth{grid-template-columns:1fr 20px 1fr}body.sc-odometry .odo-ground-truth>.odo-pill{grid-column:1/-1;justify-self:start}}
 @media(max-width:700px){body.sc-odometry .odo-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-subtabs{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-source-list{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-source-rate-host #rate-controls,body.sc-odometry #odo-motion-host #motion-controls{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline-column{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-ground-truth{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-ground-truth>span:nth-child(2){transform:rotate(90deg);text-align:left}}
 
+
+/* Interactive sensor-fusion pipeline editor */
+body.sc-odometry .odo-pipeline-card{padding:14px}
+body.sc-odometry .odo-pipeline-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-1px 0 12px}
+body.sc-odometry .odo-pipeline-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:var(--sc-muted);font-size:9px}
+body.sc-odometry .odo-pipeline-legend span{display:inline-flex;align-items:center;gap:6px}
+body.sc-odometry .odo-pipeline-legend i{display:inline-block;width:18px;height:3px;border-radius:3px;background:#42d0c2}
+body.sc-odometry .odo-pipeline-legend .legend-inactive{background:#536475}
+body.sc-odometry .odo-pipeline-legend .legend-evaluation{background:#d4a85e}
+body.sc-odometry .odo-secondary-button{min-height:29px;padding:5px 10px;border-radius:5px;font-size:10px}
+body.sc-odometry .odo-pipeline-scroll{width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid #2e4051;border-radius:7px;background:#0f1924}
+body.sc-odometry .odo-pipeline-board{position:relative;display:grid;grid-template-columns:minmax(175px,.9fr) minmax(220px,1.16fr) minmax(205px,1.05fr) minmax(175px,.85fr) minmax(150px,.72fr);gap:15px;align-items:stretch;min-width:1110px;padding:16px 13px 18px}
+body.sc-odometry .odo-pipeline-links{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+body.sc-odometry .odo-edge{fill:none;stroke:#536475;stroke-width:2;stroke-dasharray:5 5;opacity:.3;transition:stroke .16s ease,opacity .16s ease,stroke-width .16s ease}
+body.sc-odometry .odo-edge.is-active{stroke:#42d0c2;stroke-width:2.5;stroke-dasharray:none;opacity:.95;marker-end:url(#odo-arrow-active)}
+body.sc-odometry .odo-edge.is-inactive{stroke:#536475;opacity:.24;marker-end:url(#odo-arrow-inactive)}
+body.sc-odometry .odo-pipeline-lane{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+body.sc-odometry .odo-lane-heading{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 0 8px;border-bottom:1px solid #344457}
+body.sc-odometry .odo-lane-heading>span{display:grid;place-items:center;width:23px;height:23px;flex-shrink:0;border:1px solid #3c5367;border-radius:5px;color:#9cb3c6;font:700 9px ui-monospace,monospace}
+body.sc-odometry .odo-lane-heading>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+body.sc-odometry .odo-lane-heading strong{font-size:10px;line-height:1.3}
+body.sc-odometry .odo-lane-heading small{color:var(--sc-muted);font-size:8px;line-height:1.35}
+body.sc-odometry .odo-flow-node{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid #3a5267;border-radius:6px;background:#162432;box-shadow:0 4px 12px #0002;transition:opacity .16s ease,border-color .16s ease,background .16s ease}
+body.sc-odometry .odo-flow-node.is-disabled{opacity:.4;filter:saturate(.55)}
+body.sc-odometry .odo-flow-node.is-disabled .odo-node-state{color:#8b9ba8}
+body.sc-odometry .odo-flow-node.is-active{border-color:#258679;box-shadow:inset 0 0 0 1px #25867944,0 4px 12px #0002}
+body.sc-odometry .odo-source-node{min-height:132px}
+body.sc-odometry .odo-wheel{border-left:3px solid #78a9e8}
+body.sc-odometry .odo-imu{border-left:3px solid #a99be5}
+body.sc-odometry .odo-mag{border-left:3px solid #d7aa73}
+body.sc-odometry .odo-wheel-process{border-left:3px solid #78a9e8}
+body.sc-odometry .odo-madgwick{border-left:3px solid #a99be5;background:#1b2033}
+body.sc-odometry .odo-heading{border-left:3px solid #d7aa73;background:#282319}
+body.sc-odometry .odo-ekf{border-left:3px solid #42d0c2;background:#142c2b}
+body.sc-odometry .odo-output-node{align-self:start;border-color:#267c70;background:#153331}
+body.sc-odometry .odo-flow-node-top,.odo-field-source-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+body.sc-odometry .odo-node-type{color:#849db0;font-size:7px;letter-spacing:.75px;font-weight:800;line-height:1.3}
+body.sc-odometry .odo-node-state{color:#94e5d5;font-size:8px;font-weight:700;white-space:nowrap}
+body.sc-odometry .odo-node-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+body.sc-odometry .odo-flow-node strong{font-size:11px;line-height:1.35}
+body.sc-odometry .odo-flow-node code{display:block;color:#b1c6d6;font-size:9px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+body.sc-odometry .odo-flow-node p{margin:0;color:var(--sc-muted);font-size:9px;line-height:1.45}
+body.sc-odometry .odo-node-meta{display:flex;justify-content:space-between;gap:5px;padding-top:5px;border-top:1px solid #314557;color:var(--sc-muted);font-size:8px}
+body.sc-odometry .odo-node-meta b{color:#c7d6e1;font-weight:600;text-align:right}
+body.sc-odometry .odo-node-toggle{position:relative;display:inline-flex;align-items:center;width:32px;height:18px;flex-shrink:0}
+body.sc-odometry .odo-node-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+body.sc-odometry .odo-node-toggle>span{position:relative;display:block;width:32px;height:18px;border:1px solid #546b7d;border-radius:12px;background:#273747;transition:background .15s ease}
+body.sc-odometry .odo-node-toggle>span:after{position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#9aabb8;content:"";transition:transform .15s ease,background .15s ease}
+body.sc-odometry .odo-node-toggle input:checked+span{border-color:#258679;background:#15594f}
+body.sc-odometry .odo-node-toggle input:checked+span:after{transform:translateX(14px);background:#9af2dd}
+body.sc-odometry .odo-node-toggle input:focus-visible+span{outline:2px solid var(--sc-action);outline-offset:2px}
+body.sc-odometry .odo-inline-select{display:flex;flex-direction:column;gap:4px;color:var(--sc-muted);font-size:8px}
+body.sc-odometry .odo-inline-select select{min-height:26px;padding:4px 6px;border-radius:4px;font-size:9px}
+body.sc-odometry .odo-node-output{display:flex;flex-direction:column;gap:3px;margin-top:2px;padding:6px 7px;border:1px solid #354b5d;border-radius:4px;background:#0e1a26}
+body.sc-odometry .odo-node-output>span{color:#8ea5b7;font-size:7px;letter-spacing:.7px;font-weight:800}
+body.sc-odometry .odo-node-output>small{color:var(--sc-muted);font-size:8px}
+body.sc-odometry .odo-route-toggle,.odo-input-options label,.odo-output-routes label,.odo-raw-bypass-control label{display:flex;align-items:flex-start;gap:6px;color:#c4d3df;font-size:8px;line-height:1.35}
+body.sc-odometry .odo-route-toggle input,.odo-input-options input,.odo-output-routes input,.odo-raw-bypass-control input{width:12px;height:12px;flex-shrink:0;margin:1px 0 0;accent-color:var(--sc-action)}
+body.sc-odometry .odo-input-options,.odo-output-routes{display:flex;flex-direction:column;gap:5px;padding:6px 7px;border:1px solid #35485a;border-radius:4px;background:#111c29}
+body.sc-odometry .odo-node-editor-link{align-self:flex-start;padding:3px 0;border:0;background:transparent;color:#8fcfc7;font-size:8px;font-weight:650}
+body.sc-odometry .odo-node-editor-link:hover:not(:disabled){filter:none;color:#c3fff4;text-decoration:underline}
+body.sc-odometry .odo-ekf-input-node{min-height:83px;border-left:3px solid #42d0c2;padding:9px}
+body.sc-odometry .odo-ekf-input-node.is-disabled{border-left-color:#536475}
+body.sc-odometry .odo-input-summary{min-height:22px;padding:5px 6px;border-radius:4px;background:#112f2d;color:#a9ecde;font-size:8px;line-height:1.35;overflow-wrap:anywhere}
+body.sc-odometry .odo-ekf-input-node.is-disabled .odo-input-summary{background:#1a2632;color:#8597a6}
+body.sc-odometry .odo-raw-bypass-control{display:flex;flex-direction:column;gap:7px;margin-top:auto;padding:9px;border:1px dashed #52657a;border-radius:5px;background:#121e2b}
+body.sc-odometry .odo-raw-bypass-control strong{font-size:9px}
+body.sc-odometry .odo-raw-bypass-control small{color:var(--sc-muted);font-size:8px;line-height:1.45}
+body.sc-odometry .odo-ekf-summary-count{display:flex;align-items:baseline;gap:6px;margin:3px 0;padding:7px 8px;border:1px solid #27685f;border-radius:5px;background:#102d2b}
+body.sc-odometry .odo-ekf-summary-count strong{font-size:18px;color:#9bf0dd}
+body.sc-odometry .odo-ekf-summary-count span{color:#a8c0c8;font-size:8px}
+body.sc-odometry .odo-output-node p{margin-top:2px}
+body.sc-odometry .odo-pipeline-lower{grid-template-columns:minmax(0,1.3fr) minmax(300px,.9fr);align-items:start}
+body.sc-odometry .odo-field-selection-card{margin:0;padding:14px}
+body.sc-odometry .odo-field-source{padding:10px 0;border-bottom:1px solid #2c3d4e}
+body.sc-odometry .odo-field-source:last-child{border-bottom:0}
+body.sc-odometry .odo-field-source-heading{align-items:flex-start;margin-bottom:8px}
+body.sc-odometry .odo-field-source-heading>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+body.sc-odometry .odo-field-source-heading strong{font-size:10px}
+body.sc-odometry .odo-field-source-heading code{color:#a8c0d2;font-size:8px;overflow-wrap:anywhere}
+body.sc-odometry .odo-field-count{padding:3px 6px;border:1px solid #34485b;border-radius:4px;color:#9bafbe;font-size:8px;white-space:nowrap}
+body.sc-odometry .odo-field-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
+body.sc-odometry .odo-field-groups>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+body.sc-odometry .odo-field-groups>div>b{color:#94aabc;font-size:8px}
+body.sc-odometry .odo-field-options{display:flex;gap:5px;flex-wrap:wrap}
+body.sc-odometry .odo-field-options label{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:3px 6px;border:1px solid #34485b;border-radius:4px;background:#111d29;color:#c1d0dc;font-size:8px;cursor:pointer}
+body.sc-odometry .odo-field-options label:has(input:checked){border-color:#267b70;background:#14332f;color:#a9ecde}
+body.sc-odometry .odo-field-options input{width:11px;height:11px;margin:0;accent-color:var(--sc-action)}
+body.sc-odometry .odo-field-options label.field-constrained,body.sc-odometry .odo-field-options label.field-unsupported{opacity:.38;cursor:not-allowed}
+body.sc-odometry .odo-field-options input:disabled{cursor:not-allowed}
+body.sc-odometry .odo-field-note{grid-column:1/-1;margin:0;color:var(--sc-muted);font-size:8px;line-height:1.5}
+body.sc-odometry .odo-pipeline-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+body.sc-odometry .odo-pipeline-side>.panel{margin:0}
+body.sc-odometry .odo-ekf-input-list{display:flex;flex-direction:column;gap:8px}
+body.sc-odometry .odo-ekf-summary-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px;border:1px solid #304557;border-radius:5px;background:#111e2b}
+body.sc-odometry .odo-ekf-summary-row>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+body.sc-odometry .odo-ekf-summary-row strong{font-size:9px}
+body.sc-odometry .odo-ekf-summary-row small{color:var(--sc-muted);font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+body.sc-odometry .odo-ekf-summary-row>span{flex-shrink:0;color:#9ce8d9;font-size:8px}
+body.sc-odometry .odo-ekf-summary-row.is-disconnected{opacity:.48}
+body.sc-odometry .odo-summary-output{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:10px;border:1px solid #286c61;border-radius:5px;background:#12312e}
+body.sc-odometry .odo-summary-output>span{color:#91cfc4;font-size:7px;letter-spacing:.8px;font-weight:800}
+body.sc-odometry .odo-summary-output strong{font-size:11px}
+body.sc-odometry .odo-summary-output small{color:#a9c0bf;font-size:8px;line-height:1.4}
+body.sc-odometry .odo-validation-list{display:flex;flex-direction:column;gap:7px}
+body.sc-odometry .odo-validation-item{display:flex;align-items:flex-start;gap:7px;padding:8px;border:1px solid #3a4b5b;border-radius:5px;background:#111e2b}
+body.sc-odometry .odo-validation-item>i{display:grid;place-items:center;width:16px;height:16px;flex-shrink:0;border-radius:50%;font-size:9px;font-style:normal;font-weight:800}
+body.sc-odometry .odo-validation-item>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+body.sc-odometry .odo-validation-item strong{font-size:8px}
+body.sc-odometry .odo-validation-item small{color:var(--sc-muted);font-size:8px;line-height:1.45}
+body.sc-odometry .odo-validation-item.error{border-color:#71434a;background:#321f27}
+body.sc-odometry .odo-validation-item.error>i{background:#63313b;color:#ffb2b5}
+body.sc-odometry .odo-validation-item.warning{border-color:#6e5a39;background:#302a1e}
+body.sc-odometry .odo-validation-item.warning>i{background:#594521;color:#f3d18f}
+body.sc-odometry .odo-validation-item.info>i{background:#183e3d;color:#a4e9e1}
+body.sc-odometry .odo-correlation-note{margin-top:0}
+body.sc-odometry .odo-correlation-note strong{font-size:10px}
+body.sc-odometry .odo-correlation-note p{margin:5px 0 0;color:var(--sc-muted);font-size:9px;line-height:1.55}
+body.sc-odometry .odo-node-editor{margin-top:12px}
+body.sc-odometry .odo-node-editor[hidden]{display:none!important}
+body.sc-odometry .odo-node-editor .odo-card-heading{align-items:center}
+body.sc-odometry .odo-editor-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+body.sc-odometry .odo-editor-preview-grid>div{padding:10px;border:1px solid #34495c;border-radius:5px;background:#111d29}
+body.sc-odometry .odo-editor-preview-grid small{display:block;color:#8fa7b9;font-size:8px;letter-spacing:.5px;text-transform:uppercase}
+body.sc-odometry .odo-editor-preview-grid strong{display:block;margin:4px 0;font-size:10px;line-height:1.45}
+body.sc-odometry .odo-editor-preview-grid p{margin:0;color:var(--sc-muted);font-size:9px;line-height:1.5}
+body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-left:3px solid #53708a;background:#142130;color:var(--sc-muted);font-size:8px;line-height:1.5}
+@media(max-width:1450px){
+ body.sc-odometry .odo-pipeline-lower{grid-template-columns:minmax(0,1fr)}
+ body.sc-odometry .odo-pipeline-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc-odometry .odo-correlation-note{grid-column:1/-1}
+}
+@media(max-width:950px){
+ body.sc-odometry .odo-pipeline-toolbar{align-items:flex-start;flex-direction:column}
+ body.sc-odometry .odo-field-groups,body.sc-odometry .odo-editor-preview-grid{grid-template-columns:minmax(0,1fr)}
+ body.sc-odometry .odo-pipeline-side{grid-template-columns:minmax(0,1fr)}
+ body.sc-odometry .odo-correlation-note{grid-column:auto}
+}
+@media(max-width:600px){
+ body.sc-odometry .odo-pipeline-legend{gap:8px}
+ body.sc-odometry .odo-pipeline-card{padding:10px}
+}
+
 </style><script>
  // Report API transport through the shared connection badge; do not add polling.
  async function scStatusRequest(url, options) {
@@ -1230,46 +1373,286 @@ body.sc-odometry .odo-empty p{max-width:720px;margin:0;color:var(--sc-muted);fon
         <button type="button" class="odo-subtab" data-config-tab="ekf" role="tab" aria-selected="false">EKF</button>
       </div>
       <section class="odo-subview" data-config-panel="pipeline" role="tabpanel">
-        <section class="panel sc-card odo-card">
-          <div class="odo-card-heading"><div><h2>Estimator pipeline</h2><p>Documented baseline connections · not live ROS graph introspection</p></div><span class="odo-pill odo-pill-current">Current topology</span></div>
-          <div class="odo-pipeline">
-            <div class="odo-pipeline-column">
-              <div class="odo-pipeline-label">SENSOR SOURCES</div>
-              <article class="odo-node odo-wheel"><small>WHEEL · nav_msgs/Odometry</small><strong>Wheel odometry</strong><code>/diff_drive_controller/odom</code><span>X · Y · VY measurements</span></article>
-              <article class="odo-node odo-imu"><small>IMU · sensor_msgs/Imu</small><strong>Raw D435i IMU</strong><code>/imu/data_raw</code><span>Gyroscope + accelerometer</span></article>
-              <article class="odo-node odo-mag"><small>MAGNETOMETER · MagneticField</small><strong>Simulated magnetometer</strong><code>/imu/mag</code><span>Optional Madgwick input</span></article>
-            </div>
-            <div class="odo-pipeline-arrows" aria-hidden="true"><span>XY · VY →</span><span>IMU →</span><span>Mag →</span></div>
-            <div class="odo-pipeline-column">
-              <div class="odo-pipeline-label">ESTIMATORS</div>
-              <article class="odo-node odo-madgwick"><small>ATTITUDE ESTIMATOR</small><strong>Madgwick</strong><span>Raw IMU + optional magnetometer</span><code>Output · /imu/data</code></article>
-              <div class="odo-pipeline-down">↓ <span>Yaw + VYaw</span></div>
-              <article class="odo-node odo-ekf"><small>STATE ESTIMATOR</small><strong>robot_localization EKF</strong><span>Wheel odometry + Madgwick output</span></article>
-            </div>
-            <div class="odo-pipeline-arrows odo-output-arrow" aria-hidden="true"><span>Fused estimate →</span></div>
-            <div class="odo-pipeline-column odo-output-column"><div class="odo-pipeline-label">OUTPUT</div><article class="odo-node odo-output"><small>FILTERED ODOMETRY</small><strong>EKF output</strong><code>/odometry/filtered</code><span>odom → base_footprint</span></article></div>
+        <section class="panel sc-card odo-card odo-pipeline-card">
+          <div class="odo-card-heading">
+            <div><h2>Configurable estimator pipeline</h2><p>Toggle sources, processing nodes, inputs, output routes, and EKF measurements independently.</p></div>
+            <span class="odo-pill odo-pill-current" id="odo-pipeline-mode">Local configuration draft</span>
           </div>
-          <div class="odo-ground-truth">
-            <div><small>INDEPENDENT REFERENCE</small><strong>Gazebo ground truth</strong><code>/evaluation/ground_truth_odom</code></div>
-            <span>→</span><div><strong>Evaluation only</strong><p>Used to score estimates. It is never connected to Madgwick or EKF.</p></div>
+          <div class="odo-pipeline-toolbar">
+            <div class="odo-pipeline-legend">
+              <span><i class="legend-active"></i> Active route</span>
+              <span><i class="legend-inactive"></i> Inactive route</span>
+              <span><i class="legend-evaluation"></i> Evaluation only</span>
+            </div>
+            <button type="button" class="odo-secondary-button" id="odo-pipeline-reset">Reset baseline</button>
+          </div>
+
+          <div class="odo-pipeline-scroll">
+            <div class="odo-pipeline-board" id="odo-pipeline-board">
+              <svg class="odo-pipeline-links" id="odo-pipeline-links" aria-hidden="true">
+                <defs>
+                  <marker id="odo-arrow-active" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" /></marker>
+                  <marker id="odo-arrow-inactive" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" /></marker>
+                </defs>
+                <path data-edge="wheel-input" class="odo-edge" />
+                <path data-edge="imu-madgwick" class="odo-edge" />
+                <path data-edge="mag-madgwick" class="odo-edge" />
+                <path data-edge="mag-heading" class="odo-edge" />
+                <path data-edge="wheel-ekf" class="odo-edge" />
+                <path data-edge="raw-ekf" class="odo-edge" />
+                <path data-edge="madgwick-ekf" class="odo-edge" />
+                <path data-edge="heading-ekf" class="odo-edge" />
+                <path data-edge="ekf-output" class="odo-edge" />
+              </svg>
+
+              <section class="odo-pipeline-lane odo-source-lane" aria-label="Sensor sources">
+                <div class="odo-lane-heading"><span>01</span><div><strong>Sensor sources</strong><small>Availability is independent of processing.</small></div></div>
+
+                <article class="odo-flow-node odo-source-node odo-wheel" id="odo-node-wheel-source" data-node="wheel-source">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">SOURCE · ENCODERS</span><span class="odo-node-state" data-state-for="wheel-source">Available</span></div>
+                  <div class="odo-node-title-row"><strong>Wheel feedback</strong><label class="odo-node-toggle" title="Enable wheel feedback source"><input type="checkbox" id="odo-source-wheel" data-pipeline-control checked><span></span></label></div>
+                  <code>Joint states / encoder feedback</code>
+                  <p>Cumulative ticks and wheel angular velocity, when reported.</p>
+                  <div class="odo-node-meta"><span>Source</span><b>Wheel sensors</b></div>
+                  <button class="odo-node-editor-link" type="button" data-open-node-editor="wheel">Node details ↗</button>
+                </article>
+
+                <article class="odo-flow-node odo-source-node odo-imu" id="odo-node-imu-source" data-node="imu-source">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">SOURCE · IMU</span><span class="odo-node-state" data-state-for="imu-source">Available</span></div>
+                  <div class="odo-node-title-row"><strong>Raw IMU</strong><label class="odo-node-toggle" title="Enable raw IMU source"><input type="checkbox" id="odo-source-imu" data-pipeline-control checked><span></span></label></div>
+                  <code>/imu/data_raw</code>
+                  <p>Gyroscope angular velocity and accelerometer linear acceleration.</p>
+                  <div class="odo-node-meta"><span>Message</span><b>sensor_msgs/Imu</b></div>
+                  <button class="odo-node-editor-link" type="button" data-open-node-editor="imu">Node details ↗</button>
+                </article>
+
+                <article class="odo-flow-node odo-source-node odo-mag" id="odo-node-mag-source" data-node="mag-source">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">SOURCE · MAGNETIC FIELD</span><span class="odo-node-state" data-state-for="mag-source">Available</span></div>
+                  <div class="odo-node-title-row"><strong>Magnetometer</strong><label class="odo-node-toggle" title="Enable magnetometer source"><input type="checkbox" id="odo-source-mag" data-pipeline-control checked><span></span></label></div>
+                  <code>/imu/mag</code>
+                  <p>Magnetic-field vector Bx, By, Bz. Not an EKF input message.</p>
+                  <div class="odo-node-meta"><span>Message</span><b>sensor_msgs/MagneticField</b></div>
+                  <button class="odo-node-editor-link" type="button" data-open-node-editor="mag">Node details ↗</button>
+                </article>
+              </section>
+
+              <section class="odo-pipeline-lane odo-processing-lane" aria-label="Processing nodes">
+                <div class="odo-lane-heading"><span>02</span><div><strong>Processing nodes</strong><small>Each node can be enabled or bypassed.</small></div></div>
+
+                <article class="odo-flow-node odo-process-node odo-wheel-process" id="odo-node-wheel-odom" data-node="wheel-odom">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">ODOMETRY · KINEMATICS</span><span class="odo-node-state" data-state-for="wheel-odom">Enabled</span></div>
+                  <div class="odo-node-title-row"><strong>Wheel odometry</strong><label class="odo-node-toggle" title="Enable wheel odometry processing"><input type="checkbox" id="odo-node-wheel" data-pipeline-control checked><span></span></label></div>
+                  <p>Encoder position / velocity feedback → differential-drive kinematics.</p>
+                  <label class="odo-inline-select">Feedback mode
+                    <select id="odo-wheel-mode" data-pipeline-control><option value="encoder">Encoder position</option><option value="velocity">Wheel velocity</option></select>
+                  </label>
+                  <div class="odo-node-output"><span>OUTPUT</span><code>nav_msgs/Odometry</code></div>
+                  <label class="odo-route-toggle"><input type="checkbox" id="odo-route-wheel-ekf" data-pipeline-control checked><span>Connect wheel odometry to EKF</span></label>
+                  <button class="odo-node-editor-link" type="button" data-open-node-editor="wheel">Configure wheel odometry ↗</button>
+                </article>
+
+                <article class="odo-flow-node odo-process-node odo-madgwick" id="odo-node-madgwick" data-node="madgwick">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">ATTITUDE ESTIMATOR</span><span class="odo-node-state" data-state-for="madgwick">Enabled</span></div>
+                  <div class="odo-node-title-row"><strong>Madgwick filter</strong><label class="odo-node-toggle" title="Enable or bypass Madgwick"><input type="checkbox" id="odo-node-madgwick-enabled" data-pipeline-control checked><span></span></label></div>
+                  <p>Estimates orientation from raw inertial data. Gyro and acceleration fields are passed through.</p>
+                  <div class="odo-input-options">
+                    <label><input type="checkbox" id="odo-input-madgwick-imu" data-pipeline-control checked><span>Consume raw IMU</span></label>
+                    <label><input type="checkbox" id="odo-input-madgwick-mag" data-pipeline-control checked><span>Use magnetometer in Madgwick</span></label>
+                  </div>
+                  <div class="odo-node-output"><span>OUTPUT</span><code>/imu/data · sensor_msgs/Imu</code></div>
+                  <div class="odo-output-routes">
+                    <label><input type="checkbox" id="odo-route-madgwick-yaw" data-pipeline-control checked><span>Orientation → EKF</span></label>
+                    <label><input type="checkbox" id="odo-route-madgwick-gyro" data-pipeline-control checked><span>Gyro passthrough → EKF</span></label>
+                    <label><input type="checkbox" id="odo-route-madgwick-accel" data-pipeline-control><span>Acceleration passthrough → EKF</span></label>
+                  </div>
+                  <button class="odo-node-editor-link" type="button" data-open-node-editor="madgwick">Configure Madgwick ↗</button>
+                </article>
+
+                <article class="odo-flow-node odo-process-node odo-heading" id="odo-node-heading" data-node="mag-heading">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">HEADING ESTIMATOR</span><span class="odo-node-state" data-state-for="mag-heading">Disabled</span></div>
+                  <div class="odo-node-title-row"><strong>Direct magnetic heading</strong><label class="odo-node-toggle" title="Enable direct magnetometer heading estimator"><input type="checkbox" id="odo-node-heading-enabled" data-pipeline-control><span></span></label></div>
+                  <p>Calibrated magnetic field → yaw measurement. Independent of Madgwick.</p>
+                  <div class="odo-node-output"><span>OUTPUT</span><code>PoseWithCovarianceStamped</code></div>
+                  <label class="odo-route-toggle"><input type="checkbox" id="odo-route-heading-yaw" data-pipeline-control><span>Yaw → EKF</span></label>
+                  <button class="odo-node-editor-link" type="button" data-open-node-editor="mag">Configure heading ↗</button>
+                </article>
+              </section>
+
+              <section class="odo-pipeline-lane odo-ekf-input-lane" aria-label="EKF input routing">
+                <div class="odo-lane-heading"><span>03</span><div><strong>EKF input routing</strong><small>Output routing is separate from field selection.</small></div></div>
+
+                <article class="odo-flow-node odo-ekf-input-node" id="odo-ekf-slot-wheel">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">INPUT SLOT · ODOM</span><span class="odo-node-state" id="odo-wheel-slot-state">Connected</span></div>
+                  <strong>Wheel odometry</strong><code>/diff_drive_controller/odom</code>
+                  <div class="odo-input-summary" id="odo-wheel-route-summary">X · Y · VY</div>
+                </article>
+                <article class="odo-flow-node odo-ekf-input-node" id="odo-ekf-slot-madgwick">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">INPUT SLOT · IMU</span><span class="odo-node-state" id="odo-madgwick-slot-state">Connected</span></div>
+                  <strong>Madgwick IMU</strong><code>/imu/data</code>
+                  <div class="odo-input-summary" id="odo-madgwick-route-summary">Yaw · VYaw</div>
+                </article>
+                <article class="odo-flow-node odo-ekf-input-node" id="odo-ekf-slot-raw">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">INPUT SLOT · IMU BYPASS</span><span class="odo-node-state" id="odo-raw-slot-state">Disconnected</span></div>
+                  <strong>Raw IMU direct</strong><code>/imu/data_raw</code>
+                  <div class="odo-input-summary" id="odo-raw-route-summary">No fields routed</div>
+                </article>
+                <article class="odo-flow-node odo-ekf-input-node" id="odo-ekf-slot-heading">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">INPUT SLOT · POSE</span><span class="odo-node-state" id="odo-heading-slot-state">Disconnected</span></div>
+                  <strong>Magnetic heading</strong><code>PoseWithCovarianceStamped</code>
+                  <div class="odo-input-summary" id="odo-heading-route-summary">Yaw not routed</div>
+                </article>
+
+                <div class="odo-raw-bypass-control">
+                  <strong>Raw IMU bypass</strong>
+                  <label><input type="checkbox" id="odo-route-raw-gyro" data-pipeline-control><span>Gyroscope → EKF VYaw</span></label>
+                  <label><input type="checkbox" id="odo-route-raw-accel" data-pipeline-control><span>Accelerometer → EKF AX / AY</span></label>
+                  <small>Available even when Madgwick is disabled. Avoid selecting the same gyro or acceleration from both raw and filtered IMU messages.</small>
+                </div>
+              </section>
+
+              <section class="odo-pipeline-lane odo-estimator-lane" aria-label="EKF estimator">
+                <div class="odo-lane-heading"><span>04</span><div><strong>State estimation</strong><small>Selected measurements produce the fused state.</small></div></div>
+                <article class="odo-flow-node odo-process-node odo-ekf" id="odo-node-ekf" data-node="ekf">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">STATE ESTIMATOR</span><span class="odo-node-state" data-state-for="ekf">Enabled</span></div>
+                  <div class="odo-node-title-row"><strong>robot_localization EKF</strong><label class="odo-node-toggle" title="Enable EKF"><input type="checkbox" id="odo-node-ekf-enabled" data-pipeline-control checked><span></span></label></div>
+                  <p>Fuses configured source fields. 2D mode constrains out-of-plane states; VY remains a selectable planar constraint.</p>
+                  <div class="odo-ekf-summary-count"><strong id="odo-ekf-field-count">5</strong><span>active measurements</span></div>
+                  <div class="odo-node-output"><span>FILTERED OUTPUT</span><code>/odometry/filtered</code><small>odom → base_footprint</small></div>
+                  <button class="odo-node-editor-link" type="button" data-open-node-editor="ekf">Configure EKF ↗</button>
+                </article>
+              </section>
+
+              <section class="odo-pipeline-lane odo-output-lane" aria-label="Filtered odometry output">
+                <div class="odo-lane-heading"><span>05</span><div><strong>Output</strong><small>Downstream estimate.</small></div></div>
+                <article class="odo-flow-node odo-output-node" id="odo-node-filtered-output" data-node="ekf-output">
+                  <div class="odo-flow-node-top"><span class="odo-node-type">FUSED ESTIMATE</span><span class="odo-node-state" id="odo-output-state">Available</span></div>
+                  <strong>Filtered odometry</strong>
+                  <code>/odometry/filtered</code>
+                  <p>Fused pose, orientation, and velocity.</p>
+                </article>
+              </section>
+            </div>
+          </div>
+
+          <div class="odo-ground-truth odo-ground-truth-interactive">
+            <div><small>INDEPENDENT REFERENCE · NOT CONNECTABLE</small><strong>Gazebo ground truth</strong><code>/evaluation/ground_truth_odom</code></div>
+            <span>→</span><div><strong>Evaluation only</strong><p>Used for trajectory and error metrics. There is deliberately no control to route ground truth into Madgwick or EKF.</p></div>
             <span class="odo-pill odo-pill-guard">Fusion isolated</span>
           </div>
-          <p class="odo-footnote">The graph represents the documented baseline. Runtime topic health, TF availability, and measured rates are shown separately in Sources.</p>
+          <p class="odo-footnote">The diagram shows the configured frontend topology, not live ROS graph introspection. Runtime availability and measured topic health remain in Sources.</p>
         </section>
-        <div class="odo-grid-two">
-          <section class="panel sc-card odo-card">
-            <div class="odo-card-heading"><div><h2>Supported topology targets</h2><p>Explicit experiment modes planned for this lab</p></div></div>
-            <div class="odo-topology-row active"><b>01</b><div><strong>Baseline Madgwick + EKF</strong><p>Wheel odometry and Madgwick output feed EKF.</p></div><span class="odo-pill odo-pill-current">Current</span></div>
-            <div class="odo-topology-row"><b>02</b><div><strong>Wheel-only EKF</strong><p>Wheel source only, with a validated measurement mask.</p></div><span class="odo-pill">Planned</span></div>
-            <div class="odo-topology-row"><b>03</b><div><strong>Raw-IMU EKF</strong><p>Raw IMU bypasses Madgwick and connects directly to EKF.</p></div><span class="odo-pill">Planned</span></div>
+
+        <div class="odo-grid-two odo-pipeline-lower">
+          <section class="panel sc-card odo-card odo-field-selection-card">
+            <div class="odo-card-heading"><div><h2>EKF measurement selection</h2><p>Select message fields independently from enabling nodes and routing their outputs.</p></div><span class="odo-pill">15-state model</span></div>
+            <div class="odo-field-source">
+              <div class="odo-field-source-heading"><div><strong>Wheel odometry</strong><code>nav_msgs/Odometry · odom0</code></div><span class="odo-field-count" id="odo-wheel-field-count">3 selected</span></div>
+              <div class="odo-field-groups">
+                <div><b>Pose</b><div class="odo-field-options">
+                  <label><input type="checkbox" data-field-group="wheel" data-field="x" checked><span>X</span></label>
+                  <label><input type="checkbox" data-field-group="wheel" data-field="y" checked><span>Y</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="wheel" data-field="z" disabled><span>Z</span></label>
+                </div></div>
+                <div><b>Orientation</b><div class="odo-field-options">
+                  <label class="field-constrained"><input type="checkbox" data-field-group="wheel" data-field="roll" disabled><span>Roll</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="wheel" data-field="pitch" disabled><span>Pitch</span></label>
+                  <label><input type="checkbox" data-field-group="wheel" data-field="yaw"><span>Yaw</span></label>
+                </div></div>
+                <div><b>Linear velocity</b><div class="odo-field-options">
+                  <label><input type="checkbox" data-field-group="wheel" data-field="vx"><span>VX</span></label>
+                  <label title="Zero lateral-velocity constraint; not a direct encoder measurement"><input type="checkbox" data-field-group="wheel" data-field="vy" checked><span>VY</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="wheel" data-field="vz" disabled><span>VZ</span></label>
+                </div></div>
+                <div><b>Angular velocity</b><div class="odo-field-options">
+                  <label class="field-constrained"><input type="checkbox" data-field-group="wheel" data-field="vroll" disabled><span>VRoll</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="wheel" data-field="vpitch" disabled><span>VPitch</span></label>
+                  <label><input type="checkbox" data-field-group="wheel" data-field="vyaw"><span>VYaw</span></label>
+                </div></div>
+                <p class="odo-field-note">Acceleration is not present in nav_msgs/Odometry. Pose and twist originate from the same wheel encoder system; selecting both can overstate confidence.</p>
+              </div>
+            </div>
+
+            <div class="odo-field-source">
+              <div class="odo-field-source-heading"><div><strong>Madgwick output</strong><code>sensor_msgs/Imu · imu0</code></div><span class="odo-field-count" id="odo-madgwick-field-count">2 selected</span></div>
+              <div class="odo-field-groups">
+                <div><b>Orientation estimate</b><div class="odo-field-options">
+                  <label><input type="checkbox" data-field-group="madgwick" data-field="roll"><span>Roll</span></label>
+                  <label><input type="checkbox" data-field-group="madgwick" data-field="pitch"><span>Pitch</span></label>
+                  <label><input type="checkbox" data-field-group="madgwick" data-field="yaw" checked><span>Yaw</span></label>
+                </div></div>
+                <div><b>Gyroscope · raw passthrough</b><div class="odo-field-options">
+                  <label><input type="checkbox" data-field-group="madgwick" data-field="vroll"><span>VRoll</span></label>
+                  <label><input type="checkbox" data-field-group="madgwick" data-field="vpitch"><span>VPitch</span></label>
+                  <label><input type="checkbox" data-field-group="madgwick" data-field="vyaw" checked><span>VYaw</span></label>
+                </div></div>
+                <div><b>Accelerometer · raw passthrough</b><div class="odo-field-options">
+                  <label><input type="checkbox" data-field-group="madgwick" data-field="ax"><span>AX</span></label>
+                  <label><input type="checkbox" data-field-group="madgwick" data-field="ay"><span>AY</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="madgwick" data-field="az" disabled><span>AZ</span></label>
+                </div></div>
+                <p class="odo-field-note">Madgwick estimates orientation. Angular velocity and linear acceleration in its standard Imu output are passed through from the raw IMU; they are not independent measurements.</p>
+              </div>
+            </div>
+
+            <div class="odo-field-source">
+              <div class="odo-field-source-heading"><div><strong>Raw IMU bypass</strong><code>sensor_msgs/Imu · imu1</code></div><span class="odo-field-count" id="odo-raw-field-count">0 selected</span></div>
+              <div class="odo-field-groups">
+                <div><b>Gyroscope</b><div class="odo-field-options">
+                  <label><input type="checkbox" data-field-group="raw" data-field="vroll"><span>VRoll</span></label>
+                  <label><input type="checkbox" data-field-group="raw" data-field="vpitch"><span>VPitch</span></label>
+                  <label><input type="checkbox" data-field-group="raw" data-field="vyaw"><span>VYaw</span></label>
+                </div></div>
+                <div><b>Accelerometer</b><div class="odo-field-options">
+                  <label><input type="checkbox" data-field-group="raw" data-field="ax"><span>AX</span></label>
+                  <label><input type="checkbox" data-field-group="raw" data-field="ay"><span>AY</span></label>
+                  <label class="field-constrained"><input type="checkbox" data-field-group="raw" data-field="az" disabled><span>AZ</span></label>
+                </div></div>
+                <p class="odo-field-note">Raw IMU has no estimated orientation in this pipeline. It can still provide gyro and acceleration observations directly.</p>
+              </div>
+            </div>
+
+            <div class="odo-field-source">
+              <div class="odo-field-source-heading"><div><strong>Direct magnetic heading</strong><code>geometry_msgs/PoseWithCovarianceStamped · pose0</code></div><span class="odo-field-count" id="odo-heading-field-count">1 selected</span></div>
+              <div class="odo-field-groups">
+                <div><b>Pose measurement</b><div class="odo-field-options">
+                  <label class="field-unsupported"><input type="checkbox" disabled><span>X</span></label>
+                  <label class="field-unsupported"><input type="checkbox" disabled><span>Y</span></label>
+                  <label class="field-unsupported"><input type="checkbox" disabled><span>Roll / Pitch</span></label>
+                  <label><input type="checkbox" data-field-group="heading" data-field="yaw" checked><span>Yaw</span></label>
+                </div></div>
+                <p class="odo-field-note">MagneticField is converted to a yaw-only pose measurement with calibrated reference and covariance. Raw MagneticField is never sent to robot_localization.</p>
+              </div>
+            </div>
           </section>
-          <section class="panel sc-card odo-card">
-            <div class="odo-card-heading"><div><h2>Configuration integrity</h2><p>Rules that experiments must preserve</p></div></div>
-            <div class="odo-integrity"><b>✓</b><div><strong>Ground truth isolation</strong><p>Reference data is evaluation-only.</p></div></div>
-            <div class="odo-integrity"><b>✓</b><div><strong>Production YAML protection</strong><p>Experiment overrides are generated separately.</p></div></div>
-            <div class="odo-integrity warning"><b>!</b><div><strong>Measurement correlation</strong><p>Warn about possible double-counting of related IMU observations.</p></div></div>
-          </section>
+
+          <div class="odo-pipeline-side">
+            <section class="panel sc-card odo-card">
+              <div class="odo-card-heading"><div><h2>Combined EKF input summary</h2><p>Only routed and selected fields are counted.</p></div><span class="odo-pill odo-pill-current" id="odo-ekf-summary-badge">5 fields</span></div>
+              <div id="odo-ekf-input-list" class="odo-ekf-input-list" aria-live="polite"></div>
+              <div class="odo-summary-output"><span>ESTIMATOR OUTPUT</span><strong>/odometry/filtered</strong><small>Fused state: X · Y · Yaw · VX · VY · VYaw · planar constraints</small></div>
+            </section>
+            <section class="panel sc-card odo-card">
+              <div class="odo-card-heading"><div><h2>Pipeline validation</h2><p>Warnings explain risks without silently changing your choices.</p></div><span class="odo-pill" id="odo-validation-count">No issues</span></div>
+              <div id="odo-pipeline-validation" class="odo-validation-list" aria-live="polite"></div>
+            </section>
+            <section class="panel sc-card odo-card odo-correlation-note">
+              <strong>Measurement correlation matters</strong>
+              <p>Wheel pose and twist share encoder provenance. Madgwick's gyro and acceleration are passed through from the same raw IMU. Direct magnetic heading and Madgwick yaw can share the same magnetometer samples. Avoid treating correlated observations as independent.</p>
+            </section>
+          </div>
         </div>
+
+        <section class="panel sc-card odo-card odo-node-editor" id="odo-node-editor" hidden>
+          <div class="odo-card-heading"><div><h2 id="odo-node-editor-title">Node configuration</h2><p id="odo-node-editor-subtitle">Node details and configuration contract</p></div><button type="button" class="odo-secondary-button" id="odo-node-editor-close">Close</button></div>
+          <section data-node-editor-panel="wheel" hidden>
+            <div class="odo-editor-preview-grid"><div><small>Input source</small><strong>Wheel feedback / joint states</strong><p>Encoder position (cumulative ticks) or wheel velocity feedback.</p></div><div><small>Output topic</small><strong>/diff_drive_controller/odom</strong><p>nav_msgs/Odometry · pose and twist.</p></div><div><small>Calibration contract</small><strong>Wheel radius · separation · effective counts/rev</strong><p>Values must come from measured hardware/robot configuration, not illustrative demo values.</p></div></div>
+          </section>
+          <section data-node-editor-panel="imu" hidden><div class="odo-editor-preview-grid"><div><small>Raw topic</small><strong>/imu/data_raw</strong><p>Angular velocity and linear acceleration are the raw measurements.</p></div><div><small>Direct EKF route</small><strong>Optional bypass</strong><p>Raw gyro can provide VYaw and acceleration can provide AX/AY when physically justified.</p></div></div></section>
+          <section data-node-editor-panel="mag" hidden><div class="odo-editor-preview-grid"><div><small>Source topic</small><strong>/imu/mag</strong><p>sensor_msgs/MagneticField · Bx, By, Bz.</p></div><div><small>Calibration</small><strong>Hard-iron / soft-iron and mounting rotation</strong><p>Required before interpreting horizontal field components as yaw.</p></div><div><small>Reference</small><strong>Declination and EKF yaw alignment</strong><p>Magnetic heading and odom-frame yaw must use a compatible reference.</p></div><div><small>EKF output</small><strong>Yaw-only PoseWithCovarianceStamped</strong><p>Position, roll, and pitch are not invented as magnetic measurements. Yaw covariance must be meaningful.</p></div></div></section>
+          <section data-node-editor-panel="madgwick" hidden><div class="odo-editor-preview-grid"><div><small>Input topics</small><strong>/imu/data_raw and optional /imu/mag</strong><p>Magnetometer input is a separate switch from Madgwick node activation.</p></div><div><small>Estimated output</small><strong>Orientation</strong><p>Madgwick estimates orientation; gyro and acceleration are passed through from the raw Imu.</p></div><div><small>Parameter contract</small><strong>Gain / beta · zeta · world frame · constant_dt</strong><p>Editable ROS parameters will be added after confirming the installed Jazzy imu_tools version and covariance behavior.</p></div></div></section>
+          <section data-node-editor-panel="ekf" hidden><div class="odo-editor-preview-grid"><div><small>Global settings</small><strong>two_d_mode · frequency · sensor timeout</strong><p>Frames, TF publication, and initial covariance are separate from the per-source field masks.</p></div><div><small>Input slots</small><strong>odom0 · imu0 · imu1 · pose0</strong><p>Only configured and routed source/message combinations are generated in a future experiment profile.</p></div><div><small>2D mode</small><strong>Planar state estimation</strong><p>Out-of-plane states are constrained. VY remains a valid planar state and can represent a non-holonomic zero-lateral constraint.</p></div></div></section>
+          <p class="odo-editor-preview-note">This interactive diagram is a frontend configuration draft. Changes update the graph, input summary, and validation locally; they do not launch nodes or modify ROS YAML.</p>
+        </section>
       </section>
       <section class="odo-subview" data-config-panel="sources" role="tabpanel" hidden>
         <div class="odo-grid-two odo-sources-top">
@@ -2923,4 +3306,207 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
 })();
 </script>
 <!-- SCROBOT_LAB_COMPONENTS_END -->
+<script id="odo-pipeline-editor">
+(() => {
+  'use strict';
+  const root=document.querySelector('[data-config-panel="pipeline"]');
+  if(!root || root.dataset.pipelineInitialized)return;
+  root.dataset.pipelineInitialized='true';
+  const $=id=>document.getElementById(id);
+  const checked=id=>!!$(id)?.checked;
+  const fieldValues=group=>Array.from(root.querySelectorAll('[data-field-group="'+group+'"]:checked')).map(input=>input.dataset.field);
+  const fieldLabels={x:'X',y:'Y',z:'Z',roll:'Roll',pitch:'Pitch',yaw:'Yaw',vx:'VX',vy:'VY',vz:'VZ',vroll:'VRoll',vpitch:'VPitch',vyaw:'VYaw',ax:'AX',ay:'AY',az:'AZ'};
+  const initial={
+    sources:{wheel:true,imu:true,mag:true},
+    nodes:{wheel:true,madgwick:true,heading:false,ekf:true},
+    inputs:{madgwickImu:true,madgwickMag:true},
+    routes:{wheel:true,madgwickYaw:true,madgwickGyro:true,madgwickAccel:false,rawGyro:false,rawAccel:false,headingYaw:false},
+    fields:{wheel:['x','y','vy'],madgwick:['yaw','vyaw'],raw:[],heading:['yaw']}
+  };
+  const groups={wheel:'odo-wheel-field-count',madgwick:'odo-madgwick-field-count',raw:'odo-raw-field-count',heading:'odo-heading-field-count'};
+  const byGroup=group=>fieldValues(group);
+  const has=(group,values)=>byGroup(group).some(value=>values.includes(value));
+  const labels=values=>values.map(value=>fieldLabels[value]||value.toUpperCase());
+  const active=()=>({
+    wheel:checked('odo-source-wheel')&&checked('odo-node-wheel')&&checked('odo-node-ekf-enabled')&&checked('odo-route-wheel-ekf')&&byGroup('wheel').length>0,
+    madgwick:checked('odo-source-imu')&&checked('odo-node-madgwick-enabled')&&checked('odo-input-madgwick-imu')&&checked('odo-node-ekf-enabled')&&
+      ((checked('odo-route-madgwick-yaw')&&has('madgwick',['roll','pitch','yaw']))||
+       (checked('odo-route-madgwick-gyro')&&has('madgwick',['vroll','vpitch','vyaw']))||
+       (checked('odo-route-madgwick-accel')&&has('madgwick',['ax','ay','az']))),
+    raw:checked('odo-source-imu')&&checked('odo-node-ekf-enabled')&&
+      ((checked('odo-route-raw-gyro')&&has('raw',['vroll','vpitch','vyaw']))||
+       (checked('odo-route-raw-accel')&&has('raw',['ax','ay','az']))),
+    heading:checked('odo-source-mag')&&checked('odo-node-heading-enabled')&&checked('odo-node-ekf-enabled')&&checked('odo-route-heading-yaw')&&has('heading',['yaw'])
+  });
+  function setNodeState(key,on,label){
+    const node=root.querySelector('[data-node="'+key+'"]');
+    if(node){node.classList.toggle('is-disabled',!on);node.classList.toggle('is-active',!!on);node.setAttribute('aria-disabled',String(!on));}
+    root.querySelectorAll('[data-state-for="'+key+'"]').forEach(el=>{el.textContent=label;});
+  }
+  function edge(name,on){
+    const path=root.querySelector('[data-edge="'+name+'"]');
+    if(path)path.classList.toggle('is-active',!!on),path.classList.toggle('is-inactive',!on);
+  }
+  function updateConnections(){
+    const board=$('odo-pipeline-board'),svg=$('odo-pipeline-links');
+    if(!board||!svg)return;
+    const pairs={
+      'wheel-input':['odo-node-wheel-source','odo-node-wheel-odom'],
+      'imu-madgwick':['odo-node-imu-source','odo-node-madgwick'],
+      'mag-madgwick':['odo-node-mag-source','odo-node-madgwick'],
+      'mag-heading':['odo-node-mag-source','odo-node-heading'],
+      'wheel-ekf':['odo-node-wheel-odom','odo-node-ekf'],
+      'raw-ekf':['odo-node-imu-source','odo-node-ekf'],
+      'madgwick-ekf':['odo-node-madgwick','odo-node-ekf'],
+      'heading-ekf':['odo-node-heading','odo-node-ekf'],
+      'ekf-output':['odo-node-ekf','odo-node-filtered-output']
+    };
+    const box=board.getBoundingClientRect(),width=Math.max(board.scrollWidth,board.clientWidth),height=board.scrollHeight;
+    svg.setAttribute('viewBox','0 0 '+width+' '+height);
+    svg.setAttribute('width',String(width));svg.setAttribute('height',String(height));
+    Object.entries(pairs).forEach(([name,ids],index)=>{
+      const from=$(ids[0]),to=$(ids[1]),path=root.querySelector('[data-edge="'+name+'"]');
+      if(!from||!to||!path)return;
+      const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+      const x1=a.right-box.left,y1=a.top+a.height/2-box.top;
+      const x2=b.left-box.left,y2=b.top+b.height/2-box.top;
+      const dx=Math.max(28,(x2-x1)*.45);
+      const lane=(index%3-1)*3;
+      path.setAttribute('d','M '+x1+' '+(y1+lane)+' C '+(x1+dx)+' '+(y1+lane)+', '+(x2-dx)+' '+(y2-lane)+', '+x2+' '+(y2-lane));
+    });
+  }
+  function render(){
+    const a=active();
+    const wheelSource=checked('odo-source-wheel'),imuSource=checked('odo-source-imu'),magSource=checked('odo-source-mag');
+    const wheelNode=checked('odo-node-wheel'),madgwickNode=checked('odo-node-madgwick-enabled'),headingNode=checked('odo-node-heading-enabled'),ekfNode=checked('odo-node-ekf-enabled');
+    const wheelFields=byGroup('wheel'),madgwickFields=byGroup('madgwick'),rawFields=byGroup('raw'),headingFields=byGroup('heading');
+    const madgwickYaw=madgwickNode&&imuSource&&checked('odo-input-madgwick-imu')&&checked('odo-route-madgwick-yaw')&&has('madgwick',['roll','pitch','yaw']);
+    const madgwickGyro=madgwickNode&&imuSource&&checked('odo-input-madgwick-imu')&&checked('odo-route-madgwick-gyro')&&has('madgwick',['vroll','vpitch','vyaw']);
+    const madgwickAccel=madgwickNode&&imuSource&&checked('odo-input-madgwick-imu')&&checked('odo-route-madgwick-accel')&&has('madgwick',['ax','ay','az']);
+    const rawGyro=imuSource&&checked('odo-route-raw-gyro')&&has('raw',['vroll','vpitch','vyaw']);
+    const rawAccel=imuSource&&checked('odo-route-raw-accel')&&has('raw',['ax','ay','az']);
+    const headingYaw=magSource&&headingNode&&checked('odo-route-heading-yaw')&&has('heading',['yaw']);
+    const wheelActive=a.wheel;
+    const madgwickActive=ekfNode&&(madgwickYaw||madgwickGyro||madgwickAccel);
+    const rawActive=ekfNode&&(rawGyro||rawAccel);
+    const headingActive=ekfNode&&headingYaw;
+    const count=(wheelActive?wheelFields.length:0)+(madgwickActive?madgwickFields.filter(x=>(['roll','pitch','yaw'].includes(x)&&checked('odo-route-madgwick-yaw'))||(['vroll','vpitch','vyaw'].includes(x)&&checked('odo-route-madgwick-gyro'))||(['ax','ay','az'].includes(x)&&checked('odo-route-madgwick-accel'))).length:0)+(rawActive?rawFields.filter(x=>(['vroll','vpitch','vyaw'].includes(x)&&checked('odo-route-raw-gyro'))||(['ax','ay','az'].includes(x)&&checked('odo-route-raw-accel'))).length:0)+(headingActive?1:0);
+    setNodeState('wheel-source',wheelSource,wheelSource?'Available':'Unavailable');
+    setNodeState('imu-source',imuSource,imuSource?'Available':'Unavailable');
+    setNodeState('mag-source',magSource,magSource?'Available':'Unavailable');
+    setNodeState('wheel-odom',wheelSource&&wheelNode,wheelNode?'Enabled':'Bypassed');
+    setNodeState('madgwick',madgwickNode,madgwickNode?'Enabled':'Bypassed');
+    setNodeState('mag-heading',headingNode,headingNode?'Enabled':'Bypassed');
+    setNodeState('ekf',ekfNode,ekfNode?'Enabled':'Disabled');
+    setNodeState('ekf-output',ekfNode&&count>0,ekfNode&&count>0?'Publishing':'Inactive');
+    const edges={
+      'wheel-input':wheelSource&&wheelNode,
+      'imu-madgwick':imuSource&&madgwickNode&&checked('odo-input-madgwick-imu'),
+      'mag-madgwick':magSource&&madgwickNode&&checked('odo-input-madgwick-mag'),
+      'mag-heading':magSource&&headingNode,
+      'wheel-ekf':wheelActive,
+      'raw-ekf':rawActive,
+      'madgwick-ekf':madgwickActive,
+      'heading-ekf':headingActive,
+      'ekf-output':ekfNode&&count>0
+    };
+    Object.entries(edges).forEach(([name,on])=>edge(name,on));
+    const summaries=[
+      ['wheel','odo-wheel-slot-state','odo-wheel-route-summary',wheelActive,wheelFields],
+      ['madgwick','odo-madgwick-slot-state','odo-madgwick-route-summary',madgwickActive,madgwickFields.filter(x=>(['roll','pitch','yaw'].includes(x)&&checked('odo-route-madgwick-yaw'))||(['vroll','vpitch','vyaw'].includes(x)&&checked('odo-route-madgwick-gyro'))||(['ax','ay','az'].includes(x)&&checked('odo-route-madgwick-accel')))],
+      ['raw','odo-raw-slot-state','odo-raw-route-summary',rawActive,rawFields.filter(x=>(['vroll','vpitch','vyaw'].includes(x)&&checked('odo-route-raw-gyro'))||(['ax','ay','az'].includes(x)&&checked('odo-route-raw-accel')))],
+      ['heading','odo-heading-slot-state','odo-heading-route-summary',headingActive,headingActive?['yaw']:[]]
+    ];
+    summaries.forEach(([name,stateId,summaryId,isActive,values])=>{
+      $(stateId).textContent=isActive?'Connected':'Disconnected';
+      $(stateId).classList.toggle('is-connected',isActive);
+      $(stateId).classList.toggle('is-disconnected',!isActive);
+      $(summaryId).textContent=isActive&&values.length?labels(values).join(' · '):'No fields routed';
+      const slot=$(summaryId).closest('.odo-flow-node');
+      if(slot)slot.classList.toggle('is-disabled',!isActive),slot.classList.toggle('is-active',isActive);
+    });
+    $('odo-ekf-field-count').textContent=String(count);
+    $('odo-ekf-summary-badge').textContent=count+' fields';
+    Object.entries(groups).forEach(([name,id])=>$(id).textContent=byGroup(name).length+' selected');
+    renderSummary({wheelActive,madgwickActive,rawActive,headingActive,wheelFields,madgwickFields,rawFields,headingFields,count});
+    renderValidation({wheelSource,imuSource,magSource,wheelNode,madgwickNode,headingNode,ekfNode,wheelFields,madgwickFields,rawFields,headingFields,wheelActive,madgwickActive,rawActive,headingActive});
+    updateConnections();
+  }
+  function renderSummary(s){
+    const host=$('odo-ekf-input-list');host.replaceChildren();
+    const rows=[
+      ['Wheel odometry · odom0',s.wheelActive?s.wheelFields:[],s.wheelActive],
+      ['Madgwick IMU · imu0',s.madgwickActive?s.madgwickFields.filter(x=>(['roll','pitch','yaw'].includes(x)&&checked('odo-route-madgwick-yaw'))||(['vroll','vpitch','vyaw'].includes(x)&&checked('odo-route-madgwick-gyro'))||(['ax','ay','az'].includes(x)&&checked('odo-route-madgwick-accel'))):[],s.madgwickActive],
+      ['Raw IMU bypass · imu1',s.rawActive?s.rawFields.filter(x=>(['vroll','vpitch','vyaw'].includes(x)&&checked('odo-route-raw-gyro'))||(['ax','ay','az'].includes(x)&&checked('odo-route-raw-accel'))):[],s.rawActive],
+      ['Direct magnetic heading · pose0',s.headingActive?['yaw']:[],s.headingActive]
+    ];
+    rows.forEach(([name,values,connected])=>{
+      const row=document.createElement('div');row.className='odo-ekf-summary-row'+(connected?'':' is-disconnected');
+      const left=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small'),state=document.createElement('span');
+      title.textContent=name;detail.textContent=values.length?labels(values).join(' · '):'No selected measurements';state.textContent=connected?values.length+' fused':'Not connected';
+      left.append(title,detail);row.append(left,state);host.append(row);
+    });
+  }
+  function renderValidation(s){
+    const issues=[];
+    const add=(level,title,detail)=>issues.push({level,title,detail});
+    if(!s.ekfNode)add('error','EKF is disabled','No fused estimate will be produced until the EKF node is enabled.');
+    if(s.madgwickNode&&!s.imuSource)add('error','Madgwick has no IMU source','Enable the raw IMU source or bypass Madgwick and use a supported direct input.');
+    if(s.madgwickNode&&checked('odo-input-madgwick-mag')&&!s.magSource)add('error','Madgwick magnetometer input is unavailable','The magnetometer source is disabled or unavailable.');
+    if(checked('odo-input-madgwick-mag')&&!s.madgwickNode)add('info','Magnetometer is not being consumed by Madgwick','The input preference is retained, but the Madgwick node is bypassed.');
+    if(s.headingNode&&!s.magSource)add('error','Direct heading has no magnetometer','Enable the magnetic-field source before activating this estimator.');
+    if(s.headingNode&&!checked('odo-route-heading-yaw'))add('info','Direct heading is not routed','The heading estimator may run, but its yaw output is not connected to the EKF.');
+    if(s.madgwickNode&&checked('odo-route-madgwick-gyro')&&s.rawActive&&checked('odo-route-raw-gyro')&&s.madgwickFields.includes('vyaw')&&s.rawFields.includes('vyaw'))add('warning','Duplicate gyro measurement','Raw IMU and Madgwick Imu angular_velocity are the same underlying gyro measurement. Choose one route for VYaw.');
+    if(s.madgwickNode&&checked('odo-route-madgwick-accel')&&s.rawActive&&checked('odo-route-raw-accel')&&s.madgwickFields.some(x=>['ax','ay'].includes(x))&&s.rawFields.some(x=>['ax','ay'].includes(x)))add('warning','Duplicate acceleration measurement','Madgwick Imu linear_acceleration is passed through from the raw IMU. Do not fuse both as independent AX/AY measurements.');
+    if(s.headingActive&&s.madgwickActive&&checked('odo-input-madgwick-mag')&&checked('odo-route-madgwick-yaw')&&s.madgwickFields.includes('yaw'))add('warning','Correlated magnetic heading','Direct magnetic yaw and Madgwick yaw may use the same magnetometer samples. Their errors are not independent.');
+    const poseSelected=s.wheelFields.some(x=>['x','y','z','roll','pitch','yaw'].includes(x));
+    const twistSelected=s.wheelFields.some(x=>['vx','vy','vz','vroll','vpitch','vyaw'].includes(x));
+    if(s.wheelActive&&poseSelected&&twistSelected)add('warning','Wheel pose and twist are correlated','Both are derived from the same encoder system. Fusing both can make the EKF overconfident; compare pose-only and twist-only variants deliberately.');
+    if(s.wheelActive&&s.wheelFields.includes('vy'))add('info','VY is a non-holonomic constraint','This is an assumed zero lateral velocity, not a direct encoder measurement. Use realistic covariance; wheel slip can invalidate it.');
+    if(s.wheelNode&&!s.wheelSource)add('error','Wheel odometry has no wheel source','Enable wheel feedback before connecting wheel odometry.');
+    if(s.ekfNode&&!(s.wheelActive||s.madgwickActive||s.rawActive||s.headingActive))add('warning','No active EKF inputs','Enable a processing path, an output route, and at least one measurement field.');
+    if(checked('odo-source-mag')&&checked('odo-route-heading-yaw')&&!s.headingNode)add('info','Magnetic field is not an EKF input','Raw MagneticField cannot be passed to robot_localization. Enable the direct heading estimator to generate a yaw-only pose measurement.');
+    const host=$('odo-pipeline-validation');host.replaceChildren();
+    $('odo-validation-count').textContent=issues.length?issues.length+' checks':'No issues';
+    $('odo-validation-count').classList.toggle('odo-pill-guard',issues.some(i=>i.level==='warning'||i.level==='error'));
+    if(!issues.length){const item=document.createElement('div');item.className='odo-validation-item info';item.innerHTML='<i>✓</i><div><strong>Pipeline checks passed</strong><small>No dependency or correlation issues detected in the current local draft.</small></div>';host.append(item);return;}
+    issues.forEach(issue=>{
+      const item=document.createElement('div');item.className='odo-validation-item '+issue.level;
+      const icon=document.createElement('i'),body=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');
+      icon.textContent=issue.level==='error'?'!':issue.level==='warning'?'!':'i';title.textContent=issue.title;detail.textContent=issue.detail;
+      body.append(title,detail);item.append(icon,body);host.append(item);
+    });
+  }
+  function openEditor(name){
+    const drawer=$('odo-node-editor');if(!drawer)return;
+    const headings={
+      wheel:['Wheel odometry','Encoder feedback, differential-drive kinematics, and odometry output.'],
+      imu:['Raw IMU source','Inertial input and the optional direct-to-EKF bypass.'],
+      mag:['Magnetometer and direct heading','Magnetic calibration, mounting correction, and yaw reference.'],
+      madgwick:['Madgwick filter','Input routing, orientation estimate, and passthrough measurements.'],
+      ekf:['robot_localization EKF','Global filter settings, input slots, and measurement masks.']
+    };
+    const entry=headings[name]||headings.ekf;
+    $('odo-node-editor-title').textContent=entry[0];$('odo-node-editor-subtitle').textContent=entry[1];
+    drawer.querySelectorAll('[data-node-editor-panel]').forEach(panel=>panel.hidden=panel.dataset.nodeEditorPanel!==name);
+    drawer.hidden=false;
+    drawer.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  root.addEventListener('change',event=>{
+    if(event.target.matches('[data-pipeline-control],[data-field-group]'))render();
+  });
+  root.querySelectorAll('[data-open-node-editor]').forEach(button=>button.addEventListener('click',()=>openEditor(button.dataset.openNodeEditor)));
+  $('odo-node-editor-close')?.addEventListener('click',()=>$('odo-node-editor').hidden=true);
+  $('odo-pipeline-reset')?.addEventListener('click',()=>{
+    root.querySelectorAll('[data-pipeline-control],[data-field-group]').forEach(input=>input.checked=input.defaultChecked);
+    root.querySelectorAll('select[data-pipeline-control]').forEach(select=>select.value=select.defaultValue);
+    $('odo-node-editor').hidden=true;render();
+  });
+  window.addEventListener('resize',updateConnections,{passive:true});
+  if(window.ResizeObserver)new ResizeObserver(updateConnections).observe($('odo-pipeline-board'));
+  render();
+  window.addEventListener('load',updateConnections,{once:true});
+})();
+</script>
+
 </body></html>
