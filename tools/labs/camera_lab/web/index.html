@@ -2133,7 +2133,7 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
       if(publish)byId('odo-legacy-publish').append(publish,byId('publishStatus'),byId('labYamlStatus'),byId('mobilityYamlStatus'));
       if(publishPanel)publishPanel.remove();
       if(oldLogs)diagnostics([oldLogs]);
-      if(sourceRoot)sourceRoot.remove();
+      // Keep the hidden legacy wrapper so every authored DOM ID retains its original node identity.
       const experiment=byId('experiment-workspace');
       const results=byId('results-workspace');
       customViews([
