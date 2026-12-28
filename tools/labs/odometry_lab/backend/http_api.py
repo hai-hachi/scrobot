@@ -76,6 +76,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data(200,speed_response("odometry",bool(self.server.lab.proc and self.server.lab.proc.poll() is None)))
             if path=="/api/status":
                 return self.send_data(200,self.server.lab.status())
+            if path=="/api/pipeline/batch":
+                return self.send_data(200,self.server.lab.pipeline_batch_snapshot())
+            if path=="/api/pipeline/batch/results":
+                return self.send_data(200,self.server.lab.pipeline_batch_results_snapshot())
             if path=="/api/config/load":
                 return self.send_data(200,self.server.lab.load_lab_config())
             if path=="/api/result":
