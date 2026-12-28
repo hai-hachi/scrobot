@@ -25,7 +25,8 @@ import yaml
 
 from core import (
     DEFAULTS, PROFILE_NAMES, RATE_NAMES,
-    duration as experiment_duration, reference_path, relative, validate
+    duration as experiment_duration, interpolate_pose, reference_path,
+    relative_xy_path, validate
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -63,44 +64,39 @@ def _settings_without_batch(raw):
     }
 
 
-def _compact_relative_path(rows, limit=32):
-    """Return a small initial-pose-aligned XY path for batch comparison."""
-    valid = sorted(
-        (row for row in rows if all(
-            key in row and row[key] is not None for key in ("t", "x", "y", "yaw")
-        )),
-        key=lambda row: row["t"],
-    )
-    valid = [row for index, row in enumerate(valid)
-             if index == 0 or row["t"] > valid[index-1]["t"]]
-    if len(valid) < 2:
-        return []
-    origin = valid[0]
-    stride = max(1, math.ceil((len(valid) - 1) / max(1, limit - 1)))
-    selected = valid[::stride]
-    if selected[-1] is not valid[-1]:
-        selected.append(valid[-1])
-    path = []
-    for row in selected[:limit]:
-        x, y, _ = relative(row, origin)
-        path.append([round(x, 4), round(y, 4)])
-    return path
+def _compact_relative_path(rows,limit=64,origin=None):
+    """Compact a path in the common Gazebo ground-truth t=0 frame."""
+    points=relative_xy_path(rows,origin=origin,start_time=0.0)
+    if len(points)<=limit:
+        return points
+    indices=sorted({
+        round(index*(len(points)-1)/(limit-1))
+        for index in range(limit)
+    })
+    return [points[index] for index in indices]
 
 
-def _clean_relative_path(raw):
-    if not isinstance(raw, list):
+def _clean_relative_path(raw,limit=64):
+    """Sanitize and uniformly downsample a path without truncating its end."""
+    if not isinstance(raw,list):
         return []
-    clean = []
-    for point in raw[:32]:
-        if not isinstance(point, (list, tuple)) or len(point) != 2:
+    clean=[]
+    for point in raw[:5000]:
+        if not isinstance(point,(list,tuple)) or len(point)!=2:
             continue
         try:
-            x, y = float(point[0]), float(point[1])
-        except (TypeError, ValueError):
+            x,y=float(point[0]),float(point[1])
+        except (TypeError,ValueError):
             continue
         if math.isfinite(x) and math.isfinite(y):
-            clean.append([round(x, 4), round(y, 4)])
-    return clean if len(clean) >= 2 else []
+            clean.append([round(x,4),round(y,4)])
+    if len(clean)>limit:
+        indices=sorted({
+            round(index*(len(clean)-1)/(limit-1))
+            for index in range(limit)
+        })
+        clean=[clean[index] for index in indices]
+    return clean if len(clean)>=2 else []
 
 
 def _clean_error_series(raw, limit=120):
@@ -831,6 +827,12 @@ class Lab:
                 linear=filtered.get("linear_velocity") or {}
                 angular=filtered.get("angular_velocity") or {}
                 data=result.get("data") or {}
+                ground_truth=data.get("ground_truth",[])
+                common_origin=interpolate_pose(ground_truth,0.0)
+                if common_origin is None:
+                    raise RuntimeError(
+                        "Gazebo ground truth does not bracket the scheduled start at t=0"
+                    )
                 summary={
                     "config_id":item["id"],"config_name":item["name"],
                     "profile":result.get("settings",{}).get("profile"),
@@ -849,8 +851,8 @@ class Lab:
                     "samples":position.get("samples"),
                     "trajectory":{
                         "reference":reference_path(result.get("settings") or self.settings),
-                        "ground_truth":_compact_relative_path(data.get("ground_truth", [])),
-                        "filtered":_compact_relative_path(data.get("ekf", [])),
+                        "ground_truth":_compact_relative_path(ground_truth,origin=common_origin),
+                        "filtered":_compact_relative_path(data.get("ekf",[]),origin=common_origin),
                     },
                     "error_series":metrics.get("series") or {},
                     "saved":stored["saved"],
