@@ -159,9 +159,14 @@ class CoreTests(unittest.TestCase):
             produced=prepare_configurations(rates,controllers,ekf,td)
             c=yaml.safe_load(Path(produced["controller_params"]).read_text())
             e=yaml.safe_load(Path(produced["ekf_params"]).read_text())
+            base_e=yaml.safe_load(ekf.read_text())["ekf_filter_node"]["ros__parameters"]
             self.assertEqual(c["controller_manager"]["ros__parameters"]["update_rate"],100)
             self.assertEqual(c["diff_drive_controller"]["ros__parameters"]["publish_rate"],80)
             self.assertEqual(e["ekf_filter_node"]["ros__parameters"]["frequency"],120)
+            # Without an explicitly published pipeline, preserve the legacy
+            # EKF wheel and IMU masks rather than inventing a new topology.
+            self.assertEqual(e["ekf_filter_node"]["ros__parameters"]["odom0_config"],base_e["odom0_config"])
+            self.assertEqual(e["ekf_filter_node"]["ros__parameters"]["imu0_config"],base_e["imu0_config"])
         self.assertEqual(controllers.read_text(),source_odom)
         self.assertEqual(ekf.read_text(),source_ekf)
         with self.assertRaises(ValueError):
