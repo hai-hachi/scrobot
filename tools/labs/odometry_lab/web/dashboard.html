@@ -3890,10 +3890,14 @@ window.addEventListener("resize",()=>last&&display(last));poll();
     if(!resultsRequested||batchResultsFetchInFlight)return;
     batchResultsFetchInFlight=true;
     const mutationEpoch=localBatchMutationEpoch;
+    let retryStaleBatchResults=false;
     apiGet('/api/pipeline/batch/results').then(snapshot=>{
       if(mutationEpoch!==localBatchMutationEpoch)return;
       const revision=Number(snapshot.revision)||0;
-      if(revision<loadedBatchRevision)return;
+      if(revision<loadedBatchRevision){
+        retryStaleBatchResults=true;
+        return;
+      }
       batch.results=snapshot.results||[];
       loadedResultsRevision=revision;
       const settings=last?.settings||{};
@@ -3908,6 +3912,7 @@ window.addEventListener("resize",()=>last&&display(last));poll();
       status.classList.add('is-error');
     }).finally(()=>{
       batchResultsFetchInFlight=false;
+      if(retryStaleBatchResults&&resultsRequested)refreshBatchResults();
     });
   }
   window.SCROBOTODOMETRYBatch={
