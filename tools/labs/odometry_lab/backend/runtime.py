@@ -25,8 +25,8 @@ import yaml
 
 from core import (
     DEFAULTS, PROFILE_NAMES, RATE_NAMES,
-    duration as experiment_duration, interpolate_pose, reference_path,
-    relative_xy_path, validate
+    duration as experiment_duration, interpolate_pose, pose_alignment,
+    reference_path, relative_xy_path, validate
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -64,9 +64,9 @@ def _settings_without_batch(raw):
     }
 
 
-def _compact_relative_path(rows,limit=64,origin=None):
-    """Compact a path in its supplied or source-local t=0 frame."""
-    points=relative_xy_path(rows,origin=origin,start_time=0.0)
+def _compact_relative_path(rows,limit=64,origin=None,start_time=0.0):
+    """Compact a path in its supplied or source-local initial-pose frame."""
+    points=relative_xy_path(rows,origin=origin,start_time=start_time)
     if len(points)<=limit:
         return points
     indices=sorted({
@@ -793,12 +793,14 @@ class Lab:
                     if self.proc is None or self.proc.poll() is not None:
                         raise RuntimeError("Simulation exited while preparing "+item["name"])
                     current=self.bridge.node.status()
-                    if (current["ready"] and
-                            current["streams"]["ground_truth"]["count"] >= 3):
+                    # Wait until the wheel controller, ground truth and EKF
+                    # are all publishing fresh samples. The subsequent 0.6 s
+                    # pre-run then guarantees both pose streams bracket t=0.
+                    if current.get("experiment_ready"):
                         break
                     time.sleep(0.25)
                 else:
-                    raise RuntimeError("Timed out waiting for wheel and ground-truth streams for "+item["name"])
+                    raise RuntimeError("Timed out waiting for fresh wheel, ground-truth and EKF streams for "+item["name"])
                 self.run(batch_item=True)
                 run_deadline=time.monotonic()+max(120.0,experiment_duration(self.settings)*3.0+30.0)
                 while time.monotonic()<run_deadline:
@@ -819,7 +821,6 @@ class Lab:
                     raise RuntimeError("No recorded metrics were produced for "+item["name"])
                 result["pipeline"]=deepcopy(self.active_pipeline)
                 result["pipeline_config"]=deepcopy(self.active_pipeline_config)
-                stored=self._write_result(result)
                 metrics=result.get("metrics") or {}
                 filtered=metrics.get("filtered") or {}
                 position=filtered.get("position") or {}
@@ -828,19 +829,27 @@ class Lab:
                 angular=filtered.get("angular_velocity") or {}
                 data=result.get("data") or {}
                 ground_truth=data.get("ground_truth",[])
-                truth_origin=interpolate_pose(ground_truth,0.0)
-                filtered_origin=interpolate_pose(data.get("ekf",[]),0.0)
-                if truth_origin is None or filtered_origin is None:
+                alignment=pose_alignment(data.get("ekf",[]),ground_truth,0.0)
+                if alignment is None:
+                    ekf_count=len(data.get("ekf",[]))
+                    truth_count=len(ground_truth)
                     raise RuntimeError(
-                        "Gazebo ground truth and filtered odometry must both bracket the scheduled start at t=0"
+                        "No overlapping filtered-odometry and Gazebo ground-truth pose samples "
+                        "after the scheduled start (EKF samples: "+str(ekf_count)+
+                        ", ground-truth samples: "+str(truth_count)+")."
                     )
+                alignment_time=alignment["time"]
+                truth_origin=alignment["truth_origin"]
+                filtered_origin=alignment["estimate_origin"]
+                settings=result.get("settings") or self.settings
                 summary={
                     "config_id":item["id"],"config_name":item["name"],
-                    "profile":result.get("settings",{}).get("profile"),
+                    "profile":settings.get("profile"),
                     "motion_settings":{
-                        key:result.get("settings",self.settings).get(key)
+                        key:settings.get(key)
                         for key in ("profile","linear_m_s","angular_rad_s","pre_s")
                     },
+                    "alignment_time_s":round(alignment_time,6),
                     "position_rmse_m":position.get("rmse"),
                     "position_ise_m2_s":position.get("ise"),
                     "yaw_rmse_deg":yaw.get("rmse"),
@@ -851,14 +860,22 @@ class Lab:
                     "angular_velocity_ise_rad2_s":angular.get("ise"),
                     "samples":position.get("samples"),
                     "trajectory":{
-                        "reference":reference_path(result.get("settings") or self.settings),
-                        "ground_truth":_compact_relative_path(ground_truth,origin=truth_origin),
-                        "filtered":_compact_relative_path(data.get("ekf",[]),origin=filtered_origin),
+                        "reference":reference_path(settings,start_time=alignment_time),
+                        "ground_truth":_compact_relative_path(
+                            ground_truth,origin=truth_origin,start_time=alignment_time
+                        ),
+                        "filtered":_compact_relative_path(
+                            data.get("ekf",[]),origin=filtered_origin,start_time=alignment_time
+                        ),
                     },
                     "error_series":metrics.get("series") or {},
-                    "saved":stored["saved"],
                     "completed_at":datetime.now(timezone.utc).isoformat(),
                 }
+                # Persist only after validation and compact summary construction,
+                # so a malformed or non-overlapping run cannot leave an orphan
+                # recording file behind.
+                stored=self._write_result(result)
+                summary["saved"]=stored["saved"]
                 results.append(summary)
                 with self.lock:
                     self.pipeline_batch["results"]=list(results)
