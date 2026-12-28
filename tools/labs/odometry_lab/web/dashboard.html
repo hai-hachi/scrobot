@@ -1889,23 +1889,31 @@ function renderTrajectoryPlot(trajectory){
  const groundTruth=configurations.find(item=>Array.isArray(item.ground_truth)&&item.ground_truth.length>=2)?.ground_truth||trajectory.ground_truth;
  const referenceTrace=pathTrace("Reference motion profile",reference,"#9db2c5","dash",2);if(referenceTrace)traces.push(referenceTrace);
  const truthTrace=pathTrace("Gazebo ground truth",groundTruth,"#f7d65c","solid",3);if(truthTrace)traces.push(truthTrace);
+const ODOMETRY_CONFIG_COLORS=["#42d0c2","#aaa2ec","#78a9e8","#ed8ca8","#d7aa73","#91c4a4","#d9a0ec","#c3cf76"];
+function configurationColor(index){return ODOMETRY_CONFIG_COLORS[index%ODOMETRY_CONFIG_COLORS.length];}
  if(configurations.length){
-  const colors=["#42d0c2","#aaa2ec","#78a9e8","#ed8ca8","#d7aa73","#91c4a4","#d9a0ec","#c3cf76"];
-  configurations.forEach((item,index)=>{const t=pathTrace(item.config_name||("Configuration "+(index+1)),item.filtered,colors[index%colors.length],"solid",2);if(t)traces.push(t);});
+  configurations.forEach((item,index)=>{const t=pathTrace(item.config_name||("Configuration "+(index+1)),item.filtered,configurationColor(index),"solid",2);if(t)traces.push(t);});
  }else{const t=pathTrace("Filtered odometry",trajectory.ekf,"#42d0c2");if(t)traces.push(t);}
  const layout=plotLayoutBase("X (m)","Y (m)",390,true,"odometry-trajectory");
  layout.yaxis.scaleanchor="x";layout.yaxis.scaleratio=1;layout.yaxis.constrain="domain";
- renderPlotly("trajectory",traces,layout,"Run selected configurations to compare the reference profile, Gazebo ground truth, and filtered odometry.");
+ renderPlotly("trajectory",traces,layout,"Run a batch to compare every completed configuration with the reference profile and Gazebo ground truth.");
 }
-function renderMetricPlot(id,rows,unit,absolute=false){
- const samples=(rows||[]).filter(row=>row&&row.t!=null&&row.error!=null&&Number.isFinite(Number(row.t))&&Number.isFinite(Number(row.error)))
-  .slice().sort((a,b)=>Number(a.t)-Number(b.t)).filter((row,index,items)=>index===0||Number(row.t)>Number(items[index-1].t));
- const traces=samples.length>=2?[{type:"scatter",mode:"lines",name:"Filtered odometry error",
-  x:samples.map(row=>Number(row.t)),y:samples.map(row=>Number(row.error)),line:{color:"#42d0c2",width:2},
-  hovertemplate:"Time %{x:.3f} s<br>Error %{y:.6f} "+unit+"<extra></extra>"}]:[];
- const layout=plotLayoutBase("Time (s)","Error ("+unit+")",220,false,"odometry-"+id);
+function renderMetricPlot(id,configurations,unit,absolute=false){
+ const traces=[];
+ (configurations||[]).forEach((configuration,index)=>{
+  const rows=configuration.rows||[];
+  const samples=rows.filter(row=>row&&row.t!=null&&row.error!=null&&Number.isFinite(Number(row.t))&&Number.isFinite(Number(row.error)))
+   .slice().sort((a,b)=>Number(a.t)-Number(b.t)).filter((row,index,items)=>index===0||Number(row.t)>Number(items[index-1].t));
+  if(samples.length<2)return;
+  const name=configuration.config_name||("Configuration "+(index+1));
+  const color=configuration.color||configurationColor(index);
+  traces.push({type:"scatter",mode:"lines",name,
+   x:samples.map(row=>Number(row.t)),y:samples.map(row=>Number(row.error)),line:{color,width:2},
+   hovertemplate:name+"<br>Time %{x:.3f} s<br>Error %{y:.6f} "+unit+"<extra></extra>"});
+ });
+ const layout=plotLayoutBase("Time (s)","Error ("+unit+")",220,true,"odometry-"+id);
  if(absolute)layout.yaxis.rangemode="tozero";
- renderPlotly(id,traces,layout,"Complete a batch run to plot filtered-odometry error.");
+ renderPlotly(id,traces,layout,"Run a batch to compare the error series for every completed configuration.");
 }
 function renderOdometryExperimentStatus(s){
  const stage=$("stage"),slot=$("sc-experiment-status");
@@ -2014,15 +2022,33 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
   const motion=item.motion_settings;if(!motion)return true;
   return ["linear_m_s","angular_rad_s","pre_s"].every(key=>motion[key]==null||Math.abs(Number(motion[key])-Number(settings[key]))<1e-9);
  };
- const matchingConfigurations=savedBatchResults.filter(item=>sameMotion(item,s.settings)&&item.trajectory?.filtered?.length>=2)
-  .map(item=>({config_id:item.config_id,config_name:item.config_name,reference:item.trajectory.reference,ground_truth:item.trajectory.ground_truth,filtered:item.trajectory.filtered}));
+ const matchingResults=savedBatchResults.filter(item=>sameMotion(item,s.settings));
+ const matchingConfigurations=matchingResults.filter(item=>item.trajectory?.filtered?.length>=2)
+  .map((item,index)=>({
+   config_id:item.config_id,config_name:item.config_name,
+   reference:item.trajectory.reference,ground_truth:item.trajectory.ground_truth,
+   filtered:item.trajectory.filtered,color:configurationColor(index),
+   error_series:item.error_series||{}
+  }));
  const reference=matchingConfigurations.find(item=>item.reference?.length)?.reference||s.reference_path;
  renderTrajectoryPlot({...s.trajectory,reference,configurations:matchingConfigurations});
  const series=metrics.series||{};
- renderMetricPlot("metric-position",series.position,"m",true);
- renderMetricPlot("metric-yaw",series.yaw,"°",false);
- renderMetricPlot("metric-linear-velocity",series.linear_velocity,"m/s",false);
- renderMetricPlot("metric-angular-velocity",series.angular_velocity,"rad/s",false);
+ const renderConfigurationErrors=(id,key,unit,absolute=false)=>{
+  const rows=matchingResults.map((item,index)=>({
+   config_id:item.config_id,
+   config_name:item.config_name||("Configuration "+(index+1)),
+   rows:item.error_series?.[key]||[],
+   color:configurationColor(index)
+  })).filter(item=>item.rows.length>=2);
+  if(!rows.length&&Array.isArray(series[key])&&series[key].length>=2){
+   rows.push({config_name:"Current run",rows:series[key],color:configurationColor(0)});
+  }
+  renderMetricPlot(id,rows,unit,absolute);
+ };
+ renderConfigurationErrors("metric-position","position","m",true);
+ renderConfigurationErrors("metric-yaw","yaw","°",false);
+ renderConfigurationErrors("metric-linear-velocity","linear_velocity","m/s",false);
+ renderConfigurationErrors("metric-angular-velocity","angular_velocity","rad/s",false);
  const infra=window.SCROBOT;
  if(s.server_error)infra?.setInfrastructureMessage('odometry-runtime',s.server_error,'error');
  else if(runtime.state==="failed")infra?.setInfrastructureMessage('odometry-runtime','Gazebo · the Odometry Lab runtime process exited. Open Runtime logs for process output.','error');
