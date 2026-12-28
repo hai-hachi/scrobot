@@ -537,6 +537,8 @@ class Lab:
 
     def change_settings(self,raw):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Motion settings are locked while the simulation batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre","running"):
@@ -548,6 +550,8 @@ class Lab:
 
     def change_pipeline(self,raw):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Estimator pipeline is locked while the simulation batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre","running"):
@@ -557,6 +561,8 @@ class Lab:
 
     def save_lab_yaml(self,pipeline=None,*,allow_batch=False):
         with self.lock:
+            if self.closing and not allow_batch:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if (not allow_batch and self.batch_thread is not None
                     and self.batch_thread.is_alive()):
                 raise RuntimeError("Cannot save the lab configuration while a batch is running")
@@ -587,6 +593,8 @@ class Lab:
 
     def load_lab_config(self):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Cannot load a lab configuration while a batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
@@ -614,6 +622,8 @@ class Lab:
             }
 
     def _assert_pipeline_batch_editable(self):
+        if self.closing:
+            raise RuntimeError("ODOMETRY backend is shutting down")
         if self.batch_thread is not None and self.batch_thread.is_alive():
             raise RuntimeError("Cannot edit the pipeline batch while it is running")
         if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
@@ -717,6 +727,8 @@ class Lab:
 
     def publish_pipeline(self, config_id):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Cannot publish to the main simulation while a batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
@@ -737,6 +749,8 @@ class Lab:
 
     def run_selected_batch(self):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.attach:
                 raise RuntimeError("Configuration batches require the managed Odometry Lab simulation")
             if self.batch_thread is not None and self.batch_thread.is_alive():
@@ -880,6 +894,8 @@ class Lab:
 
     def run(self,*,batch_item=False):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.restarting:
                 raise RuntimeError("Simulation restarting")
             if self.bridge is None:
@@ -994,6 +1010,8 @@ class Lab:
 
     def publish(self):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Cannot publish rates while a simulation batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre","running"):
@@ -1047,6 +1065,8 @@ class Lab:
 
     def save(self):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             result=self.bridge.node.result() if self.bridge is not None else None
             if not result:
                 raise RuntimeError("No complete experiment to save")
