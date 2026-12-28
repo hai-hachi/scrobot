@@ -1068,20 +1068,33 @@ class Lab:
             return {"stopped":True}
 
     def close(self):
-        # Prevent a batch worker or an overlapping restart from launching a
-        # fresh Gazebo process after shutdown has begun.
+        # Block new launches first, then drain the batch before closing ROS.
+        errors=[]
         with self.lock:
             self.closing=True
             worker=self.batch_thread
             active=worker is not None and worker.is_alive()
             if active and self.bridge is not None:
-                self.bridge.node.abort()
-            self.stop_sim(close_bridge=not active)
+                try:
+                    self.bridge.node.abort()
+                except Exception as exc:
+                    errors.append("ROS abort: "+str(exc))
+            try:
+                self.stop_sim(close_bridge=not active)
+            except Exception as exc:
+                errors.append(str(exc))
         if active:
             worker.join(timeout=8.0)
             with self.lock:
                 if worker.is_alive():
-                    raise RuntimeError("ODOMETRY batch worker did not stop during backend shutdown")
-                self.stop_sim(close_bridge=True)
+                    errors.append("ODOMETRY batch worker did not stop during backend shutdown")
+                else:
+                    try:
+                        self.stop_sim(close_bridge=True)
+                    except Exception as exc:
+                        errors.append(str(exc))
+        if errors:
+            self.error="; ".join(errors)
+            raise RuntimeError("ODOMETRY backend shutdown incomplete: "+self.error)
 
 
