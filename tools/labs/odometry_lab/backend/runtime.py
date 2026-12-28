@@ -103,6 +103,31 @@ def _clean_relative_path(raw):
     return clean if len(clean) >= 2 else []
 
 
+def _clean_error_series(raw, limit=120):
+    """Keep bounded, finite per-sample errors for every batch configuration."""
+    if not isinstance(raw, list):
+        return []
+    by_time = {}
+    for row in raw[:2000]:
+        if not isinstance(row, dict):
+            continue
+        try:
+            stamp = float(row.get("t"))
+            error = float(row.get("error"))
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(stamp) and math.isfinite(error):
+            by_time[stamp] = {"t": round(stamp, 4), "error": round(error, 6)}
+    clean = [by_time[stamp] for stamp in sorted(by_time)]
+    if len(clean) > limit:
+        indices = sorted({
+            round(index * (len(clean) - 1) / (limit - 1))
+            for index in range(limit)
+        })
+        clean = [clean[index] for index in indices]
+    return clean if len(clean) >= 2 else []
+
+
 def validate_pipeline_batch(raw=None):
     """Validate the compact, YAML-persisted list of pipeline presets/results."""
     if raw is None:
@@ -143,14 +168,14 @@ def validate_pipeline_batch(raw=None):
         "yaw_rmse_deg", "yaw_ise_deg2_s", "linear_velocity_rmse_m_s",
         "linear_velocity_ise_m2_s", "angular_velocity_rmse_rad_s",
         "angular_velocity_ise_rad2_s", "samples", "saved", "completed_at",
-        "trajectory",
+        "trajectory", "error_series",
     }
     for result in results:
         if not isinstance(result, dict):
             continue
         clean = {
             key: value for key, value in result.items()
-            if key in allowed_result_keys and key != "trajectory"
+            if key in allowed_result_keys and key not in {"trajectory", "error_series"}
         }
         # Migrate metric names from earlier ODOMETRY batch snapshots.
         clean.setdefault("position_rmse_m", result.get("ekf_position_rmse_m"))
@@ -161,6 +186,17 @@ def validate_pipeline_batch(raw=None):
                 "ground_truth": _clean_relative_path(raw_path.get("ground_truth")),
                 "filtered": _clean_relative_path(raw_path.get("filtered")),
             }
+        raw_errors = result.get("error_series")
+        if isinstance(raw_errors, dict):
+            error_series = {
+                key: _clean_error_series(raw_errors.get(key))
+                for key in ("position", "yaw", "linear_velocity", "angular_velocity")
+            }
+            error_series = {
+                key: rows for key, rows in error_series.items() if rows
+            }
+            if error_series:
+                clean["error_series"] = error_series
         clean_results.append({
             key: value for key, value in clean.items() if value is not None
         })
@@ -599,6 +635,7 @@ class Lab:
                         "ground_truth":_compact_relative_path(data.get("ground_truth", [])),
                         "filtered":_compact_relative_path(data.get("ekf", [])),
                     },
+                    "error_series":metrics.get("series") or {},
                     "saved":stored["saved"],
                     "completed_at":datetime.now(timezone.utc).isoformat(),
                 }
