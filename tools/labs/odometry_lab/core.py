@@ -398,6 +398,8 @@ def reference_path(settings,samples_per_segment=24,start_time=0.0):
     if (isinstance(samples_per_segment,bool) or
             not isinstance(samples_per_segment,int) or samples_per_segment<1):
         raise ValueError("samples_per_segment must be a positive integer")
+    if validate(settings)["profile"]=="stationary":
+        return [[0.0,0.0]]
     rows=reference_trajectory(settings,start_time=start_time)
     if not rows:
         return []
