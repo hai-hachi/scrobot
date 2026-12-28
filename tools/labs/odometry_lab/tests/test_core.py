@@ -264,7 +264,7 @@ class CoreTests(unittest.TestCase):
         self.assertIn("pendingSelections",ui)
         self.assertIn("latestStatusPoll",ui)
         runtime=(REPO/"tools/labs/odometry_lab/backend/runtime.py").read_text()
-        self.assertIn('"reference":reference_path(result.get("settings") or self.settings)',runtime)
+        self.assertIn('"reference":reference_path(settings,start_time=alignment_time)',runtime)
         self.assertIn('"motion_settings":{',runtime)
         self.assertIn('"reference_path":reference_path(self.settings)',runtime)
         self.assertIn("https://cdn.plot.ly/plotly-4.4.0.min.js",ui)
