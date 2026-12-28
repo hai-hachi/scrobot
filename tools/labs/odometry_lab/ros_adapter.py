@@ -23,7 +23,8 @@ from sensor_msgs.msg import Imu, JointState, MagneticField
 
 from core import (
     StreamMeter, analyse, duration, interpolate_pose, pose_alignment,
-    quaternion_yaw, relative_xy_path, sequence_command, validate
+    quaternion_yaw, reference_trajectory, relative_xy_path, sequence_command,
+    validate
 )
 
 
@@ -249,6 +250,9 @@ class OdometryDriver(Node):
 
     def finish_locked(self):
         dataset={key:list(self.run_data[key]) for key in TOPICS}
+        # The ideal reference is generated from analytic geometry and its own
+        # kinematic schedule. It is never reconstructed from limited commands.
+        dataset["reference"]=reference_trajectory(self.run_settings)
         self.finished={
             "settings":dict(self.run_settings),
             "data":dataset,
