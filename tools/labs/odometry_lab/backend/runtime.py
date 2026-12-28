@@ -605,6 +605,21 @@ class Lab:
                 log_ref=OUT/"gazebo.log",
                 startup_timeout_s=45.0,
             )
+            saved_yaml=read_lab_yaml("odometry")
+            saved_settings=validate(_settings_without_batch(saved_yaml)) if saved_yaml is not None else None
+            saved_pipeline=validate_pipeline(saved_yaml.get("pipeline",DEFAULT_PIPELINE)) if saved_yaml is not None else None
+            saved_batch=validate_pipeline_batch(saved_yaml.get("pipeline_batch")) if saved_yaml is not None else None
+            published_pipeline=load_pipeline(PUBLISHED)
+            published_match=(
+                saved_settings is not None and
+                load_rates(PUBLISHED)==rates_of(saved_settings) and
+                published_pipeline==saved_pipeline
+            )
+            lab_yaml_matches=(
+                saved_settings==self.settings and
+                saved_pipeline==self.current_pipeline and
+                saved_batch==self.pipeline_batch
+            )
             status.update({
                 "runtime_contract":runtime_contract,
                 "settings":dict(self.settings),
@@ -621,14 +636,14 @@ class Lab:
                     (self.proc is not None and self.proc.poll() is None),
                 "gazebo_managed":not self.attach,
                 "restarting":self.restarting,
-                "published_match":(
-                    read_lab_yaml("odometry") is not None and
-                    load_rates(PUBLISHED)==rates_of(validate(_settings_without_batch(read_lab_yaml("odometry"))))
-                ),
+                "published_match":published_match,
                 "lab_yaml": {
-                    "path": str(lab_yaml_path("odometry")),
-                    "saved": read_lab_yaml("odometry") is not None,
-                    "matches_live": _settings_without_batch(read_lab_yaml("odometry")) == self.settings,
+                    "path":str(lab_yaml_path("odometry")),
+                    "saved":saved_yaml is not None,
+                    "matches_live":lab_yaml_matches,
+                    "matches_motion":saved_settings==self.settings,
+                    "matches_pipeline":saved_pipeline==self.current_pipeline,
+                    "matches_batch":saved_batch==self.pipeline_batch,
                 },
                 "mobility_lab_yaml": {
                     "path": str(lab_yaml_path("mobility")),
