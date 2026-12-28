@@ -378,6 +378,7 @@ class Lab:
         self.log=None
         self.gui=GazeboGUI(OUT/"gazebo_gui.log",env=lab_python_environment(REPO))
         self.restarting=False
+        self.closing=False
         self.error=None
         self.active_rates=None
         if self.attach:
@@ -386,6 +387,8 @@ class Lab:
 
     def _ensure_bridge(self):
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.bridge is None:
                 from ros_adapter import RosBridge
                 self.bridge=RosBridge(self.settings,self.command_topic)
@@ -395,6 +398,8 @@ class Lab:
         if self.attach:
             raise RuntimeError("Cannot start a simulation in attach mode")
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.restarting:
                 raise RuntimeError("Simulation restart is already in progress")
             if self.proc is not None and self.proc.poll() is None:
@@ -431,8 +436,13 @@ class Lab:
             pipeline if pipeline is not None else self.current_pipeline,
             publishable=True,
         )
+        with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
         self._ensure_bridge()
         with self.lock:
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if self.restarting:
                 raise RuntimeError("Restart in progress")
             if self.batch_thread is not None and self.batch_thread.is_alive() and pipeline is None:
@@ -445,6 +455,8 @@ class Lab:
         try:
             self._ensure_bridge().node.reset_for_restart()
             self.stop_sim(close_bridge=False)
+            if self.closing:
+                raise RuntimeError("ODOMETRY backend is shutting down")
             if not shutil.which("ros2"):
                 raise RuntimeError("ROS 2 unavailable: source Jazzy and workspace install")
             controllers=(
@@ -469,12 +481,15 @@ class Lab:
                 "ground_truth_rate_hz:="+str(config["ground_truth_hz"]),
                 "controller_params:="+generated["controller_params"],
             ]
-            self.proc=subprocess.Popen(
-                cmd,stdout=self.log,stderr=subprocess.STDOUT,
-                start_new_session=True,env=lab_python_environment(REPO)
-            )
-            self.started_at=time.time()
-            self.started_monotonic=time.monotonic()
+            with self.lock:
+                if self.closing:
+                    raise RuntimeError("ODOMETRY backend is shutting down")
+                self.proc=subprocess.Popen(
+                    cmd,stdout=self.log,stderr=subprocess.STDOUT,
+                    start_new_session=True,env=lab_python_environment(REPO)
+                )
+                self.started_at=time.time()
+                self.started_monotonic=time.monotonic()
             time.sleep(0.1)
             if self.proc.poll() is not None:
                 raise RuntimeError("Gazebo launch exited. Inspect "+str(OUT/"gazebo.log"))
@@ -717,6 +732,8 @@ class Lab:
         try:
             for index,item in enumerate(selected):
                 with self.lock:
+                    if self.closing:
+                        raise RuntimeError("ODOMETRY backend is shutting down")
                     self.batch_status.update({
                         "state":"running","current":item["name"],
                         "completed":index,"total":len(selected),
@@ -728,6 +745,8 @@ class Lab:
                 )
                 ready_deadline=time.monotonic()+75.0
                 while time.monotonic()<ready_deadline:
+                    if self.closing:
+                        raise RuntimeError("ODOMETRY backend is shutting down")
                     if self.proc is None or self.proc.poll() is not None:
                         raise RuntimeError("Simulation exited while preparing "+item["name"])
                     current=self.bridge.node.status()
@@ -740,6 +759,8 @@ class Lab:
                 self.run(batch_item=True)
                 run_deadline=time.monotonic()+max(120.0,experiment_duration(self.settings)*3.0+30.0)
                 while time.monotonic()<run_deadline:
+                    if self.closing:
+                        raise RuntimeError("ODOMETRY backend is shutting down")
                     current=self.bridge.node.status()
                     if current["state"]=="complete":
                         break
@@ -1000,10 +1021,10 @@ class Lab:
             return {"stopped":True}
 
     def close(self):
-        # Shutdown may be initiated while a batch is waiting on simulation
-        # readiness. Stop Gazebo but retain the ROS bridge until that worker
-        # observes process exit, records a terminal state and saves partial data.
+        # Prevent a batch worker or an overlapping restart from launching a
+        # fresh Gazebo process after shutdown has begun.
         with self.lock:
+            self.closing=True
             worker=self.batch_thread
             active=worker is not None and worker.is_alive()
             if active and self.bridge is not None:
