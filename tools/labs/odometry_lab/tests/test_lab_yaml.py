@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -285,6 +286,42 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(lab.pipeline_batch["configs"][0]["id"],"wheel-raw")
         self.assertTrue(result["restart_required"])
         self.assertEqual(result["pipeline"],validate_pipeline(pipeline))
+
+    def test_stop_sim_retains_process_and_log_when_process_stop_fails(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.gui=SimpleNamespace(close=lambda:"closed")
+        lab.bridge=None
+        proc=object()
+        closed=[]
+        lab.proc=proc
+        lab.log=SimpleNamespace(close=lambda:closed.append("closed"))
+        lab.active_rates={"ekf_hz":100.0}
+        lab.error=None
+        with patch.object(odometry_runtime,"stop_process",return_value=False):
+            with self.assertRaisesRegex(RuntimeError,"did not exit"):
+                lab.stop_sim(close_bridge=True)
+        self.assertIs(lab.proc,proc)
+        self.assertIsNotNone(lab.log)
+        self.assertEqual(closed,[])
+        self.assertEqual(lab.active_rates,{"ekf_hz":100.0})
+
+    def test_stop_sim_clears_process_and_log_after_confirmed_exit(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.gui=SimpleNamespace(close=lambda:"closed")
+        lab.bridge=None
+        lab.proc=object()
+        closed=[]
+        lab.log=SimpleNamespace(close=lambda:closed.append("closed"))
+        lab.active_rates={"ekf_hz":100.0}
+        lab.error=None
+        with patch.object(odometry_runtime,"stop_process",return_value=True):
+            lab.stop_sim(close_bridge=True)
+        self.assertIsNone(lab.proc)
+        self.assertIsNone(lab.log)
+        self.assertEqual(closed,["closed"])
+        self.assertIsNone(lab.active_rates)
 
     def test_restart_is_rejected_once_backend_shutdown_begins(self):
         lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
