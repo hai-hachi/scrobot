@@ -999,14 +999,28 @@ class Lab:
             raise
         return {"saved":str(folder),"metrics":snapshot["metrics"]}
 
+    def result(self):
+        with self.lock:
+            return (
+                self.bridge.node.result()
+                if self.bridge is not None else None
+            ) or {}
+
+    def abort_experiment(self):
+        with self.lock:
+            if self.bridge is not None:
+                self.bridge.node.abort()
+            return {"aborted":self.bridge is not None}
+
     def save(self):
-        result=self.bridge.node.result() if self.bridge is not None else None
-        if not result:
-            raise RuntimeError("No complete experiment to save")
-        result=deepcopy(result)
-        result["pipeline"]=deepcopy(self.active_pipeline)
-        result["pipeline_config"]=deepcopy(self.active_pipeline_config)
-        return self._write_result(result)
+        with self.lock:
+            result=self.bridge.node.result() if self.bridge is not None else None
+            if not result:
+                raise RuntimeError("No complete experiment to save")
+            result=deepcopy(result)
+            result["pipeline"]=deepcopy(self.active_pipeline)
+            result["pipeline_config"]=deepcopy(self.active_pipeline_config)
+            return self._write_result(result)
 
     def stop_simulation(self):
         with self.lock:
