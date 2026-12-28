@@ -1448,7 +1448,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
   <div class="panel sc-card sc-trajectory-card">
    <h2>Local trajectory vs ground truth</h2>
    <div class="odo-plot" id="trajectory" role="img" aria-label="Reference motion profile, Gazebo ground truth, and every configuration's final filtered odometry path"></div>
-   <p class="sc-description">All paths use the same Gazebo ground-truth pose at t=0. The filtered estimate is not independently re-zeroed, so initial pose/heading errors remain visible. The dashed reference includes wheel-speed and wheel-acceleration limits.</p>
+   <p class="sc-description">Ground truth and filtered odometry are registered to their own poses at the first shared sample at or after t=0. World/odom origin offsets are removed so the comparison measures relative drift after initialization. The dashed reference includes wheel-speed and wheel-acceleration limits.</p>
   </div>
   <p class="sc-description">CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
  </section>
