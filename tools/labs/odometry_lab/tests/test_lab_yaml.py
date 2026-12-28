@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -56,6 +57,92 @@ class OdometryYamlTests(unittest.TestCase):
             odometry_runtime.validate_pipeline_batch({
                 "configs":[raw["configs"][0],raw["configs"][0]]
             })
+
+    def test_save_lab_yaml_persists_current_pipeline_and_batch(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.batch_thread=None
+        lab.bridge=None
+        lab.settings=validate({**DEFAULTS,"imu_hz":80.0})
+        lab.current_pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        lab.pipeline_batch=odometry_runtime.validate_pipeline_batch({
+            "configs":[{
+                "id":"baseline","name":"Baseline","selected":True,
+                "state":lab.current_pipeline,
+            }],
+            "results":[],
+        })
+        chosen={
+            "nodes":{"wheel":True,"madgwick":False,"heading":False,"magnetometer":False},
+            "wheel_fields":["x","y","vyaw"],
+            "imu_feedthrough":False,
+        }
+        captured={}
+        with tempfile.TemporaryDirectory() as td:
+            def capture_save(name,payload,validator):
+                captured["name"]=name
+                captured["document"]=validator(payload)
+                return Path(td)/"odometry_lab.yaml"
+            with patch.object(odometry_runtime,"save_lab_yaml",side_effect=capture_save):
+                result=lab.save_lab_yaml(chosen)
+        self.assertEqual(captured["name"],"odometry")
+        self.assertEqual(captured["document"]["pipeline"],validate_pipeline(chosen))
+        self.assertEqual(captured["document"]["pipeline_batch"],lab.pipeline_batch)
+        self.assertEqual(result["pipeline"],validate_pipeline(chosen))
+        self.assertEqual(result["settings"]["imu_hz"],80.0)
+
+    def test_load_lab_config_restores_settings_pipeline_and_batch(self):
+        pipeline={
+            "nodes":{"wheel":True,"madgwick":False,"heading":False,"magnetometer":False},
+            "wheel_fields":["x","y","vyaw"],
+            "imu_feedthrough":False,
+        }
+        batch={"configs":[{
+            "id":"wheel-raw","name":"Wheel + raw IMU","selected":True,
+            "state":pipeline,
+        }],"results":[]}
+        saved={**DEFAULTS,"imu_hz":80.0,"pipeline":pipeline,"pipeline_batch":batch}
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.batch_thread=None
+        lab.bridge=None
+        lab.settings=validate(DEFAULTS)
+        lab.current_pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        lab.pipeline_batch=odometry_runtime.validate_pipeline_batch()
+        lab.active_pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        lab.active_rates={key:DEFAULTS[key] for key in RATE_NAMES}
+        with patch.object(odometry_runtime,"read_lab_yaml",return_value=saved), \\
+             patch.object(odometry_runtime,"persist") as persist_settings:
+            result=lab.load_lab_config()
+        persist_settings.assert_called_once()
+        self.assertEqual(lab.settings["imu_hz"],80.0)
+        self.assertEqual(lab.current_pipeline,validate_pipeline(pipeline))
+        self.assertEqual(lab.pipeline_batch["configs"][0]["id"],"wheel-raw")
+        self.assertTrue(result["restart_required"])
+        self.assertEqual(result["pipeline"],validate_pipeline(pipeline))
+
+    def test_current_pipeline_changes_are_blocked_during_a_run(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.batch_thread=None
+        lab.bridge=None
+        lab.current_pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        chosen={
+            "nodes":{"wheel":False,"madgwick":True,"heading":False,"magnetometer":True},
+            "wheel_fields":[],
+            "imu_feedthrough":True,
+        }
+        self.assertEqual(
+            lab.change_pipeline(chosen),
+            validate_pipeline(chosen),
+        )
+        class RunningNode:
+            state="running"
+        class RunningBridge:
+            node=RunningNode()
+        lab.bridge=RunningBridge()
+        with self.assertRaisesRegex(RuntimeError,"Cancel experiment"):
+            lab.change_pipeline(DEFAULT_PIPELINE)
 
     def test_rates_only_publish_does_not_add_an_implicit_pipeline(self):
         with tempfile.TemporaryDirectory() as td:
