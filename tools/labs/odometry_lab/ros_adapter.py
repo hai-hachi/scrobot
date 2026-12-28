@@ -22,8 +22,8 @@ from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu, JointState, MagneticField
 
 from core import (
-    StreamMeter, analyse, duration, interpolate_pose, quaternion_yaw,
-    relative_xy_path, sequence_command, validate
+    StreamMeter, analyse, duration, interpolate_pose, pose_alignment,
+    quaternion_yaw, relative_xy_path, sequence_command, validate
 )
 
 
@@ -225,8 +225,17 @@ class OdometryDriver(Node):
                 last=self.history["joints"][-1]
                 if max(abs(last["left_rpm"]),abs(last["right_rpm"]))>3:
                     raise RuntimeError("Robot wheels must stop before a new experiment")
-            if not self.streams["ground_truth"].count:
-                raise RuntimeError("Gazebo independent ground truth is not arriving")
+            for name,label in (
+                ("ground_truth","Gazebo independent ground truth"),
+                ("ekf","filtered odometry from /odometry/filtered"),
+            ):
+                meter=self.streams[name]
+                if (meter.count<5 or meter.last_wall is None or
+                        time.monotonic()-meter.last_wall>1.5):
+                    raise RuntimeError(
+                        "Waiting for at least five fresh samples from "+label+
+                        "; let the simulation and estimator finish starting."
+                    )
             self.settings=clean
             self.run_settings=dict(clean)
             self.state="pre"
@@ -278,17 +287,19 @@ class OdometryDriver(Node):
             self.streams={key: StreamMeter() for key in TOPICS}
 
     def _trajectory_status(self):
-        names=("ekf","ground_truth")
-        origins={
-            name:interpolate_pose(self.run_data[name],0.0)
-            for name in names
-        }
-        if any(origin is None for origin in origins.values()):
-            return {"ekf":[],"ground_truth":[]}
+        alignment=pose_alignment(
+            self.run_data["ekf"],self.run_data["ground_truth"],0.0
+        )
+        if alignment is None:
+            return {"ekf":[],"ground_truth":[],"alignment_time_s":None}
         paths={}
-        for name in names:
+        for name,origin in (
+            ("ekf",alignment["estimate_origin"]),
+            ("ground_truth",alignment["truth_origin"]),
+        ):
             points=relative_xy_path(
-                self.run_data[name],origin=origins[name],start_time=0.0
+                self.run_data[name],origin=origin,
+                start_time=alignment["time"]
             )
             if len(points)>350:
                 indices=sorted({
@@ -297,14 +308,38 @@ class OdometryDriver(Node):
                 })
                 points=[points[index] for index in indices]
             paths[name]=points
+        paths["alignment_time_s"]=round(alignment["time"],6)
         return paths
 
     def status(self):
         with self.lock:
+            now_wall=time.monotonic()
+            joints_ready=(
+                self.last_joint_wall is not None and
+                now_wall-self.last_joint_wall<1.5
+            )
+            required_streams={}
+            for name in ("ground_truth","ekf"):
+                meter=self.streams[name]
+                fresh=(
+                    meter.count>=5 and meter.last_wall is not None and
+                    now_wall-meter.last_wall<1.5
+                )
+                required_streams[name]={
+                    "ready":fresh,
+                    "count":meter.count,
+                    "age_wall_s":(
+                        None if meter.last_wall is None
+                        else round(now_wall-meter.last_wall,3)
+                    ),
+                }
             return {
                 "state":self.state,"sim_time":round(self.now(),3),
-                "ready":self.last_joint_wall is not None and
-                         time.monotonic()-self.last_joint_wall<1.5,
+                "ready":joints_ready,
+                "experiment_ready":joints_ready and all(
+                    item["ready"] for item in required_streams.values()
+                ),
+                "required_streams":required_streams,
                 "command":{"linear":self.command[0],"angular":self.command[1]},
                 "streams":{name:self.streams[name].status() for name in TOPICS},
                 "latest":{name:(self.history[name][-1] if self.history[name] else None)
