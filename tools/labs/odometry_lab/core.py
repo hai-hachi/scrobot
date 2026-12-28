@@ -148,6 +148,36 @@ def duration(settings):
     return sum(seg[0] for seg in segments(settings))
 
 
+def reference_path(settings, samples_per_segment=24):
+    """Return the commanded motion-profile XY path in its initial-pose frame.
+
+    Each constant-twist segment is integrated with the exact unicycle model.
+    Segment boundaries are retained so turns and corners remain visible.
+    A stationary profile returns a single origin point.
+    """
+    if (isinstance(samples_per_segment, bool) or
+            not isinstance(samples_per_segment, int) or samples_per_segment < 1):
+        raise ValueError("samples_per_segment must be a positive integer")
+
+    x = y = theta = 0.0
+    path = [[0.0, 0.0]]
+    for seconds, linear, angular in segments(settings):
+        step = seconds / samples_per_segment
+        for _ in range(samples_per_segment):
+            next_theta = theta + angular * step
+            if abs(angular) < 1e-12:
+                x += linear * math.cos(theta) * step
+                y += linear * math.sin(theta) * step
+            else:
+                x += linear / angular * (math.sin(next_theta) - math.sin(theta))
+                y -= linear / angular * (math.cos(next_theta) - math.cos(theta))
+            theta = next_theta
+            point = [round(x, 4), round(y, 4)]
+            if point != path[-1]:
+                path.append(point)
+    return path
+
+
 def quaternion_yaw(q):
     x, y, z, w = q
     return math.atan2(2 * (w * z + x * y),
