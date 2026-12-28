@@ -424,6 +424,7 @@ class Lab:
             self._saved_yaml_cache["pipeline"]
             if self._saved_yaml_cache else DEFAULT_PIPELINE
         )
+        self._refresh_saved_yaml_match_state()
         self.active_pipeline=deepcopy(self.current_pipeline)
         self.active_pipeline_config=None
         self.batch_status={
@@ -622,6 +623,7 @@ class Lab:
                 return dict(self.settings)
             persist(candidate)
             self.settings=candidate
+            self._refresh_saved_yaml_match_state()
             return dict(self.settings)
 
     def change_pipeline(self,raw):
@@ -633,7 +635,20 @@ class Lab:
             if self.bridge is not None and self.bridge.node.state in ("pre","running"):
                 raise RuntimeError("Cancel experiment before changing the estimator pipeline")
             self.current_pipeline=validate_pipeline(raw)
+            self._refresh_saved_yaml_match_state()
             return deepcopy(self.current_pipeline)
+
+    def _refresh_saved_yaml_match_state(self):
+        saved=self._saved_yaml_cache
+        self._saved_batch_matches_live=(
+            saved is not None and saved["pipeline_batch"]==self.pipeline_batch
+        )
+        self._saved_yaml_matches_live=(
+            saved is not None and
+            saved["settings"]==self.settings and
+            saved["pipeline"]==self.current_pipeline and
+            self._saved_batch_matches_live
+        )
 
     def _saved_yaml_snapshot(self):
         signature=_file_signature(lab_yaml_path("odometry"))
@@ -641,6 +656,8 @@ class Lab:
             raw=read_lab_yaml("odometry")
             self._saved_yaml_cache=_validated_lab_yaml(raw)
             self._saved_yaml_signature=_file_signature(lab_yaml_path("odometry"))
+            if hasattr(self,"settings") and hasattr(self,"pipeline_batch"):
+                self._refresh_saved_yaml_match_state()
         return self._saved_yaml_cache
 
     def _published_yaml_snapshot(self):
@@ -703,6 +720,8 @@ class Lab:
             self.current_pipeline=candidate_pipeline
             self._saved_yaml_cache=_validated_lab_yaml(payload)
             self._saved_yaml_signature=_file_signature(path)
+            self._saved_batch_matches_live=True
+            self._saved_yaml_matches_live=True
             self.batch_revision+=1
             return {
                 "saved":str(path),
@@ -738,6 +757,7 @@ class Lab:
             self.current_pipeline=pipeline
             self.pipeline_batch=batch
             self.batch_status["results"]=batch["results"]
+            self._refresh_saved_yaml_match_state()
             self.batch_revision+=1
             return {
                 "loaded":str(lab_yaml_path("odometry")),
@@ -1041,6 +1061,7 @@ class Lab:
                 results.append(summary)
                 with self.lock:
                     self.pipeline_batch["results"]=list(results)
+                    self._refresh_saved_yaml_match_state()
                     self.save_lab_yaml(allow_batch=True)
                     self.batch_status.update({
                         "state":"running","completed":index+1,
@@ -1068,6 +1089,7 @@ class Lab:
                     "results":list(results),"error":str(exc),
                 })
                 self.pipeline_batch["results"]=list(results)
+                self._refresh_saved_yaml_match_state()
                 try:
                     self.save_lab_yaml(allow_batch=True)
                 except Exception as save_error:
@@ -1131,7 +1153,6 @@ class Lab:
             saved_yaml=self._saved_yaml_snapshot()
             saved_settings=saved_yaml["settings"] if saved_yaml is not None else None
             saved_pipeline=saved_yaml["pipeline"] if saved_yaml is not None else None
-            saved_batch=saved_yaml["pipeline_batch"] if saved_yaml is not None else None
             published_yaml=self._published_yaml_snapshot()
             published_document=published_yaml["document"]
             pipeline_is_explicit="pipeline" in published_document
@@ -1141,11 +1162,7 @@ class Lab:
                 published_yaml["rates"]==rates_of(saved_settings) and
                 published_yaml["pipeline"]==saved_pipeline
             )
-            lab_yaml_matches=(
-                saved_settings==self.settings and
-                saved_pipeline==self.current_pipeline and
-                saved_batch==self.pipeline_batch
-            )
+            lab_yaml_matches=self._saved_yaml_matches_live
             trajectory_status=status.get("trajectory") or {}
             reference_start=trajectory_status.get("alignment_time_s")
             if reference_start is None:
@@ -1185,7 +1202,7 @@ class Lab:
                     "matches_live":lab_yaml_matches,
                     "matches_motion":saved_settings==self.settings,
                     "matches_pipeline":saved_pipeline==self.current_pipeline,
-                    "matches_batch":saved_batch==self.pipeline_batch,
+                    "matches_batch":self._saved_batch_matches_live,
                 },
                 "mobility_lab_yaml": {
                     "path": str(lab_yaml_path("mobility")),
