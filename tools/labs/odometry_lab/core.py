@@ -148,17 +148,23 @@ def duration(settings):
     return sum(seg[0] for seg in segments(settings))
 
 
-def reference_path(settings,samples_per_segment=24):
-    """Simulate the commanded XY reference through the exact Nav2 wheel limiter.
+def reference_path(settings,samples_per_segment=24,start_time=0.0):
+    """Simulate the limited command path, optionally cropped to a shared time.
 
-    The path is sampled at the shared 100 sim-Hz command cadence. It therefore
-    includes both curvature-preserving wheel-speed scaling and wheel-space
-    acceleration ramps, instead of plotting an ideal path the robot cannot
-    actually be commanded to follow.
+    The path uses the exact NAV2 wheel-speed and acceleration limiter at the
+    shared 100 sim-Hz cadence. start_time lets a result begin at the first
+    timestamp shared by the estimator and ground-truth streams when one
+    publisher starts slightly after the scheduled motion start.
     """
     if (isinstance(samples_per_segment,bool) or
             not isinstance(samples_per_segment,int) or samples_per_segment<1):
         raise ValueError("samples_per_segment must be a positive integer")
+    try:
+        start_time=float(start_time)
+    except (TypeError,ValueError) as exc:
+        raise ValueError("start_time must be finite and non-negative") from exc
+    if not math.isfinite(start_time) or start_time<0:
+        raise ValueError("start_time must be finite and non-negative")
     config=validate(settings)
     planned=segments(config)
     if config["profile"]=="stationary":
@@ -173,7 +179,7 @@ def reference_path(settings,samples_per_segment=24):
         limiter.step(0.0,0.0,-config["pre_s"]+step*dt)
 
     x=y=theta=0.0
-    dense=[[0.0,0.0]]
+    dense=[(0.0,[0.0,0.0])]
     total=duration(config)
     intervals=math.ceil(total/dt)
     for index in range(intervals):
@@ -193,15 +199,36 @@ def reference_path(settings,samples_per_segment=24):
             x+=(v/w)*(math.sin(next_theta)-math.sin(theta))
             y-=(v/w)*(math.cos(next_theta)-math.cos(theta))
         theta=next_theta
-        dense.append([round(x,6),round(y,6)])
+        dense.append((elapsed+interval,[round(x,6),round(y,6)]))
+
+    if start_time>0:
+        if start_time>=total:
+            return []
+        first=next((i for i,(stamp,_) in enumerate(dense) if stamp>=start_time),None)
+        if first is None:
+            return []
+        stamp,point=dense[first]
+        if stamp==start_time:
+            cropped=dense[first:]
+        else:
+            previous_stamp,previous_point=dense[first-1]
+            fraction=(start_time-previous_stamp)/(stamp-previous_stamp)
+            origin=[
+                previous_point[axis]+(point[axis]-previous_point[axis])*fraction
+                for axis in (0,1)
+            ]
+            cropped=[(start_time,origin),*dense[first:]]
+        dense=cropped
+
+    points=[point for _,point in dense]
     limit=max(2,samples_per_segment*len(planned)+1)
-    if len(dense)<=limit:
-        return dense
+    if len(points)<=limit:
+        return points
     indices=sorted({
-        round(i*(len(dense)-1)/(limit-1))
+        round(i*(len(points)-1)/(limit-1))
         for i in range(limit)
     })
-    return [dense[i] for i in indices]
+    return [points[i] for i in indices]
 
 def quaternion_yaw(q):
     x, y, z, w = q
@@ -313,6 +340,56 @@ class StreamMeter:
         }
 
 
+def finite_pose_rows(rows):
+    """Return finite, strictly time-ordered XY-yaw samples."""
+    clean=[]
+    for row in rows or []:
+        if not isinstance(row,dict):
+            continue
+        try:
+            sample={key:float(row[key]) for key in ("t","x","y","yaw")}
+        except (KeyError,TypeError,ValueError):
+            continue
+        if all(math.isfinite(value) for value in sample.values()):
+            clean.append(sample)
+    clean.sort(key=lambda row:row["t"])
+    return [row for i,row in enumerate(clean)
+            if i==0 or row["t"]>clean[i-1]["t"]]
+
+
+def pose_alignment(estimated,truth,start_time=0.0):
+    """Find the first timestamp shared by both pose streams at/after start_time.
+
+    Scheduled t=0 is preferred. If one publisher begins a few samples late,
+    the comparison starts at the first common timestamp instead of aborting
+    the entire run or applying an unrelated coordinate origin.
+    """
+    try:
+        start_time=float(start_time)
+    except (TypeError,ValueError):
+        return None
+    if not math.isfinite(start_time):
+        return None
+    estimates=finite_pose_rows(estimated)
+    references=finite_pose_rows(truth)
+    if len(estimates)<2 or len(references)<2:
+        return None
+    aligned_at=max(start_time,estimates[0]["t"],references[0]["t"])
+    if aligned_at>min(estimates[-1]["t"],references[-1]["t"]):
+        return None
+    estimate_origin=interpolate_pose(estimates,aligned_at)
+    truth_origin=interpolate_pose(references,aligned_at)
+    if estimate_origin is None or truth_origin is None:
+        return None
+    return {
+        "time":aligned_at,
+        "estimated":estimates,
+        "truth":references,
+        "estimate_origin":estimate_origin,
+        "truth_origin":truth_origin,
+    }
+
+
 def interpolate_pose(rows, t):
     if len(rows) < 2 or t < rows[0]["t"] or t > rows[-1]["t"]:
         return None
@@ -389,39 +466,17 @@ def _integral_squared_error(rows):
 
 
 def pose_error_series(estimated, truth):
-    """Return time-aligned final-pose errors after initial-pose alignment."""
-    def finite_poses(rows):
-        clean=[]
-        for row in rows:
-            if not isinstance(row,dict):
-                continue
-            try:
-                sample={key:float(row[key]) for key in ("t","x","y","yaw")}
-            except (KeyError,TypeError,ValueError):
-                continue
-            if all(math.isfinite(value) for value in sample.values()):
-                clean.append(sample)
-        return sorted(clean,key=lambda row:row["t"])
-
-    estimated=finite_poses(estimated)
-    truth=finite_poses(truth)
-    if len(estimated) < 5 or len(truth) < 5:
-        return {"position": [], "yaw": []}
-    # Reject duplicate or non-increasing timestamps before interpolation.
-    estimated = [row for i, row in enumerate(estimated)
-                 if i == 0 or row["t"] > estimated[i-1]["t"]]
-    truth = [row for i, row in enumerate(truth)
-             if i == 0 or row["t"] > truth[i-1]["t"]]
-    # Gazebo truth and filtered odometry can use different coordinate
-    # origins (world versus odom). Register each stream to its own pose at
-    # the scheduled motion start so pose errors measure relative drift,
-    # not an arbitrary transform between coordinate frames.
-    estimate_origin=interpolate_pose(estimated,0.0)
-    truth_origin=interpolate_pose(truth,0.0)
-    if estimate_origin is None or truth_origin is None:
+    """Compare relative pose change after each stream's first shared sample."""
+    alignment=pose_alignment(estimated,truth,0.0)
+    if alignment is None:
         return {"position":[],"yaw":[]}
+    estimated=alignment["estimated"]
+    truth=alignment["truth"]
+    aligned_at=alignment["time"]
+    estimate_origin=alignment["estimate_origin"]
+    truth_origin=alignment["truth_origin"]
     overlap=[row for row in estimated
-             if 0.0<=row["t"]<=truth[-1]["t"]]
+             if aligned_at<=row["t"]<=truth[-1]["t"]]
     if len(overlap)<5:
         return {"position":[],"yaw":[]}
     position,yaw=[],[]
@@ -431,26 +486,25 @@ def pose_error_series(estimated, truth):
             continue
         estimate_relative=relative(estimate,estimate_origin)
         reference_relative=relative(reference,truth_origin)
-        position_error = math.hypot(
-            estimate_relative[0] - reference_relative[0],
-            estimate_relative[1] - reference_relative[1],
+        position_error=math.hypot(
+            estimate_relative[0]-reference_relative[0],
+            estimate_relative[1]-reference_relative[1],
         )
-        yaw_error = math.degrees(wrap(
-            estimate_relative[2] - reference_relative[2]
+        yaw_error=math.degrees(wrap(
+            estimate_relative[2]-reference_relative[2]
         ))
-        t = round(float(estimate["t"]), 6)
-        position.append({"t": t, "error": position_error})
-        yaw.append({"t": t, "error": yaw_error})
-    return {"position": position, "yaw": yaw}
-
+        stamp=round(float(estimate["t"]),6)
+        position.append({"t":stamp,"error":position_error})
+        yaw.append({"t":stamp,"error":yaw_error})
+    return {"position":position,"yaw":yaw}
 
 def pose_metrics(estimated, truth):
     """Time-align filtered pose to Gazebo truth and score relative motion.
 
-    Each stream is transformed into its own pose frame at t=0. This removes
-    arbitrary world/odom origin differences and measures odometry drift after
-    initialization. Position ISE is in m²·s; yaw ISE is in deg²·s.
-    ISE uses trapezoidal integration.
+    Each stream is transformed into its own pose frame at the first shared
+    timestamp at/after t=0. This removes arbitrary world/odom origin
+    differences and measures odometry drift after initialization. Position
+    ISE is in m²·s; yaw ISE is in deg²·s.
     """
     series = pose_error_series(estimated, truth)
     position = series["position"]
