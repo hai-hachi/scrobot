@@ -93,7 +93,7 @@ def _rate_profile(distance,max_rate,max_accel,dt=SIM_COMMAND_PERIOD_S):
         raise ValueError("Motion profile values must be finite")
     if distance<=0 or max_rate<=0 or max_accel<=0 or dt<=0:
         raise ValueError("Motion profile inputs must be positive")
-    ramp_ticks=max(1,int(math.floor(max_rate/(max_accel*dt)+1e-12)))
+    ramp_ticks=max(1,int(math.ceil(max_rate/(max_accel*dt)-1e-12)))
     max_delta=min(max_accel*dt,max_rate/ramp_ticks)
     cruise_ticks=max(0,int(math.ceil(
         distance/(dt*ramp_ticks*max_delta)-ramp_ticks-1e-12
@@ -841,48 +841,88 @@ def _downsample_series(rows, limit=350):
 
 
 def analyse(snapshot):
-    """Score only final filtered odometry against independent Gazebo truth."""
-    truth = snapshot.get("ground_truth", [])
-    filtered = snapshot.get("ekf", [])
-    pose = pose_metrics(filtered, truth)
-    linear = velocity_error_metrics(filtered, truth, "vx")
-    angular = velocity_error_metrics(filtered, truth, "omega")
-    pose_series = pose_error_series(filtered, truth)
-    linear_series = scalar_error_series(filtered, truth, "vx")
-    angular_series = scalar_error_series(filtered, truth, "omega")
+    """Score ideal-to-ground-truth tracking and estimator-to-truth accuracy."""
+    truth=snapshot.get("ground_truth",[])
+    filtered=snapshot.get("ekf",[])
+    reference=snapshot.get("reference",[])
 
-    def metric(rmse, ise, samples):
+    physical_pose=pose_metrics(truth,reference) if reference else None
+    physical_linear=(
+        velocity_error_metrics(truth,reference,"vx") if reference else None
+    )
+    physical_angular=(
+        velocity_error_metrics(truth,reference,"omega") if reference else None
+    )
+    physical_pose_series=(
+        pose_error_series(truth,reference) if reference else
+        {"position":[],"yaw":[]}
+    )
+    physical_linear_series=(
+        scalar_error_series(truth,reference,"vx") if reference else []
+    )
+    physical_angular_series=(
+        scalar_error_series(truth,reference,"omega") if reference else []
+    )
+
+    pose=pose_metrics(filtered,truth)
+    linear=velocity_error_metrics(filtered,truth,"vx")
+    angular=velocity_error_metrics(filtered,truth,"omega")
+    pose_series=pose_error_series(filtered,truth)
+    linear_series=scalar_error_series(filtered,truth,"vx")
+    angular_series=scalar_error_series(filtered,truth,"omega")
+
+    def metric(rmse,ise,samples):
         if rmse is None or ise is None:
             return None
-        return {"rmse": rmse, "ise": ise, "samples": samples}
+        return {"rmse":rmse,"ise":ise,"samples":samples}
+
+    def pose_group(result):
+        return {
+            "position":metric(
+                result.get("position_rmse_m") if result else None,
+                result.get("position_ise_m2_s") if result else None,
+                result.get("samples") if result else 0,
+            ),
+            "yaw":metric(
+                result.get("yaw_rmse_deg") if result else None,
+                result.get("yaw_ise_deg2_s") if result else None,
+                result.get("samples") if result else 0,
+            ),
+        }
+
+    def velocity_group(linear_result,angular_result):
+        return {
+            "linear_velocity":metric(
+                linear_result.get("rmse") if linear_result else None,
+                linear_result.get("ise") if linear_result else None,
+                linear_result.get("samples") if linear_result else 0,
+            ),
+            "angular_velocity":metric(
+                angular_result.get("rmse") if angular_result else None,
+                angular_result.get("ise") if angular_result else None,
+                angular_result.get("samples") if angular_result else 0,
+            ),
+        }
 
     return {
-        "filtered": {
-            "position": metric(
-                pose.get("position_rmse_m") if pose else None,
-                pose.get("position_ise_m2_s") if pose else None,
-                pose.get("samples") if pose else 0,
-            ),
-            "yaw": metric(
-                pose.get("yaw_rmse_deg") if pose else None,
-                pose.get("yaw_ise_deg2_s") if pose else None,
-                pose.get("samples") if pose else 0,
-            ),
-            "linear_velocity": metric(
-                linear.get("rmse") if linear else None,
-                linear.get("ise") if linear else None,
-                linear.get("samples") if linear else 0,
-            ),
-            "angular_velocity": metric(
-                angular.get("rmse") if angular else None,
-                angular.get("ise") if angular else None,
-                angular.get("samples") if angular else 0,
-            ),
+        "physical":{
+            **pose_group(physical_pose),
+            **velocity_group(physical_linear,physical_angular),
         },
-        "series": {
-            "position": _downsample_series(pose_series["position"]),
-            "yaw": _downsample_series(pose_series["yaw"]),
-            "linear_velocity": _downsample_series(linear_series),
-            "angular_velocity": _downsample_series(angular_series),
+        "filtered":{
+            **pose_group(pose),
+            **velocity_group(linear,angular),
+        },
+        "physical_series":{
+            "position":_downsample_series(physical_pose_series["position"]),
+            "yaw":_downsample_series(physical_pose_series["yaw"]),
+            "linear_velocity":_downsample_series(physical_linear_series),
+            "angular_velocity":_downsample_series(physical_angular_series),
+        },
+        "series":{
+            "position":_downsample_series(pose_series["position"]),
+            "yaw":_downsample_series(pose_series["yaw"]),
+            "linear_velocity":_downsample_series(linear_series),
+            "angular_velocity":_downsample_series(angular_series),
         },
     }
