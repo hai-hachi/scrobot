@@ -208,39 +208,35 @@ The initial page should reserve a clear area for repeat/sweep configuration, but
 
 ## 5. Results within the Experiment workspace
 
-Keep results directly below the motion/run controls in the Experiment workspace.
-Organize the results area into three views:
+Keep Results directly below the motion and trajectory row in the Experiment
+workspace. The current ODOMETRY implementation has one focused result view:
+the final filtered estimate from `/odometry/filtered` compared with
+independent Gazebo ground truth.
 
-1. **Latest run**
-2. **Compare**
-3. **History**
+The result categories are limited to:
+- **Position:** XY distance error; report RMSE and time-integrated squared error (ISE).
+- **Yaw:** wrapped heading error; report RMSE and ISE.
+- **Linear velocity:** filtered forward-velocity error; report RMSE and ISE.
+- **Angular velocity:** filtered yaw-rate error; report RMSE and ISE.
 
-### Latest run
+Show one time-series error plot for each category. Put the position and yaw
+units in degrees/metres respectively, and label velocity units as m/s and
+rad/s. Calculate ISE by trapezoidal integration of squared error over
+simulation time.
 
-Show a concise outcome summary first, followed by plots and detailed metrics.
+The trajectory plot shows Gazebo ground truth plus the filtered path from
+each saved configuration. Do not show raw wheel odometry or IMU trajectories
+in this comparison. Align each path at its own initial pose and use equal
+metres-per-pixel scaling on X and Y. Overlay only configurations that used
+the same motion profile and reference path.
 
-Required result categories:
+The Motion profile and trajectory cards share the Experiment row. At desktop
+width, the Motion profile card uses one-eighth of the row and its sliders stack
+in one column. The result metrics are kept separate from sensor diagnostics.
+Do not imply that low simulation error proves real-hardware accuracy.
 
-- Localization: X/Y position RMSE, yaw RMSE, final position/yaw error.
-- Orientation: Madgwick orientation/yaw error and drift/convergence measures where available.
-- Sensor/transport: requested vs measured rates, timestamp jitter, message age/freshness, dropouts.
-- System: RTF, CPU, RAM, and experiment duration.
-
-Provide aligned plots for trajectory vs independent ground truth, heading/yaw over time, and measured stream rates/timing. Label simulation time versus wall time and make units explicit.
-
-Keep wheel odometry, EKF output, and ground truth visually distinguishable. Do not imply that low simulation error proves real-hardware accuracy.
-
-### Compare
-
-Allow selection of saved runs and present:
-
-- Side-by-side headline metrics.
-- Trajectory and yaw overlays.
-- Requested and measured rate comparison.
-- Configuration differences, highlighting only changed parameters and topology.
-- Run metadata such as Git commit, config hash, motion profile, and repeat index.
-
-Do not compare runs as equivalent when their motion profile, reference alignment, or relevant simulation conditions differ; make those differences visible.
+Future run history, additional sensor diagnostics, and broader sweep analysis
+remain deferred until they are explicitly backed by the experiment backend.
 
 ### History
 
