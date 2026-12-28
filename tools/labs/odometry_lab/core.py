@@ -717,15 +717,20 @@ def _integral_squared_error(rows):
 
 
 def pose_error_series(estimated, truth):
-    """Compare relative pose change after each stream's first shared sample."""
+    """Compare both pose streams in the same Gazebo initial-pose frame.
+
+    The EKF is seeded with the known ODOMETRY spawn pose. Re-zeroing the EKF
+    to its own first sample would hide an incorrect initial x/y/yaw seed, so
+    both streams use the Gazebo pose at the first shared timestamp as the
+    common comparison origin.
+    """
     alignment=pose_alignment(estimated,truth,0.0)
     if alignment is None:
         return {"position":[],"yaw":[]}
     estimated=alignment["estimated"]
     truth=alignment["truth"]
     aligned_at=alignment["time"]
-    estimate_origin=alignment["estimate_origin"]
-    truth_origin=alignment["truth_origin"]
+    shared_origin=alignment["truth_origin"]
     overlap=[row for row in estimated
              if aligned_at<=row["t"]<=truth[-1]["t"]]
     if len(overlap)<5:
@@ -735,8 +740,8 @@ def pose_error_series(estimated, truth):
         reference=interpolate_pose(truth,estimate["t"])
         if reference is None:
             continue
-        estimate_relative=relative(estimate,estimate_origin)
-        reference_relative=relative(reference,truth_origin)
+        estimate_relative=relative(estimate,shared_origin)
+        reference_relative=relative(reference,shared_origin)
         position_error=math.hypot(
             estimate_relative[0]-reference_relative[0],
             estimate_relative[1]-reference_relative[1],
@@ -750,12 +755,12 @@ def pose_error_series(estimated, truth):
     return {"position":position,"yaw":yaw}
 
 def pose_metrics(estimated, truth):
-    """Time-align filtered pose to Gazebo truth and score relative motion.
+    """Score filtered pose against truth in the known initial-pose frame.
 
-    Each stream is transformed into its own pose frame at the first shared
-    timestamp at/after t=0. This removes arbitrary world/odom origin
-    differences and measures odometry drift after initialization. Position
-    ISE is in m²·s; yaw ISE is in deg²·s.
+    Both streams use the Gazebo pose at the first shared timestamp as their
+    common origin. The EKF is pre-seeded from the same spawn pose, so an
+    incorrect initial x/y/yaw estimate remains visible instead of being
+    independently re-zeroed. Position ISE is in m²·s; yaw ISE is in deg²·s.
     """
     series = pose_error_series(estimated, truth)
     position = series["position"]
