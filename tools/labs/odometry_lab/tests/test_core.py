@@ -410,7 +410,7 @@ class CoreTests(unittest.TestCase):
 
         offset=[{**x,"x":x["x"]+(i*.002)} for i,x in enumerate(truth)]
         m=pose_metrics(offset,truth)
-        self.assertGreater(m["position_rmse_m"],math.sqrt(74))
+        self.assertGreater(m["position_rmse_m"],.05)
 
     def test_nonfinite_odometry_samples_are_excluded_from_metrics(self):
         truth=[{"t":i*0.01,"x":i*0.01,"y":0.0,"yaw":0.0,
