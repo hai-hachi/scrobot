@@ -1323,8 +1323,11 @@ body.sc-odometry .odo-batch-results-table{width:100%;border-collapse:collapse;fo
 body.sc-odometry .odo-batch-results-table th,body.sc-odometry .odo-batch-results-table td{padding:8px 9px;border-bottom:1px solid #304557;text-align:left;vertical-align:middle;font-size:11px}
 body.sc-odometry .odo-batch-results-table th{color:var(--sc-muted);font-weight:650}
 body.sc-odometry .odo-batch-results-table td{color:#d6e2eb;font-variant-numeric:tabular-nums}
-body.sc-odometry .odo-batch-results-table tr.is-best td{background:#12312e}
-body.sc-odometry .odo-batch-best{display:inline-flex;margin-left:7px;padding:2px 6px;border:1px solid #286c61;border-radius:4px;color:#9bf0dd;font-size:8px;font-weight:750}
+body.sc-odometry .odo-batch-results-table tr.is-best-config td{background:#102b34;border-top:1px solid #347665;border-bottom:1px solid #347665}
+body.sc-odometry .odo-batch-results-table tr.is-best-config td:nth-child(2){background:#17465a;color:#d7fff0;border-left:3px solid #42d0c2;font-weight:750}
+body.sc-odometry .odo-batch-results-table td.is-column-best{background:#1b4c3e!important;color:#b7f8d9;font-weight:750;box-shadow:inset 0 0 0 1px #2d8b6a}
+body.sc-odometry .odo-batch-results-table tr.is-best-config td.is-column-best{background:#205844!important}
+body.sc-odometry .odo-batch-best{display:inline-flex;margin-left:7px;padding:2px 6px;border:1px solid #286c61;border-radius:4px;color:#9bf0dd;font-size:8px;font-weight:750;white-space:nowrap}
 body.sc-odometry .odo-results-empty{padding:12px;border:1px dashed #344b60;border-radius:5px;color:var(--sc-muted);font-size:9px}
 @media(max-width:1050px){body.sc-odometry .odo-results-main-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{max-height:none}}
 @media(max-width:700px){body.sc-odometry .odo-profile-controls{justify-content:flex-start}body.sc-odometry #odo-profile-host .field{min-width:0;flex-wrap:wrap}body.sc-odometry #odo-profile-host select{width:100%}}
@@ -1911,6 +1914,16 @@ function pathTrace(name,points,color,dash="solid",width=2){
 }
 const ODOMETRY_CONFIG_COLORS=["#42d0c2","#aaa2ec","#78a9e8","#ed8ca8","#d7aa73","#91c4a4","#d9a0ec","#c3cf76"];
 function configurationColor(index){return ODOMETRY_CONFIG_COLORS[index%ODOMETRY_CONFIG_COLORS.length];}
+function configurationLegendName(name,index){
+ const full=String(name||("Configuration "+String(index+1).padStart(2,"0")));
+ return full.replace(/^Configuration\\b/i,"Config");
+}
+function batchProgressText(run){
+ const total=Math.max(0,Math.floor(Number(run?.total)||0));
+ const completed=Math.max(0,Math.floor(Number(run?.completed)||0));
+ const current=String(run?.current||"Configuration");
+ return "Running "+Math.min(total,completed+1)+" / "+total+" · "+current;
+}
 function renderTrajectoryPlot(trajectory){
  const configurations=(trajectory.configurations||[]).filter(item=>Array.isArray(item.filtered)&&item.filtered.length>=2);
  const traces=[];
@@ -1925,14 +1938,15 @@ function renderTrajectoryPlot(trajectory){
    if(referenceTrace)traces.push(referenceTrace);
   }
   configurations.forEach((item,index)=>{
-   const name=item.config_name||("Configuration "+(index+1));
+   const name=configurationLegendName(item.config_name,index);
+   const color=item.color||configurationColor(index);
    if(!commonReferenceStart){
-    const itemReference=pathTrace(name+" · ideal reference",item.reference,"#9db2c5","dash",1.8);
+    const itemReference=pathTrace(name+" · ideal",item.reference,"#9db2c5","dash",1.8);
     if(itemReference)traces.push(itemReference);
    }
-   const truthTrace=pathTrace(name+" · Gazebo ground truth",item.ground_truth,"#f7d65c","dot",2);
+   const truthTrace=pathTrace(name+" · Gazebo",item.ground_truth,color,"dot",2);
    if(truthTrace)traces.push(truthTrace);
-   const estimateTrace=pathTrace(name+" · estimator",item.filtered,configurationColor(index),"solid",2);
+   const estimateTrace=pathTrace(name+" · EKF",item.filtered,color,"solid",2);
    if(estimateTrace)traces.push(estimateTrace);
   });
  }else{
@@ -1955,7 +1969,7 @@ function renderMetricPlot(id,configurations,unit,absolute=false){
   const samples=rows.filter(row=>row&&row.t!=null&&row.error!=null&&Number.isFinite(Number(row.t))&&Number.isFinite(Number(row.error)))
    .slice().sort((a,b)=>Number(a.t)-Number(b.t)).filter((row,index,items)=>index===0||Number(row.t)>Number(items[index-1].t));
   if(samples.length<2)return;
-  const name=configuration.config_name||("Configuration "+(index+1));
+  const name=configurationLegendName(configuration.config_name,index);
   const color=configuration.color||configurationColor(index);
   traces.push({type:"scatter",mode:"lines",name,
    x:samples.map(row=>Number(row.t)),y:samples.map(row=>Number(row.error)),line:{color,dash:configuration.dash||"solid",width:configuration.width||2},
@@ -1994,7 +2008,9 @@ function renderOdometryExperimentStatus(s){
  const profile=String(s.settings?.profile||$("profile")?.value||"selected scenario").replace(/_/g," ");
  const heading="Odometry · "+(labels[state]||state.replace(/_/g," "));
  const elapsed=Number.isFinite(Number(s.elapsed))?Math.max(0,Number(s.elapsed)).toFixed(1)+" s":"—";
- const detailText=state==="running"?profile+" · "+elapsed+" elapsed":
+ const batchRun=s.batch_run||{};
+ const detailText=batchRun.state==="running"?batchProgressText(batchRun):
+  state==="running"?profile+" · "+elapsed+" elapsed":
   state==="pre"?profile+" · waiting for the scheduled start":
   state==="complete"?profile+" · accuracy report available":
   state==="aborted"?String(s.error||"Experiment cancelled"):
@@ -2101,28 +2117,33 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  const matchingResults=savedBatchResults.filter(item=>
   item.comparison_model==="ideal-reference-v1"&&sameMotion(item,s.settings)
  );
- const matchingConfigurations=matchingResults.filter(item=>item.trajectory?.filtered?.length>=2)
-  .map((item,index)=>({
+ const savedConfigOrder=new Map((s.pipeline_batch?.configs||[]).map((item,index)=>[item.id,index]));
+ const coloredResults=matchingResults.map((item,index)=>{
+  const savedIndex=savedConfigOrder.get(item.config_id);
+  return {...item,color:configurationColor(Number.isInteger(savedIndex)?savedIndex:index)};
+ });
+ const matchingConfigurations=coloredResults.filter(item=>item.trajectory?.filtered?.length>=2)
+  .map(item=>({
    config_id:item.config_id,config_name:item.config_name,
    alignment_time_s:item.alignment_time_s,
    reference:item.trajectory.reference,ground_truth:item.trajectory.ground_truth,
-   filtered:item.trajectory.filtered,color:configurationColor(index),
+   filtered:item.trajectory.filtered,color:item.color,
    error_series:item.error_series||{}
   }));
  const reference=matchingConfigurations.find(item=>item.reference?.length)?.reference||s.reference_path;
  renderTrajectoryPlot({...s.trajectory,reference,configurations:matchingConfigurations});
  const series=metrics.series||{};
  const renderConfigurationErrors=(id,key,unit,absolute=false)=>{
-  const rows=matchingResults.map((item,index)=>({
+  const rows=coloredResults.map((item,index)=>({
    config_id:item.config_id,
-   config_name:item.config_name||("Configuration "+(index+1)),
+   config_name:configurationLegendName(item.config_name,index),
    rows:item.error_series?.[key]||[],
-   color:configurationColor(index)
+   color:item.color
   })).filter(item=>item.rows.length>=2);
-  const physicalRows=matchingResults.map((item,index)=>({
-   config_name:(item.config_name||("Configuration "+(index+1)))+" · Gazebo vs ideal",
+  const physicalRows=coloredResults.map((item,index)=>({
+   config_name:configurationLegendName(item.config_name,index)+" · Gazebo vs ideal",
    rows:item.physical_error_series?.[key]||[],
-   color:"#f7d65c",
+   color:item.color,
    dash:"dot",
    width:1.8
   })).filter(item=>item.rows.length>=2);
@@ -3937,7 +3958,29 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       Number.isFinite(Number(result.position_rmse_m))
     );
     usable.sort((a,b)=>Number(a.position_rmse_m)-Number(b.position_rmse_m));
-    const fingerprint=JSON.stringify(usable);
+    const metricColumns=[
+      "position_rmse_m","position_ise_m2_s","physical_position_rmse_m",
+      "yaw_rmse_deg","physical_yaw_rmse_deg","yaw_ise_deg2_s",
+      "linear_velocity_rmse_m_s","linear_velocity_ise_m2_s",
+      "angular_velocity_rmse_rad_s","angular_velocity_ise_rad2_s"
+    ];
+    const bestRowsByColumn=metricColumns.map(key=>{
+      const values=usable.map(item=>item[key])
+        .filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value)))
+        .map(Number);
+      if(!values.length)return new Set();
+      const best=Math.min(...values);
+      return new Set(usable.map((item,index)=>{
+        const raw=item[key],value=Number(raw);
+        return raw!==null&&raw!==undefined&&Number.isFinite(value)&&
+          Math.abs(value-best)<=Math.max(1e-12,Math.abs(best)*1e-9)?index:-1;
+      }).filter(index=>index>=0));
+    });
+    const bestCellCounts=usable.map((item,index)=>
+      bestRowsByColumn.reduce((count,rows)=>count+(rows.has(index)?1:0),0)
+    );
+    const maxBestCellCount=Math.max(0,...bestCellCounts);
+    const fingerprint=JSON.stringify({usable,bestCellCounts});
     if(fingerprint===lastResultJson)return;
     lastResultJson=fingerprint;
     host.replaceChildren();
@@ -3975,7 +4018,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     const cellValue=(value,dp)=>value==null?'—':Number(value).toFixed(dp);
     usable.forEach((result,index)=>{
       const row=document.createElement('tr');
-      if(index===0)row.classList.add('is-best');
+      if(bestCellCounts[index]===maxBestCellCount&&maxBestCellCount>0)row.classList.add('is-best-config');
       const cells=[
         String(index+1),
         result.config_name||result.config_id||'Configuration',
@@ -3993,10 +4036,15 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       cells.forEach((value,i)=>{
         const td=document.createElement('td');
         td.textContent=value;
-        if(i===1&&index===0){
+        if(i>=2&&bestRowsByColumn[i-2]?.has(index)){
+          td.classList.add('is-column-best');
+          td.title='Best value in this metric column';
+        }
+        if(i===1&&bestCellCounts[index]===maxBestCellCount&&maxBestCellCount>0){
           const best=document.createElement('span');
           best.className='odo-batch-best';
-          best.textContent='Best estimator position RMSE vs Gazebo';
+          best.textContent='Most column wins · '+bestCellCounts[index]+'/'+metricColumns.length;
+          best.title='Configuration with the most best-in-column metric values';
           td.append(best);
         }
         row.append(td);
@@ -4083,8 +4131,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     const selectedCount=(batch.configs||[]).filter(item=>item.selected).length;
     runButton.disabled=run.state==='running'||selectedCount===0;
     if(run.state==='running'){
-      status.textContent='Running '+(run.completed||0)+' / '+(run.total||0)+
-        (run.current?' · '+run.current:'');
+      status.textContent=batchProgressText(run);
       status.classList.remove('is-error');
     }else if(run.state==='failed'){
       status.textContent='Batch stopped after '+(run.completed||0)+' / '+(run.total||0)+
