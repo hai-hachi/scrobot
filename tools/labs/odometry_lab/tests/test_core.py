@@ -690,9 +690,10 @@ class CoreTests(unittest.TestCase):
         m=pose_metrics(wheel,truth)
         self.assertIsNotNone(m)
         self.assertEqual(m["samples"],101)
-        # Constant translation between world and odom origins is removed
-        # before scoring; subsequent relative-motion errors remain measurable.
-        self.assertAlmostEqual(m["position_rmse_m"],0.0,places=8)
+        # The initial estimator offset must remain visible. The EKF is
+        # explicitly seeded at the spawn pose, so independent re-zeroing is
+        # no longer allowed to hide a bad initial x/y estimate.
+        self.assertAlmostEqual(m["position_rmse_m"],math.sqrt(74),places=5)
         self.assertAlmostEqual(m["yaw_rmse_deg"],0,delta=1e-6)
 
         identical=pose_metrics(truth,truth)
