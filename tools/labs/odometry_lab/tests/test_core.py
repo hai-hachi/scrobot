@@ -220,6 +220,30 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(config["imu0_config"][12],True)
             self.assertEqual(config["imu0_config"][13],True)
             self.assertFalse(config["imu0_config"][5])
+            controller=yaml.safe_load(Path(produced["controller_params"]).read_text())
+            self.assertTrue(
+                controller["diff_drive_controller"]["ros__parameters"]["position_feedback"]
+            )
+
+    def test_wheel_source_selects_encoder_or_rpm_feedback(self):
+        controllers=REPO/"src/scrobot_control/config/controllers.yaml"
+        ekf=REPO/"src/scrobot_localization/config/ekf.yaml"
+        for source,expected_position_feedback in (
+            ("encoder_ticks",True),
+            ("rpm",False),
+        ):
+            pipeline={**DEFAULT_PIPELINE,"wheel_source":source}
+            with tempfile.TemporaryDirectory() as td:
+                produced=prepare_configurations(
+                    DEFAULT_RATES,controllers,ekf,td,pipeline=pipeline
+                )
+                controller=yaml.safe_load(
+                    Path(produced["controller_params"]).read_text()
+                )
+            self.assertIs(
+                controller["diff_drive_controller"]["ros__parameters"]["position_feedback"],
+                expected_position_feedback,
+            )
 
     def test_madgwick_feedthrough_is_applied_as_one_group(self):
         controllers=REPO/"src/scrobot_control/config/controllers.yaml"
@@ -252,6 +276,10 @@ class CoreTests(unittest.TestCase):
             path.write_text(yaml.safe_dump({"schema_version":1,"rates":DEFAULT_RATES,"pipeline":valid}))
             self.assertEqual(load_pipeline(path),validate_pipeline(valid))
         invalid={**valid,"wheel_fields":["x","not-a-field"]}
+        self.assertEqual(validate_pipeline(valid)["wheel_source"],"encoder_ticks")
+        invalid_source={**valid,"wheel_source":"wheel_speed_guess"}
+        with self.assertRaisesRegex(ValueError,"wheel_source"):
+            validate_pipeline(invalid_source)
         with self.assertRaises(ValueError):
             validate_pipeline(invalid)
         heading={**valid,"nodes":{**valid["nodes"],"heading":True}}
