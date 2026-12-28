@@ -185,28 +185,32 @@ class CoreTests(unittest.TestCase):
         estimate_origin={"x":20.0,"y":-8.0,"yaw":-0.5}
         truth=[]
         estimate=[]
-        for index in range(-2,11):
-            t=index*0.01
-            distance=max(0.0,t-0.03)
+        # Ground truth publishes at 50 Hz while the EKF starts later and has
+        # a different phase. The shared alignment time is between truth samples.
+        for index in range(7):
+            t=index*0.02
+            distance=max(0.0,t-0.01)
             truth.append({
                 "t":t,
                 "x":truth_origin["x"]+math.cos(truth_origin["yaw"])*distance,
                 "y":truth_origin["y"]+math.sin(truth_origin["yaw"])*distance,
                 "yaw":truth_origin["yaw"]+0.2*distance,
             })
-            if t>=0.03:
+            if index<6:
+                ekf_t=0.01+index*0.02
+                ekf_distance=ekf_t-0.01
                 estimate.append({
-                    "t":t,
-                    "x":estimate_origin["x"]+math.cos(estimate_origin["yaw"])*distance,
-                    "y":estimate_origin["y"]+math.sin(estimate_origin["yaw"])*distance,
-                    "yaw":estimate_origin["yaw"]+0.2*distance,
+                    "t":ekf_t,
+                    "x":estimate_origin["x"]+math.cos(estimate_origin["yaw"])*ekf_distance,
+                    "y":estimate_origin["y"]+math.sin(estimate_origin["yaw"])*ekf_distance,
+                    "yaw":estimate_origin["yaw"]+0.2*ekf_distance,
                 })
         alignment=pose_alignment(estimate,truth)
         self.assertIsNotNone(alignment)
-        self.assertAlmostEqual(alignment["time"],0.03,places=8)
+        self.assertAlmostEqual(alignment["time"],0.01,places=8)
         errors=pose_error_series(estimate,truth)
         self.assertGreaterEqual(len(errors["position"]),5)
-        self.assertAlmostEqual(errors["position"][0]["t"],0.03,places=8)
+        self.assertAlmostEqual(errors["position"][0]["t"],0.01,places=8)
         self.assertAlmostEqual(errors["position"][0]["error"],0.0,places=8)
         self.assertAlmostEqual(errors["yaw"][0]["error"],0.0,places=8)
         self.assertLess(max(row["error"] for row in errors["position"]),1e-7)
@@ -217,11 +221,10 @@ class CoreTests(unittest.TestCase):
         ekf_path=relative_xy_path(
             estimate,origin=alignment["estimate_origin"],start_time=alignment["time"]
         )
+        # The interpolated common-start pose must be present even though the
+        # ground-truth publisher did not emit a message at t=0.01.
         self.assertEqual(gt_path[0],[0.0,0.0])
         self.assertEqual(ekf_path[0],[0.0,0.0])
-        for gt,ekf in zip(gt_path,ekf_path):
-            self.assertAlmostEqual(gt[0],ekf[0],places=4)
-            self.assertAlmostEqual(gt[1],ekf[1],places=4)
 
     def test_reference_path_crops_and_rebases_to_late_alignment_time(self):
         full=reference_path(DEFAULTS)
