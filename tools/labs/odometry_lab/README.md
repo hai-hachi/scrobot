@@ -274,22 +274,29 @@ reference for every selected pipeline, restarting the isolated simulation
 between configurations. Each completed recording and its metrics are saved,
 and the summary rows are persisted in `pipeline_batch.results`.
 
-The **Results and comparison** panel is part of the **Experiment** workspace,
-below the motion and run controls. It ranks batch runs by **EKF position RMSE
-against independent Gazebo ground truth** (lowest first), with EKF yaw RMSE and
-wheel position RMSE shown for context. A missing metric is not treated as zero
-and is omitted from the ranking.
+The **Results** area is part of the **Experiment** workspace. It evaluates only
+the final filtered odometry from `/odometry/filtered` against independent
+Gazebo ground truth. Raw wheel odometry, Madgwick orientation, and magnetometer
+measurements are not included in the result metrics or trajectory overlay.
 
-The metric definitions shown in the Experiment workspace use these conventions:
-- **Position RMSE:** root mean squared XY distance error against time-aligned Gazebo truth, after aligning each trajectory's initial pose.
-- **Yaw RMSE:** root mean squared wrapped heading error, measured in degrees.
-- **Forward-speed / yaw-rate RMSE:** time-aligned scalar velocity error; these assess velocity measurements, not integrated position.
-- **IMU yaw RMSE:** relative Madgwick heading change against relative Gazebo heading.
-- **Magnetic relative yaw RMSE:** horizontal magnetic-vector angle change against relative Gazebo heading; it is not absolute north accuracy.
-- **Magnetic field strength:** magnitude of the raw magnetic vector, not a directional-accuracy score.
-- **Mean gyro-Z:** mean angular-rate reading; it is a bias indicator only while the robot is stationary.
+Four filtered-odometry metrics are shown, each with RMSE, ISE, and an error
+over simulation time plot:
 
-The trajectory plot sorts samples by simulation timestamp and uses the same metres-per-pixel scale on X and Y.
+- **Position:** XY distance error after aligning the initial poses. RMSE is
+  reported in metres; ISE integrates squared position error in m²·s.
+- **Yaw:** wrapped heading error after initial-heading alignment. RMSE is in
+  degrees; ISE is in degree²·s.
+- **Linear velocity:** time-aligned filtered forward velocity against Gazebo
+  body forward velocity. RMSE is in m/s; ISE is in m²/s.
+- **Angular velocity:** time-aligned filtered Z angular velocity against
+  Gazebo yaw rate. RMSE is in rad/s; ISE is in rad²/s.
+
+RMSE is the square root of the mean squared sample error. ISE is the
+trapezoidal time integral of squared error. The trajectory plot uses equal
+metres-per-pixel scaling on X and Y. Each batch result saves a compact,
+initial-pose-aligned filtered path and its matching Gazebo path; configurations
+with the same motion profile are overlaid against one reference path. Results
+with missing metrics are omitted from the position-RMSE ranking.
 
 Each saved row also has a **Publish** action. It copies that configuration's
 supported pipeline and the saved lab rates into the simulation-only
