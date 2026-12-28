@@ -6,9 +6,9 @@
   'use strict';
   if (window.__scrobotComponentsInstalled) return;
   window.__scrobotComponentsInstalled = true;
-  // The new message presentation is opt-in during its Performance Lab review.
-  // Other labs keep their current message routing until the prototype is approved.
+  // Shared message containers are opt-in per lab; domain status remains lab-owned.
   const messagePrototype = ['performance', 'shared'].includes(document.body?.dataset.scMessagePrototype);
+  const gridInfrastructure = messagePrototype && document.body?.dataset.scInfrastructureCard === 'grid';
   if (messagePrototype) {
     const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
       ? window.__scPendingNotifications : [];
@@ -364,6 +364,73 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     let sequence = 0;
     let timer = null;
     const infrastructureState = new Map();
+    const infrastructureServices = new Map();
+    const stateLabels = {
+      ready:'Ready', running:'Running', pending:'Waiting',
+      warning:'Degraded', failed:'Failed', stopped:'Stopped', unknown:'Unknown'
+    };
+    const normalizeInfrastructureState = value => {
+      const state=String(value||'unknown').toLowerCase();
+      return Object.prototype.hasOwnProperty.call(stateLabels,state)?state:'unknown';
+    };
+    const connectionSnapshot = () => {
+      const state=window.__scConnection;
+      const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
+      if(kind==='connected')return {state:'ready',label:'Connected',detail:''};
+      if(kind==='http-error')return {state:'warning',label:'API error',detail:String(state?.message||'The backend returned an unsuccessful status response.')};
+      if(kind==='transport-error')return {state:'failed',label:'Disconnected',detail:String(state?.message||'No response from the lab server.')};
+      return {state:'pending',label:'Connecting…',detail:''};
+    };
+    const infrastructureOverall = () => {
+      const states=Array.from(infrastructureServices.values(),item=>item.state);
+      states.push(connectionSnapshot().state);
+      for(const entry of infrastructureState.values()){
+        states.push(entry.severity==='error'?'failed':entry.severity==='warning'?'warning':entry.severity==='success'?'ready':'unknown');
+      }
+      if(states.includes('failed'))return 'failed';
+      if(states.includes('warning'))return 'warning';
+      if(states.includes('pending'))return 'pending';
+      if(states.some(state=>state==='running'))return 'running';
+      if(states.length&&states.every(state=>state==='stopped'))return 'stopped';
+      if(states.length&&states.every(state=>state==='unknown'))return 'unknown';
+      return 'ready';
+    };
+    const renderInfrastructureCard = () => {
+      if(!gridInfrastructure)return;
+      const panel=q('.sc-infrastructure-card',main);
+      if(!panel)return;
+      const grid=q('.sc-infrastructure-grid',panel);
+      if(grid){
+        grid.replaceChildren();
+        const connection=connectionSnapshot();
+        const items=[{
+          key:'backend',label:'Backend',state:connection.state,
+          value:connection.label,detail:connection.detail
+        },...Array.from(infrastructureServices.values())];
+        for(const item of items){
+          const tile=create('div','sc-infrastructure-item');
+          tile.dataset.state=item.state;
+          tile.dataset.scInfrastructureService=item.key;
+          const label=create('span','sc-status-label',item.label);
+          const value=create('strong','sc-infrastructure-value',item.value||stateLabels[item.state]);
+          tile.append(label,value);
+          if(item.detail){
+            const detail=create('span','sc-infrastructure-detail',item.detail);
+            tile.append(detail);
+          }
+          grid.append(tile);
+        }
+      }
+      const overall=infrastructureOverall();
+      const chip=q('.sc-state-chip',panel);
+      if(chip){
+        chip.dataset.state=overall;
+        chip.textContent=stateLabels[overall]||'Unknown';
+      }
+      const empty=q('.sc-infrastructure-empty',panel);
+      if(empty)empty.hidden=infrastructureServices.size>0||infrastructureState.size>0;
+      window.dispatchEvent(new CustomEvent('scrobot:infrastructure-change'));
+    };
     window.SCROBOT = window.SCROBOT || {};
     window.SCROBOT.reportConnection = (kind, message = '') => {
       const connected = kind === 'connected';
@@ -411,12 +478,48 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
         existing.delete(key);
       }
       for (const node of existing.values()) node.remove();
+      const empty = q('.sc-infrastructure-empty', main);
+      if (empty) empty.hidden = gridInfrastructure
+        ? infrastructureServices.size>0 || infrastructureState.size>0
+        : Array.from(area.children).some(node => !node.hidden && Boolean(node.textContent.trim()));
       window.SCROBOT?.applyInfrastructureConnectionState?.(
         ['transport-error','http-error'].includes(window.__scConnection?.kind)
       );
-      const empty = q('.sc-infrastructure-empty', main);
-      if (empty) empty.hidden = Array.from(area.children).some(node =>
-        !node.hidden && Boolean(node.textContent.trim()));
+      renderInfrastructureCard();
+    };
+    window.SCROBOT.setInfrastructureServices = items => {
+      if(!Array.isArray(items))return;
+      const next=new Map();
+      for(const item of items){
+        if(!item||!String(item.key||'').trim()||!String(item.label||'').trim())continue;
+        const state=normalizeInfrastructureState(item.state);
+        next.set(String(item.key),{
+          key:String(item.key),label:String(item.label),state,
+          value:String(item.value||stateLabels[state]),
+          detail:String(item.detail||'').trim()
+        });
+      }
+      infrastructureServices.clear();
+      for(const [key,item] of next)infrastructureServices.set(key,item);
+      renderInfrastructureCard();
+    };
+    window.SCROBOT.setInfrastructureService = (key,label,state,detail='') => {
+      const id=String(key||'').trim();
+      if(!id||!String(label||'').trim())return;
+      const normalized=normalizeInfrastructureState(state);
+      infrastructureServices.set(id,{
+        key:id,label:String(label),state:normalized,
+        value:stateLabels[normalized],detail:String(detail||'').trim()
+      });
+      renderInfrastructureCard();
+    };
+    window.SCROBOT.clearInfrastructureService = key => {
+      infrastructureServices.delete(String(key||''));
+      renderInfrastructureCard();
+    };
+    window.SCROBOT.getInfrastructureSummary = () => {
+      const state=infrastructureOverall();
+      return {state,label:stateLabels[state]||'Unknown'};
     };
     window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
       const id = String(key || '').trim();
@@ -436,6 +539,10 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     };
     const offlineVisibility = new WeakMap();
     window.SCROBOT.applyInfrastructureConnectionState = offline => {
+      if(gridInfrastructure){
+        renderInfrastructureCard();
+        return;
+      }
       const area = q('.sc-status-messages', main);
       if (!area) return;
       Array.from(area.children).filter(node => node.id !== 'sc-connection-message').forEach(node => {
