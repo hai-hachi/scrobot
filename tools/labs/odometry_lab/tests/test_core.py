@@ -121,6 +121,8 @@ class CoreTests(unittest.TestCase):
         self.assertIn("byId('odo-trajectory-host').append(panels[1])",layout)
         self.assertIn("note.classList.add('sc-description','odo-footnote')",layout)
         self.assertIn("panels[2].remove()",layout)
+        self.assertIn("qa(':scope > .panel',n).length>=2",layout)
+        self.assertNotIn("qa(':scope > .panel',n).length>=3",layout)
         self.assertIn("grid-template-columns:minmax(0,1fr) minmax(0,7fr)",ui)
         self.assertIn("#odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr)",ui)
 
