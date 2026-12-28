@@ -85,9 +85,12 @@
       paragraph.dataset.scDescription = '1';
     };
     const mark = root => qa(selector, root).forEach(paragraphizeDescription);
-    const work = q('main') || document.body;
+    // Description copy can live in the masthead as well as the main
+    // workspace. Observe the full body so late-rendered and relocated
+    // explanatory text receives the same toggle behavior.
+    const work = document.body;
     mark(work);
-new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
+    new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true});
 
     const apply = () => {
       document.documentElement.dataset.scDescriptions = check.checked ? 'shown' : 'hidden';
