@@ -61,6 +61,28 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertIn("note_simulation_process_started()",runtime)
         self.assertIn('status.get("clock_ready",False)',runtime)
 
+    def test_driver_never_publishes_to_inactive_diff_drive_controller(self):
+        ros=(ROOT/"tools/labs/odometry_lab/ros_adapter.py").read_text()
+        waiting=ros.split('if clock_event=="waiting":',1)[1].split(
+            'if clock_event=="expected_reset":',1
+        )[0]
+        self.assertNotIn("self.send(",waiting)
+        self.assertIn("from controller_manager_msgs.srv import ListControllers",ros)
+        self.assertIn('"/controller_manager/list_controllers"',ros)
+        self.assertIn('active.state.lower()=="active"',ros)
+        self.assertIn("if not self._refresh_controller_state():",ros)
+        self.assertIn("self.pub.publish(out)",ros)
+        self.assertIn(
+            "diff_drive_controller became inactive during the experiment",ros
+        )
+        self.assertIn('"controller_active":self.controller_active',ros)
+        self.assertIn(
+            'if not self.controller_active:',ros
+        )
+        self.assertIn(
+            '"ready":joints_ready and self.controller_active',ros
+        )
+
     def test_ros_domain_validation_protects_hardware_and_mobility_domains(self):
         self.assertEqual(validate_ros_domain_id(78),78)
         self.assertEqual(validate_ros_domain_id(232),232)
