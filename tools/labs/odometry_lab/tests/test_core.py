@@ -189,7 +189,7 @@ class CoreTests(unittest.TestCase):
         # a different phase. The shared alignment time is between truth samples.
         for index in range(7):
             t=index*0.02
-            distance=max(0.0,t-0.01)
+            distance=t
             truth.append({
                 "t":t,
                 "x":truth_origin["x"]+math.cos(truth_origin["yaw"])*distance,
@@ -198,7 +198,7 @@ class CoreTests(unittest.TestCase):
             })
             if index<6:
                 ekf_t=0.01+index*0.02
-                ekf_distance=ekf_t-0.01
+                ekf_distance=ekf_t
                 estimate.append({
                     "t":ekf_t,
                     "x":estimate_origin["x"]+math.cos(estimate_origin["yaw"])*ekf_distance,
