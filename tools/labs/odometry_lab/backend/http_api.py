@@ -24,6 +24,22 @@ class Handler(BaseHTTPRequestHandler):
             return send_body(self,obj.encode("utf-8"),status=status,content_type=content_type)
         return send_json(self,obj,status=status,allow_nan=False,ensure_ascii=False)
 
+    def _local_request_allowed(self):
+        port=self.server.server_port
+        allowed_hosts={f"127.0.0.1:{port}",f"localhost:{port}"}
+        host=self.headers.get("Host","")
+        if host not in allowed_hosts:
+            self.send_data(403,{"error":"Localhost Host header required"})
+            return False
+        origin=self.headers.get("Origin")
+        if origin:
+            parsed=urlsplit(origin)
+            if (parsed.scheme!="http" or parsed.netloc not in allowed_hosts or
+                    parsed.path not in ("","/") or parsed.query or parsed.fragment):
+                self.send_data(403,{"error":"Cross-origin request denied"})
+                return False
+        return True
+
     def body(self):
         try:
             n=int(self.headers.get("Content-Length","0"))
@@ -48,6 +64,8 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_GET(self):
+        if not self._local_request_allowed():
+            return
         path=urlsplit(self.path).path
         try:
             if path=="/":
@@ -67,6 +85,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data(400,{"error":str(exc)})
 
     def do_POST(self):
+        if not self._local_request_allowed():
+            return
+        content_type=self.headers.get("Content-Type","").split(";",1)[0].strip().lower()
+        if content_type!="application/json":
+            return self.send_data(415,{"error":"Content-Type must be application/json"})
         path=urlsplit(self.path).path
         try:
             body=self.body()
