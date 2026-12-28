@@ -201,10 +201,13 @@ absolute compass heading. IMU gyro mean is a bias estimate only in the
 stationary test; during motion it includes genuine rotation.
 
 Trajectory and pose-error evaluations register each stream to its own pose
-interpolated at the scheduled motion start (t=0). This removes arbitrary
-world-frame versus odom-frame translation and heading differences before the
-paths are overlaid. The comparison therefore measures relative odometry drift
-after initialization, not absolute global-pose initialization error.
+at the first timestamp shared by filtered odometry and Gazebo ground truth at
+or after the scheduled motion start (t=0). When both streams cover t=0, that
+remains the alignment time. If the EKF starts a few samples late, comparison
+begins at the first common timestamp rather than failing the batch. This
+removes arbitrary world-frame versus odom-frame origin differences and measures
+relative odometry drift after initialization. The reference path is cropped
+and re-based to that same alignment time.
 AprilTag corrections are disabled. Error plots and
 metrics should be interpreted in the **local frame**, not as a guaranteed
 absolute north/map heading estimate. Magnetometer heading requires field
@@ -303,10 +306,12 @@ over simulation time plot:
 RMSE is the square root of the mean squared sample error. ISE is the
 trapezoidal time integral of squared error. The trajectory plot uses equal
 metres-per-pixel scaling on X and Y. Each batch result saves a compact
-filtered path and Gazebo path each transformed into their own t=0 pose frame;
+filtered path and Gazebo path each transformed into their own shared-start pose frame;
 configurations with the same profile share the same limited-command
-reference path. The Results workspace places the square trajectory at 5/8
-width and stacks the four metric plots in the remaining 3/8. Results
+reference path. The Results workspace places the square trajectory at half width and stacks
+the four metric plots in the other half; all four metric cards share the
+trajectory card's total height. Configuration comparison occupies its own
+full-width row below the plots. Results
 with missing metrics are omitted from the position-RMSE ranking.
 
 Each saved row also has a **Publish** action. It copies that configuration's
