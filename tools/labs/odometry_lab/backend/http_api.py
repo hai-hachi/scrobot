@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit
 import json
+import yaml
 from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
 from shared.http_responses import send_body, send_json
@@ -80,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/result":
                 return self.send_data(200,self.server.lab.result())
             return self.send_data(404,{"error":"Unknown route"})
-        except (ValueError,OSError,RuntimeError) as exc:
+        except (ValueError,OSError,RuntimeError,TypeError,AttributeError,KeyError,yaml.YAMLError) as exc:
             return self.send_data(400,{"error":str(exc)})
 
     def do_POST(self):
@@ -168,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data(200,result)
         except RequestTooLargeError as exc:
             return self.send_data(413,{"error":str(exc)})
-        except (ValueError,TypeError,OSError,RuntimeError,KeyError) as exc:
+        except (ValueError,TypeError,OSError,RuntimeError,KeyError,AttributeError,yaml.YAMLError) as exc:
             return self.send_data(400,{"error":str(exc)})
 
     def log_message(self,*args):
