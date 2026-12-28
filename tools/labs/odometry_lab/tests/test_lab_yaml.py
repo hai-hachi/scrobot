@@ -384,7 +384,10 @@ class OdometryYamlTests(unittest.TestCase):
         lab.batch_status={"state":"idle","results":[]}
         lab.active_pipeline=validate_pipeline(DEFAULT_PIPELINE)
         lab.active_rates={key:DEFAULTS[key] for key in RATE_NAMES}
-        with patch.object(odometry_runtime,"read_lab_yaml",return_value=saved), patch.object(odometry_runtime,"persist") as persist_settings:
+        lab._saved_yaml_cache=odometry_runtime._validated_lab_yaml(saved)
+        lab._saved_yaml_signature=None
+        lab.batch_revision=1
+        with patch.object(odometry_runtime,"lab_yaml_path",return_value=Path("/nonexistent/odometry_lab.yaml")), patch.object(odometry_runtime,"persist") as persist_settings:
             result=lab.load_lab_config()
         persist_settings.assert_called_once()
         self.assertEqual(lab.settings["imu_hz"],80.0)
@@ -392,6 +395,9 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(lab.pipeline_batch["configs"][0]["id"],"wheel-raw")
         self.assertTrue(result["restart_required"])
         self.assertEqual(result["pipeline"],validate_pipeline(pipeline))
+        self.assertEqual(result["pipeline_batch"]["configs"][0]["id"],"wheel-raw")
+        self.assertEqual(result["pipeline_batch"]["results"],[])
+        self.assertEqual(result["pipeline_batch_revision"],2)
 
     def test_stop_sim_retains_process_and_log_when_process_stop_fails(self):
         lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
