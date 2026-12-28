@@ -725,6 +725,7 @@ class Lab:
                 "settings":dict(self.settings),
                 "pipeline":deepcopy(self.current_pipeline),
                 "pipeline_batch":deepcopy(self.pipeline_batch),
+                "pipeline_batch_revision":self.batch_revision,
                 "restart_required":(
                     self.active_rates!=rates_of(self.settings) or
                     self.active_pipeline!=self.current_pipeline
