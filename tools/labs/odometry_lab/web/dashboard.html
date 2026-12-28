@@ -4308,8 +4308,11 @@ window.addEventListener("resize",()=>last&&display(last));poll();
     }
   }
   window.renderOdometryBatch=renderFromServerState;
-  const experimentTab=$('sc-odometry-experiment-tab');
-  experimentTab?.addEventListener('click',()=>{
+  // The shared layout creates this tab during DOMContentLoaded, after this
+  // batch-manager script executes. Delegate the click so lazy tab creation
+  // cannot leave resultsRequested permanently false.
+  document.addEventListener('click',event=>{
+    if(!event.target?.closest?.('#sc-odometry-experiment-tab'))return;
     resultsRequested=true;
     refreshBatchResults();
   });
