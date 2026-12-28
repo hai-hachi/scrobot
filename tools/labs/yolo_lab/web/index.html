@@ -2437,10 +2437,15 @@ init().catch(e=>notify(e.message,true));
       if(rates){rename(q('h2',rates),'Sensor and estimator rates');byId('odo-source-rate-host').append(rates);}
       if(panels[0])byId('odo-source-health-host').append(panels[0]);
       if(motion){rename(q('h2',motion),'Motion profile');byId('odo-motion-host').append(motion);}
-      if(panels[1])panels[1].classList.add('sc-trajectory-card');
-      if(panels[2])panels[2].classList.add('sc-heading-card');
-      if(panels[1]&&panels[2])byId('odo-results-host').append(panels[1],panels[2]);
-      legacyNotes.forEach(note=>{note.classList.add('odo-footnote');byId('odo-results-host').append(note);});
+      if(panels[1]){
+        panels[1].classList.add('sc-trajectory-card');
+        byId('odo-trajectory-host').append(panels[1]);
+      }
+      if(panels[2])panels[2].remove();
+      legacyNotes.forEach(note=>{
+        note.classList.add('sc-description','odo-footnote');
+        byId('odo-results-description-host').append(note);
+      });
       const configure=byId('configure-workspace');
       const apply=byId('apply');
       if(apply)q('.odo-workspace-heading',configure).append(apply);
