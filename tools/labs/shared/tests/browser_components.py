@@ -167,12 +167,12 @@ def test_infrastructure_grid():
             assert card.locator('[data-sc-infrastructure-service="gazebo"]').get_attribute('data-state')=='running'
             assert card.locator('.sc-state-chip').inner_text()=='Running'
             badge=page.locator('.sc-connection-badge')
-            assert badge.inner_text()=='Infrastructure: Running'
+            assert badge.inner_text()=='Backend: Connected'
 
             page.evaluate("() => window.SCROBOT.reportConnection('transport-error','Connection refused')")
             assert card.locator('[data-sc-infrastructure-service="backend"]').get_attribute('data-state')=='failed'
             assert card.locator('.sc-state-chip').inner_text()=='Failed'
-            assert badge.inner_text()=='Infrastructure: Failed'
+            assert badge.inner_text()=='Backend: Disconnected'
             backend_detail=card.locator('[data-sc-infrastructure-service="backend"] .sc-infrastructure-detail')
             assert backend_detail.inner_text()=='Connection refused'
 
