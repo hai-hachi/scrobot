@@ -286,8 +286,29 @@ def validate_pipeline_batch(raw=None):
     return {"configs": clean_configs, "results": clean_results}
 
 
-def saved_settings():
-    saved_yaml = read_lab_yaml("odometry")
+def _file_signature(path):
+    """Return a cheap file-change token without reading or parsing the file."""
+    try:
+        stat=Path(path).stat()
+    except FileNotFoundError:
+        return None
+    return (stat.st_mtime_ns,stat.st_size)
+
+
+def _validated_lab_yaml(raw):
+    """Validate a saved ODOMETRY document once and keep its reusable snapshot."""
+    if raw is None:
+        return None
+    return {
+        "settings":validate(_settings_without_batch(raw)),
+        "pipeline":validate_pipeline(raw.get("pipeline",DEFAULT_PIPELINE)),
+        "pipeline_batch":validate_pipeline_batch(raw.get("pipeline_batch")),
+    }
+
+
+def saved_settings(saved_yaml=None, *, read_yaml=True):
+    if read_yaml:
+        saved_yaml = read_lab_yaml("odometry")
     if saved_yaml is not None:
         return validate(_settings_without_batch(saved_yaml))
     if not SETTINGS.is_file():
@@ -386,12 +407,22 @@ class Lab:
         self.share=get_package_share_directory
         self.lock=threading.RLock()
         yaml_settings=read_lab_yaml("odometry")
-        self.pipeline_batch=validate_pipeline_batch(
-            yaml_settings.get("pipeline_batch") if yaml_settings else None
+        self._saved_yaml_cache=_validated_lab_yaml(yaml_settings)
+        self._saved_yaml_signature=_file_signature(lab_yaml_path("odometry"))
+        self._published_yaml_cache=None
+        self._published_yaml_signature=None
+        self.batch_revision=1
+        self.pipeline_batch=deepcopy(
+            self._saved_yaml_cache["pipeline_batch"]
+            if self._saved_yaml_cache else validate_pipeline_batch()
         )
-        self.settings=saved_settings()
-        self.current_pipeline=validate_pipeline(
-            yaml_settings.get("pipeline") if yaml_settings else DEFAULT_PIPELINE
+        self.settings=(
+            deepcopy(self._saved_yaml_cache["settings"])
+            if self._saved_yaml_cache else saved_settings(yaml_settings,read_yaml=False)
+        )
+        self.current_pipeline=deepcopy(
+            self._saved_yaml_cache["pipeline"]
+            if self._saved_yaml_cache else DEFAULT_PIPELINE
         )
         self.active_pipeline=deepcopy(self.current_pipeline)
         self.active_pipeline_config=None
@@ -405,6 +436,8 @@ class Lab:
         mobility=yaml.safe_load(
             (sim_share/"config/mobility_calibration.yaml").read_text(encoding="utf-8")
         )
+        # This is a static source-domain fact; never reread its YAML on /status.
+        self.mobility_yaml_saved=read_lab_yaml("mobility") is not None
         self.motor_model=mobility["motor"]["model"]
         if self.motor_model not in ("baseline","first_order"):
             raise RuntimeError("Invalid published Mobility Lab motor model")
@@ -600,6 +633,36 @@ class Lab:
             self.current_pipeline=validate_pipeline(raw)
             return deepcopy(self.current_pipeline)
 
+    def _saved_yaml_snapshot(self):
+        signature=_file_signature(lab_yaml_path("odometry"))
+        if signature!=self._saved_yaml_signature:
+            raw=read_lab_yaml("odometry")
+            self._saved_yaml_cache=_validated_lab_yaml(raw)
+            self._saved_yaml_signature=_file_signature(lab_yaml_path("odometry"))
+        return self._saved_yaml_cache
+
+    def _published_yaml_snapshot(self):
+        signature=_file_signature(PUBLISHED)
+        if signature!=self._published_yaml_signature:
+            document=yaml.safe_load(PUBLISHED.read_text(encoding="utf-8"))
+            if not isinstance(document,dict) or document.get("schema_version")!=1:
+                raise ValueError(f"Invalid odometry calibration schema: {PUBLISHED}")
+            self._published_yaml_cache={
+                "document":document,
+                "pipeline":validate_pipeline(document.get("pipeline")),
+                "rates":validated_rates(document.get("rates")),
+            }
+            self._published_yaml_signature=_file_signature(PUBLISHED)
+        return self._published_yaml_cache
+
+    def pipeline_batch_snapshot(self):
+        """Return full saved results only on demand, not on every status poll."""
+        with self.lock:
+            return {
+                "pipeline_batch":deepcopy(self.pipeline_batch),
+                "revision":self.batch_revision,
+            }
+
     def save_lab_yaml(self,pipeline=None,*,allow_batch=False):
         with self.lock:
             if getattr(self,"closing",False) and not allow_batch:
@@ -625,6 +688,9 @@ class Lab:
                 return {**clean,"pipeline":current,"pipeline_batch":batch}
             path = save_lab_yaml("odometry", payload, validator=validate_document)
             self.current_pipeline=candidate_pipeline
+            self._saved_yaml_cache=_validated_lab_yaml(payload)
+            self._saved_yaml_signature=_file_signature(path)
+            self.batch_revision+=1
             return {
                 "saved":str(path),
                 "settings":dict(self.settings),
@@ -643,6 +709,8 @@ class Lab:
             saved=read_lab_yaml("odometry")
             if saved is None:
                 raise RuntimeError("No saved Odometry Lab YAML configuration exists yet")
+            self._saved_yaml_cache=_validated_lab_yaml(saved)
+            self._saved_yaml_signature=_file_signature(lab_yaml_path("odometry"))
             settings=validate(_settings_without_batch(saved))
             pipeline=validate_pipeline(saved.get("pipeline",DEFAULT_PIPELINE))
             batch=validate_pipeline_batch(saved.get("pipeline_batch"))
@@ -651,6 +719,7 @@ class Lab:
             self.current_pipeline=pipeline
             self.pipeline_batch=batch
             self.batch_status["results"]=deepcopy(batch["results"])
+            self.batch_revision+=1
             return {
                 "loaded":str(lab_yaml_path("odometry")),
                 "settings":dict(self.settings),
@@ -1036,20 +1105,18 @@ class Lab:
                 log_ref=OUT/"gazebo.log",
                 startup_timeout_s=45.0,
             )
-            saved_yaml=read_lab_yaml("odometry")
-            saved_settings=validate(_settings_without_batch(saved_yaml)) if saved_yaml is not None else None
-            saved_pipeline=validate_pipeline(saved_yaml.get("pipeline",DEFAULT_PIPELINE)) if saved_yaml is not None else None
-            saved_batch=validate_pipeline_batch(saved_yaml.get("pipeline_batch")) if saved_yaml is not None else None
-            published_document=yaml.safe_load(PUBLISHED.read_text(encoding="utf-8"))
-            published_pipeline=load_pipeline(PUBLISHED)
-            pipeline_is_explicit=(
-                isinstance(published_document,dict) and "pipeline" in published_document
-            )
+            saved_yaml=self._saved_yaml_snapshot()
+            saved_settings=saved_yaml["settings"] if saved_yaml is not None else None
+            saved_pipeline=saved_yaml["pipeline"] if saved_yaml is not None else None
+            saved_batch=saved_yaml["pipeline_batch"] if saved_yaml is not None else None
+            published_yaml=self._published_yaml_snapshot()
+            published_document=published_yaml["document"]
+            pipeline_is_explicit="pipeline" in published_document
             published_match=(
                 saved_settings is not None and
                 pipeline_is_explicit and
-                load_rates(PUBLISHED)==rates_of(saved_settings) and
-                published_pipeline==saved_pipeline
+                published_yaml["rates"]==rates_of(saved_settings) and
+                published_yaml["pipeline"]==saved_pipeline
             )
             lab_yaml_matches=(
                 saved_settings==self.settings and
@@ -1067,9 +1134,13 @@ class Lab:
                     self.settings,start_time=reference_start
                 ),
                 "pipeline":deepcopy(self.current_pipeline),
-                "pipeline_batch":deepcopy(self.pipeline_batch),
-                # Results already live under pipeline_batch; duplicating them
-                # here needlessly doubles the status response payload.
+                # Config definitions are small. Historical trajectories and
+                # error series are fetched separately only when this revision changes.
+                "pipeline_batch":{
+                    "configs":deepcopy(self.pipeline_batch["configs"]),
+                    "results":[],
+                },
+                "pipeline_batch_revision":self.batch_revision,
                 "batch_run":{
                     key:value for key,value in self.batch_status.items()
                     if key!="results"
@@ -1095,7 +1166,7 @@ class Lab:
                 },
                 "mobility_lab_yaml": {
                     "path": str(lab_yaml_path("mobility")),
-                    "saved": read_lab_yaml("mobility") is not None,
+                    "saved": self.mobility_yaml_saved,
                     "note": "Live odometry simulator still uses PUBLISHED Mobility calibration until explicitly transferred and simulation restarted.",
                 },
                 "server_error":self.error,
