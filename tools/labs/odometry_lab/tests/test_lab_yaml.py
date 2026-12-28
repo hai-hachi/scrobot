@@ -51,6 +51,11 @@ class OdometryYamlTests(unittest.TestCase):
                     "ground_truth":[[0,0],[0.5,0],[1,0]],
                     "filtered":[[0,0],[0.5,0.1],[1,0.2],["bad",0]],
                 },
+                "error_series":{
+                    "position":[{"t":i*0.01,"error":i*0.001} for i in range(241)],
+                    "yaw":[{"t":0.0,"error":0.0},{"t":0.1,"error":-2.0},{"t":0.2,"error":1.0}],
+                    "unsupported":[{"t":0.0,"error":99.0},{"t":0.1,"error":99.0}],
+                },
             }],
         }
         batch=odometry_runtime.validate_pipeline_batch(raw)
@@ -62,6 +67,14 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(batch["results"][0]["profile"],"straight")
         self.assertEqual(batch["results"][0]["trajectory"]["ground_truth"],[[0.0,0.0],[0.5,0.0],[1.0,0.0]])
         self.assertEqual(batch["results"][0]["trajectory"]["filtered"],[[0.0,0.0],[0.5,0.1],[1.0,0.2]])
+        error_series=batch["results"][0]["error_series"]
+        self.assertEqual(set(error_series),{"position","yaw"})
+        self.assertEqual(len(error_series["position"]),120)
+        self.assertEqual(error_series["position"][0],{"t":0.0,"error":0.0})
+        self.assertEqual(error_series["position"][-1],{"t":2.4,"error":0.24})
+        self.assertEqual(error_series["yaw"],[
+            {"t":0.0,"error":0.0},{"t":0.1,"error":-2.0},{"t":0.2,"error":1.0},
+        ])
         compact=odometry_runtime._compact_relative_path([
             {"t":i*.01,"x":i*.01,"y":0.0,"yaw":0.0} for i in range(101)
         ])
