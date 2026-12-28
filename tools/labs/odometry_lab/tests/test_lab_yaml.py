@@ -24,6 +24,7 @@ class OdometryYamlTests(unittest.TestCase):
     def test_batch_readiness_requires_fresh_ekf_and_ground_truth_streams(self):
         ready={
             "ready":True,
+            "controller_active":True,
             "clock_ready":True,
             "streams":{
                 "ekf":{"count":5,"last_age_wall_s":0.02},
@@ -33,6 +34,9 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertTrue(odometry_runtime.experiment_streams_ready(ready))
         self.assertFalse(odometry_runtime.experiment_streams_ready({
             **ready,"clock_ready":False,
+        }))
+        self.assertFalse(odometry_runtime.experiment_streams_ready({
+            **ready,"controller_active":False,
         }))
         late_ekf={
             **ready,
@@ -76,6 +80,9 @@ class OdometryYamlTests(unittest.TestCase):
             "diff_drive_controller became inactive during the experiment",ros
         )
         self.assertIn('"controller_active":self.controller_active',ros)
+        package_xml=(ROOT/"src/scrobot_simulation/package.xml").read_text()
+        self.assertIn("<exec_depend>controller_manager</exec_depend>",package_xml)
+        self.assertIn("<exec_depend>controller_manager_msgs</exec_depend>",package_xml)
         self.assertIn(
             'if not self.controller_active:',ros
         )
