@@ -288,6 +288,49 @@ class OdometryYamlTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"Cancel experiment"):
             lab.change_pipeline(DEFAULT_PIPELINE)
 
+    def test_failed_publish_keeps_original_calibration_unchanged(self):
+        with tempfile.TemporaryDirectory() as td:
+            published=Path(td)/"odometry_calibration.yaml"
+            backups=Path(td)/"backups"
+            original=yaml.safe_dump({
+                "schema_version":1,
+                "rates":{key:DEFAULTS[key] for key in RATE_NAMES},
+            },sort_keys=False)
+            published.write_text(original)
+            settings=validate({**DEFAULTS,"imu_hz":80.0})
+            with patch.object(odometry_runtime,"PUBLISHED",published), \\
+                 patch.object(odometry_runtime,"BACKUPS",backups), \\
+                 patch.object(odometry_runtime.os,"replace",side_effect=OSError("rename failed")):
+                with self.assertRaisesRegex(OSError,"rename failed"):
+                    odometry_runtime.publish_settings(settings)
+            self.assertEqual(published.read_text(),original)
+            self.assertEqual(len(list(backups.glob("*.yaml"))),1)
+            self.assertEqual(list(published.parent.glob(".odometry_calibration_*")),[])
+
+    def test_recording_is_published_only_after_all_files_succeed(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        result={
+            "settings":{"profile":"straight"},
+            "data":{"ground_truth":[{"t":0.0,"x":0.0,"y":0.0}],
+                    "ekf":[{"t":0.0,"x":0.0,"y":0.0}]},
+            "metrics":{"filtered":{}},
+        }
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(odometry_runtime,"OUT",Path(td)):
+                saved=lab._write_result(result)
+                folder=Path(saved["saved"])
+                self.assertTrue((folder/"result.json").is_file())
+                self.assertTrue((folder/"ground_truth.csv").is_file())
+                self.assertTrue((folder/"ekf.csv").is_file())
+                self.assertEqual(list((Path(td)/"recordings").glob(".odometry_recording_*")),[])
+                with patch.object(odometry_runtime,"write_result",side_effect=OSError("disk full")):
+                    with self.assertRaisesRegex(OSError,"disk full"):
+                        lab._write_result(result)
+                final_folders=[item for item in (Path(td)/"recordings").iterdir()
+                               if item.is_dir() and not item.name.startswith(".")]
+                self.assertEqual(len(final_folders),1)
+                self.assertEqual(list((Path(td)/"recordings").glob(".odometry_recording_*")),[])
+
     def test_rates_only_publish_does_not_add_an_implicit_pipeline(self):
         with tempfile.TemporaryDirectory() as td:
             published=Path(td)/"odometry_calibration.yaml"
