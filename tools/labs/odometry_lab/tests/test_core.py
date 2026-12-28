@@ -121,7 +121,7 @@ class CoreTests(unittest.TestCase):
         self.assertIn("byId('odo-trajectory-host').append(panels[1])",layout)
         self.assertIn("note.classList.add('sc-description','odo-footnote')",layout)
         self.assertIn("panels[2].remove()",layout)
-        self.assertIn("grid-template-columns:minmax(200px,12.5%) minmax(0,87.5%)",ui)
+        self.assertIn("grid-template-columns:minmax(0,1fr) minmax(0,7fr)",ui)
         self.assertIn("#odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr)",ui)
 
     def test_yaml_load_and_current_pipeline_backend_are_connected(self):
