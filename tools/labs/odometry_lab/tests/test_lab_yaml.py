@@ -271,6 +271,7 @@ class OdometryYamlTests(unittest.TestCase):
         lab.settings=validate(DEFAULTS)
         lab.current_pipeline=validate_pipeline(DEFAULT_PIPELINE)
         lab.pipeline_batch=odometry_runtime.validate_pipeline_batch()
+        lab.batch_status={"state":"idle","results":[]}
         lab.active_pipeline=validate_pipeline(DEFAULT_PIPELINE)
         lab.active_rates={key:DEFAULTS[key] for key in RATE_NAMES}
         with patch.object(odometry_runtime,"read_lab_yaml",return_value=saved), patch.object(odometry_runtime,"persist") as persist_settings:
