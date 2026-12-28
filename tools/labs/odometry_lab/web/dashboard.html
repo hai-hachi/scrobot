@@ -1062,7 +1062,7 @@ body.sc-odometry .odo-source-list .source-imu{background:#a99be5}
 body.sc-odometry .odo-source-list .source-mag{background:#d8aa73}
 body.sc-odometry .odo-source-list .source-truth{background:#e0bd7d}
 body.sc-odometry #odo-source-rate-host>.panel,body.sc-odometry #odo-source-health-host>.panel{margin:0 0 12px}
-body.sc-odometry #odo-source-rate-host #rate-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px}
+body.sc-odometry #odo-source-rate-host #rate-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 body.sc-odometry #odo-source-rate-host .switch{margin-top:10px}
 body.sc-odometry #odo-source-health-host .frequency{min-width:900px}
 body.sc-odometry .odo-note-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border:1px solid #344b60;border-radius:6px;background:#111e2b;color:var(--sc-muted);font-size:10px;line-height:1.5}
@@ -1150,7 +1150,8 @@ body.sc-odometry .odo-wheel-process{border-left:3px solid #78a9e8}
 body.sc-odometry .odo-madgwick{border-left:3px solid #a99be5;background:#1b2033}
 body.sc-odometry .odo-heading{border-left:3px solid #d7aa73;background:#282319}
 body.sc-odometry .odo-ekf{border-left:3px solid #42d0c2;background:#142c2b}
-body.sc-odometry .odo-output-node{align-self:start;border-color:#267c70;background:#153331}
+body.sc-odometry .odo-output-node{align-self:stretch;flex:1;display:flex;flex-direction:column;justify-content:flex-start;min-height:100%;border-color:#267c70;background:#153331}
+body.sc-odometry .odo-output-lane{align-self:stretch}
 body.sc-odometry .odo-flow-node-top,.odo-field-source-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
 body.sc-odometry .odo-node-type{color:#849db0;font-size:7px;letter-spacing:.75px;font-weight:800;line-height:1.3}
 body.sc-odometry .odo-node-state{color:#94e5d5;font-size:8px;font-weight:700;white-space:nowrap}
@@ -1220,7 +1221,7 @@ body.sc-odometry .odo-summary-output{display:flex;flex-direction:column;gap:4px;
 body.sc-odometry .odo-summary-output>span{color:#91cfc4;font-size:7px;letter-spacing:.8px;font-weight:800}
 body.sc-odometry .odo-summary-output strong{font-size:11px}
 body.sc-odometry .odo-summary-output small{color:#a9c0bf;font-size:8px;line-height:1.4}
-body.sc-odometry .odo-validation-list{display:flex;flex-direction:column;gap:7px}
+body.sc-odometry .odo-validation-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 body.sc-odometry .odo-validation-item{display:flex;align-items:flex-start;gap:7px;padding:8px;border:1px solid #3a4b5b;border-radius:5px;background:#111e2b}
 body.sc-odometry .odo-validation-item>i{display:grid;place-items:center;width:16px;height:16px;flex-shrink:0;border-radius:50%;font-size:9px;font-style:normal;font-weight:800}
 body.sc-odometry .odo-validation-item>div{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -1260,7 +1261,7 @@ body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-lef
 }
 
 body.sc-odometry .odo-field-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}body.sc-odometry .odo-global-field-note{margin:0 0 10px;padding:8px;border-left:2px solid #4b7b87;background:#111e2b}
-body.sc-odometry .odo-config-source-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,5fr);gap:12px;align-items:stretch;margin:0 0 12px}
+body.sc-odometry .odo-config-source-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,6fr);gap:12px;align-items:stretch;margin:0 0 12px}
 body.sc-odometry .odo-source-list{grid-template-columns:minmax(0,1fr)}
 body.sc-odometry .odo-config-source-grid>*{min-width:0}
 body.sc-odometry .odo-config-source-grid .panel{height:100%;margin:0}
@@ -1282,27 +1283,41 @@ body.sc-odometry :is(#motion-controls,#rate-controls)>.field{width:100%;min-widt
 body.sc-odometry :is(#motion-controls,#rate-controls)>.field>label{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
 body.sc-odometry :is(#motion-controls,#rate-controls)>.field>label>output{flex:0 0 auto;margin-left:auto;min-width:7ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 body.sc-odometry :is(#motion-controls,#rate-controls)>.field>input[type=range]{display:block;width:100%}
-/* Saved simulation batch UI for the frontend pipeline prototype. */
-body.sc-odometry .odo-pipeline-tools-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.75fr);gap:12px;align-items:start;margin-top:12px}
+/* YAML-backed simulation configuration batch and compact accuracy ranking. */
+body.sc-odometry .odo-pipeline-tools-grid{display:block;margin-top:12px}
 body.sc-odometry .odo-pipeline-tools-grid>.panel{min-width:0;margin:0}
-body.sc-odometry .odo-batch-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:9px;align-items:end}
-body.sc-odometry .odo-batch-controls label{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--sc-muted);font-size:9px;font-weight:700}
-body.sc-odometry .odo-batch-controls input{width:100%;min-width:0;height:32px;padding:6px 8px;border:1px solid #344b60;border-radius:5px;background:#101e2c;color:var(--sc-text);font:inherit;font-size:10px}
-body.sc-odometry .odo-batch-controls input:focus{outline:1px solid var(--sc-action);border-color:var(--sc-action)}
-body.sc-odometry .odo-batch-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+body.sc-odometry .odo-batch-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 body.sc-odometry .odo-batch-list{display:flex;flex-direction:column;gap:7px;margin-top:12px}
 body.sc-odometry .odo-batch-empty{margin:0;padding:13px;border:1px dashed #344b60;border-radius:5px;color:var(--sc-muted);font-size:9px;text-align:center}
-body.sc-odometry .odo-batch-config-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px;border:1px solid #304557;border-radius:5px;background:#111e2b}
-body.sc-odometry .odo-batch-index{display:grid;place-items:center;width:25px;height:25px;border-radius:4px;background:#1c3041;color:#9eb6c8;font-size:9px;font-weight:800;font-variant-numeric:tabular-nums}
+body.sc-odometry .odo-batch-config-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px;border:1px solid #304557;border-radius:5px;background:#111e2b}
+body.sc-odometry .odo-batch-select{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:9px;color:#c4d3df}
+body.sc-odometry .odo-batch-select input{width:13px;height:13px;margin:0;accent-color:var(--sc-action)}
 body.sc-odometry .odo-batch-config-main{display:flex;flex-direction:column;gap:4px;min-width:0}
 body.sc-odometry .odo-batch-config-main strong{font-size:10px;overflow-wrap:anywhere}
 body.sc-odometry .odo-batch-config-main small{color:var(--sc-muted);font-size:8px;line-height:1.4;overflow-wrap:anywhere}
-body.sc-odometry .odo-batch-config-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+body.sc-odometry .odo-batch-config-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 body.sc-odometry .odo-batch-config-actions button{min-height:27px;padding:5px 8px;font-size:8px}
 body.sc-odometry .odo-batch-status{margin:10px 0 0;color:var(--sc-muted);font-size:8px;line-height:1.5}
 body.sc-odometry .odo-batch-status.is-error{color:#ff9a9a}
-@media(max-width:1150px){body.sc-odometry .odo-pipeline-tools-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px){body.sc-odometry .odo-batch-controls{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-batch-config-row{grid-template-columns:25px minmax(0,1fr)}body.sc-odometry .odo-batch-config-actions{grid-column:2;justify-content:flex-start}}
+body.sc-odometry .odo-validation-inline{margin-top:12px;padding:11px;border:1px solid #344b60;border-radius:6px;background:#101e2b}
+body.sc-odometry .odo-validation-inline>.odo-card-heading{margin-bottom:9px;padding-bottom:7px}
+body.sc-odometry .odo-validation-inline .odo-validation-item{min-width:0}
+body.sc-odometry .odo-validation-inline .odo-validation-item small{overflow-wrap:anywhere}
+body.sc-odometry .odo-batch-results-table{width:100%;border-collapse:collapse;font-size:10px}
+body.sc-odometry .odo-batch-results-table th,body.sc-odometry .odo-batch-results-table td{padding:8px 9px;border-bottom:1px solid #304557;text-align:left;vertical-align:middle}
+body.sc-odometry .odo-batch-results-table th{color:var(--sc-muted);font-weight:650}
+body.sc-odometry .odo-batch-results-table td{color:#d6e2eb;font-variant-numeric:tabular-nums}
+body.sc-odometry .odo-batch-results-table tr.is-best td{background:#12312e}
+body.sc-odometry .odo-batch-best{display:inline-flex;margin-left:7px;padding:2px 6px;border:1px solid #286c61;border-radius:4px;color:#9bf0dd;font-size:8px;font-weight:750}
+body.sc-odometry .odo-results-empty{padding:12px;border:1px dashed #344b60;border-radius:5px;color:var(--sc-muted);font-size:9px}
+@media(max-width:950px){body.sc-odometry .odo-validation-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ body.sc-odometry .odo-batch-config-row{grid-template-columns:minmax(0,1fr) auto}
+ body.sc-odometry .odo-batch-select{grid-column:1/-1}
+ body.sc-odometry .odo-batch-config-actions{justify-content:flex-start}
+ body.sc-odometry .odo-validation-list{grid-template-columns:minmax(0,1fr)}
+ body.sc-odometry .odo-batch-results-table{min-width:640px}
+}
 /* The live telemetry row is part of the hero stack, immediately after Infrastructure. */
 body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
 </style><script>
@@ -1592,34 +1607,30 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
             <span>→</span><div><strong>Evaluation only</strong><p>Used for trajectory and error metrics. There is deliberately no control to route ground truth into Madgwick or EKF.</p></div>
             <span class="odo-pill odo-pill-guard">Fusion isolated</span>
           </div>
+          <section class="odo-validation-inline" aria-label="Pipeline validation">
+            <div class="odo-card-heading">
+              <div><h2>Pipeline validation</h2></div>
+              <span class="odo-pill" id="odo-validation-count">No issues</span>
+            </div>
+            <div id="odo-pipeline-validation" class="odo-validation-list" aria-live="polite"></div>
+          </section>
           <p class="odo-footnote">The diagram shows the configured frontend topology, not live ROS graph introspection. Runtime availability and measured topic health remain in Sources.</p>
         </section>
 
         <div class="odo-pipeline-tools-grid">
           <section class="panel sc-card odo-card odo-batch-manager">
             <div class="odo-card-heading">
-              <div><h2>Simulation batch manager</h2><p>Save several pipeline configurations together, then export the batch for a simulation run.</p></div>
+              <div><h2>Simulation batch manager</h2><p>Save pipeline configurations in the Odometry Lab YAML, then select which ones to simulate.</p></div>
               <span class="odo-pill odo-pill-current" id="odo-batch-count">0 configurations</span>
             </div>
-            <div class="odo-batch-controls">
-              <label>Batch name<input id="odo-batch-name" type="text" maxlength="80" value="Odometry simulation batch"></label>
-              <label>Configuration name<input id="odo-pipeline-config-name" type="text" maxlength="80" placeholder="e.g. Wheel + Madgwick"></label>
-              <button type="button" class="odo-secondary-button" id="odo-batch-add">Save current pipeline</button>
-            </div>
-            <div class="odo-batch-actions">
-              <button type="button" class="odo-secondary-button" id="odo-batch-export">Export batch JSON</button>
-              <button type="button" class="odo-secondary-button" id="odo-batch-import-trigger">Import batch JSON</button>
-              <button type="button" class="odo-secondary-button" id="odo-batch-clear">Clear batch</button>
-              <input id="odo-batch-import-file" type="file" accept="application/json,.json" hidden>
+            <div class="odo-batch-toolbar">
+              <button type="button" class="odo-secondary-button" id="odo-batch-add">Save current configuration</button>
+              <button type="button" class="odo-secondary-button" id="odo-batch-run">Run selected configurations</button>
             </div>
             <div id="odo-batch-list" class="odo-batch-list" aria-live="polite">
-              <p class="odo-batch-empty">No saved configurations yet. Set up the pipeline above and save it to this batch.</p>
+              <p class="odo-batch-empty">No saved configurations yet.</p>
             </div>
-            <p id="odo-batch-status" class="odo-batch-status" aria-live="polite">The batch is stored in this browser. Export JSON to use it on another machine or pass it to a future simulation runner.</p>
-          </section>
-          <section class="panel sc-card odo-card">
-            <div class="odo-card-heading"><div><h2>Pipeline validation</h2><p>Warnings explain risks without silently changing your choices.</p></div><span class="odo-pill" id="odo-validation-count">No issues</span></div>
-            <div id="odo-pipeline-validation" class="odo-validation-list" aria-live="polite"></div>
+            <p id="odo-batch-status" class="odo-batch-status" aria-live="polite">Saved configurations are stored in tools/labs/configs/labs/odometry_lab.yaml.</p>
           </section>
         </div>
 
@@ -1652,15 +1663,13 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
     </section>
 
     <section id="results-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Results</h2><p>Review localization accuracy, heading, and sensor timing.</p></div></div>
-      <div class="odo-subtabs odo-result-tabs" role="tablist" aria-label="Result sections">
-        <button type="button" class="odo-subtab active" data-result-tab="latest" role="tab" aria-selected="true">Latest run</button>
-        <button type="button" class="odo-subtab" data-result-tab="compare" role="tab" aria-selected="false">Compare</button>
-        <button type="button" class="odo-subtab" data-result-tab="history" role="tab" aria-selected="false">History</button>
-      </div>
-      <section class="odo-subview" data-result-panel="latest" role="tabpanel"><div id="odo-results-host"></div></section>
-      <section class="odo-subview" data-result-panel="compare" role="tabpanel" hidden><div class="panel sc-card odo-card odo-empty"><span>⇄</span><h2>Configuration comparison</h2><p>Compare saved runs using immutable snapshots, matching motion profiles, metric differences, and trajectory overlays. The backend does not expose this comparison API yet.</p><span class="odo-pill">Planned</span></div></section>
-      <section class="odo-subview" data-result-panel="history" role="tabpanel" hidden><div class="panel sc-card odo-card odo-empty"><span>◷</span><h2>Experiment history</h2><p>Results can currently be saved to disk. Searchable run history and saved configuration profiles will be added with the experiment manager.</p><span class="odo-pill">Planned</span></div></section>
+      <div class="odo-workspace-heading"><div><h2>Configuration accuracy</h2><p>Configurations ranked by EKF position RMSE against independent Gazebo ground truth. Lower RMSE is better.</p></div></div>
+      <section class="panel sc-card odo-card">
+        <div id="odo-batch-results" aria-live="polite">
+          <p class="odo-results-empty">Run selected configurations to build an accuracy ranking against the same ground-truth path.</p>
+        </div>
+      </section>
+      <div id="odo-results-host"></div>
     </section>
 
     <div id="odo-legacy-publish" hidden></div>
@@ -1828,6 +1837,7 @@ function renderOdometryExperimentStatus(s){
 document.addEventListener("scrobot:components-ready",()=>{if(last)renderOdometryExperimentStatus(last);});
 function display(s){
  last=s;if(!first&&s.settings)load(s.settings);
+ if(window.renderOdometryBatch)window.renderOdometryBatch(s);
  $("toggleGazeboGui").textContent=s.gazebo_gui?.running?"Close Gazebo UI":"Open Gazebo UI";
  $("toggleGazeboGui").disabled=!s.gazebo_gui?.running&&!s.gazebo_alive;
  $("labGazeboLog").textContent=s.logs?.gazebo||"No Gazebo log yet.";
@@ -3412,57 +3422,16 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   const root=document.getElementById('configure-workspace');
   if(!root)return;
   const $=id=>document.getElementById(id);
-  const storageKey='scrobot.odometry.pipelineBatch.v1';
-  const validFields=new Set(['x','y','yaw','vx','vy','vyaw']);
-  const defaultBatchName='Odometry simulation batch';
-  const batchName=$('odo-batch-name');
-  const configName=$('odo-pipeline-config-name');
   const list=$('odo-batch-list');
   const countBadge=$('odo-batch-count');
   const status=$('odo-batch-status');
   const addButton=$('odo-batch-add');
-  const exportButton=$('odo-batch-export');
-  const importButton=$('odo-batch-import-trigger');
-  const importFile=$('odo-batch-import-file');
-  const clearButton=$('odo-batch-clear');
-  let batch={name:defaultBatchName,configs:[]};
+  const runButton=$('odo-batch-run');
+  let batch={configs:[],results:[]};
+  let lastBatchJson='';
+  let lastResultJson='';
 
-  function normalizeConfig(item,index){
-    const state=item&&item.state&&typeof item.state==='object'?item.state:{};
-    const nodes=state.nodes&&typeof state.nodes==='object'?state.nodes:{};
-    const wheelFields=Array.isArray(state.wheelFields)?state.wheelFields.filter(field=>validFields.has(field)):[];
-    return {
-      id:typeof item.id==='string'&&item.id?item.id:'imported-'+Date.now()+'-'+index,
-      name:String(item.name||'Configuration '+(index+1)).trim().slice(0,80)||'Configuration '+(index+1),
-      createdAt:typeof item.createdAt==='string'?item.createdAt:new Date().toISOString(),
-      state:{
-        nodes:{
-          wheel:nodes.wheel!==false,
-          madgwick:nodes.madgwick!==false,
-          heading:!!nodes.heading,
-          magnetometer:!!nodes.magnetometer
-        },
-        wheelFields,
-        imuFeedthrough:!!state.imuFeedthrough
-      }
-    };
-  }
-  function normalizeBatch(value){
-    if(!value||!Array.isArray(value.configs))throw new Error('The selected file does not contain a pipeline batch.');
-    return {
-      name:String(value.name||value.batchName||defaultBatchName).trim().slice(0,80)||defaultBatchName,
-      configs:value.configs.slice(0,100).map(normalizeConfig)
-    };
-  }
-  try{
-    const stored=localStorage.getItem(storageKey);
-    if(stored)batch=normalizeBatch(JSON.parse(stored));
-  }catch(error){
-    status.textContent='Could not read the saved batch from this browser. You can still build and export a new batch.';
-    status.classList.add('is-error');
-  }
-
-  function readPipeline(){
+  const readPipeline=()=>{
     const isChecked=id=>!!$(id)?.checked;
     return {
       nodes:{
@@ -3471,157 +3440,231 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
         heading:isChecked('odo-node-heading-enabled'),
         magnetometer:isChecked('odo-source-mag')
       },
-      wheelFields:Array.from(root.querySelectorAll('[data-field-group="wheel"]:checked')).map(input=>input.dataset.field),
-      imuFeedthrough:isChecked('odo-imu-feedthrough')
+      wheel_fields:Array.from(root.querySelectorAll('[data-field-group="wheel"]:checked')).map(input=>input.dataset.field),
+      imu_feedthrough:isChecked('odo-imu-feedthrough')
     };
+  };
+  const describePipeline=state=>{
+    const names={x:'X',y:'Y',yaw:'Yaw',vx:'VX',vy:'VY',vyaw:'VYaw'};
+    const nodes=state.nodes||{};
+    const pieces=[];
+    if(nodes.wheel)pieces.push('Wheel: '+(state.wheel_fields||[]).map(field=>names[field]||field).join(' · '));
+    pieces.push(nodes.madgwick?'Madgwick':'Raw IMU bypass');
+    if(state.imu_feedthrough&&nodes.madgwick)pieces.push('IMU feedthrough');
+    if(nodes.magnetometer)pieces.push('Magnetometer');
+    if(nodes.heading)pieces.push('Direct heading · preview only');
+    return pieces.join(' / ');
+  };
+  async function saveBatch(){
+    const saved=await api('/api/pipeline/batch',{configs:batch.configs,results:batch.results||[]});
+    batch=saved.pipeline_batch||batch;
+    lastBatchJson='';
+    renderList();
+    status.textContent='Saved '+batch.configs.length+' configuration(s) to the Odometry Lab YAML.';
+    status.classList.remove('is-error');
   }
-  function describePipeline(state){
-    const parts=[];
-    const fieldNames={x:'X',y:'Y',yaw:'Yaw',vx:'VX',vy:'VY',vyaw:'VYaw'};
-    if(state.nodes.wheel)parts.push('Wheel: '+(state.wheelFields.length?state.wheelFields.map(field=>fieldNames[field]||field).join(' · '):'no fields'));
-    parts.push(state.nodes.madgwick?'Madgwick':'Raw IMU bypass');
-    if(state.imuFeedthrough&&state.nodes.madgwick)parts.push('IMU feedthrough');
-    if(state.nodes.magnetometer)parts.push('Magnetometer');
-    if(state.nodes.heading&&state.nodes.magnetometer)parts.push('Direct heading');
-    return parts.join('  /  ');
-  }
-  function persist(message){
-    batch.name=(batchName.value||defaultBatchName).trim().slice(0,80)||defaultBatchName;
-    try{
-      localStorage.setItem(storageKey,JSON.stringify(batch));
-      status.textContent=message||'Batch saved in this browser. Export JSON to use it elsewhere.';
-      status.classList.remove('is-error');
-    }catch(error){
-      status.textContent='Browser storage is unavailable or full. Export the batch JSON to keep a copy.';
-      status.classList.add('is-error');
-    }
-    render();
-  }
-  function applyPipeline(state){
-    const set=(id,value)=>{const input=$(id);if(input)input.checked=!!value;};
-    set('odo-node-wheel',state.nodes.wheel);
-    set('odo-node-madgwick-enabled',state.nodes.madgwick);
-    set('odo-node-heading-enabled',state.nodes.heading);
-    set('odo-source-mag',state.nodes.magnetometer);
-    set('odo-imu-feedthrough',state.imuFeedthrough);
-    root.querySelectorAll('[data-field-group="wheel"]').forEach(input=>{input.checked=state.wheelFields.includes(input.dataset.field);});
-    const trigger=root.querySelector('[data-pipeline-control], [data-field-group]');
-    if(trigger)trigger.dispatchEvent(new Event('change',{bubbles:true}));
-  }
-  function moveConfig(index,delta){
-    const next=index+delta;
-    if(next<0||next>=batch.configs.length)return;
-    [batch.configs[index],batch.configs[next]]=[batch.configs[next],batch.configs[index]];
-    persist('Batch order updated.');
-  }
-  function removeConfig(index){
-    const removed=batch.configs.splice(index,1)[0];
-    persist('Removed '+(removed?.name||'configuration')+' from the batch.');
-  }
-  function render(){
-    if(document.activeElement!==batchName)batchName.value=batch.name;
-    countBadge.textContent=batch.configs.length+' configuration'+(batch.configs.length===1?'':'s');
-    exportButton.disabled=batch.configs.length===0;
-    clearButton.disabled=batch.configs.length===0;
+  function renderList(){
+    const fingerprint=JSON.stringify(batch.configs||[]);
+    if(fingerprint===lastBatchJson)return;
+    lastBatchJson=fingerprint;
+    countBadge.textContent=(batch.configs||[]).length+' configuration'+(batch.configs?.length===1?'':'s');
     list.replaceChildren();
-    if(!batch.configs.length){
+    if(!batch.configs?.length){
       const empty=document.createElement('p');
       empty.className='odo-batch-empty';
-      empty.textContent='No saved configurations yet. Set up the pipeline above and save it to this batch.';
+      empty.textContent='No saved configurations yet.';
       list.append(empty);
       return;
     }
     batch.configs.forEach((config,index)=>{
       const row=document.createElement('article');
       row.className='odo-batch-config-row';
-      const number=document.createElement('span');
-      number.className='odo-batch-index';
-      number.textContent=String(index+1).padStart(2,'0');
+      const choose=document.createElement('label');
+      choose.className='odo-batch-select';
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';
+      checkbox.checked=!!config.selected;
+      checkbox.addEventListener('change',async()=>{
+        config.selected=checkbox.checked;
+        try{await saveBatch();}
+        catch(error){checkbox.checked=!checkbox.checked;config.selected=checkbox.checked;status.textContent=error.message;status.classList.add('is-error');}
+      });
+      const chooseText=document.createElement('span');
+      chooseText.textContent='Simulate';
+      choose.append(checkbox,chooseText);
       const main=document.createElement('div');
       main.className='odo-batch-config-main';
       const name=document.createElement('strong');
-      name.textContent=config.name;
+      name.textContent=config.name||('Configuration '+(index+1));
       const detail=document.createElement('small');
-      detail.textContent=describePipeline(config.state);
+      detail.textContent=describePipeline(config.state||{});
       main.append(name,detail);
       const actions=document.createElement('div');
       actions.className='odo-batch-config-actions';
-      const button=(label,title,handler,disabled=false)=>{
-        const control=document.createElement('button');
-        control.type='button';
-        control.className='odo-secondary-button';
-        control.textContent=label;
-        control.title=title;
-        control.disabled=disabled;
-        control.addEventListener('click',handler);
-        return control;
-      };
-      actions.append(
-        button('↑','Move configuration up',()=>moveConfig(index,-1),index===0),
-        button('↓','Move configuration down',()=>moveConfig(index,1),index===batch.configs.length-1),
-        button('Load','Load this pipeline into the editor',()=>{
-          applyPipeline(config.state);
-          configName.value=config.name;
-          status.textContent='Loaded '+config.name+' into the pipeline editor. Saving it again will add a new batch entry.';
+      const publish=document.createElement('button');
+      publish.type='button';
+      publish.className='odo-secondary-button';
+      publish.textContent='Publish';
+      publish.title='Publish this estimator topology to the main simulation';
+      publish.addEventListener('click',async()=>{
+        const heading=!!config.state?.nodes?.heading;
+        if(heading){
+          status.textContent='Cannot publish '+config.name+': Direct Magnetic Heading is preview-only and has no main-simulation ROS publisher yet.';
+          status.classList.add('is-error');
+          return;
+        }
+        if(!confirm('Publish '+config.name+' to the MAIN SIMULATION? A timestamped backup will be created. Rebuild and restart the normal simulator to apply it.')){
+          return;
+        }
+        publish.disabled=true;
+        try{
+          const result=await api('/api/pipeline/publish',{config_id:config.id,confirm:true});
+          status.textContent=result.changed?
+            'Published '+config.name+' to '+result.path+'. Backup: '+result.backup+'. Rebuild and restart the normal simulation.':
+            'Main simulation already uses '+config.name+'.';
           status.classList.remove('is-error');
-        }),
-        button('Remove','Remove this configuration from the batch',()=>removeConfig(index))
-      );
-      row.append(number,main,actions);
+        }catch(error){
+          status.textContent=error.message;
+          status.classList.add('is-error');
+        }finally{publish.disabled=false;}
+      });
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.className='odo-secondary-button';
+      remove.textContent='Remove';
+      remove.addEventListener('click',async()=>{
+        const old=batch.configs.slice();
+        batch.configs=batch.configs.filter(item=>item.id!==config.id);
+        try{await saveBatch();}
+        catch(error){batch.configs=old;renderList();status.textContent=error.message;status.classList.add('is-error');}
+      });
+      actions.append(publish,remove);
+      row.append(choose,main,actions);
       list.append(row);
     });
   }
-
-  addButton.addEventListener('click',()=>{
-    batch.name=(batchName.value||defaultBatchName).trim().slice(0,80)||defaultBatchName;
-    const name=(configName.value||'').trim().slice(0,80)||'Configuration '+String(batch.configs.length+1).padStart(2,'0');
-    batch.configs.push({
-      id:'pipeline-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
-      name,
-      createdAt:new Date().toISOString(),
-      state:readPipeline()
+  function renderResults(results){
+    const host=$('odo-batch-results');
+    const usable=(results||[]).filter(result=>Number.isFinite(Number(result.ekf_position_rmse_m)));
+    usable.sort((a,b)=>Number(a.ekf_position_rmse_m)-Number(b.ekf_position_rmse_m));
+    const fingerprint=JSON.stringify(usable);
+    if(fingerprint===lastResultJson)return;
+    lastResultJson=fingerprint;
+    host.replaceChildren();
+    if(!usable.length){
+      const empty=document.createElement('p');
+      empty.className='odo-results-empty';
+      empty.textContent='No batch results yet. Select saved configurations and run them on the same motion profile.';
+      host.append(empty);
+      return;
+    }
+    const wrap=document.createElement('div');
+    wrap.className='sc-table-wrap';
+    const table=document.createElement('table');
+    table.className='odo-batch-results-table';
+    const head=document.createElement('thead');
+    const header=document.createElement('tr');
+    ['Rank','Configuration','EKF position RMSE (m)','EKF yaw RMSE (°)','Wheel position RMSE (m)'].forEach(value=>{
+      const th=document.createElement('th');th.textContent=value;header.append(th);
     });
-    configName.value='';
-    persist('Saved '+name+' to '+batch.name+'.');
-  });
-  batchName.addEventListener('change',()=>persist('Batch name updated.'));
-  clearButton.addEventListener('click',()=>{
-    if(!batch.configs.length)return;
-    if(!window.confirm('Clear all saved pipeline configurations in this batch?'))return;
-    batch.configs=[];
-    persist('Batch cleared.');
-  });
-  exportButton.addEventListener('click',()=>{
-    const payload={schemaVersion:1,name:batch.name,configs:batch.configs};
-    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob);
-    const anchor=document.createElement('a');
-    anchor.href=url;
-    anchor.download=(batch.name||'odometry-pipeline-batch').replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()+'.json';
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-    status.textContent='Exported '+batch.configs.length+' pipeline configurations as JSON.';
-    status.classList.remove('is-error');
-  });
-  importButton.addEventListener('click',()=>importFile.click());
-  importFile.addEventListener('change',async()=>{
-    const file=importFile.files&&importFile.files[0];
-    if(!file)return;
+    head.append(header);
+    const body=document.createElement('tbody');
+    usable.forEach((result,index)=>{
+      const row=document.createElement('tr');
+      if(index===0)row.classList.add('is-best');
+      const cells=[
+        String(index+1),
+        result.config_name||result.config_id||'Configuration',
+        Number(result.ekf_position_rmse_m).toFixed(5),
+        result.ekf_yaw_rmse_deg==null?'—':Number(result.ekf_yaw_rmse_deg).toFixed(3),
+        result.wheel_position_rmse_m==null?'—':Number(result.wheel_position_rmse_m).toFixed(5)
+      ];
+      cells.forEach((value,i)=>{
+        const td=document.createElement('td');
+        td.textContent=value;
+        if(i===1&&index===0){
+          const best=document.createElement('span');
+          best.className='odo-batch-best';
+          best.textContent='Closest';
+          td.append(best);
+        }
+        row.append(td);
+      });
+      body.append(row);
+    });
+    table.append(head,body);
+    wrap.append(table);
+    host.append(wrap);
+  }
+  addButton.addEventListener('click',async()=>{
+    addButton.disabled=true;
     try{
-      const parsed=JSON.parse(await file.text());
-      batch=normalizeBatch(parsed);
-      batchName.value=batch.name;
-      persist('Imported '+batch.configs.length+' pipeline configurations.');
+      const index=(batch.configs||[]).length+1;
+      batch.configs.push({
+        id:'odo-pipeline-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
+        name:'Configuration '+String(index).padStart(2,'0'),
+        selected:false,
+        state:readPipeline()
+      });
+      await saveBatch();
     }catch(error){
-      status.textContent='Could not import this JSON file: '+error.message;
+      status.textContent=error.message;
       status.classList.add('is-error');
-    }finally{
-      importFile.value='';
+    }finally{addButton.disabled=false;}
+  });
+  runButton.addEventListener('click',async()=>{
+    const selected=(batch.configs||[]).filter(item=>item.selected);
+    if(!selected.length){
+      status.textContent='Select at least one saved configuration to simulate.';
+      status.classList.add('is-error');
+      return;
+    }
+    if(selected.some(item=>item.state?.nodes?.heading)){
+      status.textContent='The batch contains Direct Magnetic Heading, which is still preview-only. Unselect those configurations before running.';
+      status.classList.add('is-error');
+      return;
+    }
+    if(!confirm('Run '+selected.length+' selected pipeline configuration(s) sequentially using the same motion profile and independent ground-truth stream? The lab simulation will restart between configurations.')){
+      return;
+    }
+    runButton.disabled=true;
+    try{
+      await api('/api/pipeline/batch/run',{});
+      status.textContent='Simulation batch started. Progress and accuracy results will update here.';
+      status.classList.remove('is-error');
+    }catch(error){
+      status.textContent=error.message;
+      status.classList.add('is-error');
+      runButton.disabled=false;
     }
   });
-  render();
+  function renderFromServerState(serverState){
+    if(serverState?.pipeline_batch){
+      batch=serverState.pipeline_batch;
+      renderList();
+    }
+    const run=serverState?.batch_run||{};
+    if(run.state==='running'){
+      status.textContent='Running '+(run.completed||0)+' / '+(run.total||0)+
+        (run.current?' · '+run.current:'');
+      status.classList.remove('is-error');
+      runButton.disabled=true;
+    }else if(run.state==='failed'){
+      status.textContent='Batch stopped after '+(run.completed||0)+' / '+(run.total||0)+
+        ' configurations: '+(run.error||'Unknown error');
+      status.classList.add('is-error');
+      runButton.disabled=false;
+    }else if(run.state==='complete'){
+      status.textContent='Completed '+(run.completed||0)+' configuration(s). Results are ranked below by EKF position RMSE.';
+      status.classList.remove('is-error');
+      runButton.disabled=false;
+    }else{
+      runButton.disabled=false;
+    }
+    const results=run.results?.length?run.results:(batch.results||[]);
+    renderResults(results);
+  }
+  window.renderOdometryBatch=renderFromServerState;
 })();
 </script>
 </body></html>
