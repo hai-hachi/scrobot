@@ -157,7 +157,6 @@ def test_mesh_style_message_channels():
             page.add_style_tag(content="""
               body.sc-camera .sc-infrastructure-panel{width:100%;min-width:0;box-sizing:border-box}
               body.sc-camera .sc-contextual-message{max-width:100%;overflow-wrap:anywhere}
-              body.sc-camera .sc-experiment-status{display:grid;min-width:245px;max-width:440px}
             """)
             page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
 
@@ -230,6 +229,102 @@ def test_mesh_style_message_channels():
             browser.close()
 
 
+def test_yolo_style_message_channels():
+    """YOLO uses the same MESH Infrastructure, Notification and Experiment surfaces."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium',
+                                    args=['--no-sandbox'])
+        try:
+            page = browser.new_page(viewport={'width':1920,'height':1080})
+            errors=[]
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.set_content("""<!doctype html><html><body class="sc-lab sc-yolo"
+              data-sc-message-prototype="shared">
+              <header class="sc-masthead"><div class="sc-head-status">
+                <span class="sc-status-badge sc-infrastructure-badge" id="yolo-simulation-badge">Simulation: Running</span>
+              </div></header>
+              <div class="sc-shell"><main class="sc-content">
+                <header class="sc-hero"><h1>YOLO Lab</h1><p id="sceneStatus">Inspection scene · Ready · 18 production shuttles generated.</p></header>
+              </main></div>
+              <footer class="sc-actionbar"><div class="sc-experiment-status" role="status" aria-live="polite"></div></footer>
+              </body></html>""")
+            page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_theme.css'))
+            page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
+            page.add_style_tag(content="""
+              body.sc-yolo .sc-infrastructure-panel{width:100%;min-width:0;box-sizing:border-box}
+              body.sc-yolo .sc-contextual-message{max-width:100%;overflow-wrap:anywhere}
+            """)
+            page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
+
+            panel=page.locator('main .sc-infrastructure-panel')
+            assert panel.count()==1
+            page.wait_for_function("() => Boolean(window.SCROBOT?.setInfrastructureMessage && document.querySelector('#sc-notice-host #notice'))")
+            assert panel.get_by_text('Inspection scene · Ready · 18 production shuttles generated.').count()==1
+
+            page.evaluate("""() => {
+              window.SCROBOT.reportConnection('connected');
+              window.SCROBOT.setInfrastructureMessage('yolo-runtime',
+                'YOLO Lab Gazebo runtime failed. Open Diagnostics for process output.','error');
+              window.SCROBOT.setInfrastructureMessage('yolo-camera-stream',
+                'Waiting for fresh RGB frames on the YOLO Lab camera stream.','warning');
+            }""")
+            keyed=panel.locator('[data-sc-infrastructure-key]')
+            assert keyed.count()==2
+            assert panel.locator('[data-sc-infrastructure-key="yolo-runtime"]').get_attribute('data-sc-state')=='failure'
+            assert panel.locator('[data-sc-infrastructure-key="yolo-runtime"] .sc-infrastructure-detail').inner_text()==(
+                'YOLO Lab Gazebo runtime failed. Open Diagnostics for process output.')
+
+            page.evaluate("""() => window.SCROBOT.setInfrastructureMessage(
+              'yolo-runtime','YOLO Lab runtime recovered.','warning')""")
+            assert keyed.count()==2
+            assert panel.locator('[data-sc-infrastructure-key="yolo-runtime"] .sc-infrastructure-detail').inner_text()==(
+                'YOLO Lab runtime recovered.')
+            page.evaluate("() => window.SCROBOT.clearInfrastructureMessage('yolo-camera-stream')")
+            assert keyed.count()==1
+
+            assert page.locator('#yolo-simulation-badge').inner_text()=='Simulation: Running'
+            assert page.locator('.sc-connection-badge').inner_text()=='Backend: Connected'
+            page.evaluate("""() => {
+              window.SCROBOT.notify('Dataset capture started.','success');
+              const slot=document.querySelector('.sc-experiment-status');
+              const heading=document.createElement('strong');
+              heading.className='sc-experiment-heading';
+              heading.textContent='YOLO · Dataset capture running';
+              const detail=document.createElement('span');
+              detail.className='sc-experiment-detail';
+              detail.textContent='120/300 images · 40.0%';
+              slot.dataset.state='running';
+              slot.replaceChildren(heading,detail);
+            }""")
+            notice=page.locator('#sc-notice-host #notice')
+            assert notice.is_visible()
+            assert notice.inner_text()=='Dataset capture started.'
+            slot=page.locator('.sc-experiment-status')
+            assert slot.get_attribute('data-state')=='running'
+            assert slot.locator('.sc-experiment-heading').inner_text()=='YOLO · Dataset capture running'
+            assert slot.locator('.sc-experiment-detail').inner_text()=='120/300 images · 40.0%'
+
+            page.evaluate("""() => window.SCROBOT.notify(
+              'Training process failed. Inspect Diagnostics for task output.','error')""")
+            assert notice.is_visible()
+            assert notice.get_attribute('role')=='alert'
+            assert notice.get_attribute('aria-live')=='assertive'
+
+            for width in (1920,2560):
+                page.set_viewport_size({'width':width,'height':1080 if width==1920 else 1440})
+                geometry=panel.evaluate("""el => ({
+                  width:el.getBoundingClientRect().width,
+                  parent:el.parentElement.clientWidth,
+                  scroll:el.scrollWidth,client:el.clientWidth
+                })""")
+                assert geometry['width']<=geometry['parent']+1,(width,geometry)
+                assert geometry['scroll']<=geometry['client']+1,(width,geometry)
+            assert not errors,errors
+            print('MESH-style YOLO message channels passed FHD/QHD browser checks')
+        finally:
+            browser.close()
+
+
 def test_publish_and_save_actions_do_not_overlap():
     """Planner and Tracker compound publish controls keep clear space before Save YAML."""
     with sync_playwright() as p:
@@ -295,4 +390,5 @@ def test_publish_and_save_actions_do_not_overlap():
 if __name__ == '__main__':
     test_components()
     test_mesh_style_message_channels()
+    test_yolo_style_message_channels()
     test_publish_and_save_actions_do_not_overlap()
