@@ -22,6 +22,39 @@ RATE_KEYS = (
 )
 DEFAULT_RATES = {name: 100.0 for name in RATE_KEYS}
 
+# ODOMETRY Lab always respawns the robot at the Gazebo world origin. Keep this
+# pose shared by the spawn launch and the EKF's initial_state parameter.
+ODOMETRY_INITIAL_POSE = {"x": 0.0, "y": 0.0, "yaw": 0.0}
+
+
+def validate_initial_pose(raw):
+    """Validate a planar initial pose in the EKF world/odom frame."""
+    if not isinstance(raw, dict) or set(raw) != {"x", "y", "yaw"}:
+        raise ValueError("Initial pose requires exactly x, y and yaw")
+    pose={}
+    for key in ("x","y","yaw"):
+        value=raw[key]
+        if isinstance(value,bool) or not isinstance(value,(int,float)):
+            raise ValueError("Initial pose "+key+" must be numeric")
+        value=float(value)
+        if not math.isfinite(value):
+            raise ValueError("Initial pose "+key+" must be finite")
+        pose[key]=value
+    return pose
+
+
+def ekf_initial_state(initial_pose):
+    """Build robot_localization's 15-state seed from the known spawn pose."""
+    pose=validate_initial_pose(initial_pose)
+    return [
+        pose["x"],pose["y"],0.0,
+        0.0,0.0,pose["yaw"],
+        0.0,0.0,0.0,
+        0.0,0.0,0.0,
+        0.0,0.0,0.0,
+    ]
+
+
 DEFAULT_PIPELINE = {
     "nodes": {
         "wheel": True,
@@ -145,7 +178,7 @@ def load_rates(path):
 
 
 def prepare_configurations(rates, controller_base, ekf_base,
-                           directory=None, pipeline=None):
+                           directory=None, pipeline=None, initial_pose=None):
     """Return generated, versioned YAML paths without changing source files.
 
     Configs are content-addressed so concurrent ROS launch processes with
@@ -162,6 +195,10 @@ def prepare_configurations(rates, controller_base, ekf_base,
     # only diff_drive_controller's odom publication and the EKF output rates.
     controller["diff_drive_controller"]["ros__parameters"]["publish_rate"] = rates["wheel_odom_hz"]
     ekf["ekf_filter_node"]["ros__parameters"]["frequency"] = rates["ekf_hz"]
+    if initial_pose is not None:
+        ekf["ekf_filter_node"]["ros__parameters"]["initial_state"] = (
+            ekf_initial_state(initial_pose)
+        )
     # Absence of a published pipeline must preserve the source EKF YAML
     # exactly (including the legacy yaw-rate-only IMU fusion mask).
     if pipeline is not None:
