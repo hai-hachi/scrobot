@@ -90,6 +90,19 @@ class OdometryYamlTests(unittest.TestCase):
             '"ready":joints_ready and self.controller_active',ros
         )
 
+    def test_first_order_motor_output_is_silent_until_controller_is_active(self):
+        motor=(ROOT/"src/scrobot_simulation/scripts/sim_motor_response.py").read_text()
+        launch=(ROOT/"src/scrobot_simulation/launch/odometry_lab.launch.py").read_text()
+        self.assertIn("def diff_drive_controller_is_active(controllers):",motor)
+        self.assertIn('self.declare_parameter("gate_controller_active", False)',motor)
+        self.assertIn('"/controller_manager/list_controllers"',motor)
+        self.assertIn("if not self._refresh_controller_state():",motor)
+        inactive=motor.split("if not self._refresh_controller_state():",1)[1].split(
+            "if (self.last_command_ns is None",1
+        )[0]
+        self.assertNotIn("self.pub.publish(out)",inactive)
+        self.assertIn('"gate_controller_active": True',launch)
+
     def test_ros_domain_validation_protects_hardware_and_mobility_domains(self):
         self.assertEqual(validate_ros_domain_id(78),78)
         self.assertEqual(validate_ros_domain_id(232),232)
