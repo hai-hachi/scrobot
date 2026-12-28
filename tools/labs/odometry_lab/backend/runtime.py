@@ -140,7 +140,8 @@ def publish_settings(settings, pipeline=None):
     before_pipeline=load_pipeline(PUBLISHED)
     after_pipeline=validate_pipeline(pipeline, publishable=True) if pipeline is not None else before_pipeline
     include_pipeline=pipeline is not None or pipeline_was_published
-    if before==after and before_pipeline==after_pipeline:
+    if (before==after and before_pipeline==after_pipeline and
+            (pipeline is None or pipeline_was_published)):
         return {"changed":False,"path":str(PUBLISHED),"backup":None,
                 "pipeline":after_pipeline}
     BACKUPS.mkdir(parents=True,exist_ok=True)
