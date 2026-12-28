@@ -263,7 +263,7 @@ class OdometryDriver(Node):
                           for name in TOPICS},
                 "trajectory":{
                     name:list(self.run_data[name][::max(1,len(self.run_data[name])//350)])
-                    for name in ("wheel_odom","ekf","ground_truth","imu_orientation")
+                    for name in ("ekf","ground_truth")
                 },
                 "metrics":self.finished["metrics"] if self.finished else None,
                 "settings":dict(self.settings),
