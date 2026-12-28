@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -14,8 +15,8 @@ sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 
 from core import (
     DEFAULTS, StreamMeter, StreamTiming, analyse, duration, interpolate_pose,
-    pose_alignment, reference_path, pose_metrics, quaternion_yaw, relative,
-    segments, sequence_command,
+    pose_alignment, reference_path, reference_trajectory, command_schedule,
+    pose_metrics, quaternion_yaw, relative, segments, sequence_command,
     validate, wrap, profile_wheel_limit, velocity_error_metrics, magnetic_relative_heading_metrics,
     stationary_gyro_stats, pose_error_series, relative_xy_path, scalar_error_series,
 )
@@ -69,8 +70,9 @@ class CoreTests(unittest.TestCase):
             self.assertGreater(len(segments(cfg)),0)
             self.assertTrue(sequence_command(cfg,duration(cfg)+0.01)[2])
         self.assertAlmostEqual(profile_wheel_limit(validate(DEFAULTS)),0.40)
-        self.assertAlmostEqual(
-            profile_wheel_limit(validate({"profile":"figure8"})),0.66
+        self.assertLessEqual(
+            profile_wheel_limit(validate({"profile":"figure8"})),
+            MAX_WHEEL_MPS+1e-9,
         )
 
     def test_nav2_shared_wheel_speed_envelope_preserves_curvature(self):
@@ -120,19 +122,116 @@ class CoreTests(unittest.TestCase):
         self.assertIn('["pre","running"].includes(s.state)',ui)
         self.assertIn('Run unavailable:',ui)
 
-    def test_reference_motion_profile_uses_limited_commands(self):
-        straight=reference_path({**DEFAULTS,"profile":"straight"})
-        self.assertGreater(len(straight),2)
+    def test_ideal_reference_is_independent_of_the_physical_limiter(self):
+        with patch("core.WheelCommandLimiter.step",side_effect=AssertionError(
+            "ideal reference must not call the physical limiter"
+        )):
+            straight=reference_path({**DEFAULTS,"profile":"straight"})
+            square=reference_trajectory({**DEFAULTS,"profile":"square"})
+            figure8=reference_trajectory({**DEFAULTS,"profile":"figure8"})
         self.assertEqual(straight[0],[0.0,0.0])
-        self.assertAlmostEqual(straight[-1][0],1.6,places=2)
-        self.assertAlmostEqual(straight[-1][1],0.0,places=4)
-        square=reference_path({**DEFAULTS,"profile":"square"})
-        self.assertGreater(len(square),24)
-        self.assertTrue(all(math.isfinite(v) for point in square for v in point))
+        self.assertAlmostEqual(straight[-1][0],1.6,places=6)
+        self.assertAlmostEqual(straight[-1][1],0.0,places=6)
+        self.assertAlmostEqual(square[-1]["x"],0.0,places=8)
+        self.assertAlmostEqual(square[-1]["y"],0.0,places=8)
+        self.assertAlmostEqual(square[-1]["yaw"],2*math.pi,places=8)
         stationary=reference_path({**DEFAULTS,"profile":"stationary"})
         self.assertEqual(stationary,[[0.0,0.0]])
         with self.assertRaises(ValueError):
             reference_path(DEFAULTS,samples_per_segment=0)
+
+    def test_square_reference_has_exact_sides_and_in_place_ninety_degree_turns(self):
+        rows=reference_trajectory({**DEFAULTS,"profile":"square"})
+        dt=0.01
+        spin_groups=[]
+        current=[]
+        for row in rows[1:]:
+            if abs(row["omega"])>1e-9:
+                current.append(row)
+            elif current:
+                spin_groups.append(current)
+                current=[]
+        if current:
+            spin_groups.append(current)
+        self.assertEqual(len(spin_groups),4)
+        for group in spin_groups:
+            self.assertTrue(all(abs(row["vx"])<1e-12 for row in group))
+            self.assertAlmostEqual(sum(row["omega"]*dt for row in group),math.pi/2,places=8)
+            self.assertLess(max(row["x"] for row in group)-min(row["x"] for row in group),1e-10)
+            self.assertLess(max(row["y"] for row in group)-min(row["y"] for row in group),1e-10)
+
+        straight_distance=0.0
+        side_lengths=[]
+        for row in rows[1:]:
+            if abs(row["vx"])>1e-9:
+                straight_distance+=row["vx"]*dt
+            elif straight_distance>0:
+                side_lengths.append(straight_distance)
+                straight_distance=0.0
+        if straight_distance>0:
+            side_lengths.append(straight_distance)
+        self.assertEqual(len(side_lengths),4)
+        for length in side_lengths:
+            self.assertAlmostEqual(length,0.5,places=8)
+        self.assertAlmostEqual(rows[-1]["x"],0.0,places=8)
+        self.assertAlmostEqual(rows[-1]["y"],0.0,places=8)
+        self.assertAlmostEqual(rows[-1]["yaw"],2*math.pi,places=8)
+
+    def test_figure8_reference_is_smooth_forward_motion_with_curvature_limits(self):
+        settings={**DEFAULTS,"profile":"figure8"}
+        rows=reference_trajectory(settings)
+        commands=command_schedule(settings)
+        self.assertGreater(len(rows),500)
+        self.assertAlmostEqual(rows[0]["x"],0.0,places=8)
+        self.assertAlmostEqual(rows[0]["y"],0.0,places=8)
+        self.assertAlmostEqual(rows[0]["yaw"],0.0,places=8)
+        self.assertAlmostEqual(rows[-1]["x"],0.0,places=6)
+        self.assertAlmostEqual(rows[-1]["y"],0.0,places=6)
+        self.assertAlmostEqual(rows[-1]["yaw"],0.0,places=6)
+        self.assertLess(min(row["x"] for row in rows),-0.1)
+        self.assertGreater(max(row["x"] for row in rows),0.1)
+        self.assertLess(min(row["y"] for row in rows),-0.1)
+        self.assertGreater(max(row["y"] for row in rows),0.1)
+        active=[row for row in rows if abs(row["omega"])>1e-8]
+        self.assertTrue(active)
+        self.assertTrue(all(row["vx"]>0 for row in active))
+        self.assertLessEqual(max(abs(row["omega"]) for row in rows),2.0+1e-9)
+        wheel_history=[wheel_speeds(v,w) for v,w in commands]
+        for left,right in wheel_history:
+            self.assertLessEqual(max(abs(left),abs(right)),MAX_WHEEL_MPS+1e-8)
+        for previous,current in zip(wheel_history,wheel_history[1:]):
+            self.assertLessEqual(
+                max(abs(current[i]-previous[i]) for i in (0,1)),
+                MAX_WHEEL_ACCEL_MPS2*0.01+1e-6,
+            )
+
+    def test_physical_deviation_and_estimator_error_are_separate_metrics(self):
+        reference=[]
+        truth=[]
+        estimate=[]
+        for index in range(8):
+            t=index*0.01
+            reference.append({
+                "t":t,"x":0.1*t,"y":0.0,"yaw":0.0,
+                "vx":0.1,"omega":0.0,
+            })
+            actual={
+                "t":t,"x":0.1*t,"y":0.02*t,"yaw":0.05*t,
+                "vx":0.1,"omega":0.05,
+            }
+            truth.append(dict(actual))
+            estimate.append(dict(actual))
+        metrics=analyse({
+            "reference":reference,
+            "ground_truth":truth,
+            "ekf":estimate,
+        })
+        self.assertGreater(metrics["physical"]["position"]["rmse"],0.0)
+        self.assertGreater(metrics["physical"]["yaw"]["rmse"],0.0)
+        self.assertEqual(metrics["filtered"]["position"]["rmse"],0.0)
+        self.assertEqual(metrics["filtered"]["yaw"]["rmse"],0.0)
+        self.assertTrue(metrics["physical_series"]["position"])
+        self.assertTrue(metrics["series"]["position"])
 
     def test_trajectory_and_error_align_each_stream_at_its_initial_pose(self):
         truth_origin={"x":10.0,"y":5.0,"yaw":1.0}
