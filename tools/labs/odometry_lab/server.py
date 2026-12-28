@@ -5,12 +5,21 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import uuid
 import webbrowser
 from http.server import ThreadingHTTPServer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from odometry_lab.backend.runtime import Lab, OUT
 from odometry_lab.http_api import Handler
+
+
+def validate_ros_domain_id(value, *, attach=False):
+    if type(value) is not int or not 1 <= value <= 232:
+        raise ValueError("ROS_DOMAIN_ID must be 1..232; domain 0 is reserved for the physical robot")
+    if value == 77 and not attach:
+        raise ValueError("ROS_DOMAIN_ID 77 is reserved for Mobility Lab; use --attach only when intentionally sharing that simulation")
+    return value
 
 
 def main():
@@ -20,11 +29,17 @@ def main():
     parser.add_argument("--no-browser",action="store_true")
     parser.add_argument("--attach",action="store_true")
     args=parser.parse_args()
-    if not 0<=args.ros_domain_id<=232:
-        parser.error("--ros-domain-id outside 0..232")
-    # Distinct from Mobility Lab domain 77 and physical robot domain.
+    try:
+        validate_ros_domain_id(args.ros_domain_id,attach=args.attach)
+    except ValueError as exc:
+        parser.error(str(exc))
     os.environ["ROS_DOMAIN_ID"]=str(args.ros_domain_id)
-    os.environ.setdefault("GZ_PARTITION",f"scrobot_odom_{os.getuid()}_{args.ros_domain_id}")
+    if not args.attach:
+        # Every managed session receives its own partition even when another
+        # Gazebo client has exported a different GZ_PARTITION in its shell.
+        os.environ["GZ_PARTITION"]=(
+            f"scrobot_odom_{os.getuid()}_{args.ros_domain_id}_{uuid.uuid4().hex[:8]}"
+        )
     lab=Lab(attach=args.attach)
     httpd=None
     try:
