@@ -88,6 +88,20 @@ class CoreTests(unittest.TestCase):
         self.assertIn('Run unavailable:',ui)
         self.assertIn('updateMotionReadout()',ui)
 
+    def test_odometry_pipeline_ui_source_batch_and_experiment_contract(self):
+        ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
+        self.assertIn('id="odo-wheel-source"',ui)
+        self.assertIn('value="encoder_ticks"',ui)
+        self.assertIn('value="rpm"',ui)
+        self.assertIn("wheel_source:$('odo-wheel-source')",ui)
+        self.assertIn("if(experiment&&results)experiment.append(results);",ui)
+        self.assertIn("['configure','Configure',[configure]]",ui)
+        self.assertIn("['experiment','Experiment',[experiment]]",ui)
+        self.assertNotIn("['results','Results',[results]]",ui)
+        self.assertIn("saveBatch({render:false})",ui)
+        self.assertIn("pendingSelections",ui)
+        self.assertIn("latestStatusPoll",ui)
+
     def test_yaml_load_and_current_pipeline_backend_are_connected(self):
         ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
         backend=(REPO/"tools/labs/odometry_lab/backend/http_api.py").read_text()
