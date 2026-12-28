@@ -1652,6 +1652,24 @@ function renderCameraInfrastructure(s){
   else infra?.clearInfrastructureMessage("camera-apriltag-pipeline");
  }else infra?.clearInfrastructureMessage("camera-apriltag-pipeline");
 }
+function ensureCameraSimulationBadge(){
+ const slot=document.querySelector('.sc-head-status');
+ if(!slot||$('camera-simulation-badge'))return;
+ const badge=document.createElement('span');
+ badge.className='sc-status-badge sc-infrastructure-badge';
+ badge.id='camera-simulation-badge';
+ badge.textContent='Simulation: Waiting';badge.dataset.state='pending';
+ badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+ slot.prepend(badge);
+ const health=$('health'),legacy=document.querySelector('.sc-status-sources');
+ if(health&&legacy){
+  health.classList.remove('sc-infrastructure-message','sc-status-message');
+  legacy.append(health);
+ }
+ if(live)renderCameraInfrastructure(live);
+}
+document.addEventListener('scrobot:components-ready',ensureCameraSimulationBadge,{once:true});
+
 function renderCameraExperimentStatus(sweep){
  const slot=document.querySelector(".sc-experiment-status");
  if(!slot)return;
@@ -3064,11 +3082,6 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
         const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);runtimeBadges.push(sim);
         renderMeshInfrastructure();
-      }else if(lab==='camera'||lab==='yolo'){
-        const sim=create('span','sc-status-badge sc-infrastructure-badge','Simulation: Waiting');
-        sim.id=lab+'-simulation-badge';sim.dataset.state='pending';
-        sim.setAttribute('role','status');sim.setAttribute('aria-live','polite');
-        slot.append(sim);runtimeBadges.push(sim);
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
@@ -3110,8 +3123,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     };
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
-      const simulationSummarySource=lab==='camera'&&id==='health';
-      if(hero && ['readiness','health','sceneStatus'].includes(id)&&!simulationSummarySource){
+      if(hero && ['readiness','health','sceneStatus'].includes(id)){
         source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
