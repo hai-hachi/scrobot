@@ -66,8 +66,7 @@ class OdometryYamlTests(unittest.TestCase):
                 "rates":{key:DEFAULTS[key] for key in RATE_NAMES},
             }))
             settings=validate({**DEFAULTS,"imu_hz":80.0})
-            with patch.object(odometry_runtime,"PUBLISHED",published), \\
-                 patch.object(odometry_runtime,"BACKUPS",backups):
+            with patch.object(odometry_runtime,"PUBLISHED",published), patch.object(odometry_runtime,"BACKUPS",backups):
                 result=odometry_runtime.publish_settings(settings)
             saved=yaml.safe_load(published.read_text())
             self.assertTrue(result["changed"])
@@ -85,8 +84,7 @@ class OdometryYamlTests(unittest.TestCase):
             }))
             settings=validate({**DEFAULTS,"imu_hz":90.0})
             pipeline=validate_pipeline(DEFAULT_PIPELINE,publishable=True)
-            with patch.object(odometry_runtime,"PUBLISHED",published), \\
-                 patch.object(odometry_runtime,"BACKUPS",backups):
+            with patch.object(odometry_runtime,"PUBLISHED",published), patch.object(odometry_runtime,"BACKUPS",backups):
                 result=odometry_runtime.publish_settings(settings,pipeline=pipeline)
             saved=yaml.safe_load(published.read_text())
             self.assertTrue(result["changed"])
