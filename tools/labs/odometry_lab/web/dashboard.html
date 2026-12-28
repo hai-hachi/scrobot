@@ -1883,9 +1883,13 @@ function display(s){
   ". No Nav2, AprilTags or smoother. Physics and motor model come from published Mobility Lab calibration.";
  const saved=changed(s.settings),inrun=["pre","running"].includes(s.state);
 const labYaml=s.lab_yaml||{},mobilityYaml=s.mobility_lab_yaml||{};
+const editorPipeline=window.SCROBOTODOMETRYPipeline?.get?.();
+const pipelineUnsaved=!!editorPipeline&&!!s.pipeline&&
+ JSON.stringify(editorPipeline)!==JSON.stringify(s.pipeline);
+const configUnsaved=saved||pipelineUnsaved;
 $("labYamlStatus").textContent=labYaml.saved?
  "Shared Odometry Lab YAML: "+labYaml.path+
- (labYaml.matches_live?" · matches running settings":" · unsaved live changes"):
+ (labYaml.matches_live?" · motion, pipeline and batch match":" · unsaved motion, pipeline or batch changes"):
  "No Odometry Lab YAML saved yet.";
 $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  "Mobility Lab settings available at "+mobilityYaml.path+
@@ -1916,7 +1920,11 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  $("restart").disabled=busy||!simulationRunning||s.gazebo_managed===false;
  $("save").disabled=!s.metrics;
  $("publish").disabled=busy||!labYaml.saved||inrun;
- $("publishStatus").textContent=s.published_match&&!saved?"Normal simulation matches saved publication rates":saved?"Unsaved slider values; click Save Odometry Lab YAML first":"Normal simulation differs from saved rates. Publish to transfer.";
+ $("publishStatus").textContent=configUnsaved?
+  "Unsaved motion or pipeline changes; save the full Odometry Lab YAML first.":
+  s.published_match?
+   "Main simulation matches the saved motion rates and current estimator pipeline.":
+   "Main simulation differs from the saved configuration. Publish a saved pipeline configuration to transfer it.";
  const body=$("sensorRows");body.innerHTML="";
  for(const [id,title,target]of streams){
   const m=s.streams?.[id]||{},row=document.createElement("tr");
