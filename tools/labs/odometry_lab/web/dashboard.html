@@ -2155,7 +2155,8 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  const hasCompatibleBatch=savedBatchResults.some(item=>
   item.comparison_model==="ideal-reference-v1"&&sameMotion(item,s.settings)
  );
- if(resultsRequested&&(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch)){
+ const shouldRenderBatchResults=window.SCROBOTODOMETRYBatch?.isResultsRequested?.()===true;
+ if(shouldRenderBatchResults&&(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch)){
   lastBatchPlotKey=batchPlotKey;
   const matchingResults=savedBatchResults.filter(item=>
    item.comparison_model==="ideal-reference-v1"&&sameMotion(item,s.settings)
@@ -3941,6 +3942,7 @@ window.addEventListener("resize",()=>last&&display(last));poll();
   window.SCROBOTODOMETRYBatch={
     get:()=>batch,
     revision:()=>loadedBatchRevision,
+    isResultsRequested:()=>resultsRequested,
     loadResults:()=>{
       resultsRequested=true;
       refreshBatchResults();
