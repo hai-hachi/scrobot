@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 import bisect
 import math
+from functools import lru_cache
 import statistics
 import sys
 import time
@@ -83,160 +84,332 @@ def validate(raw):
     return obj
 
 
-def profile_wheel_limit(config):
-    """Peak *requested* wheel-rim speed before the shared physical limiter."""
-    v,yaw=float(config["linear_m_s"]),float(config["angular_rad_s"])
-    profile=config["profile"]
-    turn_rim=WHEEL_SEPARATION*yaw/2
+def _rate_profile(distance,max_rate,max_accel,dt=SIM_COMMAND_PERIOD_S):
+    """Discrete trapezoidal rate profile with exact integrated displacement."""
+    distance=float(distance)
+    max_rate=float(max_rate)
+    max_accel=float(max_accel)
+    if not all(math.isfinite(value) for value in (distance,max_rate,max_accel,dt)):
+        raise ValueError("Motion profile values must be finite")
+    if distance<=0 or max_rate<=0 or max_accel<=0 or dt<=0:
+        raise ValueError("Motion profile inputs must be positive")
+    ramp_ticks=max(1,int(math.floor(max_rate/(max_accel*dt)+1e-12)))
+    max_delta=min(max_accel*dt,max_rate/ramp_ticks)
+    cruise_ticks=max(0,int(math.ceil(
+        distance/(dt*ramp_ticks*max_delta)-ramp_ticks-1e-12
+    )))
+    delta=distance/(dt*ramp_ticks*(ramp_ticks+cruise_ticks))
+    peak=ramp_ticks*delta
+    values=[0.0]
+    values.extend(index*delta for index in range(1,ramp_ticks+1))
+    values.extend([peak]*cruise_ticks)
+    values.extend(index*delta for index in range(ramp_ticks-1,-1,-1))
+    return values
+
+
+def _figure8_geometry(u,a=0.5,b=0.5):
+    """Rotated Gerono lemniscate starting at the crossing, facing +X."""
+    angle=math.atan2(b,a)
+    c,s=math.cos(angle),math.sin(angle)
+    xb=a*math.sin(u)
+    yb=b*math.sin(u)*math.cos(u)
+    xpb=a*math.cos(u)
+    ypb=b*math.cos(2.0*u)
+    xppb=-a*math.sin(u)
+    yppb=-2.0*b*math.sin(2.0*u)
+    x=c*xb+s*yb
+    y=-s*xb+c*yb
+    xp=c*xpb+s*ypb
+    yp=-s*xpb+c*ypb
+    xpp=c*xppb+s*yppb
+    ypp=-s*xppb+c*yppb
+    tangent_speed=math.hypot(xp,yp)
+    curvature=(xp*ypp-yp*xpp)/(tangent_speed**3)
+    heading=math.atan2(yp,xp)
+    if abs(x)<1e-12:
+        x=0.0
+    if abs(y)<1e-12:
+        y=0.0
+    return x,y,heading,tangent_speed,curvature
+
+
+def _interpolate_table(xs,ys,value):
+    index=bisect.bisect_right(xs,value)
+    if index<=0:
+        return ys[0]
+    if index>=len(xs):
+        return ys[-1]
+    left=index-1
+    span=xs[index]-xs[left]
+    fraction=(value-xs[left])/span if span>0 else 0.0
+    return ys[left]+(ys[index]-ys[left])*fraction
+
+
+def _figure8_schedule():
+    """Build smooth forward commands along a curvature-limited Gerono curve."""
+    count=4000
+    us=[2.0*math.pi*i/count for i in range(count+1)]
+    geometry=[_figure8_geometry(u) for u in us]
+    arc=[0.0]
+    for i in range(count):
+        arc.append(arc[-1]+0.5*(geometry[i][3]+geometry[i+1][3])*(us[i+1]-us[i]))
+    curvature=[item[4] for item in geometry]
+    curvature_rate=[0.0]*(count+1)
+    for i in range(1,count):
+        curvature_rate[i]=(curvature[i+1]-curvature[i-1])/(arc[i+1]-arc[i-1])
+    curvature_rate[0]=(curvature[1]-curvature[0])/(arc[1]-arc[0])
+    curvature_rate[-1]=(curvature[-1]-curvature[-2])/(arc[-1]-arc[-2])
+
+    half=WHEEL_SEPARATION/2.0
+    speed_limit=[]
+    for k,dk in zip(curvature,curvature_rate):
+        ak,adk=abs(k),abs(dk)
+        angular_cap=NOMINAL_ANGULAR_RADPS/ak if ak>1e-10 else NOMINAL_LINEAR_MPS
+        wheel_cap=MAX_WHEEL_MPS/(1.0+half*ak)
+        curve_accel_cap=(
+            math.sqrt(0.25*MAX_WHEEL_ACCEL_MPS2/(half*adk))
+            if adk>1e-10 else NOMINAL_LINEAR_MPS
+        )
+        speed_limit.append(min(
+            NOMINAL_LINEAR_MPS,angular_cap,wheel_cap,curve_accel_cap
+        ))
+
+    tangential_accel=0.4
+    speed_profile=list(speed_limit)
+    speed_profile[0]=0.0
+    speed_profile[-1]=0.0
+    for i in range(1,count+1):
+        ds=arc[i]-arc[i-1]
+        speed_profile[i]=min(
+            speed_profile[i],
+            math.sqrt(max(0.0,speed_profile[i-1]**2+2*tangential_accel*ds)),
+        )
+    for i in range(count-1,-1,-1):
+        ds=arc[i+1]-arc[i]
+        speed_profile[i]=min(
+            speed_profile[i],
+            math.sqrt(max(0.0,speed_profile[i+1]**2+2*tangential_accel*ds)),
+        )
+
+    dt=SIM_COMMAND_PERIOD_S
+    total=arc[-1]
+    commands=[(0.0,0.0)]
+    progress=[0.0]
+    travelled=0.0
+    previous_speed=0.0
+    for _ in range(20000):
+        remaining=total-travelled
+        if remaining<=1e-6:
+            break
+        lookahead=travelled+min(0.01,max(1e-6,remaining*0.5))
+        local_limit=_interpolate_table(arc,speed_profile,lookahead)
+        speed=min(
+            local_limit,
+            previous_speed+tangential_accel*dt,
+            math.sqrt(2*tangential_accel*remaining),
+        )
+        if speed<=1e-9:
+            break
+        for _attempt in range(4):
+            step=min(remaining,speed*dt)
+            k=_interpolate_table(arc,curvature,travelled+0.5*step)
+            scale=min(
+                1.0,
+                NOMINAL_ANGULAR_RADPS/(speed*abs(k)) if abs(k)>1e-9 else 1.0,
+                MAX_WHEEL_MPS/(speed*(1.0+half*abs(k))),
+            )
+            updated=speed*scale
+            if abs(updated-speed)<1e-12:
+                break
+            speed=updated
+        step=min(remaining,speed*dt)
+        speed=step/dt
+        k=_interpolate_table(arc,curvature,travelled+0.5*step)
+        commands.append((speed,speed*k))
+        travelled+=step
+        progress.append(travelled)
+        previous_speed=speed
+
+    if progress[-1]<total:
+        progress[-1]=total
+    commands.append((0.0,0.0))
+    progress.append(total)
+    return tuple(commands),tuple(progress),tuple(us),tuple(arc)
+
+
+def _integrate_ideal_commands(commands):
+    """Integrate ideal body commands without the physical wheel limiter."""
+    x=y=yaw=0.0
+    dt=SIM_COMMAND_PERIOD_S
+    rows=[(0.0,x,y,yaw,0.0,0.0)]
+    for index,(linear,angular) in enumerate(commands):
+        if abs(angular)<1e-12:
+            x+=linear*math.cos(yaw)*dt
+            y+=linear*math.sin(yaw)*dt
+        elif abs(linear)<1e-12:
+            yaw+=angular*dt
+        else:
+            next_yaw=yaw+angular*dt
+            x+=(linear/angular)*(math.sin(next_yaw)-math.sin(yaw))
+            y-=(linear/angular)*(math.cos(next_yaw)-math.cos(yaw))
+            yaw=next_yaw
+        rows.append((round((index+1)*dt,6),x,y,yaw,linear,angular))
+    return tuple(rows)
+
+
+@lru_cache(maxsize=8)
+def _profile_data(profile):
+    """Cached ideal commands and time-indexed poses for a motion profile."""
+    dt=SIM_COMMAND_PERIOD_S
     if profile=="stationary":
-        return 0.0
+        commands=tuple((0.0,0.0) for _ in range(round(30.0/dt)))
+        return commands,_integrate_ideal_commands(commands)
+
     if profile in ("straight","reverse"):
-        return abs(v)
+        direction=1.0 if profile=="straight" else -1.0
+        values=_rate_profile(1.6,NOMINAL_LINEAR_MPS,MAX_WHEEL_ACCEL_MPS2,dt)
+        commands=tuple((direction*value,0.0) for value in values)
+        return commands,_integrate_ideal_commands(commands)
+
     if profile.startswith("spin"):
-        return abs(turn_rim)
+        angle=math.radians(int(profile[4:]))
+        accel=2.0*MAX_WHEEL_ACCEL_MPS2/WHEEL_SEPARATION
+        values=_rate_profile(angle,NOMINAL_ANGULAR_RADPS,accel,dt)
+        commands=tuple((0.0,value) for value in values)
+        return commands,_integrate_ideal_commands(commands)
+
     if profile=="square":
-        return max(abs(v),abs(turn_rim))
+        commands=[]
+        angular_accel=2.0*MAX_WHEEL_ACCEL_MPS2/WHEEL_SEPARATION
+        for _side in range(4):
+            commands.extend(
+                (value,0.0) for value in _rate_profile(
+                    0.5,NOMINAL_LINEAR_MPS,MAX_WHEEL_ACCEL_MPS2,dt
+                )
+            )
+            commands.extend(
+                (0.0,value) for value in _rate_profile(
+                    math.pi/2.0,NOMINAL_ANGULAR_RADPS,angular_accel,dt
+                )
+            )
+        commands=tuple(commands)
+        return commands,_integrate_ideal_commands(commands)
+
     if profile=="figure8":
-        return abs(v*0.6)+abs(turn_rim)
-    raise ValueError("Unknown odometry test profile")
+        commands,progress,us,arc=_figure8_schedule()
+        rows=[(0.0,0.0,0.0,0.0,0.0,0.0)]
+        for index,(distance,command) in enumerate(zip(progress,commands)):
+            u=_interpolate_table(arc,us,distance)
+            x,y,yaw,_,_=_figure8_geometry(u)
+            rows.append((
+                round((index+1)*dt,6),x,y,yaw,command[0],command[1]
+            ))
+        return commands,tuple(rows)
+
+    raise ValueError("Unknown odometry test profile: "+str(profile))
 
 
-
-def segments(settings):
-    """A preplanned open-loop trajectory in body coordinates.
-
-    Timings are measured against Gazebo /clock. Realized paths are evaluated
-    against ground truth rather than assuming exact geometric tracking.
-    """
-    s = validate(settings)
-    v, w = s["linear_m_s"], s["angular_rad_s"]
-    kind = s["profile"]
-    if kind == "stationary":
-        return [(30.0, 0.0, 0.0)]
-    if kind == "straight":
-        return [(4.0, v, 0.0), (0.8, 0.0, 0.0)]
-    if kind == "reverse":
-        return [(4.0, -v, 0.0), (0.8, 0.0, 0.0)]
-    if kind.startswith("spin"):
-        angle = math.radians(int(kind[4:]))
-        return [(angle / w, 0.0, w), (1.0, 0.0, 0.0)]
-    if kind == "square":
-        # 4 x 0.5 m legs with 90-degree corners.
-        return sum(([(0.5 / v, v, 0.0), (math.pi / (2 * w), 0.0, w)]
-                    for _ in range(4)), []) + [(1.0, 0.0, 0.0)]
-    if kind == "figure8":
-        # Symmetric bounded-rate coupled translation / rotation.
-        duration = math.pi / w
-        return [(duration, v * 0.6, w),
-                (2 * duration, v * 0.6, -w),
-                (duration, v * 0.6, w),
-                (1.0, 0.0, 0.0)]
-    raise ValueError(kind)
+def profile_wheel_limit(config):
+    """Peak wheel-rim speed in the ideal command schedule."""
+    schedule,_=_profile_data(validate(config)["profile"])
+    half=WHEEL_SEPARATION/2.0
+    return max(
+        (max(abs(v-half*w),abs(v+half*w)) for v,w in schedule),
+        default=0.0,
+    )
 
 
-def sequence_command(config, elapsed):
-    if elapsed < 0:
-        return 0.0, 0.0, False
-    for duration, v, yaw in segments(config):
-        if elapsed < duration:
-            return v, yaw, False
-        elapsed -= duration
-    return 0.0, 0.0, True
+def command_schedule(settings):
+    """Return the sampled, time-parameterized robot command schedule."""
+    return _profile_data(validate(settings)["profile"])[0]
 
 
-def duration(settings):
-    return sum(seg[0] for seg in segments(settings))
-
-
-def reference_path(settings,samples_per_segment=24,start_time=0.0):
-    """Simulate the limited command path, optionally cropped to a shared time.
-
-    The path uses the exact NAV2 wheel-speed and acceleration limiter at the
-    shared 100 sim-Hz cadence. start_time lets a result begin at the first
-    timestamp shared by the estimator and ground-truth streams when one
-    publisher starts slightly after the scheduled motion start.
-    """
-    if (isinstance(samples_per_segment,bool) or
-            not isinstance(samples_per_segment,int) or samples_per_segment<1):
-        raise ValueError("samples_per_segment must be a positive integer")
+def reference_trajectory(settings,start_time=0.0):
+    """Return ideal time-indexed poses and velocities, independent of Gazebo."""
+    config=validate(settings)
     try:
         start_time=float(start_time)
     except (TypeError,ValueError) as exc:
         raise ValueError("start_time must be finite and non-negative") from exc
     if not math.isfinite(start_time) or start_time<0:
         raise ValueError("start_time must be finite and non-negative")
-    config=validate(settings)
-    planned=segments(config)
-    if config["profile"]=="stationary":
-        return [[0.0,0.0]]
-    dt=SIM_COMMAND_PERIOD_S
-    pre_steps=max(1,round(config["pre_s"]/dt))
-    limiter=WheelCommandLimiter()
-    # The live node runs zero commands throughout pre-run. Its final zero
-    # output is at -dt; the first motion request is evaluated at t=0.
-    limiter.step(0.0,0.0,-config["pre_s"])
-    for step in range(1,pre_steps):
-        limiter.step(0.0,0.0,-config["pre_s"]+step*dt)
+    rows=_profile_data(config["profile"])[1]
+    if start_time==0.0:
+        return [
+            {"t":t,"x":x,"y":y,"yaw":yaw,"vx":vx,"omega":omega}
+            for t,x,y,yaw,vx,omega in rows
+        ]
+    times=[row[0] for row in rows]
+    pose_rows=[
+        {"t":row[0],"x":row[1],"y":row[2],"yaw":row[3]} for row in rows
+    ]
+    if start_time>times[-1]:
+        return []
+    origin=interpolate_pose(pose_rows,start_time)
+    if origin is None:
+        return []
+    output=[]
+    start_index=bisect.bisect_left(times,start_time)
+    for row in rows[start_index:]:
+        local=relative(
+            {"x":row[1],"y":row[2],"yaw":row[3]},origin
+        )
+        output.append({
+            "t":round(row[0]-start_time,6),
+            "x":local[0],"y":local[1],"yaw":local[2],
+            "vx":row[4],"omega":row[5],
+        })
+    if not output or output[0]["t"]>1e-9:
+        output.insert(0,{
+            "t":0.0,"x":0.0,"y":0.0,"yaw":0.0,
+            "vx":_interpolate_table(times,[row[4] for row in rows],start_time),
+            "omega":_interpolate_table(times,[row[5] for row in rows],start_time),
+        })
+    else:
+        output[0].update({"t":0.0,"x":0.0,"y":0.0,"yaw":0.0})
+    return output
 
-    x=y=theta=0.0
-    dense=[(0.0,0.0,0.0,0.0)]
-    total=duration(config)
-    intervals=math.ceil(total/dt)
-    for index in range(intervals):
-        elapsed=index*dt
-        if elapsed>=total:
-            break
-        requested_v,requested_w,done=sequence_command(config,elapsed)
-        if done:
-            break
-        v,w=limiter.step(requested_v,requested_w,elapsed)
-        interval=min(dt,total-elapsed)
-        next_theta=theta+w*interval
-        if abs(w)<1e-12:
-            x+=v*math.cos(theta)*interval
-            y+=v*math.sin(theta)*interval
-        else:
-            x+=(v/w)*(math.sin(next_theta)-math.sin(theta))
-            y-=(v/w)*(math.cos(next_theta)-math.cos(theta))
-        theta=next_theta
-        dense.append((elapsed+interval,x,y,theta))
 
-    if start_time>0:
-        if start_time>=total:
-            return []
-        first=next((i for i,row in enumerate(dense) if row[0]>=start_time),None)
-        if first is None:
-            return []
-        if dense[first][0]==start_time:
-            cropped=dense[first:]
-        else:
-            previous=dense[first-1]
-            following=dense[first]
-            fraction=(start_time-previous[0])/(following[0]-previous[0])
-            origin=tuple(
-                previous[axis]+(following[axis]-previous[axis])*fraction
-                for axis in (1,2,3)
-            )
-            cropped=[(start_time,*origin),*dense[first:]]
-        dense=cropped
+def segments(settings):
+    """Expose the sampled command schedule as 100 Hz motion segments."""
+    return [
+        (SIM_COMMAND_PERIOD_S,v,w)
+        for v,w in command_schedule(settings)
+    ]
 
-    origin_x,origin_y,origin_yaw=dense[0][1:]
-    c,s=math.cos(origin_yaw),math.sin(origin_yaw)
-    points=[]
-    for _,sample_x,sample_y,_ in dense:
-        dx,dy=sample_x-origin_x,sample_y-origin_y
-        points.append([
-            round(c*dx+s*dy,6),
-            round(-s*dx+c*dy,6),
-        ])
-    limit=max(2,samples_per_segment*len(planned)+1)
-    if len(points)<=limit:
-        return points
-    indices=sorted({
-        round(i*(len(points)-1)/(limit-1))
-        for i in range(limit)
-    })
-    return [points[i] for i in indices]
+
+def sequence_command(config,elapsed):
+    schedule=command_schedule(config)
+    if elapsed<0:
+        return 0.0,0.0,False
+    index=int(math.floor(float(elapsed)/SIM_COMMAND_PERIOD_S+1e-9))
+    if index>=len(schedule):
+        return 0.0,0.0,True
+    linear,angular=schedule[index]
+    return linear,angular,False
+
+
+def duration(settings):
+    return len(command_schedule(settings))*SIM_COMMAND_PERIOD_S
+
+
+def reference_path(settings,samples_per_segment=24,start_time=0.0):
+    """Return the ideal XY reference, never the limiter-shaped command path."""
+    if (isinstance(samples_per_segment,bool) or
+            not isinstance(samples_per_segment,int) or samples_per_segment<1):
+        raise ValueError("samples_per_segment must be a positive integer")
+    rows=reference_trajectory(settings,start_time=start_time)
+    if not rows:
+        return []
+    points=[[round(row["x"],6),round(row["y"],6)] for row in rows]
+    limit=max(512,samples_per_segment*16)
+    if len(points)>limit:
+        indices=sorted({
+            round(index*(len(points)-1)/(limit-1))
+            for index in range(limit)
+        })
+        points=[points[index] for index in indices]
+    return points
 
 def quaternion_yaw(q):
     x, y, z, w = q
