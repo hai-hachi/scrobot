@@ -1101,20 +1101,21 @@ body.sc-odometry #odo-profile-host .field{display:flex;align-items:center;gap:9p
 body.sc-odometry #odo-profile-host .field label{margin:0;color:var(--sc-muted);font-size:11px;white-space:nowrap}
 body.sc-odometry #odo-profile-host select{min-width:205px;max-width:100%;min-height:34px;padding:6px 10px}
 body.sc-odometry .odo-profile-limits{max-width:390px;color:var(--sc-muted);font-size:10px;line-height:1.45}
-body.sc-odometry .odo-results-main-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr);gap:12px;align-items:start}
-body.sc-odometry #odo-trajectory-host,body.sc-odometry #odo-metrics-host{min-width:0}
-body.sc-odometry #odo-trajectory-host>.panel{height:100%;margin:0;padding:12px}
-body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{display:block;width:100%;height:auto;aspect-ratio:1/1;min-width:0}
-body.sc-odometry .odo-plot{width:100%;min-width:0;border:1px solid #304557;border-radius:6px;background:#101925;overflow:hidden}
+body.sc-odometry .odo-results-main-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+body.sc-odometry #odo-trajectory-host,body.sc-odometry #odo-metrics-host{min-width:0;min-height:0}
+body.sc-odometry #odo-trajectory-host>.panel{display:flex;flex-direction:column;align-items:stretch;height:100%;min-width:0;margin:0;padding:12px}
+body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{display:block;position:relative;width:100%;height:auto;aspect-ratio:1/1;flex:0 0 auto;min-width:0}
+body.sc-odometry #odo-metrics-host{height:100%;min-height:0}
+body.sc-odometry .odo-plot{width:100%;min-width:0;min-height:0;border:1px solid #304557;border-radius:6px;background:#101925;overflow:hidden}
 body.sc-odometry .odo-plot .js-plotly-plot,body.sc-odometry .odo-plot .plot-container,body.sc-odometry .odo-plot .svg-container{width:100%!important;height:100%!important}
-body.sc-odometry .odo-filtered-metric-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-body.sc-odometry .odo-metric-card{min-width:0;margin:0;padding:10px}
-body.sc-odometry .odo-metric-card .odo-error-plot{display:block;width:100%;height:185px}
-body.sc-odometry .odo-metric-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #304557}
+body.sc-odometry .odo-filtered-metric-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:10px;height:100%;min-height:0}
+body.sc-odometry .odo-metric-card{display:flex;flex-direction:column;min-width:0;min-height:0;margin:0;padding:9px}
+body.sc-odometry .odo-metric-card .odo-error-plot{display:block;width:100%;height:auto;min-height:0;flex:1 1 auto}
+body.sc-odometry .odo-metric-card-heading{display:flex;flex:0 0 auto;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 6px;padding:0 0 6px;border-bottom:1px solid #304557}
 body.sc-odometry .odo-metric-card-heading h3{margin:0;font-size:14px}
 body.sc-odometry .odo-metric-card-heading>div{display:flex;gap:12px;flex-wrap:wrap;color:var(--sc-muted);font-size:11px}
 body.sc-odometry .odo-metric-card-heading b{color:var(--sc-text);font-size:14px;font-variant-numeric:tabular-nums}
-body.sc-odometry .odo-batch-results{margin-top:12px}
+body.sc-odometry .odo-batch-results{grid-column:1/-1;width:100%;margin-top:12px}
 body.sc-odometry .odo-batch-results-table{min-width:1120px;font-size:11px}
 body.sc-odometry .odo-empty{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;min-height:230px}
 body.sc-odometry .odo-empty>span{font-size:24px;color:#819aaf}
@@ -1325,9 +1326,9 @@ body.sc-odometry .odo-batch-results-table td{color:#d6e2eb;font-variant-numeric:
 body.sc-odometry .odo-batch-results-table tr.is-best td{background:#12312e}
 body.sc-odometry .odo-batch-best{display:inline-flex;margin-left:7px;padding:2px 6px;border:1px solid #286c61;border-radius:4px;color:#9bf0dd;font-size:8px;font-weight:750}
 body.sc-odometry .odo-results-empty{padding:12px;border:1px dashed #344b60;border-radius:5px;color:var(--sc-muted);font-size:9px}
-@media(max-width:1250px){body.sc-odometry .odo-results-main-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{max-height:none}}
+@media(max-width:1050px){body.sc-odometry .odo-results-main-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{max-height:none}}
 @media(max-width:700px){body.sc-odometry .odo-profile-controls{justify-content:flex-start}body.sc-odometry #odo-profile-host .field{min-width:0;flex-wrap:wrap}body.sc-odometry #odo-profile-host select{width:100%}}
-@media(max-width:950px){body.sc-odometry .odo-validation-list{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-filtered-metric-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:950px){body.sc-odometry .odo-validation-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
  body.sc-odometry .odo-batch-config-row{grid-template-columns:minmax(0,1fr) auto}
  body.sc-odometry .odo-batch-select{grid-column:1/-1}
@@ -1728,6 +1729,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
           <div id="metric-angular-velocity" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry angular velocity error over time"></div>
         </article>
         </div>
+        </div>
       </div>
       <section class="panel sc-card odo-card odo-batch-results">
         <div class="odo-card-heading"><h2>Configuration comparison</h2></div>
@@ -1873,7 +1875,20 @@ function renderPlotly(id,traces,layout,emptyMessage){
  if(!data.length&&emptyMessage)finalLayout.annotations=[{text:emptyMessage,xref:"paper",yref:"paper",x:.5,y:.5,showarrow:false,font:{size:12,color:"#9fb3c4"}}];
  const signature=JSON.stringify({data,layout:finalLayout});if(element.__scPlotSignature===signature)return;
  element.__scPlotSignature=signature;
- window.Plotly.react(element,data,finalLayout,PLOTLY_CONFIG).catch(error=>{element.__scPlotSignature="";element.textContent="Unable to render Plotly chart: "+error.message;});
+ if(!element.__scPlotInitialized)element.replaceChildren();
+ if(!element.__scPlotResizeObserver&&window.ResizeObserver){
+  element.__scPlotResizeObserver=new ResizeObserver(()=>{
+   if(window.Plotly&&element.__scPlotInitialized)window.Plotly.Plots.resize(element);
+  });
+  element.__scPlotResizeObserver.observe(element);
+ }
+ window.Plotly.react(element,data,finalLayout,PLOTLY_CONFIG).then(()=>{
+  element.__scPlotInitialized=true;
+ }).catch(error=>{
+  element.__scPlotSignature="";
+  element.__scPlotInitialized=false;
+  element.textContent="Unable to render Plotly chart: "+error.message;
+ });
 }
 function relativeRowsToPath(rows){
  const ordered=(rows||[]).filter(row=>row&&row.t!=null&&row.x!=null&&row.y!=null&&row.yaw!=null&&
@@ -1906,9 +1921,9 @@ function renderTrajectoryPlot(trajectory){
  if(configurations.length){
   configurations.forEach((item,index)=>{const t=pathTrace(item.config_name||("Configuration "+(index+1)),item.filtered,configurationColor(index),"solid",2);if(t)traces.push(t);});
  }else{const t=pathTrace("Filtered odometry",trajectory.ekf,"#42d0c2");if(t)traces.push(t);}
- const squareSize=Math.max(360,Math.round($("trajectory")?.clientWidth||390));
+ const squareSize=Math.max(240,Math.round($("trajectory")?.clientWidth||390));
  const layout=plotLayoutBase("X (m)","Y (m)",squareSize,true,"odometry-trajectory");
- layout.yaxis.scaleanchor="x";layout.yaxis.scaleratio=1;layout.yaxis.constrain="domain";
+ layout.yaxis.scaleanchor="x";layout.yaxis.scaleratio=1;layout.yaxis.constrain="range";
  renderPlotly("trajectory",traces,layout,"Run a batch to compare every completed configuration with the reference profile and Gazebo ground truth.");
 }
 function renderMetricPlot(id,configurations,unit,absolute=false){
@@ -1925,11 +1940,30 @@ function renderMetricPlot(id,configurations,unit,absolute=false){
    hovertemplate:name+"<br>Time %{x:.3f} s<br>Error %{y:.6f} "+unit+"<extra></extra>"});
  });
  const legendRows=Math.max(1,Math.ceil(traces.length/8));
- const layout=plotLayoutBase("Time (s)","Error ("+unit+")",220+(legendRows-1)*18,true,"odometry-"+id);
- layout.margin.t=44+legendRows*18;
+ const plotHeight=Math.max(80,Math.round($(id)?.clientHeight||120));
+ const layout=plotLayoutBase("Time (s)","Error ("+unit+")",plotHeight,true,"odometry-"+id);
+ layout.margin={l:48,r:8,t:34+legendRows*12,b:34};
+ layout.legend={orientation:"h",x:0,y:1.12,font:{size:9,color:"#c4d2dd"}};
  if(absolute)layout.yaxis.rangemode="tozero";
  renderPlotly(id,traces,layout,"Run a batch to compare the error series for every completed configuration.");
 }
+function syncOdometryResultsHeights(){
+ const card=document.querySelector("#odo-trajectory-host > .panel");
+ const grid=$("odo-filtered-metric-grid");
+ if(!card||!grid)return;
+ const height=Math.round(card.getBoundingClientRect().height);
+ if(height>0&&grid.style.height!==height+"px")grid.style.height=height+"px";
+}
+document.addEventListener("scrobot:layout-ready",()=>{
+ const card=document.querySelector("#odo-trajectory-host > .panel");
+ if(card&&window.ResizeObserver){
+  const observer=new ResizeObserver(()=>requestAnimationFrame(syncOdometryResultsHeights));
+  observer.observe(card);
+ }
+ requestAnimationFrame(syncOdometryResultsHeights);
+},{once:true});
+window.addEventListener("resize",()=>requestAnimationFrame(syncOdometryResultsHeights),{passive:true});
+
 function renderOdometryExperimentStatus(s){
  const stage=$("stage"),slot=$("sc-experiment-status");
  if(!stage)return;
@@ -1970,7 +2004,7 @@ function display(s){
  const runtime=s.runtime_contract||{};
  $("top-status").textContent="Simulation "+(s.restarting?"Starting":runtime.state==="failed"?"Failed":s.gazebo_alive?"Running":"Stopped");
  $("clock").textContent="Simulation "+fmt(s.sim_time)+" s";
- $("readiness").textContent=!s.gazebo_alive?"":s.ready?"Wheel controller ready":"Waiting for controller";
+ $("readiness").textContent=!s.gazebo_alive?"":s.experiment_ready?"Experiment streams ready":s.ready?"Waiting for EKF / ground truth":"Waiting for wheel controller";
  $("motorInfo").textContent="Motor: "+(s.motor_model||"unknown")+
   " · command: "+(s.command_topic||"wheel controller")+".";
  const saved=changed(s.settings),inrun=["pre","running"].includes(s.state);
@@ -1994,6 +2028,7 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  if(batchRunning)blockers.push("a configuration batch is already running");
  if(!s.gazebo_alive)blockers.push("Simulation is not running");
  if(!s.ready)blockers.push("wheel controller not ready");
+ if(s.ready&&!s.experiment_ready)blockers.push("waiting for fresh EKF and ground-truth samples");
  if(!selectedCount)blockers.push("select saved configurations in the batch manager");
  $("run").disabled=busy||blockers.length>0;
  $("runStatus").textContent=blockers.length?"Run unavailable: "+blockers.join("; ")+".":"Ready. Run executes all "+selectedCount+" selected configurations with 0.40 m/s and 2.00 rad/s nominal targets, subject to the shared wheel speed and acceleration limits.";
@@ -2066,7 +2101,7 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  else infra?.clearInfrastructureMessage('odometry-runtime');
  if(s.restarting)infra?.setInfrastructureMessage('odometry-restarting','Odometry Lab is restarting; wait for Gazebo and required stream readiness.','warning');
  else infra?.clearInfrastructureMessage('odometry-restarting');
- const required=[['wheel_odom','wheel odometry'],['ground_truth','Gazebo ground truth']];
+ const required=[['wheel_odom','wheel odometry'],['ekf','filtered odometry'],['ground_truth','Gazebo ground truth']];
  const stale=required.filter(([key])=>{
   const age=s.streams?.[key]?.last_age_wall_s;
   return age==null||age>1.8;
