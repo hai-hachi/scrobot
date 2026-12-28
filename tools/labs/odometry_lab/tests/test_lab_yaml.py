@@ -104,6 +104,9 @@ class OdometryYamlTests(unittest.TestCase):
             odometry_runtime.validate_pipeline_batch({
                 "configs":[raw["configs"][0],raw["configs"][0]]
             })
+        invalid_id={**raw["configs"][0],"id":17}
+        with self.assertRaisesRegex(ValueError,"IDs must be strings"):
+            odometry_runtime.validate_pipeline_batch({"configs":[invalid_id]})
 
     def test_targeted_remove_handles_batch_larger_than_old_http_limit(self):
         pipeline=validate_pipeline(DEFAULT_PIPELINE)
