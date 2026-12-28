@@ -393,7 +393,7 @@ class Lab:
 
     def _ensure_bridge(self):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.bridge is None:
                 from ros_adapter import RosBridge
@@ -404,7 +404,7 @@ class Lab:
         if self.attach:
             raise RuntimeError("Cannot start a simulation in attach mode")
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.restarting:
                 raise RuntimeError("Simulation restart is already in progress")
@@ -466,11 +466,11 @@ class Lab:
             publishable=True,
         )
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
         self._ensure_bridge()
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.restarting:
                 raise RuntimeError("Restart in progress")
@@ -484,7 +484,7 @@ class Lab:
         try:
             self._ensure_bridge().node.reset_for_restart()
             self.stop_sim(close_bridge=False)
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if not shutil.which("ros2"):
                 raise RuntimeError("ROS 2 unavailable: source Jazzy and workspace install")
@@ -511,7 +511,7 @@ class Lab:
                 "controller_params:="+generated["controller_params"],
             ]
             with self.lock:
-                if self.closing:
+                if getattr(self,"closing",False):
                     raise RuntimeError("ODOMETRY backend is shutting down")
                 self.proc=subprocess.Popen(
                     cmd,stdout=self.log,stderr=subprocess.STDOUT,
@@ -537,7 +537,7 @@ class Lab:
 
     def change_settings(self,raw):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Motion settings are locked while the simulation batch is running")
@@ -550,7 +550,7 @@ class Lab:
 
     def change_pipeline(self,raw):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Estimator pipeline is locked while the simulation batch is running")
@@ -561,7 +561,7 @@ class Lab:
 
     def save_lab_yaml(self,pipeline=None,*,allow_batch=False):
         with self.lock:
-            if self.closing and not allow_batch:
+            if getattr(self,"closing",False) and not allow_batch:
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if (not allow_batch and self.batch_thread is not None
                     and self.batch_thread.is_alive()):
@@ -593,7 +593,7 @@ class Lab:
 
     def load_lab_config(self):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Cannot load a lab configuration while a batch is running")
@@ -622,7 +622,7 @@ class Lab:
             }
 
     def _assert_pipeline_batch_editable(self):
-        if self.closing:
+        if getattr(self,"closing",False):
             raise RuntimeError("ODOMETRY backend is shutting down")
         if self.batch_thread is not None and self.batch_thread.is_alive():
             raise RuntimeError("Cannot edit the pipeline batch while it is running")
@@ -727,7 +727,7 @@ class Lab:
 
     def publish_pipeline(self, config_id):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Cannot publish to the main simulation while a batch is running")
@@ -749,7 +749,7 @@ class Lab:
 
     def run_selected_batch(self):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.attach:
                 raise RuntimeError("Configuration batches require the managed Odometry Lab simulation")
@@ -779,7 +779,7 @@ class Lab:
         try:
             for index,item in enumerate(selected):
                 with self.lock:
-                    if self.closing:
+                    if getattr(self,"closing",False):
                         raise RuntimeError("ODOMETRY backend is shutting down")
                     self.batch_status.update({
                         "state":"running","current":item["name"],
@@ -792,7 +792,7 @@ class Lab:
                 )
                 ready_deadline=time.monotonic()+75.0
                 while time.monotonic()<ready_deadline:
-                    if self.closing:
+                    if getattr(self,"closing",False):
                         raise RuntimeError("ODOMETRY backend is shutting down")
                     if self.proc is None or self.proc.poll() is not None:
                         raise RuntimeError("Simulation exited while preparing "+item["name"])
@@ -806,7 +806,7 @@ class Lab:
                 self.run(batch_item=True)
                 run_deadline=time.monotonic()+max(120.0,experiment_duration(self.settings)*3.0+30.0)
                 while time.monotonic()<run_deadline:
-                    if self.closing:
+                    if getattr(self,"closing",False):
                         raise RuntimeError("ODOMETRY backend is shutting down")
                     current=self.bridge.node.status()
                     if current["state"]=="complete":
@@ -894,7 +894,7 @@ class Lab:
 
     def run(self,*,batch_item=False):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.restarting:
                 raise RuntimeError("Simulation restarting")
@@ -1010,7 +1010,7 @@ class Lab:
 
     def publish(self):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError("Cannot publish rates while a simulation batch is running")
@@ -1065,7 +1065,7 @@ class Lab:
 
     def save(self):
         with self.lock:
-            if self.closing:
+            if getattr(self,"closing",False):
                 raise RuntimeError("ODOMETRY backend is shutting down")
             result=self.bridge.node.result() if self.bridge is not None else None
             if not result:
