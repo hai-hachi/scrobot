@@ -39,6 +39,7 @@ separately; they are not the backend launched by the README command.
 | High | A failed recording write could leave a partially populated final recording folder. | Recording files are written into a staging directory and made visible with one directory rename only after every file is written successfully. Failed writes remove the staging directory. |
 | High | Published calibration was replaced before its staged YAML had been reloaded and validated. | The staged calibration is parsed and validated before replacement. A concurrent modification check prevents overwriting a file changed since the initial read; the backup is written and flushed before the atomic replace. |
 | Medium | The active local HTTP service relied on loopback binding but did not validate the Host/Origin headers or request media type. | Requests must use a local Host and same-origin HTTP Origin when present. POST requests must use JSON; request bodies must decode to a JSON object with a valid declared length. |
+| High | The launch command accepted ROS domain 0 (the physical-robot domain), and managed sessions inherited an arbitrary Gazebo partition from the shell. | Domain 0 is rejected; domain 77 is reserved for Mobility Lab unless explicitly attaching. Managed ODOMETRY sessions set a fresh per-session `GZ_PARTITION`. |
 
 ### Batch API contract
 
@@ -67,6 +68,7 @@ The ODOMETRY tests now cover:
 - non-finite odometry and offline CSV samples;
 - constant-memory timing statistics;
 - atomic calibration failure behavior and recording staging cleanup;
-- restart/stop guards during shutdown.
+- restart/stop guards during shutdown;
+- ROS domain and Gazebo partition isolation at launch.
 
 No production controller configuration is changed by the batch API. Publishing remains a separate, explicit operation that writes only the simulation calibration file and creates a timestamped backup.
