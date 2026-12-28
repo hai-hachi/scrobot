@@ -65,7 +65,7 @@ def _settings_without_batch(raw):
 
 
 def _compact_relative_path(rows,limit=64,origin=None):
-    """Compact a path in the common Gazebo ground-truth t=0 frame."""
+    """Compact a path in its supplied or source-local t=0 frame."""
     points=relative_xy_path(rows,origin=origin,start_time=0.0)
     if len(points)<=limit:
         return points
@@ -828,10 +828,11 @@ class Lab:
                 angular=filtered.get("angular_velocity") or {}
                 data=result.get("data") or {}
                 ground_truth=data.get("ground_truth",[])
-                common_origin=interpolate_pose(ground_truth,0.0)
-                if common_origin is None:
+                truth_origin=interpolate_pose(ground_truth,0.0)
+                filtered_origin=interpolate_pose(data.get("ekf",[]),0.0)
+                if truth_origin is None or filtered_origin is None:
                     raise RuntimeError(
-                        "Gazebo ground truth does not bracket the scheduled start at t=0"
+                        "Gazebo ground truth and filtered odometry must both bracket the scheduled start at t=0"
                     )
                 summary={
                     "config_id":item["id"],"config_name":item["name"],
@@ -851,8 +852,8 @@ class Lab:
                     "samples":position.get("samples"),
                     "trajectory":{
                         "reference":reference_path(result.get("settings") or self.settings),
-                        "ground_truth":_compact_relative_path(ground_truth,origin=common_origin),
-                        "filtered":_compact_relative_path(data.get("ekf",[]),origin=common_origin),
+                        "ground_truth":_compact_relative_path(ground_truth,origin=truth_origin),
+                        "filtered":_compact_relative_path(data.get("ekf",[]),origin=filtered_origin),
                     },
                     "error_series":metrics.get("series") or {},
                     "saved":stored["saved"],
