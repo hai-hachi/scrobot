@@ -1513,7 +1513,13 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
                 <article class="odo-flow-node odo-process-node odo-wheel-process" id="odo-node-wheel-odom" data-node="wheel-odom">
                   <div class="odo-flow-node-top"><span class="odo-node-type">ODOMETRY · KINEMATICS</span><span class="odo-node-state" data-state-for="wheel-odom">Enabled</span></div>
                   <div class="odo-node-title-row"><strong>Wheel odometry</strong><label class="odo-node-toggle" title="Enable wheel odometry processing"><input type="checkbox" id="odo-node-wheel" data-pipeline-control checked><span></span></label></div>
-                  <p>Consumes the always-on encoder source. Enabling this node connects its odometry output to the EKF.</p>
+                  <label class="odo-inline-select" for="odo-wheel-source">Wheel feedback source
+                    <select id="odo-wheel-source" data-pipeline-control>
+                      <option value="encoder_ticks" selected>Encoder ticks · position feedback</option>
+                      <option value="rpm">RPM · velocity feedback</option>
+                    </select>
+                  </label>
+                  <p class="sc-description">Encoder ticks use cumulative joint position; RPM uses joint angular velocity. Both are converted by differential-drive kinematics into the same wheel-odometry topic.</p>
                   <div class="odo-node-output"><span>OUTPUT</span><code>nav_msgs/Odometry</code></div>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="wheel">Configure wheel odometry ↗</button>
                 </article>
@@ -1646,7 +1652,7 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
       
     </section>
     <section id="experiment-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Experiment</h2><p>Define a motion test, check readiness, and run it against the isolated simulation.</p></div><span class="odo-pill odo-pill-current">Existing run controls</span></div>
+      <div class="odo-workspace-heading"><div><h2>Experiment</h2><p class="sc-description">Run one repeatable motion profile in an isolated Gazebo simulation. The lab records wheel feedback, IMU streams, Madgwick orientation, EKF output, and independent ground truth so you can compare sensor and estimator behavior.</p></div><span class="odo-pill odo-pill-current">Motion and evaluation</span></div>
       <div class="odo-grid-two odo-experiment-grid">
         <div id="odo-motion-host"></div>
         <section class="panel sc-card odo-card">
@@ -1654,13 +1660,13 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
           <div class="odo-protocol-step"><b>01</b><div><strong>Start isolated simulation</strong><p>Wait for Gazebo, the wheel controller, and required publishers.</p></div></div>
           <div class="odo-protocol-step"><b>02</b><div><strong>Record a motion profile</strong><p>Wheel odometry, IMU, Madgwick, EKF, and truth streams are recorded.</p></div></div>
           <div class="odo-protocol-step"><b>03</b><div><strong>Evaluate estimates</strong><p>Compare relative trajectories and heading against independent truth.</p></div></div>
-          <div class="odo-note-row"><strong>Current scope</strong><span>One motion profile per run. Repeat and sweep managers will follow configuration snapshots.</span></div>
+          <div class="odo-note-row"><strong>Current scope</strong><span>One motion profile per run. The batch manager in Configure can rerun saved estimator configurations against the same profile and reference path.</span></div>
         </section>
       </div>
     </section>
 
     <section id="results-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Configuration accuracy</h2><p>Configurations ranked by EKF position RMSE against independent Gazebo ground truth. Lower RMSE is better.</p></div></div>
+      <div class="odo-workspace-heading"><div><h2>Results and comparison</h2><p class="sc-description">Review the latest run's trajectory, heading, and error metrics. Saved pipeline batches are ranked by EKF position RMSE against the independent Gazebo reference; lower RMSE indicates a closer position estimate for the same test path.</p></div></div>
       <section class="panel sc-card odo-card">
         <div id="odo-batch-results" aria-live="polite">
           <p class="odo-results-empty">Run selected configurations to build an accuracy ranking against the same ground-truth path.</p>
@@ -2244,10 +2250,10 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       // Keep the hidden legacy wrapper so every authored DOM ID retains its original node identity.
       const experiment=byId('experiment-workspace');
       const results=byId('results-workspace');
+      if(experiment&&results)experiment.append(results);
       customViews([
         ['configure','Configure',[configure]],
         ['experiment','Experiment',[experiment]],
-        ['results','Results',[results]],
       ]);
       const bindLocalTabs=(scope,buttonSelector,panelSelector,buttonKey,panelKey)=>{
         if(!scope)return;
@@ -3296,8 +3302,8 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     const control=document.querySelector('.sc-hero .sc-description-toggle');
     if(!control||control.dataset.odoHelperReady)return;
     control.dataset.odoHelperReady='true';
-    control.title='Show or hide short explanations for the sources, nodes and EKF input slots.';
-    control.setAttribute('aria-label','Show or hide short explanations for the sources, nodes and EKF input slots.');
+    control.title='Show or hide ODOMETRY lab explanations, measurement definitions, and experiment guidance.';
+    control.setAttribute('aria-label','Show or hide ODOMETRY lab explanations, measurement definitions, and experiment guidance.');
     Array.from(control.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE)
       .forEach(node=>{node.textContent=' Descriptions';});
   };
@@ -3476,7 +3482,8 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       magnetometer:checked('odo-source-mag')
     },
     wheel_fields:fieldValues('wheel'),
-    imu_feedthrough:checked('odo-imu-feedthrough')
+    imu_feedthrough:checked('odo-imu-feedthrough'),
+    wheel_source:$('odo-wheel-source')?.value||'encoder_ticks'
   });
   function setPipelineState(state){
     if(!state||typeof state!=='object'||!state.nodes||!Array.isArray(state.wheel_fields)) {
@@ -3503,6 +3510,11 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       throw new Error('The saved pipeline has an invalid IMU feedthrough setting.');
     }
     $('odo-imu-feedthrough').checked=state.imu_feedthrough;
+    const wheelSource=state.wheel_source??'encoder_ticks';
+    if(!['encoder_ticks','rpm'].includes(wheelSource)){
+      throw new Error('The saved pipeline contains an unsupported wheel feedback source.');
+    }
+    $('odo-wheel-source').value=wheelSource;
     render();
     return getPipelineState();
   }
@@ -3551,6 +3563,8 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   let batch={configs:[],results:[]};
   let batchLoaded=false;
   let lastBatchJson='';
+  let batchSaveQueue=Promise.resolve();
+  const pendingSelections=new Map();
   addButton.disabled=true;
   runButton.disabled=true;
   let lastResultJson='';
@@ -3560,20 +3574,43 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     const names={x:'X',y:'Y',yaw:'Yaw',vx:'VX',vy:'VY',vyaw:'VYaw'};
     const nodes=state.nodes||{};
     const pieces=[];
-    if(nodes.wheel)pieces.push('Wheel: '+(state.wheel_fields||[]).map(field=>names[field]||field).join(' · '));
+    if(nodes.wheel)pieces.push('Wheel ('+(state.wheel_source==='rpm'?'RPM':'encoder ticks')+'): '+(state.wheel_fields||[]).map(field=>names[field]||field).join(' · '));
     pieces.push(nodes.madgwick?'Madgwick':'Raw IMU bypass');
     if(state.imu_feedthrough&&nodes.madgwick)pieces.push('IMU feedthrough');
     if(nodes.magnetometer)pieces.push('Magnetometer');
     if(nodes.heading)pieces.push('Direct heading · preview only');
     return pieces.join(' / ');
   };
-  async function saveBatch(){
-    const saved=await api('/api/pipeline/batch',{configs:batch.configs,results:batch.results||[]});
-    batch=saved.pipeline_batch||batch;
-    lastBatchJson='';
-    renderList();
-    status.textContent='Saved '+batch.configs.length+' configuration(s) to the Odometry Lab YAML.';
-    status.classList.remove('is-error');
+  async function saveBatch({render=true}={}){
+    const payload=JSON.parse(JSON.stringify({
+      configs:batch.configs||[],results:batch.results||[]
+    }));
+    const write=async()=>{
+      const saved=await api('/api/pipeline/batch',payload);
+      const localConfigs=new Map((batch.configs||[]).map(item=>[item.id,item]));
+      batch=saved.pipeline_batch||payload;
+      for(const [id,selected] of pendingSelections){
+        const item=batch.configs.find(entry=>entry.id===id);
+        if(!item)continue;
+        if(item.selected===selected)pendingSelections.delete(id);
+        else item.selected=selected;
+      }
+      if(!render){
+        for(const item of batch.configs){
+          const local=localConfigs.get(item.id);
+          if(pendingSelections.has(item.id))item.selected=pendingSelections.get(item.id);
+          else if(local)item.selected=local.selected;
+        }
+      }
+      lastBatchJson=JSON.stringify(batch.configs||[]);
+      if(render)renderList();
+      status.textContent='Saved '+batch.configs.length+' configuration(s) to the Odometry Lab YAML.';
+      status.classList.remove('is-error');
+      return saved;
+    };
+    const operation=batchSaveQueue.catch(()=>{}).then(write);
+    batchSaveQueue=operation.catch(()=>{});
+    return operation;
   }
   function renderList(){
     const fingerprint=JSON.stringify(batch.configs||[]);
@@ -3597,9 +3634,23 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       checkbox.type='checkbox';
       checkbox.checked=!!config.selected;
       checkbox.addEventListener('change',async()=>{
-        config.selected=checkbox.checked;
-        try{await saveBatch();}
-        catch(error){checkbox.checked=!checkbox.checked;config.selected=checkbox.checked;status.textContent=error.message;status.classList.add('is-error');}
+        const previous=!!config.selected;
+        const selected=checkbox.checked;
+        config.selected=selected;
+        pendingSelections.set(config.id,selected);
+        checkbox.disabled=true;
+        try{
+          await saveBatch({render:false});
+        }catch(error){
+          config.selected=previous;
+          checkbox.checked=previous;
+          pendingSelections.delete(config.id);
+          lastBatchJson=JSON.stringify(batch.configs||[]);
+          status.textContent=error.message;
+          status.classList.add('is-error');
+        }finally{
+          checkbox.disabled=false;
+        }
       });
       const chooseText=document.createElement('span');
       chooseText.textContent='Simulate';
@@ -3754,6 +3805,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       await api('/api/pipeline/batch/run',{});
       status.textContent='Simulation batch started with the current motion profile and saved sensor rates.';
       status.classList.remove('is-error');
+      await poll();
     }catch(error){
       status.textContent=error.message;
       status.classList.add('is-error');
@@ -3763,25 +3815,29 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   function renderFromServerState(serverState){
     if(serverState?.pipeline_batch){
       batch=serverState.pipeline_batch;
+      for(const [id,selected] of pendingSelections){
+        const item=batch.configs.find(entry=>entry.id===id);
+        if(!item)continue;
+        if(item.selected===selected)pendingSelections.delete(id);
+        else item.selected=selected;
+      }
       batchLoaded=true;
       addButton.disabled=false;
       renderList();
     }
     const run=serverState?.batch_run||{};
+    runButton.disabled=run.state==='running';
     if(run.state==='running'){
       status.textContent='Running '+(run.completed||0)+' / '+(run.total||0)+
         (run.current?' · '+run.current:'');
       status.classList.remove('is-error');
-      runButton.disabled=true;
     }else if(run.state==='failed'){
       status.textContent='Batch stopped after '+(run.completed||0)+' / '+(run.total||0)+
         ' configurations: '+(run.error||'Unknown error');
       status.classList.add('is-error');
-      runButton.disabled=false;
     }else if(run.state==='complete'){
       status.textContent='Completed '+(run.completed||0)+' configuration(s). Results are ranked below by EKF position RMSE.';
       status.classList.remove('is-error');
-      runButton.disabled=false;
     }else{
       runButton.disabled=false;
     }
