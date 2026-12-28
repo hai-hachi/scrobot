@@ -101,6 +101,13 @@ class CoreTests(unittest.TestCase):
         self.assertIn("saveBatch({render:false})",ui)
         self.assertIn("pendingSelections",ui)
         self.assertIn("latestStatusPoll",ui)
+        self.assertIn("Match the data window to the canvas aspect ratio",ui)
+        self.assertIn('class="odo-metric-definitions"',ui)
+        self.assertNotIn("Magnetic field-vector angle is not an absolute heading",ui)
+        self.assertNotIn('id="actualWheelSpeed"',ui)
+        self.assertNotIn('id="nominalPreset"',ui)
+        layout=(REPO/"tools/labs/shared/lab_layout.js").read_text()
+        self.assertIn("['odo-load-yaml','Load YAML']",layout)
 
     def test_yaml_load_and_current_pipeline_backend_are_connected(self):
         ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
