@@ -22,9 +22,9 @@ from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu, JointState, MagneticField
 
 from core import (
-    StreamMeter, analyse, duration, interpolate_pose, pose_alignment,
-    quaternion_yaw, reference_trajectory, relative_xy_path, sequence_command,
-    validate
+    SimulationClockGuard, StreamMeter, analyse, duration, interpolate_pose,
+    pose_alignment, quaternion_yaw, reference_trajectory, relative_xy_path,
+    sequence_command, validate
 )
 
 
@@ -68,6 +68,7 @@ class OdometryDriver(Node):
         self.state = "idle"
         self.command = (0.0, 0.0)
         self.command_limiter=WheelCommandLimiter()
+        self.clock_guard=SimulationClockGuard()
         self.start_at = None
         self.last_time = None
         self.finished = None
@@ -194,7 +195,17 @@ class OdometryDriver(Node):
     def tick(self):
         with self.lock:
             now=self.now()
-            if self.last_time is not None and now<self.last_time-0.02:
+            clock_event=self.clock_guard.observe(now)
+            if clock_event=="waiting":
+                # Keep the old ROS bridge quiet until the replacement Gazebo
+                # process publishes its new /clock epoch. Do not turn this
+                # expected restart into an experiment abort.
+                self.command=(0.0,0.0)
+                self.send(0.0,0.0)
+                return
+            if clock_event=="expected_reset":
+                self.command_limiter.reset()
+            elif clock_event=="unexpected_reset":
                 self.abort_locked("Gazebo clock reset")
                 self.command_limiter.reset()
             self.last_time=now
@@ -217,6 +228,8 @@ class OdometryDriver(Node):
     def start(self,settings):
         clean=validate(settings)
         with self.lock:
+            if not self.clock_guard.ready:
+                raise RuntimeError("Waiting for Gazebo's new simulation clock after restart")
             if self.state in ("pre","running"):
                 raise RuntimeError("Experiment already running")
             if (self.last_joint_wall is None or
@@ -290,16 +303,26 @@ class OdometryDriver(Node):
 
     def reset_for_restart(self):
         with self.lock:
+            # Capture the old /clock epoch before the simulator is stopped.
+            # The timer remains alive and must not mistake the new world time
+            # of zero for an unexpected backward jump.
+            self.clock_guard.expect_restart(self.now())
             self.abort_locked("Gazebo restarting")
             self.state="idle"
+            self.problem=None
             self.start_at=None
-            self.last_time=None
+            self.last_time=self.clock_guard.last_time
             self.finished=None
             self.latest_pose=None
             self.last_joint_wall=None
             self.command_limiter.reset()
             self.history=defaultdict(list)
             self.streams={key: StreamMeter() for key in TOPICS}
+
+    def note_simulation_process_started(self):
+        """Allow the clock guard to accept the new Gazebo epoch."""
+        with self.lock:
+            self.clock_guard.mark_process_started()
 
     def _trajectory_status(self):
         alignment=pose_alignment(
@@ -351,7 +374,9 @@ class OdometryDriver(Node):
             return {
                 "state":self.state,"sim_time":round(self.now(),3),
                 "ready":joints_ready,
-                "experiment_ready":joints_ready and all(
+                "clock_ready":self.clock_guard.ready,
+                "clock_restart_pending":not self.clock_guard.ready,
+                "experiment_ready":joints_ready and self.clock_guard.ready and all(
                     item["ready"] for item in required_streams.values()
                 ),
                 "required_streams":required_streams,
