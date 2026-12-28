@@ -127,6 +127,49 @@ class CoreTests(unittest.TestCase):
         self.assertIn("grid-template-columns:minmax(0,1fr) minmax(0,7fr)",ui)
         self.assertIn("#odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr)",ui)
 
+    def test_description_toggle_covers_explanatory_copy_but_not_live_status(self):
+        ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
+        descriptions=(
+            '<p class="sc-description">Configure the measurement pipeline, tune estimators',
+            '<p class="sc-description">Publish saved frequencies to',
+            '<p class="sc-description">Measured rate is calculated from message-header timestamps',
+            '<p class="sc-description">Cumulative ticks and wheel angular velocity',
+            '<p class="sc-description">Gyroscope angular velocity and accelerometer linear acceleration',
+            '<p class="sc-description">Optional input for Madgwick',
+            '<p class="sc-description">Always consumes raw IMU',
+            '<p class="sc-description">When enabled, automatically consumes the optional magnetometer',
+            '<small class="odo-slot-note sc-description">Select the wheel measurements fused by the EKF',
+            '<small class="sc-description">Include angular velocity and linear acceleration together',
+            '<p class="sc-description">The active input slots and selected measurements',
+            '<p class="sc-description">Fused pose, orientation, and velocity',
+            '<p class="sc-description">Used for trajectory and error metrics',
+            '<p class="odo-footnote sc-description">The diagram shows the configured frontend topology',
+            '<p class="sc-description">Save pipeline configurations in the Odometry Lab YAML',
+            '<p class="sc-description">Saved configurations are stored in',
+            '<p id="odo-node-editor-subtitle" class="sc-description">Node details and configuration contract',
+            '<p class="odo-editor-preview-note sc-description">This interactive diagram is a frontend configuration draft',
+            '<span class="sc-description">Runtime telemetry is not supplied by this backend yet',
+            '<span class="sc-description">Process CPU measurement is not supplied yet',
+            '<span class="sc-description">Process memory measurement is not supplied yet',
+            '<span class="sc-description">Elapsed Gazebo simulation time',
+        )
+        for fragment in descriptions:
+            with self.subTest(description=fragment):
+                self.assertIn(fragment,ui)
+        for fragment in (
+            'id="runStatus" class="hint sc-contextual-message"',
+            'id="publishStatus" class="hint sc-contextual-message"',
+            'id="odo-batch-status" class="odo-batch-status"',
+        ):
+            self.assertIn(fragment,ui)
+            self.assertNotIn(fragment.replace('class="','class="sc-description '),ui)
+
+        components=(REPO/"tools/labs/shared/lab_components.js").read_text()
+        self.assertIn("const work = document.body",components)
+        self.assertIn("mark(work)",components)
+        self.assertIn("new MutationObserver(() => mark(work)).observe(work",components)
+        self.assertIn("!['p', 'span', 'small'].includes(tag)",components)
+
     def test_yaml_load_and_current_pipeline_backend_are_connected(self):
         ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
         backend=(REPO/"tools/labs/odometry_lab/backend/http_api.py").read_text()
