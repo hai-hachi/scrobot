@@ -453,6 +453,17 @@ def stationary_gyro_stats(raw_imu):
     }
 
 
+def _downsample_series(rows, limit=350):
+    """Keep plot payloads small while preserving the first and last samples."""
+    if len(rows) <= limit:
+        return rows
+    indices = sorted({
+        round(index * (len(rows) - 1) / (limit - 1))
+        for index in range(limit)
+    })
+    return [rows[index] for index in indices]
+
+
 def analyse(snapshot):
     """Score only final filtered odometry against independent Gazebo truth."""
     truth = snapshot.get("ground_truth", [])
@@ -493,9 +504,9 @@ def analyse(snapshot):
             ),
         },
         "series": {
-            "position": pose_series["position"],
-            "yaw": pose_series["yaw"],
-            "linear_velocity": linear_series,
-            "angular_velocity": angular_series,
+            "position": _downsample_series(pose_series["position"]),
+            "yaw": _downsample_series(pose_series["yaw"]),
+            "linear_velocity": _downsample_series(linear_series),
+            "angular_velocity": _downsample_series(angular_series),
         },
     }
