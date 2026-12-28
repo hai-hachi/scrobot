@@ -3695,8 +3695,8 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
           else if(local)item.selected=local.selected;
         }
       }
-      lastBatchJson=JSON.stringify(batch.configs||[]);
       if(render)renderList();
+      else lastBatchJson=JSON.stringify(batch.configs||[]);
       status.textContent='Saved '+batch.configs.length+' configuration(s) to the Odometry Lab YAML.';
       status.classList.remove('is-error');
       return saved;
