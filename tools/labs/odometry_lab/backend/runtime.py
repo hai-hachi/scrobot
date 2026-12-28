@@ -1048,10 +1048,16 @@ class Lab:
                 saved_pipeline==self.current_pipeline and
                 saved_batch==self.pipeline_batch
             )
+            trajectory_status=status.get("trajectory") or {}
+            reference_start=trajectory_status.get("alignment_time_s")
+            if reference_start is None:
+                reference_start=0.0
             status.update({
                 "runtime_contract":runtime_contract,
                 "settings":dict(self.settings),
-                "reference_path":reference_path(self.settings),
+                "reference_path":reference_path(
+                    self.settings,start_time=reference_start
+                ),
                 "pipeline":deepcopy(self.current_pipeline),
                 "pipeline_batch":deepcopy(self.pipeline_batch),
                 # Results already live under pipeline_batch; duplicating them
