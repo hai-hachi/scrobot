@@ -33,12 +33,12 @@ separately; they are not the backend launched by the README command.
 | Critical | The active HTTP handler rejected request bodies over 100 KB. The browser sent the complete batch, including every stored trajectory and error series, for a one-item Remove operation. This caused the reported `Invalid request size`. | Add/select/remove now use targeted JSON requests. The bulk compatibility endpoint has a 4 MiB cap and returns HTTP 413 with a size-specific error. |
 | High | Small batch mutations returned the entire batch history, sending large result arrays back to the browser unnecessarily. | Targeted add/select/remove responses now contain only their result metadata. The active status response no longer duplicates batch results inside both `pipeline_batch` and `batch_run`. |
 | High | Settings, pipeline and batch methods could mutate in-memory state before persistence completed. A disk/YAML error could leave memory inconsistent with the saved configuration. | Settings and pipeline values are committed after persistence. Batch mutations validate first, persist under the runtime lock, and roll back the in-memory batch if saving fails. |
-| High | A server shutdown could overlap a batch worker or a restart and allow a worker to launch Gazebo while the server was closing. | Added a closing state, restart/start guards, serialized process transitions, batch-worker drain on shutdown, and a stop guard during restart/batch execution. |
+| High | A server shutdown could overlap a batch worker or a restart and allow a worker to launch Gazebo while the server was closing. | Added a closing state, restart/start and state-mutation guards, serialized process transitions, and batch-worker drain on shutdown. Failed process/GUI/bridge shutdown retains its process or bridge handle and reports incomplete cleanup rather than discarding ownership. |
 | High | Non-finite ROS sensor values could reach metric calculations or strict JSON serialization. | The live ROS adapter, passive monitor, core metric functions and offline CSV reader reject NaN/Infinity samples before recording or analysis. |
 | Medium | The offline monitor retained every timing sample in memory for the lifetime of a run. | Replaced the unbounded timing-row list with constant-memory cumulative counters and Welford variance statistics. The live stream meters and ROS history/run buffers remain bounded. |
 | High | A failed recording write could leave a partially populated final recording folder. | Recording files are written into a staging directory and made visible with one directory rename only after every file is written successfully. Failed writes remove the staging directory. |
 | High | Published calibration was replaced before its staged YAML had been reloaded and validated. | The staged calibration is parsed and validated before replacement. A concurrent modification check prevents overwriting a file changed since the initial read; the backup is written and flushed before the atomic replace. |
-| Medium | The active local HTTP service relied on loopback binding but did not validate the Host/Origin headers or request media type. | Requests must use a local Host and same-origin HTTP Origin when present. POST requests must use JSON; request bodies must decode to a JSON object with a valid declared length. |
+| Medium | The active local HTTP service relied on loopback binding but did not validate the Host/Origin headers or request media type. | Requests must use a local Host and same-origin HTTP Origin when present. POST requests must use JSON; request bodies must decode to a JSON object with a valid declared length. Malformed saved YAML is returned as a controlled HTTP error instead of dropping the request thread. |
 | High | The launch command accepted ROS domain 0 (the physical-robot domain), and managed sessions inherited an arbitrary Gazebo partition from the shell. | Domain 0 is rejected; domain 77 is reserved for Mobility Lab unless explicitly attaching. Managed ODOMETRY sessions set a fresh per-session `GZ_PARTITION`. |
 
 ### Batch API contract
@@ -68,7 +68,8 @@ The ODOMETRY tests now cover:
 - non-finite odometry and offline CSV samples;
 - constant-memory timing statistics;
 - atomic calibration failure behavior and recording staging cleanup;
-- restart/stop guards during shutdown;
+- restart/stop and mutation guards during shutdown, including retained ownership when a process refuses to exit;
+- malformed YAML HTTP error handling;
 - ROS domain and Gazebo partition isolation at launch.
 
 No production controller configuration is changed by the batch API. Publishing remains a separate, explicit operation that writes only the simulation calibration file and creates a timestamped backup.
