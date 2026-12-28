@@ -135,8 +135,8 @@ def test_components():
 
 
 
-def test_infrastructure_grid():
-    """The shared Infrastructure card renders service tiles and one summary state."""
+def test_mesh_style_message_channels():
+    """Keyed Infrastructure and Notifications behave like the MESH adapter contract."""
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium',
                                     args=['--no-sandbox'])
@@ -144,52 +144,88 @@ def test_infrastructure_grid():
             page = browser.new_page(viewport={'width':1920,'height':1080})
             errors=[]
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.set_content("""<!doctype html><html><body class="sc-lab"
-              data-sc-message-prototype="shared" data-sc-infrastructure-card="grid">
+            page.set_content("""<!doctype html><html><body class="sc-lab sc-camera"
+              data-sc-message-prototype="shared">
               <header class="sc-masthead"><div class="sc-head-status"></div></header>
               <div class="sc-shell"><main class="sc-content">
-                <header class="sc-hero"><h1>Camera Lab</h1></header>
+                <header class="sc-hero"><h1>Camera Lab</h1><p id="health">Camera simulation · Running</p></header>
               </main></div>
+              <footer class="sc-actionbar"><div class="sc-experiment-status" role="status" aria-live="polite"></div></footer>
               </body></html>""")
             page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_theme.css'))
             page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
+            page.add_style_tag(content="""
+              body.sc-camera .sc-infrastructure-panel{width:100%;min-width:0;box-sizing:border-box}
+              body.sc-camera .sc-contextual-message{max-width:100%;overflow-wrap:anywhere}
+              body.sc-camera .sc-experiment-status{display:grid;min-width:245px;max-width:440px}
+            """)
             page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
-            card=page.locator('main .sc-infrastructure-card')
-            assert card.count()==1
-            assert card.locator('.sc-infrastructure-header h2').inner_text()=='Infrastructure'
-            page.evaluate("() => window.SCROBOT.reportConnection('connected')")
-            page.evaluate("""() => window.SCROBOT.setInfrastructureServices([
-              {key:'gazebo',label:'Gazebo',state:'running'},
-              {key:'rgb-camera',label:'RGB camera stream',state:'ready'},
-              {key:'image-bridge',label:'ROS image bridge',state:'running'}
-            ])""")
-            assert card.locator('.sc-infrastructure-item').count()==4
-            assert card.locator('[data-sc-infrastructure-service="gazebo"]').get_attribute('data-state')=='running'
-            assert card.locator('.sc-state-chip').inner_text()=='Running'
+
+            panel=page.locator('main .sc-infrastructure-panel')
+            assert panel.count()==1
+            page.wait_for_function("() => Boolean(window.SCROBOT?.setInfrastructureMessage && document.querySelector('#sc-notice-host #notice'))")
+
+            page.evaluate("""() => {
+              window.SCROBOT.reportConnection('connected');
+              window.SCROBOT.setInfrastructureMessage('camera-runtime',
+                'Gazebo process exited. Open Diagnostics for process output.','error');
+              window.SCROBOT.setInfrastructureMessage('camera-rgb-stream',
+                'Waiting for fresh RGB camera frames.','warning');
+            }""")
+            keyed=panel.locator('[data-sc-infrastructure-key]')
+            assert keyed.count()==2
+            assert panel.locator('[data-sc-infrastructure-key="camera-runtime"]').get_attribute('data-sc-state')=='failure'
+            assert panel.locator('[data-sc-infrastructure-key="camera-runtime"] .sc-infrastructure-detail').inner_text()==(
+                'Gazebo process exited. Open Diagnostics for process output.')
+
+            # Re-polling updates the stable key instead of appending another row.
+            page.evaluate("""() => window.SCROBOT.setInfrastructureMessage(
+              'camera-runtime','Gazebo process recovered; runtime is ready.','warning')""")
+            assert keyed.count()==2
+            assert panel.locator('[data-sc-infrastructure-key="camera-runtime"] .sc-infrastructure-detail').inner_text()==(
+                'Gazebo process recovered; runtime is ready.')
+            page.evaluate("() => window.SCROBOT.clearInfrastructureMessage('camera-rgb-stream')")
+            assert keyed.count()==1
+
             badge=page.locator('.sc-connection-badge')
             assert badge.inner_text()=='Backend: Connected'
+            page.evaluate("""() => {
+              window.SCROBOT.notify('AprilTag sweep started across 10 robot poses.','success');
+              const slot=document.querySelector('.sc-experiment-status');
+              const heading=document.createElement('strong');
+              heading.className='sc-experiment-heading';
+              heading.textContent='Camera · Distance sweep running';
+              const detail=document.createElement('span');
+              detail.className='sc-experiment-detail';
+              detail.textContent='3/10 pose commands · 3 measurements recorded';
+              slot.dataset.state='running';
+              slot.replaceChildren(heading,detail);
+            }""")
+            notice=page.locator('#sc-notice-host #notice')
+            assert notice.is_visible()
+            assert notice.inner_text()=='AprilTag sweep started across 10 robot poses.'
+            slot=page.locator('.sc-experiment-status')
+            assert slot.get_attribute('data-state')=='running'
+            assert slot.locator('.sc-experiment-heading').inner_text()=='Camera · Distance sweep running'
+            assert slot.locator('.sc-experiment-detail').inner_text().startswith('3/10')
 
-            page.evaluate("() => window.SCROBOT.reportConnection('transport-error','Connection refused')")
-            assert card.locator('[data-sc-infrastructure-service="backend"]').get_attribute('data-state')=='failed'
-            assert card.locator('.sc-state-chip').inner_text()=='Failed'
-            assert badge.inner_text()=='Backend: Disconnected'
-            backend_detail=card.locator('[data-sc-infrastructure-service="backend"] .sc-infrastructure-detail')
-            assert backend_detail.inner_text()=='Connection refused'
+            page.evaluate("""() => window.SCROBOT.notify(
+              'ROS/Gazebo operation failed. Inspect Diagnostics for the detailed log.','error')""")
+            assert notice.is_visible()
+            assert notice.get_attribute('role')=='alert'
+            assert notice.get_attribute('aria-live')=='assertive'
 
             for width in (1920,2560):
                 page.set_viewport_size({'width':width,'height':1080 if width==1920 else 1440})
-                geometry=card.evaluate("""el => ({
+                geometry=panel.evaluate("""el => ({
                   width:el.getBoundingClientRect().width,
                   parent:el.parentElement.clientWidth,
-                  scroll:el.scrollWidth,
-                  client:el.clientWidth,
-                  columns:getComputedStyle(el.querySelector('.sc-infrastructure-grid')).gridTemplateColumns
+                  scroll:el.scrollWidth,client:el.clientWidth
                 })""")
                 assert geometry['width']<=geometry['parent']+1,(width,geometry)
                 assert geometry['scroll']<=geometry['client']+1,(width,geometry)
-                assert geometry['columns'],(width,geometry)
             assert not errors,errors
-            print('Shared Infrastructure service card passed FHD/QHD browser checks')
+            print('MESH-style message channels passed FHD/QHD browser checks')
         finally:
             browser.close()
 
@@ -258,5 +294,5 @@ def test_publish_and_save_actions_do_not_overlap():
 
 if __name__ == '__main__':
     test_components()
-    test_infrastructure_grid()
+    test_mesh_style_message_channels()
     test_publish_and_save_actions_do_not_overlap()
