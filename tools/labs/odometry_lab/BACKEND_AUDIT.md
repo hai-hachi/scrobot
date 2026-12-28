@@ -77,7 +77,7 @@ The ODOMETRY tests now cover:
 - malformed YAML HTTP error handling;
 - ROS domain and Gazebo partition isolation at launch;
 - shared URDF wheel speed/acceleration envelopes, curvature-preserving scaling and independent wheel ramps;
-- profile-specific fixed 0.40 m/s / 2.00 rad/s motion inputs and limiter-shaped reference trajectory;
+- exact square and analytic Gerono reference geometry, acceleration-aware stop-spin-go square commands, and forward-only curvature-based figure-eight commands;
 - first-shared-sample frame alignment for paths and pose errors, including delayed EKF startup, with arbitrary world/odom offsets removed while subsequent drift remains measurable;
 - physical ground-truth-versus-reference errors kept separate from filtered-estimator-versus-ground-truth errors in metrics, CSV recordings, YAML batch summaries and chart traces;
 - 50/50 Results layout, square Plotly trajectory domain, equal-height metric stack, full-width comparison row and dropdown-only profile control;
