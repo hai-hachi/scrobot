@@ -1915,16 +1915,29 @@ function renderTrajectoryPlot(trajectory){
  const configurations=(trajectory.configurations||[]).filter(item=>Array.isArray(item.filtered)&&item.filtered.length>=2);
  const traces=[];
  const reference=trajectory.reference||configurations.find(item=>Array.isArray(item.reference)&&item.reference.length)?.reference;
- const referenceTrace=pathTrace("Ideal reference",reference,"#9db2c5","dash",2);if(referenceTrace)traces.push(referenceTrace);
  if(configurations.length){
+  const firstStart=Number(configurations[0].alignment_time_s??0);
+  const commonReferenceStart=configurations.every(item=>
+   Math.abs(Number(item.alignment_time_s??0)-firstStart)<1e-6
+  );
+  if(commonReferenceStart){
+   const referenceTrace=pathTrace("Ideal reference",reference,"#9db2c5","dash",2);
+   if(referenceTrace)traces.push(referenceTrace);
+  }
   configurations.forEach((item,index)=>{
    const name=item.config_name||("Configuration "+(index+1));
+   if(!commonReferenceStart){
+    const itemReference=pathTrace(name+" · ideal reference",item.reference,"#9db2c5","dash",1.8);
+    if(itemReference)traces.push(itemReference);
+   }
    const truthTrace=pathTrace(name+" · Gazebo ground truth",item.ground_truth,"#f7d65c","dot",2);
    if(truthTrace)traces.push(truthTrace);
    const estimateTrace=pathTrace(name+" · estimator",item.filtered,configurationColor(index),"solid",2);
    if(estimateTrace)traces.push(estimateTrace);
   });
  }else{
+  const referenceTrace=pathTrace("Ideal reference",reference,"#9db2c5","dash",2);
+  if(referenceTrace)traces.push(referenceTrace);
   const truthTrace=pathTrace("Gazebo ground truth",trajectory.ground_truth,"#f7d65c","dot",2);
   if(truthTrace)traces.push(truthTrace);
   const estimateTrace=pathTrace("Current estimator",trajectory.ekf,"#42d0c2","solid",2);
@@ -2081,6 +2094,7 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  const matchingConfigurations=matchingResults.filter(item=>item.trajectory?.filtered?.length>=2)
   .map((item,index)=>({
    config_id:item.config_id,config_name:item.config_name,
+   alignment_time_s:item.alignment_time_s,
    reference:item.trajectory.reference,ground_truth:item.trajectory.ground_truth,
    filtered:item.trajectory.filtered,color:configurationColor(index),
    error_series:item.error_series||{}
