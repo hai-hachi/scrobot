@@ -138,7 +138,7 @@ def validate_pipeline_batch(raw=None):
         raise ValueError("Pipeline batch results must be a list of at most 100 entries")
     clean_results = []
     allowed_result_keys = {
-        "config_id", "config_name", "position_rmse_m", "position_ise_m2_s",
+        "config_id", "config_name", "profile", "position_rmse_m", "position_ise_m2_s",
         "yaw_rmse_deg", "yaw_ise_deg2_s", "linear_velocity_rmse_m_s",
         "linear_velocity_ise_m2_s", "angular_velocity_rmse_rad_s",
         "angular_velocity_ise_rad2_s", "samples", "saved", "completed_at",
@@ -579,6 +579,7 @@ class Lab:
                 data=result.get("data") or {}
                 summary={
                     "config_id":item["id"],"config_name":item["name"],
+                    "profile":result.get("settings",{}).get("profile"),
                     "position_rmse_m":position.get("rmse"),
                     "position_ise_m2_s":position.get("ise"),
                     "yaw_rmse_deg":yaw.get("rmse"),
