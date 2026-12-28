@@ -57,6 +57,7 @@ from odometry_rate_config import (
 def experiment_streams_ready(status):
     """Require controller, EKF and independent Gazebo truth to be fresh."""
     if (not isinstance(status,dict) or not status.get("ready") or
+            not status.get("controller_active",False) or
             not status.get("clock_ready",False)):
         return False
     streams=status.get("streams")
