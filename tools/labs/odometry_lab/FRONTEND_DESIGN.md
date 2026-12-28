@@ -24,7 +24,7 @@ Use the NAV2/shared lab structure:
 
 - SCROBOT masthead with the lab name and infrastructure/connection status.
 - A compact four-card telemetry row: **RTF**, **CPU**, **RAM**, and **Sim time**.
-- Three primary workspace tabs: **Configure**, **Experiment**, and **Results**.
+- Two primary workspace tabs: **Configure** and **Experiment**. Results and comparison live below the motion/run controls inside Experiment.
 - A persistent bottom action bar for simulation lifecycle, profile operations, and experiment execution.
 - A shared status/notification region and collapsible runtime diagnostics.
 
@@ -206,9 +206,10 @@ Show blocking errors separately from non-blocking warnings. Do not allow a run t
 
 The initial page should reserve a clear area for repeat/sweep configuration, but the controls should only become active when the backend supports them. A sweep must identify which parameter varies and preserve all other settings in each immutable run snapshot.
 
-## 5. Results workspace
+## 5. Results within the Experiment workspace
 
-Organize results into three views:
+Keep results directly below the motion/run controls in the Experiment workspace.
+Organize the results area into three views:
 
 1. **Latest run**
 2. **Compare**
@@ -280,7 +281,7 @@ Map useful existing information into the new structure:
 
 - Existing topic timing/diagnostics → Sources.
 - Existing RTF/CPU/RAM metrics → global telemetry.
-- Existing trajectory and error plots → Results.
+- Existing trajectory and error plots → the Results panel inside Experiment.
 - Existing motion scenario controls → Experiment.
 - Existing rate controls → the relevant source or estimator settings, with rate semantics clearly distinguished.
 
@@ -290,7 +291,7 @@ Do not remove working experiment metrics, run lifecycle safety checks, or diagno
 
 ## 9. Frontend implementation sequence
 
-1. Build the shared page shell, three primary workspaces, telemetry row, persistent action bar, status messages, and diagnostics container.
+1. Build the shared page shell, the Configure and Experiment workspaces, telemetry row, persistent action bar, status messages, and diagnostics container.
 2. Build the Configure workspace layout with Sources, Pipeline, Madgwick, and EKF views using static/known baseline values.
 3. Connect each control to the finalized experiment configuration model and validation output.
 4. Build Experiment readiness and run controls without changing existing safe launch/stop behavior.
