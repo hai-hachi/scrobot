@@ -19,7 +19,8 @@ from core import (
     stationary_gyro_stats,
 )
 from odometry_rate_config import (
-    DEFAULT_RATES, load_rates, prepare_configurations, validated_rates,
+    DEFAULT_PIPELINE, DEFAULT_RATES, load_pipeline, load_rates,
+    prepare_configurations, validated_rates, validate_pipeline,
 )
 
 
@@ -165,6 +166,73 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(ekf.read_text(),source_ekf)
         with self.assertRaises(ValueError):
             validated_rates({**DEFAULT_RATES,"wheel_odom_hz":150})
+
+    def test_estimator_pipeline_generates_expected_ekf_inputs(self):
+        controllers=REPO/"src/scrobot_control/config/controllers.yaml"
+        ekf=REPO/"src/scrobot_localization/config/ekf.yaml"
+        with tempfile.TemporaryDirectory() as td:
+            pipeline={
+                "nodes":{"wheel":True,"madgwick":False,"heading":False,"magnetometer":False},
+                "wheel_fields":["x","y","vyaw"],
+                "imu_feedthrough":False,
+            }
+            produced=prepare_configurations(DEFAULT_RATES,controllers,ekf,td,pipeline=pipeline)
+            config=yaml.safe_load(Path(produced["ekf_params"]).read_text())["ekf_filter_node"]["ros__parameters"]
+            self.assertEqual(config["odom0_config"][0],True)
+            self.assertEqual(config["odom0_config"][1],True)
+            self.assertEqual(config["odom0_config"][7],False)
+            self.assertEqual(config["odom0_config"][11],True)
+            self.assertEqual(config["imu0"],"/imu/data_raw")
+            self.assertEqual(config["imu0_config"][11],True)
+            self.assertEqual(config["imu0_config"][12],True)
+            self.assertEqual(config["imu0_config"][13],True)
+            self.assertFalse(config["imu0_config"][5])
+
+    def test_madgwick_feedthrough_is_applied_as_one_group(self):
+        controllers=REPO/"src/scrobot_control/config/controllers.yaml"
+        ekf=REPO/"src/scrobot_localization/config/ekf.yaml"
+        pipeline={
+            "nodes":{"wheel":False,"madgwick":True,"heading":False,"magnetometer":True},
+            "wheel_fields":[],
+            "imu_feedthrough":True,
+        }
+        with tempfile.TemporaryDirectory() as td:
+            produced=prepare_configurations(DEFAULT_RATES,controllers,ekf,td,pipeline=pipeline)
+            config=yaml.safe_load(Path(produced["ekf_params"]).read_text())["ekf_filter_node"]["ros__parameters"]
+            self.assertFalse(any(config["odom0_config"]))
+            self.assertEqual(config["imu0"],"/imu/data")
+            self.assertTrue(config["imu0_config"][5])
+            self.assertTrue(config["imu0_config"][11])
+            self.assertTrue(config["imu0_config"][12])
+            self.assertTrue(config["imu0_config"][13])
+
+    def test_published_pipeline_yaml_defaults_and_validation(self):
+        published=REPO/"src/scrobot_simulation/config/odometry_calibration.yaml"
+        self.assertEqual(load_pipeline(published),validate_pipeline(DEFAULT_PIPELINE))
+        valid={
+            "nodes":{"wheel":True,"madgwick":True,"heading":False,"magnetometer":True},
+            "wheel_fields":["x","y","vy"],
+            "imu_feedthrough":False,
+        }
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"calibration.yaml"
+            path.write_text(yaml.safe_dump({"schema_version":1,"rates":DEFAULT_RATES,"pipeline":valid}))
+            self.assertEqual(load_pipeline(path),validate_pipeline(valid))
+        invalid={**valid,"wheel_fields":["x","not-a-field"]}
+        with self.assertRaises(ValueError):
+            validate_pipeline(invalid)
+        heading={**valid,"nodes":{**valid["nodes"],"heading":True}}
+        with self.assertRaisesRegex(ValueError,"preview-only"):
+            validate_pipeline(heading,publishable=True)
+
+    def test_main_sim_consumes_published_estimator_topology(self):
+        bringup=(REPO/"src/scrobot_bringup/launch/sim.launch.py").read_text()
+        local=(REPO/"src/scrobot_localization/launch/localization.launch.py").read_text()
+        lab=(REPO/"src/scrobot_simulation/launch/odometry_lab.launch.py").read_text()
+        self.assertIn("load_pipeline(odometry_config)",bringup)
+        self.assertIn("'use_madgwick': use_madgwick",bringup)
+        self.assertIn("condition=IfCondition(use_madgwick)",local)
+        self.assertIn('"use_madgwick": use_madgwick',lab)
 
     def test_main_sim_only_rate_wiring(self):
         sim=(REPO/"src/scrobot_simulation/launch/simulation.launch.py").read_text()
