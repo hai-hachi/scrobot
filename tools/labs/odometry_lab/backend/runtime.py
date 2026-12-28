@@ -133,10 +133,13 @@ def rates_of(settings):
 
 def publish_settings(settings, pipeline=None):
     """Back up and replace only the SIMULATION YAML, never hardware configs."""
-    before=load_rates(PUBLISHED)
+    before_doc=yaml.safe_load(PUBLISHED.read_text(encoding="utf-8"))
+    before=validated_rates(before_doc.get("rates"))
     after=rates_of(settings)
+    pipeline_was_published="pipeline" in before_doc
     before_pipeline=load_pipeline(PUBLISHED)
     after_pipeline=validate_pipeline(pipeline, publishable=True) if pipeline is not None else before_pipeline
+    include_pipeline=pipeline is not None or pipeline_was_published
     if before==after and before_pipeline==after_pipeline:
         return {"changed":False,"path":str(PUBLISHED),"backup":None,
                 "pipeline":after_pipeline}
@@ -149,8 +152,12 @@ def publish_settings(settings, pipeline=None):
     doc={
         "schema_version":1,
         "rates":after,
-        "pipeline":after_pipeline,
     }
+    # A rates-only Publish must preserve the original EKF source masks when
+    # no pipeline has ever been published. Explicit pipeline Publish adds
+    # this field; subsequent rates-only Publish operations retain it.
+    if include_pipeline:
+        doc["pipeline"]=after_pipeline
     new="# Simulation-only Odometry Lab published calibration.\n"+yaml.safe_dump(doc,sort_keys=False)
     with tempfile.NamedTemporaryFile(
         mode="w",encoding="utf-8",dir=PUBLISHED.parent,
