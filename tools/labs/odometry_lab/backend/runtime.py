@@ -203,6 +203,7 @@ def validate_pipeline_batch(raw=None):
         clean = {}
         for key, maximum in (
             ("config_id",80),("config_name",80),("saved",1000),("completed_at",48),
+            ("comparison_model",48),
         ):
             value=result.get(key)
             if isinstance(value,str) and value.strip():
@@ -895,6 +896,7 @@ class Lab:
                 settings=result.get("settings") or self.settings
                 summary={
                     "config_id":item["id"],"config_name":item["name"],
+                    "comparison_model":"ideal-reference-v1",
                     "profile":settings.get("profile"),
                     "motion_settings":{
                         key:settings.get(key)
