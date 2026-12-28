@@ -252,10 +252,14 @@ three sections. **Load YAML Lab Config** reloads them into the controls,
 pipeline editor, and simulation batch manager.
 
 The normal **Start Simulation** and **Restart Simulation** actions generate an
-isolated EKF parameter file from the current pipeline. The configuration
-covers the wheel-odometry enable state and selected 15-state EKF fields,
-Madgwick enable/bypass, optional magnetometer input, and the grouped IMU
-feedthrough (yaw rate plus planar acceleration). The Madgwick output or raw
+isolated controller and EKF parameter file from the current pipeline. The
+configuration covers the wheel-odometry enable state, wheel feedback source,
+selected 15-state EKF fields, Madgwick enable/bypass, optional magnetometer
+input, and the grouped IMU feedthrough (yaw rate plus planar acceleration).
+Choose **Encoder ticks** to use joint position feedback
+(position_feedback: true), or **RPM** to use joint angular-velocity
+feedback (position_feedback: false). Existing YAML snapshots that do not
+contain wheel_source default to Encoder ticks. The Madgwick output or raw
 IMU bypass is routed to the EKF as selected. A pipeline change after
 simulation startup requires a restart before a normal test can run.
 
@@ -270,10 +274,11 @@ reference for every selected pipeline, restarting the isolated simulation
 between configurations. Each completed recording and its metrics are saved,
 and the summary rows are persisted in `pipeline_batch.results`.
 
-The Results section ranks batch runs by **EKF position RMSE against independent
-Gazebo ground truth** (lowest first), with EKF yaw RMSE and wheel position RMSE
-shown for context. A missing metric is not treated as zero and is omitted from
-the ranking.
+The **Results and comparison** panel is part of the **Experiment** workspace,
+below the motion and run controls. It ranks batch runs by **EKF position RMSE
+against independent Gazebo ground truth** (lowest first), with EKF yaw RMSE and
+wheel position RMSE shown for context. A missing metric is not treated as zero
+and is omitted from the ranking.
 
 Each saved row also has a **Publish** action. It copies that configuration's
 supported pipeline and the saved lab rates into the simulation-only
