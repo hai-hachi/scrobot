@@ -112,7 +112,10 @@ class CoreTests(unittest.TestCase):
         self.assertIn("['configure','Configure',[configure]]",ui)
         self.assertIn("['experiment','Experiment',[experiment]]",ui)
         self.assertNotIn("['results','Results',[results]]",ui)
-        self.assertIn("saveBatch({render:false})",ui)
+        self.assertIn("api('/api/pipeline/batch/add',{config})",ui)
+        self.assertIn("api('/api/pipeline/batch/select',{",ui)
+        self.assertIn("api('/api/pipeline/batch/remove',{config_id:config.id})",ui)
+        self.assertNotIn("async function saveBatch",ui)
         self.assertIn("pendingSelections",ui)
         self.assertIn("latestStatusPoll",ui)
         runtime=(REPO/"tools/labs/odometry_lab/backend/runtime.py").read_text()
@@ -160,19 +163,24 @@ class CoreTests(unittest.TestCase):
         self.assertIn("grid-template-columns:minmax(0,1fr) minmax(0,7fr)",ui)
         self.assertIn("#odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr)",ui)
 
-    def test_batch_remove_refreshes_saved_configuration_list(self):
+    def test_batch_mutations_use_small_targeted_requests(self):
         ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
-        save_batch=ui.split("async function saveBatch",1)[1].split("function renderList",1)[0]
-        render_call=save_batch.index("if(render)renderList();")
-        no_render_fingerprint=save_batch.index(
-            "else lastBatchJson=JSON.stringify(batch.configs||[]);"
-        )
-        self.assertLess(render_call,no_render_fingerprint)
-        self.assertIn(
-            "batch.configs=batch.configs.filter(item=>item.id!==config.id);",
-            ui,
-        )
-        self.assertIn("try{await saveBatch();}",ui)
+        api=(REPO/"tools/labs/odometry_lab/backend/http_api.py").read_text()
+        runtime=(REPO/"tools/labs/odometry_lab/backend/runtime.py").read_text()
+        self.assertIn("api('/api/pipeline/batch/remove',{config_id:config.id})",ui)
+        self.assertIn("api('/api/pipeline/batch/select',{",ui)
+        self.assertIn("api('/api/pipeline/batch/add',{config})",ui)
+        self.assertNotIn("async function saveBatch",ui)
+        for route in (
+            'path=="/api/pipeline/batch/add"',
+            'path=="/api/pipeline/batch/remove"',
+            'path=="/api/pipeline/batch/select"',
+        ):
+            self.assertIn(route,api)
+        self.assertIn("def remove_pipeline_configuration(self, config_id):",runtime)
+        self.assertIn("def select_pipeline_configuration(self, config_id, selected):",runtime)
+        self.assertIn("MAX_JSON_BODY_BYTES=4*1024*1024",api)
+        self.assertIn("except RequestTooLargeError as exc:",api)
 
     def test_description_toggle_covers_explanatory_copy_but_not_live_status(self):
         ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
