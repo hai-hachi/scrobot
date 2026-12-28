@@ -681,14 +681,19 @@ class Lab:
             if not isinstance(raw, dict):
                 raise ValueError("Pipeline configuration must be an object")
             self._assert_batch_config_shape(raw)
+            config={
+                **raw,
+                "id":raw["id"].strip(),
+                "name":raw["name"].strip()[:80] or "Configuration",
+            }
             payload={
-                "configs":[*self.pipeline_batch["configs"],raw],
+                "configs":[*self.pipeline_batch["configs"],config],
                 "results":self.pipeline_batch["results"],
             }
             result=self._commit_pipeline_batch(payload)
             result["config"]=deepcopy(next(
                 item for item in self.pipeline_batch["configs"]
-                if item["id"]==raw["id"]
+                if item["id"]==config["id"]
             ))
             return result
 
@@ -699,6 +704,9 @@ class Lab:
             raise ValueError("A saved configuration requires id, name, selected and state")
         if not isinstance(raw["id"],str) or not isinstance(raw["name"],str):
             raise ValueError("A saved configuration ID and name must be strings")
+        config_id=raw["id"].strip()
+        if not config_id or len(config_id)>80:
+            raise ValueError("A saved configuration ID must contain 1 to 80 non-whitespace characters")
         if type(raw["selected"]) is not bool or not isinstance(raw["state"],dict):
             raise ValueError("A saved configuration requires a boolean selection and object state")
 
