@@ -3742,7 +3742,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     try{
       await api('/api/settings',fields());
       await syncCurrentPipeline();
-      await api('/api/config/save",{pipeline:readPipeline()});
+      await api('/api/config/save',{pipeline:readPipeline()});
       await api('/api/pipeline/batch/run',{});
       status.textContent='Simulation batch started with the current motion profile and saved sensor rates.';
       status.classList.remove('is-error');
