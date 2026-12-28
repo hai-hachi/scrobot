@@ -3683,7 +3683,6 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
   let batch={configs:[],results:[]};
   let batchLoaded=false;
   let lastBatchJson='';
-  let batchSaveQueue=Promise.resolve();
   const pendingSelections=new Map();
   // Keep Save Configuration visible while the initial YAML-backed state loads.
   // The click handler gives a specific loading message until it is safe to save.
@@ -3703,36 +3702,6 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     if(nodes.heading)pieces.push('Direct heading · preview only');
     return pieces.join(' / ');
   };
-  async function saveBatch({render=true}={}){
-    const payload=JSON.parse(JSON.stringify({
-      configs:batch.configs||[],results:batch.results||[]
-    }));
-    const write=async()=>{
-      const saved=await api('/api/pipeline/batch',payload);
-      const localConfigs=new Map((batch.configs||[]).map(item=>[item.id,item]));
-      batch=saved.pipeline_batch||payload;
-      for(const [id,selected] of pendingSelections){
-        const item=batch.configs.find(entry=>entry.id===id);
-        if(!item)continue;
-        if(item.selected!==selected)item.selected=selected;
-      }
-      if(!render){
-        for(const item of batch.configs){
-          const local=localConfigs.get(item.id);
-          if(pendingSelections.has(item.id))item.selected=pendingSelections.get(item.id);
-          else if(local)item.selected=local.selected;
-        }
-      }
-      if(render)renderList();
-      else lastBatchJson=JSON.stringify(batch.configs||[]);
-      status.textContent='Saved '+batch.configs.length+' configuration(s) to the Odometry Lab YAML.';
-      status.classList.remove('is-error');
-      return saved;
-    };
-    const operation=batchSaveQueue.catch(()=>{}).then(write);
-    batchSaveQueue=operation.catch(()=>{});
-    return operation;
-  }
   function renderList(){
     const fingerprint=JSON.stringify(batch.configs||[]);
     if(fingerprint===lastBatchJson)return;
@@ -3761,7 +3730,18 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
         pendingSelections.set(config.id,selected);
         checkbox.disabled=true;
         try{
-          await saveBatch({render:false});
+          const saved=await api('/api/pipeline/batch/select',{
+            config_id:config.id,selected
+          });
+          batch=saved.pipeline_batch||batch;
+          pendingSelections.delete(config.id);
+          for(const [id,pending] of pendingSelections){
+            const item=batch.configs.find(entry=>entry.id===id);
+            if(item)item.selected=pending;
+          }
+          lastBatchJson=JSON.stringify(batch.configs||[]);
+          status.textContent='Saved configuration selection.';
+          status.classList.remove('is-error');
         }catch(error){
           config.selected=previous;
           checkbox.checked=previous;
@@ -3821,10 +3801,21 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       remove.className='odo-secondary-button';
       remove.textContent='Remove';
       remove.addEventListener('click',async()=>{
-        const old=batch.configs.slice();
-        batch.configs=batch.configs.filter(item=>item.id!==config.id);
-        try{await saveBatch();}
-        catch(error){batch.configs=old;renderList();status.textContent=error.message;status.classList.add('is-error');}
+        remove.disabled=true;
+        try{
+          const saved=await api('/api/pipeline/batch/remove',{config_id:config.id});
+          batch=saved.pipeline_batch||batch;
+          pendingSelections.delete(config.id);
+          lastBatchJson='';
+          renderList();
+          status.textContent='Removed '+config.name+' and its saved results.';
+          status.classList.remove('is-error');
+        }catch(error){
+          status.textContent=error.message;
+          status.classList.add('is-error');
+        }finally{
+          remove.disabled=false;
+        }
       });
       actions.append(publish,remove);
       row.append(choose,main,actions);
@@ -3918,13 +3909,18 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const index=(batch.configs||[]).length+1;
       const pipeline=readPipeline();
       await api('/api/pipeline/current',pipeline);
-      batch.configs.push({
+      const config={
         id:'odo-pipeline-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
         name:'Configuration '+String(index).padStart(2,'0'),
         selected:false,
         state:pipeline
-      });
-      await saveBatch();
+      };
+      const saved=await api('/api/pipeline/batch/add',{config});
+      batch=saved.pipeline_batch||batch;
+      lastBatchJson='';
+      renderList();
+      status.textContent='Saved '+config.name+' to the Odometry Lab YAML.';
+      status.classList.remove('is-error');
     }catch(error){
       status.textContent=error.message;
       status.classList.add('is-error');
