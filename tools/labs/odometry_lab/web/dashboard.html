@@ -1384,35 +1384,14 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
    <table class="frequency"><thead><tr><th>Stream</th><th>Target sim Hz</th><th>Measured sim Hz</th><th>Wall Hz</th><th>Jitter</th><th>Age</th><th>Frame</th></tr></thead><tbody id="sensorRows"></tbody></table>
    <p>Measured rate is calculated from message-header timestamps (simulation time), not from browser refreshes. Stale streams and repeated timestamps are flagged.</p>
   </div>
-  <div class="panel">
+  <div class="panel sc-card sc-trajectory-card">
    <h2>Local trajectory vs ground truth</h2>
-   <canvas class="plot" id="trajectory" role="img" aria-label="Ground truth, wheel odometry and EKF trajectories"></canvas>
-   <div class="legend"><span style="--key:var(--amber)">Gazebo truth</span><span style="--key:var(--violet)">Wheel odom</span><span style="--key:var(--mint)">EKF fused</span></div>
-   <p class="sc-description">Each estimate is aligned only at the start. Position drift remains visible; estimates are not re-aligned at the end.</p>
-   <div class="compare">
-    <div class="tile"><small>Wheel position RMSE</small><strong id="wheelPos">—</strong><span>meters</span></div>
-    <div class="tile"><small>EKF position RMSE</small><strong id="ekfPos">—</strong><span>meters</span></div>
-    <div class="tile"><small>EKF yaw RMSE</small><strong id="ekfYaw">—</strong><span>degrees</span></div>
+   <canvas class="plot" id="trajectory" role="img" aria-label="Gazebo ground truth and each configuration's final filtered odometry path"></canvas>
+   <div class="legend" id="trajectoryLegend">
+    <span style="--key:var(--amber)">Gazebo ground truth</span>
+    <span style="--key:var(--mint)">Filtered odometry</span>
    </div>
-  </div>
-  <div class="panel">
-   <h2>Heading comparison</h2>
-   <canvas class="plot" id="heading" role="img" aria-label="Relative heading from Gazebo, wheel, IMU and EKF"></canvas>
-   <div class="legend"><span style="--key:var(--amber)">Truth</span><span style="--key:var(--violet)">Wheel yaw</span><span style="--key:var(--mint)">EKF yaw</span><span style="--key:var(--rose)">Madgwick IMU yaw</span></div>
-   <div class="compare">
-    <div class="tile"><small>Wheel yaw RMSE</small><strong id="wheelYaw">—</strong><span>degrees</span></div>
-    <div class="tile"><small>IMU yaw RMSE</small><strong id="imuYaw">—</strong><span>degrees</span></div>
-    <div class="tile"><small>Magnetic field</small><strong id="fieldStrength">—</strong><span>µT (raw field magnitude)</span></div>
-   </div>
-   <h3 style="margin-top:18px">Sensor accuracy vs independent Gazebo truth</h3>
-   <div class="compare">
-    <div class="tile"><small>Wheel forward-speed RMSE</small><strong id="wheelVelocity">—</strong><span>m/s</span></div>
-    <div class="tile"><small>Wheel yaw-rate RMSE</small><strong id="wheelYawRate">—</strong><span>rad/s</span></div>
-    <div class="tile"><small>IMU gyro-z rate RMSE</small><strong id="gyroYawRate">—</strong><span>rad/s</span></div>
-    <div class="tile"><small>Magnetic relative yaw RMSE</small><strong id="magneticYaw">—</strong><span>degrees</span></div>
-    <div class="tile"><small>IMU mean gyro-z</small><strong id="gyroMean">—</strong><span>rad/s; bias only when stationary</span></div>
-   </div>
-  
+   <p class="sc-description">Only the final filtered odometry is plotted. Each configuration is aligned to its own initial pose and compared with the same Gazebo reference path; no end-of-run correction is applied.</p>
   </div>
   <p>CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
  </section>
@@ -1659,40 +1638,40 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
       
     </section>
     <section id="experiment-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Experiment</h2><p class="sc-description">Run one repeatable motion profile in an isolated Gazebo simulation. The lab records wheel feedback, IMU streams, Madgwick orientation, EKF output, and independent ground truth so you can compare sensor and estimator behavior.</p></div><span class="odo-pill odo-pill-current">Motion and evaluation</span></div>
-      <div class="odo-grid-two odo-experiment-grid">
+      <div class="odo-workspace-heading"><div><h2>Experiment</h2><p class="sc-description">Run a repeatable motion profile and compare the final filtered odometry against independent Gazebo ground truth.</p></div><span class="odo-pill odo-pill-current">Filtered odometry evaluation</span></div>
+      <div class="odo-run-grid">
         <div id="odo-motion-host"></div>
-        <section class="panel sc-card odo-card">
-          <div class="odo-card-heading"><div><h2>Experiment protocol</h2><p>Current execution and evaluation sequence</p></div></div>
-          <div class="odo-protocol-step"><b>01</b><div><strong>Start isolated simulation</strong><p>Wait for Gazebo, the wheel controller, and required publishers.</p></div></div>
-          <div class="odo-protocol-step"><b>02</b><div><strong>Record a motion profile</strong><p>Wheel odometry, IMU, Madgwick, EKF, and truth streams are recorded.</p></div></div>
-          <div class="odo-protocol-step"><b>03</b><div><strong>Evaluate estimates</strong><p>Compare relative trajectories and heading against independent truth.</p></div></div>
-          <div class="odo-note-row"><strong>Current scope</strong><span>One motion profile per run. The batch manager in Configure can rerun saved estimator configurations against the same profile and reference path.</span></div>
-        </section>
+        <div id="odo-trajectory-host"></div>
       </div>
     </section>
 
     <section id="results-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Results and comparison</h2><p class="sc-description">Review the latest run's trajectory, heading, and error metrics. Saved pipeline batches are ranked by EKF position RMSE against the independent Gazebo reference; lower RMSE indicates a closer position estimate for the same test path.</p></div></div>
-      <section class="panel sc-card odo-card">
+      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">The four metrics below use only the final filtered odometry and time-aligned Gazebo ground truth. RMSE summarizes sample error; ISE integrates squared error over simulation time.</p></div></div>
+      <div class="odo-filtered-metric-grid">
+        <article class="panel sc-card odo-metric-card">
+          <div class="odo-metric-card-heading"><h3>Position error</h3><div><span>RMSE <b id="metric-position-rmse">—</b> m</span><span>ISE <b id="metric-position-ise">—</b> m²·s</span></div></div>
+          <canvas id="metric-position" class="odo-error-plot" role="img" aria-label="Filtered odometry position error over time"></canvas>
+        </article>
+        <article class="panel sc-card odo-metric-card">
+          <div class="odo-metric-card-heading"><h3>Yaw error</h3><div><span>RMSE <b id="metric-yaw-rmse">—</b> °</span><span>ISE <b id="metric-yaw-ise">—</b> °²·s</span></div></div>
+          <canvas id="metric-yaw" class="odo-error-plot" role="img" aria-label="Filtered odometry yaw error over time"></canvas>
+        </article>
+        <article class="panel sc-card odo-metric-card">
+          <div class="odo-metric-card-heading"><h3>Linear velocity error</h3><div><span>RMSE <b id="metric-linear-rmse">—</b> m/s</span><span>ISE <b id="metric-linear-ise">—</b> m²/s</span></div></div>
+          <canvas id="metric-linear-velocity" class="odo-error-plot" role="img" aria-label="Filtered odometry linear velocity error over time"></canvas>
+        </article>
+        <article class="panel sc-card odo-metric-card">
+          <div class="odo-metric-card-heading"><h3>Angular velocity error</h3><div><span>RMSE <b id="metric-angular-rmse">—</b> rad/s</span><span>ISE <b id="metric-angular-ise">—</b> rad²/s</span></div></div>
+          <canvas id="metric-angular-velocity" class="odo-error-plot" role="img" aria-label="Filtered odometry angular velocity error over time"></canvas>
+        </article>
+      </div>
+      <section class="panel sc-card odo-card odo-batch-results">
+        <div class="odo-card-heading"><h2>Configuration comparison</h2></div>
         <div id="odo-batch-results" aria-live="polite">
-          <p class="odo-results-empty">Run selected configurations to build an accuracy ranking against the same ground-truth path.</p>
+          <p class="odo-results-empty">Run selected configurations to compare their final filtered odometry against the same Gazebo path.</p>
         </div>
       </section>
-      <div id="odo-results-host"></div>
-      <details class="odo-metric-definitions">
-        <summary>Metric definitions</summary>
-        <div class="odo-metric-definition-grid">
-          <div><strong>Position RMSE · m</strong><p>Root mean square of the XY distance error against Gazebo ground truth. Samples are time-aligned, and both paths are expressed relative to their own first pose. Lower is better.</p></div>
-          <div><strong>Yaw RMSE · degrees</strong><p>Root mean square of the wrapped heading difference against ground truth. The initial heading is removed, so this measures relative heading drift rather than absolute compass alignment.</p></div>
-          <div><strong>Forward-speed RMSE · m/s</strong><p>Time-aligned difference between wheel forward speed and Gazebo body forward speed. This evaluates velocity feedback directly; it is not position error.</p></div>
-          <div><strong>Yaw-rate RMSE · rad/s</strong><p>Time-aligned difference between measured wheel or IMU Z-axis angular rate and Gazebo yaw rate.</p></div>
-          <div><strong>IMU yaw RMSE · degrees</strong><p>Madgwick relative yaw change compared with Gazebo relative yaw change. It does not score an absolute initial orientation.</p></div>
-          <div><strong>Magnetic relative yaw RMSE · degrees</strong><p>Change in horizontal magnetic-vector angle compared with the robot's relative yaw change. It is not calibrated north-heading accuracy.</p></div>
-          <div><strong>Magnetic field · µT</strong><p>Magnitude of the raw magnetic-field vector. It describes field strength, not heading accuracy.</p></div>
-          <div><strong>Mean gyro-Z · rad/s</strong><p>Mean measured Z-axis gyro rate. Interpret it as a bias estimate only while the robot is stationary; during motion it includes real rotation.</p></div>
-        </div>
-      </details>
+      <div id="odo-results-description-host"></div>
     </section>
 
     <div id="odo-legacy-publish" hidden></div>
