@@ -34,6 +34,8 @@
   <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>ros_gz_image</exec_depend>
   <exec_depend>gz_ros2_control</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
 
   <exec_depend>rosgraph_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
