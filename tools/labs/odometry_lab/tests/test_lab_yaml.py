@@ -50,6 +50,7 @@ class OdometryYamlTests(unittest.TestCase):
                 "motion_settings":{"profile":"straight","linear_m_s":0.25,"angular_rad_s":0.8,"pre_s":2.0},
                 "ekf_position_rmse_m":0.012,"unknown":"discarded",
                 "trajectory":{
+                    "reference":[[0,0],[0.5,0],[1,0]],
                     "ground_truth":[[0,0],[0.5,0],[1,0]],
                     "filtered":[[0,0],[0.5,0.1],[1,0.2],["bad",0]],
                 },
@@ -70,6 +71,7 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(batch["results"][0]["motion_settings"],{
             "profile":"straight","linear_m_s":0.25,"angular_rad_s":0.8,"pre_s":2.0,
         })
+        self.assertEqual(batch["results"][0]["trajectory"]["reference"],[[0.0,0.0],[0.5,0.0],[1.0,0.0]])
         self.assertEqual(batch["results"][0]["trajectory"]["ground_truth"],[[0.0,0.0],[0.5,0.0],[1.0,0.0]])
         self.assertEqual(batch["results"][0]["trajectory"]["filtered"],[[0.0,0.0],[0.5,0.1],[1.0,0.2]])
         error_series=batch["results"][0]["error_series"]
