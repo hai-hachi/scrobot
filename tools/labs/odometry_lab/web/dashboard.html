@@ -3818,6 +3818,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const name=document.createElement('strong');
       name.textContent=config.name||('Configuration '+(index+1));
       const detail=document.createElement('small');
+      detail.className='sc-description';
       detail.textContent=describePipeline(config.state||{});
       main.append(name,detail);
       const actions=document.createElement('div');
