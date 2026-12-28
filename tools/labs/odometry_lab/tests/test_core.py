@@ -13,8 +13,9 @@ sys.path.insert(0,str(LAB))
 sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 
 from core import (
-    DEFAULTS, StreamMeter, StreamTiming, analyse, duration, interpolate_pose, reference_path,
-    pose_metrics, quaternion_yaw, relative, segments, sequence_command,
+    DEFAULTS, StreamMeter, StreamTiming, analyse, duration, interpolate_pose,
+    pose_alignment, reference_path, pose_metrics, quaternion_yaw, relative,
+    segments, sequence_command,
     validate, wrap, profile_wheel_limit, velocity_error_metrics, magnetic_relative_heading_metrics,
     stationary_gyro_stats, pose_error_series, relative_xy_path, scalar_error_series,
 )
@@ -178,6 +179,58 @@ class CoreTests(unittest.TestCase):
         drift=pose_error_series(drifting,truth)
         self.assertAlmostEqual(drift["position"][0]["error"],0.0,places=8)
         self.assertGreater(drift["position"][-1]["error"],0.004)
+
+    def test_late_ekf_start_aligns_at_first_shared_timestamp_without_aborting(self):
+        truth_origin={"x":10.0,"y":5.0,"yaw":1.0}
+        estimate_origin={"x":20.0,"y":-8.0,"yaw":-0.5}
+        truth=[]
+        estimate=[]
+        for index in range(-2,11):
+            t=index*0.01
+            distance=max(0.0,t-0.03)
+            truth.append({
+                "t":t,
+                "x":truth_origin["x"]+math.cos(truth_origin["yaw"])*distance,
+                "y":truth_origin["y"]+math.sin(truth_origin["yaw"])*distance,
+                "yaw":truth_origin["yaw"]+0.2*distance,
+            })
+            if t>=0.03:
+                estimate.append({
+                    "t":t,
+                    "x":estimate_origin["x"]+math.cos(estimate_origin["yaw"])*distance,
+                    "y":estimate_origin["y"]+math.sin(estimate_origin["yaw"])*distance,
+                    "yaw":estimate_origin["yaw"]+0.2*distance,
+                })
+        alignment=pose_alignment(estimate,truth)
+        self.assertIsNotNone(alignment)
+        self.assertAlmostEqual(alignment["time"],0.03,places=8)
+        errors=pose_error_series(estimate,truth)
+        self.assertGreaterEqual(len(errors["position"]),5)
+        self.assertAlmostEqual(errors["position"][0]["t"],0.03,places=8)
+        self.assertAlmostEqual(errors["position"][0]["error"],0.0,places=8)
+        self.assertAlmostEqual(errors["yaw"][0]["error"],0.0,places=8)
+        self.assertLess(max(row["error"] for row in errors["position"]),1e-7)
+
+        gt_path=relative_xy_path(
+            truth,origin=alignment["truth_origin"],start_time=alignment["time"]
+        )
+        ekf_path=relative_xy_path(
+            estimate,origin=alignment["estimate_origin"],start_time=alignment["time"]
+        )
+        self.assertEqual(gt_path[0],[0.0,0.0])
+        self.assertEqual(ekf_path[0],[0.0,0.0])
+        for gt,ekf in zip(gt_path,ekf_path):
+            self.assertAlmostEqual(gt[0],ekf[0],places=4)
+            self.assertAlmostEqual(gt[1],ekf[1],places=4)
+
+    def test_reference_path_crops_and_rebases_to_late_alignment_time(self):
+        full=reference_path(DEFAULTS)
+        cropped=reference_path(DEFAULTS,start_time=0.10)
+        self.assertEqual(full[0],[0.0,0.0])
+        self.assertEqual(cropped[0],[0.0,0.0])
+        self.assertLess(len(cropped),len(full))
+        self.assertAlmostEqual(cropped[-1][0],full[-1][0]-0.10*0.40,places=3)
+        self.assertAlmostEqual(cropped[-1][1],0.0,places=4)
 
     def test_scalar_velocity_errors_exclude_pre_run_samples(self):
         truth=[{"t":i*0.01,"vx":0.4} for i in range(7)]
