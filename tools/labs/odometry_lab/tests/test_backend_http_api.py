@@ -16,6 +16,13 @@ sys.path.insert(0,str(ROOT/"tools/labs/odometry_lab"))
 from backend.http_api import Handler, MAX_JSON_BODY_BYTES, RequestTooLargeError
 
 
+class ActiveServerWiringTests(unittest.TestCase):
+    def test_documented_server_uses_the_tested_backend_handler(self):
+        source=(ROOT/"tools/labs/odometry_lab/server.py").read_text()
+        self.assertIn("from odometry_lab.backend.http_api import Handler",source)
+        self.assertNotIn("from odometry_lab.http_api import Handler",source)
+
+
 class RequestBodyTests(unittest.TestCase):
     def test_json_body_larger_than_old_100kb_limit_is_accepted(self):
         payload=json.dumps({"value":"x"*120_000}).encode("utf-8")
