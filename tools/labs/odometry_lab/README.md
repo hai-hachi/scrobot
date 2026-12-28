@@ -62,6 +62,15 @@ from an unexpected reset during an experiment. The batch will not start the
 next configuration until the replacement simulation clock and fresh wheel,
 ground-truth and EKF streams are ready.
 
+The ROS driver does not publish velocity commands while waiting for the new
+clock epoch or while `diff_drive_controller` is inactive. It polls
+`/controller_manager/list_controllers` asynchronously and requires the
+controller state to be `active` before declaring the wheel controller ready
+or starting an experiment. If the controller becomes inactive mid-run, the
+driver aborts rather than sending rejected Twist messages. TF buffers may log
+a time-jump warning when Gazebo resets /clock; they clear and refill from the
+new epoch, which is expected during a managed restart.
+
 The GUI can set the wheel odometry publish rate **10–100 Hz**, while IMU,
 magnetometer, EKF and Gazebo truth can be requested at **10–200 Hz**. A
 controller output above its physical 100 Hz update cadence would duplicate
