@@ -1816,16 +1816,24 @@ function graph(name,trajectory){
    .filter(row=>row.t!=null&&valid(row)&&Number.isFinite(Number(row.t)))
    .slice().sort((a,b)=>Number(a.t)-Number(b.t))
    .filter((row,index,items)=>index===0||Number(row.t)>Number(items[index-1].t));
-  if(name==="trajectory"){
-   for(const [id,color] of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"]]){
-    const rows=ordered(trajectory[id]||[],r=>
-     r.x!=null&&r.y!=null&&r.yaw!=null&&Number.isFinite(Number(r.x))&&Number.isFinite(Number(r.y))&&Number.isFinite(Number(r.yaw)));
-    if(rows.length<2)continue;
-    const origin=rows[0],c=Math.cos(origin.yaw),s=Math.sin(origin.yaw);
-    series.push({id,color,coords:rows.map(row=>{
-     const dx=Number(row.x)-Number(origin.x),dy=Number(row.y)-Number(origin.y);
-     return [c*dx+s*dy,-s*dx+c*dy];
-    })});
+   if(name==="trajectory"){
+    g.textAlign="center";g.fillText("X (m)",padLeft+ws/2,h-8);
+    g.save();g.translate(13,padTop+hs/2);g.rotate(-Math.PI/2);g.textAlign="center";
+    g.fillText("Y (m)",0,0);g.restore();
+    g.textAlign="left";g.fillText(xmin.toFixed(1),padLeft,h-8);
+    g.textAlign="right";g.fillText(xmax.toFixed(1),w-padRight,h-8);
+    g.fillText(ymax.toFixed(1),padLeft-6,padTop+7);
+    g.fillText(ymin.toFixed(1),padLeft-6,h-padBottom);
+    g.textAlign="left";
+   }else{
+    g.textAlign="center";g.fillText("Time (s)",padLeft+ws/2,h-8);
+    g.save();g.translate(13,padTop+hs/2);g.rotate(-Math.PI/2);g.textAlign="center";
+    g.fillText("Relative heading (deg)",0,0);g.restore();
+    g.textAlign="left";g.fillText(xmin.toFixed(1),padLeft,h-8);
+    g.textAlign="right";g.fillText(xmax.toFixed(1),w-padRight,h-8);
+    g.fillText(ymax.toFixed(1),padLeft-6,padTop+7);
+    g.fillText(ymin.toFixed(1),padLeft-6,h-padBottom);
+    g.textAlign="left";
    }
   }else{
    for(const [id,color] of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"],["imu_orientation","#ed8ca8"]]){
