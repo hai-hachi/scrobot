@@ -610,9 +610,14 @@ class Lab:
             saved_settings=validate(_settings_without_batch(saved_yaml)) if saved_yaml is not None else None
             saved_pipeline=validate_pipeline(saved_yaml.get("pipeline",DEFAULT_PIPELINE)) if saved_yaml is not None else None
             saved_batch=validate_pipeline_batch(saved_yaml.get("pipeline_batch")) if saved_yaml is not None else None
+            published_document=yaml.safe_load(PUBLISHED.read_text(encoding="utf-8"))
             published_pipeline=load_pipeline(PUBLISHED)
+            pipeline_is_explicit=(
+                isinstance(published_document,dict) and "pipeline" in published_document
+            )
             published_match=(
                 saved_settings is not None and
+                pipeline_is_explicit and
                 load_rates(PUBLISHED)==rates_of(saved_settings) and
                 published_pipeline==saved_pipeline
             )
