@@ -1713,19 +1713,19 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
         <div id="odo-metrics-host">
       <div class="odo-filtered-metric-grid" id="odo-filtered-metric-grid">
         <article class="panel sc-card odo-metric-card">
-          <div class="odo-metric-card-heading"><h3>Position error</h3><div><span>RMSE <b id="metric-position-rmse">—</b> m</span><span>ISE <b id="metric-position-ise">—</b> m²·s</span></div></div>
+          <div class="odo-metric-card-heading"><h3>Position deviation</h3><div><span>Estimator RMSE <b id="metric-position-rmse">—</b> m</span><span>Estimator ISE <b id="metric-position-ise">—</b> m²·s</span><span>GT vs ideal RMSE <b id="metric-physical-position-rmse">—</b> m</span><span>GT vs ideal ISE <b id="metric-physical-position-ise">—</b> m²·s</span></div></div>
           <div id="metric-position" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry position error over time"></div>
         </article>
         <article class="panel sc-card odo-metric-card">
-          <div class="odo-metric-card-heading"><h3>Yaw error</h3><div><span>RMSE <b id="metric-yaw-rmse">—</b> °</span><span>ISE <b id="metric-yaw-ise">—</b> °²·s</span></div></div>
+          <div class="odo-metric-card-heading"><h3>Yaw deviation</h3><div><span>Estimator RMSE <b id="metric-yaw-rmse">—</b> °</span><span>Estimator ISE <b id="metric-yaw-ise">—</b> °²·s</span><span>GT vs ideal RMSE <b id="metric-physical-yaw-rmse">—</b> °</span><span>GT vs ideal ISE <b id="metric-physical-yaw-ise">—</b> °²·s</span></div></div>
           <div id="metric-yaw" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry yaw error over time"></div>
         </article>
         <article class="panel sc-card odo-metric-card">
-          <div class="odo-metric-card-heading"><h3>Linear velocity error</h3><div><span>RMSE <b id="metric-linear-rmse">—</b> m/s</span><span>ISE <b id="metric-linear-ise">—</b> m²/s</span></div></div>
+          <div class="odo-metric-card-heading"><h3>Linear velocity deviation</h3><div><span>Estimator RMSE <b id="metric-linear-rmse">—</b> m/s</span><span>Estimator ISE <b id="metric-linear-ise">—</b> m²/s</span><span>GT vs ideal RMSE <b id="metric-physical-linear-rmse">—</b> m/s</span><span>GT vs ideal ISE <b id="metric-physical-linear-ise">—</b> m²/s</span></div></div>
           <div id="metric-linear-velocity" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry linear velocity error over time"></div>
         </article>
         <article class="panel sc-card odo-metric-card">
-          <div class="odo-metric-card-heading"><h3>Angular velocity error</h3><div><span>RMSE <b id="metric-angular-rmse">—</b> rad/s</span><span>ISE <b id="metric-angular-ise">—</b> rad²/s</span></div></div>
+          <div class="odo-metric-card-heading"><h3>Angular velocity deviation</h3><div><span>Estimator RMSE <b id="metric-angular-rmse">—</b> rad/s</span><span>Estimator ISE <b id="metric-angular-ise">—</b> rad²/s</span><span>GT vs ideal RMSE <b id="metric-physical-angular-rmse">—</b> rad/s</span><span>GT vs ideal ISE <b id="metric-physical-angular-ise">—</b> rad²/s</span></div></div>
           <div id="metric-angular-velocity" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry angular velocity error over time"></div>
         </article>
         </div>
@@ -2074,7 +2074,7 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
   row.innerHTML='<td>'+title+'</td><td class="mono">'+configured+'</td><td class="mono '+(stale?"warn":"ok")+'">'+fmt(m.sim_hz??m.hz,1)+' Hz</td><td class="mono">'+fmt(m.wall_hz,1)+' Hz</td><td class="mono">'+fmt(m.jitter_ms,2)+' ms</td><td class="mono">'+fmt(m.last_age_wall_s,2)+' s</td><td class="mono">'+(m.frame_id||"—")+'</td>';
   body.append(row)
  }
- const metrics=s.metrics||{},filtered=metrics.filtered||{};
+ const metrics=s.metrics||{},filtered=metrics.filtered||{},physical=metrics.physical||{};
  const metricValue=(id,value,dp)=>{const node=$(id);if(node)node.textContent=fmt(value,dp)};
  metricValue("metric-position-rmse",filtered.position?.rmse,4);
  metricValue("metric-position-ise",filtered.position?.ise,6);
@@ -2084,6 +2084,14 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  metricValue("metric-linear-ise",filtered.linear_velocity?.ise,6);
  metricValue("metric-angular-rmse",filtered.angular_velocity?.rmse,4);
  metricValue("metric-angular-ise",filtered.angular_velocity?.ise,6);
+ metricValue("metric-physical-position-rmse",physical.position?.rmse,4);
+ metricValue("metric-physical-position-ise",physical.position?.ise,6);
+ metricValue("metric-physical-yaw-rmse",physical.yaw?.rmse,3);
+ metricValue("metric-physical-yaw-ise",physical.yaw?.ise,5);
+ metricValue("metric-physical-linear-rmse",physical.linear_velocity?.rmse,4);
+ metricValue("metric-physical-linear-ise",physical.linear_velocity?.ise,6);
+ metricValue("metric-physical-angular-rmse",physical.angular_velocity?.rmse,4);
+ metricValue("metric-physical-angular-ise",physical.angular_velocity?.ise,6);
  const savedBatchResults=s.batch_run?.results?.length?s.batch_run.results:(s.pipeline_batch?.results||[]);
  const sameMotion=(item,settings)=>{
   if(item.profile!==settings?.profile)return false;
