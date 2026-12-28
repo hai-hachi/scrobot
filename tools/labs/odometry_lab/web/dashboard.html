@@ -1707,7 +1707,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
     </section>
 
     <section id="results-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">Each trajectory is registered to its own pose at the first shared sample at or after t=0, so world/odom frame origins do not create a false offset. The reference path includes the same velocity and acceleration limits as the live command.</p></div></div>
+      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">Three independent views: ideal mathematical reference, realized Gazebo ground truth, and each configuration's estimated path. Amber metric traces show physical deviation (ground truth vs ideal); named configuration traces show estimation error (estimate vs ground truth).</p></div></div>
       <div class="odo-results-main-grid">
         <div id="odo-trajectory-host"></div>
         <div id="odo-metrics-host">
@@ -2086,8 +2086,22 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
    rows:item.error_series?.[key]||[],
    color:configurationColor(index)
   })).filter(item=>item.rows.length>=2);
-  if(!rows.length&&Array.isArray(series[key])&&series[key].length>=2){
-   rows.push({config_name:"Current run",rows:series[key],color:configurationColor(0)});
+  const savedPhysical=matchingResults.find(item=>
+   Array.isArray(item.physical_error_series?.[key])&&item.physical_error_series[key].length>=2
+  )?.physical_error_series?.[key];
+  const currentPhysical=metrics.physical_series?.[key];
+  const physicalRows=savedPhysical||(
+   Array.isArray(currentPhysical)&&currentPhysical.length>=2?currentPhysical:[]
+  );
+  if(physicalRows.length>=2){
+   rows.unshift({
+    config_name:"Gazebo vs ideal",
+    rows:physicalRows,
+    color:"#f7d65c"
+   });
+  }
+  if(!matchingResults.length&&Array.isArray(series[key])&&series[key].length>=2){
+   rows.push({config_name:"Current estimator vs GT",rows:series[key],color:configurationColor(0)});
   }
   renderMetricPlot(id,rows,unit,absolute);
  };
@@ -3892,7 +3906,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       host.append(empty);
       const guidance=document.createElement('p');
       guidance.className='sc-description';
-      guidance.textContent='Select saved configurations and run them on the same motion profile.';
+      guidance.textContent='Select saved configurations and run them on the same ideal reference. Ranking uses estimator-versus-Gazebo error; Gazebo-versus-ideal columns report physical tracking deviation.';
       host.append(guidance);
       return;
     }
@@ -3903,8 +3917,10 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     const head=document.createElement('thead');
     const header=document.createElement('tr');
     [
-      'Rank','Configuration','Position RMSE (m)','Position ISE (m²·s)',
-      'Yaw RMSE (°)','Yaw ISE (°²·s)','Linear velocity RMSE (m/s)',
+      'Rank','Configuration','Estimator position RMSE (m)',
+      'Estimator position ISE (m²·s)','Gazebo vs ideal position RMSE (m)',
+      'Estimator yaw RMSE (°)','Gazebo vs ideal yaw RMSE (°)',
+      'Estimator yaw ISE (°²·s)','Linear velocity RMSE (m/s)',
       'Linear velocity ISE (m²/s)','Angular velocity RMSE (rad/s)',
       'Angular velocity ISE (rad²/s)'
     ].forEach(value=>{
@@ -3921,7 +3937,9 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
         result.config_name||result.config_id||'Configuration',
         cellValue(result.position_rmse_m,5),
         cellValue(result.position_ise_m2_s,6),
+        cellValue(result.physical_position_rmse_m,5),
         cellValue(result.yaw_rmse_deg,3),
+        cellValue(result.physical_yaw_rmse_deg,3),
         cellValue(result.yaw_ise_deg2_s,5),
         cellValue(result.linear_velocity_rmse_m_s,5),
         cellValue(result.linear_velocity_ise_m2_s,6),
@@ -3934,7 +3952,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
         if(i===1&&index===0){
           const best=document.createElement('span');
           best.className='odo-batch-best';
-          best.textContent='Best position RMSE';
+          best.textContent='Best estimator position RMSE vs Gazebo';
           td.append(best);
         }
         row.append(td);
@@ -3986,7 +4004,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       status.classList.add('is-error');
       return;
     }
-    if(!confirm('Run '+selected.length+' selected pipeline configuration(s) sequentially using the same motion profile and independent ground-truth stream? The lab simulation will restart between configurations.')){
+    if(!confirm('Run '+selected.length+' selected pipeline configuration(s) sequentially against the same ideal reference? Gazebo ground truth measures physical tracking deviation; each estimator is compared with that ground truth. The lab simulation will restart between configurations.')){
       return;
     }
     runButton.disabled=true;
