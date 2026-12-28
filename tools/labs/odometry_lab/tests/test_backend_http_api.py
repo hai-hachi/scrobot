@@ -41,6 +41,46 @@ class RequestBodyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"JSON object"):
             handler.body()
 
+    def test_nonlocal_host_header_is_rejected(self):
+        lab=SimpleNamespace()
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        server.lab=lab
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            request=Request(
+                f"http://127.0.0.1:{server.server_port}/api/status",
+                headers={"Host":"attacker.example"},
+            )
+            with self.assertRaises(Exception) as raised:
+                urlopen(request,timeout=5)
+            self.assertEqual(getattr(raised.exception,"code",None),403)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+    def test_non_json_post_is_rejected_before_dispatch(self):
+        lab=SimpleNamespace()
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        server.lab=lab
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            request=Request(
+                f"http://127.0.0.1:{server.server_port}/api/pipeline/batch/remove",
+                data=b"config_id=one",
+                headers={"Content-Type":"application/x-www-form-urlencoded"},
+                method="POST",
+            )
+            with self.assertRaises(Exception) as raised:
+                urlopen(request,timeout=5)
+            self.assertEqual(getattr(raised.exception,"code",None),415)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
     def test_targeted_remove_endpoint_accepts_only_configuration_id(self):
         calls=[]
         lab=SimpleNamespace(
