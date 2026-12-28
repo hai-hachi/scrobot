@@ -473,7 +473,7 @@ class CoreTests(unittest.TestCase):
             "titleLine.append(name,detail)",
             "empty.textContent='No batch results yet.'",
             "guidance.className='sc-description'",
-            "guidance.textContent='Select saved configurations and run them on the same motion profile.'",
+            "guidance.textContent='Select saved configurations and run them on the same ideal reference. Ranking uses estimator-versus-Gazebo error; Gazebo-versus-ideal columns report physical tracking deviation.'",
             '<p class="sc-description">Save pipeline configurations in the Odometry Lab YAML',
             '<p class="sc-description">Saved configurations are stored in',
             '<p id="odo-node-editor-subtitle" class="sc-description">Node details and configuration contract',
