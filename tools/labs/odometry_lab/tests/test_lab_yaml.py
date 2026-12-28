@@ -24,12 +24,16 @@ class OdometryYamlTests(unittest.TestCase):
     def test_batch_readiness_requires_fresh_ekf_and_ground_truth_streams(self):
         ready={
             "ready":True,
+            "clock_ready":True,
             "streams":{
                 "ekf":{"count":5,"last_age_wall_s":0.02},
                 "ground_truth":{"count":100,"last_age_wall_s":0.01},
             },
         }
         self.assertTrue(odometry_runtime.experiment_streams_ready(ready))
+        self.assertFalse(odometry_runtime.experiment_streams_ready({
+            **ready,"clock_ready":False,
+        }))
         late_ekf={
             **ready,
             "streams":{
