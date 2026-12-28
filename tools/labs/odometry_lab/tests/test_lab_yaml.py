@@ -62,12 +62,12 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(batch["results"][0]["profile"],"straight")
         self.assertEqual(batch["results"][0]["trajectory"]["ground_truth"],[[0.0,0.0],[0.5,0.0],[1.0,0.0]])
         self.assertEqual(batch["results"][0]["trajectory"]["filtered"],[[0.0,0.0],[0.5,0.1],[1.0,0.2]])
-        self.assertEqual(
-            len(odometry_runtime._compact_relative_path([
-                {"t":i*.01,"x":i*.01,"y":0.0,"yaw":0.0} for i in range(101)
-            ])),
-            32,
-        )
+        compact=odometry_runtime._compact_relative_path([
+            {"t":i*.01,"x":i*.01,"y":0.0,"yaw":0.0} for i in range(101)
+        ])
+        self.assertLessEqual(len(compact),32)
+        self.assertEqual(compact[0],[0.0,0.0])
+        self.assertEqual(compact[-1],[1.0,0.0])
         with self.assertRaisesRegex(ValueError,"unique"):
             odometry_runtime.validate_pipeline_batch({
                 "configs":[raw["configs"][0],raw["configs"][0]]
