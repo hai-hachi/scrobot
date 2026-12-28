@@ -342,7 +342,16 @@ class OdometryYamlTests(unittest.TestCase):
                 "id":"baseline","name":"Baseline","selected":True,
                 "state":lab.current_pipeline,
             }],
-            "results":[],
+            "results":[{
+                "config_id":"baseline","config_name":"Baseline",
+                "profile":"square","comparison_model":"ideal-reference-v1",
+                "position_rmse_m":0.01,
+                "trajectory":{
+                    "reference":[[0.0,0.0],[1.0,0.0]],
+                    "ground_truth":[[0.0,0.0],[1.0,0.0]],
+                    "filtered":[[0.0,0.0],[1.0,0.01]],
+                },
+            }],
         })
         chosen={
             "nodes":{"wheel":True,"madgwick":False,"heading":False,"magnetometer":False},
@@ -362,6 +371,9 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(captured["document"]["pipeline_batch"],lab.pipeline_batch)
         self.assertEqual(result["pipeline"],validate_pipeline(chosen))
         self.assertEqual(result["settings"]["imu_hz"],80.0)
+        self.assertEqual(result["pipeline_batch"]["configs"][0]["id"],"baseline")
+        self.assertEqual(result["pipeline_batch"]["results"],[])
+        self.assertEqual(captured["document"]["pipeline_batch"]["results"][0]["config_id"],"baseline")
 
     def test_load_lab_config_restores_settings_pipeline_and_batch(self):
         pipeline={
@@ -372,7 +384,16 @@ class OdometryYamlTests(unittest.TestCase):
         batch={"configs":[{
             "id":"wheel-raw","name":"Wheel + raw IMU","selected":True,
             "state":pipeline,
-        }],"results":[]}
+        }],"results":[{
+            "config_id":"wheel-raw","config_name":"Wheel + raw IMU",
+            "profile":"square","comparison_model":"ideal-reference-v1",
+            "position_rmse_m":0.02,
+            "trajectory":{
+                "reference":[[0.0,0.0],[1.0,0.0]],
+                "ground_truth":[[0.0,0.0],[1.0,0.0]],
+                "filtered":[[0.0,0.0],[1.0,0.01]],
+            },
+        }]}
         saved={**DEFAULTS,"imu_hz":80.0,"pipeline":pipeline,"pipeline_batch":batch}
         lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
         lab.lock=threading.RLock()
@@ -393,6 +414,7 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(lab.settings["imu_hz"],80.0)
         self.assertEqual(lab.current_pipeline,validate_pipeline(pipeline))
         self.assertEqual(lab.pipeline_batch["configs"][0]["id"],"wheel-raw")
+        self.assertEqual(lab.pipeline_batch["results"][0]["config_id"],"wheel-raw")
         self.assertTrue(result["restart_required"])
         self.assertEqual(result["pipeline"],validate_pipeline(pipeline))
         self.assertEqual(result["pipeline_batch"]["configs"][0]["id"],"wheel-raw")
@@ -683,6 +705,10 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertIn("const batchSnapshot=window.SCROBOTODOMETRYBatch?.get?.()||{}",dashboard)
         self.assertIn("experimentTab?.addEventListener('click'",dashboard)
         self.assertIn("if(resultsRequested&&loadedResultsRevision===loadedBatchRevision",dashboard)
+        self.assertIn("const requestedSettings=fields()",dashboard)
+        self.assertIn("if(!last||keys.some(key=>requestedSettings[key]!==last.settings?.[key]))",dashboard)
+        self.assertIn("if(!last||JSON.stringify(requestedPipeline)!==JSON.stringify(last.pipeline||{}))",dashboard)
+        self.assertIn("if(resultsRequested&&(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch))",dashboard)
 
     def test_dashboard_batch_visual_comparison_contract(self):
         dashboard=(ROOT/"tools/labs/odometry_lab/web/dashboard.html").read_text()
