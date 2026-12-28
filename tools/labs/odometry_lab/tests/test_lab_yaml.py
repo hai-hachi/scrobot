@@ -241,9 +241,10 @@ class OdometryYamlTests(unittest.TestCase):
             side_effect=lambda name,payload,validator: Path("/tmp/odometry-lab-test.yaml"),
         ):
             added=lab.add_pipeline_configuration({
-                "id":"first","name":"First","selected":False,"state":pipeline,
+                "id":" first ","name":" First ","selected":False,"state":pipeline,
             })
             self.assertEqual(added["config"]["id"],"first")
+            self.assertEqual(added["config"]["name"],"First")
             selected=lab.select_pipeline_configuration("first",True)
             self.assertEqual(selected["config_id"],"first")
             self.assertTrue(selected["selected"])
@@ -251,6 +252,14 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(removed["config_count"],0)
         self.assertEqual(removed["removed_id"],"first")
         self.assertNotIn("pipeline_batch",removed)
+        with patch.object(
+            odometry_runtime,"save_lab_yaml",
+            side_effect=lambda name,payload,validator: Path("/tmp/odometry-lab-test.yaml"),
+        ):
+            with self.assertRaisesRegex(ValueError,"configuration ID"):
+                lab.add_pipeline_configuration({
+                    "id":"   ","name":"Blank ID","selected":False,"state":pipeline,
+                })
 
     def test_save_lab_yaml_persists_current_pipeline_and_batch(self):
         lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
