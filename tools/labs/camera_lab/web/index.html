@@ -2220,7 +2220,9 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
     }else if(lab==='yolo'){
       const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const controls=fromHeading('Lab controls',main);if(controls){
-        const cfg=byId('configStatus');if(cfg)hero.append(cfg);
+        // Configuration provenance belongs beside the Lab controls, not in the
+        // global Infrastructure or masthead area.
+        const cfg=byId('configStatus');if(cfg)cfg.classList.add('sc-contextual-message');
       }
       const throughput=fromHeading('Actual ROS camera throughput',main);
       if(throughput){
