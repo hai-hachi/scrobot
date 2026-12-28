@@ -708,7 +708,11 @@ class Lab:
                 "saved":str(path),
                 "settings":dict(self.settings),
                 "pipeline":deepcopy(self.current_pipeline),
-                "pipeline_batch":deepcopy(self.pipeline_batch),
+                "pipeline_batch":{
+                    "configs":deepcopy(self.pipeline_batch["configs"]),
+                    "results":[],
+                },
+                "pipeline_batch_revision":self.batch_revision,
             }
 
     def load_lab_config(self):
