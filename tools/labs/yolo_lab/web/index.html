@@ -1731,6 +1731,19 @@ function renderYoloInfrastructure(s){
  if(s.settle_error)infra?.setInfrastructureMessage("yolo-scene-settle",s.settle_error,"warning");
  else infra?.clearInfrastructureMessage("yolo-scene-settle");
 }
+function ensureYoloSimulationBadge(){
+ const slot=document.querySelector('.sc-head-status');
+ if(!slot||$('yolo-simulation-badge'))return;
+ const badge=document.createElement('span');
+ badge.className='sc-status-badge sc-infrastructure-badge';
+ badge.id='yolo-simulation-badge';
+ badge.textContent='Simulation: Waiting';badge.dataset.state='pending';
+ badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+ slot.prepend(badge);
+ if(last)renderYoloInfrastructure(last);
+}
+document.addEventListener('scrobot:components-ready',ensureYoloSimulationBadge,{once:true});
+
 let currentYoloExperiment=null;
 function setYoloExperimentStatus(state,headingText,detailText){
  const slot=document.querySelector(".sc-experiment-status");
@@ -3413,11 +3426,6 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
         const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);runtimeBadges.push(sim);
         renderMeshInfrastructure();
-      }else if(lab==='camera'||lab==='yolo'){
-        const sim=create('span','sc-status-badge sc-infrastructure-badge','Simulation: Waiting');
-        sim.id=lab+'-simulation-badge';sim.dataset.state='pending';
-        sim.setAttribute('role','status');sim.setAttribute('aria-live','polite');
-        slot.append(sim);runtimeBadges.push(sim);
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
