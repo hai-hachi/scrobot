@@ -21,6 +21,32 @@ from backend import runtime as odometry_runtime
 from server import validate_ros_domain_id
 
 class OdometryYamlTests(unittest.TestCase):
+    def test_batch_readiness_requires_fresh_ekf_and_ground_truth_streams(self):
+        ready={
+            "ready":True,
+            "streams":{
+                "ekf":{"count":5,"last_age_wall_s":0.02},
+                "ground_truth":{"count":100,"last_age_wall_s":0.01},
+            },
+        }
+        self.assertTrue(odometry_runtime.experiment_streams_ready(ready))
+        late_ekf={
+            **ready,
+            "streams":{
+                **ready["streams"],
+                "ekf":{"count":2,"last_age_wall_s":0.01},
+            },
+        }
+        self.assertFalse(odometry_runtime.experiment_streams_ready(late_ekf))
+        stale_truth={
+            **ready,
+            "streams":{
+                **ready["streams"],
+                "ground_truth":{"count":100,"last_age_wall_s":2.0},
+            },
+        }
+        self.assertFalse(odometry_runtime.experiment_streams_ready(stale_truth))
+        self.assertFalse(odometry_runtime.experiment_streams_ready({**ready,"ready":False}))
     def test_ros_domain_validation_protects_hardware_and_mobility_domains(self):
         self.assertEqual(validate_ros_domain_id(78),78)
         self.assertEqual(validate_ros_domain_id(232),232)
