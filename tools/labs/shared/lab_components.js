@@ -726,26 +726,37 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
     const hero=q('.sc-hero, .sc-content > .hero, .hero');
-    const messages=create('div','sc-infrastructure-status sc-status-messages');
+    const messages=create('div',gridInfrastructure?'sc-infrastructure-messages sc-status-messages':'sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
     let infrastructurePanel=null;
     let infrastructureEmpty=null;
     if(messagePrototype){
-      infrastructurePanel=create('section','sc-infrastructure-panel');
+      infrastructurePanel=create('section',gridInfrastructure?'sc-infrastructure-card':'sc-infrastructure-panel');
       infrastructurePanel.dataset.scComponent='infrastructure';
       infrastructurePanel.setAttribute('aria-labelledby','sc-infrastructure-title');
-      const infrastructureHeading=create('div','sc-infrastructure-heading');
+      const infrastructureHeading=create('div',gridInfrastructure?'sc-infrastructure-header':'sc-infrastructure-heading');
       const infrastructureTitle=create('h2','sc-infrastructure-title','Infrastructure');
       infrastructureTitle.id='sc-infrastructure-title';
-      const infrastructureCaption=create('span','sc-infrastructure-caption',
-        'Backend · simulation · required services');
-      infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
-      infrastructureEmpty=create('p','sc-infrastructure-empty',
-        'No active infrastructure alerts reported.');
-      infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+      if(gridInfrastructure){
+        const infrastructureState=create('span','sc-state-chip','Waiting');
+        infrastructureState.dataset.state='pending';
+        infrastructureHeading.append(infrastructureTitle,infrastructureState);
+        const infrastructureGrid=create('div','sc-infrastructure-grid');
+        infrastructureEmpty=create('p','sc-infrastructure-empty','Waiting for lab runtime checks.');
+        infrastructurePanel.append(infrastructureHeading,infrastructureGrid,messages,infrastructureEmpty);
+      }else{
+        const infrastructureCaption=create('span','sc-infrastructure-caption',
+          'Backend · simulation · required services');
+        infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
+        infrastructureEmpty=create('p','sc-infrastructure-empty',
+          'No active infrastructure alerts reported.');
+        infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+      }
     }
     const updateInfrastructureEmpty=()=>{
-      if(infrastructureEmpty)infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
+      if(!infrastructureEmpty)return;
+      if(gridInfrastructure){infrastructureEmpty.hidden=messages.children.length>0;return;}
+      infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
         !node.hidden && Boolean(node.textContent.trim()));
     };
     const runtimeBadges=[];
@@ -805,6 +816,11 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     };
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
+      if(gridInfrastructure){
+        // Preserve legacy updater nodes without reclassifying arbitrary text as infrastructure.
+        if(id!=='sceneStatus')legacy.append(source);
+        continue;
+      }
       if(hero && ['readiness','health','sceneStatus'].includes(id)){
         source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
@@ -817,19 +833,19 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     // runtime failure unless the viewer process itself reports an error.
     const sidebarState=document.getElementById('sidebar-state');
     if(sidebarState)legacy.append(sidebarState);
-    const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
-    connectionMessage.id='sc-connection-message';
-    let connectionLabel=null,connectionDetail=null;
-    if(messagePrototype){
+    let connectionMessage=null,connectionLabel=null,connectionDetail=null;
+    if(messagePrototype&&!gridInfrastructure){
+      connectionMessage=create('div','sc-infrastructure-message sc-status-message');
+      connectionMessage.id='sc-connection-message';
       connectionLabel=create('strong','sc-infrastructure-label','Backend');
       connectionDetail=create('span','sc-infrastructure-detail');
       connectionMessage.append(connectionLabel,connectionDetail);
+      connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     }
-    connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot']){
       const source=document.getElementById(id);if(source)legacy.append(source);
     }
-    for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
+    for(const [label,ids] of (gridInfrastructure?[]:[['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]])){
       const button=ids.map(id=>document.getElementById(id)).find(Boolean);
       if(!button)continue;
       const refresh=makeBadge(label,()=>{
@@ -844,6 +860,12 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     const update=()=>{
       const state=window.__scConnection;
       const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
+      if(gridInfrastructure){
+        const summary=window.SCROBOT?.getInfrastructureSummary?.()||{state:'pending',label:'Waiting'};
+        badge.dataset.state=summary.state;
+        badge.textContent='Infrastructure: '+summary.label;
+        return;
+      }
       badge.dataset.state=kind==='connected'?'ready':kind==='http-error'?'warning':kind==='pending'?'pending':'failed';
       badge.textContent=messagePrototype
         ?(kind==='connected'?'Backend: Connected':kind==='http-error'?'Backend: API error':kind==='pending'?'Backend: Connecting…':'Backend: Disconnected')
@@ -868,7 +890,9 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       window.SCROBOT?.applyInfrastructureConnectionState?.(offline);
       updateInfrastructureEmpty();
     };
-    window.addEventListener('scrobot:connection',update);update();
+    window.addEventListener('scrobot:connection',update);
+    window.addEventListener('scrobot:infrastructure-change',update);
+    update();
   }
   function mastheadClearance() {
     const head=q('body > .sc-masthead');
