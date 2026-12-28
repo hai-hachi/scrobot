@@ -192,6 +192,14 @@ class OdometryDriver(Node):
         out.twist.angular.z=float(omega)
         self.pub.publish(out)
 
+    def reset_epoch_streams(self):
+        """Discard messages that may have arrived from the previous Gazebo epoch."""
+        self.streams={key:StreamMeter() for key in TOPICS}
+        self.history=defaultdict(list)
+        self.run_data=defaultdict(list)
+        self.latest_pose=None
+        self.last_joint_wall=None
+
     def tick(self):
         with self.lock:
             now=self.now()
@@ -205,6 +213,10 @@ class OdometryDriver(Node):
                 return
             if clock_event=="expected_reset":
                 self.command_limiter.reset()
+                # Old sensor callbacks can arrive between the initial batch
+                # reset and Gazebo's /clock rewind. Clear them at the epoch
+                # boundary so readiness requires samples from the new world.
+                self.reset_epoch_streams()
             elif clock_event=="unexpected_reset":
                 self.abort_locked("Gazebo clock reset")
                 self.command_limiter.reset()
@@ -316,8 +328,7 @@ class OdometryDriver(Node):
             self.latest_pose=None
             self.last_joint_wall=None
             self.command_limiter.reset()
-            self.history=defaultdict(list)
-            self.streams={key: StreamMeter() for key in TOPICS}
+            self.reset_epoch_streams()
 
     def note_simulation_process_started(self):
         """Allow the clock guard to accept the new Gazebo epoch."""
