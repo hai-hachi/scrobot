@@ -1737,6 +1737,9 @@ function show(msg,err=false){
  (window.__scPendingNotifications ||= []).push({message:String(msg),severity});
 }
 async function api(url,payload){const r=await scStatusRequest(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}
+async function apiGet(url){const r=await scStatusRequest(url,{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}
+const currentPipeline=()=>window.SCROBOTODOMETRYPipeline?.get?.()||null;
+async function syncCurrentPipeline(){const pipeline=currentPipeline();if(!pipeline)throw Error("Estimator pipeline editor is not ready");return api("/api/pipeline/current",pipeline)}
 async function invoke(fn){if(busy)return;busy=true;try{await fn()}catch(e){show(e.message,true)}finally{busy=false}}
 $("nominalPreset").onclick=()=>{
  $("profile").value="straight";
@@ -1748,11 +1751,29 @@ $("nominalPreset").onclick=()=>{
 };
 $("apply").onclick=()=>invoke(async()=>{
  await api("/api/settings",fields());
- const result=await api("/api/config/save",{});
- show("Saved Odometry Lab YAML: "+result.saved+". Restart the simulation to apply frequency/magnetic changes.");
+ const result=await api("/api/config/save",{pipeline:currentPipeline()});
+ show("Saved the full Odometry Lab YAML: motion settings, estimator pipeline, and simulation batch. Restart Simulation to apply changed settings.");
+});
+$("odo-load-yaml").onclick=()=>invoke(async()=>{
+ const result=await apiGet("/api/config/load");
+ load(result.settings);
+ if(window.SCROBOTODOMETRYPipeline)window.SCROBOTODOMETRYPipeline.set(result.pipeline);
+ else window.__odoPendingPipeline=result.pipeline;
+ if(window.renderOdometryBatch)window.renderOdometryBatch({
+  pipeline_batch:result.pipeline_batch,
+  batch_run:{state:"idle",results:result.pipeline_batch?.results||[]}
+ });
+ if(last){
+  last={...last,settings:result.settings,pipeline:result.pipeline,
+   pipeline_batch:result.pipeline_batch,
+   pipeline_changed:JSON.stringify(last.active_pipeline||{})!==JSON.stringify(result.pipeline)};
+ }
+ show("Loaded "+result.loaded+(result.restart_required?". Restart Simulation to apply the loaded configuration.":"."));
+ await poll();
 });
 $("start-simulation").onclick=()=>invoke(async()=>{
  await api("/api/settings",fields());
+ await syncCurrentPipeline();
  await api("/api/simulation/start",{});
  show("Odometry Lab simulation started. Waiting for wheel and sensor feedback.");
  await poll();
@@ -1764,11 +1785,17 @@ $("stop-simulation").onclick=()=>invoke(async()=>{
 });
 $("restart").onclick=()=>invoke(async()=>{
  await api("/api/settings",fields());
+ await syncCurrentPipeline();
  await api("/api/simulation/restart",{});
  show("Odometry Lab simulation restarting with the saved rates. Wait for joint feedback.");
  await poll();
 });
-$("run").onclick=()=>invoke(async()=>{await api("/api/settings",fields());let r=await api("/api/run",{});show("Running "+r.profile+" for "+r.duration_s+" s of simulation time.")});
+$("run").onclick=()=>invoke(async()=>{
+ await api("/api/settings",fields());
+ await syncCurrentPipeline();
+ let r=await api("/api/run",{});
+ show("Running "+r.profile+" for "+r.duration_s+" s of simulation time.");
+});
 $("stop").onclick=()=>invoke(async()=>{await api("/api/stop",{});show("Stop command sent.")});
 $("save").onclick=()=>invoke(async()=>{let r=await api("/api/save",{});show("Saved: "+r.saved)});
 $("publish").onclick=()=>invoke(async()=>{if(!confirm("Publish SAVED rates to the MAIN SIMULATION? A backup is created. Restart the normal simulator after rebuilding. This does not affect the STM32/hardware."))return;let r=await api("/api/publish",{confirm:true});show(r.changed?"Published to "+r.path+" (backup: "+r.backup+").":"Main sim already matches saved rates.")});
@@ -1836,7 +1863,14 @@ function renderOdometryExperimentStatus(s){
 }
 document.addEventListener("scrobot:components-ready",()=>{if(last)renderOdometryExperimentStatus(last);});
 function display(s){
- last=s;if(!first&&s.settings)load(s.settings);
+ last=s;
+ if(!first&&s.settings){
+  load(s.settings);
+  if(s.pipeline){
+   if(window.SCROBOTODOMETRYPipeline?.set)window.SCROBOTODOMETRYPipeline.set(s.pipeline);
+   else window.__odoPendingPipeline=s.pipeline;
+  }
+ }
  if(window.renderOdometryBatch)window.renderOdometryBatch(s);
  $("toggleGazeboGui").textContent=s.gazebo_gui?.running?"Close Gazebo UI":"Open Gazebo UI";
  $("toggleGazeboGui").disabled=!s.gazebo_gui?.running&&!s.gazebo_alive;
@@ -1862,12 +1896,17 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  "Mobility Lab YAML not saved; live odometry uses published mobility calibration.";
  const cfg=fields(),peak=profilePeakSpeed(cfg);
  const pendingSensorChanges=["wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz","use_magnetometer"].some(k=>cfg[k]!==s.settings[k]);
+ const selectedPipeline=window.SCROBOTODOMETRYPipeline?.get?.();
+ const pipelineDiffersFromRuntime=!!selectedPipeline&&!!s.active_pipeline&&
+  JSON.stringify(selectedPipeline)!==JSON.stringify(s.active_pipeline);
+ const pipelineNeedsRestart=!!s.pipeline_changed||pipelineDiffersFromRuntime;
  const invalidSpeed=!Number.isFinite(peak)||peak>nominalWheelLimit+1e-9;
  const blockers=[];
  if(inrun)blockers.push("experiment already running");
  if(!s.gazebo_alive)blockers.push("Simulation is not running");
  if(!s.ready)blockers.push("wheel controller not ready");
  if(s.rates_changed||pendingSensorChanges)blockers.push("save sensor rates and restart Gazebo");
+ if(pipelineNeedsRestart)blockers.push("restart Simulation to apply the selected estimator pipeline");
  if(invalidSpeed)blockers.push("selected profile exceeds 0.50 m/s per wheel");
  $("run").disabled=busy||blockers.length>0;
  $("runStatus").textContent=blockers.length?"Run unavailable: "+blockers.join("; ")+".":"Ready. Motion changes save automatically when you run.";
@@ -3661,11 +3700,13 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     addButton.disabled=true;
     try{
       const index=(batch.configs||[]).length+1;
+      const pipeline=readPipeline();
+      await api('/api/pipeline/current',pipeline);
       batch.configs.push({
         id:'odo-pipeline-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
         name:'Configuration '+String(index).padStart(2,'0'),
         selected:false,
-        state:readPipeline()
+        state:pipeline
       });
       await saveBatch();
     }catch(error){
@@ -3692,7 +3733,8 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     runButton.disabled=true;
     try{
       await api('/api/settings',fields());
-      await api('/api/config/save',{});
+      await syncCurrentPipeline();
+      await api('/api/config/save",{pipeline:readPipeline()});
       await api('/api/pipeline/batch/run',{});
       status.textContent='Simulation batch started with the current motion profile and saved sensor rates.';
       status.classList.remove('is-error');
