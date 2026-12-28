@@ -256,44 +256,91 @@ def relative(p, origin):
     return (c*dx+s*dy, -s*dx+c*dy, wrap(p["yaw"]-origin["yaw"]))
 
 
-def pose_metrics(estimated, truth):
-    """Time-align raw odom to independent GT; compare relative motion.
+def _integral_squared_error(rows):
+    """Trapezoidal integral of squared error over simulation time."""
+    if len(rows) < 2:
+        return None
+    total = 0.0
+    for a, b in zip(rows, rows[1:]):
+        dt = float(b["t"]) - float(a["t"])
+        if dt > 0:
+            total += 0.5 * (float(a["error"])**2 + float(b["error"])**2) * dt
+    return total
 
-    This avoids mistaking arbitrary odom/world initial origins for drift.
-    No frame reset or global tag map->odom corrections are used.
-    """
-    if len(estimated)<5 or len(truth)<5:
-        return None
-    overlap = [a for a in estimated if truth[0]["t"] <= a["t"] <= truth[-1]["t"]]
-    if len(overlap)<5:
-        return None
-    first=overlap[0]
-    gt0=interpolate_pose(truth, first["t"])
+
+def pose_error_series(estimated, truth):
+    """Return time-aligned final-pose errors after initial-pose alignment."""
+    estimated = sorted(
+        (row for row in estimated if all(
+            key in row and row[key] is not None for key in ("t", "x", "y", "yaw")
+        )),
+        key=lambda row: row["t"],
+    )
+    truth = sorted(
+        (row for row in truth if all(
+            key in row and row[key] is not None for key in ("t", "x", "y", "yaw")
+        )),
+        key=lambda row: row["t"],
+    )
+    if len(estimated) < 5 or len(truth) < 5:
+        return {"position": [], "yaw": []}
+    # Reject duplicate or non-increasing timestamps before interpolation.
+    estimated = [row for i, row in enumerate(estimated)
+                 if i == 0 or row["t"] > estimated[i-1]["t"]]
+    truth = [row for i, row in enumerate(truth)
+             if i == 0 or row["t"] > truth[i-1]["t"]]
+    overlap = [row for row in estimated
+               if truth[0]["t"] <= row["t"] <= truth[-1]["t"]]
+    if len(overlap) < 5:
+        return {"position": [], "yaw": []}
+    first = overlap[0]
+    gt0 = interpolate_pose(truth, first["t"])
     if gt0 is None:
-        return None
-    position_sq=[]
-    yaw_sq=[]
-    final_error=None
-    for p in overlap:
-        g=interpolate_pose(truth, p["t"])
-        if g is None:
+        return {"position": [], "yaw": []}
+    position, yaw = [], []
+    for estimate in overlap:
+        reference = interpolate_pose(truth, estimate["t"])
+        if reference is None:
             continue
-        epose=relative(p, first)
-        gpose=relative(g, gt0)
-        de=math.hypot(epose[0]-gpose[0], epose[1]-gpose[1])
-        da=wrap(epose[2]-gpose[2])
-        position_sq.append(de**2)
-        yaw_sq.append(da**2)
-        final_error=(de, math.degrees(abs(da)))
-    if not position_sq:
+        estimate_relative = relative(estimate, first)
+        reference_relative = relative(reference, gt0)
+        position_error = math.hypot(
+            estimate_relative[0] - reference_relative[0],
+            estimate_relative[1] - reference_relative[1],
+        )
+        yaw_error = math.degrees(wrap(
+            estimate_relative[2] - reference_relative[2]
+        ))
+        t = round(float(estimate["t"]), 6)
+        position.append({"t": t, "error": position_error})
+        yaw.append({"t": t, "error": yaw_error})
+    return {"position": position, "yaw": yaw}
+
+
+def pose_metrics(estimated, truth):
+    """Time-align filtered pose to Gazebo truth and score relative motion.
+
+    Each path is expressed relative to its own first pose. Position ISE is
+    in m²·s; yaw ISE is in deg²·s. ISE uses trapezoidal integration.
+    """
+    series = pose_error_series(estimated, truth)
+    position = series["position"]
+    yaw = series["yaw"]
+    if len(position) < 5 or len(yaw) < 5:
         return None
+    position_sq = [row["error"]**2 for row in position]
+    yaw_sq = [row["error"]**2 for row in yaw]
+    final_position = position[-1]["error"]
+    final_yaw = abs(yaw[-1]["error"])
     return {
-        "samples":len(position_sq),
-        "position_rmse_m":round(math.sqrt(statistics.fmean(position_sq)), 5),
-        "yaw_rmse_deg":round(math.degrees(math.sqrt(statistics.fmean(yaw_sq))), 3),
-        "final_position_error_m":round(final_error[0], 5),
-        "final_yaw_error_deg":round(final_error[1], 3),
-        "initial_pose_aligned":True,
+        "samples": len(position),
+        "position_rmse_m": round(math.sqrt(statistics.fmean(position_sq)), 5),
+        "position_ise_m2_s": round(_integral_squared_error(position), 8),
+        "yaw_rmse_deg": round(math.sqrt(statistics.fmean(yaw_sq)), 3),
+        "yaw_ise_deg2_s": round(_integral_squared_error(yaw), 8),
+        "final_position_error_m": round(final_position, 5),
+        "final_yaw_error_deg": round(final_yaw, 3),
+        "initial_pose_aligned": True,
     }
 
 
@@ -307,39 +354,59 @@ def imu_heading_metrics(estimated, truth):
                          for x in truth])
 
 
-def velocity_error_metrics(estimated, truth, estimate_key, truth_key=None):
-    """Time-aligned scalar velocity RMSE; no pose-origin transformation.
-
-    Uses the independent Gazebo body velocities to assess wheel and IMU
-    measurements. For yaw rate, a mounted sensor aligned to base_link
-    reports the same yaw angular rate in planar driving.
-    """
+def scalar_error_series(estimated, truth, estimate_key, truth_key=None):
+    """Time-align one filtered scalar channel to the matching Gazebo channel."""
     truth_key = truth_key or estimate_key
-    if len(estimated) < 5 or len(truth) < 5:
-        return None
-    source = [p for p in truth if p.get(truth_key) is not None]
-    if len(source) < 5:
-        return None
-    times = [p["t"] for p in source]
-    errors = []
-    for sample in estimated:
-        if estimate_key not in sample:
-            continue
-        t = sample["t"]
+    source = sorted(
+        (row for row in truth
+         if row.get("t") is not None and row.get(truth_key) is not None),
+        key=lambda row: row["t"],
+    )
+    estimates = sorted(
+        (row for row in estimated
+         if row.get("t") is not None and row.get(estimate_key) is not None),
+        key=lambda row: row["t"],
+    )
+    source = [row for i, row in enumerate(source)
+              if i == 0 or row["t"] > source[i-1]["t"]]
+    if len(estimates) < 5 or len(source) < 5:
+        return []
+    times = [row["t"] for row in source]
+    samples = []
+    for sample in estimates:
+        t = float(sample["t"])
         j = bisect.bisect_left(times, t)
         if j == 0 and t != times[0] or j == len(times):
             continue
         if times[j] == t:
-            target = source[j][truth_key]
+            target = float(source[j][truth_key])
         else:
             p, q = source[j-1], source[j]
-            target = p[truth_key] + (
-                q[truth_key]-p[truth_key]
-            ) * (t-p["t"])/(q["t"]-p["t"])
-        errors.append((sample[estimate_key] - target)**2)
-    return {"samples": len(errors),
-            "rmse": round(math.sqrt(statistics.fmean(errors)), 5)
-            } if len(errors) >= 5 else None
+            dt = float(q["t"]) - float(p["t"])
+            if dt <= 0:
+                continue
+            target = float(p[truth_key]) + (
+                float(q[truth_key]) - float(p[truth_key])
+            ) * (t - float(p["t"])) / dt
+        samples.append({
+            "t": round(t, 6),
+            "error": float(sample[estimate_key]) - target,
+        })
+    return [row for i, row in enumerate(samples)
+            if i == 0 or row["t"] > samples[i-1]["t"]]
+
+
+def velocity_error_metrics(estimated, truth, estimate_key, truth_key=None):
+    """Time-align a filtered velocity channel to Gazebo and score RMSE + ISE."""
+    series = scalar_error_series(estimated, truth, estimate_key, truth_key)
+    if len(series) < 5:
+        return None
+    squared = [row["error"]**2 for row in series]
+    return {
+        "samples": len(series),
+        "rmse": round(math.sqrt(statistics.fmean(squared)), 5),
+        "ise": round(_integral_squared_error(series), 8),
+    }
 
 
 def magnetic_relative_heading_metrics(magnetometer, truth):
@@ -387,25 +454,48 @@ def stationary_gyro_stats(raw_imu):
 
 
 def analyse(snapshot):
+    """Score only final filtered odometry against independent Gazebo truth."""
     truth = snapshot.get("ground_truth", [])
-    wheel = snapshot.get("wheel_odom", [])
-    fused = snapshot.get("ekf", [])
-    imu = snapshot.get("imu_orientation", [])
-    raw_imu = snapshot.get("imu_transformed", [])
-    mag = snapshot.get("magnetometer", [])
+    filtered = snapshot.get("ekf", [])
+    pose = pose_metrics(filtered, truth)
+    linear = velocity_error_metrics(filtered, truth, "vx")
+    angular = velocity_error_metrics(filtered, truth, "omega")
+    pose_series = pose_error_series(filtered, truth)
+    linear_series = scalar_error_series(filtered, truth, "vx")
+    angular_series = scalar_error_series(filtered, truth, "omega")
+
+    def metric(rmse, ise, samples):
+        if rmse is None or ise is None:
+            return None
+        return {"rmse": rmse, "ise": ise, "samples": samples}
+
     return {
-        "wheel": pose_metrics(wheel, truth),
-        "ekf": pose_metrics(fused, truth),
-        "imu": imu_heading_metrics(imu, truth),
-        "ground_truth_samples": len(truth),
-        "magnetic_samples": len(mag),
-        "wheel_speed": velocity_error_metrics(wheel, truth, "vx"),
-        "wheel_yaw_rate": velocity_error_metrics(wheel, truth, "omega"),
-        "imu_yaw_rate": velocity_error_metrics(
-            raw_imu, truth, "gyro_z", "omega"
-        ),
-        "magnetic_relative_heading": magnetic_relative_heading_metrics(
-            mag, truth
-        ),
-        "stationary_gyro": stationary_gyro_stats(raw_imu),
+        "filtered": {
+            "position": metric(
+                pose.get("position_rmse_m") if pose else None,
+                pose.get("position_ise_m2_s") if pose else None,
+                pose.get("samples") if pose else 0,
+            ),
+            "yaw": metric(
+                pose.get("yaw_rmse_deg") if pose else None,
+                pose.get("yaw_ise_deg2_s") if pose else None,
+                pose.get("samples") if pose else 0,
+            ),
+            "linear_velocity": metric(
+                linear.get("rmse") if linear else None,
+                linear.get("ise") if linear else None,
+                linear.get("samples") if linear else 0,
+            ),
+            "angular_velocity": metric(
+                angular.get("rmse") if angular else None,
+                angular.get("ise") if angular else None,
+                angular.get("samples") if angular else 0,
+            ),
+        },
+        "series": {
+            "position": pose_series["position"],
+            "yaw": pose_series["yaw"],
+            "linear_velocity": linear_series,
+            "angular_velocity": angular_series,
+        },
     }
