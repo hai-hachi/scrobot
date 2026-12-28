@@ -146,7 +146,7 @@ class CoreTests(unittest.TestCase):
                 "t":t,
                 "x":truth_origin["x"]+math.cos(truth_origin["yaw"])*distance,
                 "y":truth_origin["y"]+math.sin(truth_origin["yaw"])*distance,
-                "yaw":truth_origin["yaw"],
+                "yaw":truth_origin["yaw"]+0.2*distance,
             })
             estimate.append({
                 "t":t,
