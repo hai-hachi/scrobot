@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 from datetime import datetime,timezone
+from copy import deepcopy
 import io
 import json
 import os
@@ -21,7 +22,7 @@ import webbrowser
 
 import yaml
 
-from core import DEFAULTS, RATE_NAMES, validate
+from core import DEFAULTS, RATE_NAMES, duration as experiment_duration, validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from shared.lab_configs import path_for as lab_yaml_path, read as read_lab_yaml, save as save_lab_yaml
@@ -42,14 +43,71 @@ BACKUPS=OUT/"published_backups"
 
 sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 from odometry_rate_config import (
-    load_rates, prepare_configurations, validated_rates,
+    DEFAULT_PIPELINE, load_pipeline, load_rates, prepare_configurations,
+    validate_pipeline, validated_rates,
 )
+
+
+
+def _settings_without_batch(raw):
+    if not isinstance(raw, dict):
+        return raw
+    return {key: value for key, value in raw.items() if key != "pipeline_batch"}
+
+
+def validate_pipeline_batch(raw=None):
+    """Validate the compact, YAML-persisted list of pipeline presets/results."""
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError("Pipeline batch must be a mapping")
+    configs = raw.get("configs", [])
+    if not isinstance(configs, list) or len(configs) > 40:
+        raise ValueError("Pipeline batch must contain at most 40 configurations")
+    clean_configs = []
+    seen = set()
+    for index, item in enumerate(configs):
+        if not isinstance(item, dict):
+            raise ValueError(f"Pipeline configuration {index + 1} must be a mapping")
+        config_id = str(item.get("id", "")).strip()
+        if not config_id or len(config_id) > 80 or config_id in seen:
+            raise ValueError("Pipeline configuration IDs must be unique non-empty strings")
+        seen.add(config_id)
+        name = str(item.get("name") or f"Configuration {index + 1}").strip()[:80]
+        if not name:
+            name = f"Configuration {index + 1}"
+        selected = item.get("selected", False)
+        if type(selected) is not bool:
+            raise ValueError(f"{name}: selected must be boolean")
+        state = validate_pipeline(item.get("state"))
+        clean_configs.append({
+            "id": config_id,
+            "name": name,
+            "selected": selected,
+            "state": state,
+        })
+    results = raw.get("results", [])
+    if not isinstance(results, list) or len(results) > 100:
+        raise ValueError("Pipeline batch results must be a list of at most 100 entries")
+    clean_results = []
+    allowed_result_keys = {
+        "config_id", "config_name", "ekf_position_rmse_m", "ekf_yaw_rmse_deg",
+        "wheel_position_rmse_m", "samples", "saved", "completed_at",
+    }
+    for result in results:
+        if not isinstance(result, dict):
+            continue
+        clean_results.append({
+            key: value for key, value in result.items()
+            if key in allowed_result_keys
+        })
+    return {"configs": clean_configs, "results": clean_results}
 
 
 def saved_settings():
     saved_yaml = read_lab_yaml("odometry")
     if saved_yaml is not None:
-        return validate(saved_yaml)
+        return validate(_settings_without_batch(saved_yaml))
     if not SETTINGS.is_file():
         return dict(DEFAULTS)
     return validate(json.loads(SETTINGS.read_text(encoding="utf-8")))
@@ -73,12 +131,15 @@ def rates_of(settings):
     return validated_rates({key:settings[key] for key in RATE_NAMES})
 
 
-def publish_settings(settings):
+def publish_settings(settings, pipeline=None):
     """Back up and replace only the SIMULATION YAML, never hardware configs."""
     before=load_rates(PUBLISHED)
     after=rates_of(settings)
-    if before==after:
-        return {"changed":False,"path":str(PUBLISHED),"backup":None}
+    before_pipeline=load_pipeline(PUBLISHED)
+    after_pipeline=validate_pipeline(pipeline, publishable=True) if pipeline is not None else before_pipeline
+    if before==after and before_pipeline==after_pipeline:
+        return {"changed":False,"path":str(PUBLISHED),"backup":None,
+                "pipeline":after_pipeline}
     BACKUPS.mkdir(parents=True,exist_ok=True)
     stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup=BACKUPS/(stamp+".yaml")
@@ -88,6 +149,7 @@ def publish_settings(settings):
     doc={
         "schema_version":1,
         "rates":after,
+        "pipeline":after_pipeline,
     }
     new="# Simulation-only Odometry Lab published calibration.\n"+yaml.safe_dump(doc,sort_keys=False)
     with tempfile.NamedTemporaryFile(
@@ -102,9 +164,10 @@ def publish_settings(settings):
         os.replace(tmp,PUBLISHED)
     finally:
         tmp.unlink(missing_ok=True)
-    if load_rates(PUBLISHED)!=after:
+    if load_rates(PUBLISHED)!=after or load_pipeline(PUBLISHED)!=after_pipeline:
         raise RuntimeError("Publication failed verification")
-    return {"changed":True,"path":str(PUBLISHED),"backup":str(backup)}
+    return {"changed":True,"path":str(PUBLISHED),"backup":str(backup),
+            "pipeline":after_pipeline}
 
 
 def csv_text(rows):
@@ -123,7 +186,18 @@ class Lab:
         from ament_index_python.packages import get_package_share_directory
         self.share=get_package_share_directory
         self.lock=threading.RLock()
+        yaml_settings=read_lab_yaml("odometry")
+        self.pipeline_batch=validate_pipeline_batch(
+            yaml_settings.get("pipeline_batch") if yaml_settings else None
+        )
         self.settings=saved_settings()
+        self.active_pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        self.active_pipeline_config=None
+        self.batch_status={
+            "state":"idle","current":None,"completed":0,"total":0,
+            "results":list(self.pipeline_batch["results"]),"error":None,
+        }
+        self.batch_thread=None
         OUT.mkdir(parents=True,exist_ok=True)
         sim_share=Path(self.share("scrobot_simulation"))
         mobility=yaml.safe_load(
@@ -192,6 +266,7 @@ class Lab:
                 raise RuntimeError("Restart in progress")
             self.restarting=True
             config=dict(self.settings)
+            config["use_magnetometer"]=self.active_pipeline["nodes"]["magnetometer"]
         try:
             self._ensure_bridge().node.reset_for_restart()
             self.stop_sim(close_bridge=False)
@@ -202,7 +277,8 @@ class Lab:
             )
             ekf=Path(self.share("scrobot_localization"))/"config/ekf.yaml"
             generated=prepare_configurations(
-                rates_of(config),controllers,ekf
+                rates_of(config),controllers,ekf,
+                pipeline=self.active_pipeline,
             )
             self.log=(OUT/"gazebo.log").open("ab")
             source = REPO / "src/scrobot_simulation/worlds/badminton_court.sdf"
@@ -210,7 +286,9 @@ class Lab:
             cmd=[
                 "ros2","launch","scrobot_simulation","odometry_lab.launch.py",
                 "world:="+capped,
-                "use_magnetometer:="+str(config["use_magnetometer"]).lower(),
+                "use_magnetometer:="+str(self.active_pipeline["nodes"]["magnetometer"]).lower(),
+                "use_madgwick:="+str(self.active_pipeline["nodes"]["madgwick"]).lower(),
+                "ekf_params:="+generated["ekf_params"],
                 "imu_rate_hz:="+str(config["imu_hz"]),
                 "magnetometer_rate_hz:="+str(config["magnetometer_hz"]),
                 "ground_truth_rate_hz:="+str(config["ground_truth_hz"]),
@@ -251,8 +329,153 @@ class Lab:
         with self.lock:
             if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
                 raise RuntimeError("Cancel experiment before saving Odometry Lab YAML")
-            path = save_lab_yaml("odometry", self.settings, validator=validate)
-            return {"saved": str(path), "settings": dict(self.settings)}
+            payload={**self.settings,"pipeline_batch":self.pipeline_batch}
+            def validate_document(raw):
+                batch=validate_pipeline_batch(raw.get("pipeline_batch"))
+                clean=validate(_settings_without_batch(raw))
+                return {**clean,"pipeline_batch":batch}
+            path = save_lab_yaml("odometry", payload, validator=validate_document)
+            return {"saved": str(path), "settings": dict(self.settings),
+                    "pipeline_batch":deepcopy(self.pipeline_batch)}
+
+    def save_pipeline_batch(self, raw):
+        with self.lock:
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError("Cannot edit the pipeline batch while it is running")
+            if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
+                raise RuntimeError("Cancel the experiment before editing the pipeline batch")
+            payload={**self.pipeline_batch,**(raw or {})}
+            self.pipeline_batch=validate_pipeline_batch(payload)
+            saved=self.save_lab_yaml()
+            return {"saved":saved["saved"],"pipeline_batch":deepcopy(self.pipeline_batch)}
+
+    def publish_pipeline(self, config_id):
+        with self.lock:
+            if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
+                raise RuntimeError("Cancel the experiment before publishing a pipeline")
+            saved=read_lab_yaml("odometry")
+            if saved is None:
+                raise RuntimeError("Save Odometry Lab YAML before publishing a configuration")
+            batch=validate_pipeline_batch(saved.get("pipeline_batch"))
+            item=next((entry for entry in batch["configs"] if entry["id"]==config_id),None)
+            if item is None:
+                raise ValueError("The selected pipeline configuration is not saved in the lab YAML")
+            pipeline=validate_pipeline(item["state"],publishable=True)
+            settings=validate(_settings_without_batch(saved))
+            result=publish_settings(settings,pipeline=pipeline)
+            result["config_id"]=item["id"]
+            result["config_name"]=item["name"]
+            return result
+
+    def run_selected_batch(self):
+        with self.lock:
+            if self.attach:
+                raise RuntimeError("Configuration batches require the managed Odometry Lab simulation")
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError("A simulation batch is already running")
+            if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
+                raise RuntimeError("Stop the active experiment before starting a batch")
+            selected=[deepcopy(item) for item in self.pipeline_batch["configs"] if item["selected"]]
+            if not selected:
+                raise ValueError("Select at least one saved pipeline configuration for simulation")
+            for item in selected:
+                validate_pipeline(item["state"],publishable=True)
+            self.batch_status={
+                "state":"running","current":selected[0]["name"],
+                "completed":0,"total":len(selected),"results":[],
+                "error":None,
+            }
+            self.batch_thread=threading.Thread(
+                target=self._run_selected_batch,
+                args=(selected,),daemon=True,name="OdometryPipelineBatch"
+            )
+            self.batch_thread.start()
+            return {"started":True,"total":len(selected)}
+
+    def _run_selected_batch(self, selected):
+        results=[]
+        try:
+            for index,item in enumerate(selected):
+                with self.lock:
+                    self.batch_status.update({
+                        "state":"running","current":item["name"],
+                        "completed":index,"total":len(selected),
+                        "results":list(results),"error":None,
+                    })
+                self.active_pipeline=validate_pipeline(item["state"],publishable=True)
+                self.active_pipeline_config={"id":item["id"],"name":item["name"]}
+                self.restart()
+                ready_deadline=time.monotonic()+75.0
+                while time.monotonic()<ready_deadline:
+                    if self.proc is None or self.proc.poll() is not None:
+                        raise RuntimeError("Simulation exited while preparing "+item["name"])
+                    current=self.bridge.node.status()
+                    if (current["ready"] and
+                            current["streams"]["ground_truth"]["count"] >= 3):
+                        break
+                    time.sleep(0.25)
+                else:
+                    raise RuntimeError("Timed out waiting for wheel and ground-truth streams for "+item["name"])
+                self.run()
+                run_deadline=time.monotonic()+max(120.0,experiment_duration(self.settings)*3.0+30.0)
+                while time.monotonic()<run_deadline:
+                    current=self.bridge.node.status()
+                    if current["state"]=="complete":
+                        break
+                    if current["state"]=="aborted":
+                        raise RuntimeError(current.get("error") or ("Experiment aborted for "+item["name"]))
+                    if self.proc is None or self.proc.poll() is not None:
+                        raise RuntimeError("Simulation exited during "+item["name"])
+                    time.sleep(0.25)
+                else:
+                    raise RuntimeError("Timed out while recording "+item["name"])
+                result=self.bridge.node.result()
+                if not result:
+                    raise RuntimeError("No recorded metrics were produced for "+item["name"])
+                result["pipeline"]=deepcopy(self.active_pipeline)
+                result["pipeline_config"]=deepcopy(self.active_pipeline_config)
+                stored=self._write_result(result)
+                metrics=result.get("metrics") or {}
+                ekf=metrics.get("ekf") or {}
+                wheel=metrics.get("wheel") or {}
+                summary={
+                    "config_id":item["id"],"config_name":item["name"],
+                    "ekf_position_rmse_m":ekf.get("position_rmse_m"),
+                    "ekf_yaw_rmse_deg":ekf.get("yaw_rmse_deg"),
+                    "wheel_position_rmse_m":wheel.get("position_rmse_m"),
+                    "samples":ekf.get("samples"),
+                    "saved":stored["saved"],
+                    "completed_at":datetime.now(timezone.utc).isoformat(),
+                }
+                results.append(summary)
+                with self.lock:
+                    self.pipeline_batch["results"]=list(results)
+                    self.save_lab_yaml()
+                    self.batch_status.update({
+                        "state":"running","completed":index+1,
+                        "total":len(selected),"results":list(results),
+                        "current":selected[index+1]["name"] if index+1<len(selected) else None,
+                    })
+            with self.lock:
+                self.batch_status.update({
+                    "state":"complete","current":None,
+                    "completed":len(selected),"total":len(selected),
+                    "results":list(results),"error":None,
+                })
+        except Exception as exc:
+            with self.lock:
+                self.batch_status.update({
+                    "state":"failed","current":None,
+                    "completed":len(results),"total":len(selected),
+                    "results":list(results),"error":str(exc),
+                })
+            try:
+                with self.lock:
+                    self.pipeline_batch["results"]=list(results)
+                    self.save_lab_yaml()
+            except Exception:
+                pass
+
 
     def run(self):
         with self.lock:
@@ -264,9 +487,11 @@ class Lab:
                 raise RuntimeError("Rates changed: restart Simulation to apply")
             if not self.attach and (self.proc is None or self.proc.poll() is not None):
                 raise RuntimeError("Simulation not running")
-            if self.bridge.node.settings["use_magnetometer"]!=self.settings["use_magnetometer"]:
+            effective=dict(self.settings)
+            effective["use_magnetometer"]=self.active_pipeline["nodes"]["magnetometer"]
+            if self.bridge.node.settings["use_magnetometer"]!=effective["use_magnetometer"]:
                 raise RuntimeError("Magnetometer mode changed: restart Simulation")
-            return self.bridge.node.start(self.settings)
+            return self.bridge.node.start(effective)
 
     def status(self):
         with self.lock:
@@ -299,8 +524,11 @@ class Lab:
             status.update({
                 "runtime_contract":runtime_contract,
                 "settings":dict(self.settings),
+                "pipeline_batch":deepcopy(self.pipeline_batch),
+                "batch_run":deepcopy(self.batch_status),
+                "active_pipeline":deepcopy(self.active_pipeline),
                 "rates_changed":self.active_rates!=rates_of(self.settings) or
-                     (self.bridge is not None and self.bridge.node.settings["use_magnetometer"]!=self.settings["use_magnetometer"]),
+                     (self.bridge is not None and self.bridge.node.settings["use_magnetometer"]!=self.active_pipeline["nodes"]["magnetometer"]),
                 "gazebo_gui":self.gui.status(),
                 "logs":{"gazebo":lab_log_tail(OUT/"gazebo.log"),"gazebo_gui":lab_log_tail(self.gui.log_path)},
                 "gazebo_alive":self.attach or
@@ -309,12 +537,12 @@ class Lab:
                 "restarting":self.restarting,
                 "published_match":(
                     read_lab_yaml("odometry") is not None and
-                    load_rates(PUBLISHED)==rates_of(validate(read_lab_yaml("odometry")))
+                    load_rates(PUBLISHED)==rates_of(validate(_settings_without_batch(read_lab_yaml("odometry"))))
                 ),
                 "lab_yaml": {
                     "path": str(lab_yaml_path("odometry")),
                     "saved": read_lab_yaml("odometry") is not None,
-                    "matches_live": read_lab_yaml("odometry") == self.settings,
+                    "matches_live": _settings_without_batch(read_lab_yaml("odometry")) == self.settings,
                 },
                 "mobility_lab_yaml": {
                     "path": str(lab_yaml_path("mobility")),
@@ -334,12 +562,9 @@ class Lab:
             saved = read_lab_yaml("odometry")
             if saved is None:
                 raise RuntimeError("Save Odometry Lab YAML before publishing")
-            return publish_settings(validate(saved))
+            return publish_settings(validate(_settings_without_batch(saved)))
 
-    def save(self):
-        result=self.bridge.node.result() if self.bridge is not None else None
-        if not result:
-            raise RuntimeError("No complete experiment to save")
+    def _write_result(self, result):
         folder=OUT/"recordings"/(
             datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
             +"_"+result["settings"]["profile"]
@@ -350,8 +575,16 @@ class Lab:
         for stream,rows in result["data"].items():
             if rows:
                 (folder/(stream+".csv")).write_text(csv_text(rows))
-        return {"saved":str(folder),
-                "metrics":result["metrics"]}
+        return {"saved":str(folder),"metrics":result["metrics"]}
+
+    def save(self):
+        result=self.bridge.node.result() if self.bridge is not None else None
+        if not result:
+            raise RuntimeError("No complete experiment to save")
+        result=deepcopy(result)
+        result["pipeline"]=deepcopy(self.active_pipeline)
+        result["pipeline_config"]=deepcopy(self.active_pipeline_config)
+        return self._write_result(result)
 
     def stop_simulation(self):
         self.stop_sim(close_bridge=True)
