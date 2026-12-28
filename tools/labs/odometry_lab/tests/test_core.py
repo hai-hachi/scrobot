@@ -83,7 +83,7 @@ class CoreTests(unittest.TestCase):
         for profile in ("stationary","straight","reverse","spin90",
                         "spin180","spin360","square","figure8"):
             self.assertIn('value="'+profile+'"',ui)
-        self.assertIn('"Linear command / straight-wheel speed",0.05,0.50',ui)
+        self.assertIn('"Linear speed",0.05,0.50',ui)
         self.assertIn('["pre","running"].includes(s.state)',ui)
         self.assertIn('Run unavailable:',ui)
         self.assertIn('updateMotionReadout()',ui)
