@@ -2,17 +2,18 @@
 from __future__ import annotations
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import urlparse, urlsplit, parse_qs, unquote
+from urllib.parse import urlsplit
 import json
-import os
-import subprocess
-import time
-import threading
-import re
 from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
 from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
+MAX_JSON_BODY_BYTES=4*1024*1024
+
+
+class RequestTooLargeError(ValueError):
+    """The client sent a JSON request larger than the local API permits."""
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version="ScrobotOdometryLab/1.0"
@@ -24,10 +25,27 @@ class Handler(BaseHTTPRequestHandler):
         return send_json(self,obj,status=status,allow_nan=False,ensure_ascii=False)
 
     def body(self):
-        n=int(self.headers.get("Content-Length","0"))
-        if not 0<n<=100000:
-            raise ValueError("Invalid request size")
-        return json.loads(self.rfile.read(n).decode("utf-8"))
+        try:
+            n=int(self.headers.get("Content-Length","0"))
+        except (TypeError,ValueError) as exc:
+            raise ValueError("Invalid Content-Length header") from exc
+        if n<=0:
+            raise ValueError("A JSON request body is required")
+        if n>MAX_JSON_BODY_BYTES:
+            self.close_connection=True
+            raise RequestTooLargeError(
+                f"Request body exceeds the {MAX_JSON_BODY_BYTES//(1024*1024)} MiB limit"
+            )
+        payload=self.rfile.read(n)
+        if len(payload)!=n:
+            raise ValueError("Request body ended before Content-Length bytes were received")
+        try:
+            body=json.loads(payload.decode("utf-8"))
+        except (UnicodeDecodeError,json.JSONDecodeError) as exc:
+            raise ValueError("Request body must be valid UTF-8 JSON") from exc
+        if not isinstance(body,dict):
+            raise ValueError("Request body must be a JSON object")
+        return body
 
     def do_GET(self):
         path=urlsplit(self.path).path
@@ -88,6 +106,20 @@ class Handler(BaseHTTPRequestHandler):
                 if body and set(body)!={"pipeline"}:
                     raise ValueError("Save Lab YAML accepts only the current pipeline")
                 result=lab.save_lab_yaml(body.get("pipeline"))
+            elif path=="/api/pipeline/batch/add":
+                if set(body)!={"config"}:
+                    raise ValueError("Batch add expects only a config object")
+                result=lab.add_pipeline_configuration(body["config"])
+            elif path=="/api/pipeline/batch/remove":
+                if set(body)!={"config_id"}:
+                    raise ValueError("Batch remove expects only config_id")
+                result=lab.remove_pipeline_configuration(body["config_id"])
+            elif path=="/api/pipeline/batch/select":
+                if set(body)!={"config_id","selected"}:
+                    raise ValueError("Batch selection expects config_id and selected")
+                result=lab.select_pipeline_configuration(
+                    body["config_id"],body["selected"]
+                )
             elif path=="/api/pipeline/batch":
                 result=lab.save_pipeline_batch(body)
             elif path=="/api/pipeline/batch/run":
@@ -105,6 +137,8 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self.send_data(404,{"error":"Unknown route"})
             return self.send_data(200,result)
+        except RequestTooLargeError as exc:
+            return self.send_data(413,{"error":str(exc)})
         except (ValueError,TypeError,OSError,RuntimeError,KeyError) as exc:
             return self.send_data(400,{"error":str(exc)})
 
