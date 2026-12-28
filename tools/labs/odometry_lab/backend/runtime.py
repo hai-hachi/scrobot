@@ -54,6 +54,28 @@ from odometry_rate_config import (
 
 
 
+def experiment_streams_ready(status):
+    """Require controller, EKF and independent Gazebo truth to be fresh."""
+    if not isinstance(status,dict) or not status.get("ready"):
+        return False
+    streams=status.get("streams")
+    if not isinstance(streams,dict):
+        return False
+    for name in ("ekf","ground_truth"):
+        stream=streams.get(name)
+        if not isinstance(stream,dict):
+            return False
+        age=stream.get("last_age_wall_s")
+        try:
+            count=int(stream.get("count",0))
+            age=float(age)
+        except (TypeError,ValueError):
+            return False
+        if count<5 or not math.isfinite(age) or age>1.5:
+            return False
+    return True
+
+
 def _settings_without_batch(raw):
     """Strip ODOMETRY document metadata before validating motion settings."""
     if not isinstance(raw, dict):
@@ -796,7 +818,7 @@ class Lab:
                     # Wait until the wheel controller, ground truth and EKF
                     # are all publishing fresh samples. The subsequent 0.6 s
                     # pre-run then guarantees both pose streams bracket t=0.
-                    if current.get("experiment_ready"):
+                    if experiment_streams_ready(current):
                         break
                     time.sleep(0.25)
                 else:
