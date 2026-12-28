@@ -191,7 +191,7 @@ def validate_pipeline_batch(raw=None):
         "position_rmse_m", "position_ise_m2_s", "yaw_rmse_deg",
         "yaw_ise_deg2_s", "linear_velocity_rmse_m_s",
         "linear_velocity_ise_m2_s", "angular_velocity_rmse_rad_s",
-        "angular_velocity_ise_rad2_s",
+        "angular_velocity_ise_rad2_s", "alignment_time_s",
     )
     for result in results:
         if not isinstance(result, dict):
