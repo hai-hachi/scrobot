@@ -39,6 +39,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data(200,speed_response("odometry",bool(self.server.lab.proc and self.server.lab.proc.poll() is None)))
             if path=="/api/status":
                 return self.send_data(200,self.server.lab.status())
+            if path=="/api/config/load":
+                return self.send_data(200,self.server.lab.load_lab_config())
             if path=="/api/result":
                 result=self.server.lab.bridge.node.result() if self.server.lab.bridge is not None else None
                 return self.send_data(200,result or {})
@@ -57,6 +59,8 @@ class Handler(BaseHTTPRequestHandler):
                         "restart_required":True}
             elif path=="/api/settings":
                 result=lab.change_settings(body)
+            elif path=="/api/pipeline/current":
+                result={"pipeline":lab.change_pipeline(body)}
             elif path=="/api/gazebo-gui/open":
                 if body != {}:raise ValueError("GUI open expects empty object")
                 if not lab.status()["gazebo_alive"]:raise RuntimeError("Start Gazebo before opening its GUI")
@@ -81,9 +85,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path=="/api/save":
                 result=lab.save()
             elif path=="/api/config/save":
-                if body != {}:
-                    raise ValueError("Save Lab YAML uses current validated settings")
-                result=lab.save_lab_yaml()
+                if body and set(body)!={"pipeline"}:
+                    raise ValueError("Save Lab YAML accepts only the current pipeline")
+                result=lab.save_lab_yaml(body.get("pipeline"))
             elif path=="/api/pipeline/batch":
                 result=lab.save_pipeline_batch(body)
             elif path=="/api/pipeline/batch/run":
