@@ -280,6 +280,17 @@ against independent Gazebo ground truth** (lowest first), with EKF yaw RMSE and
 wheel position RMSE shown for context. A missing metric is not treated as zero
 and is omitted from the ranking.
 
+The metric definitions shown in the Experiment workspace use these conventions:
+- **Position RMSE:** root mean squared XY distance error against time-aligned Gazebo truth, after aligning each trajectory's initial pose.
+- **Yaw RMSE:** root mean squared wrapped heading error, measured in degrees.
+- **Forward-speed / yaw-rate RMSE:** time-aligned scalar velocity error; these assess velocity measurements, not integrated position.
+- **IMU yaw RMSE:** relative Madgwick heading change against relative Gazebo heading.
+- **Magnetic relative yaw RMSE:** horizontal magnetic-vector angle change against relative Gazebo heading; it is not absolute north accuracy.
+- **Magnetic field strength:** magnitude of the raw magnetic vector, not a directional-accuracy score.
+- **Mean gyro-Z:** mean angular-rate reading; it is a bias indicator only while the robot is stationary.
+
+The trajectory plot sorts samples by simulation timestamp and uses the same metres-per-pixel scale on X and Y.
+
 Each saved row also has a **Publish** action. It copies that configuration's
 supported pipeline and the saved lab rates into the simulation-only
 `src/scrobot_simulation/config/odometry_calibration.yaml`, creating a
