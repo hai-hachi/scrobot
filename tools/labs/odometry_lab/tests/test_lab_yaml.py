@@ -17,8 +17,20 @@ from shared.lab_configs import read, save, path_for
 from core import DEFAULTS, validate, RATE_NAMES
 from odometry_rate_config import DEFAULT_PIPELINE, validated_rates, validate_pipeline
 from backend import runtime as odometry_runtime
+from server import validate_ros_domain_id
 
 class OdometryYamlTests(unittest.TestCase):
+    def test_ros_domain_validation_protects_hardware_and_mobility_domains(self):
+        self.assertEqual(validate_ros_domain_id(78),78)
+        self.assertEqual(validate_ros_domain_id(232),232)
+        self.assertEqual(validate_ros_domain_id(77,attach=True),77)
+        for domain in (0,233):
+            with self.subTest(domain=domain):
+                with self.assertRaises(ValueError):
+                    validate_ros_domain_id(domain)
+        with self.assertRaisesRegex(ValueError,"Mobility Lab"):
+            validate_ros_domain_id(77)
+
     def test_saved_odometry_yaml_contains_validated_100hz_rates(self):
         config=validate({**DEFAULTS,"imu_hz":80.0,"ekf_hz":90.0})
         with tempfile.TemporaryDirectory() as td:
