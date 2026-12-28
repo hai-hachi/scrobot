@@ -1610,16 +1610,11 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     const update=()=>{
       const state=window.__scConnection;
       const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
-      if(gridInfrastructure){
-        const summary=window.SCROBOT?.getInfrastructureSummary?.()||{state:'pending',label:'Waiting'};
-        badge.dataset.state=summary.state;
-        badge.textContent='Infrastructure: '+summary.label;
-        return;
-      }
       badge.dataset.state=kind==='connected'?'ready':kind==='http-error'?'warning':kind==='pending'?'pending':'failed';
       badge.textContent=messagePrototype
         ?(kind==='connected'?'Backend: Connected':kind==='http-error'?'Backend: API error':kind==='pending'?'Backend: Connecting…':'Backend: Disconnected')
         :(kind==='connected'?'Connected':kind==='http-error'?'API error':kind==='pending'?'Connecting…':'Disconnected');
+      if(gridInfrastructure)return;
       const connectionText=kind==='transport-error'
         ?'Backend unreachable · '+(state.message||'No response from the lab server.')
         :kind==='http-error'?'Backend responded with '+(state.message||'an HTTP error')+'. Live status is unavailable.':'';
