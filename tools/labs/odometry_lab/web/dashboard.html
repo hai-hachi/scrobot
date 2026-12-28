@@ -2031,20 +2031,29 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
   row.innerHTML='<td>'+title+'</td><td class="mono">'+configured+'</td><td class="mono '+(stale?"warn":"ok")+'">'+fmt(m.sim_hz??m.hz,1)+' Hz</td><td class="mono">'+fmt(m.wall_hz,1)+' Hz</td><td class="mono">'+fmt(m.jitter_ms,2)+' ms</td><td class="mono">'+fmt(m.last_age_wall_s,2)+' s</td><td class="mono">'+(m.frame_id||"—")+'</td>';
   body.append(row)
  }
- const m=s.metrics||{};
- $("wheelPos").textContent=fmt(m.wheel?.position_rmse_m,4);
- $("ekfPos").textContent=fmt(m.ekf?.position_rmse_m,4);
- $("ekfYaw").textContent=fmt(m.ekf?.yaw_rmse_deg,2);
- $("wheelYaw").textContent=fmt(m.wheel?.yaw_rmse_deg,2);
- $("imuYaw").textContent=fmt(m.imu?.yaw_rmse_deg,2);
- $("fieldStrength").textContent=fmt(s.latest?.magnetometer?.field_strength_ut,1);
- $("wheelVelocity").textContent=fmt(m.wheel_speed?.rmse,4);
- $("wheelYawRate").textContent=fmt(m.wheel_yaw_rate?.rmse,4);
- $("gyroYawRate").textContent=fmt(m.imu_yaw_rate?.rmse,4);
- $("magneticYaw").textContent=fmt(m.magnetic_relative_heading?.yaw_rmse_deg,2);
- $("gyroMean").textContent=fmt(m.stationary_gyro?.gyro_mean_rad_s,5);
- graph("trajectory",s.trajectory||{});
- graph("heading",s.trajectory||{});
+ const metrics=s.metrics||{},filtered=metrics.filtered||{};
+ const metricValue=(id,value,dp)=>{const node=$(id);if(node)node.textContent=fmt(value,dp)};
+ metricValue("metric-position-rmse",filtered.position?.rmse,4);
+ metricValue("metric-position-ise",filtered.position?.ise,6);
+ metricValue("metric-yaw-rmse",filtered.yaw?.rmse,3);
+ metricValue("metric-yaw-ise",filtered.yaw?.ise,5);
+ metricValue("metric-linear-rmse",filtered.linear_velocity?.rmse,4);
+ metricValue("metric-linear-ise",filtered.linear_velocity?.ise,6);
+ metricValue("metric-angular-rmse",filtered.angular_velocity?.rmse,4);
+ metricValue("metric-angular-ise",filtered.angular_velocity?.ise,6);
+ const savedBatchResults=s.batch_run?.results?.length?s.batch_run.results:(s.pipeline_batch?.results||[]);
+ const matchingConfigurations=savedBatchResults
+  .filter(item=>item.profile===s.settings?.profile&&item.trajectory?.filtered?.length>=2)
+  .map(item=>({
+   config_id:item.config_id,config_name:item.config_name,
+   ground_truth:item.trajectory.ground_truth,filtered:item.trajectory.filtered
+  }));
+ graph("trajectory",{...(s.trajectory||{}),configurations:matchingConfigurations});
+ const series=metrics.series||{};
+ drawMetricPlot("metric-position",series.position,"m",true);
+ drawMetricPlot("metric-yaw",series.yaw,"°",false);
+ drawMetricPlot("metric-linear-velocity",series.linear_velocity,"m/s",false);
+ drawMetricPlot("metric-angular-velocity",series.angular_velocity,"rad/s",false);
  const infra=window.SCROBOT;
  if(s.server_error)infra?.setInfrastructureMessage('odometry-runtime',s.server_error,'error');
  else if(runtime.state==="failed")infra?.setInfrastructureMessage('odometry-runtime','Gazebo · the Odometry Lab runtime process exited. Open Runtime logs for process output.','error');
