@@ -175,7 +175,8 @@ class CoreTests(unittest.TestCase):
             '<small class="sc-description">sensor_msgs/Imu · always on</small>',
             '<small class="sc-description">sensor_msgs/MagneticField · optional</small>',
             '<small class="sc-description">nav_msgs/Odometry · evaluation only</small>',
-            "detail.className='sc-description'",
+            "detail.className='odo-batch-config-summary'",
+            "titleLine.append(name,detail)",
             "empty.textContent='No batch results yet.'",
             "guidance.className='sc-description'",
             "guidance.textContent='Select saved configurations and run them on the same motion profile.'",
@@ -183,14 +184,30 @@ class CoreTests(unittest.TestCase):
             '<p class="sc-description">Saved configurations are stored in',
             '<p id="odo-node-editor-subtitle" class="sc-description">Node details and configuration contract',
             '<p class="odo-editor-preview-note sc-description">This interactive diagram is a frontend configuration draft',
-            '<span class="sc-description">Runtime telemetry is not supplied by this backend yet',
-            '<span class="sc-description">Process CPU measurement is not supplied yet',
-            '<span class="sc-description">Process memory measurement is not supplied yet',
-            '<span class="sc-description">Elapsed Gazebo simulation time',
+            '<span>Runtime telemetry is not supplied by this backend yet',
+            '<span>Process CPU measurement is not supplied yet',
+            '<span>Process memory measurement is not supplied yet',
+            '<span>Elapsed Gazebo simulation time',
         )
         for fragment in descriptions:
             with self.subTest(description=fragment):
                 self.assertIn(fragment,ui)
+        for telemetry_caption in (
+            "Runtime telemetry is not supplied by this backend yet.",
+            "Process CPU measurement is not supplied yet.",
+            "Process memory measurement is not supplied yet.",
+            "Elapsed Gazebo simulation time",
+        ):
+            with self.subTest(telemetry_caption=telemetry_caption):
+                self.assertIn("<span>"+telemetry_caption+"</span>",ui)
+                self.assertNotIn('<span class="sc-description">'+telemetry_caption,ui)
+        self.assertIn('class="odo-batch-heading-actions"',ui)
+        self.assertIn('id="odo-batch-add">Save configuration</button>',ui)
+        self.assertIn("addButton.disabled=false;",ui)
+        self.assertIn("Loading saved configurations from the Odometry Lab YAML",ui)
+        self.assertIn("className='odo-batch-config-summary'",ui)
+        self.assertIn("titleLine.append(name,detail)",ui)
+        self.assertNotIn("detail.className='sc-description'",ui)
         for fragment in (
             'id="runStatus" class="hint sc-contextual-message"',
             'id="publishStatus" class="hint sc-contextual-message"',
