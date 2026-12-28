@@ -188,8 +188,8 @@ their **simulation header timestamps**. For every topic, the GUI reports actual
 header-stamp rate, jitter, age since last received message and frame ID.
 After completion it displays:
 
-- wheel pose RMSE vs independent truth in the common Gazebo initial-pose frame
-- EKF pose RMSE vs independent truth, retaining any initial EKF offset
+- wheel pose RMSE vs independent truth after each stream is registered to its own t=0 pose
+- EKF pose RMSE vs independent truth in its own t=0 frame, measuring drift after initialization rather than absolute startup-frame offset
 - wheel yaw, Madgwick IMU yaw, EKF yaw RMSE vs independent truth
 - final position and yaw errors
 
@@ -200,10 +200,11 @@ The magnetic metric is **relative only** and must not be presented as an
 absolute compass heading. IMU gyro mean is a bias estimate only in the
 stationary test; during motion it includes genuine rotation.
 
-All trajectory and error evaluations use one shared origin: the independent
-Gazebo ground-truth pose interpolated at the scheduled motion start (t=0).
-The EKF path is not independently re-zeroed, so a position or heading offset
-already present at the start remains visible in the trajectory and metrics.
+Trajectory and pose-error evaluations register each stream to its own pose
+interpolated at the scheduled motion start (t=0). This removes arbitrary
+world-frame versus odom-frame translation and heading differences before the
+paths are overlaid. The comparison therefore measures relative odometry drift
+after initialization, not absolute global-pose initialization error.
 AprilTag corrections are disabled. Error plots and
 metrics should be interpreted in the **local frame**, not as a guaranteed
 absolute north/map heading estimate. Magnetometer heading requires field
@@ -289,10 +290,11 @@ measurements are not included in the result metrics or trajectory overlay.
 Four filtered-odometry metrics are shown, each with RMSE, ISE, and an error
 over simulation time plot:
 
-- **Position:** XY distance error in the common Gazebo t=0 frame. RMSE is
-  reported in metres; ISE integrates squared position error in m²·s.
-- **Yaw:** wrapped heading error in the same frame, retaining any initial
-  heading offset. RMSE is in degrees; ISE is in degree²·s.
+- **Position:** XY displacement error after the EKF and Gazebo paths are each
+  registered to their own t=0 pose. RMSE is in metres; ISE integrates squared
+  position drift in m²·s.
+- **Yaw:** wrapped heading-change error after each stream is registered to
+  its own t=0 heading. RMSE is in degrees; ISE is in degree²·s.
 - **Linear velocity:** time-aligned filtered forward velocity against Gazebo
   body forward velocity. RMSE is in m/s; ISE is in m²/s.
 - **Angular velocity:** time-aligned filtered Z angular velocity against
@@ -301,8 +303,8 @@ over simulation time plot:
 RMSE is the square root of the mean squared sample error. ISE is the
 trapezoidal time integral of squared error. The trajectory plot uses equal
 metres-per-pixel scaling on X and Y. Each batch result saves a compact
-filtered path and matching Gazebo path transformed by the same Gazebo t=0
-pose; configurations with the same profile share the same limited-command
+filtered path and Gazebo path each transformed into their own t=0 pose frame;
+configurations with the same profile share the same limited-command
 reference path. The Results workspace places the square trajectory at 5/8
 width and stacks the four metric plots in the remaining 3/8. Results
 with missing metrics are omitted from the position-RMSE ranking.
