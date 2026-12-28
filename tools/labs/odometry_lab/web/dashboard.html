@@ -2345,7 +2345,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const controls=oldAside?qa(':scope > .panel',oldAside):[];
       const panels=oldData?qa(':scope > .panel',oldData):[];
       const legacyNotes=oldData?qa(':scope > p',oldData):[];
-      const rates=controls[1];
+      const rates=controls[1],motion=controls[0];
       const telemetry=q(':scope > .odo-telemetry',main);
       if(telemetry){
         telemetry.classList.add('sc-telemetry');
@@ -2355,19 +2355,11 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       }
       if(rates){rename(q('h2',rates),'Sensor and estimator rates');byId('odo-source-rate-host').append(rates);}
       if(panels[0])byId('odo-source-health-host').append(panels[0]);
-      const profileField=byId('profile')?.closest('.field');
-      if(profileField){
-        rename(q('label',profileField),'Profile');
-        byId('odo-profile-host').append(profileField);
-      }
-      // The old motion card remains hidden as an action-control source only;
-      // its sliders/card are not mounted in the visible workspace.
+      if(motion){rename(q('h2',motion),'Motion profile');byId('odo-motion-host').append(motion);}
       if(panels[1]){
         panels[1].classList.add('sc-trajectory-card');
         byId('odo-trajectory-host').append(panels[1]);
       }
-      const metricGrid=byId('odo-filtered-metric-grid');
-      if(metricGrid)byId('odo-metrics-host').append(metricGrid);
       if(panels[2])panels[2].remove();
       legacyNotes.forEach(note=>{
         note.classList.add('sc-description','odo-footnote');
