@@ -176,6 +176,8 @@ class LabInterfaceTests(unittest.TestCase):
             main_script,
         )
         self.assertIn("resultsRevision:()=>loadedResultsRevision", batch_script)
+        self.assertIn("document.addEventListener('click',event=>", batch_script)
+        self.assertIn("event.target?.closest?.('#sc-odometry-experiment-tab')", batch_script)
         self.assertIn(
             "resultsRevision:window.SCROBOTODOMETRYBatch?.resultsRevision?.()??-1",
             main_script,
