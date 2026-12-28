@@ -84,6 +84,16 @@ class Handler(BaseHTTPRequestHandler):
                 if body != {}:
                     raise ValueError("Save Lab YAML uses current validated settings")
                 result=lab.save_lab_yaml()
+            elif path=="/api/pipeline/batch":
+                result=lab.save_pipeline_batch(body)
+            elif path=="/api/pipeline/batch/run":
+                if body != {}:
+                    raise ValueError("Pipeline batch run expects an empty object")
+                result=lab.run_selected_batch()
+            elif path=="/api/pipeline/publish":
+                if body.get("confirm") is not True:
+                    raise ValueError("Publishing a pipeline requires explicit confirmation")
+                result=lab.publish_pipeline(body.get("config_id"))
             elif path=="/api/publish":
                 if body.get("confirm") is not True:
                     raise ValueError("Publishing requires explicit confirmation")
