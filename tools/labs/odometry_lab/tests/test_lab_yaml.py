@@ -656,18 +656,27 @@ class OdometryYamlTests(unittest.TestCase):
         lab.batch_revision=17
         snapshot=lab.pipeline_batch_snapshot()
         self.assertEqual(snapshot["revision"],17)
-        self.assertEqual(snapshot["pipeline_batch"],batch)
+        self.assertEqual(snapshot["pipeline_batch"],{
+            "configs":batch["configs"],"results":[],
+        })
+        history=lab.pipeline_batch_results_snapshot()
+        self.assertEqual(history,{"results":batch["results"],"revision":17})
         runtime=(ROOT/"tools/labs/odometry_lab/backend/runtime.py").read_text()
         status=runtime.split("    def status(self):",1)[1].split("    def publish(self):",1)[0]
         self.assertIn('"pipeline_batch_revision":self.batch_revision',status)
         self.assertIn('"results":[]',status)
-        api=(ROOT/"tools/labs/odometry_lab/http_api.py").read_text()
-        self.assertIn('path=="/api/pipeline/batch"',api)
+        self.assertIn('def pipeline_batch_results_snapshot(self):',runtime)
+        http_api=(ROOT/"tools/labs/odometry_lab/backend/http_api.py").read_text()
+        self.assertIn('path=="/api/pipeline/batch"',http_api)
+        self.assertIn('path=="/api/pipeline/batch/results"',http_api)
         dashboard=(ROOT/"tools/labs/odometry_lab/web/dashboard.html").read_text()
         self.assertIn("apiGet('/api/pipeline/batch')",dashboard)
+        self.assertIn("apiGet('/api/pipeline/batch/results')",dashboard)
         self.assertIn("let statusPollInFlight=false",dashboard)
         self.assertIn("window.setTimeout(poll,1000)",dashboard)
         self.assertIn("const batchSnapshot=window.SCROBOTODOMETRYBatch?.get?.()||{}",dashboard)
+        self.assertIn("experimentTab?.addEventListener('click'",dashboard)
+        self.assertIn("if(resultsRequested&&loadedResultsRevision===loadedBatchRevision",dashboard)
 
     def test_dashboard_batch_visual_comparison_contract(self):
         dashboard=(ROOT/"tools/labs/odometry_lab/web/dashboard.html").read_text()
