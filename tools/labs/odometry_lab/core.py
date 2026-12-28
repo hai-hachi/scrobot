@@ -345,10 +345,10 @@ def relative(p, origin):
 
 
 def relative_xy_path(rows,origin=None,start_time=0.0):
-    """Return XY samples in one supplied Gazebo initial-pose frame.
+    """Return XY samples in the supplied or source-local initial-pose frame.
 
     Samples before the scheduled motion start are intentionally excluded.
-    When origin is omitted, it is interpolated from Gazebo truth at t=0.
+    When origin is omitted, it is interpolated from this trajectory at t=0.
     """
     clean=[]
     for row in rows or []:
@@ -412,11 +412,13 @@ def pose_error_series(estimated, truth):
                  if i == 0 or row["t"] > estimated[i-1]["t"]]
     truth = [row for i, row in enumerate(truth)
              if i == 0 or row["t"] > truth[i-1]["t"]]
-    # One shared origin: Gazebo ground truth interpolated at the scheduled
-    # motion start (t=0). Never independently re-zero the filtered estimate;
-    # its actual initial position/heading error must remain visible.
-    origin=interpolate_pose(truth,0.0)
-    if origin is None:
+    # Gazebo truth and filtered odometry can use different coordinate
+    # origins (world versus odom). Register each stream to its own pose at
+    # the scheduled motion start so pose errors measure relative drift,
+    # not an arbitrary transform between coordinate frames.
+    estimate_origin=interpolate_pose(estimated,0.0)
+    truth_origin=interpolate_pose(truth,0.0)
+    if estimate_origin is None or truth_origin is None:
         return {"position":[],"yaw":[]}
     overlap=[row for row in estimated
              if 0.0<=row["t"]<=truth[-1]["t"]]
@@ -427,8 +429,8 @@ def pose_error_series(estimated, truth):
         reference=interpolate_pose(truth,estimate["t"])
         if reference is None:
             continue
-        estimate_relative=relative(estimate,origin)
-        reference_relative=relative(reference,origin)
+        estimate_relative=relative(estimate,estimate_origin)
+        reference_relative=relative(reference,truth_origin)
         position_error = math.hypot(
             estimate_relative[0] - reference_relative[0],
             estimate_relative[1] - reference_relative[1],
@@ -445,9 +447,10 @@ def pose_error_series(estimated, truth):
 def pose_metrics(estimated, truth):
     """Time-align filtered pose to Gazebo truth and score relative motion.
 
-    Both trajectories share the Gazebo ground-truth pose at t=0 as their
-    origin. This preserves any initial EKF pose/heading offset. Position ISE
-    is in m²·s; yaw ISE is in deg²·s. ISE uses trapezoidal integration.
+    Each stream is transformed into its own pose frame at t=0. This removes
+    arbitrary world/odom origin differences and measures odometry drift after
+    initialization. Position ISE is in m²·s; yaw ISE is in deg²·s.
+    ISE uses trapezoidal integration.
     """
     series = pose_error_series(estimated, truth)
     position = series["position"]
