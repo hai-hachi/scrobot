@@ -3829,6 +3829,9 @@ window.addEventListener("resize",()=>last&&display(last));poll();
   let loadedBatchRevision=-1;
   let observedBatchRevision=-1;
   let batchFetchInFlight=false;
+  let batchResultsFetchInFlight=false;
+  let resultsRequested=false;
+  let loadedResultsRevision=-1;
   let localBatchMutationEpoch=0;
   let lastRenderedResultsKey='';
   const pendingSelections=new Map();
@@ -3855,7 +3858,10 @@ window.addEventListener("resize",()=>last&&display(last));poll();
       if(mutationEpoch!==localBatchMutationEpoch)return;
       const revision=Number(snapshot.revision)||0;
       if(revision<loadedBatchRevision)return;
-      batch=snapshot.pipeline_batch||{configs:[],results:[]};
+      batch={
+        configs:snapshot.pipeline_batch?.configs||[],
+        results:batch.results||[],
+      };
       loadedBatchRevision=revision;
       applyPendingSelections();
       batchLoaded=true;
@@ -3865,14 +3871,7 @@ window.addEventListener("resize",()=>last&&display(last));poll();
         status.textContent='Loaded '+(batch.configs||[]).length+' saved configuration(s).';
         status.classList.remove('is-error');
       }
-      const settings=last?.settings||{};
-      const resultsKey=JSON.stringify({
-        revision:loadedBatchRevision,profile:settings.profile,
-        linear_m_s:settings.linear_m_s,angular_rad_s:settings.angular_rad_s,pre_s:settings.pre_s
-      });
-      renderResults(batch.results||[],settings);
-      lastRenderedResultsKey=resultsKey;
-      if(last)display(last);
+      if(resultsRequested&&loadedResultsRevision!==loadedBatchRevision)refreshBatchResults();
     }).catch(error=>{
       status.textContent='Unable to load saved configurations: '+error.message;
       status.classList.add('is-error');
@@ -3881,9 +3880,38 @@ window.addEventListener("resize",()=>last&&display(last));poll();
       if(observedBatchRevision!==loadedBatchRevision)refreshBatchSnapshot();
     });
   }
+  function refreshBatchResults(){
+    if(!resultsRequested||batchResultsFetchInFlight)return;
+    batchResultsFetchInFlight=true;
+    const mutationEpoch=localBatchMutationEpoch;
+    apiGet('/api/pipeline/batch/results').then(snapshot=>{
+      if(mutationEpoch!==localBatchMutationEpoch)return;
+      const revision=Number(snapshot.revision)||0;
+      if(revision<loadedBatchRevision)return;
+      batch.results=snapshot.results||[];
+      loadedResultsRevision=revision;
+      const settings=last?.settings||{};
+      renderResults(batch.results,settings);
+      lastRenderedResultsKey=JSON.stringify({
+        revision:loadedResultsRevision,profile:settings.profile,
+        linear_m_s:settings.linear_m_s,angular_rad_s:settings.angular_rad_s,pre_s:settings.pre_s
+      });
+      if(last)display(last);
+    }).catch(error=>{
+      status.textContent='Unable to load historical batch results: '+error.message;
+      status.classList.add('is-error');
+    }).finally(()=>{
+      batchResultsFetchInFlight=false;
+      if(resultsRequested&&loadedResultsRevision!==loadedBatchRevision)refreshBatchResults();
+    });
+  }
   window.SCROBOTODOMETRYBatch={
     get:()=>batch,
-    revision:()=>loadedBatchRevision
+    revision:()=>loadedBatchRevision,
+    loadResults:()=>{
+      resultsRequested=true;
+      refreshBatchResults();
+    }
   };
   const describePipeline=state=>{
     const names={x:'X',y:'Y',yaw:'Yaw',vx:'VX',vy:'VY',vyaw:'VYaw'};
@@ -4194,11 +4222,13 @@ window.addEventListener("resize",()=>last&&display(last));poll();
         batch=incoming;
         loadedBatchRevision=Number(serverState.pipeline_batch_revision)||loadedBatchRevision;
         observedBatchRevision=loadedBatchRevision;
+        loadedResultsRevision=-1;
         batchLoaded=true;
         applyPendingSelections();
         lastBatchJson='';
         renderList();
         localBatchMutationEpoch+=1;
+        if(resultsRequested)refreshBatchResults();
       }else{
         batch.configs=incoming.configs||[];
         applyPendingSelections();
@@ -4233,12 +4263,18 @@ window.addEventListener("resize",()=>last&&display(last));poll();
       revision:loadedBatchRevision,profile:settings.profile,
       linear_m_s:settings.linear_m_s,angular_rad_s:settings.angular_rad_s,pre_s:settings.pre_s
     });
-    if(batchLoaded&&resultsKey!==lastRenderedResultsKey){
+    if(resultsRequested&&loadedResultsRevision===loadedBatchRevision&&
+       resultsKey!==lastRenderedResultsKey){
       renderResults(batch.results||[],settings);
       lastRenderedResultsKey=resultsKey;
     }
   }
   window.renderOdometryBatch=renderFromServerState;
+  const experimentTab=$('sc-odometry-experiment-tab');
+  experimentTab?.addEventListener('click',()=>{
+    resultsRequested=true;
+    refreshBatchResults();
+  });
   refreshBatchSnapshot();
 })();
 </script>
