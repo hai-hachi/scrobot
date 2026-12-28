@@ -492,7 +492,7 @@ class Lab:
                     time.sleep(0.25)
                 else:
                     raise RuntimeError("Timed out waiting for wheel and ground-truth streams for "+item["name"])
-                self.run()
+                self.run(batch_item=True)
                 run_deadline=time.monotonic()+max(120.0,experiment_duration(self.settings)*3.0+30.0)
                 while time.monotonic()<run_deadline:
                     current=self.bridge.node.status()
@@ -553,7 +553,7 @@ class Lab:
                 pass
 
 
-    def run(self):
+    def run(self,*,batch_item=False):
         with self.lock:
             if self.restarting:
                 raise RuntimeError("Simulation restarting")
@@ -561,7 +561,7 @@ class Lab:
                 raise RuntimeError("Start Simulation before running an experiment")
             if self.active_rates!=rates_of(self.settings):
                 raise RuntimeError("Rates changed: restart Simulation to apply")
-            if self.active_pipeline!=self.current_pipeline:
+            if not batch_item and self.active_pipeline!=self.current_pipeline:
                 raise RuntimeError("Estimator pipeline changed: restart Simulation to apply")
             if not self.attach and (self.proc is None or self.proc.poll() is not None):
                 raise RuntimeError("Simulation not running")
