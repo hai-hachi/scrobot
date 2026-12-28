@@ -390,8 +390,8 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       if(states.includes('failed'))return 'failed';
       if(states.includes('warning'))return 'warning';
       if(states.includes('pending'))return 'pending';
+      if(states.includes('stopped'))return 'stopped';
       if(states.some(state=>state==='running'))return 'running';
-      if(states.length&&states.every(state=>state==='stopped'))return 'stopped';
       if(states.length&&states.every(state=>state==='unknown'))return 'unknown';
       return 'ready';
     };
@@ -556,6 +556,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       });
     };
     window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
+    if(gridInfrastructure)window.addEventListener('scrobot:connection',renderInfrastructureCard);
     const queuedInfrastructure = messagePrototype && Array.isArray(window.__scPendingInfrastructure)
       ? window.__scPendingInfrastructure.splice(0) : [];
     queuedInfrastructure.forEach(item => {
