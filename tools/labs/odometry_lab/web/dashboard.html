@@ -1260,7 +1260,8 @@ body.sc-odometry .odo-editor-preview-note{margin:11px 0 0;padding:9px;border-lef
 }
 
 body.sc-odometry .odo-field-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}body.sc-odometry .odo-global-field-note{margin:0 0 10px;padding:8px;border-left:2px solid #4b7b87;background:#111e2b}
-body.sc-odometry .odo-config-source-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:stretch;margin:0 0 12px}
+body.sc-odometry .odo-config-source-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,5fr);gap:12px;align-items:stretch;margin:0 0 12px}
+body.sc-odometry .odo-source-list{grid-template-columns:minmax(0,1fr)}
 body.sc-odometry .odo-config-source-grid>*{min-width:0}
 body.sc-odometry .odo-config-source-grid .panel{height:100%;margin:0}
 body.sc-odometry #odo-source-rate-host .switch:has(#use_magnetometer){display:none!important}
@@ -1274,14 +1275,34 @@ body.sc-odometry .odo-slot-feedthrough[hidden]{display:none!important}
 body.sc-odometry .odo-slot-feedthrough label{display:flex;align-items:center;gap:6px;color:#c4d3df;font-size:9px}
 body.sc-odometry .odo-slot-feedthrough input{width:12px;height:12px;margin:0;accent-color:var(--sc-action)}
 body.sc-odometry .odo-slot-feedthrough small,body.sc-odometry .odo-slot-note{color:var(--sc-muted);font-size:8px;line-height:1.4}
-body.sc-odometry .sc-description-toggle-note{margin-left:3px;color:var(--sc-muted);font-size:9px;font-weight:400}
-@media(max-width:1150px){body.sc-odometry .odo-config-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1150px){body.sc-odometry .odo-config-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-config-source-grid>#odo-source-health-host{grid-column:1/-1}}
 @media(max-width:650px){body.sc-odometry .odo-config-source-grid{grid-template-columns:minmax(0,1fr)}}
 /* Keep dynamic slider readouts aligned to the right edge of their control card. */
 body.sc-odometry :is(#motion-controls,#rate-controls)>.field{width:100%;min-width:0}
 body.sc-odometry :is(#motion-controls,#rate-controls)>.field>label{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
 body.sc-odometry :is(#motion-controls,#rate-controls)>.field>label>output{flex:0 0 auto;margin-left:auto;min-width:7ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 body.sc-odometry :is(#motion-controls,#rate-controls)>.field>input[type=range]{display:block;width:100%}
+/* Saved simulation batch UI for the frontend pipeline prototype. */
+body.sc-odometry .odo-pipeline-tools-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.75fr);gap:12px;align-items:start;margin-top:12px}
+body.sc-odometry .odo-pipeline-tools-grid>.panel{min-width:0;margin:0}
+body.sc-odometry .odo-batch-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:9px;align-items:end}
+body.sc-odometry .odo-batch-controls label{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--sc-muted);font-size:9px;font-weight:700}
+body.sc-odometry .odo-batch-controls input{width:100%;min-width:0;height:32px;padding:6px 8px;border:1px solid #344b60;border-radius:5px;background:#101e2c;color:var(--sc-text);font:inherit;font-size:10px}
+body.sc-odometry .odo-batch-controls input:focus{outline:1px solid var(--sc-action);border-color:var(--sc-action)}
+body.sc-odometry .odo-batch-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+body.sc-odometry .odo-batch-list{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+body.sc-odometry .odo-batch-empty{margin:0;padding:13px;border:1px dashed #344b60;border-radius:5px;color:var(--sc-muted);font-size:9px;text-align:center}
+body.sc-odometry .odo-batch-config-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px;border:1px solid #304557;border-radius:5px;background:#111e2b}
+body.sc-odometry .odo-batch-index{display:grid;place-items:center;width:25px;height:25px;border-radius:4px;background:#1c3041;color:#9eb6c8;font-size:9px;font-weight:800;font-variant-numeric:tabular-nums}
+body.sc-odometry .odo-batch-config-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+body.sc-odometry .odo-batch-config-main strong{font-size:10px;overflow-wrap:anywhere}
+body.sc-odometry .odo-batch-config-main small{color:var(--sc-muted);font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+body.sc-odometry .odo-batch-config-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+body.sc-odometry .odo-batch-config-actions button{min-height:27px;padding:5px 8px;font-size:8px}
+body.sc-odometry .odo-batch-status{margin:10px 0 0;color:var(--sc-muted);font-size:8px;line-height:1.5}
+body.sc-odometry .odo-batch-status.is-error{color:#ff9a9a}
+@media(max-width:1150px){body.sc-odometry .odo-pipeline-tools-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){body.sc-odometry .odo-batch-controls{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-batch-config-row{grid-template-columns:25px minmax(0,1fr)}body.sc-odometry .odo-batch-config-actions{grid-column:2;justify-content:flex-start}}
 /* The live telemetry row is part of the hero stack, immediately after Infrastructure. */
 body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
 </style><script>
@@ -1319,7 +1340,6 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
    <p id="motorInfo" class="sc-description sc-contextual-message">No Nav2, no AprilTags, no smoother. Reuses published Mobility Lab actuation when enabled.</p><p>Nominal wheel-rim limit: <b>0.50 m/s per wheel</b> (95.49 RPM at 0.05 m radius). A physical 95 RPM limiter or the optional simulation motor filter can cap actual speed near 0.497 m/s.</p>
   </div>
   <div class="panel"><h2>02 · Sensor and fusion frequency</h2>
-   <p>Controller and STM32 PID run at 100 Hz. These are requested simulation publication/update rates; the table shows measured topic rates, jitter and ages.</p>
    <div id="rate-controls"></div>
    <div class="switch"><label for="use_magnetometer">Fuse magnetometer in Madgwick</label><input id="use_magnetometer" type="checkbox" checked></div>
    <div class="buttons">
@@ -1327,8 +1347,6 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
     <button id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
     <button id="restart" type="button" disabled>Restart Simulation</button>
    </div>
-   <p id="rateStatus" class="hint sc-contextual-message"></p>
-   <div class="notice">Changing Gazebo sensor update rates or EKF rate needs a restart. More Hz improves temporal resolution only if real sensors provide fresh data and CPU / simulator throughput can keep up.</div>
   </div>
   <div class="panel"><h2>03 · Publish after validation</h2>
    <p>Publish saved frequencies to <code>src/scrobot_simulation/config/odometry_calibration.yaml</code>. The normal simulator then uses them; real hardware settings remain unchanged.</p>
@@ -1396,7 +1414,7 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
       <div class="odo-config-source-grid">
         <div id="odo-source-rate-host"></div>
         <section class="panel sc-card odo-card">
-          <div class="odo-card-heading"><div><h2>Available sources</h2><p class="sc-description">Wheel and IMU are always available. The magnetometer is optional.</p></div></div>
+          <div class="odo-card-heading"><div><h2>Available sources</h2></div></div>
           <div class="odo-source-list">
             <div><i class="source-wheel"></i><span><strong>Wheel odometry</strong><code>/diff_drive_controller/odom</code><small>nav_msgs/Odometry · always on</small></span></div>
             <div><i class="source-imu"></i><span><strong>Raw D435i IMU</strong><code>/imu/data_raw</code><small>sensor_msgs/Imu · always on</small></span></div>
@@ -1406,7 +1424,6 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
         </section>
         <div id="odo-source-health-host"></div>
       </div>
-      <div class="odo-note-row"><strong>Rate semantics</strong><span>Requested settings and measured deliveries differ. Madgwick is input-driven; EKF frequency does not create new sensor samples; ground truth remains evaluation-only.</span></div>
       <section class="odo-config-pipeline-view">
         <section class="panel sc-card odo-card odo-pipeline-card">
           <div class="odo-card-heading">
@@ -1445,7 +1462,7 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
               </svg>
 
               <section class="odo-pipeline-lane odo-source-lane" aria-label="Sensor sources">
-                <div class="odo-lane-heading"><span>01</span><div><strong>Sensor sources</strong><small>Wheel and IMU are always on; magnetometer is optional.</small></div></div>
+                <div class="odo-lane-heading"><span>01</span><div><strong>Sensor sources</strong></div></div>
 
                 <article class="odo-flow-node odo-source-node odo-wheel" id="odo-node-wheel-source" data-node="wheel-source">
                   <div class="odo-flow-node-top"><span class="odo-node-type">SOURCE · ENCODERS</span><span class="odo-node-state" data-state-for="wheel-source">Always on</span></div>
@@ -1476,7 +1493,7 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
               </section>
 
               <section class="odo-pipeline-lane odo-processing-lane" aria-label="Processing nodes">
-                <div class="odo-lane-heading"><span>02</span><div><strong>Processing nodes</strong><small>Each node can be enabled or bypassed.</small></div></div>
+                <div class="odo-lane-heading"><span>02</span><div><strong>Processing nodes</strong></div></div>
 
                 <article class="odo-flow-node odo-process-node odo-wheel-process" id="odo-node-wheel-odom" data-node="wheel-odom">
                   <div class="odo-flow-node-top"><span class="odo-node-type">ODOMETRY · KINEMATICS</span><span class="odo-node-state" data-state-for="wheel-odom">Enabled</span></div>
@@ -1507,7 +1524,7 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
               </section>
 
               <section class="odo-pipeline-lane odo-ekf-input-lane" aria-label="EKF input routing">
-                <div class="odo-lane-heading"><span>03</span><div><strong>EKF input routing</strong><small>Connections follow enabled nodes; choose measurements in each slot.</small></div></div>
+                <div class="odo-lane-heading"><span>03</span><div><strong>EKF input routing</strong></div></div>
 
                 <article class="odo-flow-node odo-ekf-input-node" id="odo-ekf-slot-wheel">
                   <div class="odo-flow-node-top"><span class="odo-node-type">INPUT SLOT · ODOM</span><span class="odo-node-state" id="odo-wheel-slot-state">Connected</span></div>
@@ -1547,7 +1564,7 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
               </section>
 
               <section class="odo-pipeline-lane odo-estimator-lane" aria-label="EKF estimator">
-                <div class="odo-lane-heading"><span>04</span><div><strong>State estimation</strong><small>Selected measurements produce the fused state.</small></div></div>
+                <div class="odo-lane-heading"><span>04</span><div><strong>State estimation</strong></div></div>
                 <article class="odo-flow-node odo-process-node odo-ekf" id="odo-node-ekf" data-node="ekf">
                   <div class="odo-flow-node-top"><span class="odo-node-type">STATE ESTIMATOR</span><span class="odo-node-state" data-state-for="ekf">Enabled</span></div>
                   <div class="odo-node-title-row"><strong>robot_localization EKF</strong><span class="odo-pill odo-pill-current">Always enabled</span></div>
@@ -1559,7 +1576,7 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
               </section>
 
               <section class="odo-pipeline-lane odo-output-lane" aria-label="Filtered odometry output">
-                <div class="odo-lane-heading"><span>05</span><div><strong>Output</strong><small>Downstream estimate.</small></div></div>
+                <div class="odo-lane-heading"><span>05</span><div><strong>Output</strong></div></div>
                 <article class="odo-flow-node odo-output-node" id="odo-node-filtered-output" data-node="ekf-output">
                   <div class="odo-flow-node-top"><span class="odo-node-type">FUSED ESTIMATE</span><span class="odo-node-state" id="odo-output-state">Available</span></div>
                   <strong>Filtered odometry</strong>
@@ -1578,23 +1595,32 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
           <p class="odo-footnote">The diagram shows the configured frontend topology, not live ROS graph introspection. Runtime availability and measured topic health remain in Sources.</p>
         </section>
 
-        <div class="odo-pipeline-lower">
-          
-          <div class="odo-pipeline-side">
-            <section class="panel sc-card odo-card">
-              <div class="odo-card-heading"><div><h2>Combined EKF input summary</h2><p>Only routed and selected fields are counted.</p></div><span class="odo-pill odo-pill-current" id="odo-ekf-summary-badge">5 fields</span></div>
-              <div id="odo-ekf-input-list" class="odo-ekf-input-list" aria-live="polite"></div>
-              <div class="odo-summary-output"><span>ESTIMATOR OUTPUT</span><strong>/odometry/filtered</strong><small>Fused state: X · Y · Yaw · VX · VY · VYaw · planar constraints</small></div>
-            </section>
-            <section class="panel sc-card odo-card">
-              <div class="odo-card-heading"><div><h2>Pipeline validation</h2><p>Warnings explain risks without silently changing your choices.</p></div><span class="odo-pill" id="odo-validation-count">No issues</span></div>
-              <div id="odo-pipeline-validation" class="odo-validation-list" aria-live="polite"></div>
-            </section>
-            <section class="panel sc-card odo-card odo-correlation-note">
-              <strong>Measurement correlation matters</strong>
-              <p>Wheel pose and twist share encoder provenance. Madgwick's gyro and acceleration are passed through from the same raw IMU. Direct magnetic heading and Madgwick yaw can share the same magnetometer samples. Avoid treating correlated observations as independent.</p>
-            </section>
-          </div>
+        <div class="odo-pipeline-tools-grid">
+          <section class="panel sc-card odo-card odo-batch-manager">
+            <div class="odo-card-heading">
+              <div><h2>Simulation batch manager</h2><p>Save several pipeline configurations together, then export the batch for a simulation run.</p></div>
+              <span class="odo-pill odo-pill-current" id="odo-batch-count">0 configurations</span>
+            </div>
+            <div class="odo-batch-controls">
+              <label>Batch name<input id="odo-batch-name" type="text" maxlength="80" value="Odometry simulation batch"></label>
+              <label>Configuration name<input id="odo-pipeline-config-name" type="text" maxlength="80" placeholder="e.g. Wheel + Madgwick"></label>
+              <button type="button" class="odo-secondary-button" id="odo-batch-add">Save current pipeline</button>
+            </div>
+            <div class="odo-batch-actions">
+              <button type="button" class="odo-secondary-button" id="odo-batch-export">Export batch JSON</button>
+              <button type="button" class="odo-secondary-button" id="odo-batch-import-trigger">Import batch JSON</button>
+              <button type="button" class="odo-secondary-button" id="odo-batch-clear">Clear batch</button>
+              <input id="odo-batch-import-file" type="file" accept="application/json,.json" hidden>
+            </div>
+            <div id="odo-batch-list" class="odo-batch-list" aria-live="polite">
+              <p class="odo-batch-empty">No saved configurations yet. Set up the pipeline above and save it to this batch.</p>
+            </div>
+            <p id="odo-batch-status" class="odo-batch-status" aria-live="polite">The batch is stored in this browser. Export JSON to use it on another machine or pass it to a future simulation runner.</p>
+          </section>
+          <section class="panel sc-card odo-card">
+            <div class="odo-card-heading"><div><h2>Pipeline validation</h2><p>Warnings explain risks without silently changing your choices.</p></div><span class="odo-pill" id="odo-validation-count">No issues</span></div>
+            <div id="odo-pipeline-validation" class="odo-validation-list" aria-live="polite"></div>
+          </section>
         </div>
 
         <section class="panel sc-card odo-card odo-node-editor" id="odo-node-editor" hidden>
@@ -1844,8 +1870,6 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  $("restart").disabled=busy||!simulationRunning||s.gazebo_managed===false;
  $("save").disabled=!s.metrics;
  $("publish").disabled=busy||!labYaml.saved||inrun;
- $("rateStatus").textContent=s.rates_changed?"⚠ Restart the simulation to apply saved rates/magnetic mode":"Simulation using saved sensor/fusion settings";
- $("rateStatus").className=s.rates_changed?"warn hint":"ok hint";
  $("publishStatus").textContent=s.published_match&&!saved?"Normal simulation matches saved publication rates":saved?"Unsaved slider values; click Save Odometry Lab YAML first":"Normal simulation differs from saved rates. Publish to transfer.";
  const body=$("sensorRows");body.innerHTML="";
  for(const [id,title,target]of streams){
@@ -3222,10 +3246,6 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     control.setAttribute('aria-label','Show or hide short explanations for the sources, nodes and EKF input slots.');
     Array.from(control.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE)
       .forEach(node=>{node.textContent=' Descriptions';});
-    const note=document.createElement('small');
-    note.className='sc-description-toggle-note';
-    note.textContent='Show / hide helper text';
-    control.append(note);
   };
   document.addEventListener('scrobot:components-ready',enhanceDescriptionToggle,{once:true});
   if(document.querySelector('.sc-hero .sc-description-toggle'))enhanceDescriptionToggle();
@@ -3323,28 +3343,9 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     setSlot('odo-raw-slot-state','odo-raw-route-summary',rawActive,rawFields);
     setSlot('odo-heading-slot-state','odo-heading-route-summary',headingActive,headingFields);
     $('odo-ekf-field-count').textContent=String(count);
-    $('odo-ekf-summary-badge').textContent=count+' fields';
     const wheelCount=$('odo-wheel-field-count');if(wheelCount)wheelCount.textContent=wheelFields.length+' selected';
-    renderSummary({wheelNode,wheelActive,madgwickNode,headingActive,wheelFields,madgwickFields,rawFields});
     renderValidation({wheelNode,madgwickNode,magSource,headingNode,headingActive,wheelFields,feedthrough});
     updateConnections();
-  }
-  function renderSummary(s){
-    const host=$('odo-ekf-input-list');host.replaceChildren();
-    const imuName=s.madgwickNode?'Madgwick IMU · imu0':'Raw IMU direct · imu0';
-    const imuFields=s.madgwickNode?s.madgwickFields:s.rawFields;
-    const rows=[
-      ['Wheel odometry · odom0',s.wheelActive?s.wheelFields:[],s.wheelNode],
-      [imuName,imuFields,true],
-      ['Direct magnetic heading · pose0',s.headingActive?['yaw']:[],s.headingActive]
-    ];
-    rows.forEach(([name,values,connected])=>{
-      const row=document.createElement('div');row.className='odo-ekf-summary-row'+(connected?'':' is-disconnected');
-      const left=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small'),state=document.createElement('span');
-      title.textContent=name;detail.textContent=values.length?labels(values).join(' · '):'No selected measurements';
-      state.textContent=connected?(values.length?values.length+' fused':'Connected · no fields'):'Not connected';
-      left.append(title,detail);row.append(left,state);host.append(row);
-    });
   }
   function renderValidation(s){
     const issues=[],add=(level,title,detail)=>issues.push({level,title,detail});
@@ -3405,4 +3406,222 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
 })();
 </script>
 
+<script id="odo-pipeline-batch-manager">
+(() => {
+  'use strict';
+  const root=document.getElementById('configure-workspace');
+  if(!root)return;
+  const $=id=>document.getElementById(id);
+  const storageKey='scrobot.odometry.pipelineBatch.v1';
+  const validFields=new Set(['x','y','yaw','vx','vy','vyaw']);
+  const defaultBatchName='Odometry simulation batch';
+  const batchName=$('odo-batch-name');
+  const configName=$('odo-pipeline-config-name');
+  const list=$('odo-batch-list');
+  const countBadge=$('odo-batch-count');
+  const status=$('odo-batch-status');
+  const addButton=$('odo-batch-add');
+  const exportButton=$('odo-batch-export');
+  const importButton=$('odo-batch-import-trigger');
+  const importFile=$('odo-batch-import-file');
+  const clearButton=$('odo-batch-clear');
+  let batch={name:defaultBatchName,configs:[]};
+
+  function normalizeConfig(item,index){
+    const state=item&&item.state&&typeof item.state==='object'?item.state:{};
+    const nodes=state.nodes&&typeof state.nodes==='object'?state.nodes:{};
+    const wheelFields=Array.isArray(state.wheelFields)?state.wheelFields.filter(field=>validFields.has(field)):[];
+    return {
+      id:typeof item.id==='string'&&item.id?item.id:'imported-'+Date.now()+'-'+index,
+      name:String(item.name||'Configuration '+(index+1)).trim().slice(0,80)||'Configuration '+(index+1),
+      createdAt:typeof item.createdAt==='string'?item.createdAt:new Date().toISOString(),
+      state:{
+        nodes:{
+          wheel:nodes.wheel!==false,
+          madgwick:nodes.madgwick!==false,
+          heading:!!nodes.heading,
+          magnetometer:!!nodes.magnetometer
+        },
+        wheelFields,
+        imuFeedthrough:!!state.imuFeedthrough
+      }
+    };
+  }
+  function normalizeBatch(value){
+    if(!value||!Array.isArray(value.configs))throw new Error('The selected file does not contain a pipeline batch.');
+    return {
+      name:String(value.name||value.batchName||defaultBatchName).trim().slice(0,80)||defaultBatchName,
+      configs:value.configs.slice(0,100).map(normalizeConfig)
+    };
+  }
+  try{
+    const stored=localStorage.getItem(storageKey);
+    if(stored)batch=normalizeBatch(JSON.parse(stored));
+  }catch(error){
+    status.textContent='Could not read the saved batch from this browser. You can still build and export a new batch.';
+    status.classList.add('is-error');
+  }
+
+  function readPipeline(){
+    const isChecked=id=>!!$(id)?.checked;
+    return {
+      nodes:{
+        wheel:isChecked('odo-node-wheel'),
+        madgwick:isChecked('odo-node-madgwick-enabled'),
+        heading:isChecked('odo-node-heading-enabled'),
+        magnetometer:isChecked('odo-source-mag')
+      },
+      wheelFields:Array.from(root.querySelectorAll('[data-field-group="wheel"]:checked')).map(input=>input.dataset.field),
+      imuFeedthrough:isChecked('odo-imu-feedthrough')
+    };
+  }
+  function describePipeline(state){
+    const parts=[];
+    const fieldNames={x:'X',y:'Y',yaw:'Yaw',vx:'VX',vy:'VY',vyaw:'VYaw'};
+    if(state.nodes.wheel)parts.push('Wheel: '+(state.wheelFields.length?state.wheelFields.map(field=>fieldNames[field]||field).join(' · '):'no fields'));
+    parts.push(state.nodes.madgwick?'Madgwick':'Raw IMU bypass');
+    if(state.imuFeedthrough&&state.nodes.madgwick)parts.push('IMU feedthrough');
+    if(state.nodes.magnetometer)parts.push('Magnetometer');
+    if(state.nodes.heading&&state.nodes.magnetometer)parts.push('Direct heading');
+    return parts.join('  /  ');
+  }
+  function persist(message){
+    batch.name=(batchName.value||defaultBatchName).trim().slice(0,80)||defaultBatchName;
+    try{
+      localStorage.setItem(storageKey,JSON.stringify(batch));
+      status.textContent=message||'Batch saved in this browser. Export JSON to use it elsewhere.';
+      status.classList.remove('is-error');
+    }catch(error){
+      status.textContent='Browser storage is unavailable or full. Export the batch JSON to keep a copy.';
+      status.classList.add('is-error');
+    }
+    render();
+  }
+  function applyPipeline(state){
+    const set=(id,value)=>{const input=$(id);if(input)input.checked=!!value;};
+    set('odo-node-wheel',state.nodes.wheel);
+    set('odo-node-madgwick-enabled',state.nodes.madgwick);
+    set('odo-node-heading-enabled',state.nodes.heading);
+    set('odo-source-mag',state.nodes.magnetometer);
+    set('odo-imu-feedthrough',state.imuFeedthrough);
+    root.querySelectorAll('[data-field-group="wheel"]').forEach(input=>{input.checked=state.wheelFields.includes(input.dataset.field);});
+    const trigger=root.querySelector('[data-pipeline-control], [data-field-group]');
+    if(trigger)trigger.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  function moveConfig(index,delta){
+    const next=index+delta;
+    if(next<0||next>=batch.configs.length)return;
+    [batch.configs[index],batch.configs[next]]=[batch.configs[next],batch.configs[index]];
+    persist('Batch order updated.');
+  }
+  function removeConfig(index){
+    const removed=batch.configs.splice(index,1)[0];
+    persist('Removed '+(removed?.name||'configuration')+' from the batch.');
+  }
+  function render(){
+    if(document.activeElement!==batchName)batchName.value=batch.name;
+    countBadge.textContent=batch.configs.length+' configuration'+(batch.configs.length===1?'':'s');
+    exportButton.disabled=batch.configs.length===0;
+    clearButton.disabled=batch.configs.length===0;
+    list.replaceChildren();
+    if(!batch.configs.length){
+      const empty=document.createElement('p');
+      empty.className='odo-batch-empty';
+      empty.textContent='No saved configurations yet. Set up the pipeline above and save it to this batch.';
+      list.append(empty);
+      return;
+    }
+    batch.configs.forEach((config,index)=>{
+      const row=document.createElement('article');
+      row.className='odo-batch-config-row';
+      const number=document.createElement('span');
+      number.className='odo-batch-index';
+      number.textContent=String(index+1).padStart(2,'0');
+      const main=document.createElement('div');
+      main.className='odo-batch-config-main';
+      const name=document.createElement('strong');
+      name.textContent=config.name;
+      const detail=document.createElement('small');
+      detail.textContent=describePipeline(config.state);
+      main.append(name,detail);
+      const actions=document.createElement('div');
+      actions.className='odo-batch-config-actions';
+      const button=(label,title,handler,disabled=false)=>{
+        const control=document.createElement('button');
+        control.type='button';
+        control.className='odo-secondary-button';
+        control.textContent=label;
+        control.title=title;
+        control.disabled=disabled;
+        control.addEventListener('click',handler);
+        return control;
+      };
+      actions.append(
+        button('↑','Move configuration up',()=>moveConfig(index,-1),index===0),
+        button('↓','Move configuration down',()=>moveConfig(index,1),index===batch.configs.length-1),
+        button('Load','Load this pipeline into the editor',()=>{
+          applyPipeline(config.state);
+          configName.value=config.name;
+          status.textContent='Loaded '+config.name+' into the pipeline editor. Saving it again will add a new batch entry.';
+          status.classList.remove('is-error');
+        }),
+        button('Remove','Remove this configuration from the batch',()=>removeConfig(index))
+      );
+      row.append(number,main,actions);
+      list.append(row);
+    });
+  }
+
+  addButton.addEventListener('click',()=>{
+    batch.name=(batchName.value||defaultBatchName).trim().slice(0,80)||defaultBatchName;
+    const name=(configName.value||'').trim().slice(0,80)||'Configuration '+String(batch.configs.length+1).padStart(2,'0');
+    batch.configs.push({
+      id:'pipeline-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
+      name,
+      createdAt:new Date().toISOString(),
+      state:readPipeline()
+    });
+    configName.value='';
+    persist('Saved '+name+' to '+batch.name+'.');
+  });
+  batchName.addEventListener('change',()=>persist('Batch name updated.'));
+  clearButton.addEventListener('click',()=>{
+    if(!batch.configs.length)return;
+    if(!window.confirm('Clear all saved pipeline configurations in this batch?'))return;
+    batch.configs=[];
+    persist('Batch cleared.');
+  });
+  exportButton.addEventListener('click',()=>{
+    const payload={schemaVersion:1,name:batch.name,configs:batch.configs};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download=(batch.name||'odometry-pipeline-batch').replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()+'.json';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    status.textContent='Exported '+batch.configs.length+' pipeline configurations as JSON.';
+    status.classList.remove('is-error');
+  });
+  importButton.addEventListener('click',()=>importFile.click());
+  importFile.addEventListener('change',async()=>{
+    const file=importFile.files&&importFile.files[0];
+    if(!file)return;
+    try{
+      const parsed=JSON.parse(await file.text());
+      batch=normalizeBatch(parsed);
+      batchName.value=batch.name;
+      persist('Imported '+batch.configs.length+' pipeline configurations.');
+    }catch(error){
+      status.textContent='Could not import this JSON file: '+error.message;
+      status.classList.add('is-error');
+    }finally{
+      importFile.value='';
+    }
+  });
+  render();
+})();
+</script>
 </body></html>
