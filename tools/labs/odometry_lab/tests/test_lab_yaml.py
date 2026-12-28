@@ -14,7 +14,7 @@ sys.path.insert(0,str(ROOT/"src/scrobot_simulation/launch"))
 from shared.lab_configs import read, save, path_for
 from core import DEFAULTS, validate, RATE_NAMES
 from odometry_rate_config import DEFAULT_PIPELINE, validated_rates, validate_pipeline
-import runtime as odometry_runtime
+from backend import runtime as odometry_runtime
 
 class OdometryYamlTests(unittest.TestCase):
     def test_saved_odometry_yaml_contains_validated_100hz_rates(self):
