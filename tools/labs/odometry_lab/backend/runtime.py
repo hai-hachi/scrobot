@@ -656,10 +656,21 @@ class Lab:
         return self._published_yaml_cache
 
     def pipeline_batch_snapshot(self):
-        """Return full saved results only on demand, not on every status poll."""
+        """Return lightweight configuration definitions for the Configure view."""
         with self.lock:
             return {
-                "pipeline_batch":deepcopy(self.pipeline_batch),
+                "pipeline_batch":{
+                    "configs":deepcopy(self.pipeline_batch["configs"]),
+                    "results":[],
+                },
+                "revision":self.batch_revision,
+            }
+
+    def pipeline_batch_results_snapshot(self):
+        """Return historical plots only after the user opens the Experiment view."""
+        with self.lock:
+            return {
+                "results":deepcopy(self.pipeline_batch["results"]),
                 "revision":self.batch_revision,
             }
 
@@ -706,14 +717,12 @@ class Lab:
                 raise RuntimeError("Cannot load a lab configuration while a batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
                 raise RuntimeError("Cancel the active experiment before loading a lab configuration")
-            saved=read_lab_yaml("odometry")
+            saved=self._saved_yaml_snapshot()
             if saved is None:
                 raise RuntimeError("No saved Odometry Lab YAML configuration exists yet")
-            self._saved_yaml_cache=_validated_lab_yaml(saved)
-            self._saved_yaml_signature=_file_signature(lab_yaml_path("odometry"))
-            settings=validate(_settings_without_batch(saved))
-            pipeline=validate_pipeline(saved.get("pipeline",DEFAULT_PIPELINE))
-            batch=validate_pipeline_batch(saved.get("pipeline_batch"))
+            settings=deepcopy(saved["settings"])
+            pipeline=deepcopy(saved["pipeline"])
+            batch=deepcopy(saved["pipeline_batch"])
             persist(settings)
             self.settings=settings
             self.current_pipeline=pipeline
@@ -724,7 +733,10 @@ class Lab:
                 "loaded":str(lab_yaml_path("odometry")),
                 "settings":dict(self.settings),
                 "pipeline":deepcopy(self.current_pipeline),
-                "pipeline_batch":deepcopy(self.pipeline_batch),
+                "pipeline_batch":{
+                    "configs":deepcopy(self.pipeline_batch["configs"]),
+                    "results":[],
+                },
                 "pipeline_batch_revision":self.batch_revision,
                 "restart_required":(
                     self.active_rates!=rates_of(self.settings) or
