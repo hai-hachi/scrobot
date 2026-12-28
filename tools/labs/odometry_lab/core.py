@@ -2,17 +2,28 @@
 from __future__ import annotations
 from collections import deque
 from copy import deepcopy
+from pathlib import Path
 import bisect
 import math
 import statistics
+import sys
 import time
+
+_LABS=Path(__file__).resolve().parents[1]
+if str(_LABS) not in sys.path:
+    sys.path.insert(0,str(_LABS))
+from shared.drive_limits import (
+    MAX_WHEEL_MPS,MAX_WHEEL_ACCEL_MPS2,MAX_LINEAR_MPS,
+    MAX_ANGULAR_RADPS,WHEEL_SEPARATION,WheelCommandLimiter,
+    speed_envelope,wheel_speeds,chassis_speeds,SIM_COMMAND_PERIOD_S,
+)
 
 DEFAULTS = {
     "profile": "straight",
-    # Nominal straight-line wheel-rim speed; 0.50 m/s corresponds to
-    # 95.49 RPM for the nominal 0.05 m radius wheels.
-    "linear_m_s": 0.50,
-    "angular_rad_s": 0.65,
+    # Fixed nominal targets. The physical wheel limiter applies the shared
+    # Nav2 speed and acceleration envelopes without changing command curvature.
+    "linear_m_s": 0.40,
+    "angular_rad_s": 2.00,
     "pre_s": 0.6,
     "use_magnetometer": True,
     "wheel_odom_hz": 100.0,
@@ -27,9 +38,10 @@ RATE_NAMES = (
 )
 PROFILE_NAMES = ("stationary", "straight", "reverse", "spin90", "spin180",
                  "spin360", "square", "figure8")
-WHEEL_RADIUS = 0.05
-WHEEL_SEPARATION = 0.42
-WHEEL_RIM_LIMIT = 0.50
+NOMINAL_LINEAR_MPS=0.40
+NOMINAL_ANGULAR_RADPS=2.00
+WHEEL_RADIUS=0.05
+WHEEL_RIM_LIMIT=MAX_WHEEL_MPS
 
 
 def wrap(angle):
@@ -47,57 +59,45 @@ def validate(raw):
         raise ValueError("Unknown odometry test profile")
     if not isinstance(obj["use_magnetometer"], bool):
         raise ValueError("use_magnetometer must be boolean")
-    bounds = {**{key: (10.0, 100.0 if key == "wheel_odom_hz" else 200.0)
-                  for key in RATE_NAMES},
-              "pre_s": (0.2, 2.0),
-              "linear_m_s": (0.05, 0.50),
-              # Existing diff_drive_controller body angular cap is 2.30 rad/s.
-              # At this cap each spinning wheel rim is 0.483 m/s.
-              "angular_rad_s": (0.1, 2.3)}
-    for key, (low, high) in bounds.items():
-        value = obj[key]
-        if isinstance(value, bool):
-            raise ValueError(key + " must be a number")
+    bounds = {
+        **{key:(10.0,100.0 if key=="wheel_odom_hz" else 200.0)
+           for key in RATE_NAMES},
+    }
+    for key,(low,high) in bounds.items():
+        value=obj[key]
+        if isinstance(value,bool):
+            raise ValueError(key+" must be a number")
         try:
-            value = float(value)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(key + " must be numeric") from exc
-        if not math.isfinite(value) or not low <= value <= high:
+            value=float(value)
+        except (TypeError,ValueError) as exc:
+            raise ValueError(key+" must be numeric") from exc
+        if not math.isfinite(value) or not low<=value<=high:
             raise ValueError(f"{key} must be between {low} and {high}")
-        obj[key] = value
-    # Check ONLY the wheel-speed combinations used by the chosen profile.
-    # A straight 0.50 m/s test has zero yaw command; the selected (unused)
-    # angular speed must not prevent it from running.
-    limit = profile_wheel_limit(obj)
-    if limit > WHEEL_RIM_LIMIT + 1e-10:
-        raise ValueError(
-            f"Profile {obj['profile']} would command {limit:.3f} m/s at a "
-            "wheel, exceeding the 0.50 m/s per-wheel limit. "
-            "Reduce linear speed or yaw rate for this profile."
-        )
+        obj[key]=value
+    # These are fixed nominal inputs, not per-run sliders. Legacy YAML values
+    # are normalized so every saved estimator configuration uses identical
+    # motion. The wheel-space limiter derives the physically feasible twist.
+    obj["linear_m_s"]=NOMINAL_LINEAR_MPS
+    obj["angular_rad_s"]=NOMINAL_ANGULAR_RADPS
+    obj["pre_s"]=0.6
     return obj
 
 
 def profile_wheel_limit(config):
-    """Peak absolute wheel-rim speed for the exact selected test profile.
-
-    Differential-drive kinematics: v_left = v - (L/2)*yaw,
-    v_right = v + (L/2)*yaw. Pure translation, in-place turning,
-    and square legs/corners are never commanded simultaneously.
-    """
-    v, yaw = config["linear_m_s"], config["angular_rad_s"]
-    profile = config["profile"]
-    turn_rim = (WHEEL_SEPARATION / 2.0) * yaw
-    if profile == "stationary":
+    """Peak *requested* wheel-rim speed before the shared physical limiter."""
+    v,yaw=float(config["linear_m_s"]),float(config["angular_rad_s"])
+    profile=config["profile"]
+    turn_rim=WHEEL_SEPARATION*yaw/2
+    if profile=="stationary":
         return 0.0
-    if profile in ("straight", "reverse"):
-        return v
+    if profile in ("straight","reverse"):
+        return abs(v)
     if profile.startswith("spin"):
-        return turn_rim
-    if profile == "square":
-        return max(v, turn_rim)
-    if profile == "figure8":
-        return v * 0.6 + turn_rim
+        return abs(turn_rim)
+    if profile=="square":
+        return max(abs(v),abs(turn_rim))
+    if profile=="figure8":
+        return abs(v*0.6)+abs(turn_rim)
     raise ValueError("Unknown odometry test profile")
 
 
@@ -148,35 +148,60 @@ def duration(settings):
     return sum(seg[0] for seg in segments(settings))
 
 
-def reference_path(settings, samples_per_segment=24):
-    """Return the commanded motion-profile XY path in its initial-pose frame.
+def reference_path(settings,samples_per_segment=24):
+    """Simulate the commanded XY reference through the exact Nav2 wheel limiter.
 
-    Each constant-twist segment is integrated with the exact unicycle model.
-    Segment boundaries are retained so turns and corners remain visible.
-    A stationary profile returns a single origin point.
+    The path is sampled at the shared 100 sim-Hz command cadence. It therefore
+    includes both curvature-preserving wheel-speed scaling and wheel-space
+    acceleration ramps, instead of plotting an ideal path the robot cannot
+    actually be commanded to follow.
     """
-    if (isinstance(samples_per_segment, bool) or
-            not isinstance(samples_per_segment, int) or samples_per_segment < 1):
+    if (isinstance(samples_per_segment,bool) or
+            not isinstance(samples_per_segment,int) or samples_per_segment<1):
         raise ValueError("samples_per_segment must be a positive integer")
+    config=validate(settings)
+    planned=segments(config)
+    if config["profile"]=="stationary":
+        return [[0.0,0.0]]
+    dt=SIM_COMMAND_PERIOD_S
+    pre_steps=max(1,round(config["pre_s"]/dt))
+    limiter=WheelCommandLimiter()
+    # The live node runs zero commands throughout pre-run. Its final zero
+    # output is at -dt; the first motion request is evaluated at t=0.
+    limiter.step(0.0,0.0,-config["pre_s"])
+    for step in range(1,pre_steps):
+        limiter.step(0.0,0.0,-config["pre_s"]+step*dt)
 
-    x = y = theta = 0.0
-    path = [[0.0, 0.0]]
-    for seconds, linear, angular in segments(settings):
-        step = seconds / samples_per_segment
-        for _ in range(samples_per_segment):
-            next_theta = theta + angular * step
-            if abs(angular) < 1e-12:
-                x += linear * math.cos(theta) * step
-                y += linear * math.sin(theta) * step
-            else:
-                x += linear / angular * (math.sin(next_theta) - math.sin(theta))
-                y -= linear / angular * (math.cos(next_theta) - math.cos(theta))
-            theta = next_theta
-            point = [round(x, 4), round(y, 4)]
-            if point != path[-1]:
-                path.append(point)
-    return path
-
+    x=y=theta=0.0
+    dense=[[0.0,0.0]]
+    total=duration(config)
+    intervals=math.ceil(total/dt)
+    for index in range(intervals):
+        elapsed=index*dt
+        if elapsed>=total:
+            break
+        requested_v,requested_w,done=sequence_command(config,elapsed)
+        if done:
+            break
+        v,w=limiter.step(requested_v,requested_w,elapsed)
+        interval=min(dt,total-elapsed)
+        next_theta=theta+w*interval
+        if abs(w)<1e-12:
+            x+=v*math.cos(theta)*interval
+            y+=v*math.sin(theta)*interval
+        else:
+            x+=(v/w)*(math.sin(next_theta)-math.sin(theta))
+            y-=(v/w)*(math.cos(next_theta)-math.cos(theta))
+        theta=next_theta
+        dense.append([round(x,6),round(y,6)])
+    limit=max(2,samples_per_segment*len(planned)+1)
+    if len(dense)<=limit:
+        return dense
+    indices=sorted({
+        round(i*(len(dense)-1)/(limit-1))
+        for i in range(limit)
+    })
+    return [dense[i] for i in indices]
 
 def quaternion_yaw(q):
     x, y, z, w = q
@@ -313,10 +338,42 @@ def interpolate_pose(rows, t):
 
 
 def relative(p, origin):
-    """Transform absolute input into its initial body-frame displacement."""
-    dx, dy = p["x"]-origin["x"], p["y"]-origin["y"]
-    c, s = math.cos(origin["yaw"]), math.sin(origin["yaw"])
-    return (c*dx+s*dy, -s*dx+c*dy, wrap(p["yaw"]-origin["yaw"]))
+    """Transform absolute input into the shared Gazebo initial-pose frame."""
+    dx,dy=p["x"]-origin["x"],p["y"]-origin["y"]
+    c,s=math.cos(origin["yaw"]),math.sin(origin["yaw"])
+    return (c*dx+s*dy,-s*dx+c*dy,wrap(p["yaw"]-origin["yaw"]))
+
+
+def relative_xy_path(rows,origin=None,start_time=0.0):
+    """Return XY samples in one supplied Gazebo initial-pose frame.
+
+    Samples before the scheduled motion start are intentionally excluded.
+    When origin is omitted, it is interpolated from Gazebo truth at t=0.
+    """
+    clean=[]
+    for row in rows or []:
+        if not isinstance(row,dict):
+            continue
+        try:
+            sample={key:float(row[key]) for key in ("t","x","y","yaw")}
+        except (KeyError,TypeError,ValueError):
+            continue
+        if all(math.isfinite(value) for value in sample.values()):
+            clean.append(sample)
+    clean.sort(key=lambda row:row["t"])
+    clean=[row for i,row in enumerate(clean)
+           if i==0 or row["t"]>clean[i-1]["t"]]
+    if origin is None:
+        origin=interpolate_pose(clean,start_time)
+    if origin is None:
+        return []
+    points=[]
+    for row in clean:
+        if row["t"]<start_time:
+            continue
+        x,y,_=relative(row,origin)
+        points.append([round(x,4),round(y,4)])
+    return points
 
 
 def _integral_squared_error(rows):
@@ -355,21 +412,23 @@ def pose_error_series(estimated, truth):
                  if i == 0 or row["t"] > estimated[i-1]["t"]]
     truth = [row for i, row in enumerate(truth)
              if i == 0 or row["t"] > truth[i-1]["t"]]
-    overlap = [row for row in estimated
-               if truth[0]["t"] <= row["t"] <= truth[-1]["t"]]
-    if len(overlap) < 5:
-        return {"position": [], "yaw": []}
-    first = overlap[0]
-    gt0 = interpolate_pose(truth, first["t"])
-    if gt0 is None:
-        return {"position": [], "yaw": []}
-    position, yaw = [], []
+    # One shared origin: Gazebo ground truth interpolated at the scheduled
+    # motion start (t=0). Never independently re-zero the filtered estimate;
+    # its actual initial position/heading error must remain visible.
+    origin=interpolate_pose(truth,0.0)
+    if origin is None:
+        return {"position":[],"yaw":[]}
+    overlap=[row for row in estimated
+             if 0.0<=row["t"]<=truth[-1]["t"]]
+    if len(overlap)<5:
+        return {"position":[],"yaw":[]}
+    position,yaw=[],[]
     for estimate in overlap:
-        reference = interpolate_pose(truth, estimate["t"])
+        reference=interpolate_pose(truth,estimate["t"])
         if reference is None:
             continue
-        estimate_relative = relative(estimate, first)
-        reference_relative = relative(reference, gt0)
+        estimate_relative=relative(estimate,origin)
+        reference_relative=relative(reference,origin)
         position_error = math.hypot(
             estimate_relative[0] - reference_relative[0],
             estimate_relative[1] - reference_relative[1],
@@ -386,8 +445,9 @@ def pose_error_series(estimated, truth):
 def pose_metrics(estimated, truth):
     """Time-align filtered pose to Gazebo truth and score relative motion.
 
-    Each path is expressed relative to its own first pose. Position ISE is
-    in m²·s; yaw ISE is in deg²·s. ISE uses trapezoidal integration.
+    Both trajectories share the Gazebo ground-truth pose at t=0 as their
+    origin. This preserves any initial EKF pose/heading offset. Position ISE
+    is in m²·s; yaw ISE is in deg²·s. ISE uses trapezoidal integration.
     """
     series = pose_error_series(estimated, truth)
     position = series["position"]
@@ -438,7 +498,8 @@ def scalar_error_series(estimated, truth, estimate_key, truth_key=None):
         return sorted(clean,key=lambda row:row["t"])
 
     source=finite_samples(truth,truth_key)
-    estimates=finite_samples(estimated,estimate_key)
+    estimates=[row for row in finite_samples(estimated,estimate_key)
+               if row["t"]>=0.0]
     source = [row for i, row in enumerate(source)
               if i == 0 or row["t"] > source[i-1]["t"]]
     if len(estimates) < 5 or len(source) < 5:
