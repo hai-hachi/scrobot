@@ -335,6 +335,7 @@ class OdometryYamlTests(unittest.TestCase):
         lab.lock=threading.RLock()
         lab.batch_thread=None
         lab.bridge=None
+        lab.batch_revision=1
         lab.settings=validate({**DEFAULTS,"imu_hz":80.0})
         lab.current_pipeline=validate_pipeline(DEFAULT_PIPELINE)
         lab.pipeline_batch=odometry_runtime.validate_pipeline_batch({
