@@ -142,13 +142,19 @@ def validate_pipeline_batch(raw=None):
     for index, item in enumerate(configs):
         if not isinstance(item, dict):
             raise ValueError(f"Pipeline configuration {index + 1} must be a mapping")
-        config_id = str(item.get("id", "")).strip()
-        if not config_id or len(config_id) > 80 or config_id in seen:
+        raw_id=item.get("id")
+        if not isinstance(raw_id,str):
+            raise ValueError("Pipeline configuration IDs must be strings")
+        config_id=raw_id.strip()
+        if not config_id or len(config_id)>80 or config_id in seen:
             raise ValueError("Pipeline configuration IDs must be unique non-empty strings")
         seen.add(config_id)
-        name = str(item.get("name") or f"Configuration {index + 1}").strip()[:80]
+        raw_name=item.get("name")
+        if raw_name is not None and not isinstance(raw_name,str):
+            raise ValueError(f"Pipeline configuration {index + 1} name must be a string")
+        name=(raw_name or f"Configuration {index + 1}").strip()[:80]
         if not name:
-            name = f"Configuration {index + 1}"
+            name=f"Configuration {index + 1}"
         selected = item.get("selected", False)
         if type(selected) is not bool:
             raise ValueError(f"{name}: selected must be boolean")
@@ -638,8 +644,12 @@ class Lab:
     @staticmethod
     def _assert_batch_config_shape(raw):
         required={"id","name","selected","state"}
-        if set(raw)!=required:
+        if not isinstance(raw,dict) or set(raw)!=required:
             raise ValueError("A saved configuration requires id, name, selected and state")
+        if not isinstance(raw["id"],str) or not isinstance(raw["name"],str):
+            raise ValueError("A saved configuration ID and name must be strings")
+        if type(raw["selected"]) is not bool or not isinstance(raw["state"],dict):
+            raise ValueError("A saved configuration requires a boolean selection and object state")
 
     def remove_pipeline_configuration(self, config_id):
         with self.lock:
