@@ -164,11 +164,12 @@ class OdometryDriver(Node):
         try:
             l=msg.name.index("left_wheel_joint")
             r=msg.name.index("right_wheel_joint")
-            data={"left_rpm":msg.velocity[l]*60/(2*math.pi),
-                  "right_rpm":msg.velocity[r]*60/(2*math.pi)}
-        except (IndexError,ValueError):
+            data={"left_rpm":float(msg.velocity[l])*60/(2*math.pi),
+                  "right_rpm":float(msg.velocity[r])*60/(2*math.pi)}
+        except (IndexError,ValueError,TypeError,OverflowError):
             return
-        self.push(name,msg,data)
+        if not self.push(name,msg,data):
+            return
         with self.lock:
             self.last_joint_wall=time.monotonic()
 
