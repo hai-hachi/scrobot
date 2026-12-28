@@ -2103,6 +2103,7 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  $("run").disabled=busy||blockers.length>0;
  $("runStatus").textContent=blockers.length?"Run unavailable: "+blockers.join("; ")+".":"Ready. Run executes all "+selectedCount+" selected configurations with 0.40 m/s and 2.00 rad/s nominal targets, subject to the shared wheel speed and acceleration limits.";
  $("stop").disabled=!inrun;
+ const simulationRunning=!!s.gazebo_alive;
  updateStartSimulationControl(s);
  $("stop-simulation").disabled=busy||!simulationRunning||s.gazebo_managed===false;
  $("restart").disabled=busy||!simulationRunning||s.gazebo_managed===false;
