@@ -694,7 +694,7 @@ class OdometryYamlTests(unittest.TestCase):
         runtime=(ROOT/"tools/labs/odometry_lab/backend/runtime.py").read_text()
         status=runtime.split("    def status(self):",1)[1].split("    def publish(self):",1)[0]
         self.assertIn('"pipeline_batch_revision":self.batch_revision',status)
-        self.assertIn('lab_yaml_matches=self._saved_yaml_matches_live',status)
+        self.assertIn('lab_yaml_matches=getattr(self,"_saved_yaml_matches_live",False)',status)
         self.assertNotIn('saved_batch==self.pipeline_batch',status)
         self.assertIn('"results":[]',status)
         self.assertIn('def _refresh_saved_yaml_match_state(self):',runtime)
