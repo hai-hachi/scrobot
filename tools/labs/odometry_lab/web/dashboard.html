@@ -2090,7 +2090,9 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
   const motion=item.motion_settings;if(!motion)return true;
   return ["linear_m_s","angular_rad_s","pre_s"].every(key=>motion[key]==null||Math.abs(Number(motion[key])-Number(settings[key]))<1e-9);
  };
- const matchingResults=savedBatchResults.filter(item=>sameMotion(item,s.settings));
+ const matchingResults=savedBatchResults.filter(item=>
+  item.comparison_model==="ideal-reference-v1"&&sameMotion(item,s.settings)
+ );
  const matchingConfigurations=matchingResults.filter(item=>item.trajectory?.filtered?.length>=2)
   .map((item,index)=>({
    config_id:item.config_id,config_name:item.config_name,
@@ -3922,7 +3924,9 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       return ["linear_m_s","angular_rad_s","pre_s"].every(key=>motion[key]==null||Math.abs(Number(motion[key])-Number(settings?.[key]))<1e-9);
     };
     const usable=(results||[]).filter(result=>
-      sameMotion(result)&&result.position_rmse_m!==null&&result.position_rmse_m!==undefined&&Number.isFinite(Number(result.position_rmse_m))
+      result.comparison_model==='ideal-reference-v1'&&sameMotion(result)&&
+      result.position_rmse_m!==null&&result.position_rmse_m!==undefined&&
+      Number.isFinite(Number(result.position_rmse_m))
     );
     usable.sort((a,b)=>Number(a.position_rmse_m)-Number(b.position_rmse_m));
     const fingerprint=JSON.stringify(usable);
@@ -3936,7 +3940,9 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       host.append(empty);
       const guidance=document.createElement('p');
       guidance.className='sc-description';
-      guidance.textContent='Select saved configurations and run them on the same ideal reference. Ranking uses estimator-versus-Gazebo error; Gazebo-versus-ideal columns report physical tracking deviation.';
+      guidance.textContent=(results||[]).some(item=>sameMotion(item,settings)&&item.comparison_model!=="ideal-reference-v1")?
+       'Saved results from the previous limiter-shaped reference model are hidden. Rerun the configurations to compare against the independent ideal reference.':
+       'Select saved configurations and run them on the same ideal reference. Ranking uses estimator-versus-Gazebo error; Gazebo-versus-ideal columns report physical tracking deviation.';
       host.append(guidance);
       return;
     }
