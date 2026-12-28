@@ -87,7 +87,8 @@ class OdometryYamlTests(unittest.TestCase):
             "results":[{
                 "config_id":"baseline","config_name":"Baseline","profile":"straight",
                 "motion_settings":{"profile":"straight","linear_m_s":0.25,"angular_rad_s":0.8,"pre_s":2.0},
-                "ekf_position_rmse_m":0.012,"unknown":"discarded",
+                "ekf_position_rmse_m":0.012,"alignment_time_s":0.03,
+                "unknown":"discarded",
                 "trajectory":{
                     "reference":[[0,0],[0.5,0],[1,0]],
                     "ground_truth":[[0,0],[0.5,0],[1,0]],
@@ -107,6 +108,7 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertNotIn("unknown",batch["results"][0])
         self.assertEqual(batch["results"][0]["position_rmse_m"],0.012)
         self.assertEqual(batch["results"][0]["profile"],"straight")
+        self.assertEqual(batch["results"][0]["alignment_time_s"],0.03)
         self.assertEqual(batch["results"][0]["motion_settings"],{
             "profile":"straight","linear_m_s":0.25,"angular_rad_s":0.8,"pre_s":2.0,
         })
