@@ -71,16 +71,19 @@ that lab has a domain-owned adapter and tests.
 
 The shared API is:
 
-- `SCROBOT.setInfrastructureMessage(key, message, severity)`
-- `SCROBOT.clearInfrastructureMessage(key)`
-- `SCROBOT.notify(message, severity, options)`
-- `SCROBOT.reportConnection(kind, message)`
+- `SCROBOT.setInfrastructureServices(items)` — replace the current service grid from the latest lab-owned snapshot.
+- `SCROBOT.setInfrastructureService(key, label, state, detail)` — update one service tile.
+- `SCROBOT.clearInfrastructureService(key)` — remove an optional service tile.
+- `SCROBOT.getInfrastructureSummary()` — read the aggregate state used by the masthead badge.
+- `SCROBOT.setInfrastructureMessage(key, message, severity)` / `clearInfrastructureMessage(key)` — add or remove a persistent explanation beneath the grid.
+- `SCROBOT.notify(message, severity, options)` — send one-shot user feedback.
+- `SCROBOT.reportConnection(kind, message)` — report backend connectivity.
 
-Infrastructure messages are keyed persistent conditions. Notifications are
-one-shot user feedback. Connection state is separate from simulation
-readiness. The shared component does not poll ROS, Gazebo or lab APIs and does
-not own experiment state. Each lab maps its existing status snapshot into
-these presentation APIs.
+Infrastructure tiles and explanation rows are persistent conditions. Notifications
+are one-shot user feedback. Connection state is distinct from simulation and
+sensor readiness, and is rendered as the Backend service tile. The shared
+component does not poll ROS, Gazebo or lab APIs and does not own experiment
+state. Each lab maps its existing status snapshot into these presentation APIs.
 
 Lighting Lab is the approved reference adapter and visual baseline; see
 [`MESSAGE_SYSTEM.md`](../docs/MESSAGE_SYSTEM.md) for its ownership map and
