@@ -56,6 +56,12 @@ The physical STM32 PID is **100 Hz** and the ROS 2 controller manager is
 | EKF fused odometry | `/odometry/filtered` | 50 Hz | **100 Hz** |
 | Gazebo independent truth | `/evaluation/ground_truth_odom` | 50 Hz | **100 Hz** |
 
+Every managed batch restart keeps the ROS recorder alive while Gazebo is
+restarted. A clock-epoch handshake distinguishes that expected /clock rewind
+from an unexpected reset during an experiment. The batch will not start the
+next configuration until the replacement simulation clock and fresh wheel,
+ground-truth and EKF streams are ready.
+
 The GUI can set the wheel odometry publish rate **10–100 Hz**, while IMU,
 magnetometer, EKF and Gazebo truth can be requested at **10–200 Hz**. A
 controller output above its physical 100 Hz update cadence would duplicate
@@ -198,8 +204,8 @@ their **simulation header timestamps**. For every topic, the GUI reports actual
 header-stamp rate, jitter, age since last received message and frame ID.
 After completion it displays:
 
-- wheel pose RMSE vs independent truth after each stream is registered to its own t=0 pose
-- EKF pose RMSE vs independent truth in its own t=0 frame, measuring drift after initialization rather than absolute startup-frame offset
+- wheel pose RMSE vs independent truth in the shared Gazebo initial-pose frame
+- EKF pose RMSE vs independent truth in the same frame, including any incorrect initial x/y/yaw estimate
 - wheel yaw, Madgwick IMU yaw, EKF yaw RMSE vs independent truth
 - final position and yaw errors
 
@@ -210,14 +216,12 @@ The magnetic metric is **relative only** and must not be presented as an
 absolute compass heading. IMU gyro mean is a bias estimate only in the
 stationary test; during motion it includes genuine rotation.
 
-Trajectory and pose-error evaluations register each stream to its own pose
-at the first timestamp shared by filtered odometry and Gazebo ground truth at
-or after the scheduled motion start (t=0). When both streams cover t=0, that
-remains the alignment time. If the EKF starts a few samples late, comparison
-begins at the first common timestamp rather than failing the batch. This
-removes arbitrary world-frame versus odom-frame origin differences and measures
-relative odometry drift after initialization. The reference path is cropped
-and re-based to that same alignment time.
+The ODOMETRY launch spawns the robot at x=0, y=0, yaw=0 and writes
+that same pose into robot_localization's 15-element initial_state. Ground
+truth and filtered odometry are compared in the shared Gazebo start-pose frame;
+the EKF is never independently re-zeroed, so a bad initial x/y/yaw remains
+visible. If EKF publishes late, the comparison begins at the first common
+timestamp, and the reference is cropped to that same time.
 AprilTag corrections are disabled. Error plots and
 metrics should be interpreted in the **local frame**, not as a guaranteed
 absolute north/map heading estimate. Magnetometer heading requires field
@@ -328,9 +332,9 @@ estimator. The plots cover:
 - **Linear velocity:** forward-velocity error in m/s; ISE is in m²/s.
 - **Angular velocity:** yaw-rate error in rad/s; ISE is in rad²/s.
 
-All pose paths are registered to their own interpolated initial pose at the
-first shared timestamp at or after t=0. This removes arbitrary world/odom
-origin offsets without removing drift that develops during motion. The ideal
+Ground truth and estimator paths use the same interpolated Gazebo
+initial-pose frame at the first shared timestamp at or after t=0. The estimator
+is not independently re-zeroed, preserving any startup x/y/yaw error. The ideal
 reference is cropped to the same comparison start, but its geometry remains
 independent and exact.
 
