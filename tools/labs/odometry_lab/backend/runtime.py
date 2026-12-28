@@ -50,9 +50,13 @@ from odometry_rate_config import (
 
 
 def _settings_without_batch(raw):
+    """Strip ODOMETRY document metadata before validating motion settings."""
     if not isinstance(raw, dict):
         return raw
-    return {key: value for key, value in raw.items() if key != "pipeline_batch"}
+    return {
+        key: value for key, value in raw.items()
+        if key not in {"pipeline", "pipeline_batch"}
+    }
 
 
 def validate_pipeline_batch(raw=None):
@@ -199,7 +203,10 @@ class Lab:
             yaml_settings.get("pipeline_batch") if yaml_settings else None
         )
         self.settings=saved_settings()
-        self.active_pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        self.current_pipeline=validate_pipeline(
+            yaml_settings.get("pipeline") if yaml_settings else DEFAULT_PIPELINE
+        )
+        self.active_pipeline=deepcopy(self.current_pipeline)
         self.active_pipeline_config=None
         self.batch_status={
             "state":"idle","current":None,"completed":0,"total":0,
@@ -265,14 +272,21 @@ class Lab:
         if close_bridge:
             self.active_rates=None
 
-    def restart(self):
+    def restart(self, pipeline=None, pipeline_config=None):
         if self.attach:
             raise RuntimeError("Cannot restart an externally managed simulation")
         self._ensure_bridge()
         with self.lock:
             if self.restarting:
                 raise RuntimeError("Restart in progress")
+            if self.batch_thread is not None and self.batch_thread.is_alive() and pipeline is None:
+                raise RuntimeError("The simulation is controlled by the active configuration batch")
             self.restarting=True
+            self.active_pipeline=validate_pipeline(
+                pipeline if pipeline is not None else self.current_pipeline,
+                publishable=True,
+            )
+            self.active_pipeline_config=deepcopy(pipeline_config)
             config=dict(self.settings)
             config["use_magnetometer"]=self.active_pipeline["nodes"]["magnetometer"]
         try:
@@ -334,18 +348,67 @@ class Lab:
             persist(self.settings)
             return dict(self.settings)
 
-    def save_lab_yaml(self):
+    def change_pipeline(self,raw):
         with self.lock:
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError("Estimator pipeline is locked while the simulation batch is running")
+            if self.bridge is not None and self.bridge.node.state in ("pre","running"):
+                raise RuntimeError("Cancel experiment before changing the estimator pipeline")
+            self.current_pipeline=validate_pipeline(raw)
+            return deepcopy(self.current_pipeline)
+
+    def save_lab_yaml(self,pipeline=None):
+        with self.lock:
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError("Cannot save the lab configuration while a batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
                 raise RuntimeError("Cancel experiment before saving Odometry Lab YAML")
-            payload={**self.settings,"pipeline_batch":self.pipeline_batch}
+            if pipeline is not None:
+                self.current_pipeline=validate_pipeline(pipeline)
+            payload={
+                **self.settings,
+                "pipeline":deepcopy(self.current_pipeline),
+                "pipeline_batch":deepcopy(self.pipeline_batch),
+            }
             def validate_document(raw):
                 batch=validate_pipeline_batch(raw.get("pipeline_batch"))
+                current=validate_pipeline(raw.get("pipeline",DEFAULT_PIPELINE))
                 clean=validate(_settings_without_batch(raw))
-                return {**clean,"pipeline_batch":batch}
+                return {**clean,"pipeline":current,"pipeline_batch":batch}
             path = save_lab_yaml("odometry", payload, validator=validate_document)
-            return {"saved": str(path), "settings": dict(self.settings),
-                    "pipeline_batch":deepcopy(self.pipeline_batch)}
+            return {
+                "saved":str(path),
+                "settings":dict(self.settings),
+                "pipeline":deepcopy(self.current_pipeline),
+                "pipeline_batch":deepcopy(self.pipeline_batch),
+            }
+
+    def load_lab_config(self):
+        with self.lock:
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError("Cannot load a lab configuration while a batch is running")
+            if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
+                raise RuntimeError("Cancel the active experiment before loading a lab configuration")
+            saved=read_lab_yaml("odometry")
+            if saved is None:
+                raise RuntimeError("No saved Odometry Lab YAML configuration exists yet")
+            settings=validate(_settings_without_batch(saved))
+            pipeline=validate_pipeline(saved.get("pipeline",DEFAULT_PIPELINE))
+            batch=validate_pipeline_batch(saved.get("pipeline_batch"))
+            self.settings=settings
+            self.current_pipeline=pipeline
+            self.pipeline_batch=batch
+            persist(self.settings)
+            return {
+                "loaded":str(lab_yaml_path("odometry")),
+                "settings":dict(self.settings),
+                "pipeline":deepcopy(self.current_pipeline),
+                "pipeline_batch":deepcopy(self.pipeline_batch),
+                "restart_required":(
+                    self.active_rates!=rates_of(self.settings) or
+                    self.active_pipeline!=self.current_pipeline
+                ),
+            }
 
     def save_pipeline_batch(self, raw):
         with self.lock:
@@ -413,9 +476,10 @@ class Lab:
                         "completed":index,"total":len(selected),
                         "results":list(results),"error":None,
                     })
-                self.active_pipeline=validate_pipeline(item["state"],publishable=True)
-                self.active_pipeline_config={"id":item["id"],"name":item["name"]}
-                self.restart()
+                self.restart(
+                    pipeline=item["state"],
+                    pipeline_config={"id":item["id"],"name":item["name"]},
+                )
                 ready_deadline=time.monotonic()+75.0
                 while time.monotonic()<ready_deadline:
                     if self.proc is None or self.proc.poll() is not None:
@@ -496,6 +560,8 @@ class Lab:
                 raise RuntimeError("Start Simulation before running an experiment")
             if self.active_rates!=rates_of(self.settings):
                 raise RuntimeError("Rates changed: restart Simulation to apply")
+            if self.active_pipeline!=self.current_pipeline:
+                raise RuntimeError("Estimator pipeline changed: restart Simulation to apply")
             if not self.attach and (self.proc is None or self.proc.poll() is not None):
                 raise RuntimeError("Simulation not running")
             effective=dict(self.settings)
@@ -535,9 +601,11 @@ class Lab:
             status.update({
                 "runtime_contract":runtime_contract,
                 "settings":dict(self.settings),
+                "pipeline":deepcopy(self.current_pipeline),
                 "pipeline_batch":deepcopy(self.pipeline_batch),
                 "batch_run":deepcopy(self.batch_status),
                 "active_pipeline":deepcopy(self.active_pipeline),
+                "pipeline_changed":self.active_pipeline!=self.current_pipeline,
                 "rates_changed":self.active_rates!=rates_of(self.settings) or
                      (self.bridge is not None and self.bridge.node.settings["use_magnetometer"]!=self.active_pipeline["nodes"]["magnetometer"]),
                 "gazebo_gui":self.gui.status(),
