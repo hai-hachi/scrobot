@@ -109,6 +109,7 @@ class CoreTests(unittest.TestCase):
         self.assertIn('id="metric-yaw"',ui)
         self.assertIn('id="metric-linear-velocity"',ui)
         self.assertIn('id="metric-angular-velocity"',ui)
+        self.assertIn("result.profile===activeProfile",ui)
         self.assertIn('id="odo-trajectory-host"',ui)
         self.assertNotIn("Wheel odom</span>",ui)
         self.assertNotIn("Madgwick IMU yaw",ui)
