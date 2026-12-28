@@ -443,7 +443,7 @@ class CoreTests(unittest.TestCase):
         self.assertIn("api('/api/pipeline/batch/remove',{config_id:config.id})",ui)
         self.assertNotIn("async function saveBatch",ui)
         self.assertIn("pendingSelections",ui)
-        self.assertIn("latestStatusPoll",ui)
+        self.assertIn("statusPollInFlight",ui)
         runtime=(REPO/"tools/labs/odometry_lab/backend/runtime.py").read_text()
         self.assertIn('"reference":reference_path(settings,start_time=alignment_time)',runtime)
         self.assertIn('"motion_settings":{',runtime)
