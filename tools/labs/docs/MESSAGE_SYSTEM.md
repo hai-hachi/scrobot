@@ -14,13 +14,13 @@ Use **four message treatments and one diagnostics container**. The categories de
 
 | Category | Dedicated location | What belongs there | Lifetime / owner |
 |---|---|---|---|
-| **Infrastructure** | Full-width status card below the lab title (and RTF control when present). A compact masthead badge summarizes the same state. | Backend connection, ROS 2, Gazebo, controllers, sensors, TF, required services and dependencies. | Persistent while the condition exists; derived from the lab's authoritative runtime snapshot. |
+| **Infrastructure** | Full-width service-status card below the lab title (and RTF control when present); compact masthead badge for backend connectivity. | Backend connection, ROS 2, Gazebo, controllers, sensors, TF, required services and dependencies. | Persistent while the condition exists; derived from the lab's authoritative runtime snapshot. |
 | **Experiment** | Two-line action-bar status, with an optional detailed progress area inside the experiment workspace. | Running, progress, completed, cancelled and failed experiments or benchmarks. | The active foreground operation owns the slot; retain its terminal outcome until the next operation or explicit clear. |
 | **Notification** | One shared `#sc-notice-host` containing `#notice.sc-notice`. | One-time action confirmations, rejected actions, user-triggered errors and attention warnings. | Success/info expire; warnings last longer; errors remain until replaced. |
 | **Contextual** | Beside the relevant control, configuration, prerequisite or result. | Unsaved settings, restart required, invalid fields, optional-model availability and configuration provenance. | Remains only while the local condition applies. |
 | **Diagnostics** | Expandable Diagnostics panels and log inspectors, using native `details` / `summary`. | ROS output, stack traces, process logs, detailed failure evidence and historical records. | Retained as technical evidence; opened when the user needs detail. |
 
-**One message, one owner, one location.** A single failure must not be repeated in Infrastructure, Notifications and Experiment Status. The Infrastructure badge and card are two presentations of the same Infrastructure category, not two categories. An experiment's action-bar summary and its optional progress panel likewise describe one operation and must share one state source.
+**One message, one owner, one location.** A single failure must not be repeated in Infrastructure, Notifications and Experiment Status. The masthead's terse backend-connection indicator and the card's Backend tile are two levels of the same Infrastructure condition; the card's state chip summarizes the full service grid. They are not separate categories or independent status sources. An experiment's action-bar summary and its optional progress panel likewise describe one operation and must share one state source.
 
 Telemetry, plots, scorecards and result tables remain output views. They may contain measured values and historical outcomes, but they must not become competing message channels.
 
