@@ -1446,7 +1446,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
    <p class="sc-description">Measured rate is calculated from message-header timestamps (simulation time), not from browser refreshes. Stale streams and repeated timestamps are flagged.</p>
   </div>
   <div class="panel sc-card sc-trajectory-card">
-   <h2>Local trajectory vs ground truth</h2>
+   <h2>Ideal reference vs ground truth &amp; estimates</h2>
    <div class="odo-plot" id="trajectory" role="img" aria-label="Reference motion profile, Gazebo ground truth, and every configuration's final filtered odometry path"></div>
    <p class="sc-description">Ground truth and filtered odometry are registered to their own poses at the first shared sample at or after t=0. World/odom origin offsets are removed so the comparison measures relative drift after initialization. The dashed reference includes wheel-speed and wheel-acceleration limits.</p>
   </div>
