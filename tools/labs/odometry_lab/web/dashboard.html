@@ -1911,7 +1911,9 @@ function renderMetricPlot(id,configurations,unit,absolute=false){
    x:samples.map(row=>Number(row.t)),y:samples.map(row=>Number(row.error)),line:{color,width:2},
    hovertemplate:name+"<br>Time %{x:.3f} s<br>Error %{y:.6f} "+unit+"<extra></extra>"});
  });
- const layout=plotLayoutBase("Time (s)","Error ("+unit+")",220,true,"odometry-"+id);
+ const legendRows=Math.max(1,Math.ceil(traces.length/8));
+ const layout=plotLayoutBase("Time (s)","Error ("+unit+")",220+(legendRows-1)*18,true,"odometry-"+id);
+ layout.margin.t=44+legendRows*18;
  if(absolute)layout.yaxis.rangemode="tozero";
  renderPlotly(id,traces,layout,"Run a batch to compare the error series for every completed configuration.");
 }
