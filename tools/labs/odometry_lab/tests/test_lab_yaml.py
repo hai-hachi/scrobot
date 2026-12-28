@@ -52,6 +52,7 @@ class OdometryYamlTests(unittest.TestCase):
         batch=odometry_runtime.validate_pipeline_batch(raw)
         self.assertTrue(batch["configs"][0]["selected"])
         self.assertEqual(batch["configs"][0]["state"],pipeline)
+        self.assertEqual(batch["configs"][0]["state"]["wheel_source"],"encoder_ticks")
         self.assertNotIn("unknown",batch["results"][0])
         with self.assertRaisesRegex(ValueError,"unique"):
             odometry_runtime.validate_pipeline_batch({
