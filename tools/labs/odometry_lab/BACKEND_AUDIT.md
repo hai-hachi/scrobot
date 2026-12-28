@@ -1,0 +1,72 @@
+# ODOMETRY Backend Audit
+
+## Scope
+
+This audit covers the backend used by the documented launch command in `README.md`:
+
+```bash
+python3 ~/scrobot_ws/tools/labs/odometry_lab/server.py
+```
+
+The active request path is:
+
+```text
+server.py
+  -> backend/http_api.py
+      -> backend/runtime.py
+          -> shared.lab_configs
+          -> ROS adapter (ros_adapter.py)
+          -> Gazebo / ROS 2 process
+          -> YAML and recording files
+```
+
+The related recorder/analysis path was also reviewed: `monitor.py`,
+`monitor_entry.py`, `run_lab.py`, `analyze.py`, and the shared
+`experiment_results.py` / `http_responses.py` helpers. The legacy
+`web_server.py` and its `gui.py` compatibility entry point were inspected
+separately; they are not the backend launched by the README command.
+
+## Findings and changes in this revision
+
+| Priority | Finding | Resolution |
+|---|---|---|
+| Critical | The active HTTP handler rejected request bodies over 100 KB. The browser sent the complete batch, including every stored trajectory and error series, for a one-item Remove operation. This caused the reported `Invalid request size`. | Add/select/remove now use targeted JSON requests. The bulk compatibility endpoint has a 4 MiB cap and returns HTTP 413 with a size-specific error. |
+| High | Small batch mutations returned the entire batch history, sending large result arrays back to the browser unnecessarily. | Targeted add/select/remove responses now contain only their result metadata. The active status response no longer duplicates batch results inside both `pipeline_batch` and `batch_run`. |
+| High | Settings, pipeline and batch methods could mutate in-memory state before persistence completed. A disk/YAML error could leave memory inconsistent with the saved configuration. | Settings and pipeline values are committed after persistence. Batch mutations validate first, persist under the runtime lock, and roll back the in-memory batch if saving fails. |
+| High | A server shutdown could overlap a batch worker or a restart and allow a worker to launch Gazebo while the server was closing. | Added a closing state, restart/start guards, serialized process transitions, batch-worker drain on shutdown, and a stop guard during restart/batch execution. |
+| High | Non-finite ROS sensor values could reach metric calculations or strict JSON serialization. | The live ROS adapter, passive monitor, core metric functions and offline CSV reader reject NaN/Infinity samples before recording or analysis. |
+| Medium | The offline monitor retained every timing sample in memory for the lifetime of a run. | Replaced the unbounded timing-row list with constant-memory cumulative counters and Welford variance statistics. The live stream meters and ROS history/run buffers remain bounded. |
+| High | A failed recording write could leave a partially populated final recording folder. | Recording files are written into a staging directory and made visible with one directory rename only after every file is written successfully. Failed writes remove the staging directory. |
+| High | Published calibration was replaced before its staged YAML had been reloaded and validated. | The staged calibration is parsed and validated before replacement. A concurrent modification check prevents overwriting a file changed since the initial read; the backup is written and flushed before the atomic replace. |
+| Medium | The active local HTTP service relied on loopback binding but did not validate the Host/Origin headers or request media type. | Requests must use a local Host and same-origin HTTP Origin when present. POST requests must use JSON; request bodies must decode to a JSON object with a valid declared length. |
+
+### Batch API contract
+
+The normal UI uses these small request bodies:
+
+- `POST /api/pipeline/batch/add`: `{"config": {...}}`
+- `POST /api/pipeline/batch/select`: `{"config_id": "...", "selected": true}`
+- `POST /api/pipeline/batch/remove`: `{"config_id": "..."}`
+
+Removal deletes the saved configuration and its associated result records in the same validated YAML update. The legacy bulk `POST /api/pipeline/batch` route remains available for compatibility, but the UI no longer uses it for ordinary add/select/remove actions.
+
+## Remaining risks and follow-up work
+
+1. **Two HTTP implementations remain.** The documented `server.py` entry point uses `backend/http_api.py`; `gui.py` still delegates to the older `web_server.py` / `LabService` implementation. The older implementation has a different API and its own 128 KB body limit. The two paths should be consolidated or the legacy launcher explicitly retired after compatibility is confirmed. The reported error text in this issue comes from the active backend's former 100 KB check.
+2. **Configuration load uses GET.** `GET /api/config/load` restores saved settings and updates runtime state. This is a state-changing operation and should become POST in a follow-up UI/API contract change.
+3. **Status polling performs filesystem reads.** Each status request re-reads and validates the saved ODOMETRY/MOBILITY YAML and published calibration, in addition to reading log tails. This is acceptable for the current local lab but should be cached or versioned if polling frequency or batch history grows.
+4. **Legacy recorder validation is less strict.** The `run_lab.py` / `monitor.py` path validates selected rates and stress limits, but does not use the active backend's complete settings/pipeline validators. If this standalone legacy CLI remains supported, it should get a dedicated schema validator and tests for its hardware, topic, motion and QoS sections.
+5. **Live ROS/Gazebo integration is not established by offline CI.** The automated suite validates transport, persistence, analysis and UI contracts. A local run should still exercise start/stop/restart, one complete multi-configuration batch, cancellation during a batch, and shutdown during startup on the ROS 2 Jazzy/Gazebo host.
+
+## Regression coverage added
+
+The ODOMETRY tests now cover:
+- a saved batch larger than the old 100 KB HTTP threshold, followed by targeted removal and result cleanup;
+- add/select/remove persistence, and rollback when YAML saving fails;
+- large JSON body acceptance, global body-limit rejection, object-only JSON, localhost Host checks, JSON Content-Type, and the targeted remove route;
+- non-finite odometry and offline CSV samples;
+- constant-memory timing statistics;
+- atomic calibration failure behavior and recording staging cleanup;
+- restart/stop guards during shutdown.
+
+No production controller configuration is changed by the batch API. Publishing remains a separate, explicit operation that writes only the simulation calibration file and creates a timestamped backup.
