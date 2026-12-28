@@ -3548,7 +3548,10 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   }
   function renderResults(results){
     const host=$('odo-batch-results');
-    const usable=(results||[]).filter(result=>Number.isFinite(Number(result.ekf_position_rmse_m)));
+    const usable=(results||[]).filter(result=>
+      result.ekf_position_rmse_m!==null&&result.ekf_position_rmse_m!==undefined&&
+      Number.isFinite(Number(result.ekf_position_rmse_m))
+    );
     usable.sort((a,b)=>Number(a.ekf_position_rmse_m)-Number(b.ekf_position_rmse_m));
     const fingerprint=JSON.stringify(usable);
     if(fingerprint===lastResultJson)return;
@@ -3600,6 +3603,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     host.append(wrap);
   }
   addButton.addEventListener('click',async()=>{
+    if(!batchLoaded)return;
     addButton.disabled=true;
     try{
       const index=(batch.configs||[]).length+1;
@@ -3616,6 +3620,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     }finally{addButton.disabled=false;}
   });
   runButton.addEventListener('click',async()=>{
+    if(!batchLoaded)return;
     const selected=(batch.configs||[]).filter(item=>item.selected);
     if(!selected.length){
       status.textContent='Select at least one saved configuration to simulate.';
