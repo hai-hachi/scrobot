@@ -22,6 +22,94 @@ RATE_KEYS = (
 )
 DEFAULT_RATES = {name: 100.0 for name in RATE_KEYS}
 
+DEFAULT_PIPELINE = {
+    "nodes": {
+        "wheel": True,
+        "madgwick": True,
+        "heading": False,
+        "magnetometer": True,
+    },
+    "wheel_fields": ["x", "y", "vy"],
+    "imu_feedthrough": False,
+}
+
+
+def validate_pipeline(raw=None, *, publishable=False):
+    """Validate the saved estimator topology before applying it to ROS.
+
+    Direct magnetic heading is still a dashboard preview node: there is no
+    production ROS publisher for that measurement yet, so it cannot be run or
+    published as a simulation configuration.
+    """
+    if raw is None:
+        raw = DEFAULT_PIPELINE
+    if not isinstance(raw, dict) or set(raw) != {
+        "nodes", "wheel_fields", "imu_feedthrough"
+    }:
+        raise ValueError("Pipeline requires nodes, wheel_fields and imu_feedthrough")
+    nodes = raw["nodes"]
+    required_nodes = {"wheel", "madgwick", "heading", "magnetometer"}
+    if not isinstance(nodes, dict) or set(nodes) != required_nodes:
+        raise ValueError("Pipeline nodes must define wheel, madgwick, heading and magnetometer")
+    if any(type(nodes[key]) is not bool for key in required_nodes):
+        raise ValueError("Pipeline node flags must be boolean")
+    fields = raw["wheel_fields"]
+    allowed_fields = {"x", "y", "yaw", "vx", "vy", "vyaw"}
+    if not isinstance(fields, list) or len(fields) != len(set(fields)):
+        raise ValueError("wheel_fields must be a unique list")
+    if any(field not in allowed_fields for field in fields):
+        raise ValueError("Unsupported wheel EKF field")
+    if type(raw["imu_feedthrough"]) is not bool:
+        raise ValueError("imu_feedthrough must be boolean")
+    result = {
+        "nodes": {key: nodes[key] for key in ("wheel", "madgwick", "heading", "magnetometer")},
+        "wheel_fields": list(fields),
+        "imu_feedthrough": raw["imu_feedthrough"],
+    }
+    if publishable and result["nodes"]["heading"]:
+        raise ValueError(
+            "Direct Magnetic Heading is preview-only; the main simulation does not yet "
+            "provide its PoseWithCovarianceStamped publisher."
+        )
+    return result
+
+
+def load_pipeline(path):
+    """Load published pipeline state, defaulting to the established EKF topology."""
+    doc = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("schema_version") != 1:
+        raise ValueError(f"Invalid odometry calibration schema: {path}")
+    return validate_pipeline(doc.get("pipeline"))
+
+
+def _apply_pipeline_to_ekf(ekf, pipeline):
+    pipeline = validate_pipeline(pipeline, publishable=True)
+    nodes = pipeline["nodes"]
+    wheel_fields = set(pipeline["wheel_fields"])
+    field_indices = {"x": 0, "y": 1, "yaw": 5, "vx": 6, "vy": 7, "vyaw": 11}
+    wheel_config = [False] * 15
+    if nodes["wheel"]:
+        for field in wheel_fields:
+            wheel_config[field_indices[field]] = True
+    ekf["ekf_filter_node"]["ros__parameters"]["odom0_config"] = wheel_config
+
+    imu_config = [False] * 15
+    imu_topic = "/imu/data"
+    if nodes["madgwick"]:
+        imu_config[5] = True  # Madgwick orientation yaw.
+        if pipeline["imu_feedthrough"]:
+            imu_config[11] = True  # angular velocity z
+            imu_config[12] = True  # linear acceleration x
+            imu_config[13] = True  # linear acceleration y
+    else:
+        imu_topic = "/imu/data_raw"
+        imu_config[11] = True
+        imu_config[12] = True
+        imu_config[13] = True
+    ekf["ekf_filter_node"]["ros__parameters"]["imu0"] = imu_topic
+    ekf["ekf_filter_node"]["ros__parameters"]["imu0_config"] = imu_config
+    return pipeline
+
 
 def validated_rates(raw):
     if not isinstance(raw, dict) or set(raw) != set(RATE_KEYS):
@@ -47,7 +135,7 @@ def load_rates(path):
 
 
 def prepare_configurations(rates, controller_base, ekf_base,
-                           directory=None):
+                           directory=None, pipeline=None):
     """Return generated, versioned YAML paths without changing source files.
 
     Configs are content-addressed so concurrent ROS launch processes with
@@ -64,6 +152,7 @@ def prepare_configurations(rates, controller_base, ekf_base,
     # only diff_drive_controller's odom publication and the EKF output rates.
     controller["diff_drive_controller"]["ros__parameters"]["publish_rate"] = rates["wheel_odom_hz"]
     ekf["ekf_filter_node"]["ros__parameters"]["frequency"] = rates["ekf_hz"]
+    _apply_pipeline_to_ekf(ekf, validate_pipeline(pipeline, publishable=True))
     output = Path(directory) if directory is not None else (
         Path.home() / ".ros/scrobot_odometry_lab/rate_profiles"
     )
