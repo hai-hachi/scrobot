@@ -86,7 +86,7 @@ def _settings_without_batch(raw):
     }
 
 
-def _compact_relative_path(rows,limit=64,origin=None,start_time=0.0):
+def _compact_relative_path(rows,limit=240,origin=None,start_time=0.0):
     """Compact a path in its supplied or source-local initial-pose frame."""
     points=relative_xy_path(rows,origin=origin,start_time=start_time)
     if len(points)<=limit:
@@ -98,7 +98,7 @@ def _compact_relative_path(rows,limit=64,origin=None,start_time=0.0):
     return [points[index] for index in indices]
 
 
-def _clean_relative_path(raw,limit=64):
+def _clean_relative_path(raw,limit=240):
     """Sanitize and uniformly downsample a path without truncating its end."""
     if not isinstance(raw,list):
         return []
@@ -192,6 +192,10 @@ def validate_pipeline_batch(raw=None):
         "yaw_ise_deg2_s", "linear_velocity_rmse_m_s",
         "linear_velocity_ise_m2_s", "angular_velocity_rmse_rad_s",
         "angular_velocity_ise_rad2_s", "alignment_time_s",
+        "physical_position_rmse_m", "physical_position_ise_m2_s",
+        "physical_yaw_rmse_deg", "physical_yaw_ise_deg2_s",
+        "physical_linear_velocity_rmse_m_s", "physical_linear_velocity_ise_m2_s",
+        "physical_angular_velocity_rmse_rad_s", "physical_angular_velocity_ise_rad2_s",
     )
     for result in results:
         if not isinstance(result, dict):
@@ -262,6 +266,18 @@ def validate_pipeline_batch(raw=None):
             }
             if error_series:
                 clean["error_series"] = error_series
+
+        raw_physical_errors = result.get("physical_error_series")
+        if isinstance(raw_physical_errors, dict):
+            physical_error_series = {
+                key: _clean_error_series(raw_physical_errors.get(key))
+                for key in ("position", "yaw", "linear_velocity", "angular_velocity")
+            }
+            physical_error_series = {
+                key: rows for key, rows in physical_error_series.items() if rows
+            }
+            if physical_error_series:
+                clean["physical_error_series"] = physical_error_series
         if clean:
             clean_results.append(clean)
     return {"configs": clean_configs, "results": clean_results}
@@ -853,10 +869,15 @@ class Lab:
                 result["pipeline_config"]=deepcopy(self.active_pipeline_config)
                 metrics=result.get("metrics") or {}
                 filtered=metrics.get("filtered") or {}
+                physical=metrics.get("physical") or {}
                 position=filtered.get("position") or {}
                 yaw=filtered.get("yaw") or {}
                 linear=filtered.get("linear_velocity") or {}
                 angular=filtered.get("angular_velocity") or {}
+                physical_position=physical.get("position") or {}
+                physical_yaw=physical.get("yaw") or {}
+                physical_linear=physical.get("linear_velocity") or {}
+                physical_angular=physical.get("angular_velocity") or {}
                 data=result.get("data") or {}
                 ground_truth=data.get("ground_truth",[])
                 alignment=pose_alignment(data.get("ekf",[]),ground_truth,0.0)
@@ -888,6 +909,14 @@ class Lab:
                     "linear_velocity_ise_m2_s":linear.get("ise"),
                     "angular_velocity_rmse_rad_s":angular.get("rmse"),
                     "angular_velocity_ise_rad2_s":angular.get("ise"),
+                    "physical_position_rmse_m":physical_position.get("rmse"),
+                    "physical_position_ise_m2_s":physical_position.get("ise"),
+                    "physical_yaw_rmse_deg":physical_yaw.get("rmse"),
+                    "physical_yaw_ise_deg2_s":physical_yaw.get("ise"),
+                    "physical_linear_velocity_rmse_m_s":physical_linear.get("rmse"),
+                    "physical_linear_velocity_ise_m2_s":physical_linear.get("ise"),
+                    "physical_angular_velocity_rmse_rad_s":physical_angular.get("rmse"),
+                    "physical_angular_velocity_ise_rad2_s":physical_angular.get("ise"),
                     "samples":position.get("samples"),
                     "trajectory":{
                         "reference":reference_path(settings,start_time=alignment_time),
@@ -899,6 +928,7 @@ class Lab:
                         ),
                     },
                     "error_series":metrics.get("series") or {},
+                    "physical_error_series":metrics.get("physical_series") or {},
                     "completed_at":datetime.now(timezone.utc).isoformat(),
                 }
                 # Persist only after validation and compact summary construction,
