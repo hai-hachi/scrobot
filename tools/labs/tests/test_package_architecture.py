@@ -95,7 +95,13 @@ class ArchitectureContracts(unittest.TestCase):
         ):
             self.assertIn(mandatory, text)
         self.assertEqual(launch_default(path, "publish_debug_image"), "false")
-        self.assertEqual(launch_default(path, "use_magnetometer"), "true")
+        # The normal simulator follows the saved ODOMETRY pipeline when one
+        # has been published. With no saved pipeline, DEFAULT_PIPELINE keeps
+        # the historical magnetometer-on default.
+        self.assertEqual(launch_default(path, "use_magnetometer"), "<dynamic>")
+        self.assertIn("load_pipeline(odometry_config)", text)
+        pipeline_source = source("src/scrobot_simulation/launch/odometry_rate_config.py")
+        self.assertIn('"magnetometer": True', pipeline_source)
         self.assertEqual(launch_default(path, "shuttle_count"), "50")
         self.assertEqual(launch_default(path, "shuttle_seed"), "20261003")
         self.assertEqual(launch_default(path, "mission_delay"), "15.0")
