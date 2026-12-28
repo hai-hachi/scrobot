@@ -1621,6 +1621,46 @@ function drawSweepPlot(id,rows,unit){
   }
  }
 }
+
+function renderCameraInfrastructure(s){
+ const infra=window.SCROBOT,runtime=s?.runtime_contract||{},checks=runtime.readiness?.checks||{},
+       processes=s?.processes||{},phase=s?.phase||"stopped";
+ if(runtime.state==="failed"||phase==="failed"){
+  infra?.setInfrastructureMessage("camera-runtime",runtime.error||s?.error||"Camera Lab Gazebo runtime failed. Open Diagnostics for process output.","error");
+ }else infra?.clearInfrastructureMessage("camera-runtime");
+ const stopped=phase==="stopped"||runtime.state==="stopped";
+ const rgb=checks.rgb_camera_stream||{};
+ if(!stopped&&runtime.state!=="failed"&&rgb.ready!==true){
+  infra?.setInfrastructureMessage("camera-rgb-stream",rgb.message||"Waiting for fresh RGB camera frames.","warning");
+ }else infra?.clearInfrastructureMessage("camera-rgb-stream");
+ if(s?.mode==="apriltags"&&!stopped&&runtime.state!=="failed"){
+  const check=checks.apriltag_pipeline||{};
+  const dead=["image_bridge","info_bridge","tag_monitor","detector"].filter(name=>
+   Object.prototype.hasOwnProperty.call(processes,name)&&processes[name]===false);
+  if(dead.length)infra?.setInfrastructureMessage("camera-apriltag-pipeline","AprilTag pipeline process exited: "+dead.join(", ")+". Open Diagnostics for detector and bridge logs.","error");
+  else if(check.ready!==true)infra?.setInfrastructureMessage("camera-apriltag-pipeline",check.message||"Waiting for the required AprilTag pipeline.","warning");
+  else infra?.clearInfrastructureMessage("camera-apriltag-pipeline");
+ }else infra?.clearInfrastructureMessage("camera-apriltag-pipeline");
+}
+function renderCameraExperimentStatus(sweep){
+ const slot=document.querySelector(".sc-experiment-status");
+ if(!slot)return;
+ if(!sweep?.kind||!["running","complete","cancelled","failed"].includes(sweep.state)){
+  slot.dataset.state="idle";slot.replaceChildren();return;
+ }
+ const state=sweep.state==="complete"?"completed":sweep.state;
+ const kind=sweep.kind==="distance"?"Distance":"Heading";
+ const heading=document.createElement("strong");
+ heading.className="sc-experiment-heading";
+ heading.textContent="Camera · "+kind+" sweep "+(state==="completed"?"completed":state);
+ const detail=document.createElement("span");
+ detail.className="sc-experiment-detail";
+ if(state==="running")detail.textContent=(sweep.current||0)+"/"+(sweep.total||0)+" pose commands · "+(sweep.rows?.length||0)+" measurements recorded";
+ else if(state==="completed")detail.textContent=(sweep.total||sweep.rows?.length||0)+" poses processed"+(sweep.file?" · result saved":"");
+ else detail.textContent=sweep.error|| (state==="cancelled"?"Sweep cancelled.":"Sweep failed.");
+ slot.dataset.state=state;
+ slot.replaceChildren(heading,detail);
+}
 function renderSweep(sweep){
  renderCameraExperimentStatus(sweep);
  const status=$("sweepStatus");
