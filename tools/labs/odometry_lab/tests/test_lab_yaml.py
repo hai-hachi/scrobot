@@ -139,10 +139,13 @@ class OdometryYamlTests(unittest.TestCase):
             with patch.object(odometry_runtime,"save_lab_yaml",side_effect=capture_save):
                 result=lab.remove_pipeline_configuration("remove-me")
         self.assertEqual(captured["name"],"odometry")
-        self.assertEqual([item["id"] for item in result["pipeline_batch"]["configs"]],["keep-me"])
-        self.assertEqual(len(result["pipeline_batch"]["results"]),5)
-        self.assertTrue(all(item["config_id"]=="keep-me" for item in result["pipeline_batch"]["results"]))
-        self.assertEqual(captured["document"]["pipeline_batch"],result["pipeline_batch"])
+        self.assertEqual(result["removed_id"],"remove-me")
+        self.assertEqual(result["config_count"],1)
+        self.assertEqual(result["result_count"],5)
+        self.assertEqual([item["id"] for item in captured["document"]["pipeline_batch"]["configs"]],["keep-me"])
+        self.assertEqual(len(captured["document"]["pipeline_batch"]["results"]),5)
+        self.assertTrue(all(item["config_id"]=="keep-me" for item in captured["document"]["pipeline_batch"]["results"]))
+        self.assertNotIn("pipeline_batch",result)
         self.assertEqual(len(lab.batch_status["results"]),5)
 
     def test_batch_mutation_rolls_back_memory_when_yaml_save_fails(self):
@@ -196,12 +199,14 @@ class OdometryYamlTests(unittest.TestCase):
             added=lab.add_pipeline_configuration({
                 "id":"first","name":"First","selected":False,"state":pipeline,
             })
-            self.assertEqual(added["pipeline_batch"]["configs"][0]["id"],"first")
+            self.assertEqual(added["config"]["id"],"first")
             selected=lab.select_pipeline_configuration("first",True)
-            self.assertTrue(selected["pipeline_batch"]["configs"][0]["selected"])
+            self.assertEqual(selected["config_id"],"first")
+            self.assertTrue(selected["selected"])
             removed=lab.remove_pipeline_configuration("first")
-        self.assertEqual(removed["pipeline_batch"]["configs"],[])
+        self.assertEqual(removed["config_count"],0)
         self.assertEqual(removed["removed_id"],"first")
+        self.assertNotIn("pipeline_batch",removed)
 
     def test_save_lab_yaml_persists_current_pipeline_and_batch(self):
         lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
