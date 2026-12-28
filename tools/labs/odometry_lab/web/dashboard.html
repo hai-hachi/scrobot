@@ -1297,15 +1297,19 @@ body.sc-odometry :is(#motion-controls,#rate-controls)>.field>input[type=range]{d
 /* YAML-backed simulation configuration batch and compact accuracy ranking. */
 body.sc-odometry .odo-pipeline-tools-grid{display:block;margin-top:12px}
 body.sc-odometry .odo-pipeline-tools-grid>.panel{min-width:0;margin:0}
+body.sc-odometry .odo-batch-heading{align-items:center}
+body.sc-odometry .odo-batch-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+body.sc-odometry .odo-batch-heading-actions #odo-batch-add{display:inline-flex!important;align-items:center;justify-content:center;min-height:30px;padding:6px 11px;border-color:#286b61;background:#153a37;color:#9aeada;font-size:11px;font-weight:700;white-space:nowrap;visibility:visible;opacity:1}
 body.sc-odometry .odo-batch-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 body.sc-odometry .odo-batch-list{display:flex;flex-direction:column;gap:7px;margin-top:12px}
 body.sc-odometry .odo-batch-empty{margin:0;padding:13px;border:1px dashed #344b60;border-radius:5px;color:var(--sc-muted);font-size:9px;text-align:center}
 body.sc-odometry .odo-batch-config-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px;border:1px solid #304557;border-radius:5px;background:#111e2b}
 body.sc-odometry .odo-batch-select{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:9px;color:#c4d3df}
 body.sc-odometry .odo-batch-select input{width:13px;height:13px;margin:0;accent-color:var(--sc-action)}
-body.sc-odometry .odo-batch-config-main{display:flex;flex-direction:column;gap:4px;min-width:0}
-body.sc-odometry .odo-batch-config-main strong{font-size:10px;overflow-wrap:anywhere}
-body.sc-odometry .odo-batch-config-main small{color:var(--sc-muted);font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+body.sc-odometry .odo-batch-config-main{display:block;min-width:0}
+body.sc-odometry .odo-batch-config-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+body.sc-odometry .odo-batch-config-title strong{font-size:11px;overflow-wrap:anywhere}
+body.sc-odometry .odo-batch-config-summary{color:var(--sc-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 body.sc-odometry .odo-batch-config-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 body.sc-odometry .odo-batch-config-actions button{min-height:27px;padding:5px 8px;font-size:8px}
 body.sc-odometry .odo-batch-status{margin:10px 0 0;color:var(--sc-muted);font-size:8px;line-height:1.5}
@@ -1459,10 +1463,10 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
   </div>
   <div class="odometry-page">
     <section class="metrics sc-telemetry odo-telemetry" aria-label="Live lab telemetry">
-      <article class="metric"><small>RTF</small><strong>Not exposed</strong><span class="sc-description">Runtime telemetry is not supplied by this backend yet.</span></article>
-      <article class="metric"><small>CPU</small><strong>Not exposed</strong><span class="sc-description">Process CPU measurement is not supplied yet.</span></article>
-      <article class="metric"><small>RAM</small><strong>Not exposed</strong><span class="sc-description">Process memory measurement is not supplied yet.</span></article>
-      <article class="metric sim-time-metric"><small>Sim time</small><strong id="sim-time-slot">—</strong><span class="sc-description">Elapsed Gazebo simulation time</span></article>
+      <article class="metric"><small>RTF</small><strong>Not exposed</strong><span>Runtime telemetry is not supplied by this backend yet.</span></article>
+      <article class="metric"><small>CPU</small><strong>Not exposed</strong><span>Process CPU measurement is not supplied yet.</span></article>
+      <article class="metric"><small>RAM</small><strong>Not exposed</strong><span>Process memory measurement is not supplied yet.</span></article>
+      <article class="metric sim-time-metric"><small>Sim time</small><strong id="sim-time-slot">—</strong><span>Elapsed Gazebo simulation time</span></article>
     </section>
     <section id="configure-workspace" class="odo-workspace">
       <div class="odo-workspace-heading"><div><h2>Configure</h2><p class="sc-description">Choose which estimator nodes run, select measurements in their EKF input slots, and inspect the data paths.</p></div><button type="button" class="odo-secondary-button" id="odo-load-yaml">Load YAML Lab Config</button></div>
@@ -1662,12 +1666,14 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
 
         <div class="odo-pipeline-tools-grid">
           <section class="panel sc-card odo-card odo-batch-manager">
-            <div class="odo-card-heading">
+            <div class="odo-card-heading odo-batch-heading">
               <div><h2>Simulation batch manager</h2><p class="sc-description">Save pipeline configurations in the Odometry Lab YAML, then select which ones to simulate.</p></div>
-              <span class="odo-pill odo-pill-current" id="odo-batch-count">0 configurations</span>
+              <div class="odo-batch-heading-actions">
+                <button type="button" class="odo-secondary-button" id="odo-batch-add">Save configuration</button>
+                <span class="odo-pill odo-pill-current" id="odo-batch-count">0 configurations</span>
+              </div>
             </div>
             <div class="odo-batch-toolbar">
-              <button type="button" class="odo-secondary-button" id="odo-batch-add">Save current configuration</button>
               <button type="button" class="odo-secondary-button" id="odo-batch-run">Run selected configurations</button>
             </div>
             <div id="odo-batch-list" class="odo-batch-list" aria-live="polite">
@@ -3651,7 +3657,9 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
   let lastBatchJson='';
   let batchSaveQueue=Promise.resolve();
   const pendingSelections=new Map();
-  addButton.disabled=true;
+  // Keep Save Configuration visible while the initial YAML-backed state loads.
+  // The click handler gives a specific loading message until it is safe to save.
+  addButton.disabled=false;
   runButton.disabled=true;
   let lastResultJson='';
 
@@ -3742,12 +3750,15 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       choose.append(checkbox,chooseText);
       const main=document.createElement('div');
       main.className='odo-batch-config-main';
+      const titleLine=document.createElement('div');
+      titleLine.className='odo-batch-config-title';
       const name=document.createElement('strong');
       name.textContent=config.name||('Configuration '+(index+1));
       const detail=document.createElement('small');
-      detail.className='sc-description';
+      detail.className='odo-batch-config-summary';
       detail.textContent=describePipeline(config.state||{});
-      main.append(name,detail);
+      titleLine.append(name,detail);
+      main.append(titleLine);
       const actions=document.createElement('div');
       actions.className='odo-batch-config-actions';
       const publish=document.createElement('button');
@@ -3869,7 +3880,11 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     host.append(wrap);
   }
   addButton.addEventListener('click',async()=>{
-    if(!batchLoaded)return;
+    if(!batchLoaded){
+      status.textContent='Loading saved configurations from the Odometry Lab YAML. Try again once loading finishes.';
+      status.classList.remove('is-error');
+      return;
+    }
     addButton.disabled=true;
     try{
       const index=(batch.configs||[]).length+1;
