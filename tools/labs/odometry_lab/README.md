@@ -316,9 +316,12 @@ Two different errors are reported:
   Gazebo ground truth. This measures how accurately that configuration
   reconstructs the motion the simulated robot actually performed.
 
-Four metric plots show both groups. The amber **Gazebo vs ideal** trace is
-physical tracking deviation; the named configuration traces are estimation
-error. The plots cover:
+Four metric plots show both groups. Each configuration run contributes its
+own amber dashed **Gazebo vs ideal** trace for physical tracking deviation;
+the named solid configuration traces show estimation error against that same
+run's Gazebo ground truth. This keeps physical variation between sequential
+Gazebo restarts visible instead of reusing one run's ground truth for every
+estimator. The plots cover:
 
 - **Position:** XY displacement error in metres; ISE is in m²·s.
 - **Yaw:** wrapped heading-change error in degrees; ISE is in degree²·s.
