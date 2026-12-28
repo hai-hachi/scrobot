@@ -275,6 +275,10 @@ class Lab:
     def restart(self, pipeline=None, pipeline_config=None):
         if self.attach:
             raise RuntimeError("Cannot restart an externally managed simulation")
+        selected_pipeline=validate_pipeline(
+            pipeline if pipeline is not None else self.current_pipeline,
+            publishable=True,
+        )
         self._ensure_bridge()
         with self.lock:
             if self.restarting:
@@ -282,10 +286,7 @@ class Lab:
             if self.batch_thread is not None and self.batch_thread.is_alive() and pipeline is None:
                 raise RuntimeError("The simulation is controlled by the active configuration batch")
             self.restarting=True
-            self.active_pipeline=validate_pipeline(
-                pipeline if pipeline is not None else self.current_pipeline,
-                publishable=True,
-            )
+            self.active_pipeline=selected_pipeline
             self.active_pipeline_config=deepcopy(pipeline_config)
             config=dict(self.settings)
             config["use_magnetometer"]=self.active_pipeline["nodes"]["magnetometer"]
