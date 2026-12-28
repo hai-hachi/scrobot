@@ -234,6 +234,49 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertNotIn('data-sc-message-prototype="performance"', other)
 
 
+    def test_camera_and_yolo_use_shared_infrastructure_service_cards(self):
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text(encoding='utf-8')
+        css = (ROOT / 'tools/labs/shared/lab_components.css').read_text(encoding='utf-8')
+        camera = (ROOT / 'tools/labs/camera_lab/web/index.html').read_text(encoding='utf-8')
+        yolo = (ROOT / 'tools/labs/yolo_lab/web/index.html').read_text(encoding='utf-8')
+
+        for page, adapter in (
+            (camera, 'updateCameraInfrastructure(s)'),
+            (yolo, 'updateYoloInfrastructure(s)'),
+        ):
+            with self.subTest(adapter=adapter):
+                self.assertIn('data-sc-message-prototype="shared"', page)
+                self.assertIn('data-sc-infrastructure-card="grid"', page)
+                self.assertIn('setInfrastructureServices', page)
+                self.assertIn(adapter, page)
+
+        for token in (
+            'setInfrastructureServices', 'setInfrastructureService',
+            'clearInfrastructureService', 'getInfrastructureSummary',
+            'sc-infrastructure-card', 'sc-infrastructure-grid',
+        ):
+            with self.subTest(js_token=token):
+                self.assertIn(token, js)
+        for token in (
+            '.sc-infrastructure-card', '.sc-infrastructure-header',
+            '.sc-infrastructure-grid', '.sc-infrastructure-item',
+            '.sc-status-label', '.sc-state-chip',
+        ):
+            with self.subTest(css_token=token):
+                self.assertIn(token, css)
+
+        # Both dashboards embed the canonical shared CSS and component sources.
+        for relative in ('camera_lab/web/index.html', 'yolo_lab/web/index.html'):
+            path = ROOT / 'tools/labs' / relative
+            with self.subTest(page=relative):
+                html = path.read_text(encoding='utf-8')
+                self.assertEqual(expected_for(path, html), html)
+
+        self.assertIn('checks.rgb_camera_stream', camera)
+        self.assertIn('checks.apriltag_pipeline', camera)
+        self.assertIn('checks.camera_stream', yolo)
+        self.assertIn('processes.image_bridge', yolo)
+
     def test_mobility_and_odometry_follow_message_ownership_contract(self):
         mobility = (ROOT / 'tools/labs/mobility_lab/web/index.html').read_text(encoding='utf-8')
         odometry = (ROOT / 'tools/labs/odometry_lab/web/dashboard.html').read_text(encoding='utf-8')
