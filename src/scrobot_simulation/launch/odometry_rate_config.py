@@ -31,6 +31,7 @@ DEFAULT_PIPELINE = {
     },
     "wheel_fields": ["x", "y", "vy"],
     "imu_feedthrough": False,
+    "wheel_source": "encoder_ticks",
 }
 
 
@@ -43,10 +44,15 @@ def validate_pipeline(raw=None, *, publishable=False):
     """
     if raw is None:
         raw = DEFAULT_PIPELINE
-    if not isinstance(raw, dict) or set(raw) != {
-        "nodes", "wheel_fields", "imu_feedthrough"
-    }:
-        raise ValueError("Pipeline requires nodes, wheel_fields and imu_feedthrough")
+    required_keys = {"nodes", "wheel_fields", "imu_feedthrough"}
+    allowed_keys = required_keys | {"wheel_source"}
+    if (not isinstance(raw, dict) or
+            not required_keys.issubset(raw) or
+            not set(raw).issubset(allowed_keys)):
+        raise ValueError(
+            "Pipeline requires nodes, wheel_fields, imu_feedthrough "
+            "and optional wheel_source"
+        )
     nodes = raw["nodes"]
     required_nodes = {"wheel", "madgwick", "heading", "magnetometer"}
     if not isinstance(nodes, dict) or set(nodes) != required_nodes:
@@ -61,10 +67,14 @@ def validate_pipeline(raw=None, *, publishable=False):
         raise ValueError("Unsupported wheel EKF field")
     if type(raw["imu_feedthrough"]) is not bool:
         raise ValueError("imu_feedthrough must be boolean")
+    wheel_source = raw.get("wheel_source", "encoder_ticks")
+    if wheel_source not in ("encoder_ticks", "rpm"):
+        raise ValueError("wheel_source must be encoder_ticks or rpm")
     result = {
         "nodes": {key: nodes[key] for key in ("wheel", "madgwick", "heading", "magnetometer")},
         "wheel_fields": list(fields),
         "imu_feedthrough": raw["imu_feedthrough"],
+        "wheel_source": wheel_source,
     }
     if publishable and result["nodes"]["heading"]:
         raise ValueError(
@@ -155,7 +165,13 @@ def prepare_configurations(rates, controller_base, ekf_base,
     # Absence of a published pipeline must preserve the source EKF YAML
     # exactly (including the legacy yaw-rate-only IMU fusion mask).
     if pipeline is not None:
-        _apply_pipeline_to_ekf(ekf, validate_pipeline(pipeline, publishable=True))
+        selected_pipeline = validate_pipeline(pipeline, publishable=True)
+        _apply_pipeline_to_ekf(ekf, selected_pipeline)
+        # diff_drive_controller reads joint position (encoder ticks) by default.
+        # In RPM mode it derives odometry from joint velocity feedback instead.
+        controller["diff_drive_controller"]["ros__parameters"]["position_feedback"] = (
+            selected_pipeline["wheel_source"] == "encoder_ticks"
+        )
     output = Path(directory) if directory is not None else (
         Path.home() / ".ros/scrobot_odometry_lab/rate_profiles"
     )
