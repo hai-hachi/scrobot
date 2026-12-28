@@ -3881,8 +3881,12 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     if(!usable.length){
       const empty=document.createElement('p');
       empty.className='odo-results-empty';
-      empty.textContent='No batch results yet. Select saved configurations and run them on the same motion profile.';
+      empty.textContent='No batch results yet.';
       host.append(empty);
+      const guidance=document.createElement('p');
+      guidance.className='sc-description';
+      guidance.textContent='Select saved configurations and run them on the same motion profile.';
+      host.append(guidance);
       return;
     }
     const wrap=document.createElement('div');
