@@ -239,6 +239,7 @@ class OdometryYamlTests(unittest.TestCase):
         lab.lock=threading.RLock()
         lab.batch_thread=None
         lab.bridge=None
+        lab.batch_revision=1
         lab.settings=validate(DEFAULTS)
         lab.current_pipeline=pipeline
         lab.pipeline_batch=initial
@@ -301,6 +302,7 @@ class OdometryYamlTests(unittest.TestCase):
         lab.lock=threading.RLock()
         lab.batch_thread=None
         lab.bridge=None
+        lab.batch_revision=1
         lab.settings=validate(DEFAULTS)
         lab.current_pipeline=pipeline
         lab.pipeline_batch=odometry_runtime.validate_pipeline_batch()
