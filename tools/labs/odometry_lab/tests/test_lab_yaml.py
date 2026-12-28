@@ -592,5 +592,29 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertIn('read_lab_yaml("mobility")',code)
         ui=(ROOT/"tools/labs/odometry_lab/index.html").read_text()
         self.assertIn('Save Odometry Lab YAML',ui)
+
+    def test_dashboard_batch_visual_comparison_contract(self):
+        dashboard=(ROOT/"tools/labs/odometry_lab/web/dashboard.html").read_text()
+        # Each batch configuration retains one color across its Gazebo and EKF paths.
+        self.assertIn('pathTrace(name+" · Gazebo",item.ground_truth,color,"dot",2)',dashboard)
+        self.assertIn('pathTrace(name+" · EKF",item.filtered,color,"solid",2)',dashboard)
+        self.assertIn('return full.toLowerCase().startsWith("configuration")',dashboard)
+        self.assertIn('const savedConfigOrder=new Map',dashboard)
+        # The table marks the minimum numeric value in each metric column and
+        # highlights the configuration with the most column wins.
+        self.assertIn('const metricColumns=[',dashboard)
+        self.assertIn('"angular_velocity_ise_rad2_s"',dashboard)
+        self.assertIn("td.classList.add('is-column-best')",dashboard)
+        self.assertIn("row.classList.add('is-best-config')",dashboard)
+        self.assertIn("'Most column wins · '+bestCellCounts[index]+'/'+metricColumns.length",dashboard)
+        # The shared action-bar detail uses the live batch progress, including
+        # its one-based current index, instead of only showing profile/elapsed.
+        self.assertIn('function batchProgressText(run)',dashboard)
+        self.assertIn('completed+1',dashboard)
+        self.assertIn('batchRun.state==="running"?batchProgressText(batchRun)',dashboard)
+        self.assertIn('detail.className="sc-experiment-detail"',dashboard)
+        self.assertIn('detail.textContent=detailText;',dashboard)
+        self.assertIn('status.textContent=batchProgressText(run);',dashboard)
+
 if __name__=="__main__":
     unittest.main()
