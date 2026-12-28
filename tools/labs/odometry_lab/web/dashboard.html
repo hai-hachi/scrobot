@@ -1806,7 +1806,30 @@ async function api(url,payload){const r=await scStatusRequest(url,{method:"POST"
 async function apiGet(url){const r=await scStatusRequest(url,{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}
 const currentPipeline=()=>window.SCROBOTODOMETRYPipeline?.get?.()||null;
 async function syncCurrentPipeline(){const pipeline=currentPipeline();if(!pipeline)throw Error("Estimator pipeline editor is not ready");return api("/api/pipeline/current",pipeline)}
-async function invoke(fn){if(busy)return;busy=true;try{await fn()}catch(e){show(e.message,true)}finally{busy=false}}
+function updateStartSimulationControl(state=last){
+ const button=$("start-simulation");
+ if(!button)return;
+ const running=!!state?.gazebo_alive;
+ const managed=state?.gazebo_managed!==false;
+ button.disabled=busy||running||!managed;
+ button.title=busy?"Another ODOMETRY action is still in progress.":
+  !managed?"Unavailable in --attach mode; restart the ODOMETRY server without --attach to manage Gazebo.":
+  running?"The ODOMETRY simulation is already running.":"Start the managed ODOMETRY Gazebo simulation.";
+}
+async function invoke(fn){
+ if(busy){
+  show("Another ODOMETRY action is still in progress. Wait for the current save/load/start request to finish.",true);
+  return;
+ }
+ busy=true;
+ updateStartSimulationControl();
+ try{await fn()}
+ catch(e){show(e.message,true)}
+ finally{
+  busy=false;
+  updateStartSimulationControl();
+ }
+}
 $("apply").onclick=()=>invoke(async()=>{
  await api("/api/settings",fields());
  const result=await api("/api/config/save",{pipeline:currentPipeline()});
@@ -2080,8 +2103,7 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  $("run").disabled=busy||blockers.length>0;
  $("runStatus").textContent=blockers.length?"Run unavailable: "+blockers.join("; ")+".":"Ready. Run executes all "+selectedCount+" selected configurations with 0.40 m/s and 2.00 rad/s nominal targets, subject to the shared wheel speed and acceleration limits.";
  $("stop").disabled=!inrun;
- const simulationRunning=!!s.gazebo_alive;
- $("start-simulation").disabled=busy||simulationRunning||s.gazebo_managed===false;
+ updateStartSimulationControl(s);
  $("stop-simulation").disabled=busy||!simulationRunning||s.gazebo_managed===false;
  $("restart").disabled=busy||!simulationRunning||s.gazebo_managed===false;
  $("save").disabled=!s.metrics;
