@@ -351,10 +351,11 @@ class Lab:
             self.active_rates=rates_of(self.settings)
 
     def _ensure_bridge(self):
-        if self.bridge is None:
-            from ros_adapter import RosBridge
-            self.bridge=RosBridge(self.settings,self.command_topic)
-        return self.bridge
+        with self.lock:
+            if self.bridge is None:
+                from ros_adapter import RosBridge
+                self.bridge=RosBridge(self.settings,self.command_topic)
+            return self.bridge
 
     def start_simulation(self):
         if self.attach:
@@ -455,8 +456,9 @@ class Lab:
                 raise RuntimeError("Motion settings are locked while the simulation batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre","running"):
                 raise RuntimeError("Cancel experiment before changing parameters")
-            self.settings=validate({**self.settings,**raw})
-            persist(self.settings)
+            candidate=validate({**self.settings,**raw})
+            persist(candidate)
+            self.settings=candidate
             return dict(self.settings)
 
     def change_pipeline(self,raw):
@@ -475,11 +477,13 @@ class Lab:
                 raise RuntimeError("Cannot save the lab configuration while a batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
                 raise RuntimeError("Cancel experiment before saving Odometry Lab YAML")
-            if pipeline is not None:
-                self.current_pipeline=validate_pipeline(pipeline)
+            candidate_pipeline=(
+                validate_pipeline(pipeline) if pipeline is not None
+                else deepcopy(self.current_pipeline)
+            )
             payload={
                 **self.settings,
-                "pipeline":deepcopy(self.current_pipeline),
+                "pipeline":deepcopy(candidate_pipeline),
                 "pipeline_batch":deepcopy(self.pipeline_batch),
             }
             def validate_document(raw):
@@ -488,6 +492,7 @@ class Lab:
                 clean=validate(_settings_without_batch(raw))
                 return {**clean,"pipeline":current,"pipeline_batch":batch}
             path = save_lab_yaml("odometry", payload, validator=validate_document)
+            self.current_pipeline=candidate_pipeline
             return {
                 "saved":str(path),
                 "settings":dict(self.settings),
@@ -507,10 +512,11 @@ class Lab:
             settings=validate(_settings_without_batch(saved))
             pipeline=validate_pipeline(saved.get("pipeline",DEFAULT_PIPELINE))
             batch=validate_pipeline_batch(saved.get("pipeline_batch"))
+            persist(settings)
             self.settings=settings
             self.current_pipeline=pipeline
             self.pipeline_batch=batch
-            persist(self.settings)
+            self.batch_status["results"]=deepcopy(batch["results"])
             return {
                 "loaded":str(lab_yaml_path("odometry")),
                 "settings":dict(self.settings),
@@ -522,16 +528,90 @@ class Lab:
                 ),
             }
 
+    def _assert_pipeline_batch_editable(self):
+        if self.batch_thread is not None and self.batch_thread.is_alive():
+            raise RuntimeError("Cannot edit the pipeline batch while it is running")
+        if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
+            raise RuntimeError("Cancel the experiment before editing the pipeline batch")
+
+    def _commit_pipeline_batch(self, candidate):
+        validated=validate_pipeline_batch(candidate)
+        previous=self.pipeline_batch
+        self.pipeline_batch=validated
+        try:
+            saved=self.save_lab_yaml(allow_batch=True)
+        except Exception:
+            self.pipeline_batch=previous
+            raise
+        self.batch_status["results"]=deepcopy(validated["results"])
+        return {
+            "saved":saved["saved"],
+            "pipeline_batch":deepcopy(self.pipeline_batch),
+        }
+
     def save_pipeline_batch(self, raw):
         with self.lock:
-            if self.batch_thread is not None and self.batch_thread.is_alive():
-                raise RuntimeError("Cannot edit the pipeline batch while it is running")
-            if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
-                raise RuntimeError("Cancel the experiment before editing the pipeline batch")
-            payload={**self.pipeline_batch,**(raw or {})}
-            self.pipeline_batch=validate_pipeline_batch(payload)
-            saved=self.save_lab_yaml()
-            return {"saved":saved["saved"],"pipeline_batch":deepcopy(self.pipeline_batch)}
+            self._assert_pipeline_batch_editable()
+            if not isinstance(raw, dict):
+                raise ValueError("Pipeline batch update must be an object")
+            payload={**self.pipeline_batch,**raw}
+            return self._commit_pipeline_batch(payload)
+
+    def add_pipeline_configuration(self, raw):
+        with self.lock:
+            self._assert_pipeline_batch_editable()
+            if not isinstance(raw, dict):
+                raise ValueError("Pipeline configuration must be an object")
+            self._assert_batch_config_shape(raw)
+            payload={
+                "configs":[*self.pipeline_batch["configs"],raw],
+                "results":self.pipeline_batch["results"],
+            }
+            return self._commit_pipeline_batch(payload)
+
+    @staticmethod
+    def _assert_batch_config_shape(raw):
+        required={"id","name","selected","state"}
+        if set(raw)!=required:
+            raise ValueError("A saved configuration requires id, name, selected and state")
+
+    def remove_pipeline_configuration(self, config_id):
+        with self.lock:
+            self._assert_pipeline_batch_editable()
+            if not isinstance(config_id, str) or not config_id.strip():
+                raise ValueError("A configuration ID is required")
+            config_id=config_id.strip()
+            configs=self.pipeline_batch["configs"]
+            if not any(item["id"]==config_id for item in configs):
+                raise ValueError("The selected pipeline configuration is not saved")
+            candidate={
+                "configs":[item for item in configs if item["id"]!=config_id],
+                "results":[
+                    item for item in self.pipeline_batch["results"]
+                    if item.get("config_id")!=config_id
+                ],
+            }
+            result=self._commit_pipeline_batch(candidate)
+            result["removed_id"]=config_id
+            return result
+
+    def select_pipeline_configuration(self, config_id, selected):
+        with self.lock:
+            self._assert_pipeline_batch_editable()
+            if not isinstance(config_id, str) or not config_id.strip():
+                raise ValueError("A configuration ID is required")
+            if type(selected) is not bool:
+                raise ValueError("selected must be boolean")
+            config_id=config_id.strip()
+            configs=deepcopy(self.pipeline_batch["configs"])
+            item=next((entry for entry in configs if entry["id"]==config_id),None)
+            if item is None:
+                raise ValueError("The selected pipeline configuration is not saved")
+            item["selected"]=selected
+            return self._commit_pipeline_batch({
+                "configs":configs,
+                "results":self.pipeline_batch["results"],
+            })
 
     def publish_pipeline(self, config_id):
         with self.lock:
@@ -768,7 +848,12 @@ class Lab:
                 "reference_path":reference_path(self.settings),
                 "pipeline":deepcopy(self.current_pipeline),
                 "pipeline_batch":deepcopy(self.pipeline_batch),
-                "batch_run":deepcopy(self.batch_status),
+                # Results already live under pipeline_batch; duplicating them
+                # here needlessly doubles the status response payload.
+                "batch_run":{
+                    key:value for key,value in self.batch_status.items()
+                    if key!="results"
+                },
                 "active_pipeline":deepcopy(self.active_pipeline),
                 "pipeline_changed":self.active_pipeline!=self.current_pipeline,
                 "rates_changed":self.active_rates!=rates_of(self.settings) or
@@ -833,8 +918,14 @@ class Lab:
         return self._write_result(result)
 
     def stop_simulation(self):
-        self.stop_sim(close_bridge=True)
-        return {"stopped":True}
+        with self.lock:
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError(
+                    "Cannot stop Gazebo while a configuration batch is running. "
+                    "Use Cancel to abort the active configuration first."
+                )
+            self.stop_sim(close_bridge=True)
+            return {"stopped":True}
 
     def close(self):
         self.stop_sim(close_bridge=True)
