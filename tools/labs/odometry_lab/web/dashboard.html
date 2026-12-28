@@ -1096,21 +1096,20 @@ body.sc-odometry .odo-baseline-grid strong{display:block;margin-top:4px;font-siz
 body.sc-odometry .odo-state-table{min-width:550px}
 body.sc-odometry .odo-state-table td:first-child{font-weight:700}
 body.sc-odometry .odo-state-table .mask-selected{color:#9aeada;font-weight:800}
-body.sc-odometry .odo-run-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,7fr);gap:12px;align-items:stretch}
-body.sc-odometry #odo-motion-host>.panel,body.sc-odometry #odo-trajectory-host>.panel{height:100%;margin:0}
-body.sc-odometry #odo-motion-host .panel{padding:12px}
-body.sc-odometry #odo-motion-host .buttons{display:flex;flex-direction:column;gap:7px;margin-top:10px}
-body.sc-odometry #odo-motion-host .buttons button{width:100%}
-body.sc-odometry #odo-motion-host #runStatus{margin-top:10px}
-body.sc-odometry #odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
-body.sc-odometry #odo-motion-host #motion-controls>.field{margin:5px 0}
-body.sc-odometry #odo-motion-host #motion-controls>.field>label{flex-wrap:wrap}
-body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{width:100%;height:390px;min-width:0}
+body.sc-odometry .odo-profile-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex-wrap:wrap}
+body.sc-odometry #odo-profile-host .field{display:flex;align-items:center;gap:9px;margin:0;min-width:250px}
+body.sc-odometry #odo-profile-host .field label{margin:0;color:var(--sc-muted);font-size:11px;white-space:nowrap}
+body.sc-odometry #odo-profile-host select{min-width:205px;max-width:100%;min-height:34px;padding:6px 10px}
+body.sc-odometry .odo-profile-limits{max-width:390px;color:var(--sc-muted);font-size:10px;line-height:1.45}
+body.sc-odometry .odo-results-main-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr);gap:12px;align-items:start}
+body.sc-odometry #odo-trajectory-host,body.sc-odometry #odo-metrics-host{min-width:0}
+body.sc-odometry #odo-trajectory-host>.panel{height:100%;margin:0;padding:12px}
+body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{display:block;width:100%;height:auto;aspect-ratio:1/1;min-width:0}
 body.sc-odometry .odo-plot{width:100%;min-width:0;border:1px solid #304557;border-radius:6px;background:#101925;overflow:hidden}
 body.sc-odometry .odo-plot .js-plotly-plot,body.sc-odometry .odo-plot .plot-container,body.sc-odometry .odo-plot .svg-container{width:100%!important;height:100%!important}
-body.sc-odometry .odo-error-plot{display:block;width:100%;height:220px}
-body.sc-odometry .odo-filtered-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-body.sc-odometry .odo-metric-card{min-width:0;margin:0;padding:12px}
+body.sc-odometry .odo-filtered-metric-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+body.sc-odometry .odo-metric-card{min-width:0;margin:0;padding:10px}
+body.sc-odometry .odo-metric-card .odo-error-plot{display:block;width:100%;height:185px}
 body.sc-odometry .odo-metric-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #304557}
 body.sc-odometry .odo-metric-card-heading h3{margin:0;font-size:14px}
 body.sc-odometry .odo-metric-card-heading>div{display:flex;gap:12px;flex-wrap:wrap;color:var(--sc-muted);font-size:11px}
@@ -1326,7 +1325,8 @@ body.sc-odometry .odo-batch-results-table td{color:#d6e2eb;font-variant-numeric:
 body.sc-odometry .odo-batch-results-table tr.is-best td{background:#12312e}
 body.sc-odometry .odo-batch-best{display:inline-flex;margin-left:7px;padding:2px 6px;border:1px solid #286c61;border-radius:4px;color:#9bf0dd;font-size:8px;font-weight:750}
 body.sc-odometry .odo-results-empty{padding:12px;border:1px dashed #344b60;border-radius:5px;color:var(--sc-muted);font-size:9px}
-@media(max-width:1280px){body.sc-odometry .odo-run-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-motion-host #motion-controls{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1250px){body.sc-odometry .odo-results-main-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{max-height:none}}
+@media(max-width:700px){body.sc-odometry .odo-profile-controls{justify-content:flex-start}body.sc-odometry #odo-profile-host .field{min-width:0;flex-wrap:wrap}body.sc-odometry #odo-profile-host select{width:100%}}
 @media(max-width:950px){body.sc-odometry .odo-validation-list{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-filtered-metric-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
  body.sc-odometry .odo-batch-config-row{grid-template-columns:minmax(0,1fr) auto}
@@ -1410,14 +1410,14 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
 
  <aside>
   <div class="panel"><h2>01 · Test trajectory</h2>
-   <div class="field"><label for="profile">Motion profile</label><select id="profile">
+   <div class="field"><label for="profile">Profile</label><select id="profile">
     <option value="stationary">Stationary · 30 s</option><option value="straight">Straight · 4 s</option>
     <option value="reverse">Reverse · 4 s</option><option value="spin90">Spin · 90°</option>
     <option value="spin180">Spin · 180°</option><option value="spin360">Spin · 360°</option>
     <option value="square">Square · four 0.5 m legs</option><option value="figure8">Figure-eight</option>
    </select></div>
-   <div id="motion-controls"></div>
-   <p id="wheelSpeedStatus" class="hint odo-motion-readout" aria-live="polite">Peak wheel speed: waiting for profile settings.</p>
+   <div id="motion-controls" hidden></div>
+   <p id="wheelSpeedStatus" hidden></p>
    <div class="buttons"><button id="run" class="primary">▶ Run test</button><button id="stop" class="danger">■ Stop</button><button id="save">Save CSV + report</button></div>
    <p id="runStatus" class="hint sc-contextual-message" aria-live="polite">Checking whether the test can start.</p>
    <p id="motorInfo" class="sc-description sc-contextual-message">Motor response and command routing are inherited from the published Mobility Lab calibration.</p>
@@ -1449,7 +1449,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
   <div class="panel sc-card sc-trajectory-card">
    <h2>Local trajectory vs ground truth</h2>
    <div class="odo-plot" id="trajectory" role="img" aria-label="Reference motion profile, Gazebo ground truth, and every configuration's final filtered odometry path"></div>
-   <p class="sc-description">Only the final filtered odometry is plotted. Each configuration is aligned to its own initial pose and compared with the same Gazebo reference path; no end-of-run correction is applied.</p>
+   <p class="sc-description">All paths use the same Gazebo ground-truth pose at t=0. The filtered estimate is not independently re-zeroed, so initial pose/heading errors remain visible. The dashed reference includes wheel-speed and wheel-acceleration limits.</p>
   </div>
   <p class="sc-description">CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
  </section>
@@ -1698,16 +1698,21 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
       
     </section>
     <section id="experiment-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Experiment</h2><p class="sc-description">Run a repeatable motion profile and compare the final filtered odometry against independent Gazebo ground truth.</p></div><span class="odo-pill odo-pill-current">Filtered odometry evaluation</span></div>
-      <div class="odo-run-grid">
-        <div id="odo-motion-host"></div>
-        <div id="odo-trajectory-host"></div>
+      <div class="odo-workspace-heading">
+        <div><h2>Experiment</h2><p class="sc-description">Choose a motion profile. All configurations use the same nominal targets and the shared physical wheel limits.</p></div>
+        <div class="odo-profile-controls">
+          <div id="odo-profile-host"></div>
+          <small class="odo-profile-limits">Nominal targets: 0.40 m/s linear · 2.00 rad/s angular. The coupled wheel-speed envelope preserves curvature; wheel acceleration is limited in simulation time.</small>
+        </div>
       </div>
     </section>
 
     <section id="results-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">The four metrics below use only the final filtered odometry and time-aligned Gazebo ground truth. RMSE summarizes sample error; ISE integrates squared error over simulation time.</p></div></div>
-      <div class="odo-filtered-metric-grid">
+      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">All trajectories share the Gazebo ground-truth pose at t=0. Initial estimator offsets remain visible. The reference path includes the same velocity and acceleration limits as the live command.</p></div></div>
+      <div class="odo-results-main-grid">
+        <div id="odo-trajectory-host"></div>
+        <div id="odo-metrics-host">
+      <div class="odo-filtered-metric-grid" id="odo-filtered-metric-grid">
         <article class="panel sc-card odo-metric-card">
           <div class="odo-metric-card-heading"><h3>Position error</h3><div><span>RMSE <b id="metric-position-rmse">—</b> m</span><span>ISE <b id="metric-position-ise">—</b> m²·s</span></div></div>
           <div id="metric-position" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry position error over time"></div>
@@ -1724,6 +1729,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
           <div class="odo-metric-card-heading"><h3>Angular velocity error</h3><div><span>RMSE <b id="metric-angular-rmse">—</b> rad/s</span><span>ISE <b id="metric-angular-ise">—</b> rad²/s</span></div></div>
           <div id="metric-angular-velocity" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry angular velocity error over time"></div>
         </article>
+        </div>
       </div>
       <section class="panel sc-card odo-card odo-batch-results">
         <div class="odo-card-heading"><h2>Configuration comparison</h2></div>
@@ -1740,9 +1746,11 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
 <script>
 const $=id=>document.getElementById(id);
 const descriptors={
- "motion-controls":[["linear_m_s","Linear speed",0.05,0.50,0.01," m/s"],["angular_rad_s","Yaw rate",0.1,2.30,0.05," rad/s"],["pre_s","Pre-run pause",0.2,2.0,0.1," s"]],
  "rate-controls":[["wheel_odom_hz","Wheel odometry",10,100,5," Hz"],["imu_hz","D435i IMU",10,200,5," Hz"],["magnetometer_hz","Magnetometer",10,200,5," Hz"],["ekf_hz","EKF output",10,200,5," Hz"],["ground_truth_hz","Ground truth (reference)",10,200,5," Hz"]]
 };
+const NOMINAL_LINEAR_MPS=0.40;
+const NOMINAL_ANGULAR_RADPS=2.00;
+const NOMINAL_PRE_RUN_S=0.6;
 const keys=["profile","linear_m_s","angular_rad_s","pre_s","use_magnetometer","wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz"];
 let first=false,busy=false,last=null;
 $("toggleGazeboGui").onclick=()=>invoke(async()=>{
@@ -1756,29 +1764,35 @@ for(const [parent,controls] of Object.entries(descriptors))for(const [id,label,m
  $(parent).append(box);
  $(id).oninput=()=>{$("out-"+id).textContent=Number($(id).value).toFixed(step<.1?2:0)+unit};
 }
-function fields(){const d={};for(const k of keys)d[k]=k==="profile"?$(k).value:k==="use_magnetometer"?$(k).checked:Number($(k).value);return d}
-const nominalWheelLimit=0.50;
-const wheelRadius=0.05;
-const wheelSeparation=0.42;
-function profilePeakSpeed(c){
- const v=c.linear_m_s,w=c.angular_rad_s,kind=c.profile;
- const turn=wheelSeparation*w/2;
- if(kind==="stationary")return 0;
- if(kind==="straight"||kind==="reverse")return v;
- if(kind.startsWith("spin"))return turn;
- if(kind==="square")return Math.max(v,turn);
- if(kind==="figure8")return v*.6+turn;
- return NaN;
+function fields(){
+ const d={
+  profile:$("profile").value,
+  linear_m_s:NOMINAL_LINEAR_MPS,
+  angular_rad_s:NOMINAL_ANGULAR_RADPS,
+  pre_s:NOMINAL_PRE_RUN_S,
+  use_magnetometer:$("use_magnetometer").checked
+ };
+ for(const key of ["wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz"])d[key]=Number($(key).value);
+ return d;
 }
-function updateMotionReadout(){
- if(!first)return;
- const cfg=fields(),peak=profilePeakSpeed(cfg),rpm=peak*60/(2*Math.PI*wheelRadius),good=peak<=nominalWheelLimit+1e-9;
- $("wheelSpeedStatus").textContent="Peak wheel speed: "+peak.toFixed(3)+" m/s ("+
-  rpm.toFixed(1)+" RPM) · "+(good?"within":"above")+" the 0.50 m/s per-wheel limit.";
- $("wheelSpeedStatus").className=good?"ok hint odo-motion-readout":"warn hint odo-motion-readout";
+function load(s){
+ if(s.profile!==undefined)$("profile").value=s.profile;
+ if(s.use_magnetometer!==undefined){
+  $("use_magnetometer").checked=s.use_magnetometer;
+  const source=$("odo-source-mag");
+  if(source&&source.checked!==s.use_magnetometer){
+   source.checked=s.use_magnetometer;
+   source.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+ }
+ for(const key of ["wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz"]){
+  if(s[key]!==undefined)$(key).value=s[key];
+ }
+ first=true;
 }
-for(const id of ["profile","linear_m_s","angular_rad_s"])$(id).addEventListener("input",updateMotionReadout);
-function load(s){for(const k of keys){if(s[k]===undefined)continue;if(k==="use_magnetometer"){$(k).checked=s[k];const source=$("odo-source-mag");if(source&&source.checked!==s[k]){source.checked=s[k];source.dispatchEvent(new Event("change",{bubbles:true}));}}else $(k).value=s[k];if($("out-"+k))$(k).oninput()}first=true;updateMotionReadout()}
+$("profile").addEventListener("change",()=>{
+ if(last)display({...last,settings:{...last.settings,profile:$("profile").value}});
+});
 function changed(s){const c=fields();return keys.some(k=>c[k]!==s[k])}
 function show(msg,err=false){
  const severity=err?"error":"success";
@@ -1894,7 +1908,8 @@ function renderTrajectoryPlot(trajectory){
  if(configurations.length){
   configurations.forEach((item,index)=>{const t=pathTrace(item.config_name||("Configuration "+(index+1)),item.filtered,configurationColor(index),"solid",2);if(t)traces.push(t);});
  }else{const t=pathTrace("Filtered odometry",trajectory.ekf,"#42d0c2");if(t)traces.push(t);}
- const layout=plotLayoutBase("X (m)","Y (m)",390,true,"odometry-trajectory");
+ const squareSize=Math.max(360,Math.round($("trajectory")?.clientWidth||390));
+ const layout=plotLayoutBase("X (m)","Y (m)",squareSize,true,"odometry-trajectory");
  layout.yaxis.scaleanchor="x";layout.yaxis.scaleratio=1;layout.yaxis.constrain="domain";
  renderPlotly("trajectory",traces,layout,"Run a batch to compare every completed configuration with the reference profile and Gazebo ground truth.");
 }
@@ -1974,20 +1989,16 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  "Mobility Lab settings available at "+mobilityYaml.path+
  " · live odometry uses production mobility values until they are published.":
  "Mobility Lab YAML not saved; live odometry uses published mobility calibration.";
- const cfg=fields(),peak=profilePeakSpeed(cfg);
  const selectedCount=(s.pipeline_batch?.configs||[]).filter(item=>item.selected).length;
  const batchRunning=s.batch_run?.state==="running";
- const invalidSpeed=!Number.isFinite(peak)||peak>nominalWheelLimit+1e-9;
  const blockers=[];
  if(inrun)blockers.push("an experiment is already running");
  if(batchRunning)blockers.push("a configuration batch is already running");
  if(!s.gazebo_alive)blockers.push("Simulation is not running");
  if(!s.ready)blockers.push("wheel controller not ready");
  if(!selectedCount)blockers.push("select saved configurations in the batch manager");
- if(invalidSpeed)blockers.push("selected profile exceeds 0.50 m/s per wheel");
  $("run").disabled=busy||blockers.length>0;
- $("runStatus").textContent=blockers.length?"Run unavailable: "+blockers.join("; ")+".":"Ready. Run executes all "+selectedCount+" selected configurations sequentially with the current motion profile and sensor rates.";
- updateMotionReadout(); updateMotionReadout();
+ $("runStatus").textContent=blockers.length?"Run unavailable: "+blockers.join("; ")+".":"Ready. Run executes all "+selectedCount+" selected configurations with 0.40 m/s and 2.00 rad/s nominal targets, subject to the shared wheel speed and acceleration limits.";
  $("stop").disabled=!inrun;
  const simulationRunning=!!s.gazebo_alive;
  $("start-simulation").disabled=busy||simulationRunning||s.gazebo_managed===false;
@@ -2346,11 +2357,19 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       }
       if(rates){rename(q('h2',rates),'Sensor and estimator rates');byId('odo-source-rate-host').append(rates);}
       if(panels[0])byId('odo-source-health-host').append(panels[0]);
-      if(motion){rename(q('h2',motion),'Motion profile');byId('odo-motion-host').append(motion);}
+      const profileField=byId('profile')?.closest('.field');
+      if(profileField){
+        rename(q('label',profileField),'Profile');
+        byId('odo-profile-host').append(profileField);
+      }
+      // The old motion card remains hidden as an action-control source only;
+      // its sliders/card are not mounted in the visible workspace.
       if(panels[1]){
         panels[1].classList.add('sc-trajectory-card');
         byId('odo-trajectory-host').append(panels[1]);
       }
+      const metricGrid=byId('odo-filtered-metric-grid');
+      if(metricGrid)byId('odo-metrics-host').append(metricGrid);
       if(panels[2])panels[2].remove();
       legacyNotes.forEach(note=>{
         note.classList.add('sc-description','odo-footnote');
