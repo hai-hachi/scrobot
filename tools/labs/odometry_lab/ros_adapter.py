@@ -250,9 +250,20 @@ class OdometryDriver(Node):
 
     def finish_locked(self):
         dataset={key:list(self.run_data[key]) for key in TOPICS}
-        # The ideal reference is generated from analytic geometry and its own
-        # kinematic schedule. It is never reconstructed from limited commands.
-        dataset["reference"]=reference_trajectory(self.run_settings)
+        # The reference is independent of the physical limiter. Align its
+        # time origin to the first shared EKF/Gazebo sample so physical and
+        # estimator error groups cover the same motion interval.
+        alignment=pose_alignment(
+            dataset["ekf"],dataset["ground_truth"],0.0
+        )
+        alignment_time=alignment["time"] if alignment is not None else 0.0
+        reference=reference_trajectory(
+            self.run_settings,start_time=alignment_time
+        )
+        dataset["reference"]=[
+            {**row,"t":round(float(row["t"])+alignment_time,6)}
+            for row in reference
+        ]
         self.finished={
             "settings":dict(self.run_settings),
             "data":dataset,
