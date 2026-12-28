@@ -1164,6 +1164,127 @@ body:is(.sc-mobility,.sc-odometry) .sc-contextual-message {max-width:100%;overfl
     grid-template-columns:minmax(0,1fr);gap:2px
   }
 }
+
+/* Shared infrastructure service card.
+   Lab adapters supply status facts; this file owns the visual treatment. */
+body.sc-lab .sc-infrastructure-card {
+  display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+  margin:0 0 var(--sc-space-md,12px);padding:14px 16px;
+  border:1px solid var(--sc-line,#344457);
+  border-radius:var(--sc-radius,6px);background:var(--sc-raised,#1f2d3c);
+}
+body.sc-lab .sc-infrastructure-header {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-width:0;margin:0 0 12px;
+}
+body.sc-lab .sc-infrastructure-header h2 {
+  margin:0;color:var(--sc-text,#edf5fa);
+  font-size:13px;line-height:1.4;font-weight:700;
+}
+body.sc-lab .sc-state-chip,
+body.sc-lab .sc-status-chip {
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+  padding:3px 8px;border:1px solid var(--sc-line,#344457);
+  border-radius:5px;background:#25323f;color:var(--sc-muted,#a6b6c4);
+  font-size:10px;line-height:1.35;font-weight:650;
+}
+body.sc-lab .sc-state-chip[data-state="ready"],
+body.sc-lab .sc-state-chip[data-state="running"],
+body.sc-lab .sc-status-chip[data-state="ready"],
+body.sc-lab .sc-status-chip[data-state="running"] {
+  border-color:#31775f;background:#19382e;color:#91efb5;
+}
+body.sc-lab .sc-state-chip[data-state="pending"],
+body.sc-lab .sc-status-chip[data-state="pending"] {
+  border-color:#897345;background:#3b3225;color:#f3c779;
+}
+body.sc-lab .sc-state-chip[data-state="warning"],
+body.sc-lab .sc-status-chip[data-state="warning"] {
+  border-color:#897345;background:#3b3225;color:#f3c779;
+}
+body.sc-lab .sc-state-chip[data-state="failed"],
+body.sc-lab .sc-status-chip[data-state="failed"] {
+  border-color:#88515a;background:#3e252b;color:#ffb8c0;
+}
+body.sc-lab .sc-state-chip[data-state="stopped"],
+body.sc-lab .sc-state-chip[data-state="unknown"],
+body.sc-lab .sc-status-chip[data-state="stopped"],
+body.sc-lab .sc-status-chip[data-state="unknown"] {
+  background:#25323f;color:#a6b6c4;
+}
+body.sc-lab .sc-infrastructure-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));
+  gap:8px;min-width:0;
+}
+body.sc-lab .sc-infrastructure-item {
+  display:block;min-width:0;padding:10px 12px;
+  border:1px solid var(--sc-line,#344457);
+  border-radius:var(--sc-radius,6px);background:var(--sc-panel,#15202b);
+}
+body.sc-lab .sc-status-label {
+  display:block;min-width:0;margin:0 0 5px;
+  color:var(--sc-muted,#a6b6c4);font-size:10px;line-height:1.4;
+  overflow-wrap:anywhere;
+}
+body.sc-lab .sc-infrastructure-value {
+  display:block;min-width:0;margin:0;color:var(--sc-text,#edf5fa);
+  font-size:13px;line-height:1.4;font-weight:650;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+body.sc-lab .sc-infrastructure-item[data-state="ready"] .sc-infrastructure-value,
+body.sc-lab .sc-infrastructure-item[data-state="running"] .sc-infrastructure-value {color:#91efb5}
+body.sc-lab .sc-infrastructure-item[data-state="pending"] .sc-infrastructure-value,
+body.sc-lab .sc-infrastructure-item[data-state="warning"] .sc-infrastructure-value {color:#f3c779}
+body.sc-lab .sc-infrastructure-item[data-state="failed"] .sc-infrastructure-value {color:#ffb8c0}
+body.sc-lab .sc-infrastructure-detail {
+  display:block;min-width:0;margin:5px 0 0;
+  color:var(--sc-muted,#a6b6c4);font-size:11px;line-height:1.45;
+  overflow-wrap:anywhere;white-space:pre-wrap;
+}
+body.sc-lab .sc-infrastructure-messages {
+  display:flex;flex-direction:column;gap:0;min-width:0;
+  margin:8px 0 0;padding:0;border:0;background:none;box-shadow:none;
+}
+body.sc-lab .sc-infrastructure-message {
+  display:grid;grid-template-columns:minmax(125px,190px) minmax(0,1fr);
+  gap:10px;align-items:start;min-width:0;margin:0;padding:7px 0;
+  border:0;border-top:1px solid #27394a;background:none;box-shadow:none;
+  color:var(--sc-text,#edf5fa);font:12px/1.45 Inter,system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+body.sc-lab .sc-infrastructure-label {
+  min-width:0;color:#c4d4e1;font-weight:650;overflow-wrap:anywhere;
+}
+body.sc-lab .sc-infrastructure-message[data-sc-state="failure"] .sc-infrastructure-detail {color:#ffb8c0}
+body.sc-lab .sc-infrastructure-message[data-sc-state="warning"] .sc-infrastructure-detail {color:#f3c779}
+body.sc-lab .sc-infrastructure-empty {
+  margin:8px 0 0;padding:0;color:var(--sc-muted,#a6b6c4);
+  font-size:11px;line-height:1.45;
+}
+body.sc-lab .sc-hero>.sc-infrastructure-card {flex:0 0 100%;width:100%;min-width:0}
+body.sc-lab .sc-context-message,
+body.sc-lab .sc-contextual-message {
+  display:flex;align-items:flex-start;gap:8px;min-width:0;
+  padding:8px 10px;margin:8px 0 0;border-radius:var(--sc-radius,6px);
+  background:var(--sc-panel,#15202b);color:var(--sc-muted,#a6b6c4);
+  font-size:11px;line-height:1.5;overflow-wrap:anywhere;
+}
+body.sc-lab .sc-diagnostics {
+  width:100%;min-width:0;margin-top:16px;
+  border:1px solid var(--sc-line,#344457);border-radius:var(--sc-radius,6px);
+}
+body.sc-lab .sc-diagnostics>summary {
+  padding:12px 14px;cursor:pointer;font-size:12px;font-weight:650;
+}
+body.sc-lab .sc-diagnostics .sc-log-content {
+  max-width:100%;padding:12px;overflow:auto;white-space:pre-wrap;
+  overflow-wrap:anywhere;font-family:monospace;font-size:11px;
+}
+@media(max-width:650px) {
+  body.sc-lab .sc-infrastructure-card {padding:12px}
+  body.sc-lab .sc-infrastructure-header {flex-wrap:wrap}
+  body.sc-lab .sc-infrastructure-message {grid-template-columns:minmax(0,1fr);gap:2px}
+}
 /* SCROBOT_LAB_THEME_END */
 </style><script>
 // Report the existing status request; no additional network polling.
@@ -1922,9 +2043,9 @@ poll();refreshAudit();setInterval(poll,1000);
   'use strict';
   if (window.__scrobotComponentsInstalled) return;
   window.__scrobotComponentsInstalled = true;
-  // The new message presentation is opt-in during its Performance Lab review.
-  // Other labs keep their current message routing until the prototype is approved.
+  // Shared message containers are opt-in per lab; domain status remains lab-owned.
   const messagePrototype = ['performance', 'shared'].includes(document.body?.dataset.scMessagePrototype);
+  const gridInfrastructure = messagePrototype && document.body?.dataset.scInfrastructureCard === 'grid';
   if (messagePrototype) {
     const pendingNotificationQueue = Array.isArray(window.__scPendingNotifications)
       ? window.__scPendingNotifications : [];
@@ -2280,6 +2401,73 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     let sequence = 0;
     let timer = null;
     const infrastructureState = new Map();
+    const infrastructureServices = new Map();
+    const stateLabels = {
+      ready:'Ready', running:'Running', pending:'Waiting',
+      warning:'Degraded', failed:'Failed', stopped:'Stopped', unknown:'Unknown'
+    };
+    const normalizeInfrastructureState = value => {
+      const state=String(value||'unknown').toLowerCase();
+      return Object.prototype.hasOwnProperty.call(stateLabels,state)?state:'unknown';
+    };
+    const connectionSnapshot = () => {
+      const state=window.__scConnection;
+      const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
+      if(kind==='connected')return {state:'ready',label:'Connected',detail:''};
+      if(kind==='http-error')return {state:'warning',label:'API error',detail:String(state?.message||'The backend returned an unsuccessful status response.')};
+      if(kind==='transport-error')return {state:'failed',label:'Disconnected',detail:String(state?.message||'No response from the lab server.')};
+      return {state:'pending',label:'Connecting…',detail:''};
+    };
+    const infrastructureOverall = () => {
+      const states=Array.from(infrastructureServices.values(),item=>item.state);
+      states.push(connectionSnapshot().state);
+      for(const entry of infrastructureState.values()){
+        states.push(entry.severity==='error'?'failed':entry.severity==='warning'?'warning':entry.severity==='success'?'ready':'unknown');
+      }
+      if(states.includes('failed'))return 'failed';
+      if(states.includes('warning'))return 'warning';
+      if(states.includes('pending'))return 'pending';
+      if(states.includes('stopped'))return 'stopped';
+      if(states.some(state=>state==='running'))return 'running';
+      if(states.length&&states.every(state=>state==='unknown'))return 'unknown';
+      return 'ready';
+    };
+    const renderInfrastructureCard = () => {
+      if(!gridInfrastructure)return;
+      const panel=q('.sc-infrastructure-card',main);
+      if(!panel)return;
+      const grid=q('.sc-infrastructure-grid',panel);
+      if(grid){
+        grid.replaceChildren();
+        const connection=connectionSnapshot();
+        const items=[{
+          key:'backend',label:'Backend',state:connection.state,
+          value:connection.label,detail:connection.detail
+        },...Array.from(infrastructureServices.values())];
+        for(const item of items){
+          const tile=create('div','sc-infrastructure-item');
+          tile.dataset.state=item.state;
+          tile.dataset.scInfrastructureService=item.key;
+          const label=create('span','sc-status-label',item.label);
+          const value=create('strong','sc-infrastructure-value',item.value||stateLabels[item.state]);
+          tile.append(label,value);
+          if(item.detail){
+            const detail=create('span','sc-infrastructure-detail',item.detail);
+            tile.append(detail);
+          }
+          grid.append(tile);
+        }
+      }
+      const overall=infrastructureOverall();
+      const chip=q('.sc-state-chip',panel);
+      if(chip){
+        chip.dataset.state=overall;
+        chip.textContent=stateLabels[overall]||'Unknown';
+      }
+      const empty=q('.sc-infrastructure-empty',panel);
+      if(empty)empty.hidden=infrastructureServices.size>0||infrastructureState.size>0;
+      window.dispatchEvent(new CustomEvent('scrobot:infrastructure-change'));
+    };
     window.SCROBOT = window.SCROBOT || {};
     window.SCROBOT.reportConnection = (kind, message = '') => {
       const connected = kind === 'connected';
@@ -2327,12 +2515,48 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
         existing.delete(key);
       }
       for (const node of existing.values()) node.remove();
+      const empty = q('.sc-infrastructure-empty', main);
+      if (empty) empty.hidden = gridInfrastructure
+        ? infrastructureServices.size>0 || infrastructureState.size>0
+        : Array.from(area.children).some(node => !node.hidden && Boolean(node.textContent.trim()));
       window.SCROBOT?.applyInfrastructureConnectionState?.(
         ['transport-error','http-error'].includes(window.__scConnection?.kind)
       );
-      const empty = q('.sc-infrastructure-empty', main);
-      if (empty) empty.hidden = Array.from(area.children).some(node =>
-        !node.hidden && Boolean(node.textContent.trim()));
+      renderInfrastructureCard();
+    };
+    window.SCROBOT.setInfrastructureServices = items => {
+      if(!Array.isArray(items))return;
+      const next=new Map();
+      for(const item of items){
+        if(!item||!String(item.key||'').trim()||!String(item.label||'').trim())continue;
+        const state=normalizeInfrastructureState(item.state);
+        next.set(String(item.key),{
+          key:String(item.key),label:String(item.label),state,
+          value:String(item.value||stateLabels[state]),
+          detail:String(item.detail||'').trim()
+        });
+      }
+      infrastructureServices.clear();
+      for(const [key,item] of next)infrastructureServices.set(key,item);
+      renderInfrastructureCard();
+    };
+    window.SCROBOT.setInfrastructureService = (key,label,state,detail='') => {
+      const id=String(key||'').trim();
+      if(!id||!String(label||'').trim())return;
+      const normalized=normalizeInfrastructureState(state);
+      infrastructureServices.set(id,{
+        key:id,label:String(label),state:normalized,
+        value:stateLabels[normalized],detail:String(detail||'').trim()
+      });
+      renderInfrastructureCard();
+    };
+    window.SCROBOT.clearInfrastructureService = key => {
+      infrastructureServices.delete(String(key||''));
+      renderInfrastructureCard();
+    };
+    window.SCROBOT.getInfrastructureSummary = () => {
+      const state=infrastructureOverall();
+      return {state,label:stateLabels[state]||'Unknown'};
     };
     window.SCROBOT.setInfrastructureMessage = (key, message, severity = 'warning') => {
       const id = String(key || '').trim();
@@ -2352,6 +2576,10 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     };
     const offlineVisibility = new WeakMap();
     window.SCROBOT.applyInfrastructureConnectionState = offline => {
+      if(gridInfrastructure){
+        renderInfrastructureCard();
+        return;
+      }
       const area = q('.sc-status-messages', main);
       if (!area) return;
       Array.from(area.children).filter(node => node.id !== 'sc-connection-message').forEach(node => {
@@ -2365,6 +2593,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       });
     };
     window.SCROBOT.syncInfrastructureMessages = renderInfrastructureMessages;
+    if(gridInfrastructure)window.addEventListener('scrobot:connection',renderInfrastructureCard);
     const queuedInfrastructure = messagePrototype && Array.isArray(window.__scPendingInfrastructure)
       ? window.__scPendingInfrastructure.splice(0) : [];
     queuedInfrastructure.forEach(item => {
@@ -2535,26 +2764,37 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
     // Keep original status nodes alive for their native update handlers.
     const hero=q('.sc-hero, .sc-content > .hero, .hero');
-    const messages=create('div','sc-infrastructure-status sc-status-messages');
+    const messages=create('div',gridInfrastructure?'sc-infrastructure-messages sc-status-messages':'sc-infrastructure-status sc-status-messages');
     messages.setAttribute('aria-live','polite');
     let infrastructurePanel=null;
     let infrastructureEmpty=null;
     if(messagePrototype){
-      infrastructurePanel=create('section','sc-infrastructure-panel');
+      infrastructurePanel=create('section',gridInfrastructure?'sc-infrastructure-card':'sc-infrastructure-panel');
       infrastructurePanel.dataset.scComponent='infrastructure';
       infrastructurePanel.setAttribute('aria-labelledby','sc-infrastructure-title');
-      const infrastructureHeading=create('div','sc-infrastructure-heading');
+      const infrastructureHeading=create('div',gridInfrastructure?'sc-infrastructure-header':'sc-infrastructure-heading');
       const infrastructureTitle=create('h2','sc-infrastructure-title','Infrastructure');
       infrastructureTitle.id='sc-infrastructure-title';
-      const infrastructureCaption=create('span','sc-infrastructure-caption',
-        'Backend · simulation · required services');
-      infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
-      infrastructureEmpty=create('p','sc-infrastructure-empty',
-        'No active infrastructure alerts reported.');
-      infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+      if(gridInfrastructure){
+        const infrastructureState=create('span','sc-state-chip','Waiting');
+        infrastructureState.dataset.state='pending';
+        infrastructureHeading.append(infrastructureTitle,infrastructureState);
+        const infrastructureGrid=create('div','sc-infrastructure-grid');
+        infrastructureEmpty=create('p','sc-infrastructure-empty','Waiting for lab runtime checks.');
+        infrastructurePanel.append(infrastructureHeading,infrastructureGrid,messages,infrastructureEmpty);
+      }else{
+        const infrastructureCaption=create('span','sc-infrastructure-caption',
+          'Backend · simulation · required services');
+        infrastructureHeading.append(infrastructureTitle,infrastructureCaption);
+        infrastructureEmpty=create('p','sc-infrastructure-empty',
+          'No active infrastructure alerts reported.');
+        infrastructurePanel.append(infrastructureHeading,messages,infrastructureEmpty);
+      }
     }
     const updateInfrastructureEmpty=()=>{
-      if(infrastructureEmpty)infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
+      if(!infrastructureEmpty)return;
+      if(gridInfrastructure){infrastructureEmpty.hidden=messages.children.length>0;return;}
+      infrastructureEmpty.hidden=Array.from(messages.children).some(node =>
         !node.hidden && Boolean(node.textContent.trim()));
     };
     const runtimeBadges=[];
@@ -2614,6 +2854,11 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     };
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
+      if(gridInfrastructure){
+        // Preserve legacy updater nodes without reclassifying arbitrary text as infrastructure.
+        if(id!=='sceneStatus')legacy.append(source);
+        continue;
+      }
       if(hero && ['readiness','health','sceneStatus'].includes(id)){
         source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
@@ -2626,19 +2871,19 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     // runtime failure unless the viewer process itself reports an error.
     const sidebarState=document.getElementById('sidebar-state');
     if(sidebarState)legacy.append(sidebarState);
-    const connectionMessage=create('div','sc-infrastructure-message sc-status-message');
-    connectionMessage.id='sc-connection-message';
-    let connectionLabel=null,connectionDetail=null;
-    if(messagePrototype){
+    let connectionMessage=null,connectionLabel=null,connectionDetail=null;
+    if(messagePrototype&&!gridInfrastructure){
+      connectionMessage=create('div','sc-infrastructure-message sc-status-message');
+      connectionMessage.id='sc-connection-message';
       connectionLabel=create('strong','sc-infrastructure-label','Backend');
       connectionDetail=create('span','sc-infrastructure-detail');
       connectionMessage.append(connectionLabel,connectionDetail);
+      connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     }
-    connectionMessage.hidden=true;if(hero)messages.append(connectionMessage);
     for(const id of ['worldlabel','readyDot','stack-dot','sidebar-dot']){
       const source=document.getElementById(id);if(source)legacy.append(source);
     }
-    for(const [label,ids] of [['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]]){
+    for(const [label,ids] of (gridInfrastructure?[]:[['Gazebo GUI',['toggleGazeboGui','toggleGui','gazebo-toggle','gz-toggle']],['RViz',['rviz-toggle']]])){
       const button=ids.map(id=>document.getElementById(id)).find(Boolean);
       if(!button)continue;
       const refresh=makeBadge(label,()=>{
@@ -2653,6 +2898,12 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     const update=()=>{
       const state=window.__scConnection;
       const kind=state?.kind || (state?.ok===true?'connected':state?.ok===false?'transport-error':'pending');
+      if(gridInfrastructure){
+        const summary=window.SCROBOT?.getInfrastructureSummary?.()||{state:'pending',label:'Waiting'};
+        badge.dataset.state=summary.state;
+        badge.textContent='Infrastructure: '+summary.label;
+        return;
+      }
       badge.dataset.state=kind==='connected'?'ready':kind==='http-error'?'warning':kind==='pending'?'pending':'failed';
       badge.textContent=messagePrototype
         ?(kind==='connected'?'Backend: Connected':kind==='http-error'?'Backend: API error':kind==='pending'?'Backend: Connecting…':'Backend: Disconnected')
@@ -2677,7 +2928,9 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       window.SCROBOT?.applyInfrastructureConnectionState?.(offline);
       updateInfrastructureEmpty();
     };
-    window.addEventListener('scrobot:connection',update);update();
+    window.addEventListener('scrobot:connection',update);
+    window.addEventListener('scrobot:infrastructure-change',update);
+    update();
   }
   function mastheadClearance() {
     const head=q('body > .sc-masthead');
