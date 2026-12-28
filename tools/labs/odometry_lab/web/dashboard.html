@@ -1394,7 +1394,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
  }
 </script></head><body class="sc-lab sc-odometry" data-sc-message-prototype="shared">
 <span id="top-status" hidden>Simulation stopped</span>
-<header><div><div class="eyebrow">SCROBOT · SENSOR FUSION EXPERIMENTS</div><h1>Odometry Lab</h1><p>Configure the measurement pipeline, tune estimators, and evaluate localization against independent Gazebo ground truth.</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
+<header><div><div class="eyebrow">SCROBOT · SENSOR FUSION EXPERIMENTS</div><h1>Odometry Lab</h1><p class="sc-description">Configure the measurement pipeline, tune estimators, and evaluate localization against independent Gazebo ground truth.</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
 <div class="sc-shell">
 <main class="layout sc-content odometry-content">
   <div id="odometry-legacy-layout" hidden aria-hidden="true">
@@ -1424,7 +1424,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
    </div>
   </div>
   <div class="panel"><h2>03 · Publish after validation</h2>
-   <p>Publish saved frequencies to <code>src/scrobot_simulation/config/odometry_calibration.yaml</code>. The normal simulator then uses them; real hardware settings remain unchanged.</p>
+   <p class="sc-description">Publish saved frequencies to <code>src/scrobot_simulation/config/odometry_calibration.yaml</code>. The normal simulator then uses them; real hardware settings remain unchanged.</p>
    <div class="buttons"><button id="apply">Save Odometry Lab YAML</button><button id="publish" class="primary">Publish to Simulation</button></div>
    <p id="publishStatus" class="hint sc-contextual-message">Checking configuration...</p>
 <p id="labYamlStatus" class="hint sc-contextual-message">Odometry Lab YAML: not saved yet.</p>
@@ -1435,7 +1435,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
   <div class="panel">
    <div class="row"><h2>Live sensor publication health</h2><span id="clock" class="status">Sim time —</span></div>
    <table class="frequency"><thead><tr><th>Stream</th><th>Target sim Hz</th><th>Measured sim Hz</th><th>Wall Hz</th><th>Jitter</th><th>Age</th><th>Frame</th></tr></thead><tbody id="sensorRows"></tbody></table>
-   <p>Measured rate is calculated from message-header timestamps (simulation time), not from browser refreshes. Stale streams and repeated timestamps are flagged.</p>
+   <p class="sc-description">Measured rate is calculated from message-header timestamps (simulation time), not from browser refreshes. Stale streams and repeated timestamps are flagged.</p>
   </div>
   <div class="panel sc-card sc-trajectory-card">
    <h2>Local trajectory vs ground truth</h2>
@@ -1458,10 +1458,10 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
   </div>
   <div class="odometry-page">
     <section class="metrics sc-telemetry odo-telemetry" aria-label="Live lab telemetry">
-      <article class="metric"><small>RTF</small><strong>Not exposed</strong><span>Runtime telemetry is not supplied by this backend yet.</span></article>
-      <article class="metric"><small>CPU</small><strong>Not exposed</strong><span>Process CPU measurement is not supplied yet.</span></article>
-      <article class="metric"><small>RAM</small><strong>Not exposed</strong><span>Process memory measurement is not supplied yet.</span></article>
-      <article class="metric sim-time-metric"><small>Sim time</small><strong id="sim-time-slot">—</strong><span>Elapsed Gazebo simulation time</span></article>
+      <article class="metric"><small>RTF</small><strong>Not exposed</strong><span class="sc-description">Runtime telemetry is not supplied by this backend yet.</span></article>
+      <article class="metric"><small>CPU</small><strong>Not exposed</strong><span class="sc-description">Process CPU measurement is not supplied yet.</span></article>
+      <article class="metric"><small>RAM</small><strong>Not exposed</strong><span class="sc-description">Process memory measurement is not supplied yet.</span></article>
+      <article class="metric sim-time-metric"><small>Sim time</small><strong id="sim-time-slot">—</strong><span class="sc-description">Elapsed Gazebo simulation time</span></article>
     </section>
     <section id="configure-workspace" class="odo-workspace">
       <div class="odo-workspace-heading"><div><h2>Configure</h2><p class="sc-description">Choose which estimator nodes run, select measurements in their EKF input slots, and inspect the data paths.</p></div><button type="button" class="odo-secondary-button" id="odo-load-yaml">Load YAML Lab Config</button></div>
@@ -1522,7 +1522,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                   <div class="odo-flow-node-top"><span class="odo-node-type">SOURCE · ENCODERS</span><span class="odo-node-state" data-state-for="wheel-source">Always on</span></div>
                   <div class="odo-node-title-row"><strong>Wheel feedback</strong></div>
                   <code>Joint states / encoder feedback</code>
-                  <p>Cumulative ticks and wheel angular velocity, when reported.</p>
+                  <p class="sc-description">Cumulative ticks and wheel angular velocity, when reported.</p>
                   <div class="odo-node-meta"><span>Source</span><b>Wheel sensors</b></div>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="wheel">Node details ↗</button>
                 </article>
@@ -1531,7 +1531,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                   <div class="odo-flow-node-top"><span class="odo-node-type">SOURCE · IMU</span><span class="odo-node-state" data-state-for="imu-source">Always on</span></div>
                   <div class="odo-node-title-row"><strong>Raw IMU</strong></div>
                   <code>/imu/data_raw</code>
-                  <p>Gyroscope angular velocity and accelerometer linear acceleration.</p>
+                  <p class="sc-description">Gyroscope angular velocity and accelerometer linear acceleration.</p>
                   <div class="odo-node-meta"><span>Message</span><b>sensor_msgs/Imu</b></div>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="imu">Node details ↗</button>
                 </article>
@@ -1540,7 +1540,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                   <div class="odo-flow-node-top"><span class="odo-node-type">SOURCE · MAGNETIC FIELD</span><span class="odo-node-state" data-state-for="mag-source">Available</span></div>
                   <div class="odo-node-title-row"><strong>Magnetometer</strong><label class="odo-node-toggle" title="Optional magnetic-field source"><input type="checkbox" id="odo-source-mag" data-pipeline-control checked><span></span></label></div>
                   <code>/imu/mag</code>
-                  <p>Optional input for Madgwick, or direct magnetic heading when selected.</p>
+                  <p class="sc-description">Optional input for Madgwick, or direct magnetic heading when selected.</p>
                   <div class="odo-node-meta"><span>Message</span><b>sensor_msgs/MagneticField</b></div>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="mag">Node details ↗</button>
                 </article>
@@ -1566,7 +1566,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                 <article class="odo-flow-node odo-process-node odo-madgwick" id="odo-node-madgwick" data-node="madgwick">
                   <div class="odo-flow-node-top"><span class="odo-node-type">ATTITUDE ESTIMATOR</span><span class="odo-node-state" data-state-for="madgwick">Enabled</span></div>
                   <div class="odo-node-title-row"><strong>Madgwick filter</strong><label class="odo-node-toggle" title="Enable or bypass Madgwick"><input type="checkbox" id="odo-node-madgwick-enabled" data-pipeline-control checked><span></span></label></div>
-                  <p>Always consumes raw IMU. Uses the magnetometer when that optional source is enabled. Its yaw estimate is automatically sent to the EKF.</p>
+                  <p class="sc-description">Always consumes raw IMU. Uses the magnetometer when that optional source is enabled. Its yaw estimate is automatically sent to the EKF.</p>
                   <div class="odo-node-output"><span>OUTPUT</span><code>/imu/data · sensor_msgs/Imu</code></div>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="madgwick">Configure Madgwick ↗</button>
                 </article>
@@ -1574,7 +1574,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                 <article class="odo-flow-node odo-process-node odo-heading" id="odo-node-heading" data-node="mag-heading">
                   <div class="odo-flow-node-top"><span class="odo-node-type">HEADING ESTIMATOR</span><span class="odo-node-state" data-state-for="mag-heading">Disabled</span></div>
                   <div class="odo-node-title-row"><strong>Direct magnetic heading</strong><label class="odo-node-toggle" title="Enable direct magnetometer heading estimator"><input type="checkbox" id="odo-node-heading-enabled" data-pipeline-control><span></span></label></div>
-                  <p>When enabled, automatically consumes the optional magnetometer and connects its yaw estimate to the EKF.</p>
+                  <p class="sc-description">When enabled, automatically consumes the optional magnetometer and connects its yaw estimate to the EKF.</p>
                   <div class="odo-node-output"><span>OUTPUT</span><code>PoseWithCovarianceStamped</code></div>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="mag">Configure heading ↗</button>
                 </article>
@@ -1595,7 +1595,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                     <label><input type="checkbox" data-field-group="wheel" data-field="vyaw"><span>VYaw</span></label>
                   </div>
                   <div class="odo-input-summary" id="odo-wheel-route-summary">X · Y · VY</div>
-                  <small class="odo-slot-note">Select the wheel measurements fused by the EKF. VY is a zero-lateral-velocity constraint.</small>
+                  <small class="odo-slot-note sc-description">Select the wheel measurements fused by the EKF. VY is a zero-lateral-velocity constraint.</small>
                 </article>
                 <article class="odo-flow-node odo-ekf-input-node" id="odo-ekf-slot-madgwick">
                   <div class="odo-flow-node-top"><span class="odo-node-type">INPUT SLOT · IMU</span><span class="odo-node-state" id="odo-madgwick-slot-state">Connected</span></div>
@@ -1603,14 +1603,14 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                   <div class="odo-input-summary" id="odo-madgwick-route-summary">Yaw</div>
                   <div class="odo-slot-feedthrough" id="odo-imu-feedthrough-wrap">
                     <label><input type="checkbox" id="odo-imu-feedthrough" data-pipeline-control><span>IMU feedthrough</span></label>
-                    <small>Include angular velocity and linear acceleration together (VYaw · AX · AY).</small>
+                    <small class="sc-description">Include angular velocity and linear acceleration together (VYaw · AX · AY).</small>
                   </div>
                 </article>
                 <article class="odo-flow-node odo-ekf-input-node" id="odo-ekf-slot-raw">
                   <div class="odo-flow-node-top"><span class="odo-node-type">INPUT SLOT · RAW IMU FALLBACK</span><span class="odo-node-state" id="odo-raw-slot-state">Automatic fallback</span></div>
                   <strong id="odo-raw-slot-title">Raw IMU direct</strong><code>/imu/data_raw</code>
                   <div class="odo-input-summary" id="odo-raw-route-summary">VYaw · AX · AY when Madgwick is bypassed</div>
-                  <small class="odo-slot-note" id="odo-raw-slot-note">Automatically fused while the Madgwick node is disabled.</small>
+                  <small class="odo-slot-note sc-description" id="odo-raw-slot-note">Automatically fused while the Madgwick node is disabled.</small>
                 </article>
                 <article class="odo-flow-node odo-ekf-input-node" id="odo-ekf-slot-heading">
                   <div class="odo-flow-node-top"><span class="odo-node-type">INPUT SLOT · POSE</span><span class="odo-node-state" id="odo-heading-slot-state">Disconnected</span></div>
@@ -1625,7 +1625,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                 <article class="odo-flow-node odo-process-node odo-ekf" id="odo-node-ekf" data-node="ekf">
                   <div class="odo-flow-node-top"><span class="odo-node-type">STATE ESTIMATOR</span><span class="odo-node-state" data-state-for="ekf">Enabled</span></div>
                   <div class="odo-node-title-row"><strong>robot_localization EKF</strong></div>
-                  <p>The active input slots and selected measurements determine its fused state.</p>
+                  <p class="sc-description">The active input slots and selected measurements determine its fused state.</p>
                   <div class="odo-ekf-summary-count"><strong id="odo-ekf-field-count">5</strong><span>active measurements</span></div>
                   <div class="odo-node-output"><span>FILTERED OUTPUT</span><code>/odometry/filtered</code><small>odom → base_footprint</small></div>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="ekf">Configure EKF ↗</button>
@@ -1638,7 +1638,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
                   <div class="odo-flow-node-top"><span class="odo-node-type">FUSED ESTIMATE</span><span class="odo-node-state" id="odo-output-state">Available</span></div>
                   <strong>Filtered odometry</strong>
                   <code>/odometry/filtered</code>
-                  <p>Fused pose, orientation, and velocity.</p>
+                  <p class="sc-description">Fused pose, orientation, and velocity.</p>
                 </article>
               </section>
             </div>
@@ -1646,7 +1646,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
 
           <div class="odo-ground-truth odo-ground-truth-interactive">
             <div><small>INDEPENDENT REFERENCE · NOT CONNECTABLE</small><strong>Gazebo ground truth</strong><code>/evaluation/ground_truth_odom</code></div>
-            <span>→</span><div><strong>Evaluation only</strong><p>Used for trajectory and error metrics. There is deliberately no control to route ground truth into Madgwick or EKF.</p></div>
+            <span>→</span><div><strong>Evaluation only</strong><p class="sc-description">Used for trajectory and error metrics. There is deliberately no control to route ground truth into Madgwick or EKF.</p></div>
             <span class="odo-pill odo-pill-guard">Fusion isolated</span>
           </div>
           <section class="odo-validation-inline" aria-label="Pipeline validation">
@@ -1656,13 +1656,13 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
             </div>
             <div id="odo-pipeline-validation" class="odo-validation-list" aria-live="polite"></div>
           </section>
-          <p class="odo-footnote">The diagram shows the configured frontend topology, not live ROS graph introspection. Runtime availability and measured topic health remain in Sources.</p>
+          <p class="odo-footnote sc-description">The diagram shows the configured frontend topology, not live ROS graph introspection. Runtime availability and measured topic health remain in Sources.</p>
         </section>
 
         <div class="odo-pipeline-tools-grid">
           <section class="panel sc-card odo-card odo-batch-manager">
             <div class="odo-card-heading">
-              <div><h2>Simulation batch manager</h2><p>Save pipeline configurations in the Odometry Lab YAML, then select which ones to simulate.</p></div>
+              <div><h2>Simulation batch manager</h2><p class="sc-description">Save pipeline configurations in the Odometry Lab YAML, then select which ones to simulate.</p></div>
               <span class="odo-pill odo-pill-current" id="odo-batch-count">0 configurations</span>
             </div>
             <div class="odo-batch-toolbar">
@@ -1672,20 +1672,20 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
             <div id="odo-batch-list" class="odo-batch-list" aria-live="polite">
               <p class="odo-batch-empty">No saved configurations yet.</p>
             </div>
-            <p id="odo-batch-status" class="odo-batch-status" aria-live="polite">Saved configurations are stored in tools/labs/configs/labs/odometry_lab.yaml.</p>
+            <p class="sc-description">Saved configurations are stored in <code>tools/labs/configs/labs/odometry_lab.yaml</code>.</p><p id="odo-batch-status" class="odo-batch-status" aria-live="polite"></p>
           </section>
         </div>
 
         <section class="panel sc-card odo-card odo-node-editor" id="odo-node-editor" hidden>
-          <div class="odo-card-heading"><div><h2 id="odo-node-editor-title">Node configuration</h2><p id="odo-node-editor-subtitle">Node details and configuration contract</p></div><button type="button" class="odo-secondary-button" id="odo-node-editor-close">Close</button></div>
+          <div class="odo-card-heading"><div><h2 id="odo-node-editor-title">Node configuration</h2><p id="odo-node-editor-subtitle" class="sc-description">Node details and configuration contract</p></div><button type="button" class="odo-secondary-button" id="odo-node-editor-close">Close</button></div>
           <section data-node-editor-panel="wheel" hidden>
-            <div class="odo-editor-preview-grid"><div><small>Input source</small><strong>Wheel feedback / joint states</strong><p>Encoder position (cumulative ticks) or wheel velocity feedback.</p></div><div><small>Output topic</small><strong>/diff_drive_controller/odom</strong><p>nav_msgs/Odometry · pose and twist.</p></div><div><small>Calibration contract</small><strong>Wheel radius · separation · effective counts/rev</strong><p>Values must come from measured hardware/robot configuration, not illustrative demo values.</p></div></div>
+            <div class="odo-editor-preview-grid"><div><small>Input source</small><strong>Wheel feedback / joint states</strong><p class="sc-description">Encoder position (cumulative ticks) or wheel velocity feedback.</p></div><div><small>Output topic</small><strong>/diff_drive_controller/odom</strong><p class="sc-description">nav_msgs/Odometry · pose and twist.</p></div><div><small>Calibration contract</small><strong>Wheel radius · separation · effective counts/rev</strong><p class="sc-description">Values must come from measured hardware/robot configuration, not illustrative demo values.</p></div></div>
           </section>
-          <section data-node-editor-panel="imu" hidden><div class="odo-editor-preview-grid"><div><small>Raw topic</small><strong>/imu/data_raw</strong><p>Angular velocity and linear acceleration are the raw measurements.</p></div><div><small>Direct EKF route</small><strong>Optional bypass</strong><p>Raw gyro can provide VYaw and acceleration can provide AX/AY when physically justified.</p></div></div></section>
-          <section data-node-editor-panel="mag" hidden><div class="odo-editor-preview-grid"><div><small>Source topic</small><strong>/imu/mag</strong><p>sensor_msgs/MagneticField · Bx, By, Bz.</p></div><div><small>Calibration</small><strong>Hard-iron / soft-iron and mounting rotation</strong><p>Required before interpreting horizontal field components as yaw.</p></div><div><small>Reference</small><strong>Declination and EKF yaw alignment</strong><p>Magnetic heading and odom-frame yaw must use a compatible reference.</p></div><div><small>EKF output</small><strong>Yaw-only PoseWithCovarianceStamped</strong><p>Position, roll, and pitch are not invented as magnetic measurements. Yaw covariance must be meaningful.</p></div></div></section>
-          <section data-node-editor-panel="madgwick" hidden><div class="odo-editor-preview-grid"><div><small>Input topics</small><strong>/imu/data_raw and optional /imu/mag</strong><p>Magnetometer input is a separate switch from Madgwick node activation.</p></div><div><small>Estimated output</small><strong>Orientation</strong><p>Madgwick estimates orientation; gyro and acceleration are passed through from the raw Imu.</p></div><div><small>Parameter contract</small><strong>Gain / beta · zeta · world frame · constant_dt</strong><p>Editable ROS parameters will be added after confirming the installed Jazzy imu_tools version and covariance behavior.</p></div></div></section>
-          <section data-node-editor-panel="ekf" hidden><div class="odo-editor-preview-grid"><div><small>Global settings</small><strong>two_d_mode · frequency · sensor timeout</strong><p>Frames, TF publication, and initial covariance are separate from the per-source field masks.</p></div><div><small>Input slots</small><strong>odom0 · imu0 · imu1 · pose0</strong><p>Only configured and routed source/message combinations are generated in a future experiment profile.</p></div><div><small>2D mode</small><strong>Planar state estimation</strong><p>Out-of-plane states are constrained. VY remains a valid planar state and can represent a non-holonomic zero-lateral constraint.</p></div></div></section>
-          <p class="odo-editor-preview-note">This interactive diagram is a frontend configuration draft. Changes update the graph, input summary, and validation locally; they do not launch nodes or modify ROS YAML.</p>
+          <section data-node-editor-panel="imu" hidden><div class="odo-editor-preview-grid"><div><small>Raw topic</small><strong>/imu/data_raw</strong><p class="sc-description">Angular velocity and linear acceleration are the raw measurements.</p></div><div><small>Direct EKF route</small><strong>Optional bypass</strong><p class="sc-description">Raw gyro can provide VYaw and acceleration can provide AX/AY when physically justified.</p></div></div></section>
+          <section data-node-editor-panel="mag" hidden><div class="odo-editor-preview-grid"><div><small>Source topic</small><strong>/imu/mag</strong><p class="sc-description">sensor_msgs/MagneticField · Bx, By, Bz.</p></div><div><small>Calibration</small><strong>Hard-iron / soft-iron and mounting rotation</strong><p class="sc-description">Required before interpreting horizontal field components as yaw.</p></div><div><small>Reference</small><strong>Declination and EKF yaw alignment</strong><p class="sc-description">Magnetic heading and odom-frame yaw must use a compatible reference.</p></div><div><small>EKF output</small><strong>Yaw-only PoseWithCovarianceStamped</strong><p class="sc-description">Position, roll, and pitch are not invented as magnetic measurements. Yaw covariance must be meaningful.</p></div></div></section>
+          <section data-node-editor-panel="madgwick" hidden><div class="odo-editor-preview-grid"><div><small>Input topics</small><strong>/imu/data_raw and optional /imu/mag</strong><p class="sc-description">Magnetometer input is a separate switch from Madgwick node activation.</p></div><div><small>Estimated output</small><strong>Orientation</strong><p class="sc-description">Madgwick estimates orientation; gyro and acceleration are passed through from the raw Imu.</p></div><div><small>Parameter contract</small><strong>Gain / beta · zeta · world frame · constant_dt</strong><p class="sc-description">Editable ROS parameters will be added after confirming the installed Jazzy imu_tools version and covariance behavior.</p></div></div></section>
+          <section data-node-editor-panel="ekf" hidden><div class="odo-editor-preview-grid"><div><small>Global settings</small><strong>two_d_mode · frequency · sensor timeout</strong><p class="sc-description">Frames, TF publication, and initial covariance are separate from the per-source field masks.</p></div><div><small>Input slots</small><strong>odom0 · imu0 · imu1 · pose0</strong><p class="sc-description">Only configured and routed source/message combinations are generated in a future experiment profile.</p></div><div><small>2D mode</small><strong>Planar state estimation</strong><p class="sc-description">Out-of-plane states are constrained. VY remains a valid planar state and can represent a non-holonomic zero-lateral constraint.</p></div></div></section>
+          <p class="odo-editor-preview-note sc-description">This interactive diagram is a frontend configuration draft. Changes update the graph, input summary, and validation locally; they do not launch nodes or modify ROS YAML.</p>
         </section>
       </section>
       
