@@ -3,30 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import csv
-from datetime import datetime,timezone
-import io
-import json
 import os
-from pathlib import Path
-import shutil
-import signal
-import subprocess
 import sys
-import tempfile
-import threading
-import time
-from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-from urllib.parse import urlsplit
 import webbrowser
-
-import yaml
+from http.server import ThreadingHTTPServer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from odometry_lab.backend.runtime import (
-    Lab, HERE, REPO, OUT, SETTINGS, PUBLISHED, BACKUPS,
-    saved_settings, persist, rates_of, publish_settings, csv_text,
-)
+from odometry_lab.backend.runtime import Lab, OUT
 from odometry_lab.http_api import Handler
 
 
@@ -43,20 +26,26 @@ def main():
     os.environ["ROS_DOMAIN_ID"]=str(args.ros_domain_id)
     os.environ.setdefault("GZ_PARTITION",f"scrobot_odom_{os.getuid()}_{args.ros_domain_id}")
     lab=Lab(attach=args.attach)
-    httpd=ThreadingHTTPServer(("127.0.0.1",args.port),Handler)
-    httpd.lab=lab
-    url=f"http://127.0.0.1:{args.port}"
-    print("Odometry Lab:",url)
-    print("ROS_DOMAIN_ID=",os.environ["ROS_DOMAIN_ID"])
-    print("Recordings:",OUT)
-    if not args.no_browser:
-        webbrowser.open_new_tab(url)
+    httpd=None
     try:
+        # If binding fails, the Lab still owns its GUI/ROS handles and must close.
+        httpd=ThreadingHTTPServer(("127.0.0.1",args.port),Handler)
+        httpd.lab=lab
+        url=f"http://127.0.0.1:{args.port}"
+        print("Odometry Lab:",url)
+        print("ROS_DOMAIN_ID=",os.environ["ROS_DOMAIN_ID"])
+        print("Recordings:",OUT)
+        if not args.no_browser:
+            try:
+                webbrowser.open_new_tab(url)
+            except Exception as exc:
+                print("Browser auto-open failed:",exc,file=sys.stderr,flush=True)
         httpd.serve_forever(poll_interval=0.2)
     except KeyboardInterrupt:
         pass
     finally:
-        httpd.server_close()
+        if httpd is not None:
+            httpd.server_close()
         lab.close()
 
 
