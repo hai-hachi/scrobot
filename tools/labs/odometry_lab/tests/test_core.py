@@ -88,6 +88,33 @@ class CoreTests(unittest.TestCase):
         self.assertIn('Run unavailable:',ui)
         self.assertIn('updateMotionReadout()',ui)
 
+    def test_yaml_load_and_current_pipeline_backend_are_connected(self):
+        ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
+        backend=(REPO/"tools/labs/odometry_lab/backend/http_api.py").read_text()
+        runtime=(REPO/"tools/labs/odometry_lab/backend/runtime.py").read_text()
+        self.assertIn('id="odo-load-yaml"',ui)
+        self.assertIn('apiGet("/api/config/load")',ui)
+        self.assertIn('"/api/config/load"',backend)
+        self.assertIn('"/api/pipeline/current"',backend)
+        self.assertIn("def load_lab_config(self)",runtime)
+        self.assertIn('"pipeline":deepcopy(self.current_pipeline)',runtime)
+        self.assertIn("pipeline=self.current_pipeline",runtime)
+
+    def test_pipeline_output_width_preserves_intrinsic_height_and_arrows_use_svg_edges(self):
+        ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
+        self.assertIn(
+            "body.sc-odometry .odo-output-node{align-self:stretch;width:100%;flex:none;height:auto;min-height:0;",
+            ui,
+        )
+        self.assertNotIn(
+            "body.sc-odometry .odo-output-node{align-self:stretch;flex:1;display:flex;",
+            ui,
+        )
+        self.assertIn("const layer=svg.getBoundingClientRect()",ui)
+        self.assertIn('refX="7"',ui)
+        self.assertNotIn('<span class="odo-pill odo-pill-current">Always on</span>',ui)
+        self.assertNotIn('<span class="odo-pill odo-pill-current">Always enabled</span>',ui)
+
     def test_yaw_math_and_normalized_pose_accuracy(self):
         self.assertAlmostEqual(wrap(math.radians(370)),math.radians(10))
         self.assertAlmostEqual(quaternion_yaw((0,0,0,1)),0)
