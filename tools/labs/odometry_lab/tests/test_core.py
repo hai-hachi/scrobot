@@ -401,7 +401,7 @@ class CoreTests(unittest.TestCase):
         self.assertIn('reference_start=trajectory_status.get("alignment_time_s")',runtime)
         self.assertIn("https://cdn.plot.ly/plotly-4.4.0.min.js",ui)
         self.assertIn("Plotly.react(",ui)
-        self.assertIn('pathTrace("Reference motion profile",reference,"#9db2c5"',ui)
+        self.assertIn('pathTrace("Ideal reference",reference,"#9db2c5"',ui)
         self.assertIn('name+" · Gazebo ground truth"',ui)
         self.assertIn('name+" · estimator"',ui)
         self.assertIn('item.physical_error_series?.[key]||[]',ui)
@@ -517,7 +517,9 @@ class CoreTests(unittest.TestCase):
             "titleLine.append(name,detail)",
             "empty.textContent='No batch results yet.'",
             "guidance.className='sc-description'",
-            "guidance.textContent='Select saved configurations and run them on the same ideal reference. Ranking uses estimator-versus-Gazebo error; Gazebo-versus-ideal columns report physical tracking deviation.'",
+            'guidance.textContent=(results||[]).some(item=>sameMotion(item,settings)&&item.comparison_model!=="ideal-reference-v1")?',
+            "Saved results from the previous limiter-shaped reference model are hidden.",
+            "Select saved configurations and run them on the same ideal reference.",
             '<p class="sc-description">Save pipeline configurations in the Odometry Lab YAML',
             '<p class="sc-description">Saved configurations are stored in',
             '<p id="odo-node-editor-subtitle" class="sc-description">Node details and configuration contract',
