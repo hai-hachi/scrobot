@@ -25,7 +25,9 @@ def include(pkg, filename, args):
 
 def generate_launch_description():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from odometry_rate_config import load_rates, prepare_configurations
+    from odometry_rate_config import (
+        ODOMETRY_INITIAL_POSE, load_rates, prepare_configurations,
+    )
     sim_share = Path(get_package_share_directory("scrobot_simulation"))
     rates = load_rates(sim_share / "config/odometry_calibration.yaml")
     mobility = yaml.safe_load(
@@ -39,6 +41,7 @@ def generate_launch_description():
         rates,
         Path(get_package_share_directory("scrobot_control")) / "config/controllers.yaml",
         Path(get_package_share_directory("scrobot_localization")) / "config/ekf.yaml",
+        initial_pose=ODOMETRY_INITIAL_POSE,
     )
     mag = LaunchConfiguration("use_magnetometer")
     use_madgwick = LaunchConfiguration("use_madgwick")
@@ -47,7 +50,10 @@ def generate_launch_description():
         "use_sim_time": "true",
         "world": LaunchConfiguration("world"),
         "headless": "true",
-        "x": "0.0", "y": "0.0", "z": "0.003", "yaw": "0.0",
+        "x": str(ODOMETRY_INITIAL_POSE["x"]),
+        "y": str(ODOMETRY_INITIAL_POSE["y"]),
+        "z": "0.003",
+        "yaw": str(ODOMETRY_INITIAL_POSE["yaw"]),
         "enable_depth_camera": "false",
         "robot_visual_mode": "simple",
         "enable_magnetometer": mag,
