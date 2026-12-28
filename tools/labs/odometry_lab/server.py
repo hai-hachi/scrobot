@@ -12,7 +12,7 @@ from http.server import ThreadingHTTPServer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from odometry_lab.backend.runtime import Lab, OUT
-from odometry_lab.http_api import Handler
+from odometry_lab.backend.http_api import Handler
 
 
 def validate_ros_domain_id(value, *, attach=False):
