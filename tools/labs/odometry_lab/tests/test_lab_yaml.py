@@ -648,8 +648,7 @@ class OdometryYamlTests(unittest.TestCase):
             lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
             lab._saved_yaml_cache=odometry_runtime._validated_lab_yaml(raw)
             lab._saved_yaml_signature=odometry_runtime._file_signature(saved_path)
-            with patch.object(odometry_runtime,"lab_yaml_path",return_value=saved_path), \\
-                 patch.object(odometry_runtime,"read_lab_yaml",side_effect=lambda name:read(name,saved_path)) as read_saved:
+            with patch.object(odometry_runtime,"lab_yaml_path",return_value=saved_path), patch.object(odometry_runtime,"read_lab_yaml",side_effect=lambda name:read(name,saved_path)) as read_saved:
                 first=lab._saved_yaml_snapshot()
                 second=lab._saved_yaml_snapshot()
                 self.assertIs(first,second)
