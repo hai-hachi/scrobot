@@ -22,13 +22,17 @@ def read_streams(path):
     with open(path, newline='') as f:
         for row in csv.DictReader(f):
             try:
-                t=float(row['stamp_s'])
-                if not np.isfinite(t) or t<=0:
-                    continue
-                streams[row['stream']].append((t,float(row['x_m']),float(row['y_m']),
-                    float(row['yaw_rad']),float(row['vx_mps']),float(row['wz_rps']),row['state']))
-            except (ValueError, KeyError):
+                stream=row['stream']
+                values=tuple(float(row[key]) for key in (
+                    'stamp_s','x_m','y_m','yaw_rad','vx_mps','wz_rps'
+                ))
+            except (ValueError,KeyError,TypeError,OverflowError):
                 continue
+            if not stream or not all(math.isfinite(value) for value in values):
+                continue
+            if values[0]<=0:
+                continue
+            streams[stream].append((*values,row.get('state','UNKNOWN')))
     output={}
     for name,rows in streams.items():
         # Keep last of duplicate stamps (distinct receive events are still logged).
