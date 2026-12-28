@@ -1570,7 +1570,7 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
       const sourceRoot=byId('odometry-legacy-layout');
       const oldAside=sourceRoot&&q(':scope > aside',sourceRoot);
       const oldSections=sourceRoot?qa(':scope > section',sourceRoot):[];
-      const oldData=oldSections.find(n=>qa(':scope > .panel',n).length>=3);
+      const oldData=oldSections.find(n=>qa(':scope > .panel',n).length>=2);
       const oldLogs=oldSections.find(n=>/runtime logs/i.test(n.textContent));
       const controls=oldAside?qa(':scope > .panel',oldAside):[];
       const panels=oldData?qa(':scope > .panel',oldData):[];
