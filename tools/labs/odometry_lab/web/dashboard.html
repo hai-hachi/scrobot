@@ -2144,7 +2144,9 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  const savedBatchResults=batchSnapshot.results?.length?batchSnapshot.results:(s.pipeline_batch?.results||[]);
  const batchRevision=window.SCROBOTODOMETRYBatch?.revision?.()??s.pipeline_batch_revision??0;
  const batchPlotKey=JSON.stringify({
-  revision:batchRevision,profile:s.settings?.profile,
+  revision:batchRevision,
+  resultsRevision:window.SCROBOTODOMETRYBatch?.resultsRevision?.()??-1,
+  profile:s.settings?.profile,
   linear_m_s:s.settings?.linear_m_s,angular_rad_s:s.settings?.angular_rad_s,pre_s:s.settings?.pre_s
  });
  const sameMotion=(item,settings)=>{
@@ -3942,6 +3944,7 @@ window.addEventListener("resize",()=>last&&display(last));poll();
   window.SCROBOTODOMETRYBatch={
     get:()=>batch,
     revision:()=>loadedBatchRevision,
+    resultsRevision:()=>loadedResultsRevision,
     isResultsRequested:()=>resultsRequested,
     loadResults:()=>{
       resultsRequested=true;
