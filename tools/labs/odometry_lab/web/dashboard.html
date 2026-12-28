@@ -3506,6 +3506,11 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     set:setPipelineState,
     render:updateConnections
   };
+  if(window.__odoPendingPipeline){
+    const pending=window.__odoPendingPipeline;
+    delete window.__odoPendingPipeline;
+    setPipelineState(pending);
+  }
 
   $('odo-pipeline-reset')?.addEventListener('click',()=>{
     root.querySelectorAll('input[data-pipeline-control],input[data-field-group]').forEach(input=>input.checked=input.defaultChecked);
