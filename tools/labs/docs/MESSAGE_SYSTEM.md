@@ -26,38 +26,47 @@ Telemetry, plots, scorecards and result tables remain output views. They may con
 
 ### 1. Infrastructure
 
-Infrastructure reports continuing facts about the lab environment and required dependencies. The masthead badge and the full-width card below the title are two levels of the same category: the badge gives a compact summary; the card explains active conditions.
+Infrastructure reports continuing facts about the lab environment and required dependencies. It uses one persistent status card below the lab title (and below the RTF control when present). The compact masthead badge summarizes the same aggregate state; it is not a second source of truth.
 
 #### Masthead badge
 
-The masthead badge is a compact summary, not a sentence log. Keep these concepts distinct:
+The masthead badge is a single summary, not a sentence log or one badge per ROS topic. It reflects the aggregate Infrastructure state:
 
-- Backend: Connected / Disconnected.
-- Simulation: Stopped / Starting / Running / Failed.
-- Required subsystem: Ready / Degraded / Waiting / Failed.
+- **Ready** — required backend and services are operational.
+- **Running** — at least one service is active and no higher-severity condition is present.
+- **Pending** — required services are starting or being checked.
+- **Warning** — at least one required service is degraded but still usable.
+- **Failed** — a required service or backend is unavailable unexpectedly.
+- **Stopped** — the environment is intentionally stopped.
+- **Unknown** — the snapshot does not contain enough information.
 
-Do not label HTTP connectivity as simulation readiness. Do not display experiment progress or a successful Save/Publish action here. Avoid one badge per ROS topic; aggregate related signals into a subsystem state and show actionable detail in the Infrastructure card.
+Backend connectivity remains a distinct service tile inside the card. Do not label an HTTP connection as simulation readiness. Do not display experiment progress, optional viewer state, or successful Save/Publish actions here.
 
-#### Infrastructure card
+#### Infrastructure service card
 
-This is a persistent, multi-line list of current environment conditions, placed directly below the title/RTF control. It is always structurally present when the lab opts into the contract, but healthy state should remain compact. It expands naturally as active conditions are added. Multiple independent conditions may coexist.
+The card is persistent and structurally present when a lab opts into the contract. It uses a compact service grid rather than turning every component into a warning row:
+
+- `.sc-infrastructure-card` — one full-width card with NAV2 theme tokens.
+- `.sc-infrastructure-header` — Infrastructure heading and one overall `.sc-state-chip`.
+- `.sc-infrastructure-grid` — responsive grid of aggregated service tiles.
+- `.sc-infrastructure-item` — one authoritative subsystem, with `.sc-status-label` and readable state text.
+- `.sc-infrastructure-messages` — optional keyed, persistent explanations for active conditions that need additional context.
+
+The standard service state vocabulary is `ready`, `running`, `pending`, `warning`, `failed`, `stopped` and `unknown`. Every tile includes readable state text; colour is supplementary. Healthy state remains compact. Failure or degraded state may add a short, actionable detail or a persistent explanation underneath the grid.
+
+Each tile represents a meaningful subsystem, not every topic or process. For example, group camera and CameraInfo connectivity as a camera pipeline when that is the meaningful readiness boundary; expose RGB and depth separately only when the lab needs to distinguish them. Backend connectivity is always shown as its own tile. Optional viewers such as the Gazebo GUI do not become infrastructure failures when headless operation is healthy.
 
 Belongs here:
-- ROS environment missing or not sourced, backend/API unavailable, runtime process exited.
-- Gazebo/world not running, simulation clock stale, required ROS node or controller unavailable.
-- Required action server, topic stream, CameraInfo, detector, TF, map or costmap not ready.
-- Required sensor stream or required observer offline.
-- Required configuration/dependency missing or incompatible.
-- Infrastructure resource pressure that affects the validity or availability of the experiment.
+- ROS environment readiness and backend/API availability.
+- Gazebo/world lifecycle and simulation clock readiness.
+- Required controllers, action servers, nodes, bridges, TF and services.
+- Required camera, CameraInfo, detector and other sensor pipelines.
+- Required configuration or dependencies that prevent the lab from operating.
+- Resource pressure only when it affects experiment validity or service availability.
 
-Use concise statements with a subsystem name and actionable detail, for example:
-- “Gazebo · process exited.”
-- “Controller · waiting for wheel feedback.”
-- “AprilTags · detector stream not receiving frames.”
-- “Nav2 · map-to-base TF unavailable.”
-- “Clock observer · offline; timing measurements are incomplete.”
+Examples include a Gazebo tile showing “Failed” with a process-exit explanation, a camera bridge showing “Waiting”, or an AprilTag pipeline showing “Degraded” with the missing synchronized stream explained. Do not promote ordinary YAML provenance, unsaved settings, routine telemetry, optional model availability, or viewer-open/closed state to this card.
 
-Do not put optional viewer state, routine telemetry, configuration provenance, or action confirmations here. A Gazebo GUI window being closed is not an infrastructure fault when the simulation is headless and healthy.
+One message, one owner, one location still applies: a service tile's state and detail are the Infrastructure presentation of that condition. Do not repeat the same failure as a Notification or Experiment status.
 
 ### 2. Experiment status / action-bar slot
 
@@ -159,15 +168,29 @@ The canonical shell and shared action bar remain defined by [FRONTEND.md](FRONTE
     <p>Full-stack simulation performance testing.</p>
   </header>
 
-  <!-- Infrastructure: one category, badge summary lives in the masthead. -->
-  <section class="sc-infrastructure-panel"
+  <!-- Infrastructure: the masthead badge summarizes this same card state. -->
+  <section class="sc-infrastructure-card"
            aria-labelledby="sc-infrastructure-title">
-    <div class="sc-infrastructure-heading">
+    <div class="sc-infrastructure-header">
       <h2 id="sc-infrastructure-title">Infrastructure</h2>
-      <span class="sc-state-chip" data-state="warning">Degraded</span>
+      <span class="sc-state-chip" data-state="warning">Warning</span>
     </div>
-    <div class="sc-status-messages" aria-live="polite">
-      <!-- Keyed subsystem messages are inserted by the shared component. -->
+    <div class="sc-infrastructure-grid" aria-live="polite">
+      <div class="sc-infrastructure-item" data-state="ready">
+        <span class="sc-status-label">Backend</span>
+        <strong>Connected</strong>
+      </div>
+      <div class="sc-infrastructure-item" data-state="running">
+        <span class="sc-status-label">Gazebo</span>
+        <strong>Running</strong>
+      </div>
+      <div class="sc-infrastructure-item" data-state="pending">
+        <span class="sc-status-label">Camera pipeline</span>
+        <strong>Waiting</strong>
+      </div>
+    </div>
+    <div class="sc-infrastructure-messages sc-status-messages" aria-live="polite">
+      <!-- Optional keyed explanations; only for active conditions needing detail. -->
     </div>
   </section>
 
@@ -206,13 +229,13 @@ The canonical shell and shared action bar remain defined by [FRONTEND.md](FRONTE
 </footer>
 ```
 
-The class names are semantic hooks, not permission to create per-lab styles. The current approved shared Infrastructure implementation uses `.sc-infrastructure-panel`, `.sc-infrastructure-heading`, `.sc-status-messages` and keyed `.sc-infrastructure-message` rows. Use the shared `SCROBOT` APIs described below; do not create another infrastructure poller or a second `#notice` element.
+The class names are semantic hooks, not permission to create per-lab styles. The shared implementation owns the service card/grid, overall state chip, masthead summary and optional keyed explanation rows. A lab adapter supplies one coherent set of service states from its existing status snapshot; it must not create another poller or a second `#notice` element.
 
 ## Visual treatment and state vocabulary
 
 Use the NAV2 theme tokens and shared component CSS. The visual weight should communicate severity without turning every message into a coloured alert:
 
-- **Infrastructure:** compact neutral card with a clear heading and concise subsystem rows. Healthy state stays short; warning/failure details expand the card vertically. Keep state text visible; colour is supplementary.
+- **Infrastructure:** compact neutral service card with an overall state chip and a responsive grid of subsystem tiles. Every tile has a label and readable state. Healthy state stays short; active details appear only where needed beneath the affected tile or in the keyed explanation area. Keep state text visible; colour is supplementary.
 - **Notification:** full-width notice with semantic severity styling. It grows to fit long commands and errors, preserves line breaks, wraps long paths and has no fixed height, max-height or ellipsis.
 - **Experiment:** restrained two-line action-bar status: operation/state on line one and concise progress/detail on line two. Detailed progress may live in the workspace, but must be driven by the same operation state.
 - **Contextual:** small, neutral inline message adjacent to the control/result. Use warning/error emphasis only when the local condition warrants it.
