@@ -15,8 +15,9 @@ sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 
 from core import (
     DEFAULTS, StreamMeter, StreamTiming, analyse, duration, interpolate_pose,
-    pose_alignment, reference_path, reference_trajectory, command_schedule,
-    pose_metrics, quaternion_yaw, relative, segments, sequence_command,
+    SimulationClockGuard, pose_alignment, reference_path, reference_trajectory,
+    command_schedule, pose_metrics, quaternion_yaw, relative, segments,
+    sequence_command,
     validate, wrap, profile_wheel_limit, velocity_error_metrics, magnetic_relative_heading_metrics,
     stationary_gyro_stats, pose_error_series, relative_xy_path, scalar_error_series,
 )
@@ -27,6 +28,7 @@ from shared.drive_limits import (
 )
 from odometry_rate_config import (
     DEFAULT_PIPELINE, DEFAULT_RATES, load_pipeline, load_rates,
+    ODOMETRY_INITIAL_POSE, ekf_initial_state, validate_initial_pose,
     prepare_configurations, validated_rates, validate_pipeline,
 )
 
@@ -233,55 +235,49 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(metrics["physical_series"]["position"])
         self.assertTrue(metrics["series"]["position"])
 
-    def test_trajectory_and_error_align_each_stream_at_its_initial_pose(self):
+    def test_initial_pose_offset_remains_visible_in_shared_gazebo_frame(self):
         truth_origin={"x":10.0,"y":5.0,"yaw":1.0}
-        estimate_origin={"x":20.0,"y":-8.0,"yaw":-0.5}
+        estimate_origin={"x":10.2,"y":5.0,"yaw":1.1}
         truth=[{"t":-0.02,"x":10.0,"y":5.0,"yaw":1.0}]
-        estimate=[{"t":-0.01,"x":40.0,"y":30.0,"yaw":2.0}]
+        estimate=[{"t":-0.01,"x":10.2,"y":5.0,"yaw":1.1}]
         for i in range(6):
             t=i*0.01
-            distance=t
             truth.append({
-                "t":t,
-                "x":truth_origin["x"]+math.cos(truth_origin["yaw"])*distance,
-                "y":truth_origin["y"]+math.sin(truth_origin["yaw"])*distance,
-                "yaw":truth_origin["yaw"]+0.2*distance,
+                "t":t,"x":truth_origin["x"]+t,
+                "y":truth_origin["y"],"yaw":truth_origin["yaw"],
             })
             estimate.append({
-                "t":t,
-                "x":estimate_origin["x"]+math.cos(estimate_origin["yaw"])*distance,
-                "y":estimate_origin["y"]+math.sin(estimate_origin["yaw"])*distance,
-                "yaw":estimate_origin["yaw"]+0.2*distance,
+                "t":t,"x":estimate_origin["x"]+t,
+                "y":estimate_origin["y"],"yaw":estimate_origin["yaw"],
             })
         gt_frame=interpolate_pose(truth,0.0)
-        estimate_frame=interpolate_pose(estimate,0.0)
+        alignment=pose_alignment(estimate,truth,0.0)
         gt_path=relative_xy_path(truth,origin=gt_frame,start_time=0.0)
-        ekf_path=relative_xy_path(estimate,origin=estimate_frame,start_time=0.0)
+        ekf_path=relative_xy_path(
+            estimate,origin=alignment["truth_origin"],start_time=0.0
+        )
         self.assertEqual(gt_path[0],[0.0,0.0])
-        self.assertEqual(ekf_path[0],[0.0,0.0])
-        for gt,ekf in zip(gt_path,ekf_path):
-            self.assertAlmostEqual(gt[0],ekf[0],places=4)
-            self.assertAlmostEqual(gt[1],ekf[1],places=4)
+        self.assertGreater(math.hypot(*ekf_path[0]),0.19)
         errors=pose_error_series(estimate,truth)
         self.assertEqual(errors["position"][0]["t"],0.0)
-        self.assertAlmostEqual(errors["position"][0]["error"],0.0,places=8)
-        self.assertAlmostEqual(errors["yaw"][0]["error"],0.0,places=8)
+        self.assertAlmostEqual(errors["position"][0]["error"],0.2,places=6)
+        self.assertAlmostEqual(
+            errors["yaw"][0]["error"],math.degrees(0.1),places=5
+        )
         self.assertTrue(all(row["t"]>=0 for row in errors["position"]))
 
-        # A growing displacement after t=0 must still be reported as drift.
+        # A growing displacement after t=0 must remain visible as additional drift.
         drifting=[dict(row) for row in estimate]
         for row in drifting:
             if row["t"]>=0.0:
-                extra=0.1*row["t"]
-                row["x"]+=math.cos(estimate_origin["yaw"])*extra
-                row["y"]+=math.sin(estimate_origin["yaw"])*extra
+                row["x"]+=0.1*row["t"]
         drift=pose_error_series(drifting,truth)
-        self.assertAlmostEqual(drift["position"][0]["error"],0.0,places=8)
-        self.assertGreater(drift["position"][-1]["error"],0.004)
+        self.assertAlmostEqual(drift["position"][0]["error"],0.2,places=6)
+        self.assertGreater(drift["position"][-1]["error"],0.204)
 
     def test_late_ekf_start_aligns_at_first_shared_timestamp_without_aborting(self):
         truth_origin={"x":10.0,"y":5.0,"yaw":1.0}
-        estimate_origin={"x":20.0,"y":-8.0,"yaw":-0.5}
+        estimate_origin={"x":10.0,"y":5.0,"yaw":1.0}
         truth=[]
         estimate=[]
         # Ground truth publishes at 50 Hz while the EKF starts later and has
@@ -318,7 +314,7 @@ class CoreTests(unittest.TestCase):
             truth,origin=alignment["truth_origin"],start_time=alignment["time"]
         )
         ekf_path=relative_xy_path(
-            estimate,origin=alignment["estimate_origin"],start_time=alignment["time"]
+            estimate,origin=alignment["truth_origin"],start_time=alignment["time"]
         )
         # The interpolated common-start pose must be present even though the
         # ground-truth publisher did not emit a message at t=0.01.
@@ -354,7 +350,7 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(metrics["series"]["position"][0]["t"],0.03)
         self.assertEqual(metrics["physical_series"]["linear_velocity"][0]["t"],0.03)
         self.assertEqual(metrics["series"]["linear_velocity"][0]["t"],0.03)
-        self.assertAlmostEqual(metrics["physical"]["position"]["rmse"],0.0,places=8)
+        self.assertGreater(metrics["physical"]["position"]["rmse"],0.0)
         self.assertAlmostEqual(metrics["filtered"]["position"]["rmse"],0.0,places=8)
 
     def test_reference_path_crops_and_rebases_to_late_alignment_time(self):
