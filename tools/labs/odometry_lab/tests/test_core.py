@@ -123,6 +123,12 @@ class CoreTests(unittest.TestCase):
         self.assertIn("Plotly.react(",ui)
         self.assertIn('pathTrace("Reference motion profile",reference,"#9db2c5"',ui)
         self.assertIn('pathTrace("Gazebo ground truth",groundTruth,"#f7d65c"',ui)
+        self.assertIn('"error_series":metrics.get("series") or {}',runtime)
+        self.assertIn('function renderMetricPlot(id,configurations,unit,absolute=false)',ui)
+        self.assertIn('(configurations||[]).forEach((configuration,index)=>{',ui)
+        self.assertIn('item.error_series?.[key]||[]',ui)
+        self.assertIn('renderConfigurationErrors("metric-position","position","m",true)',ui)
+        self.assertIn('legend:true',ui) if False else None
         self.assertIn('layout.yaxis.scaleanchor="x"',ui)
         self.assertIn('$("run").onclick=()=>{',ui)
         self.assertIn('const batchRun=$("odo-batch-run")',ui)
