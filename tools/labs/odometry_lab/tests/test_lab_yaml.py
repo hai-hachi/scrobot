@@ -1,5 +1,6 @@
 """Independent saved Odometry YAML and shared Mobility source contract."""
 from pathlib import Path
+import json
 import sys
 import tempfile
 import threading
@@ -89,6 +90,116 @@ class OdometryYamlTests(unittest.TestCase):
             odometry_runtime.validate_pipeline_batch({
                 "configs":[raw["configs"][0],raw["configs"][0]]
             })
+
+    def test_targeted_remove_handles_batch_larger_than_old_http_limit(self):
+        pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        error_rows=[{"t":i*0.01,"error":i*0.0001} for i in range(120)]
+        results=[]
+        for index in range(10):
+            config_id="remove-me" if index<5 else "keep-me"
+            results.append({
+                "config_id":config_id,"config_name":config_id,
+                "profile":"straight",
+                "motion_settings":{"profile":"straight","linear_m_s":0.5,
+                                   "angular_rad_s":0.65,"pre_s":0.6},
+                "position_rmse_m":0.01,
+                "trajectory":{
+                    "ground_truth":[[i*0.01,0.0] for i in range(32)],
+                    "filtered":[[i*0.01,0.01] for i in range(32)],
+                },
+                "error_series":{
+                    key:error_rows for key in
+                    ("position","yaw","linear_velocity","angular_velocity")
+                },
+            })
+        initial=odometry_runtime.validate_pipeline_batch({
+            "configs":[
+                {"id":"remove-me","name":"Remove me","selected":False,"state":pipeline},
+                {"id":"keep-me","name":"Keep me","selected":True,"state":pipeline},
+            ],
+            "results":results,
+        })
+        self.assertGreater(len(json.dumps(initial)),100_000)
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.batch_thread=None
+        lab.bridge=None
+        lab.settings=validate(DEFAULTS)
+        lab.current_pipeline=pipeline
+        lab.pipeline_batch=initial
+        lab.batch_status={"state":"complete","results":list(results)}
+        captured={}
+        with tempfile.TemporaryDirectory() as td:
+            def capture_save(name,payload,validator):
+                captured["name"]=name
+                captured["document"]=validator(payload)
+                return Path(td)/"odometry_lab.yaml"
+            with patch.object(odometry_runtime,"save_lab_yaml",side_effect=capture_save):
+                result=lab.remove_pipeline_configuration("remove-me")
+        self.assertEqual(captured["name"],"odometry")
+        self.assertEqual([item["id"] for item in result["pipeline_batch"]["configs"]],["keep-me"])
+        self.assertEqual(len(result["pipeline_batch"]["results"]),5)
+        self.assertTrue(all(item["config_id"]=="keep-me" for item in result["pipeline_batch"]["results"]))
+        self.assertEqual(captured["document"]["pipeline_batch"],result["pipeline_batch"])
+        self.assertEqual(len(lab.batch_status["results"]),5)
+
+    def test_batch_mutation_rolls_back_memory_when_yaml_save_fails(self):
+        pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        initial=odometry_runtime.validate_pipeline_batch({
+            "configs":[
+                {"id":"one","name":"One","selected":False,"state":pipeline},
+                {"id":"two","name":"Two","selected":False,"state":pipeline},
+            ],
+            "results":[],
+        })
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.batch_thread=None
+        lab.bridge=None
+        lab.settings=validate(DEFAULTS)
+        lab.current_pipeline=pipeline
+        lab.pipeline_batch=initial
+        lab.batch_status={"state":"idle","results":[]}
+        with patch.object(odometry_runtime,"save_lab_yaml",side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError,"disk full"):
+                lab.remove_pipeline_configuration("one")
+        self.assertEqual(lab.pipeline_batch,initial)
+
+    def test_settings_memory_is_not_committed_when_persistence_fails(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.batch_thread=None
+        lab.bridge=None
+        lab.settings=validate(DEFAULTS)
+        before=dict(lab.settings)
+        with patch.object(odometry_runtime,"persist",side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError,"disk full"):
+                lab.change_settings({"imu_hz":80})
+        self.assertEqual(lab.settings,before)
+
+    def test_pipeline_mutations_add_select_and_remove_results_transactionally(self):
+        pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.batch_thread=None
+        lab.bridge=None
+        lab.settings=validate(DEFAULTS)
+        lab.current_pipeline=pipeline
+        lab.pipeline_batch=odometry_runtime.validate_pipeline_batch()
+        lab.batch_status={"state":"idle","results":[]}
+        with patch.object(
+            odometry_runtime,"save_lab_yaml",
+            side_effect=lambda name,payload,validator: Path("/tmp/odometry-lab-test.yaml"),
+        ):
+            added=lab.add_pipeline_configuration({
+                "id":"first","name":"First","selected":False,"state":pipeline,
+            })
+            self.assertEqual(added["pipeline_batch"]["configs"][0]["id"],"first")
+            selected=lab.select_pipeline_configuration("first",True)
+            self.assertTrue(selected["pipeline_batch"]["configs"][0]["selected"])
+            removed=lab.remove_pipeline_configuration("first")
+        self.assertEqual(removed["pipeline_batch"]["configs"],[])
+        self.assertEqual(removed["removed_id"],"first")
 
     def test_save_lab_yaml_persists_current_pipeline_and_batch(self):
         lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
