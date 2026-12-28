@@ -294,10 +294,11 @@ Four filtered-odometry metrics are shown, each with RMSE, ISE, and an error
 over simulation time plot:
 
 - **Position:** XY displacement error after the EKF and Gazebo paths are each
-  registered to their own t=0 pose. RMSE is in metres; ISE integrates squared
-  position drift in m²·s.
+  registered to their own pose at the first shared timestamp. RMSE is in
+  metres; ISE integrates squared position drift in m²·s.
 - **Yaw:** wrapped heading-change error after each stream is registered to
-  its own t=0 heading. RMSE is in degrees; ISE is in degree²·s.
+  its own heading at that same timestamp. RMSE is in degrees; ISE is in
+  degree²·s.
 - **Linear velocity:** time-aligned filtered forward velocity against Gazebo
   body forward velocity. RMSE is in m/s; ISE is in m²/s.
 - **Angular velocity:** time-aligned filtered Z angular velocity against
@@ -306,8 +307,8 @@ over simulation time plot:
 RMSE is the square root of the mean squared sample error. ISE is the
 trapezoidal time integral of squared error. The trajectory plot uses equal
 metres-per-pixel scaling on X and Y. Each batch result saves a compact
-filtered path and Gazebo path each transformed into their own shared-start pose frame;
-configurations with the same profile share the same limited-command
+filtered path and Gazebo path each transformed into their own pose frame at
+the first common sample time; configurations with the same profile share the same limited-command
 reference path. The Results workspace places the square trajectory at half width and stacks
 the four metric plots in the other half; all four metric cards share the
 trajectory card's total height. Configuration comparison occupies its own
