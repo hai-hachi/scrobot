@@ -157,6 +157,7 @@ def test_infrastructure_grid():
             card=page.locator('main .sc-infrastructure-card')
             assert card.count()==1
             assert card.locator('.sc-infrastructure-header h2').inner_text()=='Infrastructure'
+            page.evaluate("() => window.SCROBOT.reportConnection('connected')")
             page.evaluate("""() => window.SCROBOT.setInfrastructureServices([
               {key:'gazebo',label:'Gazebo',state:'running'},
               {key:'rgb-camera',label:'RGB camera stream',state:'ready'},
