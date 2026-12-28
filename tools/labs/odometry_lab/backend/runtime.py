@@ -293,7 +293,6 @@ class Lab:
                 "magnetometer_rate_hz:="+str(config["magnetometer_hz"]),
                 "ground_truth_rate_hz:="+str(config["ground_truth_hz"]),
                 "controller_params:="+generated["controller_params"],
-                "ekf_params:="+generated["ekf_params"],
             ]
             self.proc=subprocess.Popen(
                 cmd,stdout=self.log,stderr=subprocess.STDOUT,
