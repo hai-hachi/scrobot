@@ -78,8 +78,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/config/load":
                 return self.send_data(200,self.server.lab.load_lab_config())
             if path=="/api/result":
-                result=self.server.lab.bridge.node.result() if self.server.lab.bridge is not None else None
-                return self.send_data(200,result or {})
+                return self.send_data(200,self.server.lab.result())
             return self.send_data(404,{"error":"Unknown route"})
         except (ValueError,OSError,RuntimeError) as exc:
             return self.send_data(400,{"error":str(exc)})
@@ -120,9 +119,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path=="/api/run":
                 result=lab.run()
             elif path=="/api/stop":
-                if lab.bridge is not None:
-                    lab.bridge.node.abort()
-                result={"aborted":lab.bridge is not None}
+                result=lab.abort_experiment()
             elif path=="/api/save":
                 result=lab.save()
             elif path=="/api/config/save":
