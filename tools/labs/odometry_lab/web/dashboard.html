@@ -1093,7 +1093,7 @@ body.sc-odometry .odo-baseline-grid strong{display:block;margin-top:4px;font-siz
 body.sc-odometry .odo-state-table{min-width:550px}
 body.sc-odometry .odo-state-table td:first-child{font-weight:700}
 body.sc-odometry .odo-state-table .mask-selected{color:#9aeada;font-weight:800}
-body.sc-odometry .odo-run-grid{display:grid;grid-template-columns:minmax(200px,12.5%) minmax(0,87.5%);gap:12px;align-items:stretch}
+body.sc-odometry .odo-run-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,7fr);gap:12px;align-items:stretch}
 body.sc-odometry #odo-motion-host>.panel,body.sc-odometry #odo-trajectory-host>.panel{height:100%;margin:0}
 body.sc-odometry #odo-motion-host .panel{padding:12px}
 body.sc-odometry #odo-motion-host .buttons{display:flex;flex-direction:column;gap:7px;margin-top:10px}
@@ -1310,8 +1310,8 @@ body.sc-odometry .odo-validation-inline>.odo-card-heading{margin-bottom:9px;padd
 body.sc-odometry .odo-validation-inline .odo-validation-item{min-width:0}
 body.sc-odometry .odo-validation-inline .odo-validation-item small{overflow-wrap:anywhere}
 body.sc-odometry .odo-motion-readout{margin:7px 0 0;font-size:10px;line-height:1.4}
-body.sc-odometry .odo-batch-results-table{width:100%;border-collapse:collapse;font-size:10px}
-body.sc-odometry .odo-batch-results-table th,body.sc-odometry .odo-batch-results-table td{padding:8px 9px;border-bottom:1px solid #304557;text-align:left;vertical-align:middle}
+body.sc-odometry .odo-batch-results-table{width:100%;border-collapse:collapse;font-size:11px}
+body.sc-odometry .odo-batch-results-table th,body.sc-odometry .odo-batch-results-table td{padding:8px 9px;border-bottom:1px solid #304557;text-align:left;vertical-align:middle;font-size:11px}
 body.sc-odometry .odo-batch-results-table th{color:var(--sc-muted);font-weight:650}
 body.sc-odometry .odo-batch-results-table td{color:#d6e2eb;font-variant-numeric:tabular-nums}
 body.sc-odometry .odo-batch-results-table tr.is-best td{background:#12312e}
@@ -1343,7 +1343,7 @@ body.sc-odometry .sc-view .odo-metric-card-heading b{font-size:14px!important}
 body.sc-odometry .odo-run-grid .sc-card{min-width:0}
 body.sc-odometry .odo-pipeline-board .odo-lane-heading small,
 body.sc-odometry .odo-pipeline-board .odo-node-type,
-body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:10px!important}
+body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
 </style><script>
  // Report API transport through the shared connection badge; do not add polling.
  async function scStatusRequest(url, options) {
