@@ -331,8 +331,10 @@ class OdometryDriver(Node):
         if alignment is None:
             return {"ekf":[],"ground_truth":[],"alignment_time_s":None}
         paths={}
+        # Both paths use the Gazebo start pose as their shared origin;
+        # preserve any EKF initialization offset instead of re-zeroing it.
         for name,origin in (
-            ("ekf",alignment["estimate_origin"]),
+            ("ekf",alignment["truth_origin"]),
             ("ground_truth",alignment["truth_origin"]),
         ):
             points=relative_xy_path(
