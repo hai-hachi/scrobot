@@ -282,7 +282,7 @@ class CoreTests(unittest.TestCase):
         self.assertIn('const batchRun=$("odo-batch-run")',ui)
         self.assertNotIn("<canvas",ui)
         self.assertNotIn('let r=await api("/api/run",{});',ui)
-        self.assertIn("Each trajectory is aligned to its own pose at t=0",ui)
+        self.assertIn("Each trajectory is registered to its own pose at the first shared sample at or after t=0",ui)
         self.assertIn("const NOMINAL_LINEAR_MPS=0.40",ui)
         self.assertIn("const NOMINAL_ANGULAR_RADPS=2.00",ui)
         self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))",ui)
