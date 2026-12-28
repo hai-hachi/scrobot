@@ -26,11 +26,22 @@ Telemetry, plots, scorecards and result tables remain output views. They may con
 
 ### 1. Infrastructure
 
-Infrastructure reports continuing facts about the lab environment and required dependencies. It uses one persistent status card below the lab title (and below the RTF control when present). The compact masthead badge summarizes the same aggregate state; it is not a second source of truth.
+Infrastructure reports continuing facts about the lab environment and required dependencies. It uses one persistent status card below the lab title (and below the RTF control when present). The masthead badge is the quick backend-connectivity indicator; the card's state chip summarizes overall infrastructure health.
 
 #### Masthead badge
 
-The masthead badge is a single summary, not a sentence log or one badge per ROS topic. It reflects the aggregate Infrastructure state:
+The masthead badge reports only the backend/API connection:
+
+- **Backend: Connected** — the status API responded successfully.
+- **Backend: Connecting…** — no successful status response has arrived yet.
+- **Backend: API error** — the backend responded, but the status request was unsuccessful.
+- **Backend: Disconnected** — the lab server could not be reached.
+
+It is not a simulation or subsystem-readiness indicator. Do not display experiment progress, optional viewer state, or successful Save/Publish actions here.
+
+#### Infrastructure card state chip
+
+The card header's single state chip summarizes the backend and all required service tiles together:
 
 - **Ready** — required backend and services are operational.
 - **Running** — at least one service is active and no higher-severity condition is present.
@@ -40,7 +51,7 @@ The masthead badge is a single summary, not a sentence log or one badge per ROS 
 - **Stopped** — the environment is intentionally stopped.
 - **Unknown** — the snapshot does not contain enough information.
 
-Backend connectivity remains a distinct service tile inside the card. Do not label an HTTP connection as simulation readiness. Do not display experiment progress, optional viewer state, or successful Save/Publish actions here.
+Backend connectivity is also represented as a Backend tile in the card, with the same state and detail as the masthead indicator.
 
 #### Infrastructure service card
 
