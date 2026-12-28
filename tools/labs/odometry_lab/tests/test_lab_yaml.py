@@ -323,6 +323,27 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(closed,["closed"])
         self.assertIsNone(lab.active_rates)
 
+    def test_runtime_mutations_are_blocked_after_shutdown_begins(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.closing=True
+        lab.batch_thread=None
+        lab.bridge=None
+        lab.settings=validate(DEFAULTS)
+        lab.current_pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        lab.pipeline_batch=odometry_runtime.validate_pipeline_batch()
+        with self.assertRaisesRegex(RuntimeError,"shutting down"):
+            lab.change_settings({"imu_hz":80})
+        with self.assertRaisesRegex(RuntimeError,"shutting down"):
+            lab.change_pipeline(DEFAULT_PIPELINE)
+        with self.assertRaisesRegex(RuntimeError,"shutting down"):
+            lab.add_pipeline_configuration({
+                "id":"blocked","name":"Blocked","selected":False,
+                "state":lab.current_pipeline,
+            })
+        with self.assertRaisesRegex(RuntimeError,"shutting down"):
+            lab.run_selected_batch()
+
     def test_restart_is_rejected_once_backend_shutdown_begins(self):
         lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
         lab.lock=threading.RLock()
