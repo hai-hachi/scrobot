@@ -1122,7 +1122,7 @@ body.sc-odometry .odo-empty h2{margin:0;font-size:16px}
 body.sc-odometry .odo-empty p{max-width:720px;margin:0;color:var(--sc-muted);font-size:11px;line-height:1.6}
 @media(max-width:1280px){body.sc-odometry .odo-pipeline{grid-template-columns:minmax(185px,1fr) 38px minmax(185px,1fr)}body.sc-odometry .odo-output-arrow,body.sc-odometry .odo-output-column{display:none}}
 @media(max-width:950px){body.sc-odometry .odo-grid-two,body.sc-odometry .odo-editor-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline-arrows{display:none}body.sc-odometry .odo-pipeline-column{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}body.sc-odometry .odo-pipeline-down{padding:5px}body.sc-odometry .odo-ground-truth{grid-template-columns:1fr 20px 1fr}body.sc-odometry .odo-ground-truth>.odo-pill{grid-column:1/-1;justify-self:start}}
-@media(max-width:700px){body.sc-odometry .odo-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-subtabs{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-source-list{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-source-rate-host #rate-controls,body.sc-odometry #odo-motion-host #motion-controls{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline-column{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-ground-truth{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-ground-truth>span:nth-child(2){transform:rotate(90deg);text-align:left}}
+@media(max-width:700px){body.sc-odometry .odo-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-subtabs{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-source-list{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-source-rate-host #rate-controls{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-pipeline-column{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-ground-truth{grid-template-columns:minmax(0,1fr)}body.sc-odometry .odo-ground-truth>span:nth-child(2){transform:rotate(90deg);text-align:left}}
 
 
 /* Interactive sensor-fusion pipeline editor */
@@ -1289,10 +1289,10 @@ body.sc-odometry .odo-slot-feedthrough small,body.sc-odometry .odo-slot-note{col
 @media(max-width:1150px){body.sc-odometry .odo-config-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-config-source-grid>#odo-source-health-host{grid-column:1/-1}}
 @media(max-width:650px){body.sc-odometry .odo-config-source-grid{grid-template-columns:minmax(0,1fr)}}
 /* Keep dynamic slider readouts aligned to the right edge of their control card. */
-body.sc-odometry :is(#motion-controls,#rate-controls)>.field{width:100%;min-width:0}
-body.sc-odometry :is(#motion-controls,#rate-controls)>.field>label{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
-body.sc-odometry :is(#motion-controls,#rate-controls)>.field>label>output{flex:0 0 auto;margin-left:auto;min-width:7ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-body.sc-odometry :is(#motion-controls,#rate-controls)>.field>input[type=range]{display:block;width:100%}
+body.sc-odometry #rate-controls>.field{width:100%;min-width:0}
+body.sc-odometry #rate-controls>.field>label{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
+body.sc-odometry #rate-controls>.field>label>output{flex:0 0 auto;margin-left:auto;min-width:7ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+body.sc-odometry #rate-controls>.field>input[type=range]{display:block;width:100%}
 /* YAML-backed simulation configuration batch and compact accuracy ranking. */
 body.sc-odometry .odo-pipeline-tools-grid{display:block;margin-top:12px}
 body.sc-odometry .odo-pipeline-tools-grid>.panel{min-width:0;margin:0}
@@ -1385,7 +1385,6 @@ body.sc-odometry .sc-infrastructure-caption{font-size:11px!important;line-height
 body.sc-odometry > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :nth-child(n+2){
   font-size:11px!important;line-height:14px!important
 }
-body.sc-odometry .odo-run-grid .sc-card{min-width:0}
 body.sc-odometry .odo-pipeline-board .odo-lane-heading small,
 body.sc-odometry .odo-pipeline-board .odo-node-type,
 body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
@@ -1416,7 +1415,6 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
     <option value="spin180">Spin · 180°</option><option value="spin360">Spin · 360°</option>
     <option value="square">Square · four 0.5 m legs</option><option value="figure8">Figure-eight</option>
    </select></div>
-   <div id="motion-controls" hidden></div>
    <p id="wheelSpeedStatus" hidden></p>
    <div class="buttons"><button id="run" class="primary">▶ Run test</button><button id="stop" class="danger">■ Stop</button><button id="save">Save CSV + report</button></div>
    <p id="runStatus" class="hint sc-contextual-message" aria-live="polite">Checking whether the test can start.</p>
@@ -2347,7 +2345,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       const controls=oldAside?qa(':scope > .panel',oldAside):[];
       const panels=oldData?qa(':scope > .panel',oldData):[];
       const legacyNotes=oldData?qa(':scope > p',oldData):[];
-      const rates=controls[1],motion=controls[0];
+      const rates=controls[1];
       const telemetry=q(':scope > .odo-telemetry',main);
       if(telemetry){
         telemetry.classList.add('sc-telemetry');
