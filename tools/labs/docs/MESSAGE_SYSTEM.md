@@ -442,7 +442,7 @@ Camera and YOLO follow the MESH adapter pattern rather than introducing a second
 
 ### Camera & AprilTags
 
-- **Infrastructure:** `renderCameraInfrastructure(s)` reads `runtime_contract`, `readiness.checks.rgb_camera_stream`, `readiness.checks.apriltag_pipeline`, `phase` and the existing process snapshot. It updates stable `camera-runtime`, `camera-rgb-stream` and `camera-apriltag-pipeline` keys. AprilTag readiness is applicable only in AprilTags mode. Stopped simulation clears stale stream/pipeline warnings.
+- **Infrastructure:** `renderCameraInfrastructure(s)` reads `runtime_contract`, `readiness.checks.rgb_camera_stream`, `readiness.checks.apriltag_pipeline`, `phase` and the existing process snapshot. It updates stable `camera-runtime`, `camera-scene`, `camera-rgb-stream` and `camera-apriltag-pipeline` keys. AprilTag readiness is applicable only in AprilTags mode. The dedicated Simulation badge reflects the same snapshot; the legacy `#health` text is retained only as an update source and is not duplicated in the Infrastructure panel. Stopped simulation clears stale stream/pipeline warnings.
 - **Experiment:** `renderCameraExperimentStatus(sweep)` maps the explicit `s.sweep.state` value into the shared two-line action-bar slot. Distance/heading, pose count and terminal outcome are shown without inferring state from button labels or local text. The sweep table/plot remains the detailed result view.
 - **Notification:** existing action handlers call `SCROBOT.notify()` for accepted actions, confirmations and rejected actions. The shared notice host owns lifetime and severity.
 - **Contextual:** YAML provenance, unapplied tag geometry, selected robot pose, sweep prerequisites and the optional Gazebo GUI explanation remain beside the relevant controls. Closing the optional GUI is not an Infrastructure failure.
@@ -450,7 +450,7 @@ Camera and YOLO follow the MESH adapter pattern rather than introducing a second
 
 ### YOLO
 
-- **Infrastructure:** `renderYoloInfrastructure(s)` maps `runtime_contract`, `readiness.checks.camera_stream`, the existing Gazebo/image-bridge process snapshot and settle error into stable `yolo-runtime`, `yolo-runtime-readiness`, `yolo-image-bridge`, `yolo-camera-stream` and `yolo-scene-settle` keys. The optional scene-settle check is not treated as a required runtime gate.
+- **Infrastructure:** `renderYoloInfrastructure(s)` maps `runtime_contract`, `readiness.checks.camera_stream`, the existing Gazebo/image-bridge process snapshot and settle error into stable `yolo-runtime`, `yolo-runtime-readiness`, `yolo-image-bridge`, `yolo-camera-stream` and `yolo-scene-settle` keys. Its dedicated Simulation badge reports the Gazebo lifecycle; the existing `#sceneStatus` row remains a separate Infrastructure detail for scene/manifest readiness. The optional scene-settle check is not treated as a required runtime gate.
 - **Experiment:** `renderYoloExperimentStatus(w)` reads the existing `workflow.tasks` flags for capture, inspection, import, training, validation and live comparison. Active task progress is summarized in the action bar; a task's exit status supplies its terminal outcome. Detailed stage counters and reports remain in their owning workflow panels.
 - **Notification:** existing action handlers use `SCROBOT.notify()` for one-shot save/load/capture/inspect/train/validate/import and comparison feedback.
 - **Contextual:** Camera/YOLO/Lighting YAML provenance, unsaved configuration, selected dataset/model, preview information and optional scene-settle details remain beside their owning controls and results.
@@ -459,8 +459,10 @@ Camera and YOLO follow the MESH adapter pattern rather than introducing a second
 ### Shared constraints
 
 - Camera and YOLO opt into `body[data-sc-message-prototype="shared"]`; neither opts into a service-grid mode.
-- The Infrastructure panel and keyed-message API are shared. The backend, simulation and domain readiness facts remain sourced from each existing status snapshot.
-- Experiment Status uses the MESH two-direct-child structure: `.sc-experiment-heading` and `.sc-experiment-detail`, with the foreground task state driving the slot.
+- Their page-level Infrastructure CSS is the MESH CSS block scoped only to `.sc-camera` or `.sc-yolo`. The masthead keeps the dedicated Backend and Simulation badges; legacy generic runtime badges and duplicate `#connection` text are hidden.
+- Notifications use the same host and visual treatment as MESH. Do not add a separate “Notification” heading/banner or a custom Camera/YOLO Experiment status style.
+- CAMERA's `#health` line feeds its Simulation badge and is not repeated as an Infrastructure row. YOLO's `#sceneStatus` remains a distinct Infrastructure detail for scene/manifest readiness alongside its Simulation badge.
+- Experiment Status uses the MESH two-direct-child structure: `.sc-experiment-heading` and `.sc-experiment-detail`, with the foreground task state driving the shared action-bar slot.
 - One-shot user feedback goes through `SCROBOT.notify()`; configuration/provenance stays local; raw evidence stays in Diagnostics.
 - Stable keys are updated on poll and cleared on recovery, stop or when their mode no longer applies. No message is emitted on every poll as a Notification.
 - No new ROS/Gazebo/API poller, backend status field, route or alternate source of truth is introduced.
