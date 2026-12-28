@@ -152,7 +152,10 @@ def prepare_configurations(rates, controller_base, ekf_base,
     # only diff_drive_controller's odom publication and the EKF output rates.
     controller["diff_drive_controller"]["ros__parameters"]["publish_rate"] = rates["wheel_odom_hz"]
     ekf["ekf_filter_node"]["ros__parameters"]["frequency"] = rates["ekf_hz"]
-    _apply_pipeline_to_ekf(ekf, validate_pipeline(pipeline, publishable=True))
+    # Absence of a published pipeline must preserve the source EKF YAML
+    # exactly (including the legacy yaw-rate-only IMU fusion mask).
+    if pipeline is not None:
+        _apply_pipeline_to_ekf(ekf, validate_pipeline(pipeline, publishable=True))
     output = Path(directory) if directory is not None else (
         Path.home() / ".ros/scrobot_odometry_lab/rate_profiles"
     )
