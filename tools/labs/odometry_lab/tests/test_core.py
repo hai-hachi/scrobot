@@ -13,7 +13,7 @@ sys.path.insert(0,str(LAB))
 sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 
 from core import (
-    DEFAULTS, StreamMeter, analyse, duration, interpolate_pose,
+    DEFAULTS, StreamMeter, analyse, duration, interpolate_pose, reference_path,
     pose_metrics, quaternion_yaw, relative, segments, sequence_command,
     validate, wrap, profile_wheel_limit, velocity_error_metrics, magnetic_relative_heading_metrics,
     stationary_gyro_stats,
@@ -88,6 +88,20 @@ class CoreTests(unittest.TestCase):
         self.assertIn('Run unavailable:',ui)
         self.assertIn('updateMotionReadout()',ui)
 
+    def test_reference_motion_profile_matches_commanded_geometry(self):
+        straight=reference_path({**DEFAULTS,"profile":"straight","linear_m_s":0.4})
+        self.assertGreater(len(straight),2)
+        self.assertEqual(straight[0],[0.0,0.0])
+        self.assertAlmostEqual(straight[-1][0],1.6,places=3)
+        self.assertAlmostEqual(straight[-1][1],0.0,places=3)
+        square=reference_path({**DEFAULTS,"profile":"square","linear_m_s":0.3,"angular_rad_s":0.8})
+        self.assertAlmostEqual(square[-1][0],0.0,places=3)
+        self.assertAlmostEqual(square[-1][1],0.0,places=3)
+        stationary=reference_path({**DEFAULTS,"profile":"stationary"})
+        self.assertEqual(stationary,[[0.0,0.0]])
+        with self.assertRaises(ValueError):
+            reference_path(DEFAULTS,samples_per_segment=0)
+
     def test_odometry_pipeline_ui_source_batch_and_experiment_contract(self):
         ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
         self.assertIn('id="odo-wheel-source"',ui)
@@ -101,7 +115,19 @@ class CoreTests(unittest.TestCase):
         self.assertIn("saveBatch({render:false})",ui)
         self.assertIn("pendingSelections",ui)
         self.assertIn("latestStatusPoll",ui)
-        self.assertIn("const scale=Math.min(plotW/",ui)
+        runtime=(REPO/"tools/labs/odometry_lab/backend/runtime.py").read_text()
+        self.assertIn('"reference":reference_path(result.get("settings") or self.settings)',runtime)
+        self.assertIn('"motion_settings":{',runtime)
+        self.assertIn('"reference_path":reference_path(self.settings)',runtime)
+        self.assertIn("https://cdn.plot.ly/plotly-4.4.0.min.js",ui)
+        self.assertIn("Plotly.react(",ui)
+        self.assertIn('pathTrace("Reference motion profile",reference,"#9db2c5"',ui)
+        self.assertIn('pathTrace("Gazebo ground truth",groundTruth,"#f7d65c"',ui)
+        self.assertIn('layout.yaxis.scaleanchor="x"',ui)
+        self.assertIn('$("run").onclick=()=>{',ui)
+        self.assertIn('const batchRun=$("odo-batch-run")',ui)
+        self.assertNotIn("<canvas",ui)
+        self.assertNotIn('let r=await api("/api/run",{});',ui)
         self.assertIn("Each configuration is aligned to its own initial pose",ui)
         self.assertNotIn("Metric definitions",ui)
         self.assertNotIn("Heading comparison",ui)
@@ -109,7 +135,7 @@ class CoreTests(unittest.TestCase):
         self.assertIn('id="metric-yaw"',ui)
         self.assertIn('id="metric-linear-velocity"',ui)
         self.assertIn('id="metric-angular-velocity"',ui)
-        self.assertIn("result.profile===activeProfile",ui)
+        self.assertIn("if(item.profile!==settings?.profile)return false;",ui)
         self.assertIn('id="odo-trajectory-host"',ui)
         self.assertNotIn("Wheel odom</span>",ui)
         self.assertNotIn("Madgwick IMU yaw",ui)
