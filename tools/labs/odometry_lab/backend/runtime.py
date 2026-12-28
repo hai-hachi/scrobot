@@ -8,6 +8,7 @@ from datetime import datetime,timezone
 from copy import deepcopy
 import io
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -22,7 +23,9 @@ import webbrowser
 
 import yaml
 
-from core import DEFAULTS, RATE_NAMES, duration as experiment_duration, validate
+from core import (
+    DEFAULTS, RATE_NAMES, duration as experiment_duration, relative, validate
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from shared.lab_configs import path_for as lab_yaml_path, read as read_lab_yaml, save as save_lab_yaml
@@ -57,6 +60,46 @@ def _settings_without_batch(raw):
         key: value for key, value in raw.items()
         if key not in {"pipeline", "pipeline_batch"}
     }
+
+
+def _compact_relative_path(rows, limit=32):
+    """Return a small initial-pose-aligned XY path for batch comparison."""
+    valid = sorted(
+        (row for row in rows if all(
+            key in row and row[key] is not None for key in ("t", "x", "y", "yaw")
+        )),
+        key=lambda row: row["t"],
+    )
+    valid = [row for index, row in enumerate(valid)
+             if index == 0 or row["t"] > valid[index-1]["t"]]
+    if len(valid) < 2:
+        return []
+    origin = valid[0]
+    stride = max(1, math.ceil((len(valid) - 1) / max(1, limit - 1)))
+    selected = valid[::stride]
+    if selected[-1] is not valid[-1]:
+        selected.append(valid[-1])
+    path = []
+    for row in selected[:limit]:
+        x, y, _ = relative(row, origin)
+        path.append([round(x, 4), round(y, 4)])
+    return path
+
+
+def _clean_relative_path(raw):
+    if not isinstance(raw, list):
+        return []
+    clean = []
+    for point in raw[:32]:
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            continue
+        try:
+            x, y = float(point[0]), float(point[1])
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(x) and math.isfinite(y):
+            clean.append([round(x, 4), round(y, 4)])
+    return clean if len(clean) >= 2 else []
 
 
 def validate_pipeline_batch(raw=None):
@@ -95,15 +138,30 @@ def validate_pipeline_batch(raw=None):
         raise ValueError("Pipeline batch results must be a list of at most 100 entries")
     clean_results = []
     allowed_result_keys = {
-        "config_id", "config_name", "ekf_position_rmse_m", "ekf_yaw_rmse_deg",
-        "wheel_position_rmse_m", "samples", "saved", "completed_at",
+        "config_id", "config_name", "position_rmse_m", "position_ise_m2_s",
+        "yaw_rmse_deg", "yaw_ise_deg2_s", "linear_velocity_rmse_m_s",
+        "linear_velocity_ise_m2_s", "angular_velocity_rmse_rad_s",
+        "angular_velocity_ise_rad2_s", "samples", "saved", "completed_at",
+        "trajectory",
     }
     for result in results:
         if not isinstance(result, dict):
             continue
-        clean_results.append({
+        clean = {
             key: value for key, value in result.items()
-            if key in allowed_result_keys
+            if key in allowed_result_keys and key != "trajectory"
+        }
+        # Migrate metric names from earlier ODOMETRY batch snapshots.
+        clean.setdefault("position_rmse_m", result.get("ekf_position_rmse_m"))
+        clean.setdefault("yaw_rmse_deg", result.get("ekf_yaw_rmse_deg"))
+        raw_path = result.get("trajectory")
+        if isinstance(raw_path, dict):
+            clean["trajectory"] = {
+                "ground_truth": _clean_relative_path(raw_path.get("ground_truth")),
+                "filtered": _clean_relative_path(raw_path.get("filtered")),
+            }
+        clean_results.append({
+            key: value for key, value in clean.items() if value is not None
         })
     return {"configs": clean_configs, "results": clean_results}
 
@@ -513,14 +571,27 @@ class Lab:
                 result["pipeline_config"]=deepcopy(self.active_pipeline_config)
                 stored=self._write_result(result)
                 metrics=result.get("metrics") or {}
-                ekf=metrics.get("ekf") or {}
-                wheel=metrics.get("wheel") or {}
+                filtered=metrics.get("filtered") or {}
+                position=filtered.get("position") or {}
+                yaw=filtered.get("yaw") or {}
+                linear=filtered.get("linear_velocity") or {}
+                angular=filtered.get("angular_velocity") or {}
+                data=result.get("data") or {}
                 summary={
                     "config_id":item["id"],"config_name":item["name"],
-                    "ekf_position_rmse_m":ekf.get("position_rmse_m"),
-                    "ekf_yaw_rmse_deg":ekf.get("yaw_rmse_deg"),
-                    "wheel_position_rmse_m":wheel.get("position_rmse_m"),
-                    "samples":ekf.get("samples"),
+                    "position_rmse_m":position.get("rmse"),
+                    "position_ise_m2_s":position.get("ise"),
+                    "yaw_rmse_deg":yaw.get("rmse"),
+                    "yaw_ise_deg2_s":yaw.get("ise"),
+                    "linear_velocity_rmse_m_s":linear.get("rmse"),
+                    "linear_velocity_ise_m2_s":linear.get("ise"),
+                    "angular_velocity_rmse_rad_s":angular.get("rmse"),
+                    "angular_velocity_ise_rad2_s":angular.get("ise"),
+                    "samples":position.get("samples"),
+                    "trajectory":{
+                        "ground_truth":_compact_relative_path(data.get("ground_truth", [])),
+                        "filtered":_compact_relative_path(data.get("ekf", [])),
+                    },
                     "saved":stored["saved"],
                     "completed_at":datetime.now(timezone.utc).isoformat(),
                 }
