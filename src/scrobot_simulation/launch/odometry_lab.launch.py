@@ -41,6 +41,8 @@ def generate_launch_description():
         Path(get_package_share_directory("scrobot_localization")) / "config/ekf.yaml",
     )
     mag = LaunchConfiguration("use_magnetometer")
+    use_madgwick = LaunchConfiguration("use_madgwick")
+    ekf_params = LaunchConfiguration("ekf_params")
     sim = include("scrobot_simulation", "simulation.launch.py", {
         "use_sim_time": "true",
         "world": LaunchConfiguration("world"),
@@ -57,7 +59,8 @@ def generate_launch_description():
     local = include("scrobot_localization", "localization.launch.py", {
         "use_sim_time": "true",
         "use_magnetometer": mag,
-        "ekf_params": LaunchConfiguration("ekf_params"),
+        "use_madgwick": use_madgwick,
+        "ekf_params": ekf_params,
     })
     # Reuse the published Mobility Lab wheel response, with no Nav2/smoother.
     # Exactly one publisher drives diff_drive_controller when motor mode is on.
@@ -82,6 +85,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("world", default_value=str(sim_share / "worlds/badminton_court.sdf")),
         DeclareLaunchArgument("use_magnetometer", default_value="true",
+                              choices=["true", "false"]),
+        DeclareLaunchArgument("use_madgwick", default_value="true",
                               choices=["true", "false"]),
         DeclareLaunchArgument("imu_rate_hz", default_value=str(rates["imu_hz"])),
         DeclareLaunchArgument("magnetometer_rate_hz",
