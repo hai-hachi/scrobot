@@ -1665,6 +1665,7 @@ function ensureCameraSimulationBadge(){
  if(health&&legacy){
   health.classList.remove('sc-infrastructure-message','sc-status-message');
   legacy.append(health);
+  window.SCROBOT?.syncInfrastructureMessages?.();
  }
  if(live)renderCameraInfrastructure(live);
 }
