@@ -283,6 +283,8 @@ class CoreTests(unittest.TestCase):
         self.assertNotIn("<canvas",ui)
         self.assertNotIn('let r=await api("/api/run",{});',ui)
         self.assertIn("Each trajectory is registered to its own pose at the first shared sample at or after t=0",ui)
+        self.assertIn("Ground truth and filtered odometry are registered to their own poses at the first shared sample",ui)
+        self.assertNotIn("All paths use the same Gazebo ground-truth pose at t=0",ui)
         self.assertIn("const NOMINAL_LINEAR_MPS=0.40",ui)
         self.assertIn("const NOMINAL_ANGULAR_RADPS=2.00",ui)
         self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))",ui)
