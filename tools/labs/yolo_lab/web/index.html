@@ -2426,7 +2426,7 @@ init().catch(e=>notify(e.message,true));
       const controls=oldAside?qa(':scope > .panel',oldAside):[];
       const panels=oldData?qa(':scope > .panel',oldData):[];
       const legacyNotes=oldData?qa(':scope > p',oldData):[];
-      const rates=controls[1],motion=controls[0];
+      const rates=controls[1];
       const telemetry=q(':scope > .odo-telemetry',main);
       if(telemetry){
         telemetry.classList.add('sc-telemetry');
@@ -2436,12 +2436,17 @@ init().catch(e=>notify(e.message,true));
       }
       if(rates){rename(q('h2',rates),'Sensor and estimator rates');byId('odo-source-rate-host').append(rates);}
       if(panels[0])byId('odo-source-health-host').append(panels[0]);
-      if(motion){rename(q('h2',motion),'Motion profile');byId('odo-motion-host').append(motion);}
+      // Move only the profile selector out of the hidden legacy control card.
+      // The card's action buttons remain addressable by the shared action bar.
+      const profileField=byId('profile')?.closest('.field');
+      if(profileField)byId('odo-profile-host').append(profileField);
       if(panels[1]){
         panels[1].classList.add('sc-trajectory-card');
         byId('odo-trajectory-host').append(panels[1]);
       }
       if(panels[2])panels[2].remove();
+      const metricGrid=byId('odo-filtered-metric-grid');
+      if(metricGrid)byId('odo-metrics-host').append(metricGrid);
       legacyNotes.forEach(note=>{
         note.classList.add('sc-description','odo-footnote');
         byId('odo-results-description-host').append(note);
