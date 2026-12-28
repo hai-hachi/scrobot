@@ -1234,10 +1234,10 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       if (empty) empty.hidden = gridInfrastructure
         ? infrastructureServices.size>0 || infrastructureState.size>0
         : Array.from(area.children).some(node => !node.hidden && Boolean(node.textContent.trim()));
-      window.SCROBOT?.applyInfrastructureConnectionState?.(
+      if(gridInfrastructure)renderInfrastructureCard();
+      else window.SCROBOT?.applyInfrastructureConnectionState?.(
         ['transport-error','http-error'].includes(window.__scConnection?.kind)
       );
-      renderInfrastructureCard();
     };
     window.SCROBOT.setInfrastructureServices = items => {
       if(!Array.isArray(items))return;
@@ -1291,10 +1291,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     };
     const offlineVisibility = new WeakMap();
     window.SCROBOT.applyInfrastructureConnectionState = offline => {
-      if(gridInfrastructure){
-        renderInfrastructureCard();
-        return;
-      }
+      if(gridInfrastructure)return;
       const area = q('.sc-status-messages', main);
       if (!area) return;
       Array.from(area.children).filter(node => node.id !== 'sc-connection-message').forEach(node => {
