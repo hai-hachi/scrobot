@@ -168,7 +168,7 @@ def validate_pipeline_batch(raw=None):
         "yaw_rmse_deg", "yaw_ise_deg2_s", "linear_velocity_rmse_m_s",
         "linear_velocity_ise_m2_s", "angular_velocity_rmse_rad_s",
         "angular_velocity_ise_rad2_s", "samples", "saved", "completed_at",
-        "trajectory", "error_series",
+        "trajectory", "error_series", "motion_settings",
     }
     for result in results:
         if not isinstance(result, dict):
@@ -186,6 +186,21 @@ def validate_pipeline_batch(raw=None):
                 "ground_truth": _clean_relative_path(raw_path.get("ground_truth")),
                 "filtered": _clean_relative_path(raw_path.get("filtered")),
             }
+        raw_motion = result.get("motion_settings")
+        if isinstance(raw_motion, dict):
+            motion_settings = {}
+            profile = raw_motion.get("profile")
+            if isinstance(profile, str) and profile.strip():
+                motion_settings["profile"] = profile.strip()[:40]
+            for key in ("linear_m_s", "angular_rad_s", "pre_s"):
+                try:
+                    value = float(raw_motion.get(key))
+                except (TypeError, ValueError):
+                    continue
+                if math.isfinite(value):
+                    motion_settings[key] = value
+            if motion_settings:
+                clean["motion_settings"] = motion_settings
         raw_errors = result.get("error_series")
         if isinstance(raw_errors, dict):
             error_series = {
