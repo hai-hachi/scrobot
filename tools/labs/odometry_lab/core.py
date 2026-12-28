@@ -448,13 +448,18 @@ def relative_xy_path(rows,origin=None,start_time=0.0):
     clean.sort(key=lambda row:row["t"])
     clean=[row for i,row in enumerate(clean)
            if i==0 or row["t"]>clean[i-1]["t"]]
-    if origin is None:
-        origin=interpolate_pose(clean,start_time)
-    if origin is None:
+    at_start=interpolate_pose(clean,start_time)
+    if at_start is None:
         return []
+    if origin is None:
+        origin=at_start
     points=[]
+    # Include the exact interpolated alignment pose even when this stream's
+    # publisher did not emit a sample at the selected common timestamp.
+    x,y,_=relative(at_start,origin)
+    points.append([round(x,4),round(y,4)])
     for row in clean:
-        if row["t"]<start_time:
+        if row["t"]<=start_time:
             continue
         x,y,_=relative(row,origin)
         points.append([round(x,4),round(y,4)])
