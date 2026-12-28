@@ -51,6 +51,16 @@ class OdometryYamlTests(unittest.TestCase):
         }
         self.assertFalse(odometry_runtime.experiment_streams_ready(stale_truth))
         self.assertFalse(odometry_runtime.experiment_streams_ready({**ready,"ready":False}))
+    def test_sequential_batch_restart_acknowledges_new_clock_and_discards_old_samples(self):
+        ros=(ROOT/"tools/labs/odometry_lab/ros_adapter.py").read_text()
+        runtime=(ROOT/"tools/labs/odometry_lab/backend/runtime.py").read_text()
+        self.assertIn("self.clock_guard.expect_restart(self.now())",ros)
+        self.assertIn('clock_event=self.clock_guard.observe(now)',ros)
+        self.assertIn('clock_event=="expected_reset"',ros)
+        self.assertIn("self.reset_epoch_streams()",ros)
+        self.assertIn("note_simulation_process_started()",runtime)
+        self.assertIn('status.get("clock_ready",False)',runtime)
+
     def test_ros_domain_validation_protects_hardware_and_mobility_domains(self):
         self.assertEqual(validate_ros_domain_id(78),78)
         self.assertEqual(validate_ros_domain_id(232),232)
