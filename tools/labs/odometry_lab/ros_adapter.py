@@ -278,13 +278,18 @@ class OdometryDriver(Node):
             self.streams={key: StreamMeter() for key in TOPICS}
 
     def _trajectory_status(self):
-        truth=self.run_data["ground_truth"]
-        origin=interpolate_pose(truth,0.0)
-        if origin is None:
+        names=("ekf","ground_truth")
+        origins={
+            name:interpolate_pose(self.run_data[name],0.0)
+            for name in names
+        }
+        if any(origin is None for origin in origins.values()):
             return {"ekf":[],"ground_truth":[]}
         paths={}
-        for name in ("ekf","ground_truth"):
-            points=relative_xy_path(self.run_data[name],origin=origin,start_time=0.0)
+        for name in names:
+            points=relative_xy_path(
+                self.run_data[name],origin=origins[name],start_time=0.0
+            )
             if len(points)>350:
                 indices=sorted({
                     round(index*(len(points)-1)/349)
