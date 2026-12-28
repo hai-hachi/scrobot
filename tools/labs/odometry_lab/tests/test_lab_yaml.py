@@ -716,7 +716,10 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertIn("function updateStartSimulationControl(state=last)",dashboard)
         self.assertIn("Another ODOMETRY action is still in progress.",dashboard)
         self.assertIn("Unavailable in --attach mode",dashboard)
-        self.assertIn("if(resultsRequested&&(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch))",dashboard)
+        self.assertIn("const shouldRenderBatchResults=window.SCROBOTODOMETRYBatch?.isResultsRequested?.()===true",dashboard)
+        self.assertIn("if(shouldRenderBatchResults&&(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch))",dashboard)
+        self.assertIn("resultsRevision:()=>loadedResultsRevision",dashboard)
+        self.assertIn("resultsRevision:window.SCROBOTODOMETRYBatch?.resultsRevision?.()??-1",dashboard)
 
     def test_dashboard_batch_visual_comparison_contract(self):
         dashboard=(ROOT/"tools/labs/odometry_lab/web/dashboard.html").read_text()
