@@ -39,7 +39,7 @@ a{color:#65dfd1}.note{border-left:2px solid var(--alert);padding-left:11px;color
 [hidden]{display:none!important}
 @media(max-width:850px){main{padding:12px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* MESH-style message ownership: keyed infrastructure, contextual notes, and two-line experiment status. */
+/* MESH reference presentation: identical Infrastructure, masthead and message surfaces. */
 body.sc-yolo .sc-infrastructure-panel{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:1px solid var(--sc-line);border-radius:6px;background:var(--sc-panel)}
 body.sc-yolo .sc-infrastructure-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0;margin:0 0 7px;padding:0 0 7px;border-bottom:1px solid var(--sc-line)}
 body.sc-yolo .sc-infrastructure-heading h2{margin:0;padding:0;border:0;font-size:12px;line-height:1.4;font-weight:700;color:var(--sc-text)}
@@ -50,14 +50,14 @@ body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-message:last-child{bord
 body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-label{font-weight:650;color:#c4d4e1;overflow-wrap:anywhere}
 body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-detail{min-width:0;color:var(--sc-muted);overflow-wrap:anywhere;white-space:pre-wrap}
 body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-empty{margin:0;padding:2px 0 0;color:var(--sc-muted);font-size:11px;line-height:1.45}
+body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-empty[hidden]{display:none!important}
 body.sc-yolo .sc-contextual-message{max-width:100%;overflow-wrap:anywhere}
-body.sc-yolo .sc-notice-host:not([hidden])::before{content:"Notification";display:block;margin:0 0 5px;color:var(--sc-muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-body.sc-yolo .sc-experiment-status{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:3px;min-width:245px;max-width:440px;margin:0;color:var(--sc-text);text-align:left}
-body.sc-yolo .sc-experiment-status[data-state="running"] .sc-experiment-heading{color:#91efb5}
-body.sc-yolo .sc-experiment-status[data-state="failed"] .sc-experiment-heading{color:#ff9aa0}
-body.sc-yolo .sc-experiment-status[data-state="completed"] .sc-experiment-heading{color:#91efb5}
-@media(max-width:900px){body.sc-yolo .sc-infrastructure-caption{text-align:left}body.sc-yolo .sc-experiment-status{min-width:0;max-width:none;width:100%;padding:0 0 8px;border-right:0;border-bottom:1px solid var(--sc-line)}}
+body.sc-yolo #connection,body.sc-yolo .sc-head-status .sc-runtime-badge{display:none!important}
+@media(max-width:900px){body.sc-yolo .sc-infrastructure-caption{text-align:left}}
 @media(max-width:650px){body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-message{grid-template-columns:minmax(0,1fr);gap:2px}}
+body.sc-yolo .sc-telemetry{gap:12px}
+body.sc-yolo .sc-telemetry>.metric{margin:0;min-width:0}
+@media(max-width:900px){body.sc-yolo :is(#geometry,#lighting,#benchmark)>.grid.sc-two>.panel{grid-column:1/-1}}
 
 /* SCROBOT_LAB_THEME_BEGIN */
 /* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
@@ -1701,8 +1701,20 @@ function fmt(value,digits=1){return value==null?"—":Number(value).toFixed(digi
 
 function renderYoloInfrastructure(s){
  const infra=window.SCROBOT,runtime=s?.runtime_contract||{},checks=runtime.readiness?.checks||{},
-       processes=s?.processes||{},gazebo=processes.gazebo||{};
- if(runtime.state==="failed"||s.phase==="failed"){
+       processes=s?.processes||{},gazebo=processes.gazebo||{},phase=s?.phase||"idle";
+ const failed=runtime.state==="failed"||phase==="failed";
+ const stopped=!failed&&(phase==="idle"||phase==="stopped"||runtime.state==="stopped");
+ const starting=["starting","generating","settling"].includes(phase)||runtime.state==="starting";
+ const degraded=runtime.state==="degraded";
+ const badge=$("yolo-simulation-badge");
+ if(badge){
+  const state=failed?"Failed":degraded?"Degraded":starting?"Starting":
+    (gazebo.alive===true||phase==="streaming")?"Running":stopped?"Stopped":"Waiting";
+  badge.hidden=false;badge.textContent="Simulation: "+state;
+  badge.dataset.state=state==="Failed"?"failed":state==="Degraded"?"warning":
+    state==="Running"?"ready":state==="Stopped"?"stopped":"pending";
+ }
+ if(failed){
   infra?.setInfrastructureMessage("yolo-runtime",runtime.error||s.error||"YOLO Lab Gazebo runtime failed. Open Diagnostics for process output.","error");
  }else infra?.clearInfrastructureMessage("yolo-runtime");
  if(["starting","degraded"].includes(runtime.state)&&runtime.readiness?.message){
@@ -1781,6 +1793,7 @@ async function poll(){
  $("depthWall").textContent=fmt(depth.wall_fps);
  $("depthMb").textContent=fmt(depth.mb_s,2);
  $("expectedMb").textContent=fmt(s.expected_mb_s?.total,1);
+ $("bridgeStatus").classList.add("sc-contextual-message");
  $("bridgeStatus").textContent=
   "Measured at ROS image subscriber after ros_gz_image; not native Gazebo FPS. "+(
   rgb.resolution?"RGB "+rgb.resolution.join("×")+", "+rgb.frames+" received frames.":"No RGB frames yet.");
@@ -1804,6 +1817,7 @@ async function poll(){
  $("lightingInfo").classList.add("sc-contextual-message");
  $("cameraFile").classList.add("sc-contextual-message");
  $("yoloFile").classList.add("sc-contextual-message");
+ $("spawnSourceInfo").classList.add("sc-contextual-message");
  $("previewStatus").textContent=s.preview?.input_resolution?
   "Actual RGB input "+s.preview.input_resolution.join("×")+
   " · previews generated: "+s.preview.generated_previews+
@@ -3399,6 +3413,11 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
         const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);runtimeBadges.push(sim);
         renderMeshInfrastructure();
+      }else if(lab==='camera'||lab==='yolo'){
+        const sim=create('span','sc-status-badge sc-infrastructure-badge','Simulation: Waiting');
+        sim.id=lab+'-simulation-badge';sim.dataset.state='pending';
+        sim.setAttribute('role','status');sim.setAttribute('aria-live','polite');
+        slot.append(sim);runtimeBadges.push(sim);
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
