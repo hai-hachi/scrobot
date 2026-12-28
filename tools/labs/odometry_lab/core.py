@@ -419,6 +419,69 @@ def quaternion_yaw(q):
                       1 - 2 * (y*y + z*z))
 
 
+class SimulationClockGuard:
+    """Distinguish an expected managed-Gazebo restart from a clock fault.
+
+    The ROS bridge stays alive while the managed Gazebo process is replaced.
+    During that interval /clock may retain the old time and then jump back to
+    zero. A restart is acknowledged only after the new process is launched
+    and the clock either visibly rewinds or starts advancing from an initial
+    near-zero epoch. Any later backward jump is unexpected and aborts a run.
+    """
+
+    def __init__(self):
+        self.last_time=None
+        self.restart_time=None
+        self.awaiting_restart=False
+        self.process_started=False
+
+    @property
+    def ready(self):
+        return not self.awaiting_restart
+
+    def expect_restart(self,current_time):
+        current_time=float(current_time)
+        if not math.isfinite(current_time):
+            raise ValueError("Simulation clock must be finite")
+        self.restart_time=current_time
+        self.awaiting_restart=True
+        self.process_started=False
+        self.last_time=current_time
+
+    def mark_process_started(self):
+        if self.awaiting_restart:
+            self.process_started=True
+
+    def observe(self,current_time):
+        """Return normal, waiting, expected_reset or unexpected_reset."""
+        current_time=float(current_time)
+        if not math.isfinite(current_time):
+            raise ValueError("Simulation clock must be finite")
+
+        if self.awaiting_restart:
+            if not self.process_started:
+                return "waiting"
+            baseline=self.restart_time or 0.0
+            if baseline>0.02:
+                if current_time>=baseline-0.02:
+                    return "waiting"
+            elif current_time<=0.02:
+                return "waiting"
+
+            self.awaiting_restart=False
+            self.restart_time=None
+            self.last_time=current_time
+            return "expected_reset"
+
+        if (self.last_time is not None and
+                current_time<self.last_time-0.02):
+            self.last_time=current_time
+            return "unexpected_reset"
+
+        self.last_time=current_time
+        return "normal"
+
+
 class StreamTiming:
     """Constant-memory timing statistics over a complete recording."""
 
