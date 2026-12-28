@@ -1804,113 +1804,136 @@ function fmt(x,dp=2){return x==null?"—":Number(x).toFixed(dp)}
 function drawCanvas(id,func){const c=$(id),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const g=c.getContext("2d");g.scale(d,d);func(g,r.width,r.height)}
 function lines(g,points,color,width=2){if(points.length<2)return;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=color;g.lineWidth=width;g.stroke()}
 function graph(name,trajectory){
- drawCanvas(name,(g,w,h)=>{
+ const canvasId="trajectory";
+ drawCanvas(canvasId,(g,w,h)=>{
   const padLeft=48,padRight=20,padTop=25,padBottom=34;
-  const ws=Math.max(1,w-padLeft-padRight),hs=Math.max(1,h-padTop-padBottom);
+  const plotW=Math.max(1,w-padLeft-padRight),plotH=Math.max(1,h-padTop-padBottom);
   const series=[];
-  const ordered=(rows,valid)=>rows
-   .filter(row=>row.t!=null&&valid(row)&&Number.isFinite(Number(row.t)))
-   .slice().sort((a,b)=>Number(a.t)-Number(b.t))
-   .filter((row,index,items)=>index===0||Number(row.t)>Number(items[index-1].t));
-  if(name==="trajectory"){
-   for(const [id,color] of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"]]){
-    const rows=ordered(trajectory[id]||[],r=>
-     r.x!=null&&r.y!=null&&r.yaw!=null&&Number.isFinite(Number(r.x))&&
-     Number.isFinite(Number(r.y))&&Number.isFinite(Number(r.yaw)));
-    if(rows.length<2)continue;
-    const origin=rows[0],c=Math.cos(Number(origin.yaw)),s=Math.sin(Number(origin.yaw));
-    series.push({id,color,coords:rows.map(row=>{
+  const colors=["#42d0c2","#aaa2ec","#78a9e8","#ed8ca8","#d7aa73","#91c4a4","#d9a0ec","#c3cf76"];
+  const configurations=(trajectory.configurations||[]).filter(item=>
+   Array.isArray(item.filtered)&&item.filtered.length>=2
+  );
+  if(configurations.length){
+   const reference=configurations.find(item=>item.ground_truth?.length>=2)?.ground_truth;
+   if(reference)series.push({id:"ground_truth",label:"Gazebo ground truth",color:"#f7b964",points:reference});
+   configurations.forEach((item,index)=>series.push({
+    id:item.config_id||String(index),
+    label:item.config_name||("Configuration "+(index+1)),
+    color:colors[index%colors.length],
+    points:item.filtered
+   }));
+  }else{
+   const relativePath=rows=>{
+    const ordered=(rows||[]).filter(row=>row.t!=null&&row.x!=null&&row.y!=null&&row.yaw!=null&&
+      Number.isFinite(Number(row.t))&&Number.isFinite(Number(row.x))&&
+      Number.isFinite(Number(row.y))&&Number.isFinite(Number(row.yaw)))
+     .slice().sort((a,b)=>Number(a.t)-Number(b.t))
+     .filter((row,index,items)=>index===0||Number(row.t)>Number(items[index-1].t));
+    if(ordered.length<2)return [];
+    const origin=ordered[0],c=Math.cos(Number(origin.yaw)),s=Math.sin(Number(origin.yaw));
+    return ordered.map(row=>{
      const dx=Number(row.x)-Number(origin.x),dy=Number(row.y)-Number(origin.y);
      return [c*dx+s*dy,-s*dx+c*dy];
-    })});
-   }
-  }else{
-   for(const [id,color] of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"],["imu_orientation","#ed8ca8"]]){
-    const rows=ordered(trajectory[id]||[],r=>r.yaw!=null&&Number.isFinite(Number(r.yaw)));
-    if(rows.length<2)continue;
-    const t0=Number(rows[0].t);let previousYaw=Number(rows[0].yaw),unwrapped=0;
-    const coords=rows.map((row,index)=>{
-     const yaw=Number(row.yaw);
-     if(index){
-      let delta=yaw-previousYaw;
-      delta=((delta+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
-      unwrapped+=delta;
-     }
-     previousYaw=yaw;
-     return [Number(row.t)-t0,unwrapped*180/Math.PI];
     });
-    series.push({id,color,coords});
-   }
+   };
+   const truth=relativePath(trajectory.ground_truth);
+   const filtered=relativePath(trajectory.ekf);
+   if(truth.length)series.push({id:"ground_truth",label:"Gazebo ground truth",color:"#f7b964",points:truth});
+   if(filtered.length)series.push({id:"filtered",label:"Filtered odometry",color:"#42d0c2",points:filtered});
+  }
+  const legend=$("trajectoryLegend");
+  if(legend){
+   legend.replaceChildren();
+   series.forEach(item=>{
+    const key=document.createElement("span");
+    key.style.setProperty("--key",item.color);
+    key.textContent=item.label;
+    legend.append(key);
+   });
   }
   if(!series.length){
-   g.fillStyle="#9fb3c4";g.font="11px system-ui";
+   g.fillStyle="#9fb3c4";g.font="12px system-ui";
    g.fillText("Run a trajectory to populate this plot",padLeft,h/2);
    return;
   }
-  const all=series.flatMap(item=>item.coords);
-  let xmin=Math.min(0,...all.map(point=>point[0]));
-  let xmax=Math.max(.1,...all.map(point=>point[0]));
-  let ymin=Math.min(0,...all.map(point=>point[1]));
-  let ymax=Math.max(.1,...all.map(point=>point[1]));
-  if(name==="trajectory"){
-   const marginX=Math.max(.05,(xmax-xmin)*.06);
-   const marginY=Math.max(.05,(ymax-ymin)*.06);
-   xmin-=marginX;xmax+=marginX;ymin-=marginY;ymax+=marginY;
-   // Match the data window to the canvas aspect ratio. This gives X and Y
-   // the same metres-per-pixel scale without wasting the wide plot area.
-   const aspect=ws/hs,spanX=xmax-xmin,spanY=ymax-ymin;
-   if(spanY<spanX/aspect){
-    const center=(ymin+ymax)/2,adjusted=spanX/aspect;
-    ymin=center-adjusted/2;ymax=center+adjusted/2;
-   }else if(spanX<spanY*aspect){
-    const center=(xmin+xmax)/2,adjusted=spanY*aspect;
-    xmin=center-adjusted/2;xmax=center+adjusted/2;
-   }
-  }else{
-   const marginY=Math.max(10,(ymax-ymin)*.1);
-   ymin-=marginY;ymax+=marginY;
+  const all=series.flatMap(item=>item.points);
+  let xmin=Math.min(0,...all.map(point=>Number(point[0])));
+  let xmax=Math.max(.1,...all.map(point=>Number(point[0])));
+  let ymin=Math.min(0,...all.map(point=>Number(point[1])));
+  let ymax=Math.max(.1,...all.map(point=>Number(point[1])));
+  const marginX=Math.max(.05,(xmax-xmin)*.06);
+  const marginY=Math.max(.05,(ymax-ymin)*.06);
+  xmin-=marginX;xmax+=marginX;ymin-=marginY;ymax+=marginY;
+  // Equal metres-per-pixel scale prevents horizontal or vertical distortion.
+  const aspect=plotW/plotH,spanX=xmax-xmin,spanY=ymax-ymin;
+  if(spanY<spanX/aspect){
+   const center=(ymin+ymax)/2,adjusted=spanX/aspect;
+   ymin=center-adjusted/2;ymax=center+adjusted/2;
+  }else if(spanX<spanY*aspect){
+   const center=(xmin+xmax)/2,adjusted=spanY*aspect;
+   xmin=center-adjusted/2;xmax=center+adjusted/2;
   }
-  const scaleX=ws/Math.max(.01,xmax-xmin);
-  const scaleY=hs/Math.max(.01,ymax-ymin);
-  const equalScale=name==="trajectory";
-  const scale=equalScale?Math.min(scaleX,scaleY):null;
-  const usedW=equalScale?(xmax-xmin)*scale:ws;
-  const usedH=equalScale?(ymax-ymin)*scale:hs;
-  const offsetX=equalScale?(ws-usedW)/2:0;
-  const offsetY=equalScale?(hs-usedH)/2:0;
-  const X=x=>padLeft+offsetX+(x-xmin)*(equalScale?scale:scaleX);
-  const Y=y=>h-padBottom-offsetY-(y-ymin)*(equalScale?scale:scaleY);
-
-  g.font="10px system-ui";g.strokeStyle="#2b4052";g.fillStyle="#9fb3c4";g.lineWidth=1;
+  const scale=Math.min(plotW/Math.max(.01,xmax-xmin),plotH/Math.max(.01,ymax-ymin));
+  const usedW=(xmax-xmin)*scale,usedH=(ymax-ymin)*scale;
+  const offsetX=(plotW-usedW)/2,offsetY=(plotH-usedH)/2;
+  const X=x=>padLeft+offsetX+(x-xmin)*scale;
+  const Y=y=>h-padBottom-offsetY-(y-ymin)*scale;
+  g.font="11px system-ui";g.strokeStyle="#2b4052";g.fillStyle="#9fb3c4";g.lineWidth=1;
   for(let i=0;i<5;i++){
-   const x=padLeft+i*ws/4,y=padTop+i*hs/4;
+   const x=padLeft+i*plotW/4,y=padTop+i*plotH/4;
    g.beginPath();g.moveTo(x,padTop);g.lineTo(x,h-padBottom);g.stroke();
    g.beginPath();g.moveTo(padLeft,y);g.lineTo(w-padRight,y);g.stroke();
   }
-  for(const item of series){
-   const points=item.coords.map(point=>[X(point[0]),Y(point[1])]);
-   lines(g,points,item.color,1.6);
+  series.forEach(item=>lines(g,item.points.map(point=>[X(Number(point[0])),Y(Number(point[1]))]),item.color,2));
+  g.fillStyle="#aebdca";g.font="11px system-ui";g.textAlign="center";
+  g.fillText("X (m)",padLeft+plotW/2,h-8);
+  g.save();g.translate(13,padTop+plotH/2);g.rotate(-Math.PI/2);
+  g.fillText("Y (m)",0,0);g.restore();
+  g.textAlign="left";g.fillText(xmin.toFixed(1),padLeft,h-8);
+  g.textAlign="right";g.fillText(xmax.toFixed(1),w-padRight,h-8);
+  g.fillText(ymax.toFixed(1),padLeft-6,padTop+7);
+  g.fillText(ymin.toFixed(1),padLeft-6,h-padBottom);
+  g.textAlign="left";
+ });
+}
+function drawMetricPlot(id,rows,unit,absolute=false){
+ drawCanvas(id,(g,w,h)=>{
+  const left=54,right=16,top=20,bottom=32,plotW=Math.max(1,w-left-right),plotH=Math.max(1,h-top-bottom);
+  const samples=(rows||[]).filter(row=>row.t!=null&&row.error!=null&&
+   Number.isFinite(Number(row.t))&&Number.isFinite(Number(row.error)))
+   .slice().sort((a,b)=>Number(a.t)-Number(b.t))
+   .filter((row,index,items)=>index===0||Number(row.t)>Number(items[index-1].t));
+  if(samples.length<2){
+   g.fillStyle="#aebdca";g.font="12px system-ui";
+   g.fillText("Complete a test to plot filtered-odometry error",left,h/2);
+   return;
   }
-  g.fillStyle="#9fb3c4";g.font="10px system-ui";
-  if(name==="trajectory"){
-   g.textAlign="center";g.fillText("X (m)",padLeft+ws/2,h-8);
-   g.save();g.translate(13,padTop+hs/2);g.rotate(-Math.PI/2);g.textAlign="center";
-   g.fillText("Y (m)",0,0);g.restore();
-   g.textAlign="left";g.fillText(xmin.toFixed(1),padLeft,h-8);
-   g.textAlign="right";g.fillText(xmax.toFixed(1),w-padRight,h-8);
-   g.fillText(ymax.toFixed(1),padLeft-6,padTop+7);
-   g.fillText(ymin.toFixed(1),padLeft-6,h-padBottom);
-   g.textAlign="left";
-  }else{
-   g.textAlign="center";g.fillText("Time (s)",padLeft+ws/2,h-8);
-   g.save();g.translate(13,padTop+hs/2);g.rotate(-Math.PI/2);g.textAlign="center";
-   g.fillText("Relative heading (deg)",0,0);g.restore();
-   g.textAlign="left";g.fillText(xmin.toFixed(1),padLeft,h-8);
-   g.textAlign="right";g.fillText(xmax.toFixed(1),w-padRight,h-8);
-   g.fillText(ymax.toFixed(1),padLeft-6,padTop+7);
-   g.fillText(ymin.toFixed(1),padLeft-6,h-padBottom);
-   g.textAlign="left";
+  const values=samples.map(row=>Number(row.error));
+  let ymin=absolute?0:Math.min(0,...values),ymax=Math.max(0,...values);
+  if(absolute)ymax=Math.max(.001,ymax);
+  const margin=Math.max(.001,(ymax-ymin)*.12);
+  ymin-=absolute?0:margin;ymax+=margin;
+  const xmin=Number(samples[0].t),xmax=Math.max(xmin+.01,Number(samples[samples.length-1].t));
+  const X=t=>left+(Number(t)-xmin)/(xmax-xmin)*plotW;
+  const Y=value=>h-bottom-(Number(value)-ymin)/(ymax-ymin)*plotH;
+  g.font="11px system-ui";g.strokeStyle="#2b4052";g.fillStyle="#aebdca";g.lineWidth=1;
+  for(let i=0;i<5;i++){
+   const x=left+i*plotW/4,y=top+i*plotH/4;
+   g.beginPath();g.moveTo(x,top);g.lineTo(x,h-bottom);g.stroke();
+   g.beginPath();g.moveTo(left,y);g.lineTo(w-right,y);g.stroke();
   }
+  if(!absolute&&ymin<0&&ymax>0){
+   g.strokeStyle="#6b8092";g.setLineDash([4,4]);g.beginPath();g.moveTo(left,Y(0));g.lineTo(w-right,Y(0));g.stroke();g.setLineDash([]);
+  }
+  lines(g,samples.map(row=>[X(row.t),Y(row.error)]),"#42d0c2",2);
+  g.fillStyle="#aebdca";g.font="11px system-ui";g.textAlign="center";
+  g.fillText("Time (s)",left+plotW/2,h-7);
+  g.save();g.translate(13,top+plotH/2);g.rotate(-Math.PI/2);g.fillText("Error ("+unit+")",0,0);g.restore();
+  g.textAlign="left";g.fillText(xmin.toFixed(1),left,h-7);
+  g.textAlign="right";g.fillText(xmax.toFixed(1),w-right,h-7);
+  g.fillText(ymax.toFixed(3),left-6,top+7);
+  g.fillText(ymin.toFixed(3),left-6,h-bottom);
+  g.textAlign="left";
  });
 }
 function renderOdometryExperimentStatus(s){
