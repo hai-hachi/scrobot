@@ -42,13 +42,19 @@ def generate_launch_description():
     from odometry_rate_config import load_rates, load_pipeline, prepare_configurations
     sim_pkg = Path(get_package_share_directory('scrobot_simulation'))
     odometry_config = sim_pkg / 'config/odometry_calibration.yaml'
+    odometry_document = yaml.safe_load(odometry_config.read_text(encoding='utf-8'))
     rates = load_rates(odometry_config)
     pipeline = load_pipeline(odometry_config)
+    pipeline_options = (
+        {'pipeline': pipeline}
+        if isinstance(odometry_document, dict) and 'pipeline' in odometry_document
+        else {}
+    )
     generated_odometry = prepare_configurations(
         rates,
         Path(get_package_share_directory('scrobot_control')) / 'config/controllers.yaml',
         Path(get_package_share_directory('scrobot_localization')) / 'config/ekf.yaml',
-        pipeline=pipeline,
+        **pipeline_options,
     )
     motor = mobility['motor']
     if motor['model'] not in ('baseline', 'first_order'):
