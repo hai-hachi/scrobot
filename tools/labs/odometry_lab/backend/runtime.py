@@ -175,7 +175,7 @@ def validate_pipeline_batch(raw=None):
             continue
         clean = {
             key: value for key, value in result.items()
-            if key in allowed_result_keys and key not in {"trajectory", "error_series"}
+            if key in allowed_result_keys and key not in {"trajectory", "error_series", "motion_settings"}
         }
         # Migrate metric names from earlier ODOMETRY batch snapshots.
         clean.setdefault("position_rmse_m", result.get("ekf_position_rmse_m"))
