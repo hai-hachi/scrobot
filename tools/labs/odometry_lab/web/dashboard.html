@@ -1755,7 +1755,7 @@ const NOMINAL_LINEAR_MPS=0.40;
 const NOMINAL_ANGULAR_RADPS=2.00;
 const NOMINAL_PRE_RUN_S=0.6;
 const keys=["profile","linear_m_s","angular_rad_s","pre_s","use_magnetometer","wheel_odom_hz","imu_hz","magnetometer_hz","ground_truth_hz","ekf_hz"];
-let first=false,busy=false,last=null;
+let first=false,busy=false,last=null,lastBatchPlotKey="";
 $("toggleGazeboGui").onclick=()=>invoke(async()=>{
  const closing=Boolean(last?.gazebo_gui?.running);
  await api(closing?"/api/gazebo-gui/close":"/api/gazebo-gui/open",{});
@@ -1819,7 +1819,9 @@ $("odo-load-yaml").onclick=()=>invoke(async()=>{
  else window.__odoPendingPipeline=result.pipeline;
  if(window.renderOdometryBatch)window.renderOdometryBatch({
   pipeline_batch:result.pipeline_batch,
-  batch_run:{state:"idle",results:result.pipeline_batch?.results||[]}
+  pipeline_batch_revision:result.pipeline_batch_revision,
+  pipeline_batch_full:true,
+  batch_run:{state:"idle"}
  });
  if(last){
   last={...last,settings:result.settings,pipeline:result.pipeline,
@@ -2108,68 +2110,81 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  metricValue("metric-physical-linear-ise",physical.linear_velocity?.ise,6);
  metricValue("metric-physical-angular-rmse",physical.angular_velocity?.rmse,4);
  metricValue("metric-physical-angular-ise",physical.angular_velocity?.ise,6);
- const savedBatchResults=s.batch_run?.results?.length?s.batch_run.results:(s.pipeline_batch?.results||[]);
+ const batchSnapshot=window.SCROBOTODOMETRYBatch?.get?.()||{};
+ const savedBatchResults=batchSnapshot.results?.length?batchSnapshot.results:(s.pipeline_batch?.results||[]);
+ const batchRevision=window.SCROBOTODOMETRYBatch?.revision?.()??s.pipeline_batch_revision??0;
+ const batchPlotKey=JSON.stringify({
+  revision:batchRevision,profile:s.settings?.profile,
+  linear_m_s:s.settings?.linear_m_s,angular_rad_s:s.settings?.angular_rad_s,pre_s:s.settings?.pre_s
+ });
  const sameMotion=(item,settings)=>{
   if(item.profile!==settings?.profile)return false;
   const motion=item.motion_settings;if(!motion)return true;
   return ["linear_m_s","angular_rad_s","pre_s"].every(key=>motion[key]==null||Math.abs(Number(motion[key])-Number(settings[key]))<1e-9);
  };
- const matchingResults=savedBatchResults.filter(item=>
+ const hasCompatibleBatch=savedBatchResults.some(item=>
   item.comparison_model==="ideal-reference-v1"&&sameMotion(item,s.settings)
  );
- const savedConfigOrder=new Map((s.pipeline_batch?.configs||[]).map((item,index)=>[item.id,index]));
- const coloredResults=matchingResults.map((item,index)=>{
-  const savedIndex=savedConfigOrder.get(item.config_id);
-  return {...item,color:configurationColor(Number.isInteger(savedIndex)?savedIndex:index)};
- });
- const matchingConfigurations=coloredResults.filter(item=>item.trajectory?.filtered?.length>=2)
-  .map(item=>({
-   config_id:item.config_id,config_name:item.config_name,
-   alignment_time_s:item.alignment_time_s,
-   reference:item.trajectory.reference,ground_truth:item.trajectory.ground_truth,
-   filtered:item.trajectory.filtered,color:item.color,
-   error_series:item.error_series||{}
-  }));
- const reference=matchingConfigurations.find(item=>item.reference?.length)?.reference||s.reference_path;
- renderTrajectoryPlot({...s.trajectory,reference,configurations:matchingConfigurations});
- const series=metrics.series||{};
- const renderConfigurationErrors=(id,key,unit,absolute=false)=>{
-  const rows=coloredResults.map((item,index)=>({
-   config_id:item.config_id,
-   config_name:configurationLegendName(item.config_name,index),
-   rows:item.error_series?.[key]||[],
-   color:item.color
-  })).filter(item=>item.rows.length>=2);
-  const physicalRows=coloredResults.map((item,index)=>({
-   config_name:configurationLegendName(item.config_name,index)+" · Gazebo vs ideal",
-   rows:item.physical_error_series?.[key]||[],
-   color:item.color,
-   dash:"dot",
-   width:1.8
-  })).filter(item=>item.rows.length>=2);
-  if(physicalRows.length){
-   rows.unshift(...physicalRows);
-  }else if(!matchingResults.length){
-   const currentPhysical=metrics.physical_series?.[key];
-   if(Array.isArray(currentPhysical)&&currentPhysical.length>=2){
-    rows.unshift({
-     config_name:"Gazebo vs ideal",
-     rows:currentPhysical,
-     color:"#f7d65c",
-     dash:"dot",
-     width:1.8
-    });
+ if(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch){
+  lastBatchPlotKey=batchPlotKey;
+  const matchingResults=savedBatchResults.filter(item=>
+   item.comparison_model==="ideal-reference-v1"&&sameMotion(item,s.settings)
+  );
+  const savedConfigs=s.pipeline_batch?.configs||batchSnapshot.configs||[];
+  const savedConfigOrder=new Map(savedConfigs.map((item,index)=>[item.id,index]));
+  const coloredResults=matchingResults.map((item,index)=>{
+   const savedIndex=savedConfigOrder.get(item.config_id);
+   return {...item,color:configurationColor(Number.isInteger(savedIndex)?savedIndex:index)};
+  });
+  const matchingConfigurations=coloredResults.filter(item=>item.trajectory?.filtered?.length>=2)
+   .map(item=>({
+    config_id:item.config_id,config_name:item.config_name,
+    alignment_time_s:item.alignment_time_s,
+    reference:item.trajectory.reference,ground_truth:item.trajectory.ground_truth,
+    filtered:item.trajectory.filtered,color:item.color,
+    error_series:item.error_series||{}
+   }));
+  const reference=matchingConfigurations.find(item=>item.reference?.length)?.reference||s.reference_path;
+  renderTrajectoryPlot({...s.trajectory,reference,configurations:matchingConfigurations});
+  const series=metrics.series||{};
+  const renderConfigurationErrors=(id,key,unit,absolute=false)=>{
+   const rows=coloredResults.map((item,index)=>({
+    config_id:item.config_id,
+    config_name:configurationLegendName(item.config_name,index),
+    rows:item.error_series?.[key]||[],
+    color:item.color
+   })).filter(item=>item.rows.length>=2);
+   const physicalRows=coloredResults.map((item,index)=>({
+    config_name:configurationLegendName(item.config_name,index)+" · Gazebo vs ideal",
+    rows:item.physical_error_series?.[key]||[],
+    color:item.color,
+    dash:"dot",
+    width:1.8
+   })).filter(item=>item.rows.length>=2);
+   if(physicalRows.length){
+    rows.unshift(...physicalRows);
+   }else if(!matchingResults.length){
+    const currentPhysical=metrics.physical_series?.[key];
+    if(Array.isArray(currentPhysical)&&currentPhysical.length>=2){
+     rows.unshift({
+      config_name:"Gazebo vs ideal",
+      rows:currentPhysical,
+      color:"#f7d65c",
+      dash:"dot",
+      width:1.8
+     });
+    }
    }
-  }
-  if(!matchingResults.length&&Array.isArray(series[key])&&series[key].length>=2){
-   rows.push({config_name:"Current estimator vs GT",rows:series[key],color:configurationColor(0)});
-  }
-  renderMetricPlot(id,rows,unit,absolute);
- };
- renderConfigurationErrors("metric-position","position","m",true);
- renderConfigurationErrors("metric-yaw","yaw","°",false);
- renderConfigurationErrors("metric-linear-velocity","linear_velocity","m/s",false);
- renderConfigurationErrors("metric-angular-velocity","angular_velocity","rad/s",false);
+   if(!matchingResults.length&&Array.isArray(series[key])&&series[key].length>=2){
+    rows.push({config_name:"Current estimator vs GT",rows:series[key],color:configurationColor(0)});
+   }
+   renderMetricPlot(id,rows,unit,absolute);
+  };
+  renderConfigurationErrors("metric-position","position","m",true);
+  renderConfigurationErrors("metric-yaw","yaw","°",false);
+  renderConfigurationErrors("metric-linear-velocity","linear_velocity","m/s",false);
+  renderConfigurationErrors("metric-angular-velocity","angular_velocity","rad/s",false);
+ }
  const infra=window.SCROBOT;
  if(s.server_error)infra?.setInfrastructureMessage('odometry-runtime',s.server_error,'error');
  else if(runtime.state==="failed")infra?.setInfrastructureMessage('odometry-runtime','Gazebo · the Odometry Lab runtime process exited. Open Runtime logs for process output.','error');
@@ -2186,19 +2201,23 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  if(["starting","degraded"].includes(runtime.state)&&runtime.readiness?.message)infra?.setInfrastructureMessage('odometry-runtime-readiness',runtime.readiness.message,runtime.state==="degraded"?"error":"warning");
  else infra?.clearInfrastructureMessage('odometry-runtime-readiness');
 }
-let latestStatusPoll=0;
+let statusPollInFlight=false;
 async function poll(){
- const requestId=++latestStatusPoll;
+ if(statusPollInFlight)return;
+ statusPollInFlight=true;
  try{
   const r=await scStatusRequest("/api/status",{cache:"no-store"});
   if(!r.ok)throw Error("HTTP "+r.status);
   const state=await r.json();
-  if(requestId===latestStatusPoll)display(state);
+  display(state);
  }catch(e){
-  if(requestId===latestStatusPoll)$("readiness").textContent="";
+  $("readiness").textContent="";
+ }finally{
+  statusPollInFlight=false;
+  window.setTimeout(poll,1000);
  }
 }
-setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));poll();
+window.addEventListener("resize",()=>last&&display(last));poll();
 
 /* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
 (function(){
@@ -3807,6 +3826,11 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
   let batch={configs:[],results:[]};
   let batchLoaded=false;
   let lastBatchJson='';
+  let loadedBatchRevision=-1;
+  let observedBatchRevision=-1;
+  let batchFetchInFlight=false;
+  let localBatchMutationEpoch=0;
+  let lastRenderedResultsKey='';
   const pendingSelections=new Map();
   // Keep Save Configuration visible while the initial YAML-backed state loads.
   // The click handler gives a specific loading message until it is safe to save.
@@ -3815,6 +3839,52 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
   let lastResultJson='';
 
   const readPipeline=()=>window.SCROBOTODOMETRYPipeline.get();
+  function applyPendingSelections(){
+    for(const [id,selected] of pendingSelections){
+      const item=(batch.configs||[]).find(entry=>entry.id===id);
+      if(!item)continue;
+      if(item.selected===selected)pendingSelections.delete(id);
+      else item.selected=selected;
+    }
+  }
+  function refreshBatchSnapshot(){
+    if(batchFetchInFlight)return;
+    batchFetchInFlight=true;
+    const mutationEpoch=localBatchMutationEpoch;
+    apiGet('/api/pipeline/batch').then(snapshot=>{
+      if(mutationEpoch!==localBatchMutationEpoch)return;
+      const revision=Number(snapshot.revision)||0;
+      if(revision<loadedBatchRevision)return;
+      batch=snapshot.pipeline_batch||{configs:[],results:[]};
+      loadedBatchRevision=revision;
+      applyPendingSelections();
+      batchLoaded=true;
+      addButton.disabled=false;
+      renderList();
+      if(status.textContent.startsWith('Loading saved configurations')){
+        status.textContent='Loaded '+(batch.configs||[]).length+' saved configuration(s).';
+        status.classList.remove('is-error');
+      }
+      const settings=last?.settings||{};
+      const resultsKey=JSON.stringify({
+        revision:loadedBatchRevision,profile:settings.profile,
+        linear_m_s:settings.linear_m_s,angular_rad_s:settings.angular_rad_s,pre_s:settings.pre_s
+      });
+      renderResults(batch.results||[],settings);
+      lastRenderedResultsKey=resultsKey;
+      if(last)display(last);
+    }).catch(error=>{
+      status.textContent='Unable to load saved configurations: '+error.message;
+      status.classList.add('is-error');
+    }).finally(()=>{
+      batchFetchInFlight=false;
+      if(observedBatchRevision!==loadedBatchRevision)refreshBatchSnapshot();
+    });
+  }
+  window.SCROBOTODOMETRYBatch={
+    get:()=>batch,
+    revision:()=>loadedBatchRevision
+  };
   const describePipeline=state=>{
     const names={x:'X',y:'Y',yaw:'Yaw',vx:'VX',vy:'VY',vyaw:'VYaw'};
     const nodes=state.nodes||{};
@@ -3860,6 +3930,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
           // The targeted response acknowledges the mutation without sending
           // the full result history back to the browser.
           pendingSelections.delete(config.id);
+          localBatchMutationEpoch+=1;
           lastBatchJson=JSON.stringify(batch.configs||[]);
           status.textContent='Saved configuration selection.';
           status.classList.remove('is-error');
@@ -3928,6 +3999,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
           batch.configs=batch.configs.filter(item=>item.id!==config.id);
           batch.results=(batch.results||[]).filter(item=>item.config_id!==config.id);
           pendingSelections.delete(config.id);
+          localBatchMutationEpoch+=1;
           lastBatchJson='';
           renderList();
           status.textContent='Removed '+config.name+' and its saved results.';
@@ -4074,6 +4146,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       };
       const saved=await api('/api/pipeline/batch/add',{config});
       batch.configs.push(saved.config||config);
+      localBatchMutationEpoch+=1;
       lastBatchJson='';
       renderList();
       status.textContent='Saved '+config.name+' to the Odometry Lab YAML.';
@@ -4116,19 +4189,27 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
   });
   function renderFromServerState(serverState){
     if(serverState?.pipeline_batch){
-      batch=serverState.pipeline_batch;
-      for(const [id,selected] of pendingSelections){
-        const item=batch.configs.find(entry=>entry.id===id);
-        if(!item)continue;
-        if(item.selected===selected)pendingSelections.delete(id);
-        else item.selected=selected;
+      const incoming=serverState.pipeline_batch;
+      if(serverState.pipeline_batch_full){
+        batch=incoming;
+        loadedBatchRevision=Number(serverState.pipeline_batch_revision)||loadedBatchRevision;
+        observedBatchRevision=loadedBatchRevision;
+        batchLoaded=true;
+        applyPendingSelections();
+        lastBatchJson='';
+        renderList();
+        localBatchMutationEpoch+=1;
+      }else{
+        batch.configs=incoming.configs||[];
+        applyPendingSelections();
+        renderList();
+        observedBatchRevision=Number(serverState.pipeline_batch_revision)||0;
+        if(observedBatchRevision!==loadedBatchRevision)refreshBatchSnapshot();
       }
-      batchLoaded=true;
       addButton.disabled=false;
-      renderList();
     }
     const run=serverState?.batch_run||{};
-    const selectedCount=(batch.configs||[]).filter(item=>item.selected).length;
+    const selectedCount=(serverState?.pipeline_batch?.configs||batch.configs||[]).filter(item=>item.selected).length;
     runButton.disabled=run.state==='running'||selectedCount===0;
     if(run.state==='running'){
       status.textContent=batchProgressText(run);
@@ -4140,13 +4221,25 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
     }else if(run.state==='complete'){
       status.textContent='Completed '+(run.completed||0)+' configuration(s). Results are ranked below by EKF position RMSE.';
       status.classList.remove('is-error');
-    }else{
+    }else if(batchLoaded){
       runButton.disabled=false;
+      if(status.textContent.startsWith('Loading saved configurations')){
+        status.textContent='Loaded '+(batch.configs||[]).length+' saved configuration(s).';
+        status.classList.remove('is-error');
+      }
     }
-    const results=run.results?.length?run.results:(batch.results||[]);
-    renderResults(results,serverState.settings);
+    const settings=serverState.settings||{};
+    const resultsKey=JSON.stringify({
+      revision:loadedBatchRevision,profile:settings.profile,
+      linear_m_s:settings.linear_m_s,angular_rad_s:settings.angular_rad_s,pre_s:settings.pre_s
+    });
+    if(batchLoaded&&resultsKey!==lastRenderedResultsKey){
+      renderResults(batch.results||[],settings);
+      lastRenderedResultsKey=resultsKey;
+    }
   }
   window.renderOdometryBatch=renderFromServerState;
+  refreshBatchSnapshot();
 })();
 </script>
 </body></html>
