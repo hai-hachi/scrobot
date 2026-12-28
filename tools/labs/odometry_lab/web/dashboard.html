@@ -3603,8 +3603,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
       for(const [id,selected] of pendingSelections){
         const item=batch.configs.find(entry=>entry.id===id);
         if(!item)continue;
-        if(item.selected===selected)pendingSelections.delete(id);
-        else item.selected=selected;
+        if(item.selected!==selected)item.selected=selected;
       }
       if(!render){
         for(const item of batch.configs){
