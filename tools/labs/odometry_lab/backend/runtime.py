@@ -24,7 +24,8 @@ import webbrowser
 import yaml
 
 from core import (
-    DEFAULTS, RATE_NAMES, duration as experiment_duration, relative, validate
+    DEFAULTS, RATE_NAMES, duration as experiment_duration, reference_path,
+    relative, validate
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -580,6 +581,10 @@ class Lab:
                 summary={
                     "config_id":item["id"],"config_name":item["name"],
                     "profile":result.get("settings",{}).get("profile"),
+                    "motion_settings":{
+                        key:result.get("settings",self.settings).get(key)
+                        for key in ("profile","linear_m_s","angular_rad_s","pre_s")
+                    },
                     "position_rmse_m":position.get("rmse"),
                     "position_ise_m2_s":position.get("ise"),
                     "yaw_rmse_deg":yaw.get("rmse"),
@@ -590,6 +595,7 @@ class Lab:
                     "angular_velocity_ise_rad2_s":angular.get("ise"),
                     "samples":position.get("samples"),
                     "trajectory":{
+                        "reference":reference_path(result.get("settings") or self.settings),
                         "ground_truth":_compact_relative_path(data.get("ground_truth", [])),
                         "filtered":_compact_relative_path(data.get("ekf", [])),
                     },
@@ -707,6 +713,7 @@ class Lab:
             status.update({
                 "runtime_contract":runtime_contract,
                 "settings":dict(self.settings),
+                "reference_path":reference_path(self.settings),
                 "pipeline":deepcopy(self.current_pipeline),
                 "pipeline_batch":deepcopy(self.pipeline_batch),
                 "batch_run":deepcopy(self.batch_status),
