@@ -1832,11 +1832,18 @@ $("odo-load-yaml").onclick=()=>invoke(async()=>{
  await poll();
 });
 $("start-simulation").onclick=()=>invoke(async()=>{
- await api("/api/settings",fields());
- await syncCurrentPipeline();
- await api("/api/simulation/start",{});
- show("Odometry Lab simulation started. Waiting for wheel and sensor feedback.");
- await poll();
+  const requestedSettings=fields();
+  if(!last||keys.some(key=>requestedSettings[key]!==last.settings?.[key])){
+    await api("/api/settings",requestedSettings);
+  }
+  const requestedPipeline=currentPipeline();
+  if(!requestedPipeline)throw Error("Estimator pipeline editor is not ready");
+  if(!last||JSON.stringify(requestedPipeline)!==JSON.stringify(last.pipeline||{})){
+    await api("/api/pipeline/current",requestedPipeline);
+  }
+  await api("/api/simulation/start",{});
+  show("Odometry Lab simulation started. Waiting for wheel and sensor feedback.");
+  await poll();
 });
 $("stop-simulation").onclick=()=>invoke(async()=>{
  await api("/api/simulation/stop",{});
@@ -2125,7 +2132,7 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
  const hasCompatibleBatch=savedBatchResults.some(item=>
   item.comparison_model==="ideal-reference-v1"&&sameMotion(item,s.settings)
  );
- if(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch){
+ if(resultsRequested&&(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch)){
   lastBatchPlotKey=batchPlotKey;
   const matchingResults=savedBatchResults.filter(item=>
    item.comparison_model==="ideal-reference-v1"&&sameMotion(item,s.settings)
@@ -3877,7 +3884,6 @@ window.addEventListener("resize",()=>last&&display(last));poll();
       status.classList.add('is-error');
     }).finally(()=>{
       batchFetchInFlight=false;
-      if(observedBatchRevision!==loadedBatchRevision)refreshBatchSnapshot();
     });
   }
   function refreshBatchResults(){
@@ -3902,7 +3908,6 @@ window.addEventListener("resize",()=>last&&display(last));poll();
       status.classList.add('is-error');
     }).finally(()=>{
       batchResultsFetchInFlight=false;
-      if(resultsRequested&&loadedResultsRevision!==loadedBatchRevision)refreshBatchResults();
     });
   }
   window.SCROBOTODOMETRYBatch={
