@@ -77,6 +77,61 @@ class CoreTests(unittest.TestCase):
             MAX_WHEEL_MPS+1e-9,
         )
 
+    def test_managed_gazebo_clock_rewind_is_not_treated_as_a_fault(self):
+        guard=SimulationClockGuard()
+        guard.expect_restart(12.5)
+        self.assertFalse(guard.ready)
+        # The old Gazebo clock may continue to be visible until its process
+        # exits. It must not be treated as the replacement clock.
+        self.assertEqual(guard.observe(12.6),"waiting")
+        guard.mark_process_started()
+        self.assertEqual(guard.observe(12.6),"waiting")
+        self.assertEqual(guard.observe(0.01),"expected_reset")
+        self.assertTrue(guard.ready)
+        self.assertEqual(guard.observe(0.10),"normal")
+        self.assertEqual(guard.observe(0.0),"unexpected_reset")
+
+        # First launch has no prior non-zero /clock epoch. It becomes ready
+        # only after the new simulator clock starts advancing from zero.
+        first=SimulationClockGuard()
+        first.expect_restart(0.0)
+        first.mark_process_started()
+        self.assertEqual(first.observe(0.01),"waiting")
+        self.assertEqual(first.observe(0.03),"expected_reset")
+        self.assertTrue(first.ready)
+
+    def test_ekf_initial_state_matches_the_odometry_spawn_pose(self):
+        pose=validate_initial_pose(ODOMETRY_INITIAL_POSE)
+        self.assertEqual(pose,{"x":0.0,"y":0.0,"yaw":0.0})
+        self.assertEqual(
+            ekf_initial_state(pose),
+            [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+        )
+        launch=(REPO/"src/scrobot_simulation/launch/odometry_lab.launch.py").read_text()
+        self.assertIn("ODOMETRY_INITIAL_POSE",launch)
+        self.assertIn('initial_pose=ODOMETRY_INITIAL_POSE',launch)
+
+        controllers=REPO/"src/scrobot_control/config/controllers.yaml"
+        ekf=REPO/"src/scrobot_localization/config/ekf.yaml"
+        with tempfile.TemporaryDirectory() as td:
+            produced=prepare_configurations(
+                DEFAULT_RATES,controllers,ekf,td,
+                pipeline=DEFAULT_PIPELINE,initial_pose=pose,
+            )
+            params=yaml.safe_load(
+                Path(produced["ekf_params"]).read_text()
+            )["ekf_filter_node"]["ros__parameters"]
+        self.assertEqual(params["initial_state"],ekf_initial_state(pose))
+
+        for bad in (
+            {"x":0.0,"y":0.0},
+            {"x":0.0,"y":0.0,"yaw":float("nan")},
+            {"x":False,"y":0.0,"yaw":0.0},
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    validate_initial_pose(bad)
+
     def test_nav2_shared_wheel_speed_envelope_preserves_curvature(self):
         self.assertAlmostEqual(WHEEL_RADIUS_M,0.05)
         self.assertAlmostEqual(WHEEL_SEPARATION,0.42)
@@ -756,8 +811,12 @@ class CoreTests(unittest.TestCase):
                 "wheel_fields":["x","y","vyaw"],
                 "imu_feedthrough":False,
             }
-            produced=prepare_configurations(DEFAULT_RATES,controllers,ekf,td,pipeline=pipeline)
+            produced=prepare_configurations(
+                DEFAULT_RATES,controllers,ekf,td,pipeline=pipeline,
+                initial_pose=ODOMETRY_INITIAL_POSE,
+            )
             config=yaml.safe_load(Path(produced["ekf_params"]).read_text())["ekf_filter_node"]["ros__parameters"]
+            self.assertEqual(config["initial_state"],ekf_initial_state(ODOMETRY_INITIAL_POSE))
             self.assertEqual(config["odom0_config"][0],True)
             self.assertEqual(config["odom0_config"][1],True)
             self.assertEqual(config["odom0_config"][7],False)
