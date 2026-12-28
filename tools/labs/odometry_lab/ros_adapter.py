@@ -90,19 +90,27 @@ class OdometryDriver(Node):
         return self.get_clock().now().nanoseconds * 1e-9
 
     def push(self, name, msg, data):
-        t = timestamp(msg, self.now())
-        frame = getattr(getattr(msg, "header", None), "frame_id", "")
+        t=timestamp(msg,self.now())
+        if not math.isfinite(t):
+            return False
+        # A single malformed numeric field must not poison analysis or the
+        # strict JSON status response with NaN/Infinity.
+        for value in data.values():
+            if isinstance(value,(int,float)) and not math.isfinite(float(value)):
+                return False
+        frame=getattr(getattr(msg,"header",None),"frame_id","")
         with self.lock:
-            meter = self.streams[name]
-            meter.add(t, frame)
-            record = {"t": round(t, 6), **data}
+            meter=self.streams[name]
+            meter.add(t,frame)
+            record={"t":round(t,6),**data}
             self.history[name].append(record)
-            if len(self.history[name]) > 3000:
+            if len(self.history[name])>3000:
                 del self.history[name][:-3000]
-            if self.state in ("pre", "running") and self.start_at is not None:
-                row = {**record, "t": round(t - self.start_at, 6)}
-                if len(self.run_data[name]) < 15000:
+            if self.state in ("pre","running") and self.start_at is not None:
+                row={**record,"t":round(t-self.start_at,6)}
+                if len(self.run_data[name])<15000:
                     self.run_data[name].append(row)
+        return True
 
     def receive_odom(self, name, msg):
         p=msg.pose.pose.position
@@ -119,8 +127,8 @@ class OdometryDriver(Node):
             "pose_cov_yaw":float(msg.pose.covariance[35]),
             "child_frame":msg.child_frame_id,
         }
-        self.push(name,msg,data)
-        if name=="ground_truth":
+        accepted=self.push(name,msg,data)
+        if accepted and name=="ground_truth":
             with self.lock:
                 self.latest_pose=(data["x"],data["y"],data["yaw"])
 
