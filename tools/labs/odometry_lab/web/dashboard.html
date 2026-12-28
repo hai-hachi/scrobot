@@ -1340,6 +1340,37 @@ body.sc-odometry .sc-view .odo-flow-node strong,
 body.sc-odometry .sc-view .odo-metric-card-heading h3{font-size:13px!important}
 body.sc-odometry .sc-view .odo-metric-card-heading span{font-size:11px!important}
 body.sc-odometry .sc-view .odo-metric-card-heading b{font-size:14px!important}
+/* Keep dense pipeline annotations and batch controls readable at normal desktop zoom. */
+body.sc-odometry .sc-view :is(
+ .odo-pill,.odo-node,.odo-node code,.odo-node span,.odo-pipeline-arrows,.odo-pipeline-down span,
+ .odo-ground-truth small,.odo-ground-truth code,.odo-ground-truth p,
+ .odo-topology-row p,.odo-integrity p,.odo-source-list strong,.odo-source-list code,.odo-source-list small,
+ .odo-note-row,.odo-subheading p,.odo-editor-item code,.odo-editor-item small,.odo-editor-notice,
+ .odo-ekf-slot code,.odo-ekf-slot small,.odo-baseline-grid small,.odo-secondary-button,
+ .odo-lane-heading strong,.odo-flow-node code,.odo-flow-node p,.odo-node-meta,.odo-inline-select,
+ .odo-inline-select select,.odo-node-output>span,.odo-node-output>small,.odo-route-toggle,
+ .odo-input-options label,.odo-output-routes label,.odo-raw-bypass-control label,.odo-node-editor-link,
+ .odo-input-summary,.odo-raw-bypass-control strong,.odo-raw-bypass-control small,
+ .odo-ekf-summary-count span,.odo-field-source-heading strong,.odo-field-source-heading code,
+ .odo-field-count,.odo-field-groups>div>b,.odo-field-options label,.odo-field-note,
+ .odo-ekf-summary-row strong,.odo-ekf-summary-row small,.odo-ekf-summary-row>span,
+ .odo-summary-output>span,.odo-summary-output small,.odo-validation-item strong,
+ .odo-validation-item small,.odo-correlation-note strong,.odo-correlation-note p,
+ .odo-editor-preview-grid small,.odo-editor-preview-grid strong,.odo-editor-preview-grid p,
+ .odo-editor-preview-note,.odo-slot-fields label,.odo-slot-feedthrough label,
+ .odo-slot-feedthrough small,.odo-slot-note,.odo-batch-empty,.odo-batch-select,
+ .odo-batch-config-main strong,.odo-batch-config-main small,.odo-batch-config-actions button,
+ .odo-batch-status,.odo-batch-best,.odo-motion-readout,.odo-results-empty
+){font-size:11px!important;line-height:1.45}
+body.sc-odometry .sc-view .odo-note-row,
+body.sc-odometry .sc-view .odo-editor-notice,
+body.sc-odometry .sc-view .odo-results-empty{font-size:12px!important;line-height:1.5}
+body.sc-odometry .sc-view .odo-flow-node strong,
+body.sc-odometry .sc-view .odo-lane-heading strong,
+body.sc-odometry .sc-view .odo-metric-card-heading h3{font-size:13px!important}
+body.sc-odometry .sc-hero .odo-telemetry .metric span{font-size:11px!important;line-height:1.45}
+body.sc-odometry .sc-masthead .sc-brand small,
+body.sc-odometry .sc-masthead .sc-family{font-size:11px!important}
 body.sc-odometry .odo-run-grid .sc-card{min-width:0}
 body.sc-odometry .odo-pipeline-board .odo-lane-heading small,
 body.sc-odometry .odo-pipeline-board .odo-node-type,
