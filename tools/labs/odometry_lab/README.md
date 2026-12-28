@@ -337,8 +337,12 @@ independent and exact.
 The batch table ranks configurations by **estimator position RMSE versus
 Gazebo**. Separate Gazebo-versus-ideal position and yaw RMSE columns expose
 physical tracking deviation and are not included in that estimator ranking.
-Each batch result saves a compact ideal reference, ground-truth path,
-filtered path, estimator error series and physical error series. The Results
+Each new batch result saves the `ideal-reference-v1` comparison-model
+marker, compact ideal reference, ground-truth path, filtered path, estimator
+error series and physical error series. Historical results created with the
+old limiter-shaped reference remain in YAML but are hidden from the new plots
+and ranking; rerun those configurations to compare them against the independent
+ideal reference. The Results
 workspace places the square trajectory at half width and stacks the four
 metric plots in the other half; all four metric cards share the trajectory
 card's total height. Configuration comparison occupies its own full-width
