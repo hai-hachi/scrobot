@@ -385,28 +385,35 @@ class Lab:
     def start_simulation(self):
         if self.attach:
             raise RuntimeError("Cannot start a simulation in attach mode")
-        if self.proc is not None and self.proc.poll() is None:
-            return {"started":True,"already_running":True}
-        self._ensure_bridge()
+        with self.lock:
+            if self.restarting:
+                raise RuntimeError("Simulation restart is already in progress")
+            if self.proc is not None and self.proc.poll() is None:
+                return {"started":True,"already_running":True}
+            self._ensure_bridge()
         return self.restart()
 
     def stop_sim(self, *, close_bridge=False):
-        self.gui.close()
-        if self.bridge is not None and close_bridge:
-            try:
-                self.bridge.node.abort()
-            finally:
-                self.bridge.close()
+        # This helper is used by HTTP actions, restart and shutdown. Keep process
+        # and bridge transitions atomic relative to concurrent requests/status.
+        with self.lock:
+            self.gui.close()
+            if self.bridge is not None and close_bridge:
+                bridge=self.bridge
                 self.bridge=None
-        proc=self.proc
-        self.proc=None
-        if proc is not None:
-            stop_process(proc, timeouts=(4, 2, 1))
-        if self.log is not None:
-            self.log.close()
-            self.log=None
-        if close_bridge:
-            self.active_rates=None
+                try:
+                    bridge.node.abort()
+                finally:
+                    bridge.close()
+            proc=self.proc
+            self.proc=None
+            if proc is not None:
+                stop_process(proc, timeouts=(4, 2, 1))
+            if self.log is not None:
+                self.log.close()
+                self.log=None
+            if close_bridge:
+                self.active_rates=None
 
     def restart(self, pipeline=None, pipeline_config=None):
         if self.attach:
@@ -944,6 +951,8 @@ class Lab:
 
     def stop_simulation(self):
         with self.lock:
+            if self.restarting:
+                raise RuntimeError("Cannot stop Gazebo while a simulation restart is in progress")
             if self.batch_thread is not None and self.batch_thread.is_alive():
                 raise RuntimeError(
                     "Cannot stop Gazebo while a configuration batch is running. "
@@ -953,6 +962,20 @@ class Lab:
             return {"stopped":True}
 
     def close(self):
-        self.stop_sim(close_bridge=True)
+        # Shutdown may be initiated while a batch is waiting on simulation
+        # readiness. Stop Gazebo but retain the ROS bridge until that worker
+        # observes process exit, records a terminal state and saves partial data.
+        with self.lock:
+            worker=self.batch_thread
+            active=worker is not None and worker.is_alive()
+            if active and self.bridge is not None:
+                self.bridge.node.abort()
+            self.stop_sim(close_bridge=not active)
+        if active:
+            worker.join(timeout=8.0)
+            with self.lock:
+                if worker.is_alive():
+                    raise RuntimeError("ODOMETRY batch worker did not stop during backend shutdown")
+                self.stop_sim(close_bridge=True)
 
 
