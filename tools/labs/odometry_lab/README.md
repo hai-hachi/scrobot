@@ -137,28 +137,38 @@ URDF, rather than being duplicated as chassis-specific constants:
 | Derived linear acceleration | 2.09440 m/s² |
 | Derived angular acceleration | 9.97331 rad/s² |
 
-The limiter first scales linear and angular velocity together in wheel space,
-so the requested curvature is preserved. It then ramps the left and right
-wheel speeds independently by at most the shared wheel acceleration per
-simulated second. This is applied at 100 simulated Hz, including the ramp
-down after completion or cancellation.
+The live command path uses the shared wheel limiter. It scales linear and
+angular velocity together in wheel space to preserve requested curvature,
+then ramps the left and right wheel speeds independently by at most the
+shared wheel acceleration per simulated second. It runs at 100 simulated Hz,
+including the ramp down after completion or cancellation.
+
+The ideal reference is independent of that limiter. It is generated from
+mathematical path geometry and a separate time parameterization. The limiter
+can change the realized Gazebo path, but it can never reshape the reference.
 
 The Experiment view exposes only a **motion-profile dropdown**. Nominal
-targets are fixed at **0.40 m/s linear** and **2.00 rad/s angular**; there
-are no separate speed sliders. Each profile derives its segment commands
-from those targets:
-- **Straight / reverse:** ±0.40 m/s with zero yaw rate.
-- **Spin:** 0.0 m/s with ±2.00 rad/s yaw.
-- **Square:** 0.40 m/s on each leg, followed by 2.00 rad/s in-place turns.
-- **Figure-eight:** 0.24 m/s forward with alternating ±2.00 rad/s yaw;
-  the combined wheel demand exceeds the rim-speed cap, so the shared
-  limiter scales both values by the same factor to preserve curvature.
-- **Stationary:** zero velocity.
+targets are fixed at **0.40 m/s linear** and **2.00 rad/s angular**; these
+are upper targets, not promises that every curve can sustain both values:
+- **Straight / reverse:** 1.6 m of straight travel with an acceleration,
+  cruise and deceleration schedule.
+- **Spin:** 90°, 180° or 360° of in-place rotation with angular acceleration
+  and deceleration.
+- **Square:** four exact 0.5 m sides. The command schedule stops translation
+  at each corner, spins in place through exactly 90°, stops rotation, then
+  starts the next side. No rounded corner is added to the ideal path.
+- **Figure-eight:** one closed Gerono lemniscate, starting at the crossing
+  facing forward. The robot remains in forward motion through both lobes;
+  angular velocity is derived from path curvature, and linear speed is
+  reduced where curvature, angular rate, wheel speed or wheel acceleration
+  require it. There are no in-place turns.
+- **Stationary:** zero velocity for 30 s.
 
-The dashed reference trajectory is integrated from the output of this same
-wheel-speed/acceleration limiter, not from an idealized unlimited command.
-Legacy YAML/JSON motion fields are normalized to the fixed nominal values
-when loaded by the active backend.
+The ideal reference rows include time, pose and feedforward velocity. The
+square is represented by four straight lines and four zero-translation
+heading changes; the figure-eight is sampled directly from its analytic
+curve. Legacy YAML/JSON motion fields are normalized to the fixed nominal
+targets when loaded by the active backend.
 
 ### Why the Run button can appear greyed out
 
@@ -176,7 +186,7 @@ Select:
 - Straight / reverse 4 s: wheel linear scale, odometry consistency.
 - Spin 90°, 180°, or 360°: yaw tracking and gyro/IMU fusion.
 - Square (four 0.5 m legs): positional consistency and turn slip.
-- Figure-eight: translation/rotation simultaneously.
+- Figure-eight: smooth forward arcs with curvature-dependent angular velocity and no in-place spin.
 
 The open-loop test generator is intentionally *not* a precise path controller:
 commanded distances and degrees are targets, while true realized motion is
@@ -285,35 +295,52 @@ reference for every selected pipeline, restarting the isolated simulation
 between configurations. Each completed recording and its metrics are saved,
 and the summary rows are persisted in `pipeline_batch.results`.
 
-The **Results** area is part of the **Experiment** workspace. It evaluates only
-the final filtered odometry from `/odometry/filtered` against independent
-Gazebo ground truth. Raw wheel odometry, Madgwick orientation, and magnetometer
-measurements are not included in the result metrics or trajectory overlay.
+The **Results** area is part of the **Experiment** workspace and keeps three
+independent trajectories:
 
-Four filtered-odometry metrics are shown, each with RMSE, ISE, and an error
-over simulation time plot:
+1. **Ideal reference:** the exact square or analytic figure-eight, with its
+   own time-parameterized kinematic schedule. It is not derived from Gazebo
+   ground truth, wheel commands after limiting, or estimator output.
+2. **Gazebo ground truth:** the realized simulated pose, including actuator
+   response, contact, friction and slip.
+3. **Estimator:** the final filtered odometry from /odometry/filtered for
+   each saved sensor-fusion configuration.
 
-- **Position:** XY displacement error after the EKF and Gazebo paths are each
-  registered to their own pose at the first shared timestamp. RMSE is in
-  metres; ISE integrates squared position drift in m²·s.
-- **Yaw:** wrapped heading-change error after each stream is registered to
-  its own heading at that same timestamp. RMSE is in degrees; ISE is in
-  degree²·s.
-- **Linear velocity:** time-aligned filtered forward velocity against Gazebo
-  body forward velocity. RMSE is in m/s; ISE is in m²/s.
-- **Angular velocity:** time-aligned filtered Z angular velocity against
-  Gazebo yaw rate. RMSE is in rad/s; ISE is in rad²/s.
+Two different errors are reported:
 
-RMSE is the square root of the mean squared sample error. ISE is the
-trapezoidal time integral of squared error. The trajectory plot uses equal
-metres-per-pixel scaling on X and Y. Each batch result saves a compact
-filtered path and Gazebo path each transformed into their own pose frame at
-the first common sample time; configurations with the same profile share the same limited-command
-reference path. The Results workspace places the square trajectory at half width and stacks
-the four metric plots in the other half; all four metric cards share the
-trajectory card's total height. Configuration comparison occupies its own
-full-width row below the plots. Results
-with missing metrics are omitted from the position-RMSE ranking.
+- **Physical tracking deviation:** Gazebo ground truth versus ideal
+  reference. This shows how the simulated robot deviates from the intended
+  motion because of the combined physical and actuation effects. It is not
+  a pure tire-slip measurement by itself.
+- **Estimation error:** each configuration's filtered odometry versus
+  Gazebo ground truth. This measures how accurately that configuration
+  reconstructs the motion the simulated robot actually performed.
+
+Four metric plots show both groups. The amber **Gazebo vs ideal** trace is
+physical tracking deviation; the named configuration traces are estimation
+error. The plots cover:
+
+- **Position:** XY displacement error in metres; ISE is in m²·s.
+- **Yaw:** wrapped heading-change error in degrees; ISE is in degree²·s.
+- **Linear velocity:** forward-velocity error in m/s; ISE is in m²/s.
+- **Angular velocity:** yaw-rate error in rad/s; ISE is in rad²/s.
+
+All pose paths are registered to their own interpolated initial pose at the
+first shared timestamp at or after t=0. This removes arbitrary world/odom
+origin offsets without removing drift that develops during motion. The ideal
+reference is cropped to the same comparison start, but its geometry remains
+independent and exact.
+
+The batch table ranks configurations by **estimator position RMSE versus
+Gazebo**. Separate Gazebo-versus-ideal position and yaw RMSE columns expose
+physical tracking deviation and are not included in that estimator ranking.
+Each batch result saves a compact ideal reference, ground-truth path,
+filtered path, estimator error series and physical error series. The Results
+workspace places the square trajectory at half width and stacks the four
+metric plots in the other half; all four metric cards share the trajectory
+card's total height. Configuration comparison occupies its own full-width
+row below the plots. Results with missing estimator metrics are omitted from
+the position-RMSE ranking.
 
 Each saved row also has a **Publish** action. It copies that configuration's
 supported pipeline and the saved lab rates into the simulation-only
