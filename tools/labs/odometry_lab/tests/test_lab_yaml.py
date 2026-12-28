@@ -270,6 +270,23 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertTrue(result["restart_required"])
         self.assertEqual(result["pipeline"],validate_pipeline(pipeline))
 
+    def test_restart_is_rejected_once_backend_shutdown_begins(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.closing=True
+        lab.attach=False
+        lab.current_pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        with self.assertRaisesRegex(RuntimeError,"shutting down"):
+            lab.restart()
+
+    def test_stop_simulation_is_rejected_during_restart(self):
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.restarting=True
+        lab.batch_thread=None
+        with self.assertRaisesRegex(RuntimeError,"restart is in progress"):
+            lab.stop_simulation()
+
     def test_current_pipeline_changes_are_blocked_during_a_run(self):
         lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
         lab.lock=threading.RLock()
