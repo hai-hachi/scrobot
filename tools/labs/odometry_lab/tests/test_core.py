@@ -194,7 +194,7 @@ class CoreTests(unittest.TestCase):
                 "t":t,
                 "x":truth_origin["x"]+math.cos(truth_origin["yaw"])*distance,
                 "y":truth_origin["y"]+math.sin(truth_origin["yaw"])*distance,
-                "yaw":truth_origin["yaw"]+0.2*distance,
+                "yaw":truth_origin["yaw"],
             })
             if index<6:
                 ekf_t=0.01+index*0.02
