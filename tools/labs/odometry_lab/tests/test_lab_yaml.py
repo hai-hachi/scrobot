@@ -713,6 +713,9 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertIn("const requestedSettings=fields()",dashboard)
         self.assertIn("if(!last||keys.some(key=>requestedSettings[key]!==last.settings?.[key]))",dashboard)
         self.assertIn("if(!last||JSON.stringify(requestedPipeline)!==JSON.stringify(last.pipeline||{}))",dashboard)
+        self.assertIn("function updateStartSimulationControl(state=last)",dashboard)
+        self.assertIn("Another ODOMETRY action is still in progress.",dashboard)
+        self.assertIn("Unavailable in --attach mode",dashboard)
         self.assertIn("if(resultsRequested&&(batchPlotKey!==lastBatchPlotKey||!hasCompatibleBatch))",dashboard)
 
     def test_dashboard_batch_visual_comparison_contract(self):
