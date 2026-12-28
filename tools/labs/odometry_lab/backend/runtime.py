@@ -618,6 +618,8 @@ class Lab:
             if self.bridge is not None and self.bridge.node.state in ("pre","running"):
                 raise RuntimeError("Cancel experiment before changing parameters")
             candidate=validate({**self.settings,**raw})
+            if candidate==self.settings:
+                return dict(self.settings)
             persist(candidate)
             self.settings=candidate
             return dict(self.settings)
@@ -722,12 +724,16 @@ class Lab:
                 raise RuntimeError("No saved Odometry Lab YAML configuration exists yet")
             settings=deepcopy(saved["settings"])
             pipeline=deepcopy(saved["pipeline"])
-            batch=deepcopy(saved["pipeline_batch"])
-            persist(settings)
+            # Reuse the already validated history snapshot. The Configure view
+            # only needs config definitions; the history endpoint copies results
+            # only when the Experiment view explicitly requests them.
+            batch=saved["pipeline_batch"]
+            if settings!=self.settings:
+                persist(settings)
             self.settings=settings
             self.current_pipeline=pipeline
             self.pipeline_batch=batch
-            self.batch_status["results"]=deepcopy(batch["results"])
+            self.batch_status["results"]=batch["results"]
             self.batch_revision+=1
             return {
                 "loaded":str(lab_yaml_path("odometry")),
