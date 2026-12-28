@@ -153,6 +153,19 @@ class CoreTests(unittest.TestCase):
         self.assertIn("grid-template-columns:minmax(0,1fr) minmax(0,7fr)",ui)
         self.assertIn("#odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr)",ui)
 
+    def test_batch_remove_refreshes_saved_configuration_list(self):
+        ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
+        save_batch=ui.split("async function saveBatch",1)[1].split("function renderList",1)[0]
+        self.assertRegex(
+            save_batch,
+            r"if\\(render\\)renderList\\(\\);\\s*else lastBatchJson=JSON\\.stringify\\(batch\\.configs\\|\\|\\[\\]\\);",
+        )
+        self.assertIn(
+            "batch.configs=batch.configs.filter(item=>item.id!==config.id);",
+            ui,
+        )
+        self.assertIn("try{await saveBatch();}",ui)
+
     def test_description_toggle_covers_explanatory_copy_but_not_live_status(self):
         ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
         descriptions=(
