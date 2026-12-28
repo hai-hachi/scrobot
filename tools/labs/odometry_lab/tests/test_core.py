@@ -98,7 +98,8 @@ class CoreTests(unittest.TestCase):
         self.assertIn('"/api/pipeline/current"',backend)
         self.assertIn("def load_lab_config(self)",runtime)
         self.assertIn('"pipeline":deepcopy(self.current_pipeline)',runtime)
-        self.assertIn("pipeline=self.current_pipeline",runtime)
+        self.assertIn("pipeline=self.active_pipeline",runtime)
+        self.assertIn("self.current_pipeline",runtime)
 
     def test_pipeline_output_width_preserves_intrinsic_height_and_arrows_use_svg_edges(self):
         ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
