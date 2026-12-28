@@ -639,7 +639,7 @@ class Lab:
             return deepcopy(self.current_pipeline)
 
     def _refresh_saved_yaml_match_state(self):
-        saved=self._saved_yaml_cache
+        saved=getattr(self,"_saved_yaml_cache",None)
         self._saved_batch_matches_live=(
             saved is not None and saved["pipeline_batch"]==self.pipeline_batch
         )
@@ -1162,7 +1162,7 @@ class Lab:
                 published_yaml["rates"]==rates_of(saved_settings) and
                 published_yaml["pipeline"]==saved_pipeline
             )
-            lab_yaml_matches=self._saved_yaml_matches_live
+            lab_yaml_matches=getattr(self,"_saved_yaml_matches_live",False)
             trajectory_status=status.get("trajectory") or {}
             reference_start=trajectory_status.get("alignment_time_s")
             if reference_start is None:
@@ -1202,7 +1202,7 @@ class Lab:
                     "matches_live":lab_yaml_matches,
                     "matches_motion":saved_settings==self.settings,
                     "matches_pipeline":saved_pipeline==self.current_pipeline,
-                    "matches_batch":self._saved_batch_matches_live,
+                    "matches_batch":getattr(self,"_saved_batch_matches_live",False),
                 },
                 "mobility_lab_yaml": {
                     "path": str(lab_yaml_path("mobility")),
