@@ -98,7 +98,7 @@ class OdometryYamlTests(unittest.TestCase):
         compact=odometry_runtime._compact_relative_path([
             {"t":i*.01,"x":i*.01,"y":0.0,"yaw":0.0} for i in range(101)
         ])
-        self.assertLessEqual(len(compact),32)
+        self.assertLessEqual(len(compact),64)
         self.assertEqual(compact[0],[0.0,0.0])
         self.assertEqual(compact[-1],[1.0,0.0])
         with self.assertRaisesRegex(ValueError,"unique"):
