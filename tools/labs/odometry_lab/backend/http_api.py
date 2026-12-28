@@ -109,18 +109,25 @@ class Handler(BaseHTTPRequestHandler):
                 if body != {}:raise ValueError("GUI close expects empty object")
                 result={"message":lab.gui.close()}
             elif path=="/api/restart":
+                if body:raise ValueError("Restart expects an empty object")
                 result=lab.restart()
             elif path=="/api/simulation/start":
+                if body:raise ValueError("Simulation start expects an empty object")
                 result=lab.start_simulation()
             elif path=="/api/simulation/stop":
+                if body:raise ValueError("Simulation stop expects an empty object")
                 result=lab.stop_simulation()
             elif path=="/api/simulation/restart":
+                if body:raise ValueError("Simulation restart expects an empty object")
                 result=lab.restart()
             elif path=="/api/run":
+                if body:raise ValueError("Run expects an empty object")
                 result=lab.run()
             elif path=="/api/stop":
+                if body:raise ValueError("Stop expects an empty object")
                 result=lab.abort_experiment()
             elif path=="/api/save":
+                if body:raise ValueError("Save result expects an empty object")
                 result=lab.save()
             elif path=="/api/config/save":
                 if body and set(body)!={"pipeline"}:
@@ -147,12 +154,14 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Pipeline batch run expects an empty object")
                 result=lab.run_selected_batch()
             elif path=="/api/pipeline/publish":
-                if body.get("confirm") is not True:
-                    raise ValueError("Publishing a pipeline requires explicit confirmation")
-                result=lab.publish_pipeline(body.get("config_id"))
+                if set(body)!={"confirm","config_id"} or body["confirm"] is not True:
+                    raise ValueError("Pipeline publish expects config_id and explicit confirmation")
+                if not isinstance(body["config_id"],str):
+                    raise ValueError("config_id must be a string")
+                result=lab.publish_pipeline(body["config_id"])
             elif path=="/api/publish":
-                if body.get("confirm") is not True:
-                    raise ValueError("Publishing requires explicit confirmation")
+                if set(body)!={"confirm"} or body["confirm"] is not True:
+                    raise ValueError("Publish expects only explicit confirmation")
                 result=lab.publish()
             else:
                 return self.send_data(404,{"error":"Unknown route"})
