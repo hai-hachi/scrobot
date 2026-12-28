@@ -1890,6 +1890,7 @@ function updateCameraInfrastructure(s){
   const processes=s?.processes||{},phase=s?.phase||"stopped";
   const runtimeState=cameraInfrastructureState(runtime.state);
   const processState=name=>{
+    if(runtimeState==="stopped")return "stopped";
     if(Object.prototype.hasOwnProperty.call(processes,name)){
       return processes[name]===true?"running":"failed";
     }
@@ -1938,7 +1939,7 @@ function updateCameraInfrastructure(s){
   if(s?.mode==="apriltags"){
     const check=checks.apriltag_pipeline||{};
     const tagProcesses=["image_bridge","info_bridge","tag_monitor","detector"];
-    const failed=tagProcesses.some(name=>
+    const failed=runtimeState!=="stopped"&&tagProcesses.some(name=>
       Object.prototype.hasOwnProperty.call(processes,name)&&processes[name]===false
     );
     const state=check.ready===true?"ready":failed?"failed":
