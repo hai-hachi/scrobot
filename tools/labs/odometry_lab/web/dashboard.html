@@ -1813,13 +1813,13 @@ function graph(name,trajectory){
   const ws=Math.max(1,w-padLeft-padRight),hs=Math.max(1,h-padTop-padBottom);
   const series=[];
   const ordered=(rows,valid)=>rows
-   .filter(row=>valid(row)&&Number.isFinite(Number(row.t)))
+   .filter(row=>row.t!=null&&valid(row)&&Number.isFinite(Number(row.t)))
    .slice().sort((a,b)=>Number(a.t)-Number(b.t))
    .filter((row,index,items)=>index===0||Number(row.t)>Number(items[index-1].t));
   if(name==="trajectory"){
    for(const [id,color] of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"]]){
     const rows=ordered(trajectory[id]||[],r=>
-     Number.isFinite(Number(r.x))&&Number.isFinite(Number(r.y))&&Number.isFinite(Number(r.yaw)));
+     r.x!=null&&r.y!=null&&r.yaw!=null&&Number.isFinite(Number(r.x))&&Number.isFinite(Number(r.y))&&Number.isFinite(Number(r.yaw)));
     if(rows.length<2)continue;
     const origin=rows[0],c=Math.cos(origin.yaw),s=Math.sin(origin.yaw);
     series.push({id,color,coords:rows.map(row=>{
@@ -1829,7 +1829,7 @@ function graph(name,trajectory){
    }
   }else{
    for(const [id,color] of [["ground_truth","#f7b964"],["wheel_odom","#aaa2ec"],["ekf","#42d0c2"],["imu_orientation","#ed8ca8"]]){
-    const rows=ordered(trajectory[id]||[],r=>Number.isFinite(Number(r.yaw)));
+    const rows=ordered(trajectory[id]||[],r=>r.yaw!=null&&Number.isFinite(Number(r.yaw)));
     if(rows.length<2)continue;
     const t0=Number(rows[0].t);let previousYaw=Number(rows[0].yaw),unwrapped=0;
     const coords=rows.map((row,index)=>{
