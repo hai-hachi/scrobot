@@ -185,30 +185,63 @@ def quaternion_yaw(q):
 
 
 class StreamTiming:
-    """Offline timing statistics from recorded wall, simulation and header times."""
+    """Constant-memory timing statistics over a complete recording."""
+
     def __init__(self):
-        self.rows = []
+        self.count=0
+        self.last_wall=None
+        self.last_stamp=None
+        self.wall_interval_count=0
+        self.wall_interval_sum=0.0
+        self.sim_interval_count=0
+        self.sim_interval_sum=0.0
+        self.sim_interval_mean=0.0
+        self.sim_interval_m2=0.0
+        self.age_count=0
+        self.age_sum=0.0
+        self.stamp_nonmonotonic=0
 
     def add(self, wall, sim_recv, stamp):
-        if all(math.isfinite(v) for v in (wall, sim_recv, stamp)):
-            self.rows.append((wall, sim_recv, stamp))
+        if not all(math.isfinite(value) for value in (wall,sim_recv,stamp)):
+            return
+        self.count+=1
+        if self.last_wall is not None:
+            interval=wall-self.last_wall
+            if interval>0:
+                self.wall_interval_count+=1
+                self.wall_interval_sum+=interval
+        if self.last_stamp is not None:
+            interval=stamp-self.last_stamp
+            if interval>0:
+                self.sim_interval_count+=1
+                self.sim_interval_sum+=interval
+                delta=interval-self.sim_interval_mean
+                self.sim_interval_mean+=delta/self.sim_interval_count
+                self.sim_interval_m2+=delta*(interval-self.sim_interval_mean)
+            else:
+                self.stamp_nonmonotonic+=1
+        self.age_count+=1
+        self.age_sum+=sim_recv-stamp
+        self.last_wall=wall
+        self.last_stamp=stamp
 
     def summary(self):
-        def intervals(values):
-            return [b-a for a,b in zip(values, values[1:]) if b>a]
-        wall = intervals([r[0] for r in self.rows])
-        stamps = [r[2] for r in self.rows]
-        sim = intervals(stamps)
-        ages = [r[1]-r[2] for r in self.rows]
-        def rate(steps):
-            return len(steps)/sum(steps) if steps else None
         return {
-            "count": len(self.rows),
-            "wall_hz": rate(wall),
-            "sim_hz": rate(sim),
-            "jitter_ms": statistics.pstdev(sim)*1000 if sim else None,
-            "mean_age_sim_s": statistics.mean(ages) if ages else None,
-            "stamp_nonmonotonic": sum(b<=a for a,b in zip(stamps, stamps[1:])),
+            "count":self.count,
+            "wall_hz":(
+                self.wall_interval_count/self.wall_interval_sum
+                if self.wall_interval_count and self.wall_interval_sum>0 else None
+            ),
+            "sim_hz":(
+                self.sim_interval_count/self.sim_interval_sum
+                if self.sim_interval_count and self.sim_interval_sum>0 else None
+            ),
+            "jitter_ms":(
+                math.sqrt(max(0.0,self.sim_interval_m2/self.sim_interval_count))*1000
+                if self.sim_interval_count else None
+            ),
+            "mean_age_sim_s":self.age_sum/self.age_count if self.age_count else None,
+            "stamp_nonmonotonic":self.stamp_nonmonotonic,
         }
 
 
