@@ -897,7 +897,9 @@ class Lab:
                     )
                 alignment_time=alignment["time"]
                 truth_origin=alignment["truth_origin"]
-                filtered_origin=alignment["estimate_origin"]
+                # Do not independently re-zero the EKF path: compare it in
+                # the same Gazebo start frame used by ground truth.
+                filtered_origin=truth_origin
                 settings=result.get("settings") or self.settings
                 summary={
                     "config_id":item["id"],"config_name":item["name"],
