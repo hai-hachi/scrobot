@@ -24,8 +24,8 @@ import webbrowser
 import yaml
 
 from core import (
-    DEFAULTS, RATE_NAMES, duration as experiment_duration, reference_path,
-    relative, validate
+    DEFAULTS, PROFILE_NAMES, RATE_NAMES,
+    duration as experiment_duration, reference_path, relative, validate
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -163,42 +163,68 @@ def validate_pipeline_batch(raw=None):
     if not isinstance(results, list) or len(results) > 100:
         raise ValueError("Pipeline batch results must be a list of at most 100 entries")
     clean_results = []
-    allowed_result_keys = {
-        "config_id", "config_name", "profile", "position_rmse_m", "position_ise_m2_s",
-        "yaw_rmse_deg", "yaw_ise_deg2_s", "linear_velocity_rmse_m_s",
+    metric_keys = (
+        "position_rmse_m", "position_ise_m2_s", "yaw_rmse_deg",
+        "yaw_ise_deg2_s", "linear_velocity_rmse_m_s",
         "linear_velocity_ise_m2_s", "angular_velocity_rmse_rad_s",
-        "angular_velocity_ise_rad2_s", "samples", "saved", "completed_at",
-        "trajectory", "error_series", "motion_settings",
-    }
+        "angular_velocity_ise_rad2_s",
+    )
     for result in results:
         if not isinstance(result, dict):
             continue
-        clean = {
-            key: value for key, value in result.items()
-            if key in allowed_result_keys and key not in {"trajectory", "error_series", "motion_settings"}
-        }
-        # Migrate metric names from earlier ODOMETRY batch snapshots.
-        clean.setdefault("position_rmse_m", result.get("ekf_position_rmse_m"))
-        clean.setdefault("yaw_rmse_deg", result.get("ekf_yaw_rmse_deg"))
+        clean = {}
+        for key, maximum in (
+            ("config_id",80),("config_name",80),("saved",1000),("completed_at",48),
+        ):
+            value=result.get(key)
+            if isinstance(value,str) and value.strip():
+                clean[key]=value.strip()[:maximum]
+        profile=result.get("profile")
+        if isinstance(profile,str) and profile in PROFILE_NAMES:
+            clean["profile"]=profile
+        for key in metric_keys:
+            value=result.get(key)
+            if value is None and key=="position_rmse_m":
+                value=result.get("ekf_position_rmse_m")
+            elif value is None and key=="yaw_rmse_deg":
+                value=result.get("ekf_yaw_rmse_deg")
+            if isinstance(value,bool):
+                continue
+            try:
+                number=float(value)
+            except (TypeError,ValueError):
+                continue
+            if math.isfinite(number) and number>=0:
+                clean[key]=number
+        samples=result.get("samples")
+        if isinstance(samples,int) and not isinstance(samples,bool) and 0<=samples<=1_000_000:
+            clean["samples"]=samples
         raw_path = result.get("trajectory")
         if isinstance(raw_path, dict):
-            clean["trajectory"] = {
-                "ground_truth": _clean_relative_path(raw_path.get("ground_truth")),
-                "filtered": _clean_relative_path(raw_path.get("filtered")),
+            trajectory={
+                "reference":_clean_relative_path(raw_path.get("reference")),
+                "ground_truth":_clean_relative_path(raw_path.get("ground_truth")),
+                "filtered":_clean_relative_path(raw_path.get("filtered")),
             }
+            trajectory={key:points for key,points in trajectory.items() if points}
+            if trajectory:
+                clean["trajectory"]=trajectory
         raw_motion = result.get("motion_settings")
         if isinstance(raw_motion, dict):
             motion_settings = {}
             profile = raw_motion.get("profile")
-            if isinstance(profile, str) and profile.strip():
-                motion_settings["profile"] = profile.strip()[:40]
+            if isinstance(profile, str) and profile in PROFILE_NAMES:
+                motion_settings["profile"] = profile
             for key in ("linear_m_s", "angular_rad_s", "pre_s"):
+                value=raw_motion.get(key)
+                if isinstance(value,bool):
+                    continue
                 try:
-                    value = float(raw_motion.get(key))
-                except (TypeError, ValueError):
+                    value=float(value)
+                except (TypeError,ValueError):
                     continue
                 if math.isfinite(value):
-                    motion_settings[key] = value
+                    motion_settings[key]=value
             if motion_settings:
                 clean["motion_settings"] = motion_settings
         raw_errors = result.get("error_series")
@@ -212,9 +238,8 @@ def validate_pipeline_batch(raw=None):
             }
             if error_series:
                 clean["error_series"] = error_series
-        clean_results.append({
-            key: value for key, value in clean.items() if value is not None
-        })
+        if clean:
+            clean_results.append(clean)
     return {"configs": clean_configs, "results": clean_results}
 
 
