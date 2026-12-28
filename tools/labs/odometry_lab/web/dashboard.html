@@ -1093,19 +1093,25 @@ body.sc-odometry .odo-baseline-grid strong{display:block;margin-top:4px;font-siz
 body.sc-odometry .odo-state-table{min-width:550px}
 body.sc-odometry .odo-state-table td:first-child{font-weight:700}
 body.sc-odometry .odo-state-table .mask-selected{color:#9aeada;font-weight:800}
-body.sc-odometry .odo-experiment-grid{grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}
-body.sc-odometry #odo-motion-host>.panel{margin:0}
-body.sc-odometry #odo-motion-host .buttons{display:flex;gap:8px;margin-top:10px}
-body.sc-odometry #odo-motion-host #runStatus{margin-top:12px}
-body.sc-odometry #odo-motion-host #motion-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
-body.sc-odometry .odo-protocol-step{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid #2c3d4e}
-body.sc-odometry .odo-protocol-step>b{display:grid;place-items:center;flex-shrink:0;width:24px;height:24px;border:1px solid #40566b;border-radius:5px;color:#a9c1d4;font:700 9px ui-monospace,monospace}
-body.sc-odometry .odo-protocol-step strong{font-size:11px}
-body.sc-odometry .odo-protocol-step p{margin:3px 0 0;color:var(--sc-muted);font-size:10px;line-height:1.5}
-body.sc-odometry .odo-experiment-grid .odo-note-row{flex-direction:column}
-body.sc-odometry #odo-results-host>.panel{margin:0 0 12px}
-body.sc-odometry #odo-results-host .plot{height:340px;min-height:260px}
-body.sc-odometry #odo-results-host .compare{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.sc-odometry .odo-run-grid{display:grid;grid-template-columns:minmax(200px,12.5%) minmax(0,87.5%);gap:12px;align-items:stretch}
+body.sc-odometry #odo-motion-host>.panel,body.sc-odometry #odo-trajectory-host>.panel{height:100%;margin:0}
+body.sc-odometry #odo-motion-host .panel{padding:12px}
+body.sc-odometry #odo-motion-host .buttons{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+body.sc-odometry #odo-motion-host .buttons button{width:100%}
+body.sc-odometry #odo-motion-host #runStatus{margin-top:10px}
+body.sc-odometry #odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+body.sc-odometry #odo-motion-host #motion-controls>.field{margin:5px 0}
+body.sc-odometry #odo-motion-host #motion-controls>.field>label{flex-wrap:wrap}
+body.sc-odometry #odo-trajectory-host .sc-trajectory-card #trajectory{height:360px}
+body.sc-odometry .odo-filtered-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.sc-odometry .odo-metric-card{min-width:0;margin:0;padding:12px}
+body.sc-odometry .odo-metric-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #304557}
+body.sc-odometry .odo-metric-card-heading h3{margin:0;font-size:14px}
+body.sc-odometry .odo-metric-card-heading>div{display:flex;gap:12px;flex-wrap:wrap;color:var(--sc-muted);font-size:11px}
+body.sc-odometry .odo-metric-card-heading b{color:var(--sc-text);font-size:14px;font-variant-numeric:tabular-nums}
+body.sc-odometry .odo-error-plot{display:block;width:100%;height:210px;border:1px solid #304557;border-radius:6px;background:#101925}
+body.sc-odometry .odo-batch-results{margin-top:12px}
+body.sc-odometry .odo-batch-results-table{min-width:1120px;font-size:11px}
 body.sc-odometry .odo-empty{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;min-height:230px}
 body.sc-odometry .odo-empty>span{font-size:24px;color:#819aaf}
 body.sc-odometry .odo-empty h2{margin:0;font-size:16px}
@@ -1304,12 +1310,6 @@ body.sc-odometry .odo-validation-inline>.odo-card-heading{margin-bottom:9px;padd
 body.sc-odometry .odo-validation-inline .odo-validation-item{min-width:0}
 body.sc-odometry .odo-validation-inline .odo-validation-item small{overflow-wrap:anywhere}
 body.sc-odometry .odo-motion-readout{margin:7px 0 0;font-size:10px;line-height:1.4}
-body.sc-odometry .odo-metric-definitions{margin:12px 0;padding:10px 12px;border:1px solid #304557;border-radius:6px;background:#111e2b}
-body.sc-odometry .odo-metric-definitions>summary{color:#cbd8e3;font-size:10px;font-weight:650}
-body.sc-odometry .odo-metric-definition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:9px 14px;margin-top:10px}
-body.sc-odometry .odo-metric-definition-grid>div{min-width:0;padding:8px;border:1px solid #2b4052;border-radius:5px;background:#152333}
-body.sc-odometry .odo-metric-definition-grid strong{color:#dce8f0;font-size:9px}
-body.sc-odometry .odo-metric-definition-grid p{margin:4px 0 0;color:var(--sc-muted);font-size:9px;line-height:1.5}
 body.sc-odometry .odo-batch-results-table{width:100%;border-collapse:collapse;font-size:10px}
 body.sc-odometry .odo-batch-results-table th,body.sc-odometry .odo-batch-results-table td{padding:8px 9px;border-bottom:1px solid #304557;text-align:left;vertical-align:middle}
 body.sc-odometry .odo-batch-results-table th{color:var(--sc-muted);font-weight:650}
@@ -1317,7 +1317,8 @@ body.sc-odometry .odo-batch-results-table td{color:#d6e2eb;font-variant-numeric:
 body.sc-odometry .odo-batch-results-table tr.is-best td{background:#12312e}
 body.sc-odometry .odo-batch-best{display:inline-flex;margin-left:7px;padding:2px 6px;border:1px solid #286c61;border-radius:4px;color:#9bf0dd;font-size:8px;font-weight:750}
 body.sc-odometry .odo-results-empty{padding:12px;border:1px dashed #344b60;border-radius:5px;color:var(--sc-muted);font-size:9px}
-@media(max-width:950px){body.sc-odometry .odo-validation-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1280px){body.sc-odometry .odo-run-grid{grid-template-columns:minmax(0,1fr)}body.sc-odometry #odo-motion-host #motion-controls{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:950px){body.sc-odometry .odo-validation-list{grid-template-columns:repeat(2,minmax(0,1fr))}body.sc-odometry .odo-filtered-metric-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
  body.sc-odometry .odo-batch-config-row{grid-template-columns:minmax(0,1fr) auto}
  body.sc-odometry .odo-batch-select{grid-column:1/-1}
@@ -1327,6 +1328,22 @@ body.sc-odometry .odo-results-empty{padding:12px;border:1px dashed #344b60;borde
 }
 /* The live telemetry row is part of the hero stack, immediately after Infrastructure. */
 body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
+
+/* ODOMETRY readability: earlier editor annotations were set to 7–10px. */
+body.sc-odometry .sc-view :is(p,label,small,code,.hint,.odo-node-type,.odo-node-state,.odo-node-meta,.odo-pipeline-legend,.odo-batch-status,.odo-batch-select,.odo-batch-config-main,.odo-batch-config-actions button,.odo-results-empty,.legend){
+  font-size:11px!important;line-height:1.45
+}
+body.sc-odometry .sc-view .sc-description,
+body.sc-odometry .sc-view .odo-note-row,
+body.sc-odometry .sc-view .odo-results-empty{font-size:12px!important;line-height:1.5}
+body.sc-odometry .sc-view .odo-flow-node strong,
+body.sc-odometry .sc-view .odo-metric-card-heading h3{font-size:13px!important}
+body.sc-odometry .sc-view .odo-metric-card-heading span{font-size:11px!important}
+body.sc-odometry .sc-view .odo-metric-card-heading b{font-size:14px!important}
+body.sc-odometry .odo-run-grid .sc-card{min-width:0}
+body.sc-odometry .odo-pipeline-board .odo-lane-heading small,
+body.sc-odometry .odo-pipeline-board .odo-node-type,
+body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:10px!important}
 </style><script>
  // Report API transport through the shared connection badge; do not add polling.
  async function scStatusRequest(url, options) {
