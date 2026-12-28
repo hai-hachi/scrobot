@@ -10,6 +10,7 @@ approximates the measured closed-loop STM32 wheel RPM dynamics, NOT torque.
 from __future__ import annotations
 
 import math
+import time
 
 RADIUS = 0.050
 SEPARATION = 0.420
@@ -150,7 +151,7 @@ def main():
                 self.controller_active=True
                 return True
 
-            wall_now=__import__("time").monotonic()
+            wall_now=time.monotonic()
             future=self._controller_probe_future
             if future is not None and future.done():
                 self._controller_probe_future=None
