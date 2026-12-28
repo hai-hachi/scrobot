@@ -1706,7 +1706,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
     </section>
 
     <section id="results-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">All trajectories share the Gazebo ground-truth pose at t=0. Initial estimator offsets remain visible. The reference path includes the same velocity and acceleration limits as the live command.</p></div></div>
+      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">Each trajectory is aligned to its own pose at t=0, so world/odom frame origins do not create a visual offset. The reference path includes the same velocity and acceleration limits as the live command.</p></div></div>
       <div class="odo-results-main-grid">
         <div id="odo-trajectory-host"></div>
         <div id="odo-metrics-host">
