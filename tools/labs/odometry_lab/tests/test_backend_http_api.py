@@ -81,6 +81,30 @@ class RequestBodyTests(unittest.TestCase):
             server.server_close()
             thread.join(timeout=5)
 
+    def test_control_endpoint_rejects_unexpected_json_fields(self):
+        calls=[]
+        lab=SimpleNamespace(run=lambda: calls.append("run"))
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        server.lab=lab
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            payload=json.dumps({"unexpected":True}).encode("utf-8")
+            request=Request(
+                f"http://127.0.0.1:{server.server_port}/api/run",
+                data=payload,
+                headers={"Content-Type":"application/json"},
+                method="POST",
+            )
+            with self.assertRaises(Exception) as raised:
+                urlopen(request,timeout=5)
+            self.assertEqual(getattr(raised.exception,"code",None),400)
+            self.assertEqual(calls,[])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
     def test_targeted_remove_endpoint_accepts_only_configuration_id(self):
         calls=[]
         lab=SimpleNamespace(
