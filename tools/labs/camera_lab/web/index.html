@@ -1754,7 +1754,84 @@ async function showTagFrame(){
   img.src=uri;tagImageUrl=uri;
  }catch(e){}
 }
+function cameraInfrastructureState(runtimeState){
+  if(runtimeState==="failed")return "failed";
+  if(runtimeState==="degraded")return "warning";
+  if(runtimeState==="starting")return "pending";
+  if(runtimeState==="stopped")return "stopped";
+  if(runtimeState==="ready")return "ready";
+  return "unknown";
+}
+function updateCameraInfrastructure(s){
+  const publish=window.SCROBOT?.setInfrastructureServices;
+  if(!publish)return;
+  const runtime=s?.runtime_contract||{},checks=runtime.readiness?.checks||{};
+  const processes=s?.processes||{},phase=s?.phase||"stopped";
+  const runtimeState=cameraInfrastructureState(runtime.state);
+  const processState=name=>{
+    if(Object.prototype.hasOwnProperty.call(processes,name)){
+      return processes[name]===true?"running":"failed";
+    }
+    return runtimeState==="stopped"?"stopped":runtimeState==="failed"?"failed":
+      runtimeState==="pending"?"pending":"unknown";
+  };
+  const gazeboProcess=runtime.process||{};
+  const gazeboState=gazeboProcess.alive===true?"running":
+    gazeboProcess.exit_code!==null&&gazeboProcess.exit_code!==undefined?
+      (gazeboProcess.exit_code===0?"stopped":"failed"):runtimeState;
+  const services=[{
+    key:"gazebo",label:"Gazebo",state:gazeboState,
+    detail:gazeboState==="failed"?(runtime.error||s?.error||"Gazebo process exited. Inspect Gazebo diagnostics."):""
+  }];
+  const bridgeState=processState("image_bridge");
+  services.push({
+    key:"image-bridge",label:"ROS image bridge",state:bridgeState,
+    detail:bridgeState==="failed"?"Image bridge process exited. Inspect bridge diagnostics.":""
+  });
+  const rgb=checks.rgb_camera_stream||{};
+  let rgbState=rgb.ready===true?"ready":
+    runtimeState==="failed"?"failed":
+    runtimeState==="warning"?"warning":
+    runtimeState==="pending"?"pending":
+    runtimeState==="stopped"?"stopped":"unknown";
+  if(rgb.ready!==true&&phase==="streaming"&&runtimeState==="ready")rgbState="warning";
+  services.push({
+    key:"rgb-camera",label:"RGB camera stream",state:rgbState,
+    detail:rgb.ready===true?"":(rgb.message||"Waiting for fresh RGB camera frames.")
+  });
+  const settings=s?.settings||{};
+  const depth=(s?.monitor?.streams||{}).depth||{};
+  if(settings.depth_enabled){
+    const depthReady=depth.last_age_s!==null&&depth.last_age_s!==undefined&&depth.last_age_s<2;
+    let depthState=depthReady?"ready":
+      gazeboState==="failed"?"failed":
+      runtimeState==="warning"?"warning":
+      runtimeState==="pending"?"pending":
+      runtimeState==="stopped"?"stopped":"unknown";
+    if(!depthReady&&phase==="streaming"&&depthState==="unknown")depthState="warning";
+    services.push({
+      key:"depth-camera",label:"Depth camera stream",state:depthState,
+      detail:depthReady?"":"Waiting for fresh depth camera frames."
+    });
+  }
+  if(s?.mode==="apriltags"){
+    const check=checks.apriltag_pipeline||{};
+    const tagProcesses=["image_bridge","info_bridge","tag_monitor","detector"];
+    const failed=tagProcesses.some(name=>
+      Object.prototype.hasOwnProperty.call(processes,name)&&processes[name]===false
+    );
+    const state=check.ready===true?"ready":failed?"failed":
+      runtimeState==="warning"?"warning":
+      runtimeState==="stopped"?"stopped":"pending";
+    services.push({
+      key:"apriltag-pipeline",label:"AprilTag pipeline",state,
+      detail:check.ready===true?"":(s?.tag_pipeline_hint||s?.error||check.message||"Waiting for synchronized RGB/CameraInfo and detector output.")
+    });
+  }
+  publish(services);
+}
 function update(s){
+ updateCameraInfrastructure(s);
  $("health").textContent="State: "+s.phase+(s.error?" · "+s.error:"");
  const stream=s.monitor?.streams||{}, settings=s.settings||form();
  const color=stream.color||{},depth=stream.depth||{};
