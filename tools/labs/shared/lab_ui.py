@@ -68,23 +68,27 @@ class GazeboGUI:
         return "Gazebo GUI client opened (simulation server unchanged)"
 
     def close(self):
-        if self.running:
-            for sig, timeout in ((signal.SIGINT, 3), (signal.SIGTERM, 2)):
-                if not self.running:
+        proc=self.proc
+        if proc is not None and proc.poll() is None:
+            for sig,timeout in ((signal.SIGINT,3),(signal.SIGTERM,2)):
+                if proc.poll() is not None:
                     break
                 try:
-                    signal_group(self.proc.pid, sig, missing_ok=False)
-                    self.proc.wait(timeout=timeout)
-                except (ProcessLookupError, subprocess.TimeoutExpired):
+                    signal_group(proc.pid,sig,missing_ok=False)
+                    proc.wait(timeout=timeout)
+                except (ProcessLookupError,subprocess.TimeoutExpired):
                     continue
-            if self.running:
+            if proc.poll() is None:
                 try:
-                    signal_group(self.proc.pid, signal.SIGKILL, missing_ok=False)
-                    self.proc.wait(timeout=2)
-                except (ProcessLookupError, subprocess.TimeoutExpired):
+                    signal_group(proc.pid,signal.SIGKILL,missing_ok=False)
+                    proc.wait(timeout=2)
+                except (ProcessLookupError,subprocess.TimeoutExpired):
                     pass
+            if proc.poll() is None:
+                # Keep the handle and log open so a later close can retry.
+                raise RuntimeError("Gazebo GUI process did not exit after SIGKILL")
         if self.log_handle:
             self.log_handle.close()
-            self.log_handle = None
-        self.proc = None
+            self.log_handle=None
+        self.proc=None
         return "Gazebo GUI closed (headless simulation unchanged)"
