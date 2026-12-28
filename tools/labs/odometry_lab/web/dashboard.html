@@ -3423,6 +3423,51 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   });
   root.querySelectorAll('[data-open-node-editor]').forEach(button=>button.addEventListener('click',()=>openEditor(button.dataset.openNodeEditor)));
   $('odo-node-editor-close')?.addEventListener('click',()=>$('odo-node-editor').hidden=true);
+
+  const getPipelineState=()=>({
+    nodes:{
+      wheel:checked('odo-node-wheel'),
+      madgwick:checked('odo-node-madgwick-enabled'),
+      heading:checked('odo-node-heading-enabled'),
+      magnetometer:checked('odo-source-mag')
+    },
+    wheel_fields:fieldValues('wheel'),
+    imu_feedthrough:checked('odo-imu-feedthrough')
+  });
+  function setPipelineState(state){
+    if(!state||typeof state!=='object'||!state.nodes||!Array.isArray(state.wheel_fields)) {
+      throw new Error('The saved YAML has an invalid estimator pipeline.');
+    }
+    const ids={
+      wheel:'odo-node-wheel',
+      madgwick:'odo-node-madgwick-enabled',
+      heading:'odo-node-heading-enabled',
+      magnetometer:'odo-source-mag'
+    };
+    for(const [key,id] of Object.entries(ids)){
+      if(typeof state.nodes[key]!=='boolean')throw new Error('The saved pipeline is missing '+key+'.');
+      $(id).checked=state.nodes[key];
+    }
+    const fields=new Set(['x','y','yaw','vx','vy','vyaw']);
+    if(state.wheel_fields.some(value=>!fields.has(value))) {
+      throw new Error('The saved pipeline contains an unsupported wheel EKF field.');
+    }
+    root.querySelectorAll('[data-field-group="wheel"]').forEach(input=>{
+      input.checked=state.wheel_fields.includes(input.dataset.field);
+    });
+    if(typeof state.imu_feedthrough!=='boolean') {
+      throw new Error('The saved pipeline has an invalid IMU feedthrough setting.');
+    }
+    $('odo-imu-feedthrough').checked=state.imu_feedthrough;
+    render();
+    return getPipelineState();
+  }
+  window.SCROBOTODOMETRYPipeline={
+    get:getPipelineState,
+    set:setPipelineState,
+    render:updateConnections
+  };
+
   $('odo-pipeline-reset')?.addEventListener('click',()=>{
     root.querySelectorAll('input[data-pipeline-control],input[data-field-group]').forEach(input=>input.checked=input.defaultChecked);
     root.querySelectorAll('select[data-pipeline-control]').forEach(select=>{
@@ -3455,19 +3500,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   runButton.disabled=true;
   let lastResultJson='';
 
-  const readPipeline=()=>{
-    const isChecked=id=>!!$(id)?.checked;
-    return {
-      nodes:{
-        wheel:isChecked('odo-node-wheel'),
-        madgwick:isChecked('odo-node-madgwick-enabled'),
-        heading:isChecked('odo-node-heading-enabled'),
-        magnetometer:isChecked('odo-source-mag')
-      },
-      wheel_fields:Array.from(root.querySelectorAll('[data-field-group="wheel"]:checked')).map(input=>input.dataset.field),
-      imu_feedthrough:isChecked('odo-imu-feedthrough')
-    };
-  };
+  const readPipeline=()=>window.SCROBOTODOMETRYPipeline.get();
   const describePipeline=state=>{
     const names={x:'X',y:'Y',yaw:'Yaw',vx:'VX',vy:'VY',vyaw:'VYaw'};
     const nodes=state.nodes||{};
