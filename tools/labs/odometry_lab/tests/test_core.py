@@ -156,10 +156,11 @@ class CoreTests(unittest.TestCase):
     def test_batch_remove_refreshes_saved_configuration_list(self):
         ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
         save_batch=ui.split("async function saveBatch",1)[1].split("function renderList",1)[0]
-        self.assertRegex(
-            save_batch,
-            r"if\\(render\\)renderList\\(\\);\\s*else lastBatchJson=JSON\\.stringify\\(batch\\.configs\\|\\|\\[\\]\\);",
+        render_call=save_batch.index("if(render)renderList();")
+        no_render_fingerprint=save_batch.index(
+            "else lastBatchJson=JSON.stringify(batch.configs||[]);"
         )
+        self.assertLess(render_call,no_render_fingerprint)
         self.assertIn(
             "batch.configs=batch.configs.filter(item=>item.id!==config.id);",
             ui,
