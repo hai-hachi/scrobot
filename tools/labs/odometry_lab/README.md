@@ -242,6 +242,40 @@ hardware controller and sensor drivers, although the shared
 have both been raised to 100 Hz. No real motor PID, STM32 transport, or
 physical IMU acquisition rate is changed by this lab.
 
+## Estimator pipeline batches
+
+The **Simulation batch manager** stores pipeline configurations inside the
+`pipeline_batch` field of the saved Odometry Lab YAML at
+`tools/labs/configs/labs/odometry_lab.yaml`. Saving or changing a
+configuration's **Simulate** checkbox writes the batch to this YAML; it is not
+kept only in browser storage.
+
+Use **Save current configuration** to snapshot the selected estimator nodes,
+wheel EKF fields, magnetometer source, and grouped IMU feedthrough. Mark the
+configurations to test with **Simulate**, then choose **Run selected
+configurations**. The batch runner saves the current motion profile and sensor
+rates, restarts the isolated lab simulation for each selected estimator
+configuration, runs the same motion profile, and records each run's metrics
+and raw streams. This keeps the ground-truth path and motion command consistent
+while changing only the estimator topology.
+
+The Results section ranks batch runs by **EKF position RMSE against independent
+Gazebo ground truth** (lowest first), with EKF yaw RMSE and wheel position RMSE
+shown for context. A missing metric is not treated as zero and is omitted from
+the ranking.
+
+Each saved row also has a **Publish** action. It copies that configuration's
+pipeline and the saved lab rates into the simulation-only
+`src/scrobot_simulation/config/odometry_calibration.yaml`, creating a
+timestamped backup first. Rebuild and restart the normal simulation to load
+the published pipeline. This does not change the physical robot launch or
+hardware controller/PID settings.
+
+**Direct Magnetic Heading** is still a frontend preview node: the main
+simulation does not currently provide its `PoseWithCovarianceStamped`
+publisher. Configurations with this node enabled can be saved for reference,
+but cannot be batch-run or published until that ROS node is implemented.
+
 ## Limitations / future real-world comparison
 
 Gazebo's current D435i and simulated magnetometer have no explicit
