@@ -275,7 +275,9 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertIn(f"body.sc-{lab} #connection,body.sc-{lab} .sc-head-status .sc-runtime-badge{{display:none!important}}", page)
                 self.assertNotIn(f"body.sc-{lab} .sc-notice-host:not([hidden])::before", page)
                 self.assertNotIn(f"body.sc-{lab} .sc-experiment-status{{", page)
-                self.assertIn("sim.id=lab+'-simulation-badge'", page)
+                self.assertIn(
+                    'function ensureCameraSimulationBadge()' if lab == 'camera'
+                    else 'function ensureYoloSimulationBadge()', page)
 
         for token in (
             'function renderCameraInfrastructure(s)',
