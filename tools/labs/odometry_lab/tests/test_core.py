@@ -393,19 +393,24 @@ class CoreTests(unittest.TestCase):
         m=pose_metrics(wheel,truth)
         self.assertIsNotNone(m)
         self.assertEqual(m["samples"],101)
-        # World translations differ but both relative robot paths coincide.
-        self.assertAlmostEqual(m["position_rmse_m"],0,delta=1e-6)
+        # A different world-frame start is now retained as a real initial
+        # pose offset, rather than independently zeroing the EKF trajectory.
+        self.assertAlmostEqual(m["position_rmse_m"],math.sqrt(74),places=5)
         self.assertAlmostEqual(m["yaw_rmse_deg"],0,delta=1e-6)
+
+        identical=pose_metrics(truth,truth)
+        self.assertEqual(identical["position_rmse_m"],0)
+        self.assertEqual(identical["yaw_rmse_deg"],0)
 
         fixed=[{"t":x["t"],"x":x["x"]+5,
                 "y":x["y"]-2,"yaw":x["yaw"]} for x in truth]
         m=pose_metrics(fixed,truth)
-        self.assertEqual(m["position_rmse_m"],0)
+        self.assertAlmostEqual(m["position_rmse_m"],math.sqrt(29),places=5)
         self.assertEqual(m["yaw_rmse_deg"],0)
 
         offset=[{**x,"x":x["x"]+(i*.002)} for i,x in enumerate(truth)]
         m=pose_metrics(offset,truth)
-        self.assertGreater(m["position_rmse_m"],.05)
+        self.assertGreater(m["position_rmse_m"],math.sqrt(74))
 
     def test_nonfinite_odometry_samples_are_excluded_from_metrics(self):
         truth=[{"t":i*0.01,"x":i*0.01,"y":0.0,"yaw":0.0,
