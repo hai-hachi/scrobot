@@ -242,22 +242,33 @@ hardware controller and sensor drivers, although the shared
 have both been raised to 100 Hz. No real motor PID, STM32 transport, or
 physical IMU acquisition rate is changed by this lab.
 
-## Estimator pipeline batches
+## Estimator pipeline configuration and batches
 
-The **Simulation batch manager** stores pipeline configurations inside the
-`pipeline_batch` field of the saved Odometry Lab YAML at
-`tools/labs/configs/labs/odometry_lab.yaml`. Saving or changing a
-configuration's **Simulate** checkbox writes the batch to this YAML; it is not
-kept only in browser storage.
+The saved Odometry Lab YAML at
+`tools/labs/configs/labs/odometry_lab.yaml` contains three top-level
+sections: the motion/rate settings, the current `pipeline`, and the
+`pipeline_batch`. The **Save Odometry Lab YAML** button writes all
+three sections. **Load YAML Lab Config** reloads them into the controls,
+pipeline editor, and simulation batch manager.
 
-Use **Save current configuration** to snapshot the selected estimator nodes,
-wheel EKF fields, magnetometer source, and grouped IMU feedthrough. Mark the
-configurations to test with **Simulate**, then choose **Run selected
-configurations**. The batch runner saves the current motion profile and sensor
-rates, restarts the isolated lab simulation for each selected estimator
-configuration, runs the same motion profile, and records each run's metrics
-and raw streams. This keeps the ground-truth path and motion command consistent
-while changing only the estimator topology.
+The normal **Start Simulation** and **Restart Simulation** actions generate an
+isolated EKF parameter file from the current pipeline. The configuration
+covers the wheel-odometry enable state and selected 15-state EKF fields,
+Madgwick enable/bypass, optional magnetometer input, and the grouped IMU
+feedthrough (yaw rate plus planar acceleration). The Madgwick output or raw
+IMU bypass is routed to the EKF as selected. A pipeline change after
+simulation startup requires a restart before a normal test can run.
+
+The **Simulation batch manager** stores named pipeline snapshots inside
+`pipeline_batch.configs`. Saving or changing a configuration's
+**Simulate** checkbox writes the batch to the YAML; it is not kept only in
+browser storage. Use **Save current configuration** to snapshot the currently
+selected nodes and EKF fields. Mark the configurations to test with
+**Simulate**, then choose **Run selected configurations**. The batch runner
+uses the same motion profile, sensor rates, and independent ground-truth
+reference for every selected pipeline, restarting the isolated simulation
+between configurations. Each completed recording and its metrics are saved,
+and the summary rows are persisted in `pipeline_batch.results`.
 
 The Results section ranks batch runs by **EKF position RMSE against independent
 Gazebo ground truth** (lowest first), with EKF yaw RMSE and wheel position RMSE
@@ -265,16 +276,20 @@ shown for context. A missing metric is not treated as zero and is omitted from
 the ranking.
 
 Each saved row also has a **Publish** action. It copies that configuration's
-pipeline and the saved lab rates into the simulation-only
+supported pipeline and the saved lab rates into the simulation-only
 `src/scrobot_simulation/config/odometry_calibration.yaml`, creating a
-timestamped backup first. Rebuild and restart the normal simulation to load
-the published pipeline. This does not change the physical robot launch or
-hardware controller/PID settings.
+timestamped backup first. The normal simulation launch reads this published
+pipeline and generates the EKF parameter file from it. Rebuild and restart
+the normal simulation to load the published configuration. This does not
+change the physical robot launch or hardware controller/PID settings.
 
-**Direct Magnetic Heading** is still a frontend preview node: the main
-simulation does not currently provide its `PoseWithCovarianceStamped`
-publisher. Configurations with this node enabled can be saved for reference,
-but cannot be batch-run or published until that ROS node is implemented.
+**Direct Magnetic Heading** remains preview-only: the main simulation does
+not currently provide its `PoseWithCovarianceStamped` publisher.
+Such a configuration can be saved in the lab YAML, but the current backend
+rejects it for batch execution or publication rather than silently ignoring
+the selected node. The wheel measurement checkboxes, Madgwick bypass,
+magnetometer source, and grouped IMU feedthrough are connected to the ROS
+configuration path.
 
 ## Limitations / future real-world comparison
 
