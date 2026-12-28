@@ -1707,26 +1707,26 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
     </section>
 
     <section id="results-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">Three independent views: ideal mathematical reference, realized Gazebo ground truth, and each configuration's estimated path. Amber metric traces show physical deviation (ground truth vs ideal); named configuration traces show estimation error (estimate vs ground truth).</p></div></div>
+      <div class="odo-workspace-heading"><div><h2>Results</h2><p class="sc-description">Three independent views: ideal mathematical reference, realized Gazebo ground truth, and each configuration's estimated path. Amber dashed traces show physical deviation (ground truth vs ideal); named solid traces show estimation error (estimate vs ground truth). RMSE/ISE badges summarize the latest completed run; plots preserve each compatible batch configuration.</p></div></div>
       <div class="odo-results-main-grid">
         <div id="odo-trajectory-host"></div>
         <div id="odo-metrics-host">
       <div class="odo-filtered-metric-grid" id="odo-filtered-metric-grid">
         <article class="panel sc-card odo-metric-card">
           <div class="odo-metric-card-heading"><h3>Position deviation</h3><div><span>Estimator RMSE <b id="metric-position-rmse">—</b> m</span><span>Estimator ISE <b id="metric-position-ise">—</b> m²·s</span><span>GT vs ideal RMSE <b id="metric-physical-position-rmse">—</b> m</span><span>GT vs ideal ISE <b id="metric-physical-position-ise">—</b> m²·s</span></div></div>
-          <div id="metric-position" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry position error over time"></div>
+          <div id="metric-position" class="odo-plot odo-error-plot" role="img" aria-label="Physical tracking deviation and estimator position error over time"></div>
         </article>
         <article class="panel sc-card odo-metric-card">
           <div class="odo-metric-card-heading"><h3>Yaw deviation</h3><div><span>Estimator RMSE <b id="metric-yaw-rmse">—</b> °</span><span>Estimator ISE <b id="metric-yaw-ise">—</b> °²·s</span><span>GT vs ideal RMSE <b id="metric-physical-yaw-rmse">—</b> °</span><span>GT vs ideal ISE <b id="metric-physical-yaw-ise">—</b> °²·s</span></div></div>
-          <div id="metric-yaw" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry yaw error over time"></div>
+          <div id="metric-yaw" class="odo-plot odo-error-plot" role="img" aria-label="Physical tracking deviation and estimator yaw error over time"></div>
         </article>
         <article class="panel sc-card odo-metric-card">
           <div class="odo-metric-card-heading"><h3>Linear velocity deviation</h3><div><span>Estimator RMSE <b id="metric-linear-rmse">—</b> m/s</span><span>Estimator ISE <b id="metric-linear-ise">—</b> m²/s</span><span>GT vs ideal RMSE <b id="metric-physical-linear-rmse">—</b> m/s</span><span>GT vs ideal ISE <b id="metric-physical-linear-ise">—</b> m²/s</span></div></div>
-          <div id="metric-linear-velocity" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry linear velocity error over time"></div>
+          <div id="metric-linear-velocity" class="odo-plot odo-error-plot" role="img" aria-label="Physical tracking deviation and estimator linear velocity error over time"></div>
         </article>
         <article class="panel sc-card odo-metric-card">
           <div class="odo-metric-card-heading"><h3>Angular velocity deviation</h3><div><span>Estimator RMSE <b id="metric-angular-rmse">—</b> rad/s</span><span>Estimator ISE <b id="metric-angular-ise">—</b> rad²/s</span><span>GT vs ideal RMSE <b id="metric-physical-angular-rmse">—</b> rad/s</span><span>GT vs ideal ISE <b id="metric-physical-angular-ise">—</b> rad²/s</span></div></div>
-          <div id="metric-angular-velocity" class="odo-plot odo-error-plot" role="img" aria-label="Filtered odometry angular velocity error over time"></div>
+          <div id="metric-angular-velocity" class="odo-plot odo-error-plot" role="img" aria-label="Physical tracking deviation and estimator angular velocity error over time"></div>
         </article>
         </div>
         </div>
