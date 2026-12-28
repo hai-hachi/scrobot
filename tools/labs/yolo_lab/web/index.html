@@ -1677,10 +1677,54 @@ $("toggleGui").onclick=()=>action(async()=>{
  notify(running?"Closed Gazebo GUI; headless Gazebo keeps running.":"Opening GUI-only Gazebo client attached to YOLO Lab world.");
 });
 function fmt(value,digits=1){return value==null?"—":Number(value).toFixed(digits)}
+function yoloInfrastructureState(runtimeState){
+  if(runtimeState==="failed")return "failed";
+  if(runtimeState==="degraded")return "warning";
+  if(runtimeState==="starting")return "pending";
+  if(runtimeState==="stopped")return "stopped";
+  if(runtimeState==="ready")return "ready";
+  return "unknown";
+}
+function updateYoloInfrastructure(s){
+  const publish=window.SCROBOT?.setInfrastructureServices;
+  if(!publish)return;
+  const runtime=s?.runtime_contract||{},checks=runtime.readiness?.checks||{};
+  const processes=s?.processes||{};
+  const runtimeState=yoloInfrastructureState(runtime.state);
+  const gazeboProcess=runtime.process||{};
+  const gazeboState=gazeboProcess.alive===true?"running":
+    gazeboProcess.exit_code!==null&&gazeboProcess.exit_code!==undefined?
+      (gazeboProcess.exit_code===0?"stopped":"failed"):runtimeState;
+  const bridgeState=Object.prototype.hasOwnProperty.call(processes,"image_bridge")?
+    (processes.image_bridge?.alive===true?"running":"failed"):
+    (runtimeState==="stopped"?"stopped":runtimeState==="pending"?"pending":"unknown");
+  const camera=checks.camera_stream||{};
+  let cameraState=camera.ready===true?"ready":
+    runtimeState==="failed"?"failed":
+    runtimeState==="warning"?"warning":
+    runtimeState==="pending"?"pending":
+    runtimeState==="stopped"?"stopped":"unknown";
+  if(camera.ready!==true&&s?.phase==="streaming"&&runtimeState==="ready")cameraState="warning";
+  publish([
+    {
+      key:"gazebo",label:"Gazebo",state:gazeboState,
+      detail:gazeboState==="failed"?(runtime.error||s?.error||"Gazebo process exited. Inspect Gazebo diagnostics."):""
+    },
+    {
+      key:"image-bridge",label:"ROS image bridge",state:bridgeState,
+      detail:bridgeState==="failed"?"Image bridge process exited. Inspect sensor diagnostics.":""
+    },
+    {
+      key:"rgb-camera",label:"RGB camera stream",state:cameraState,
+      detail:camera.ready===true?"":(camera.message||"Waiting for the YOLO Lab camera stream.")
+    }
+  ]);
+}
 async function poll(){
  const response=await scStatusRequest("/api/status",{cache:"no-store"});
  if(!response.ok)throw Error("YOLO Lab server unavailable");
  const s=await response.json();last=s;
+ updateYoloInfrastructure(s);
  renderSpawnGeometry(s.spawn_geometry);updateCourtVenue(s.lighting?.venue);
  const streams=s.meter?.streams||{},rgb=streams.color||{},depth=streams.depth||{};
  $("rgbWall").textContent=fmt(rgb.wall_fps);
