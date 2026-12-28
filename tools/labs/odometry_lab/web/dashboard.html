@@ -1882,6 +1882,8 @@ function pathTrace(name,points,color,dash="solid",width=2){
   x:pairs.map(p=>p[0]),y:pairs.map(p=>p[1]),line:{color,dash,width},marker:{color,size:6},
   hovertemplate:name+"<br>X %{x:.3f} m<br>Y %{y:.3f} m<extra></extra>"};
 }
+const ODOMETRY_CONFIG_COLORS=["#42d0c2","#aaa2ec","#78a9e8","#ed8ca8","#d7aa73","#91c4a4","#d9a0ec","#c3cf76"];
+function configurationColor(index){return ODOMETRY_CONFIG_COLORS[index%ODOMETRY_CONFIG_COLORS.length];}
 function renderTrajectoryPlot(trajectory){
  const configurations=(trajectory.configurations||[]).filter(item=>Array.isArray(item.filtered)&&item.filtered.length>=2);
  const traces=[];
@@ -1889,8 +1891,6 @@ function renderTrajectoryPlot(trajectory){
  const groundTruth=configurations.find(item=>Array.isArray(item.ground_truth)&&item.ground_truth.length>=2)?.ground_truth||trajectory.ground_truth;
  const referenceTrace=pathTrace("Reference motion profile",reference,"#9db2c5","dash",2);if(referenceTrace)traces.push(referenceTrace);
  const truthTrace=pathTrace("Gazebo ground truth",groundTruth,"#f7d65c","solid",3);if(truthTrace)traces.push(truthTrace);
-const ODOMETRY_CONFIG_COLORS=["#42d0c2","#aaa2ec","#78a9e8","#ed8ca8","#d7aa73","#91c4a4","#d9a0ec","#c3cf76"];
-function configurationColor(index){return ODOMETRY_CONFIG_COLORS[index%ODOMETRY_CONFIG_COLORS.length];}
  if(configurations.length){
   configurations.forEach((item,index)=>{const t=pathTrace(item.config_name||("Configuration "+(index+1)),item.filtered,configurationColor(index),"solid",2);if(t)traces.push(t);});
  }else{const t=pathTrace("Filtered odometry",trajectory.ekf,"#42d0c2");if(t)traces.push(t);}
