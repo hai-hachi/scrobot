@@ -1514,9 +1514,6 @@ body.sc-odometry .sc-hero>.odo-telemetry{flex:0 0 100%;width:100%;margin:0}
                   <div class="odo-flow-node-top"><span class="odo-node-type">ODOMETRY · KINEMATICS</span><span class="odo-node-state" data-state-for="wheel-odom">Enabled</span></div>
                   <div class="odo-node-title-row"><strong>Wheel odometry</strong><label class="odo-node-toggle" title="Enable wheel odometry processing"><input type="checkbox" id="odo-node-wheel" data-pipeline-control checked><span></span></label></div>
                   <p>Consumes the always-on encoder source. Enabling this node connects its odometry output to the EKF.</p>
-                  <label class="odo-inline-select">Feedback mode
-                    <select id="odo-wheel-mode" data-pipeline-control><option value="encoder">Encoder position</option><option value="velocity">Wheel velocity</option></select>
-                  </label>
                   <div class="odo-node-output"><span>OUTPUT</span><code>nav_msgs/Odometry</code></div>
                   <button class="odo-node-editor-link" type="button" data-open-node-editor="wheel">Configure wheel odometry ↗</button>
                 </article>
@@ -3521,8 +3518,14 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     $('odo-node-editor').hidden=true;render();
   });
   window.addEventListener('resize',updateConnections,{passive:true});
-  if(window.ResizeObserver)new ResizeObserver(updateConnections).observe($('odo-pipeline-board'));
+  if(window.ResizeObserver){
+    const observer=new ResizeObserver(()=>requestAnimationFrame(updateConnections));
+    observer.observe($('odo-pipeline-board'));
+    root.querySelectorAll('.odo-flow-node').forEach(node=>observer.observe(node));
+  }
+  window.addEventListener('scroll',updateConnections,true);
   render();window.addEventListener('load',updateConnections,{once:true});
+  if(document.fonts?.ready)document.fonts.ready.then(()=>requestAnimationFrame(updateConnections));
 })();
 </script>
 
