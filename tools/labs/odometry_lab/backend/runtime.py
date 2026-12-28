@@ -580,6 +580,12 @@ class Lab:
 
     def status(self):
         with self.lock:
+            if (self.batch_status.get("state")=="running" and
+                    self.batch_thread is not None and not self.batch_thread.is_alive()):
+                self.batch_status.update({
+                    "state":"failed","current":None,
+                    "error":"The batch worker exited before reporting a terminal result.",
+                })
             status=self.bridge.node.status() if self.bridge is not None else {
                 "state":"idle","sim_time":0.0,"ready":False,"command":{"linear":0.0,"angular":0.0},
                 "streams":{},"latest":{},"trajectory":{},"metrics":None,"settings":dict(self.settings),
