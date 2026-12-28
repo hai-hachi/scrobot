@@ -145,6 +145,19 @@ def main():
                 f"output=/diff_drive_controller/cmd_vel"
             )
 
+        def _set_controller_state(self,active,state):
+            previous=self.controller_active
+            self.controller_active=bool(active)
+            self.controller_state=str(state)
+            if self.controller_active and not previous:
+                self.get_logger().info(
+                    "diff_drive_controller active; motor output publishing enabled"
+                )
+            elif previous and not self.controller_active:
+                self.get_logger().warning(
+                    "diff_drive_controller inactive; motor output publishing gated"
+                )
+
         def _refresh_controller_state(self):
             """Poll controller lifecycle state asynchronously; never block tick."""
             if not self.gate_controller_active:
@@ -157,20 +170,22 @@ def main():
                 self._controller_probe_future=None
                 try:
                     response=future.result()
-                    self.controller_active=diff_drive_controller_is_active(
-                        response.controller
-                    )
                     active=next((
                         item for item in response.controller
                         if item.name=="diff_drive_controller"
                     ),None)
-                    self.controller_state=(
+                    active_state=(
                         active.state if active is not None
                         else "diff_drive_controller not loaded"
                     )
+                    self._set_controller_state(
+                        diff_drive_controller_is_active(response.controller),
+                        active_state,
+                    )
                 except Exception as exc:
-                    self.controller_active=False
-                    self.controller_state="controller state query failed: "+str(exc)
+                    self._set_controller_state(
+                        False,"controller state query failed: "+str(exc)
+                    )
 
             if (
                 self._controller_probe_future is None and
@@ -186,8 +201,9 @@ def main():
                         self.controller_active=False
                         self.controller_state="controller state query failed: "+str(exc)
                 else:
-                    self.controller_active=False
-                    self.controller_state="controller_manager unavailable"
+                    self._set_controller_state(
+                        False,"controller_manager unavailable"
+                    )
             return self.controller_active
 
         def on_target(self, msg):
