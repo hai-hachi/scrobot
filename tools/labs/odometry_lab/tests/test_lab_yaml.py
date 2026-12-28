@@ -320,11 +320,11 @@ class OdometryYamlTests(unittest.TestCase):
             },sort_keys=False)
             published.write_text(original)
             settings=validate({**DEFAULTS,"imu_hz":80.0})
-            with patch.object(odometry_runtime,"PUBLISHED",published), \\
-                 patch.object(odometry_runtime,"BACKUPS",backups), \\
-                 patch.object(odometry_runtime.os,"replace",side_effect=OSError("rename failed")):
-                with self.assertRaisesRegex(OSError,"rename failed"):
-                    odometry_runtime.publish_settings(settings)
+            with patch.object(odometry_runtime,"PUBLISHED",published):
+                with patch.object(odometry_runtime,"BACKUPS",backups):
+                    with patch.object(odometry_runtime.os,"replace",side_effect=OSError("rename failed")):
+                        with self.assertRaisesRegex(OSError,"rename failed"):
+                            odometry_runtime.publish_settings(settings)
             self.assertEqual(published.read_text(),original)
             self.assertEqual(len(list(backups.glob("*.yaml"))),1)
             self.assertEqual(list(published.parent.glob(".odometry_calibration_*")),[])
