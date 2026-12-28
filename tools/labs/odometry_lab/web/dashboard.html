@@ -2361,7 +2361,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       putStatus('stage');
       group(null,[['start-simulation','Start Sim'],['stop-simulation','Stop Sim'],['restart','Restart Sim']]);
       group(null,[['run','Run'],['stop','Cancel']]);
-      group(null,[['apply','Save YAML'],['save','Save Result']]);
+      group(null,[['odo-load-yaml','Load YAML'],['apply','Save YAML'],['save','Save Result']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
     }else if(lab==='camera'){
       const nav=q('main > .tabs');existingTabs(nav,[['#cameraTab','#cameraPane','Camera'],['#tagTab','#tagPane','AprilTags']]);
