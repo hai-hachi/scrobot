@@ -1446,7 +1446,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
    </div>
    <p class="sc-description">Only the final filtered odometry is plotted. Each configuration is aligned to its own initial pose and compared with the same Gazebo reference path; no end-of-run correction is applied.</p>
   </div>
-  <p>CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
+  <p class="sc-description">CSV logs include raw gyro, accelerometer, magnetic vector, wheel positions/velocities, EKF pose, simulation truth, rates, and relative-motion error report. Gazebo tests cannot establish real-world accuracy without equivalent real-sensor/ground-truth logs.</p>
  </section>
 <section class="panel">
   <h2>Runtime logs</h2>
@@ -1470,10 +1470,10 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
         <section class="panel sc-card odo-card">
           <div class="odo-card-heading"><div><h2>Available sources</h2></div></div>
           <div class="odo-source-list">
-            <div><i class="source-wheel"></i><span><strong>Wheel odometry</strong><code>/diff_drive_controller/odom</code><small>nav_msgs/Odometry · always on</small></span></div>
-            <div><i class="source-imu"></i><span><strong>Raw D435i IMU</strong><code>/imu/data_raw</code><small>sensor_msgs/Imu · always on</small></span></div>
-            <div><i class="source-mag"></i><span><strong>Magnetometer</strong><code>/imu/mag</code><small>sensor_msgs/MagneticField · optional</small></span></div>
-            <div><i class="source-truth"></i><span><strong>Gazebo ground truth</strong><code>/evaluation/ground_truth_odom</code><small>nav_msgs/Odometry · evaluation only</small></span></div>
+            <div><i class="source-wheel"></i><span><strong>Wheel odometry</strong><code>/diff_drive_controller/odom</code><small class="sc-description">nav_msgs/Odometry · always on</small></span></div>
+            <div><i class="source-imu"></i><span><strong>Raw D435i IMU</strong><code>/imu/data_raw</code><small class="sc-description">sensor_msgs/Imu · always on</small></span></div>
+            <div><i class="source-mag"></i><span><strong>Magnetometer</strong><code>/imu/mag</code><small class="sc-description">sensor_msgs/MagneticField · optional</small></span></div>
+            <div><i class="source-truth"></i><span><strong>Gazebo ground truth</strong><code>/evaluation/ground_truth_odom</code><small class="sc-description">nav_msgs/Odometry · evaluation only</small></span></div>
           </div>
         </section>
         <div id="odo-source-health-host"></div>
