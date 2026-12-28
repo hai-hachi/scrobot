@@ -20,7 +20,7 @@ Use **four message treatments and one diagnostics container**. The categories de
 | **Contextual** | Beside the relevant control, configuration, prerequisite or result. | Unsaved settings, restart required, invalid fields, optional-model availability and configuration provenance. | Remains only while the local condition applies. |
 | **Diagnostics** | Expandable Diagnostics panels and log inspectors, using native `details` / `summary`. | ROS output, stack traces, process logs, detailed failure evidence and historical records. | Retained as technical evidence; opened when the user needs detail. |
 
-**One message, one owner, one location.** A single failure must not be repeated in Infrastructure, Notifications and Experiment Status. The masthead's terse backend-connection indicator and the card's Backend tile are two levels of the same Infrastructure condition; the card's state chip summarizes the full service grid. They are not separate categories or independent status sources. An experiment's action-bar summary and its optional progress panel likewise describe one operation and must share one state source.
+**One message, one owner, one location.** A single failure must not be repeated in Infrastructure, Notifications and Experiment Status. The masthead's terse backend-connection indicator and the Infrastructure panel's keyed condition rows are two levels of the same runtime picture; they are not separate status sources. An experiment's action-bar summary and its optional progress panel likewise describe one operation and must share one state source.
 
 Telemetry, plots, scorecards and result tables remain output views. They may contain measured values and historical outcomes, but they must not become competing message channels.
 
@@ -39,45 +39,35 @@ The masthead badge reports only the backend/API connection:
 
 It is not a simulation or subsystem-readiness indicator. Do not display experiment progress, optional viewer state, or successful Save/Publish actions here.
 
-#### Infrastructure card state chip
+#### Infrastructure panel and badges
 
-The card header's single state chip summarizes the backend and all required service tiles together:
+The shared component creates one Infrastructure panel below the title. The panel is a compact, neutral status surface containing the lab's live status sources and keyed explanations. It is not a second alert list and does not need a row for every healthy process.
 
-- **Ready** — required backend and services are operational.
-- **Running** — at least one service is active and no higher-severity condition is present.
-- **Pending** — required services are starting or being checked.
-- **Warning** — at least one required service is degraded but still usable.
-- **Failed** — a required service or backend is unavailable unexpectedly.
-- **Stopped** — the environment is intentionally stopped.
-- **Unknown** — the snapshot does not contain enough information.
+- The masthead Backend badge reports only HTTP/API connectivity.
+- Existing lab-owned status nodes can drive concise Simulation, Controller, Scene, ROS or Session badges in the masthead.
+- The panel contains concise status summaries and keyed condition rows.
+- When no active condition needs explanation, the panel shows its neutral empty state.
+- Optional viewers such as the Gazebo GUI do not become Infrastructure failures when headless operation is healthy.
 
-Backend connectivity is also represented as a Backend tile in the card, with the same state and detail as the masthead indicator.
+Use stable keys with the shared API:
 
-#### Infrastructure service card
+- `SCROBOT.setInfrastructureMessage(key, message, severity)` creates or updates one persistent condition.
+- `SCROBOT.clearInfrastructureMessage(key)` removes that condition when it resolves or no longer applies.
 
-The card is persistent and structurally present when a lab opts into the contract. It uses a compact service grid rather than turning every component into a warning row:
-
-- `.sc-infrastructure-card` — one full-width card with NAV2 theme tokens.
-- `.sc-infrastructure-header` — Infrastructure heading and one overall `.sc-state-chip`.
-- `.sc-infrastructure-grid` — responsive grid of aggregated service tiles.
-- `.sc-infrastructure-item` — one authoritative subsystem, with `.sc-status-label` and readable state text.
-- `.sc-infrastructure-messages` — optional keyed, persistent explanations for active conditions that need additional context.
-
-The standard service state vocabulary is `ready`, `running`, `pending`, `warning`, `failed`, `stopped` and `unknown`. Every tile includes readable state text; colour is supplementary. Healthy state remains compact. Failure or degraded state may add a short, actionable detail or a persistent explanation underneath the grid.
-
-Each tile represents a meaningful subsystem, not every topic or process. For example, group camera and CameraInfo connectivity as a camera pipeline when that is the meaningful readiness boundary; expose RGB and depth separately only when the lab needs to distinguish them. Backend connectivity is always shown as its own tile. Optional viewers such as the Gazebo GUI do not become infrastructure failures when headless operation is healthy.
+The shared component renders one row per key. Repeated status polling updates that row rather than appending duplicates. The lab adapter owns the meaning and lifetime of each condition; the shared component owns its presentation. Severity is `warning` or `error` for active problems (and may be `info` / `success` when a persistent explanation genuinely calls for them). Do not emit a new Notification every time a persistent condition is observed.
 
 Belongs here:
-- ROS environment readiness and backend/API availability.
-- Gazebo/world lifecycle and simulation clock readiness.
+
+- Backend/API transport state and required ROS environment readiness.
+- Gazebo/world lifecycle and simulation-clock readiness.
 - Required controllers, action servers, nodes, bridges, TF and services.
-- Required camera, CameraInfo, detector and other sensor pipelines.
+- Required camera, CameraInfo, detector and other sensor-pipeline readiness.
 - Required configuration or dependencies that prevent the lab from operating.
 - Resource pressure only when it affects experiment validity or service availability.
 
-Examples include a Gazebo tile showing “Failed” with a process-exit explanation, a camera bridge showing “Waiting”, or an AprilTag pipeline showing “Degraded” with the missing synchronized stream explained. Do not promote ordinary YAML provenance, unsaved settings, routine telemetry, optional model availability, or viewer-open/closed state to this card.
+Examples from MESH: a keyed `gazebo-scene` message explains that the inspection scene is intentionally stopped; its separate masthead Simulation badge summarizes the actual simulation lifecycle. Runtime and process failure detail is kept in the keyed Infrastructure row, while raw output remains in Diagnostics. A closed Gazebo GUI is not itself a failed simulation.
 
-One message, one owner, one location still applies: a service tile's state and detail are the Infrastructure presentation of that condition. Do not repeat the same failure as a Notification or Experiment status.
+Do not promote ordinary YAML provenance, unsaved settings, routine telemetry, optional model availability, or viewer-open/closed state into Infrastructure. Keep those beside their owning controls.
 
 ### 2. Experiment status / action-bar slot
 
@@ -179,30 +169,17 @@ The canonical shell and shared action bar remain defined by [FRONTEND.md](FRONTE
     <p>Full-stack simulation performance testing.</p>
   </header>
 
-  <!-- Infrastructure: the masthead badge summarizes this same card state. -->
-  <section class="sc-infrastructure-card"
+  <!-- Infrastructure: one shared panel for concise summaries and keyed active conditions. -->
+  <section class="sc-infrastructure-panel"
            aria-labelledby="sc-infrastructure-title">
-    <div class="sc-infrastructure-header">
+    <div class="sc-infrastructure-heading">
       <h2 id="sc-infrastructure-title">Infrastructure</h2>
-      <span class="sc-state-chip" data-state="warning">Warning</span>
+      <span class="sc-infrastructure-caption">Backend · simulation · required services</span>
     </div>
-    <div class="sc-infrastructure-grid" aria-live="polite">
-      <div class="sc-infrastructure-item" data-state="ready">
-        <span class="sc-status-label">Backend</span>
-        <strong>Connected</strong>
-      </div>
-      <div class="sc-infrastructure-item" data-state="running">
-        <span class="sc-status-label">Gazebo</span>
-        <strong>Running</strong>
-      </div>
-      <div class="sc-infrastructure-item" data-state="pending">
-        <span class="sc-status-label">Camera pipeline</span>
-        <strong>Waiting</strong>
-      </div>
+    <div class="sc-status-messages" aria-live="polite">
+      <!-- Shared component inserts keyed condition rows here. -->
     </div>
-    <div class="sc-infrastructure-messages sc-status-messages" aria-live="polite">
-      <!-- Optional keyed explanations; only for active conditions needing detail. -->
-    </div>
+    <p class="sc-infrastructure-empty">No active infrastructure alerts reported.</p>
   </section>
 
   <!-- Notification: one shared, auto-growing destination. -->
@@ -240,13 +217,13 @@ The canonical shell and shared action bar remain defined by [FRONTEND.md](FRONTE
 </footer>
 ```
 
-The class names are semantic hooks, not permission to create per-lab styles. The shared implementation owns the service card/grid, overall state chip, masthead summary and optional keyed explanation rows. A lab adapter supplies one coherent set of service states from its existing status snapshot; it must not create another poller or a second `#notice` element.
+The class names are semantic hooks, not permission to create per-lab styles. The shared implementation owns the Infrastructure panel, connection badge, keyed condition rows, notification host and shared status presentation. A lab adapter maps its existing status snapshot into stable keyed messages and masthead summary sources; it must not create another poller or a second `#notice` element.
 
 ## Visual treatment and state vocabulary
 
 Use the NAV2 theme tokens and shared component CSS. The visual weight should communicate severity without turning every message into a coloured alert:
 
-- **Infrastructure:** compact neutral service card with an overall state chip and a responsive grid of subsystem tiles. Every tile has a label and readable state. Healthy state stays short; active details appear only where needed beneath the affected tile or in the keyed explanation area. Keep state text visible; colour is supplementary.
+- **Infrastructure:** compact neutral panel with concise masthead/runtime badges and one keyed row per active condition that needs explanation. Healthy state stays quiet; resolved conditions are cleared. Include readable labels and state text; colour is supplementary.
 - **Notification:** full-width notice with semantic severity styling. It grows to fit long commands and errors, preserves line breaks, wraps long paths and has no fixed height, max-height or ellipsis.
 - **Experiment:** restrained two-line action-bar status: operation/state on line one and concise progress/detail on line two. Detailed progress may live in the workspace, but must be driven by the same operation state.
 - **Contextual:** small, neutral inline message adjacent to the control/result. Use warning/error emphasis only when the local condition warrants it.
@@ -278,8 +255,8 @@ The following is the source-level routing audit of the current frontend. It iden
 | Lighting | Gazebo process/clock/stats, required robot RGB frames, required GUI marker service or camera-pose dependency | Lighting benchmark or other explicitly running measurement job; only while active | toast() confirmations/errors for YAML, apply, rebuild, export and frame save | Render-budget status, exposure diagnosis, update timings, frame overlay state, camera measurements; runtime logs |
 | Mobility | Backend/Gazebo lifecycle and wheel feedback/controller readiness | Step-response state/phase, elapsed time and completion/abort outcome | notify() action results/errors for save, start/stop/restart, publish, run, import/export/restore | Unsaved physics changes/restart-required, YAML provenance, publication parity, reference-data status, result metrics and logs |
 | Odometry | Backend connection, simulation/controller state, required wheel/ground-truth streams | Active recording or odometry experiment phase and completion state | message() confirmations/errors | Run badge and selected scenario when idle, stream rates/timing, accuracy report, reference availability and logs |
-| Camera & AprilTags | Camera/CameraInfo stream, AprilTag detector pipeline, required TF and required Gazebo services | Active distance/heading sweep state, pose count and progress | notify() confirmations/errors for start/stop, save, pose and configuration actions | Sweep prerequisites; tag measurements and TF detail; camera/tag/lighting YAML provenance; viewer-open/closed state beside Gazebo toggle; logs |
-| YOLO | Required Gazebo/ROS runtime, camera bridge/throughput readiness, required scene/manifest dependencies | Active dataset capture, label inspection, training, validation or live comparison job | message() action confirmations/errors | Config status and YAML provenance; dataset/model/label availability; per-stage counters and QA; task logs |
+| Camera & AprilTags | Runtime failure and readiness of required RGB stream; AprilTag pipeline readiness only while AprilTags mode is active; stopped state clears pending stream warnings | Distance/heading sweep state and pose-count progress, sourced from `s.sweep.state` | `SCROBOT.notify()` confirmations/errors for start/stop, save, pose, geometry, noise and publish actions | Sweep prerequisites, unapplied geometry, YAML provenance and optional Gazebo GUI state stay beside their controls; detector/TF details and Gazebo/bridge/detector logs stay in Diagnostics |
+| YOLO | Runtime/Gazebo failures, required RGB camera stream and image-bridge readiness; scene manifest readiness is summarized from the existing scene snapshot | Active dataset capture, label inspection, training, validation or live comparison task, sourced from `workflow.tasks` | `SCROBOT.notify()` confirmations/errors for save/load, capture, inspect, train, validate, import/delete and comparison actions | Camera/YOLO/Lighting YAML provenance, unsaved settings and optional settle/preview notes stay beside their controls; task output, QA evidence and process logs stay in Diagnostics |
 | Mesh | Shared keyed Infrastructure messages for Gazebo inspection-scene readiness, plus the shared backend connection badge and simulation summary | Two-line shared Experiment Status for benchmark start, elapsed/duration/sample progress and retained terminal outcome | `SCROBOT.notify()` for one-shot simulation/viewer/YAML/audit confirmations and action errors | Geometry audit errors and RTF/configuration notes stay contextual; benchmark result and Gazebo/GUI/RViz output stay in Diagnostics/results |
 | Performance | Simulation lifecycle, backend connection and clock observer readiness | Active benchmark phase, elapsed time and sample progress | alertText() / notice handler for save/load/export/action confirmations and errors | RTF cap/provenance, timing audit, topic-rate explanations, resource warnings and benchmark report; logs |
 | Nav2 Planner | Backend/API, Gazebo/Nav2 stack, planner server, map/costmap/TF and required action-server readiness | Active planning trial/live replanning state | notice() confirmations/errors | Scene warning, moving-obstacle error, planner selection, planning result summary and saved runs; stack/trial/Gazebo/RViz logs |
@@ -457,3 +434,35 @@ Both labs opt into the shared message presentation. The adapters use their exist
 - [ ] Configuration, provenance, and restart-required information remain contextual.
 - [ ] Existing log nodes, API routes, backend schemas and experiment handlers remain intact.
 - [ ] Mobility and Odometry browser regressions pass at the supported desktop widths.
+
+
+## Camera and YOLO migration (PR #52)
+
+Camera and YOLO follow the MESH adapter pattern rather than introducing a second Infrastructure presentation. Their app code consumes the status object already returned by `/api/status`; it does not add a poller, alter a backend schema or infer state by parsing display text.
+
+### Camera & AprilTags
+
+- **Infrastructure:** `renderCameraInfrastructure(s)` reads `runtime_contract`, `readiness.checks.rgb_camera_stream`, `readiness.checks.apriltag_pipeline`, `phase` and the existing process snapshot. It updates stable `camera-runtime`, `camera-rgb-stream` and `camera-apriltag-pipeline` keys. AprilTag readiness is applicable only in AprilTags mode. Stopped simulation clears stale stream/pipeline warnings.
+- **Experiment:** `renderCameraExperimentStatus(sweep)` maps the explicit `s.sweep.state` value into the shared two-line action-bar slot. Distance/heading, pose count and terminal outcome are shown without inferring state from button labels or local text. The sweep table/plot remains the detailed result view.
+- **Notification:** existing action handlers call `SCROBOT.notify()` for accepted actions, confirmations and rejected actions. The shared notice host owns lifetime and severity.
+- **Contextual:** YAML provenance, unapplied tag geometry, selected robot pose, sweep prerequisites and the optional Gazebo GUI explanation remain beside the relevant controls. Closing the optional GUI is not an Infrastructure failure.
+- **Diagnostics:** existing Gazebo, image/info bridge, monitor and AprilTag detector logs plus detailed TF/pipeline evidence remain in the Diagnostics surface.
+
+### YOLO
+
+- **Infrastructure:** `renderYoloInfrastructure(s)` maps `runtime_contract`, `readiness.checks.camera_stream`, the existing Gazebo/image-bridge process snapshot and settle error into stable `yolo-runtime`, `yolo-runtime-readiness`, `yolo-image-bridge`, `yolo-camera-stream` and `yolo-scene-settle` keys. The optional scene-settle check is not treated as a required runtime gate.
+- **Experiment:** `renderYoloExperimentStatus(w)` reads the existing `workflow.tasks` flags for capture, inspection, import, training, validation and live comparison. Active task progress is summarized in the action bar; a task's exit status supplies its terminal outcome. Detailed stage counters and reports remain in their owning workflow panels.
+- **Notification:** existing action handlers use `SCROBOT.notify()` for one-shot save/load/capture/inspect/train/validate/import and comparison feedback.
+- **Contextual:** Camera/YOLO/Lighting YAML provenance, unsaved configuration, selected dataset/model, preview information and optional scene-settle details remain beside their owning controls and results.
+- **Diagnostics:** the current task logs, process output, structural inspection evidence and validation/training reports remain in expandable Diagnostics or their local result panels.
+
+### Shared constraints
+
+- Camera and YOLO opt into `body[data-sc-message-prototype="shared"]`; neither opts into a service-grid mode.
+- The Infrastructure panel and keyed-message API are shared. The backend, simulation and domain readiness facts remain sourced from each existing status snapshot.
+- Experiment Status uses the MESH two-direct-child structure: `.sc-experiment-heading` and `.sc-experiment-detail`, with the foreground task state driving the slot.
+- One-shot user feedback goes through `SCROBOT.notify()`; configuration/provenance stays local; raw evidence stays in Diagnostics.
+- Stable keys are updated on poll and cleared on recovery, stop or when their mode no longer applies. No message is emitted on every poll as a Notification.
+- No new ROS/Gazebo/API poller, backend status field, route or alternate source of truth is introduced.
+- Regression coverage checks keyed updates/clearing, connection state, Notification lifetime, Experiment presentation and FHD/QHD overflow.
+
