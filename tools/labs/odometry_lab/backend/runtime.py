@@ -357,9 +357,10 @@ class Lab:
             self.current_pipeline=validate_pipeline(raw)
             return deepcopy(self.current_pipeline)
 
-    def save_lab_yaml(self,pipeline=None):
+    def save_lab_yaml(self,pipeline=None,*,allow_batch=False):
         with self.lock:
-            if self.batch_thread is not None and self.batch_thread.is_alive():
+            if (not allow_batch and self.batch_thread is not None
+                    and self.batch_thread.is_alive()):
                 raise RuntimeError("Cannot save the lab configuration while a batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
                 raise RuntimeError("Cancel experiment before saving Odometry Lab YAML")
@@ -525,7 +526,7 @@ class Lab:
                 results.append(summary)
                 with self.lock:
                     self.pipeline_batch["results"]=list(results)
-                    self.save_lab_yaml()
+                    self.save_lab_yaml(allow_batch=True)
                     self.batch_status.update({
                         "state":"running","completed":index+1,
                         "total":len(selected),"results":list(results),
@@ -547,7 +548,7 @@ class Lab:
             try:
                 with self.lock:
                     self.pipeline_batch["results"]=list(results)
-                    self.save_lab_yaml()
+                    self.save_lab_yaml(allow_batch=True)
             except Exception:
                 pass
 
