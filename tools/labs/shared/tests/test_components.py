@@ -258,14 +258,29 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertIn(token, js)
 
         # MESH is the concrete adapter reference: stable keyed conditions,
-        # a two-line experiment slot, shared one-shot notifications and logs.
+        # one two-line experiment slot, shared one-shot notifications and logs.
         self.assertIn("setInfrastructureMessage?.('gazebo-scene'", mesh)
         self.assertIn('renderMeshExperimentStatus(', mesh)
         self.assertIn("window.SCROBOT.notify(text,severity)", mesh)
 
+        # Camera and YOLO must use MESH's exact Infrastructure surface, not a
+        # second notification banner or a lab-specific Experiment card style.
+        mesh_css_start = mesh.index('body.sc-mesh .sc-infrastructure-panel{')
+        mesh_css_end = mesh.index('body.sc-mesh .sc-mesh-columns{', mesh_css_start)
+        mesh_message_css = mesh[mesh_css_start:mesh_css_end].rstrip()
+        self.assertIn(mesh_message_css.replace('sc-mesh', 'sc-camera'), camera)
+        self.assertIn(mesh_message_css.replace('sc-mesh', 'sc-yolo'), yolo)
+        for lab, page in (('camera', camera), ('yolo', yolo)):
+            with self.subTest(message_presentation=lab):
+                self.assertIn(f"body.sc-{lab} #connection,body.sc-{lab} .sc-head-status .sc-runtime-badge{{display:none!important}}", page)
+                self.assertNotIn(f"body.sc-{lab} .sc-notice-host:not([hidden])::before", page)
+                self.assertNotIn(f"body.sc-{lab} .sc-experiment-status{{", page)
+                self.assertIn("sim.id=lab+'-simulation-badge'", page)
+
         for token in (
             'function renderCameraInfrastructure(s)',
             'setInfrastructureMessage("camera-runtime"',
+            'setInfrastructureMessage("camera-scene"',
             'setInfrastructureMessage("camera-rgb-stream"',
             'setInfrastructureMessage("camera-apriltag-pipeline"',
             'function renderCameraExperimentStatus(sweep)',
@@ -295,6 +310,10 @@ class SharedComponentContracts(unittest.TestCase):
         self.assertIn('body.sc-yolo .sc-infrastructure-panel', yolo)
         self.assertIn('body.sc-camera .sc-experiment-status', camera)
         self.assertIn('body.sc-yolo .sc-experiment-status', yolo)
+        self.assertIn("const simulationSummarySource=lab==='camera'&&id==='health';", camera)
+        self.assertIn('camera-simulation-badge', camera)
+        self.assertIn('yolo-simulation-badge', yolo)
+        self.assertIn("setInfrastructureMessage(\"camera-scene\"", camera)
 
         # Both standalone pages retain the canonical shared component/layout bundles.
         for relative in ('camera_lab/web/index.html', 'yolo_lab/web/index.html'):
