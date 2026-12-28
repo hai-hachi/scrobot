@@ -1,0 +1,75 @@
+"""HTTP transport regressions for the active ODOMETRY backend."""
+import io
+import json
+from pathlib import Path
+import sys
+import threading
+from http.server import ThreadingHTTPServer
+from types import SimpleNamespace
+import unittest
+from urllib.request import Request, urlopen
+
+ROOT=Path(__file__).resolve().parents[4]
+sys.path.insert(0,str(ROOT/"tools/labs"))
+sys.path.insert(0,str(ROOT/"tools/labs/odometry_lab"))
+
+from backend.http_api import Handler, MAX_JSON_BODY_BYTES, RequestTooLargeError
+
+
+class RequestBodyTests(unittest.TestCase):
+    def test_json_body_larger_than_old_100kb_limit_is_accepted(self):
+        payload=json.dumps({"value":"x"*120_000}).encode("utf-8")
+        handler=object.__new__(Handler)
+        handler.headers={"Content-Length":str(len(payload))}
+        handler.rfile=io.BytesIO(payload)
+        body=handler.body()
+        self.assertEqual(len(body["value"]),120_000)
+
+    def test_json_body_over_global_limit_is_rejected_without_reading_it(self):
+        handler=object.__new__(Handler)
+        handler.headers={"Content-Length":str(MAX_JSON_BODY_BYTES+1)}
+        handler.close_connection=False
+        with self.assertRaises(RequestTooLargeError):
+            handler.body()
+        self.assertTrue(handler.close_connection)
+
+    def test_non_object_json_body_is_rejected(self):
+        payload=b"[]"
+        handler=object.__new__(Handler)
+        handler.headers={"Content-Length":str(len(payload))}
+        handler.rfile=io.BytesIO(payload)
+        with self.assertRaisesRegex(ValueError,"JSON object"):
+            handler.body()
+
+    def test_targeted_remove_endpoint_accepts_only_configuration_id(self):
+        calls=[]
+        lab=SimpleNamespace(
+            remove_pipeline_configuration=lambda config_id: (
+                calls.append(config_id) or {"removed_id":config_id}
+            )
+        )
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        server.lab=lab
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            payload=json.dumps({"config_id":"configuration-17"}).encode("utf-8")
+            request=Request(
+                f"http://127.0.0.1:{server.server_port}/api/pipeline/batch/remove",
+                data=payload,
+                headers={"Content-Type":"application/json"},
+                method="POST",
+            )
+            with urlopen(request,timeout=5) as response:
+                result=json.loads(response.read().decode("utf-8"))
+                self.assertEqual(response.status,200)
+            self.assertEqual(calls,["configuration-17"])
+            self.assertEqual(result,{"removed_id":"configuration-17"})
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+
+if __name__=="__main__":
+    unittest.main()
