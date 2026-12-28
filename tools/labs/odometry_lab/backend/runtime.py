@@ -414,27 +414,50 @@ class Lab:
         return self.restart()
 
     def stop_sim(self, *, close_bridge=False):
-        # This helper is used by HTTP actions, restart and shutdown. Keep process
-        # and bridge transitions atomic relative to concurrent requests/status.
+        # Retain ownership until every process and bridge close has succeeded.
+        errors=[]
         with self.lock:
-            self.gui.close()
+            try:
+                self.gui.close()
+            except Exception as exc:
+                errors.append("Gazebo GUI: "+str(exc))
             if self.bridge is not None and close_bridge:
                 bridge=self.bridge
-                self.bridge=None
                 try:
                     bridge.node.abort()
-                finally:
+                except Exception as exc:
+                    errors.append("ROS abort: "+str(exc))
+                try:
                     bridge.close()
+                except Exception as exc:
+                    errors.append("ROS bridge close: "+str(exc))
+                else:
+                    if self.bridge is bridge:
+                        self.bridge=None
             proc=self.proc
-            self.proc=None
             if proc is not None:
-                stop_process(proc, timeouts=(4, 2, 1))
-            if self.log is not None:
-                self.log.close()
-                self.log=None
-            if close_bridge:
+                try:
+                    stopped=stop_process(proc,timeouts=(4,2,1))
+                except Exception as exc:
+                    stopped=False
+                    errors.append("Gazebo process stop: "+str(exc))
+                if stopped and self.proc is proc:
+                    self.proc=None
+                elif not stopped:
+                    errors.append("Gazebo process did not exit after SIGKILL")
+            # Keep the log open while an owned process may still be writing.
+            if self.log is not None and self.proc is None:
+                try:
+                    self.log.close()
+                except Exception as exc:
+                    errors.append("Gazebo log close: "+str(exc))
+                else:
+                    self.log=None
+            if close_bridge and self.bridge is None and self.proc is None:
                 self.active_rates=None
-
+            if errors:
+                self.error="; ".join(errors)
+                raise RuntimeError("Simulation cleanup incomplete: "+self.error)
     def restart(self, pipeline=None, pipeline_config=None):
         if self.attach:
             raise RuntimeError("Cannot restart an externally managed simulation")
