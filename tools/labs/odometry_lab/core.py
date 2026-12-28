@@ -179,7 +179,7 @@ def reference_path(settings,samples_per_segment=24,start_time=0.0):
         limiter.step(0.0,0.0,-config["pre_s"]+step*dt)
 
     x=y=theta=0.0
-    dense=[(0.0,[0.0,0.0])]
+    dense=[(0.0,0.0,0.0,0.0)]
     total=duration(config)
     intervals=math.ceil(total/dt)
     for index in range(intervals):
@@ -199,28 +199,36 @@ def reference_path(settings,samples_per_segment=24,start_time=0.0):
             x+=(v/w)*(math.sin(next_theta)-math.sin(theta))
             y-=(v/w)*(math.cos(next_theta)-math.cos(theta))
         theta=next_theta
-        dense.append((elapsed+interval,[round(x,6),round(y,6)]))
+        dense.append((elapsed+interval,x,y,theta))
 
     if start_time>0:
         if start_time>=total:
             return []
-        first=next((i for i,(stamp,_) in enumerate(dense) if stamp>=start_time),None)
+        first=next((i for i,row in enumerate(dense) if row[0]>=start_time),None)
         if first is None:
             return []
-        stamp,point=dense[first]
-        if stamp==start_time:
+        if dense[first][0]==start_time:
             cropped=dense[first:]
         else:
-            previous_stamp,previous_point=dense[first-1]
-            fraction=(start_time-previous_stamp)/(stamp-previous_stamp)
-            origin=[
-                previous_point[axis]+(point[axis]-previous_point[axis])*fraction
-                for axis in (0,1)
-            ]
-            cropped=[(start_time,origin),*dense[first:]]
+            previous=dense[first-1]
+            following=dense[first]
+            fraction=(start_time-previous[0])/(following[0]-previous[0])
+            origin=tuple(
+                previous[axis]+(following[axis]-previous[axis])*fraction
+                for axis in (1,2,3)
+            )
+            cropped=[(start_time,*origin),*dense[first:]]
         dense=cropped
 
-    points=[point for _,point in dense]
+    origin_x,origin_y,origin_yaw=dense[0][1:]
+    c,s=math.cos(origin_yaw),math.sin(origin_yaw)
+    points=[]
+    for _,sample_x,sample_y,_ in dense:
+        dx,dy=sample_x-origin_x,sample_y-origin_y
+        points.append([
+            round(c*dx+s*dy,6),
+            round(-s*dx+c*dy,6),
+        ])
     limit=max(2,samples_per_segment*len(planned)+1)
     if len(points)<=limit:
         return points
