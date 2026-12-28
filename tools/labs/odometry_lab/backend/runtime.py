@@ -287,8 +287,6 @@ def publish_settings(settings, pipeline=None):
     stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup=BACKUPS/(stamp+".yaml")
     old=PUBLISHED.read_text(encoding="utf-8")
-    with backup.open("x",encoding="utf-8") as f:
-        f.write(old)
     doc={
         "schema_version":1,
         "rates":after,
@@ -308,11 +306,22 @@ def publish_settings(settings, pipeline=None):
         fd.flush()
         os.fsync(fd.fileno())
     try:
+        staged=yaml.safe_load(tmp.read_text(encoding="utf-8"))
+        if (not isinstance(staged,dict) or
+                staged.get("schema_version")!=1 or
+                validated_rates(staged.get("rates"))!=after or
+                validate_pipeline(staged.get("pipeline"),publishable=True)!=after_pipeline):
+            raise RuntimeError("Staged publication failed validation")
+        # Do not overwrite a calibration that changed after our initial read.
+        if PUBLISHED.read_text(encoding="utf-8")!=old:
+            raise RuntimeError("Published calibration changed during this update; retry Publish")
+        with backup.open("x",encoding="utf-8") as backup_file:
+            backup_file.write(old)
+            backup_file.flush()
+            os.fsync(backup_file.fileno())
         os.replace(tmp,PUBLISHED)
     finally:
         tmp.unlink(missing_ok=True)
-    if load_rates(PUBLISHED)!=after or load_pipeline(PUBLISHED)!=after_pipeline:
-        raise RuntimeError("Publication failed verification")
     return {"changed":True,"path":str(PUBLISHED),"backup":str(backup),
             "pipeline":after_pipeline}
 
@@ -928,17 +937,33 @@ class Lab:
             return publish_settings(validate(_settings_without_batch(saved)))
 
     def _write_result(self, result):
-        folder=OUT/"recordings"/(
-            datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-            +"_"+result["settings"]["profile"]
-        )
-        folder.mkdir(parents=True,exist_ok=False)
-        result["run_metadata"] = run_metadata("odometry", "recording", folder.name, outcome="completed")
-        write_result(folder/"result.json", result)
-        for stream,rows in result["data"].items():
-            if rows:
-                (folder/(stream+".csv")).write_text(csv_text(rows))
-        return {"saved":str(folder),"metrics":result["metrics"]}
+        recordings=OUT/"recordings"
+        recordings.mkdir(parents=True,exist_ok=True)
+        base=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        base+="_"+result["settings"]["profile"]
+        folder=recordings/base
+        suffix=1
+        while folder.exists():
+            folder=recordings/(base+f"_{suffix:02d}")
+            suffix+=1
+        staging=Path(tempfile.mkdtemp(prefix=".odometry_recording_",dir=recordings))
+        snapshot=deepcopy(result)
+        try:
+            snapshot["run_metadata"]=run_metadata(
+                "odometry","recording",folder.name,outcome="completed"
+            )
+            write_result(staging/"result.json",snapshot)
+            for stream,rows in snapshot["data"].items():
+                if rows:
+                    (staging/(stream+".csv")).write_text(
+                        csv_text(rows),encoding="utf-8"
+                    )
+            # The final recording becomes visible only after every file succeeds.
+            os.replace(staging,folder)
+        except Exception:
+            shutil.rmtree(staging,ignore_errors=True)
+            raise
+        return {"saved":str(folder),"metrics":snapshot["metrics"]}
 
     def save(self):
         result=self.bridge.node.result() if self.bridge is not None else None
