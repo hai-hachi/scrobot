@@ -13,7 +13,7 @@ sys.path.insert(0,str(LAB))
 sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 
 from core import (
-    DEFAULTS, StreamMeter, analyse, duration, interpolate_pose, reference_path,
+    DEFAULTS, StreamMeter, StreamTiming, analyse, duration, interpolate_pose, reference_path,
     pose_metrics, quaternion_yaw, relative, segments, sequence_command,
     validate, wrap, profile_wheel_limit, velocity_error_metrics, magnetic_relative_heading_metrics,
     stationary_gyro_stats,
@@ -354,6 +354,23 @@ class CoreTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["filtered"]["yaw"]["rmse"],0.0)
         self.assertEqual(len(metrics["series"]["position"]),101)
         self.assertEqual(len(metrics["series"]["yaw"]),101)
+
+    def test_stream_timing_uses_constant_memory_and_preserves_full_run_stats(self):
+        meter=StreamTiming()
+        self.assertFalse(hasattr(meter,"rows"))
+        for index in range(1000):
+            stamp=index*0.01
+            meter.add(stamp,stamp+0.02,stamp)
+        summary=meter.summary()
+        self.assertEqual(summary["count"],1000)
+        self.assertAlmostEqual(summary["wall_hz"],100.0,places=5)
+        self.assertAlmostEqual(summary["sim_hz"],100.0,places=5)
+        self.assertAlmostEqual(summary["jitter_ms"],0.0,places=5)
+        self.assertAlmostEqual(summary["mean_age_sim_s"],0.02,places=5)
+        self.assertEqual(summary["stamp_nonmonotonic"],0)
+        meter.add(9.99,10.01,9.99)
+        self.assertEqual(meter.summary()["stamp_nonmonotonic"],1)
+        self.assertEqual(meter.summary()["count"],1001)
 
     def test_interpolation_and_stream_metrics(self):
         rows=[{"t":0.0,"x":0,"y":0,"yaw":math.radians(175)},
