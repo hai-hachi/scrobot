@@ -539,18 +539,24 @@ class Lab:
                     "results":list(results),"error":None,
                 })
         except Exception as exc:
+            # Stop an incomplete command sequence before saving partial results.
+            # Otherwise save_lab_yaml correctly rejects an active experiment.
+            try:
+                if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
+                    self.bridge.node.abort()
+            except Exception:
+                pass
             with self.lock:
                 self.batch_status.update({
                     "state":"failed","current":None,
                     "completed":len(results),"total":len(selected),
                     "results":list(results),"error":str(exc),
                 })
-            try:
-                with self.lock:
-                    self.pipeline_batch["results"]=list(results)
+                self.pipeline_batch["results"]=list(results)
+                try:
                     self.save_lab_yaml(allow_batch=True)
-            except Exception:
-                pass
+                except Exception as save_error:
+                    self.batch_status["error"] += "; partial results could not be saved: "+str(save_error)
 
 
     def run(self,*,batch_item=False):
