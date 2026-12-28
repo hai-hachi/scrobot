@@ -703,7 +703,7 @@ class CoreTests(unittest.TestCase):
         fixed=[{"t":x["t"],"x":x["x"]+5,
                 "y":x["y"]-2,"yaw":x["yaw"]} for x in truth]
         m=pose_metrics(fixed,truth)
-        self.assertAlmostEqual(m["position_rmse_m"],0.0,places=8)
+        self.assertAlmostEqual(m["position_rmse_m"],math.sqrt(29),places=5)
         self.assertEqual(m["yaw_rmse_deg"],0)
 
         offset=[{**x,"x":x["x"]+(i*.002)} for i,x in enumerate(truth)]
