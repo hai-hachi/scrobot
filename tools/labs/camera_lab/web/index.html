@@ -46,7 +46,7 @@ pre{font-size:11px;max-height:175px;overflow:auto;background:#10202d;padding:12p
 @media(max-width:820px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:500px){main{padding:12px}.card{padding:14px}.cols{grid-template-columns:1fr}}
 
-/* MESH-style message ownership: keyed infrastructure, contextual notes, and two-line experiment status. */
+/* MESH reference presentation: identical Infrastructure, masthead and message surfaces. */
 body.sc-camera .sc-infrastructure-panel{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:1px solid var(--sc-line);border-radius:6px;background:var(--sc-panel)}
 body.sc-camera .sc-infrastructure-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0;margin:0 0 7px;padding:0 0 7px;border-bottom:1px solid var(--sc-line)}
 body.sc-camera .sc-infrastructure-heading h2{margin:0;padding:0;border:0;font-size:12px;line-height:1.4;font-weight:700;color:var(--sc-text)}
@@ -57,14 +57,14 @@ body.sc-camera .sc-infrastructure-panel .sc-infrastructure-message:last-child{bo
 body.sc-camera .sc-infrastructure-panel .sc-infrastructure-label{font-weight:650;color:#c4d4e1;overflow-wrap:anywhere}
 body.sc-camera .sc-infrastructure-panel .sc-infrastructure-detail{min-width:0;color:var(--sc-muted);overflow-wrap:anywhere;white-space:pre-wrap}
 body.sc-camera .sc-infrastructure-panel .sc-infrastructure-empty{margin:0;padding:2px 0 0;color:var(--sc-muted);font-size:11px;line-height:1.45}
+body.sc-camera .sc-infrastructure-panel .sc-infrastructure-empty[hidden]{display:none!important}
 body.sc-camera .sc-contextual-message{max-width:100%;overflow-wrap:anywhere}
-body.sc-camera .sc-notice-host:not([hidden])::before{content:"Notification";display:block;margin:0 0 5px;color:var(--sc-muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-body.sc-camera .sc-experiment-status{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:3px;min-width:245px;max-width:440px;margin:0;color:var(--sc-text);text-align:left}
-body.sc-camera .sc-experiment-status[data-state="running"] .sc-experiment-heading{color:#91efb5}
-body.sc-camera .sc-experiment-status[data-state="failed"] .sc-experiment-heading{color:#ff9aa0}
-body.sc-camera .sc-experiment-status[data-state="completed"] .sc-experiment-heading{color:#91efb5}
-@media(max-width:900px){body.sc-camera .sc-infrastructure-caption{text-align:left}body.sc-camera .sc-experiment-status{min-width:0;max-width:none;width:100%;padding:0 0 8px;border-right:0;border-bottom:1px solid var(--sc-line)}}
+body.sc-camera #connection,body.sc-camera .sc-head-status .sc-runtime-badge{display:none!important}
+@media(max-width:900px){body.sc-camera .sc-infrastructure-caption{text-align:left}}
 @media(max-width:650px){body.sc-camera .sc-infrastructure-panel .sc-infrastructure-message{grid-template-columns:minmax(0,1fr);gap:2px}}
+body.sc-camera .sc-telemetry{gap:12px}
+body.sc-camera .sc-telemetry>.metric{margin:0;min-width:0}
+@media(max-width:900px){body.sc-camera :is(#geometry,#lighting,#benchmark)>.grid.sc-two>.panel{grid-column:1/-1}}
 
 /* SCROBOT_LAB_THEME_BEGIN */
 /* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
@@ -1242,7 +1242,7 @@ async function scStatusRequest(url, options) {
    <div><div class="buttons"><button id="cancelSweep">Cancel Experiment</button><a id="downloadSweep" href="/api/tag/sweep/result" target="_blank" rel="noopener">View saved sweep JSON</a></div></div>
   </div>
   <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
-  <p class="status" id="sweepStatus">No sweep running.</p>
+  <p class="status sc-contextual-message" id="sweepStatus">No sweep recorded yet. Live progress and outcome appear in the action bar.</p>
   <div class="tag-columns" style="max-width:480px"><div>
    <label for="chartMetric">Plot error metric</label>
    <select id="chartMetric">
@@ -1624,16 +1624,26 @@ function drawSweepPlot(id,rows,unit){
 
 function renderCameraInfrastructure(s){
  const infra=window.SCROBOT,runtime=s?.runtime_contract||{},checks=runtime.readiness?.checks||{},
-       processes=s?.processes||{},phase=s?.phase||"stopped";
- if(runtime.state==="failed"||phase==="failed"){
+       processes=s?.processes||{},phase=s?.phase||"idle";
+ const failed=runtime.state==="failed"||phase==="failed";
+ const stopped=!failed&&(phase==="idle"||phase==="stopped"||runtime.state==="stopped");
+ const starting=phase==="starting"||runtime.state==="starting";
+ const badge=$("camera-simulation-badge");
+ if(badge){
+  const state=failed?"Failed":starting?"Starting":phase==="streaming"?"Running":stopped?"Stopped":"Waiting";
+  badge.hidden=false;badge.textContent="Simulation: "+state;
+  badge.dataset.state=failed?"failed":state==="Running"?"ready":state==="Stopped"?"stopped":"pending";
+ }
+ if(failed){
   infra?.setInfrastructureMessage("camera-runtime",runtime.error||s?.error||"Camera Lab Gazebo runtime failed. Open Diagnostics for process output.","error");
  }else infra?.clearInfrastructureMessage("camera-runtime");
- const stopped=phase==="stopped"||runtime.state==="stopped";
+ if(stopped)infra?.setInfrastructureMessage("camera-scene","Camera simulation is stopped.","warning");
+ else infra?.clearInfrastructureMessage("camera-scene");
  const rgb=checks.rgb_camera_stream||{};
- if(!stopped&&runtime.state!=="failed"&&rgb.ready!==true){
+ if(!stopped&&!failed&&rgb.ready!==true){
   infra?.setInfrastructureMessage("camera-rgb-stream",rgb.message||"Waiting for fresh RGB camera frames.","warning");
  }else infra?.clearInfrastructureMessage("camera-rgb-stream");
- if(s?.mode==="apriltags"&&!stopped&&runtime.state!=="failed"){
+ if(s?.mode==="apriltags"&&!stopped&&!failed){
   const check=checks.apriltag_pipeline||{};
   const dead=["image_bridge","info_bridge","tag_monitor","detector"].filter(name=>
    Object.prototype.hasOwnProperty.call(processes,name)&&processes[name]===false);
@@ -1666,10 +1676,13 @@ function renderSweep(sweep){
  const status=$("sweepStatus");
  if(sweep?.kind){
    const count=sweep.current||0,total=sweep.total||0;
-   status.textContent="Sweep "+sweep.kind+" · "+sweep.state+
-      " · "+count+"/"+total+" pose commands"+
-      (sweep.error?" · "+sweep.error:"")+
-      (sweep.file?" · saved: "+sweep.file:"");
+   status.textContent=sweep.state==="running"
+      ?"Live sweep progress is shown in the action bar; "+(sweep.rows?.length||0)+" measurements are listed below."
+      :sweep.state==="complete"
+        ?(sweep.file?"Sweep results saved to "+sweep.file+". ":"Sweep completed. ")+(sweep.rows?.length||0)+" measurements are listed below."
+        :sweep.state==="cancelled"
+          ?"Sweep cancelled; partial measurements remain in the table below."
+          :"Sweep failed. "+(sweep.error||"Check Diagnostics for detector output.");
    if(Array.isArray(sweep.rows))sweepCache[sweep.kind]=sweep.rows;
  }else status.textContent="No sweep running. Configure a range and press Run.";
  const table=$("sweepRows");table.replaceChildren();
@@ -3051,6 +3064,11 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
         const detail=create('div','sc-status-message sc-infrastructure-message');detail.id='mesh-infrastructure-detail';messages.append(detail);
         const sim=create('span','sc-status-badge sc-infrastructure-badge');sim.id='mesh-simulation-badge';slot.append(sim);runtimeBadges.push(sim);
         renderMeshInfrastructure();
+      }else if(lab==='camera'||lab==='yolo'){
+        const sim=create('span','sc-status-badge sc-infrastructure-badge','Simulation: Waiting');
+        sim.id=lab+'-simulation-badge';sim.dataset.state='pending';
+        sim.setAttribute('role','status');sim.setAttribute('aria-live','polite');
+        slot.append(sim);runtimeBadges.push(sim);
       }
       const row=hero.querySelector('h1');if(row)hero.prepend(row);
     }
@@ -3092,7 +3110,8 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     };
     for(const [id,label] of Object.entries(sources)){
       const source=document.getElementById(id);if(!source)continue;
-      if(hero && ['readiness','health','sceneStatus'].includes(id)){
+      const simulationSummarySource=lab==='camera'&&id==='health';
+      if(hero && ['readiness','health','sceneStatus'].includes(id)&&!simulationSummarySource){
         source.classList.add('sc-infrastructure-message','sc-status-message');messages.append(source);
       }else legacy.append(source);
       const refresh=makeBadge(label,()=>normalize(source.textContent.trim(),label));
