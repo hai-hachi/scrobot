@@ -20,6 +20,7 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu, JointState, MagneticField
+from controller_manager_msgs.srv import ListControllers
 
 from core import (
     SimulationClockGuard, StreamMeter, analyse, duration, interpolate_pose,
@@ -79,6 +80,16 @@ class OdometryDriver(Node):
         self.pub = self.create_publisher(
             TwistStamped, command_topic, 10
         )
+        # diff_drive_controller keeps a subscription while inactive and logs
+        # every rejected command. Query lifecycle state before publishing;
+        # topic subscriber count alone cannot distinguish inactive state.
+        self.controller_client=self.create_client(
+            ListControllers,"/controller_manager/list_controllers"
+        )
+        self.controller_active=False
+        self.controller_state="waiting for diff_drive_controller"
+        self._controller_probe_future=None
+        self._last_controller_probe_wall=0.0
         sensor_qos = QoSProfile(depth=20,
                                 reliability=ReliabilityPolicy.BEST_EFFORT)
         for name, cls, callback in (
@@ -184,6 +195,47 @@ class OdometryDriver(Node):
         with self.lock:
             self.last_joint_wall=time.monotonic()
 
+    def _refresh_controller_state(self):
+        """Poll controller_manager without blocking the 100 Hz command timer."""
+        wall_now=time.monotonic()
+        future=self._controller_probe_future
+        if future is not None and future.done():
+            self._controller_probe_future=None
+            try:
+                response=future.result()
+                active=next((
+                    item for item in response.controller
+                    if item.name=="diff_drive_controller"
+                ),None)
+                self.controller_active=(
+                    active is not None and active.state.lower()=="active"
+                )
+                self.controller_state=(
+                    active.state if active is not None else
+                    "diff_drive_controller not loaded"
+                )
+            except Exception as exc:
+                self.controller_active=False
+                self.controller_state="controller state query failed: "+str(exc)
+
+        if (
+            self._controller_probe_future is None and
+            wall_now-self._last_controller_probe_wall>=0.1
+        ):
+            self._last_controller_probe_wall=wall_now
+            if self.controller_client.service_is_ready():
+                try:
+                    self._controller_probe_future=self.controller_client.call_async(
+                        ListControllers.Request()
+                    )
+                except Exception as exc:
+                    self.controller_active=False
+                    self.controller_state="controller state query failed: "+str(exc)
+            else:
+                self.controller_active=False
+                self.controller_state="controller_manager unavailable"
+        return self.controller_active
+
     def send(self,v,omega):
         out=TwistStamped()
         out.header.stamp=self.get_clock().now().to_msg()
@@ -199,17 +251,20 @@ class OdometryDriver(Node):
         self.run_data=defaultdict(list)
         self.latest_pose=None
         self.last_joint_wall=None
+        self.controller_active=False
+        self.controller_state="waiting for diff_drive_controller"
+        # Ignore any outstanding response from the previous Gazebo process.
+        self._controller_probe_future=None
+        self._last_controller_probe_wall=0.0
 
     def tick(self):
         with self.lock:
             now=self.now()
             clock_event=self.clock_guard.observe(now)
             if clock_event=="waiting":
-                # Keep the old ROS bridge quiet until the replacement Gazebo
-                # process publishes its new /clock epoch. Do not turn this
-                # expected restart into an experiment abort.
+                # The old controller may already be inactive. Do not publish
+                # even a zero command during the restart/clock handshake.
                 self.command=(0.0,0.0)
-                self.send(0.0,0.0)
                 return
             if clock_event=="expected_reset":
                 self.command_limiter.reset()
@@ -221,6 +276,16 @@ class OdometryDriver(Node):
                 self.abort_locked("Gazebo clock reset")
                 self.command_limiter.reset()
             self.last_time=now
+            if not self._refresh_controller_state():
+                # Lifecycle subscriptions remain discoverable while inactive;
+                # publishing into them generates one warning per timer tick.
+                # Hold the output closed until controller_manager reports active.
+                self.command=(0.0,0.0)
+                if self.state in ("pre","running"):
+                    self.abort_locked(
+                        "diff_drive_controller became inactive during the experiment"
+                    )
+                return
             desired_v=desired_omega=0.0
             if self.state in ("pre","running") and self.start_at is not None:
                 desired_v,desired_omega,done=sequence_command(
@@ -242,6 +307,10 @@ class OdometryDriver(Node):
         with self.lock:
             if not self.clock_guard.ready:
                 raise RuntimeError("Waiting for Gazebo's new simulation clock after restart")
+            if not self.controller_active:
+                raise RuntimeError(
+                    "diff_drive_controller is not active; wait for controller startup"
+                )
             if self.state in ("pre","running"):
                 raise RuntimeError("Experiment already running")
             if (self.last_joint_wall is None or
@@ -386,12 +455,16 @@ class OdometryDriver(Node):
                 }
             return {
                 "state":self.state,"sim_time":round(self.now(),3),
-                "ready":joints_ready,
+                "ready":joints_ready and self.controller_active,
+                "controller_active":self.controller_active,
+                "controller_state":self.controller_state,
                 "clock_ready":self.clock_guard.ready,
                 "clock_restart_pending":not self.clock_guard.ready,
-                "experiment_ready":joints_ready and self.clock_guard.ready and all(
+                "experiment_ready":(
+                    joints_ready and self.controller_active and
+                    self.clock_guard.ready and all(
                     item["ready"] for item in required_streams.values()
-                ),
+                )),
                 "required_streams":required_streams,
                 "command":{"linear":self.command[0],"angular":self.command[1]},
                 "streams":{name:self.streams[name].status() for name in TOPICS},
