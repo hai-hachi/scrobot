@@ -2,9 +2,16 @@
 from __future__ import annotations
 from collections import defaultdict
 from copy import deepcopy
+from pathlib import Path
 import math
+import sys
 import threading
 import time
+
+_LABS=Path(__file__).resolve().parents[1]
+if str(_LABS) not in sys.path:
+    sys.path.insert(0,str(_LABS))
+from shared.drive_limits import WheelCommandLimiter,SIM_COMMAND_PERIOD_S
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
@@ -15,7 +22,8 @@ from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu, JointState, MagneticField
 
 from core import (
-    StreamMeter, analyse, duration, quaternion_yaw, sequence_command, validate
+    StreamMeter, analyse, duration, interpolate_pose, quaternion_yaw,
+    relative_xy_path, sequence_command, validate
 )
 
 
@@ -58,6 +66,7 @@ class OdometryDriver(Node):
         self.run_data = defaultdict(list)
         self.state = "idle"
         self.command = (0.0, 0.0)
+        self.command_limiter=WheelCommandLimiter()
         self.start_at = None
         self.last_time = None
         self.finished = None
@@ -84,7 +93,7 @@ class OdometryDriver(Node):
                 cls, TOPICS[name], lambda msg, n=name, cb=callback: cb(n, msg),
                 sensor_qos,
             )
-        self.timer = self.create_timer(0.01, self.tick)
+        self.timer = self.create_timer(SIM_COMMAND_PERIOD_S, self.tick)
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
@@ -186,17 +195,22 @@ class OdometryDriver(Node):
             now=self.now()
             if self.last_time is not None and now<self.last_time-0.02:
                 self.abort_locked("Gazebo clock reset")
+                self.command_limiter.reset()
             self.last_time=now
+            desired_v=desired_omega=0.0
             if self.state in ("pre","running") and self.start_at is not None:
-                v,omega,done=sequence_command(self.run_settings,now-self.start_at)
+                desired_v,desired_omega,done=sequence_command(
+                    self.run_settings,now-self.start_at
+                )
                 if done:
                     self.finish_locked()
-                    v=omega=0
+                    desired_v=desired_omega=0.0
                 elif now>=self.start_at:
                     self.state="running"
-                self.command=(v,omega)
-            else:
-                self.command=(0,0)
+            # The same simulated-time, independent wheel ramp used by NAV2.
+            # It also ramps cancelled/completed commands down instead of
+            # bypassing the drivetrain acceleration envelope.
+            self.command=self.command_limiter.step(desired_v,desired_omega,now)
             self.send(*self.command)
 
     def start(self,settings):
@@ -219,6 +233,7 @@ class OdometryDriver(Node):
             self.problem=None
             self.finished=None
             self.run_data=defaultdict(list)
+            self.command_limiter.reset()
             self.start_at=self.now()+clean["pre_s"]
             return {"started":True,"duration_s":round(duration(clean),2),
                     "profile":clean["profile"]}
@@ -241,8 +256,9 @@ class OdometryDriver(Node):
     def abort_locked(self,reason="Operator stop"):
         self.state="aborted"
         self.problem=reason
-        self.command=(0,0)
-        self.send(0,0)
+        # tick() applies the zero target through the wheel acceleration
+        # limiter; this is a controlled ramp-down, not an instant bypass.
+
 
     def abort(self):
         with self.lock:
@@ -257,8 +273,26 @@ class OdometryDriver(Node):
             self.finished=None
             self.latest_pose=None
             self.last_joint_wall=None
+            self.command_limiter.reset()
             self.history=defaultdict(list)
             self.streams={key: StreamMeter() for key in TOPICS}
+
+    def _trajectory_status(self):
+        truth=self.run_data["ground_truth"]
+        origin=interpolate_pose(truth,0.0)
+        if origin is None:
+            return {"ekf":[],"ground_truth":[]}
+        paths={}
+        for name in ("ekf","ground_truth"):
+            points=relative_xy_path(self.run_data[name],origin=origin,start_time=0.0)
+            if len(points)>350:
+                indices=sorted({
+                    round(index*(len(points)-1)/349)
+                    for index in range(350)
+                })
+                points=[points[index] for index in indices]
+            paths[name]=points
+        return paths
 
     def status(self):
         with self.lock:
@@ -270,10 +304,7 @@ class OdometryDriver(Node):
                 "streams":{name:self.streams[name].status() for name in TOPICS},
                 "latest":{name:(self.history[name][-1] if self.history[name] else None)
                           for name in TOPICS},
-                "trajectory":{
-                    name:list(self.run_data[name][::max(1,len(self.run_data[name])//350)])
-                    for name in ("ekf","ground_truth")
-                },
+                "trajectory":self._trajectory_status(),
                 "metrics":self.finished["metrics"] if self.finished else None,
                 "settings":dict(self.settings),
                 "command_topic":self.command_topic,
