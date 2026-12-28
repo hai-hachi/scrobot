@@ -45,8 +45,12 @@ class OdometryYamlTests(unittest.TestCase):
                 },
             }],
             "results":[{
-                "config_id":"baseline","config_name":"Baseline",
+                "config_id":"baseline","config_name":"Baseline","profile":"straight",
                 "ekf_position_rmse_m":0.012,"unknown":"discarded",
+                "trajectory":{
+                    "ground_truth":[[0,0],[0.5,0],[1,0]],
+                    "filtered":[[0,0],[0.5,0.1],[1,0.2],["bad",0]],
+                },
             }],
         }
         batch=odometry_runtime.validate_pipeline_batch(raw)
@@ -54,6 +58,16 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(batch["configs"][0]["state"],pipeline)
         self.assertEqual(batch["configs"][0]["state"]["wheel_source"],"encoder_ticks")
         self.assertNotIn("unknown",batch["results"][0])
+        self.assertEqual(batch["results"][0]["position_rmse_m"],0.012)
+        self.assertEqual(batch["results"][0]["profile"],"straight")
+        self.assertEqual(batch["results"][0]["trajectory"]["ground_truth"],[[0.0,0.0],[0.5,0.0],[1.0,0.0]])
+        self.assertEqual(batch["results"][0]["trajectory"]["filtered"],[[0.0,0.0],[0.5,0.1],[1.0,0.2]])
+        self.assertEqual(
+            len(odometry_runtime._compact_relative_path([
+                {"t":i*.01,"x":i*.01,"y":0.0,"yaw":0.0} for i in range(101)
+            ])),
+            32,
+        )
         with self.assertRaisesRegex(ValueError,"unique"):
             odometry_runtime.validate_pipeline_batch({
                 "configs":[raw["configs"][0],raw["configs"][0]]
