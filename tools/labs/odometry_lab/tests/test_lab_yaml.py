@@ -88,6 +88,7 @@ class OdometryYamlTests(unittest.TestCase):
                 "config_id":"baseline","config_name":"Baseline","profile":"straight",
                 "motion_settings":{"profile":"straight","linear_m_s":0.25,"angular_rad_s":0.8,"pre_s":2.0},
                 "ekf_position_rmse_m":0.012,"alignment_time_s":0.03,
+                "physical_position_rmse_m":0.025,"physical_yaw_rmse_deg":1.5,
                 "unknown":"discarded",
                 "trajectory":{
                     "reference":[[0,0],[0.5,0],[1,0]],
@@ -99,6 +100,10 @@ class OdometryYamlTests(unittest.TestCase):
                     "yaw":[{"t":0.0,"error":0.0},{"t":0.1,"error":-2.0},{"t":0.2,"error":1.0}],
                     "unsupported":[{"t":0.0,"error":99.0},{"t":0.1,"error":99.0}],
                 },
+                "physical_error_series":{
+                    "position":[{"t":i*0.01,"error":i*0.002} for i in range(241)],
+                    "yaw":[{"t":0.0,"error":0.0},{"t":0.1,"error":1.5}],
+                },
             }],
         }
         batch=odometry_runtime.validate_pipeline_batch(raw)
@@ -109,6 +114,8 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(batch["results"][0]["position_rmse_m"],0.012)
         self.assertEqual(batch["results"][0]["profile"],"straight")
         self.assertEqual(batch["results"][0]["alignment_time_s"],0.03)
+        self.assertEqual(batch["results"][0]["physical_position_rmse_m"],0.025)
+        self.assertEqual(batch["results"][0]["physical_yaw_rmse_deg"],1.5)
         self.assertEqual(batch["results"][0]["motion_settings"],{
             "profile":"straight","linear_m_s":0.25,"angular_rad_s":0.8,"pre_s":2.0,
         })
@@ -123,10 +130,14 @@ class OdometryYamlTests(unittest.TestCase):
         self.assertEqual(error_series["yaw"],[
             {"t":0.0,"error":0.0},{"t":0.1,"error":-2.0},{"t":0.2,"error":1.0},
         ])
+        physical_series=batch["results"][0]["physical_error_series"]
+        self.assertEqual(set(physical_series),{"position","yaw"})
+        self.assertEqual(len(physical_series["position"]),120)
+        self.assertEqual(physical_series["position"][-1],{"t":2.4,"error":0.48})
         compact=odometry_runtime._compact_relative_path([
             {"t":i*.01,"x":i*.01,"y":0.0,"yaw":0.0} for i in range(101)
         ])
-        self.assertLessEqual(len(compact),64)
+        self.assertLessEqual(len(compact),240)
         self.assertEqual(compact[0],[0.0,0.0])
         self.assertEqual(compact[-1],[1.0,0.0])
         with self.assertRaisesRegex(ValueError,"unique"):
