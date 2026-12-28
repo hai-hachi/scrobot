@@ -1371,6 +1371,11 @@ body.sc-odometry .sc-view .odo-metric-card-heading h3{font-size:13px!important}
 body.sc-odometry .sc-hero .odo-telemetry .metric span{font-size:11px!important;line-height:1.45}
 body.sc-odometry .sc-masthead .sc-brand small,
 body.sc-odometry .sc-masthead .sc-family{font-size:11px!important}
+body.sc-odometry .sc-experiment-detail,
+body.sc-odometry .sc-infrastructure-caption{font-size:11px!important;line-height:1.45}
+body.sc-odometry > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) > :nth-child(n+2){
+  font-size:11px!important;line-height:14px!important
+}
 body.sc-odometry .odo-run-grid .sc-card{min-width:0}
 body.sc-odometry .odo-pipeline-board .odo-lane-heading small,
 body.sc-odometry .odo-pipeline-board .odo-node-type,
@@ -3855,7 +3860,9 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   }
   function renderResults(results){
     const host=$('odo-batch-results');
+    const activeProfile=$('profile')?.value;
     const usable=(results||[]).filter(result=>
+      result.profile===activeProfile&&
       result.position_rmse_m!==null&&result.position_rmse_m!==undefined&&
       Number.isFinite(Number(result.position_rmse_m))
     );
