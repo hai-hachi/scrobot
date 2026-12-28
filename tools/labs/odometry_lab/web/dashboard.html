@@ -3730,15 +3730,12 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
         pendingSelections.set(config.id,selected);
         checkbox.disabled=true;
         try{
-          const saved=await api('/api/pipeline/batch/select',{
+          await api('/api/pipeline/batch/select',{
             config_id:config.id,selected
           });
-          batch=saved.pipeline_batch||batch;
+          // The targeted response acknowledges the mutation without sending
+          // the full result history back to the browser.
           pendingSelections.delete(config.id);
-          for(const [id,pending] of pendingSelections){
-            const item=batch.configs.find(entry=>entry.id===id);
-            if(item)item.selected=pending;
-          }
           lastBatchJson=JSON.stringify(batch.configs||[]);
           status.textContent='Saved configuration selection.';
           status.classList.remove('is-error');
@@ -3803,8 +3800,9 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
       remove.addEventListener('click',async()=>{
         remove.disabled=true;
         try{
-          const saved=await api('/api/pipeline/batch/remove',{config_id:config.id});
-          batch=saved.pipeline_batch||batch;
+          await api('/api/pipeline/batch/remove',{config_id:config.id});
+          batch.configs=batch.configs.filter(item=>item.id!==config.id);
+          batch.results=(batch.results||[]).filter(item=>item.config_id!==config.id);
           pendingSelections.delete(config.id);
           lastBatchJson='';
           renderList();
@@ -3916,7 +3914,7 @@ setInterval(poll,500);window.addEventListener("resize",()=>last&&display(last));
         state:pipeline
       };
       const saved=await api('/api/pipeline/batch/add',{config});
-      batch=saved.pipeline_batch||batch;
+      batch.configs.push(saved.config||config);
       lastBatchJson='';
       renderList();
       status.textContent='Saved '+config.name+' to the Odometry Lab YAML.';
