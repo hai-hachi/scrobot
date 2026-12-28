@@ -337,6 +337,24 @@ class CoreTests(unittest.TestCase):
         m=pose_metrics(offset,truth)
         self.assertGreater(m["position_rmse_m"],.05)
 
+    def test_nonfinite_odometry_samples_are_excluded_from_metrics(self):
+        truth=[{"t":i*0.01,"x":i*0.01,"y":0.0,"yaw":0.0,
+                "vx":0.2,"omega":0.1} for i in range(101)]
+        estimate=[dict(row) for row in truth]
+        estimate.extend([
+            {"t":1.01,"x":float("nan"),"y":0.0,"yaw":0.0,
+             "vx":0.2,"omega":0.1},
+            {"t":1.02,"x":1.02,"y":0.0,"yaw":float("inf"),
+             "vx":0.2,"omega":0.1},
+            {"t":float("nan"),"x":1.0,"y":0.0,"yaw":0.0,
+             "vx":0.2,"omega":0.1},
+        ])
+        metrics=analyse({"ground_truth":truth,"ekf":estimate})
+        self.assertAlmostEqual(metrics["filtered"]["position"]["rmse"],0.0)
+        self.assertAlmostEqual(metrics["filtered"]["yaw"]["rmse"],0.0)
+        self.assertEqual(len(metrics["series"]["position"]),101)
+        self.assertEqual(len(metrics["series"]["yaw"]),101)
+
     def test_interpolation_and_stream_metrics(self):
         rows=[{"t":0.0,"x":0,"y":0,"yaw":math.radians(175)},
               {"t":1.0,"x":1,"y":2,"yaw":math.radians(-175)}]
