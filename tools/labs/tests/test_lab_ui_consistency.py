@@ -175,6 +175,11 @@ class LabInterfaceTests(unittest.TestCase):
             "window.SCROBOTODOMETRYBatch?.isResultsRequested?.()===true",
             main_script,
         )
+        self.assertIn("resultsRevision:()=>loadedResultsRevision", batch_script)
+        self.assertIn(
+            "resultsRevision:window.SCROBOTODOMETRYBatch?.resultsRevision?.()??-1",
+            main_script,
+        )
         self.assertIn('renderTrajectoryPlot({...s.trajectory,reference,configurations:matchingConfigurations})', main_script)
         for plot_id in (
             '"metric-position"',
