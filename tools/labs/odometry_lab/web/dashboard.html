@@ -3825,10 +3825,10 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   function renderResults(results){
     const host=$('odo-batch-results');
     const usable=(results||[]).filter(result=>
-      result.ekf_position_rmse_m!==null&&result.ekf_position_rmse_m!==undefined&&
-      Number.isFinite(Number(result.ekf_position_rmse_m))
+      result.position_rmse_m!==null&&result.position_rmse_m!==undefined&&
+      Number.isFinite(Number(result.position_rmse_m))
     );
-    usable.sort((a,b)=>Number(a.ekf_position_rmse_m)-Number(b.ekf_position_rmse_m));
+    usable.sort((a,b)=>Number(a.position_rmse_m)-Number(b.position_rmse_m));
     const fingerprint=JSON.stringify(usable);
     if(fingerprint===lastResultJson)return;
     lastResultJson=fingerprint;
@@ -3846,20 +3846,31 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     table.className='odo-batch-results-table';
     const head=document.createElement('thead');
     const header=document.createElement('tr');
-    ['Rank','Configuration','EKF position RMSE (m)','EKF yaw RMSE (°)','Wheel position RMSE (m)'].forEach(value=>{
+    [
+      'Rank','Configuration','Position RMSE (m)','Position ISE (m²·s)',
+      'Yaw RMSE (°)','Yaw ISE (°²·s)','Linear velocity RMSE (m/s)',
+      'Linear velocity ISE (m²/s)','Angular velocity RMSE (rad/s)',
+      'Angular velocity ISE (rad²/s)'
+    ].forEach(value=>{
       const th=document.createElement('th');th.textContent=value;header.append(th);
     });
     head.append(header);
     const body=document.createElement('tbody');
+    const cellValue=(value,dp)=>value==null?'—':Number(value).toFixed(dp);
     usable.forEach((result,index)=>{
       const row=document.createElement('tr');
       if(index===0)row.classList.add('is-best');
       const cells=[
         String(index+1),
         result.config_name||result.config_id||'Configuration',
-        Number(result.ekf_position_rmse_m).toFixed(5),
-        result.ekf_yaw_rmse_deg==null?'—':Number(result.ekf_yaw_rmse_deg).toFixed(3),
-        result.wheel_position_rmse_m==null?'—':Number(result.wheel_position_rmse_m).toFixed(5)
+        cellValue(result.position_rmse_m,5),
+        cellValue(result.position_ise_m2_s,6),
+        cellValue(result.yaw_rmse_deg,3),
+        cellValue(result.yaw_ise_deg2_s,5),
+        cellValue(result.linear_velocity_rmse_m_s,5),
+        cellValue(result.linear_velocity_ise_m2_s,6),
+        cellValue(result.angular_velocity_rmse_rad_s,5),
+        cellValue(result.angular_velocity_ise_rad2_s,6)
       ];
       cells.forEach((value,i)=>{
         const td=document.createElement('td');
@@ -3867,7 +3878,7 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
         if(i===1&&index===0){
           const best=document.createElement('span');
           best.className='odo-batch-best';
-          best.textContent='Closest';
+          best.textContent='Best position RMSE';
           td.append(best);
         }
         row.append(td);
