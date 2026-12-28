@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -101,6 +102,26 @@ class PublicationTests(unittest.TestCase):
         assert "mobility_calibration.yaml" in physics
         assert "motor_model_enabled" not in real
         assert "/cmd_vel_motor_target" not in real
+
+    def test_sim_motor_controller_lifecycle_gate(self):
+        mod=sim_motor()
+        self.assertTrue(mod.diff_drive_controller_is_active([
+            SimpleNamespace(name="joint_state_broadcaster",state="active"),
+            SimpleNamespace(name="diff_drive_controller",state="active"),
+        ]))
+        self.assertFalse(mod.diff_drive_controller_is_active([
+            SimpleNamespace(name="joint_state_broadcaster",state="active"),
+            SimpleNamespace(name="diff_drive_controller",state="inactive"),
+        ]))
+        self.assertFalse(mod.diff_drive_controller_is_active([
+            SimpleNamespace(name="joint_state_broadcaster",state="active"),
+        ]))
+        source=(ROOT/"src/scrobot_simulation/scripts/sim_motor_response.py").read_text()
+        launch=(ROOT/"src/scrobot_simulation/launch/odometry_lab.launch.py").read_text()
+        self.assertIn('self.declare_parameter("gate_controller_active", False)',source)
+        self.assertIn("if not self._refresh_controller_state():",source)
+        self.assertIn("self.pub.publish(out)",source)
+        self.assertIn('"gate_controller_active": True',launch)
 
     def test_sim_motor_filter_and_speed_envelope(self):
         mod = sim_motor()
