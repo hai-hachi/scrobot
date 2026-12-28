@@ -133,27 +133,51 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reference_path(DEFAULTS,samples_per_segment=0)
 
-    def test_trajectory_and_error_share_gazebo_initial_pose_without_hiding_offset(self):
-        truth=[
-            {"t":-0.02,"x":10.0,"y":5.0,"yaw":1.0},
-            *[{"t":i*0.01,"x":10.0,"y":5.0,"yaw":1.0}
-              for i in range(6)],
-        ]
-        estimate=[
-            {"t":-0.01,"x":20.0,"y":5.0,"yaw":1.0},
-            *[{"t":i*0.01,"x":10.2,"y":5.0,"yaw":1.1}
-              for i in range(6)],
-        ]
-        origin=interpolate_pose(truth,0.0)
-        gt_path=relative_xy_path(truth,origin=origin,start_time=0.0)
-        ekf_path=relative_xy_path(estimate,origin=origin,start_time=0.0)
+    def test_trajectory_and_error_align_each_stream_at_its_initial_pose(self):
+        truth_origin={"x":10.0,"y":5.0,"yaw":1.0}
+        estimate_origin={"x":20.0,"y":-8.0,"yaw":-0.5}
+        truth=[{"t":-0.02,"x":10.0,"y":5.0,"yaw":1.0}]
+        estimate=[{"t":-0.01,"x":40.0,"y":30.0,"yaw":2.0}]
+        for i in range(6):
+            t=i*0.01
+            distance=t
+            truth.append({
+                "t":t,
+                "x":truth_origin["x"]+math.cos(truth_origin["yaw"])*distance,
+                "y":truth_origin["y"]+math.sin(truth_origin["yaw"])*distance,
+                "yaw":truth_origin["yaw"]+0.2*distance,
+            })
+            estimate.append({
+                "t":t,
+                "x":estimate_origin["x"]+math.cos(estimate_origin["yaw"])*distance,
+                "y":estimate_origin["y"]+math.sin(estimate_origin["yaw"])*distance,
+                "yaw":estimate_origin["yaw"]+0.2*distance,
+            })
+        gt_frame=interpolate_pose(truth,0.0)
+        estimate_frame=interpolate_pose(estimate,0.0)
+        gt_path=relative_xy_path(truth,origin=gt_frame,start_time=0.0)
+        ekf_path=relative_xy_path(estimate,origin=estimate_frame,start_time=0.0)
         self.assertEqual(gt_path[0],[0.0,0.0])
-        self.assertGreater(math.hypot(*ekf_path[0]),0.19)
+        self.assertEqual(ekf_path[0],[0.0,0.0])
+        for gt,ekf in zip(gt_path,ekf_path):
+            self.assertAlmostEqual(gt[0],ekf[0],places=4)
+            self.assertAlmostEqual(gt[1],ekf[1],places=4)
         errors=pose_error_series(estimate,truth)
         self.assertEqual(errors["position"][0]["t"],0.0)
-        self.assertAlmostEqual(errors["position"][0]["error"],0.2,places=5)
-        self.assertAlmostEqual(errors["yaw"][0]["error"],math.degrees(0.1),places=4)
+        self.assertAlmostEqual(errors["position"][0]["error"],0.0,places=8)
+        self.assertAlmostEqual(errors["yaw"][0]["error"],0.0,places=8)
         self.assertTrue(all(row["t"]>=0 for row in errors["position"]))
+
+        # A growing displacement after t=0 must still be reported as drift.
+        drifting=[dict(row) for row in estimate]
+        for row in drifting:
+            if row["t"]>=0.0:
+                extra=0.1*row["t"]
+                row["x"]+=math.cos(estimate_origin["yaw"])*extra
+                row["y"]+=math.sin(estimate_origin["yaw"])*extra
+        drift=pose_error_series(drifting,truth)
+        self.assertAlmostEqual(drift["position"][0]["error"],0.0,places=8)
+        self.assertGreater(drift["position"][-1]["error"],0.004)
 
     def test_scalar_velocity_errors_exclude_pre_run_samples(self):
         truth=[{"t":i*0.01,"vx":0.4} for i in range(7)]
@@ -202,7 +226,7 @@ class CoreTests(unittest.TestCase):
         self.assertIn('const batchRun=$("odo-batch-run")',ui)
         self.assertNotIn("<canvas",ui)
         self.assertNotIn('let r=await api("/api/run",{});',ui)
-        self.assertIn("All paths use the same Gazebo ground-truth pose at t=0",ui)
+        self.assertIn("Each trajectory is aligned to its own pose at t=0",ui)
         self.assertIn("const NOMINAL_LINEAR_MPS=0.40",ui)
         self.assertIn("const NOMINAL_ANGULAR_RADPS=2.00",ui)
         self.assertIn("grid-template-columns:minmax(0,5fr) minmax(0,3fr)",ui)
@@ -397,9 +421,9 @@ class CoreTests(unittest.TestCase):
         m=pose_metrics(wheel,truth)
         self.assertIsNotNone(m)
         self.assertEqual(m["samples"],101)
-        # A different world-frame start is now retained as a real initial
-        # pose offset, rather than independently zeroing the EKF trajectory.
-        self.assertAlmostEqual(m["position_rmse_m"],math.sqrt(74),places=5)
+        # Constant translation between world and odom origins is removed
+        # before scoring; subsequent relative-motion errors remain measurable.
+        self.assertAlmostEqual(m["position_rmse_m"],0.0,places=8)
         self.assertAlmostEqual(m["yaw_rmse_deg"],0,delta=1e-6)
 
         identical=pose_metrics(truth,truth)
@@ -409,7 +433,7 @@ class CoreTests(unittest.TestCase):
         fixed=[{"t":x["t"],"x":x["x"]+5,
                 "y":x["y"]-2,"yaw":x["yaw"]} for x in truth]
         m=pose_metrics(fixed,truth)
-        self.assertAlmostEqual(m["position_rmse_m"],math.sqrt(29),places=5)
+        self.assertAlmostEqual(m["position_rmse_m"],0.0,places=8)
         self.assertEqual(m["yaw_rmse_deg"],0)
 
         offset=[{**x,"x":x["x"]+(i*.002)} for i,x in enumerate(truth)]
