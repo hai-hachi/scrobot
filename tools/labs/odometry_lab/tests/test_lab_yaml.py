@@ -593,6 +593,82 @@ class OdometryYamlTests(unittest.TestCase):
         ui=(ROOT/"tools/labs/odometry_lab/index.html").read_text()
         self.assertIn('Save Odometry Lab YAML',ui)
 
+    def test_saved_odometry_yaml_is_cached_until_the_file_changes(self):
+        with tempfile.TemporaryDirectory() as td:
+            saved_path=Path(td)/"odometry_lab.yaml"
+            pipeline=validate_pipeline(DEFAULT_PIPELINE)
+            batch=odometry_runtime.validate_pipeline_batch({
+                "configs":[{
+                    "id":"cache-config","name":"Cache config","selected":True,
+                    "state":pipeline,
+                }],
+                "results":[{
+                    "config_id":"cache-config","config_name":"Cache config",
+                    "profile":"square","comparison_model":"ideal-reference-v1",
+                    "position_rmse_m":0.02,
+                    "trajectory":{
+                        "reference":[[0.0,0.0],[1.0,0.0]],
+                        "ground_truth":[[0.0,0.0],[1.0,0.0]],
+                        "filtered":[[0.0,0.0],[1.0,0.01]],
+                    },
+                }],
+            })
+            payload={**validate(DEFAULTS),"pipeline":pipeline,"pipeline_batch":batch}
+            save("odometry",payload,saved_path)
+            raw=read("odometry",saved_path)
+            lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+            lab._saved_yaml_cache=odometry_runtime._validated_lab_yaml(raw)
+            lab._saved_yaml_signature=odometry_runtime._file_signature(saved_path)
+            with patch.object(odometry_runtime,"lab_yaml_path",return_value=saved_path), \\
+                 patch.object(odometry_runtime,"read_lab_yaml",side_effect=lambda name:read(name,saved_path)) as read_saved:
+                first=lab._saved_yaml_snapshot()
+                second=lab._saved_yaml_snapshot()
+                self.assertIs(first,second)
+                read_saved.assert_not_called()
+
+                updated={**payload,"imu_hz":120.0}
+                save("odometry",updated,saved_path)
+                refreshed=lab._saved_yaml_snapshot()
+                self.assertEqual(refreshed["settings"]["imu_hz"],120.0)
+                self.assertEqual(read_saved.call_count,1)
+
+    def test_batch_results_use_a_separate_revisioned_snapshot(self):
+        pipeline=validate_pipeline(DEFAULT_PIPELINE)
+        batch=odometry_runtime.validate_pipeline_batch({
+            "configs":[{
+                "id":"snapshot-config","name":"Snapshot config","selected":True,
+                "state":pipeline,
+            }],
+            "results":[{
+                "config_id":"snapshot-config","config_name":"Snapshot config",
+                "profile":"square","comparison_model":"ideal-reference-v1",
+                "position_rmse_m":0.01,
+                "trajectory":{
+                    "reference":[[0.0,0.0],[1.0,0.0]],
+                    "ground_truth":[[0.0,0.0],[1.0,0.0]],
+                    "filtered":[[0.0,0.0],[1.0,0.01]],
+                },
+            }],
+        })
+        lab=odometry_runtime.Lab.__new__(odometry_runtime.Lab)
+        lab.lock=threading.RLock()
+        lab.pipeline_batch=batch
+        lab.batch_revision=17
+        snapshot=lab.pipeline_batch_snapshot()
+        self.assertEqual(snapshot["revision"],17)
+        self.assertEqual(snapshot["pipeline_batch"],batch)
+        runtime=(ROOT/"tools/labs/odometry_lab/backend/runtime.py").read_text()
+        status=runtime.split("    def status(self):",1)[1].split("    def publish(self):",1)[0]
+        self.assertIn('"pipeline_batch_revision":self.batch_revision',status)
+        self.assertIn('"results":[]',status)
+        api=(ROOT/"tools/labs/odometry_lab/http_api.py").read_text()
+        self.assertIn('path=="/api/pipeline/batch"',api)
+        dashboard=(ROOT/"tools/labs/odometry_lab/web/dashboard.html").read_text()
+        self.assertIn("apiGet('/api/pipeline/batch')",dashboard)
+        self.assertIn("let statusPollInFlight=false",dashboard)
+        self.assertIn("window.setTimeout(poll,1000)",dashboard)
+        self.assertIn("const batchSnapshot=window.SCROBOTODOMETRYBatch?.get?.()||{}",dashboard)
+
     def test_dashboard_batch_visual_comparison_contract(self):
         dashboard=(ROOT/"tools/labs/odometry_lab/web/dashboard.html").read_text()
         # Each batch configuration retains one color across its Gazebo and EKF paths.
