@@ -2134,10 +2134,10 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
       // Keep the hidden legacy wrapper so every authored DOM ID retains its original node identity.
       const experiment=byId('experiment-workspace');
       const results=byId('results-workspace');
+      if(experiment&&results)experiment.append(results);
       customViews([
         ['configure','Configure',[configure]],
         ['experiment','Experiment',[experiment]],
-        ['results','Results',[results]],
       ]);
       const bindLocalTabs=(scope,buttonSelector,panelSelector,buttonKey,panelKey)=>{
         if(!scope)return;
