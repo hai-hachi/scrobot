@@ -48,15 +48,16 @@ BACKUPS=OUT/"published_backups"
 
 sys.path.insert(0,str(REPO/"src/scrobot_simulation/launch"))
 from odometry_rate_config import (
-    DEFAULT_PIPELINE, load_pipeline, load_rates, prepare_configurations,
-    validate_pipeline, validated_rates,
+    DEFAULT_PIPELINE, ODOMETRY_INITIAL_POSE, load_pipeline, load_rates,
+    prepare_configurations, validate_pipeline, validated_rates,
 )
 
 
 
 def experiment_streams_ready(status):
     """Require controller, EKF and independent Gazebo truth to be fresh."""
-    if not isinstance(status,dict) or not status.get("ready"):
+    if (not isinstance(status,dict) or not status.get("ready") or
+            not status.get("clock_ready",False)):
         return False
     streams=status.get("streams")
     if not isinstance(streams,dict):
@@ -530,6 +531,7 @@ class Lab:
             generated=prepare_configurations(
                 rates_of(config),controllers,ekf,
                 pipeline=self.active_pipeline,
+                initial_pose=ODOMETRY_INITIAL_POSE,
             )
             self.log=(OUT/"gazebo.log").open("ab")
             source = REPO / "src/scrobot_simulation/worlds/badminton_court.sdf"
@@ -552,6 +554,9 @@ class Lab:
                     cmd,stdout=self.log,stderr=subprocess.STDOUT,
                     start_new_session=True,env=lab_python_environment(REPO)
                 )
+                # The ROS recorder survives the Gazebo process restart. Tell
+                # its clock guard that a new /clock epoch is now expected.
+                self.bridge.node.note_simulation_process_started()
                 self.started_at=time.time()
                 self.started_monotonic=time.monotonic()
             time.sleep(0.1)
