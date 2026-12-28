@@ -54,9 +54,19 @@ def bound_wheel_rpm(previous,filtered,dt,max_rpm,max_accel_rpmps):
     return max(-max_rpm,min(max_rpm,filtered))
 
 
+def diff_drive_controller_is_active(controllers):
+    """Return true only when controller_manager reports the drive active."""
+    return any(
+        getattr(controller,"name",None)=="diff_drive_controller" and
+        str(getattr(controller,"state","")).lower()=="active"
+        for controller in controllers
+    )
+
+
 def main():
     import rclpy
     from geometry_msgs.msg import TwistStamped
+    from controller_manager_msgs.srv import ListControllers
     from rclpy.node import Node
 
     class SimMotorResponse(Node):
@@ -67,6 +77,13 @@ def main():
             self.declare_parameter("gain_left", 1.0)
             self.declare_parameter("gain_right", 1.0)
             self.declare_parameter("command_timeout", 0.4)
+            # ODOMETRY keeps this process alive across simulator startup and
+            # needs it silent until diff_drive_controller is lifecycle-active.
+            # Other labs retain the legacy default unless explicitly enabled.
+            self.declare_parameter("gate_controller_active", False)
+            self.gate_controller_active=bool(
+                self.get_parameter("gate_controller_active").value
+            )
             # Optional tracker-only motor envelope. Disabled by default so
             # this shared surrogate preserves other lab behavior.
             self.declare_parameter("max_wheel_rpm", MAX_RPM)
@@ -102,6 +119,18 @@ def main():
             self.pub = self.create_publisher(
                 TwistStamped, "/diff_drive_controller/cmd_vel", 10
             )
+            self.controller_client=(
+                self.create_client(
+                    ListControllers,"/controller_manager/list_controllers"
+                ) if self.gate_controller_active else None
+            )
+            self.controller_active=not self.gate_controller_active
+            self.controller_state=(
+                "not gated" if not self.gate_controller_active
+                else "waiting for diff_drive_controller"
+            )
+            self._controller_probe_future=None
+            self._last_controller_probe_wall=0.0
             self.create_subscription(
                 TwistStamped, "/cmd_vel_motor_target", self.on_target, 10
             )
@@ -110,9 +139,55 @@ def main():
                 f"Simulation-only motor response active: tau={self.tau} "
                 f"K={self.gain}, max_rpm={self.max_wheel_rpm}, "
                 f"max_rpm_per_s={self.max_wheel_accel_rpmps}; "
+                f"controller_gate={self.gate_controller_active}; "
                 f"input=/cmd_vel_motor_target "
                 f"output=/diff_drive_controller/cmd_vel"
             )
+
+        def _refresh_controller_state(self):
+            """Poll controller lifecycle state asynchronously; never block tick."""
+            if not self.gate_controller_active:
+                self.controller_active=True
+                return True
+
+            wall_now=__import__("time").monotonic()
+            future=self._controller_probe_future
+            if future is not None and future.done():
+                self._controller_probe_future=None
+                try:
+                    response=future.result()
+                    self.controller_active=diff_drive_controller_is_active(
+                        response.controller
+                    )
+                    active=next((
+                        item for item in response.controller
+                        if item.name=="diff_drive_controller"
+                    ),None)
+                    self.controller_state=(
+                        active.state if active is not None
+                        else "diff_drive_controller not loaded"
+                    )
+                except Exception as exc:
+                    self.controller_active=False
+                    self.controller_state="controller state query failed: "+str(exc)
+
+            if (
+                self._controller_probe_future is None and
+                wall_now-self._last_controller_probe_wall>=0.05
+            ):
+                self._last_controller_probe_wall=wall_now
+                if self.controller_client.service_is_ready():
+                    try:
+                        self._controller_probe_future=self.controller_client.call_async(
+                            ListControllers.Request()
+                        )
+                    except Exception as exc:
+                        self.controller_active=False
+                        self.controller_state="controller state query failed: "+str(exc)
+                else:
+                    self.controller_active=False
+                    self.controller_state="controller_manager unavailable"
+            return self.controller_active
 
         def on_target(self, msg):
             v = float(msg.twist.linear.x)
@@ -134,6 +209,15 @@ def main():
             else:
                 dt = max(0.0, min((now_ns - self.last_tick_ns) * 1e-9, 0.1))
             self.last_tick_ns = now_ns
+
+            # This is the publisher that actually reaches the diff-drive
+            # controller when the Mobility first-order motor model is enabled.
+            # Never emit even a zero Twist while the controller is inactive.
+            if not self._refresh_controller_state():
+                self.current=[0.0,0.0]
+                self.reference=[0.0,0.0]
+                self.last_command_ns=None
+                return
 
             if (self.last_command_ns is None or
                     now_ns - self.last_command_ns > self.timeout * 1e9):
