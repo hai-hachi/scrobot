@@ -71,6 +71,15 @@ driver aborts rather than sending rejected Twist messages. TF buffers may log
 a time-jump warning when Gazebo resets /clock; they clear and refill from the
 new epoch, which is expected during a managed restart.
 
+When Mobility's published motor model is `first_order`, the ODOMETRY command
+path is `OdometryDriver -> /cmd_vel_motor_target -> sim_motor_response ->
+/diff_drive_controller/cmd_vel`. The motor-response node is the actual
+controller publisher in this mode, so ODOMETRY enables its
+`gate_controller_active` parameter as well. It stays silent until the
+controller manager reports the diff-drive controller active and clears its
+filtered wheel state whenever that controller is inactive. The parameter
+defaults to false elsewhere so other lab behavior is unchanged.
+
 The GUI can set the wheel odometry publish rate **10–100 Hz**, while IMU,
 magnetometer, EKF and Gazebo truth can be requested at **10–200 Hz**. A
 controller output above its physical 100 Hz update cadence would duplicate
