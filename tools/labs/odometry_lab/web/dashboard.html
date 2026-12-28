@@ -3428,7 +3428,10 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   const addButton=$('odo-batch-add');
   const runButton=$('odo-batch-run');
   let batch={configs:[],results:[]};
+  let batchLoaded=false;
   let lastBatchJson='';
+  addButton.disabled=true;
+  runButton.disabled=true;
   let lastResultJson='';
 
   const readPipeline=()=>{
@@ -3629,8 +3632,10 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
     }
     runButton.disabled=true;
     try{
+      await api('/api/settings',fields());
+      await api('/api/config/save',{});
       await api('/api/pipeline/batch/run',{});
-      status.textContent='Simulation batch started. Progress and accuracy results will update here.';
+      status.textContent='Simulation batch started with the current motion profile and saved sensor rates.';
       status.classList.remove('is-error');
     }catch(error){
       status.textContent=error.message;
@@ -3641,6 +3646,8 @@ new MutationObserver(() => mark(work)).observe(work,{childList:true,subtree:true
   function renderFromServerState(serverState){
     if(serverState?.pipeline_batch){
       batch=serverState.pipeline_batch;
+      batchLoaded=true;
+      addButton.disabled=false;
       renderList();
     }
     const run=serverState?.batch_run||{};
