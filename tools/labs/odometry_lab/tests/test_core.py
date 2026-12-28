@@ -16,7 +16,12 @@ from core import (
     DEFAULTS, StreamMeter, StreamTiming, analyse, duration, interpolate_pose, reference_path,
     pose_metrics, quaternion_yaw, relative, segments, sequence_command,
     validate, wrap, profile_wheel_limit, velocity_error_metrics, magnetic_relative_heading_metrics,
-    stationary_gyro_stats,
+    stationary_gyro_stats, pose_error_series, relative_xy_path, scalar_error_series,
+)
+from shared.drive_limits import (
+    WHEEL_RADIUS_M,WHEEL_SEPARATION,MAX_WHEEL_MPS,MAX_WHEEL_ACCEL_MPS2,
+    MAX_LINEAR_MPS,MAX_ANGULAR_RADPS,MAX_LINEAR_ACCEL_MPS2,
+    MAX_ANGULAR_ACCEL_RADPS2,speed_envelope,wheel_speeds,WheelCommandLimiter,
 )
 from odometry_rate_config import (
     DEFAULT_PIPELINE, DEFAULT_RATES, load_pipeline, load_rates,
@@ -25,82 +30,141 @@ from odometry_rate_config import (
 
 
 class CoreTests(unittest.TestCase):
-    def test_valid_100_hz_defaults_and_safety(self):
+    def test_valid_defaults_fixed_motion_and_rate_safety(self):
         s=validate(DEFAULTS)
         self.assertTrue(all(s[k]==100 for k in DEFAULT_RATES))
+        self.assertEqual(s["linear_m_s"],0.40)
+        self.assertEqual(s["angular_rad_s"],2.00)
+        self.assertEqual(s["pre_s"],0.6)
+        legacy=validate({
+            "profile":"square","linear_m_s":0.5,"angular_rad_s":0.8,"pre_s":1.5,
+        })
+        self.assertEqual(
+            (legacy["linear_m_s"],legacy["angular_rad_s"],legacy["pre_s"]),
+            (0.40,2.00,0.6),
+        )
         for pair in (
             {"wheel_odom_hz":200},
             {"imu_hz":0},
             {"ekf_hz":float("nan")},
-            {"profile":"figure8","linear_m_s":0.5,"angular_rad_s":2.3},
             {"profile":"sideways"},
         ):
             with self.assertRaises(ValueError):
                 validate(pair)
         self.assertEqual(duration({**DEFAULTS,"profile":"stationary"}),30.0)
         self.assertEqual(sequence_command(DEFAULTS,-1.0),(0.0,0.0,False))
-        self.assertEqual(s["linear_m_s"],0.50)
-        self.assertEqual(profile_wheel_limit(s),0.50)
-        self.assertAlmostEqual(0.5/(2*math.pi*0.05)*60,95.492965855,places=5)
+        self.assertAlmostEqual(MAX_LINEAR_MPS,0.5235987756,places=8)
+        self.assertAlmostEqual(MAX_ANGULAR_RADPS,2.4933275,places=6)
+        self.assertAlmostEqual(MAX_LINEAR_ACCEL_MPS2,2.0943951,places=6)
+        self.assertAlmostEqual(MAX_ANGULAR_ACCEL_RADPS2,9.97331,places=5)
 
-    def test_trajectory_segments_are_within_wheel_limit(self):
+    def test_all_profiles_use_the_same_fixed_nominal_requests(self):
         for name in ("stationary","straight","reverse","spin90","spin180",
                      "spin360","square","figure8"):
-            cfg=validate({**DEFAULTS,"profile":name})
-            for seconds,v,yaw in segments(cfg):
-                self.assertGreater(seconds,0)
-                self.assertLessEqual(abs(v)+.21*abs(yaw),.5+1e-10)
-            self.assertTrue(sequence_command(cfg,duration(cfg)+.01)[2])
+            cfg=validate({**DEFAULTS,"profile":name,"linear_m_s":0.9,
+                          "angular_rad_s":0.1})
+            self.assertEqual(cfg["linear_m_s"],0.40)
+            self.assertEqual(cfg["angular_rad_s"],2.00)
+            self.assertGreater(len(segments(cfg)),0)
+            self.assertTrue(sequence_command(cfg,duration(cfg)+0.01)[2])
+        self.assertAlmostEqual(profile_wheel_limit(validate(DEFAULTS)),0.40)
+        self.assertAlmostEqual(
+            profile_wheel_limit(validate({"profile":"figure8"})),0.66
+        )
 
-    def test_profile_specific_speed_envelope(self):
-        # The old validator rejected straight .50 m/s merely because the
-        # UNUSED yaw slider was nonzero. Straight, reverse, and square legs
-        # should not add linear and yaw velocities from different segments.
-        for profile in ("straight","reverse","square","stationary"):
-            s=validate({"profile":profile,"linear_m_s":0.50,
-                        "angular_rad_s":2.30})
-            self.assertLessEqual(profile_wheel_limit(s),0.50+1e-12)
-            for _,v,yaw in segments(s):
-                left=v-0.42*yaw/2
-                right=v+0.42*yaw/2
-                self.assertLessEqual(max(abs(left),abs(right)),0.50+1e-12)
-        for profile in ("spin90","spin180","spin360"):
-            s=validate({"profile":profile,"angular_rad_s":2.30,
-                        "linear_m_s":0.50})
-            self.assertAlmostEqual(profile_wheel_limit(s),0.483)
-        self.assertEqual(
-            sequence_command({"profile":"straight","linear_m_s":0.5,
-                              "angular_rad_s":2.3},0.5)[:2],(0.5,0.0))
-        with self.assertRaisesRegex(ValueError,"figure8"):
-            validate({"profile":"figure8","linear_m_s":0.50,
-                      "angular_rad_s":2.30})
-        s=validate({"profile":"figure8","linear_m_s":0.50,
-                    "angular_rad_s":0.80})
-        self.assertAlmostEqual(profile_wheel_limit(s),0.468)
+    def test_nav2_shared_wheel_speed_envelope_preserves_curvature(self):
+        self.assertAlmostEqual(WHEEL_RADIUS_M,0.05)
+        self.assertAlmostEqual(WHEEL_SEPARATION,0.42)
+        self.assertAlmostEqual(MAX_WHEEL_MPS,100*2*math.pi/60*WHEEL_RADIUS_M)
+        for v,w in ((0.40,2.00),(0.40,0.0),(0.0,2.0),(-0.4,2.0),(0.2,-4.0)):
+            limited_v,limited_w=speed_envelope(v,w)
+            left,right=wheel_speeds(limited_v,limited_w)
+            self.assertLessEqual(max(abs(left),abs(right)),MAX_WHEEL_MPS+1e-9)
+            if v and w and (abs(v)+WHEEL_SEPARATION/2*abs(w)>MAX_WHEEL_MPS):
+                self.assertAlmostEqual(limited_v/v,limited_w/w)
 
-    def test_odometry_lab_gui_all_profiles_available(self):
-        ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
+    def test_nav2_shared_wheel_acceleration_ramp_is_enforced(self):
+        limiter=WheelCommandLimiter()
+        self.assertEqual(limiter.step(0.0,0.0,0.0),(0.0,0.0))
+        previous=(0.0,0.0)
+        for tick in range(1,121):
+            if tick<35:
+                request=(0.40,2.00)
+            elif tick<75:
+                request=(-0.40,-2.00)
+            elif tick<100:
+                request=(0.0,8.0)
+            else:
+                request=(0.0,0.0)
+            v,w=limiter.step(*request,tick*0.01)
+            current=wheel_speeds(v,w)
+            self.assertLessEqual(max(abs(current[0]),abs(current[1])),MAX_WHEEL_MPS+1e-9)
+            self.assertLessEqual(
+                max(abs(current[i]-previous[i]) for i in (0,1)),
+                MAX_WHEEL_ACCEL_MPS2*0.01+1e-8,
+            )
+            previous=current
+
+    def test_odometry_lab_gui_uses_a_profile_dropdown_and_fixed_nominal_targets(self):
+        ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
         for profile in ("stationary","straight","reverse","spin90",
                         "spin180","spin360","square","figure8"):
             self.assertIn('value="'+profile+'"',ui)
-        self.assertIn('"Linear speed",0.05,0.50',ui)
+        self.assertIn('id="odo-profile-host"',ui)
+        self.assertIn("const NOMINAL_LINEAR_MPS=0.40",ui)
+        self.assertIn("const NOMINAL_ANGULAR_RADPS=2.00",ui)
+        self.assertNotIn('"Linear speed",0.05,0.50',ui)
+        self.assertNotIn("updateMotionReadout()",ui)
+        self.assertNotIn("profilePeakSpeed(",ui)
         self.assertIn('["pre","running"].includes(s.state)',ui)
         self.assertIn('Run unavailable:',ui)
-        self.assertIn('updateMotionReadout()',ui)
 
-    def test_reference_motion_profile_matches_commanded_geometry(self):
-        straight=reference_path({**DEFAULTS,"profile":"straight","linear_m_s":0.4})
+    def test_reference_motion_profile_uses_limited_commands(self):
+        straight=reference_path({**DEFAULTS,"profile":"straight"})
         self.assertGreater(len(straight),2)
         self.assertEqual(straight[0],[0.0,0.0])
-        self.assertAlmostEqual(straight[-1][0],1.6,places=3)
-        self.assertAlmostEqual(straight[-1][1],0.0,places=3)
-        square=reference_path({**DEFAULTS,"profile":"square","linear_m_s":0.3,"angular_rad_s":0.8})
-        self.assertAlmostEqual(square[-1][0],0.0,places=3)
-        self.assertAlmostEqual(square[-1][1],0.0,places=3)
+        self.assertAlmostEqual(straight[-1][0],1.6,places=2)
+        self.assertAlmostEqual(straight[-1][1],0.0,places=4)
+        square=reference_path({**DEFAULTS,"profile":"square"})
+        self.assertGreater(len(square),24)
+        self.assertTrue(all(math.isfinite(v) for point in square for v in point))
         stationary=reference_path({**DEFAULTS,"profile":"stationary"})
         self.assertEqual(stationary,[[0.0,0.0]])
         with self.assertRaises(ValueError):
             reference_path(DEFAULTS,samples_per_segment=0)
+
+    def test_trajectory_and_error_share_gazebo_initial_pose_without_hiding_offset(self):
+        truth=[
+            {"t":-0.02,"x":10.0,"y":5.0,"yaw":1.0},
+            *[{"t":i*0.01,"x":10.0,"y":5.0,"yaw":1.0}
+              for i in range(6)],
+        ]
+        estimate=[
+            {"t":-0.01,"x":20.0,"y":5.0,"yaw":1.0},
+            *[{"t":i*0.01,"x":10.2,"y":5.0,"yaw":1.1}
+              for i in range(6)],
+        ]
+        origin=interpolate_pose(truth,0.0)
+        gt_path=relative_xy_path(truth,origin=origin,start_time=0.0)
+        ekf_path=relative_xy_path(estimate,origin=origin,start_time=0.0)
+        self.assertEqual(gt_path[0],[0.0,0.0])
+        self.assertGreater(math.hypot(*ekf_path[0]),0.19)
+        errors=pose_error_series(estimate,truth)
+        self.assertEqual(errors["position"][0]["t"],0.0)
+        self.assertAlmostEqual(errors["position"][0]["error"],0.2,places=5)
+        self.assertAlmostEqual(errors["yaw"][0]["error"],math.degrees(0.1),places=4)
+        self.assertTrue(all(row["t"]>=0 for row in errors["position"]))
+
+    def test_scalar_velocity_errors_exclude_pre_run_samples(self):
+        truth=[{"t":i*0.01,"vx":0.4} for i in range(7)]
+        estimate=[
+            {"t":-0.01,"vx":20.0},
+            *[{"t":i*0.01,"vx":0.4} for i in range(7)],
+        ]
+        series=scalar_error_series(estimate,truth,"vx")
+        self.assertEqual(len(series),7)
+        self.assertEqual(series[0]["t"],0.0)
+        self.assertTrue(all(abs(row["error"])<1e-12 for row in series))
 
     def test_odometry_pipeline_ui_source_batch_and_experiment_contract(self):
         ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
@@ -138,7 +202,15 @@ class CoreTests(unittest.TestCase):
         self.assertIn('const batchRun=$("odo-batch-run")',ui)
         self.assertNotIn("<canvas",ui)
         self.assertNotIn('let r=await api("/api/run",{});',ui)
-        self.assertIn("Each configuration is aligned to its own initial pose",ui)
+        self.assertIn("All paths use the same Gazebo ground-truth pose at t=0",ui)
+        self.assertIn("const NOMINAL_LINEAR_MPS=0.40",ui)
+        self.assertIn("const NOMINAL_ANGULAR_RADPS=2.00",ui)
+        self.assertIn("grid-template-columns:minmax(0,5fr) minmax(0,3fr)",ui)
+        self.assertIn("aspect-ratio:1/1",ui)
+        self.assertIn("odo-filtered-metric-grid{display:grid;grid-template-columns:minmax(0,1fr)",ui)
+        self.assertNotIn(".odo-run-grid",ui)
+        self.assertNotIn("#odo-motion-host",ui)
+        self.assertIn("byId('odo-metrics-host').append(metricGrid)",ui)
         self.assertNotIn("Metric definitions",ui)
         self.assertNotIn("Heading comparison",ui)
         self.assertIn('id="metric-position"',ui)
@@ -160,8 +232,6 @@ class CoreTests(unittest.TestCase):
         self.assertIn("panels[2].remove()",layout)
         self.assertIn("qa(':scope > .panel',n).length>=2",layout)
         self.assertNotIn("qa(':scope > .panel',n).length>=3",layout)
-        self.assertIn("grid-template-columns:minmax(0,1fr) minmax(0,7fr)",ui)
-        self.assertIn("#odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr)",ui)
 
     def test_batch_mutations_use_small_targeted_requests(self):
         ui=(REPO/"tools/labs/odometry_lab/web/dashboard.html").read_text()
