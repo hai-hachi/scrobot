@@ -270,7 +270,7 @@ class SharedComponentContracts(unittest.TestCase):
             'setInfrastructureMessage("camera-apriltag-pipeline"',
             'function renderCameraExperimentStatus(sweep)',
             'renderCameraExperimentStatus(sweep)',
-            's.runtime_contract',
+            'runtime_contract',
             'checks.rgb_camera_stream',
             'checks.apriltag_pipeline',
         ):
@@ -283,7 +283,7 @@ class SharedComponentContracts(unittest.TestCase):
             'setInfrastructureMessage("yolo-camera-stream"',
             'function renderYoloExperimentStatus(w)',
             'renderYoloExperimentStatus(w)',
-            's.runtime_contract',
+            'runtime_contract',
             'checks.camera_stream',
             'tasks.capture?.running',
             'tasks.train?.running',
