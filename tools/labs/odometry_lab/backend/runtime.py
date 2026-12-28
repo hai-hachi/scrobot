@@ -325,6 +325,8 @@ class Lab:
 
     def change_settings(self,raw):
         with self.lock:
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError("Motion settings are locked while the simulation batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre","running"):
                 raise RuntimeError("Cancel experiment before changing parameters")
             self.settings=validate({**self.settings,**raw})
@@ -357,6 +359,8 @@ class Lab:
 
     def publish_pipeline(self, config_id):
         with self.lock:
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError("Cannot publish to the main simulation while a batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre", "running"):
                 raise RuntimeError("Cancel the experiment before publishing a pipeline")
             saved=read_lab_yaml("odometry")
@@ -563,6 +567,8 @@ class Lab:
 
     def publish(self):
         with self.lock:
+            if self.batch_thread is not None and self.batch_thread.is_alive():
+                raise RuntimeError("Cannot publish rates while a simulation batch is running")
             if self.bridge is not None and self.bridge.node.state in ("pre","running"):
                 raise RuntimeError("Cancel experiment before publishing")
             saved = read_lab_yaml("odometry")
