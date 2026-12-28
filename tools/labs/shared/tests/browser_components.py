@@ -134,6 +134,65 @@ def test_components():
             browser.close()
 
 
+
+def test_infrastructure_grid():
+    """The shared Infrastructure card renders service tiles and one summary state."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, executable_path='/usr/bin/chromium',
+                                    args=['--no-sandbox'])
+        try:
+            page = browser.new_page(viewport={'width':1920,'height':1080})
+            errors=[]
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.set_content("""<!doctype html><html><body class="sc-lab"
+              data-sc-message-prototype="shared" data-sc-infrastructure-card="grid">
+              <header class="sc-masthead"><div class="sc-head-status"></div></header>
+              <div class="sc-shell"><main class="sc-content">
+                <header class="sc-hero"><h1>Camera Lab</h1></header>
+              </main></div>
+              </body></html>""")
+            page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_theme.css'))
+            page.add_style_tag(path=str(ROOT / 'tools/labs/shared/lab_components.css'))
+            page.add_script_tag(path=str(ROOT / 'tools/labs/shared/lab_components.js'))
+            card=page.locator('main .sc-infrastructure-card')
+            assert card.count()==1
+            assert card.locator('.sc-infrastructure-header h2').inner_text()=='Infrastructure'
+            page.evaluate("""() => window.SCROBOT.setInfrastructureServices([
+              {key:'gazebo',label:'Gazebo',state:'running'},
+              {key:'rgb-camera',label:'RGB camera stream',state:'ready'},
+              {key:'image-bridge',label:'ROS image bridge',state:'running'}
+            ])""")
+            assert card.locator('.sc-infrastructure-item').count()==4
+            assert card.locator('[data-sc-infrastructure-service="gazebo"]').get_attribute('data-state')=='running'
+            assert card.locator('.sc-state-chip').inner_text()=='Running'
+            badge=page.locator('.sc-connection-badge')
+            assert badge.inner_text()=='Infrastructure: Running'
+
+            page.evaluate("() => window.SCROBOT.reportConnection('transport-error','Connection refused')")
+            assert card.locator('[data-sc-infrastructure-service="backend"]').get_attribute('data-state')=='failed'
+            assert card.locator('.sc-state-chip').inner_text()=='Failed'
+            assert badge.inner_text()=='Infrastructure: Failed'
+            backend_detail=card.locator('[data-sc-infrastructure-service="backend"] .sc-infrastructure-detail')
+            assert backend_detail.inner_text()=='Connection refused'
+
+            for width in (1920,2560):
+                page.set_viewport_size({'width':width,'height':1080 if width==1920 else 1440})
+                geometry=card.evaluate("""el => ({
+                  width:el.getBoundingClientRect().width,
+                  parent:el.parentElement.clientWidth,
+                  scroll:el.scrollWidth,
+                  client:el.clientWidth,
+                  columns:getComputedStyle(el.querySelector('.sc-infrastructure-grid')).gridTemplateColumns
+                })""")
+                assert geometry['width']<=geometry['parent']+1,(width,geometry)
+                assert geometry['scroll']<=geometry['client']+1,(width,geometry)
+                assert geometry['columns'],(width,geometry)
+            assert not errors,errors
+            print('Shared Infrastructure service card passed FHD/QHD browser checks')
+        finally:
+            browser.close()
+
+
 def test_publish_and_save_actions_do_not_overlap():
     """Planner and Tracker compound publish controls keep clear space before Save YAML."""
     with sync_playwright() as p:
