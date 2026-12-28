@@ -300,18 +300,21 @@ def _integral_squared_error(rows):
 
 def pose_error_series(estimated, truth):
     """Return time-aligned final-pose errors after initial-pose alignment."""
-    estimated = sorted(
-        (row for row in estimated if all(
-            key in row and row[key] is not None for key in ("t", "x", "y", "yaw")
-        )),
-        key=lambda row: row["t"],
-    )
-    truth = sorted(
-        (row for row in truth if all(
-            key in row and row[key] is not None for key in ("t", "x", "y", "yaw")
-        )),
-        key=lambda row: row["t"],
-    )
+    def finite_poses(rows):
+        clean=[]
+        for row in rows:
+            if not isinstance(row,dict):
+                continue
+            try:
+                sample={key:float(row[key]) for key in ("t","x","y","yaw")}
+            except (KeyError,TypeError,ValueError):
+                continue
+            if all(math.isfinite(value) for value in sample.values()):
+                clean.append(sample)
+        return sorted(clean,key=lambda row:row["t"])
+
+    estimated=finite_poses(estimated)
+    truth=finite_poses(truth)
     if len(estimated) < 5 or len(truth) < 5:
         return {"position": [], "yaw": []}
     # Reject duplicate or non-increasing timestamps before interpolation.
@@ -387,16 +390,22 @@ def imu_heading_metrics(estimated, truth):
 def scalar_error_series(estimated, truth, estimate_key, truth_key=None):
     """Time-align one filtered scalar channel to the matching Gazebo channel."""
     truth_key = truth_key or estimate_key
-    source = sorted(
-        (row for row in truth
-         if row.get("t") is not None and row.get(truth_key) is not None),
-        key=lambda row: row["t"],
-    )
-    estimates = sorted(
-        (row for row in estimated
-         if row.get("t") is not None and row.get(estimate_key) is not None),
-        key=lambda row: row["t"],
-    )
+    def finite_samples(rows,key):
+        clean=[]
+        for row in rows:
+            if not isinstance(row,dict):
+                continue
+            try:
+                stamp=float(row["t"])
+                value=float(row[key])
+            except (KeyError,TypeError,ValueError):
+                continue
+            if math.isfinite(stamp) and math.isfinite(value):
+                clean.append({"t":stamp,key:value})
+        return sorted(clean,key=lambda row:row["t"])
+
+    source=finite_samples(truth,truth_key)
+    estimates=finite_samples(estimated,estimate_key)
     source = [row for i, row in enumerate(source)
               if i == 0 or row["t"] > source[i-1]["t"]]
     if len(estimates) < 5 or len(source) < 5:
