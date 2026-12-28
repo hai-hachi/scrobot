@@ -325,6 +325,38 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(gt_path[0],[0.0,0.0])
         self.assertEqual(ekf_path[0],[0.0,0.0])
 
+    def test_physical_and_estimator_error_groups_share_delayed_ekf_start(self):
+        truth=[]
+        estimate=[]
+        reference=[]
+        for index in range(13):
+            t=index*0.01
+            truth.append({
+                "t":t,"x":0.2*t,"y":0.0,"yaw":0.0,
+                "vx":0.2,"omega":0.0,
+            })
+            if t>=0.03:
+                local_t=t-0.03
+                reference.append({
+                    "t":t,"x":0.2*local_t,"y":0.0,"yaw":0.0,
+                    "vx":0.2,"omega":0.0,
+                })
+                estimate.append({
+                    "t":t,"x":0.2*t,"y":0.0,"yaw":0.0,
+                    "vx":0.2,"omega":0.0,
+                })
+        metrics=analyse({
+            "reference":reference,
+            "ground_truth":truth,
+            "ekf":estimate,
+        })
+        self.assertEqual(metrics["physical_series"]["position"][0]["t"],0.03)
+        self.assertEqual(metrics["series"]["position"][0]["t"],0.03)
+        self.assertEqual(metrics["physical_series"]["linear_velocity"][0]["t"],0.03)
+        self.assertEqual(metrics["series"]["linear_velocity"][0]["t"],0.03)
+        self.assertAlmostEqual(metrics["physical"]["position"]["rmse"],0.0,places=8)
+        self.assertAlmostEqual(metrics["filtered"]["position"]["rmse"],0.0,places=8)
+
     def test_reference_path_crops_and_rebases_to_late_alignment_time(self):
         full=reference_path(DEFAULTS)
         cropped=reference_path(DEFAULTS,start_time=0.10)
