@@ -79,7 +79,8 @@ The ODOMETRY tests now cover:
 - shared URDF wheel speed/acceleration envelopes, curvature-preserving scaling and independent wheel ramps;
 - exact square and analytic Gerono reference geometry, acceleration-aware stop-spin-go square commands, and forward-only curvature-based figure-eight commands;
 - first-shared-sample frame alignment for paths and pose errors, including delayed EKF startup, with arbitrary world/odom offsets removed while subsequent drift remains measurable;
-- physical ground-truth-versus-reference errors kept separate from filtered-estimator-versus-ground-truth errors in metrics, CSV recordings, YAML batch summaries and chart traces;
+- physical ground-truth-versus-reference errors kept separate from filtered-estimator-versus-ground-truth errors in metrics, recordings, YAML batch summaries and per-configuration chart traces;
+- legacy limiter-shaped batch results are retained but excluded by the `ideal-reference-v1` comparison-model marker until the configurations are rerun;
 - 50/50 Results layout, square Plotly trajectory domain, equal-height metric stack, full-width comparison row and dropdown-only profile control;
 
 No production controller configuration is changed by the batch API. Publishing remains a separate, explicit operation that writes only the simulation calibration file and creates a timestamped backup.
