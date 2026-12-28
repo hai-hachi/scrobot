@@ -1915,12 +1915,21 @@ function renderTrajectoryPlot(trajectory){
  const configurations=(trajectory.configurations||[]).filter(item=>Array.isArray(item.filtered)&&item.filtered.length>=2);
  const traces=[];
  const reference=trajectory.reference||configurations.find(item=>Array.isArray(item.reference)&&item.reference.length)?.reference;
- const groundTruth=configurations.find(item=>Array.isArray(item.ground_truth)&&item.ground_truth.length>=2)?.ground_truth||trajectory.ground_truth;
- const referenceTrace=pathTrace("Reference motion profile",reference,"#9db2c5","dash",2);if(referenceTrace)traces.push(referenceTrace);
- const truthTrace=pathTrace("Gazebo ground truth",groundTruth,"#f7d65c","solid",3);if(truthTrace)traces.push(truthTrace);
+ const referenceTrace=pathTrace("Ideal reference",reference,"#9db2c5","dash",2);if(referenceTrace)traces.push(referenceTrace);
  if(configurations.length){
-  configurations.forEach((item,index)=>{const t=pathTrace(item.config_name||("Configuration "+(index+1)),item.filtered,configurationColor(index),"solid",2);if(t)traces.push(t);});
- }else{const t=pathTrace("Filtered odometry",trajectory.ekf,"#42d0c2");if(t)traces.push(t);}
+  configurations.forEach((item,index)=>{
+   const name=item.config_name||("Configuration "+(index+1));
+   const truthTrace=pathTrace(name+" · Gazebo ground truth",item.ground_truth,"#f7d65c","dot",2);
+   if(truthTrace)traces.push(truthTrace);
+   const estimateTrace=pathTrace(name+" · estimator",item.filtered,configurationColor(index),"solid",2);
+   if(estimateTrace)traces.push(estimateTrace);
+  });
+ }else{
+  const truthTrace=pathTrace("Gazebo ground truth",trajectory.ground_truth,"#f7d65c","dot",2);
+  if(truthTrace)traces.push(truthTrace);
+  const estimateTrace=pathTrace("Current estimator",trajectory.ekf,"#42d0c2","solid",2);
+  if(estimateTrace)traces.push(estimateTrace);
+ }
  const squareSize=Math.max(240,Math.round($("trajectory")?.clientWidth||390));
  const layout=plotLayoutBase("X (m)","Y (m)",squareSize,true,"odometry-trajectory");
  layout.yaxis.scaleanchor="x";layout.yaxis.scaleratio=1;layout.yaxis.constrain="range";
@@ -1936,7 +1945,7 @@ function renderMetricPlot(id,configurations,unit,absolute=false){
   const name=configuration.config_name||("Configuration "+(index+1));
   const color=configuration.color||configurationColor(index);
   traces.push({type:"scatter",mode:"lines",name,
-   x:samples.map(row=>Number(row.t)),y:samples.map(row=>Number(row.error)),line:{color,width:2},
+   x:samples.map(row=>Number(row.t)),y:samples.map(row=>Number(row.error)),line:{color,dash:configuration.dash||"solid",width:configuration.width||2},
    hovertemplate:name+"<br>Time %{x:.3f} s<br>Error %{y:.6f} "+unit+"<extra></extra>"});
  });
  const legendRows=Math.max(1,Math.ceil(traces.length/8));
@@ -2086,19 +2095,26 @@ $("mobilityYamlStatus").textContent=mobilityYaml.saved?
    rows:item.error_series?.[key]||[],
    color:configurationColor(index)
   })).filter(item=>item.rows.length>=2);
-  const savedPhysical=matchingResults.find(item=>
-   Array.isArray(item.physical_error_series?.[key])&&item.physical_error_series[key].length>=2
-  )?.physical_error_series?.[key];
-  const currentPhysical=metrics.physical_series?.[key];
-  const physicalRows=savedPhysical||(
-   Array.isArray(currentPhysical)&&currentPhysical.length>=2?currentPhysical:[]
-  );
-  if(physicalRows.length>=2){
-   rows.unshift({
-    config_name:"Gazebo vs ideal",
-    rows:physicalRows,
-    color:"#f7d65c"
-   });
+  const physicalRows=matchingResults.map((item,index)=>({
+   config_name:(item.config_name||("Configuration "+(index+1)))+" · Gazebo vs ideal",
+   rows:item.physical_error_series?.[key]||[],
+   color:"#f7d65c",
+   dash:"dot",
+   width:1.8
+  })).filter(item=>item.rows.length>=2);
+  if(physicalRows.length){
+   rows.unshift(...physicalRows);
+  }else if(!matchingResults.length){
+   const currentPhysical=metrics.physical_series?.[key];
+   if(Array.isArray(currentPhysical)&&currentPhysical.length>=2){
+    rows.unshift({
+     config_name:"Gazebo vs ideal",
+     rows:currentPhysical,
+     color:"#f7d65c",
+     dash:"dot",
+     width:1.8
+    });
+   }
   }
   if(!matchingResults.length&&Array.isArray(series[key])&&series[key].length>=2){
    rows.push({config_name:"Current estimator vs GT",rows:series[key],color:configurationColor(0)});
