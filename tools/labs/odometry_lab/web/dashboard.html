@@ -1916,7 +1916,7 @@ const ODOMETRY_CONFIG_COLORS=["#42d0c2","#aaa2ec","#78a9e8","#ed8ca8","#d7aa73",
 function configurationColor(index){return ODOMETRY_CONFIG_COLORS[index%ODOMETRY_CONFIG_COLORS.length];}
 function configurationLegendName(name,index){
  const full=String(name||("Configuration "+String(index+1).padStart(2,"0")));
- return full.replace(/^Configuration\\b/i,"Config");
+ return full.toLowerCase().startsWith("configuration") ? "Config"+full.slice("Configuration".length) : full;
 }
 function batchProgressText(run){
  const total=Math.max(0,Math.floor(Number(run?.total)||0));
