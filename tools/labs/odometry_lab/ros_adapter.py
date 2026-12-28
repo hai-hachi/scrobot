@@ -2,9 +2,16 @@
 from __future__ import annotations
 from collections import defaultdict
 from copy import deepcopy
+from pathlib import Path
 import math
+import sys
 import threading
 import time
+
+_LABS=Path(__file__).resolve().parents[1]
+if str(_LABS) not in sys.path:
+    sys.path.insert(0,str(_LABS))
+from shared.drive_limits import WheelCommandLimiter,SIM_COMMAND_PERIOD_S
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
@@ -13,9 +20,12 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu, JointState, MagneticField
+from controller_manager_msgs.srv import ListControllers
 
 from core import (
-    StreamMeter, analyse, duration, quaternion_yaw, sequence_command, validate
+    SimulationClockGuard, StreamMeter, analyse, duration, interpolate_pose,
+    pose_alignment, quaternion_yaw, reference_trajectory, relative_xy_path,
+    sequence_command, validate
 )
 
 
@@ -58,6 +68,8 @@ class OdometryDriver(Node):
         self.run_data = defaultdict(list)
         self.state = "idle"
         self.command = (0.0, 0.0)
+        self.command_limiter=WheelCommandLimiter()
+        self.clock_guard=SimulationClockGuard()
         self.start_at = None
         self.last_time = None
         self.finished = None
@@ -68,6 +80,16 @@ class OdometryDriver(Node):
         self.pub = self.create_publisher(
             TwistStamped, command_topic, 10
         )
+        # diff_drive_controller keeps a subscription while inactive and logs
+        # every rejected command. Query lifecycle state before publishing;
+        # topic subscriber count alone cannot distinguish inactive state.
+        self.controller_client=self.create_client(
+            ListControllers,"/controller_manager/list_controllers"
+        )
+        self.controller_active=False
+        self.controller_state="waiting for diff_drive_controller"
+        self._controller_probe_future=None
+        self._last_controller_probe_wall=0.0
         sensor_qos = QoSProfile(depth=20,
                                 reliability=ReliabilityPolicy.BEST_EFFORT)
         for name, cls, callback in (
@@ -84,25 +106,33 @@ class OdometryDriver(Node):
                 cls, TOPICS[name], lambda msg, n=name, cb=callback: cb(n, msg),
                 sensor_qos,
             )
-        self.timer = self.create_timer(0.01, self.tick)
+        self.timer = self.create_timer(SIM_COMMAND_PERIOD_S, self.tick)
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
 
     def push(self, name, msg, data):
-        t = timestamp(msg, self.now())
-        frame = getattr(getattr(msg, "header", None), "frame_id", "")
+        t=timestamp(msg,self.now())
+        if not math.isfinite(t):
+            return False
+        # A single malformed numeric field must not poison analysis or the
+        # strict JSON status response with NaN/Infinity.
+        for value in data.values():
+            if isinstance(value,(int,float)) and not math.isfinite(float(value)):
+                return False
+        frame=getattr(getattr(msg,"header",None),"frame_id","")
         with self.lock:
-            meter = self.streams[name]
-            meter.add(t, frame)
-            record = {"t": round(t, 6), **data}
+            meter=self.streams[name]
+            meter.add(t,frame)
+            record={"t":round(t,6),**data}
             self.history[name].append(record)
-            if len(self.history[name]) > 3000:
+            if len(self.history[name])>3000:
                 del self.history[name][:-3000]
-            if self.state in ("pre", "running") and self.start_at is not None:
-                row = {**record, "t": round(t - self.start_at, 6)}
-                if len(self.run_data[name]) < 15000:
+            if self.state in ("pre","running") and self.start_at is not None:
+                row={**record,"t":round(t-self.start_at,6)}
+                if len(self.run_data[name])<15000:
                     self.run_data[name].append(row)
+        return True
 
     def receive_odom(self, name, msg):
         p=msg.pose.pose.position
@@ -119,8 +149,8 @@ class OdometryDriver(Node):
             "pose_cov_yaw":float(msg.pose.covariance[35]),
             "child_frame":msg.child_frame_id,
         }
-        self.push(name,msg,data)
-        if name=="ground_truth":
+        accepted=self.push(name,msg,data)
+        if accepted and name=="ground_truth":
             with self.lock:
                 self.latest_pose=(data["x"],data["y"],data["yaw"])
 
@@ -156,13 +186,55 @@ class OdometryDriver(Node):
         try:
             l=msg.name.index("left_wheel_joint")
             r=msg.name.index("right_wheel_joint")
-            data={"left_rpm":msg.velocity[l]*60/(2*math.pi),
-                  "right_rpm":msg.velocity[r]*60/(2*math.pi)}
-        except (IndexError,ValueError):
+            data={"left_rpm":float(msg.velocity[l])*60/(2*math.pi),
+                  "right_rpm":float(msg.velocity[r])*60/(2*math.pi)}
+        except (IndexError,ValueError,TypeError,OverflowError):
             return
-        self.push(name,msg,data)
+        if not self.push(name,msg,data):
+            return
         with self.lock:
             self.last_joint_wall=time.monotonic()
+
+    def _refresh_controller_state(self):
+        """Poll controller_manager without blocking the 100 Hz command timer."""
+        wall_now=time.monotonic()
+        future=self._controller_probe_future
+        if future is not None and future.done():
+            self._controller_probe_future=None
+            try:
+                response=future.result()
+                active=next((
+                    item for item in response.controller
+                    if item.name=="diff_drive_controller"
+                ),None)
+                self.controller_active=(
+                    active is not None and active.state.lower()=="active"
+                )
+                self.controller_state=(
+                    active.state if active is not None else
+                    "diff_drive_controller not loaded"
+                )
+            except Exception as exc:
+                self.controller_active=False
+                self.controller_state="controller state query failed: "+str(exc)
+
+        if (
+            self._controller_probe_future is None and
+            wall_now-self._last_controller_probe_wall>=0.1
+        ):
+            self._last_controller_probe_wall=wall_now
+            if self.controller_client.service_is_ready():
+                try:
+                    self._controller_probe_future=self.controller_client.call_async(
+                        ListControllers.Request()
+                    )
+                except Exception as exc:
+                    self.controller_active=False
+                    self.controller_state="controller state query failed: "+str(exc)
+            else:
+                self.controller_active=False
+                self.controller_state="controller_manager unavailable"
+        return self.controller_active
 
     def send(self,v,omega):
         out=TwistStamped()
@@ -172,27 +244,73 @@ class OdometryDriver(Node):
         out.twist.angular.z=float(omega)
         self.pub.publish(out)
 
+    def reset_epoch_streams(self):
+        """Discard messages that may have arrived from the previous Gazebo epoch."""
+        self.streams={key:StreamMeter() for key in TOPICS}
+        self.history=defaultdict(list)
+        self.run_data=defaultdict(list)
+        self.latest_pose=None
+        self.last_joint_wall=None
+        self.controller_active=False
+        self.controller_state="waiting for diff_drive_controller"
+        # Ignore any outstanding response from the previous Gazebo process.
+        self._controller_probe_future=None
+        self._last_controller_probe_wall=0.0
+
     def tick(self):
         with self.lock:
             now=self.now()
-            if self.last_time is not None and now<self.last_time-0.02:
+            clock_event=self.clock_guard.observe(now)
+            if clock_event=="waiting":
+                # The old controller may already be inactive. Do not publish
+                # even a zero command during the restart/clock handshake.
+                self.command=(0.0,0.0)
+                return
+            if clock_event=="expected_reset":
+                self.command_limiter.reset()
+                # Old sensor callbacks can arrive between the initial batch
+                # reset and Gazebo's /clock rewind. Clear them at the epoch
+                # boundary so readiness requires samples from the new world.
+                self.reset_epoch_streams()
+            elif clock_event=="unexpected_reset":
                 self.abort_locked("Gazebo clock reset")
+                self.command_limiter.reset()
             self.last_time=now
+            if not self._refresh_controller_state():
+                # Lifecycle subscriptions remain discoverable while inactive;
+                # publishing into them generates one warning per timer tick.
+                # Hold the output closed until controller_manager reports active.
+                self.command=(0.0,0.0)
+                if self.state in ("pre","running"):
+                    self.abort_locked(
+                        "diff_drive_controller became inactive during the experiment"
+                    )
+                return
+            desired_v=desired_omega=0.0
             if self.state in ("pre","running") and self.start_at is not None:
-                v,omega,done=sequence_command(self.run_settings,now-self.start_at)
+                desired_v,desired_omega,done=sequence_command(
+                    self.run_settings,now-self.start_at
+                )
                 if done:
                     self.finish_locked()
-                    v=omega=0
+                    desired_v=desired_omega=0.0
                 elif now>=self.start_at:
                     self.state="running"
-                self.command=(v,omega)
-            else:
-                self.command=(0,0)
+            # The same simulated-time, independent wheel ramp used by NAV2.
+            # It also ramps cancelled/completed commands down instead of
+            # bypassing the drivetrain acceleration envelope.
+            self.command=self.command_limiter.step(desired_v,desired_omega,now)
             self.send(*self.command)
 
     def start(self,settings):
         clean=validate(settings)
         with self.lock:
+            if not self.clock_guard.ready:
+                raise RuntimeError("Waiting for Gazebo's new simulation clock after restart")
+            if not self.controller_active:
+                raise RuntimeError(
+                    "diff_drive_controller is not active; wait for controller startup"
+                )
             if self.state in ("pre","running"):
                 raise RuntimeError("Experiment already running")
             if (self.last_joint_wall is None or
@@ -202,20 +320,44 @@ class OdometryDriver(Node):
                 last=self.history["joints"][-1]
                 if max(abs(last["left_rpm"]),abs(last["right_rpm"]))>3:
                     raise RuntimeError("Robot wheels must stop before a new experiment")
-            if not self.streams["ground_truth"].count:
-                raise RuntimeError("Gazebo independent ground truth is not arriving")
+            for name,label in (
+                ("ground_truth","Gazebo independent ground truth"),
+                ("ekf","filtered odometry from /odometry/filtered"),
+            ):
+                meter=self.streams[name]
+                if (meter.count<5 or meter.last_wall is None or
+                        time.monotonic()-meter.last_wall>1.5):
+                    raise RuntimeError(
+                        "Waiting for at least five fresh samples from "+label+
+                        "; let the simulation and estimator finish starting."
+                    )
             self.settings=clean
             self.run_settings=dict(clean)
             self.state="pre"
             self.problem=None
             self.finished=None
             self.run_data=defaultdict(list)
+            self.command_limiter.reset()
             self.start_at=self.now()+clean["pre_s"]
             return {"started":True,"duration_s":round(duration(clean),2),
                     "profile":clean["profile"]}
 
     def finish_locked(self):
         dataset={key:list(self.run_data[key]) for key in TOPICS}
+        # The reference is independent of the physical limiter. Align its
+        # time origin to the first shared EKF/Gazebo sample so physical and
+        # estimator error groups cover the same motion interval.
+        alignment=pose_alignment(
+            dataset["ekf"],dataset["ground_truth"],0.0
+        )
+        alignment_time=alignment["time"] if alignment is not None else 0.0
+        reference=reference_trajectory(
+            self.run_settings,start_time=alignment_time
+        )
+        dataset["reference"]=[
+            {**row,"t":round(float(row["t"])+alignment_time,6)}
+            for row in reference
+        ]
         self.finished={
             "settings":dict(self.run_settings),
             "data":dataset,
@@ -232,8 +374,9 @@ class OdometryDriver(Node):
     def abort_locked(self,reason="Operator stop"):
         self.state="aborted"
         self.problem=reason
-        self.command=(0,0)
-        self.send(0,0)
+        # tick() applies the zero target through the wheel acceleration
+        # limiter; this is a controlled ramp-down, not an instant bypass.
+
 
     def abort(self):
         with self.lock:
@@ -241,30 +384,93 @@ class OdometryDriver(Node):
 
     def reset_for_restart(self):
         with self.lock:
+            # Capture the old /clock epoch before the simulator is stopped.
+            # The timer remains alive and must not mistake the new world time
+            # of zero for an unexpected backward jump.
+            self.clock_guard.expect_restart(self.now())
             self.abort_locked("Gazebo restarting")
             self.state="idle"
+            self.problem=None
             self.start_at=None
-            self.last_time=None
+            self.last_time=self.clock_guard.last_time
             self.finished=None
             self.latest_pose=None
             self.last_joint_wall=None
-            self.history=defaultdict(list)
-            self.streams={key: StreamMeter() for key in TOPICS}
+            self.command_limiter.reset()
+            self.reset_epoch_streams()
+
+    def note_simulation_process_started(self):
+        """Allow the clock guard to accept the new Gazebo epoch."""
+        with self.lock:
+            self.clock_guard.mark_process_started()
+
+    def _trajectory_status(self):
+        alignment=pose_alignment(
+            self.run_data["ekf"],self.run_data["ground_truth"],0.0
+        )
+        if alignment is None:
+            return {"ekf":[],"ground_truth":[],"alignment_time_s":None}
+        paths={}
+        # Both paths use the Gazebo start pose as their shared origin;
+        # preserve any EKF initialization offset instead of re-zeroing it.
+        for name,origin in (
+            ("ekf",alignment["truth_origin"]),
+            ("ground_truth",alignment["truth_origin"]),
+        ):
+            points=relative_xy_path(
+                self.run_data[name],origin=origin,
+                start_time=alignment["time"]
+            )
+            if len(points)>350:
+                indices=sorted({
+                    round(index*(len(points)-1)/349)
+                    for index in range(350)
+                })
+                points=[points[index] for index in indices]
+            paths[name]=points
+        paths["alignment_time_s"]=round(alignment["time"],6)
+        return paths
 
     def status(self):
         with self.lock:
+            now_wall=time.monotonic()
+            joints_ready=(
+                self.last_joint_wall is not None and
+                now_wall-self.last_joint_wall<1.5
+            )
+            required_streams={}
+            for name in ("ground_truth","ekf"):
+                meter=self.streams[name]
+                fresh=(
+                    meter.count>=5 and meter.last_wall is not None and
+                    now_wall-meter.last_wall<1.5
+                )
+                required_streams[name]={
+                    "ready":fresh,
+                    "count":meter.count,
+                    "age_wall_s":(
+                        None if meter.last_wall is None
+                        else round(now_wall-meter.last_wall,3)
+                    ),
+                }
             return {
                 "state":self.state,"sim_time":round(self.now(),3),
-                "ready":self.last_joint_wall is not None and
-                         time.monotonic()-self.last_joint_wall<1.5,
+                "ready":joints_ready and self.controller_active,
+                "controller_active":self.controller_active,
+                "controller_state":self.controller_state,
+                "clock_ready":self.clock_guard.ready,
+                "clock_restart_pending":not self.clock_guard.ready,
+                "experiment_ready":(
+                    joints_ready and self.controller_active and
+                    self.clock_guard.ready and all(
+                    item["ready"] for item in required_streams.values()
+                )),
+                "required_streams":required_streams,
                 "command":{"linear":self.command[0],"angular":self.command[1]},
                 "streams":{name:self.streams[name].status() for name in TOPICS},
                 "latest":{name:(self.history[name][-1] if self.history[name] else None)
                           for name in TOPICS},
-                "trajectory":{
-                    name:list(self.run_data[name][::max(1,len(self.run_data[name])//350)])
-                    for name in ("wheel_odom","ekf","ground_truth","imu_orientation")
-                },
+                "trajectory":self._trajectory_status(),
                 "metrics":self.finished["metrics"] if self.finished else None,
                 "settings":dict(self.settings),
                 "command_topic":self.command_topic,

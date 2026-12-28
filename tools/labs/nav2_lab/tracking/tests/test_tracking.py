@@ -1755,7 +1755,9 @@ def test_tracker_waits_fail_fast_and_reports_error_to_ui():
     assert 'fatal=controller_failure(self.stack_log)' in runner
     assert '"--stack-log",str(self.stack_log)' in service
     assert '"controller_error":controller_failure(self.stack_log)' in service
-    assert "NAV2 CONTROLLER FAILED" in frontend
+    # The shared Infrastructure message surfaces the backend controller error
+    # as an assertive error state in the tracker UI.
+    assert "setInfrastructureMessage('nav2-tracker-controller',s.controller_error,'error')" in frontend
     assert "lastStatus?.controller_error" in frontend
 
 

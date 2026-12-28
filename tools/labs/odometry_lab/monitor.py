@@ -121,6 +121,8 @@ class Monitor(Node):
     def _clock_cb(self, msg):
         w = time.monotonic()
         s = stamp_s(msg.clock)
+        if not math.isfinite(w) or not math.isfinite(s) or s < 0:
+            return
         if self.rtf_clock and s < self.rtf_clock[-1][1]:
             self.rtf_clock.clear()
             self.pending.clear()
@@ -145,6 +147,8 @@ class Monitor(Node):
         stamp=stamp_s(msg.header.stamp)
         if stamp <= 0:
             stamp=self.sim_now()
+        if not all(math.isfinite(value) for value in (stamp,left,right)):
+            return
         self.latest_joint=(stamp,left,right)
         source='joint_velocity'
         if len(msg.velocity)>max(li,ri):
@@ -156,6 +160,8 @@ class Monitor(Node):
             right_rpm=(right-self.last_joint_for_velocity[2])/dt*60/(2*math.pi)
             source='joint_position_difference'
         else:
+            left_rpm=right_rpm=None
+        if left_rpm is not None and not all(math.isfinite(value) for value in (left_rpm,right_rpm)):
             left_rpm=right_rpm=None
         self.last_joint_for_velocity=(stamp,left,right)
         if left_rpm is not None and math.isfinite(left_rpm) and math.isfinite(right_rpm):
@@ -211,13 +217,22 @@ class Monitor(Node):
         recv=self.sim_now()
         stamp=stamp_s(msg.header.stamp)
         p=msg.pose.pose.position
+        try:
+            values=(
+                wall,recv,stamp,float(p.x),float(p.y),
+                yaw(msg.pose.pose.orientation),
+                float(msg.twist.twist.linear.x),
+                float(msg.twist.twist.angular.z),
+            )
+        except (TypeError,ValueError,OverflowError):
+            return
+        if not all(math.isfinite(value) for value in values):
+            return
+        x,y,heading,vx,omega=values[3:]
         record={'stream':name,'wall_time_s':f'{wall:.9f}',
                 'sim_recv_s':f'{recv:.9f}','stamp_s':f'{stamp:.9f}',
-                'x_m':float(p.x),'y_m':float(p.y),
-                'yaw_rad':yaw(msg.pose.pose.orientation),
-                'vx_mps':float(msg.twist.twist.linear.x),
-                'wz_rps':float(msg.twist.twist.angular.z),
-                'state':self.state_label}
+                'x_m':x,'y_m':y,'yaw_rad':heading,
+                'vx_mps':vx,'wz_rps':omega,'state':self.state_label}
         self.writer.writerow(record)
         self.timings[name].add(wall,recv,stamp)
         self.latest[name]={'x':float(p.x),'y':float(p.y),

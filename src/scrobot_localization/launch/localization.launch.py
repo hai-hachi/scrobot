@@ -22,6 +22,7 @@ def generate_launch_description():
 
     use_sim_time = LaunchConfiguration('use_sim_time')
     use_magnetometer = LaunchConfiguration('use_magnetometer')
+    use_madgwick = LaunchConfiguration('use_madgwick')
     use_sensor_qos_transformer = LaunchConfiguration(
         'use_sensor_qos_transformer'
     )
@@ -66,6 +67,7 @@ def generate_launch_description():
         executable='imu_filter_madgwick_node',
         name='imu_filter_madgwick',
         output='screen',
+        condition=IfCondition(use_madgwick),
         parameters=[
             imu_filter_config,
             {
@@ -105,6 +107,12 @@ def generate_launch_description():
             'use_sim_time',
             default_value='true',
             choices=['true', 'false'],
+        ),
+        DeclareLaunchArgument(
+            'use_madgwick',
+            default_value='true',
+            choices=['true', 'false'],
+            description='Launch Madgwick only when the selected estimator pipeline requires it.',
         ),
         DeclareLaunchArgument(
             'use_magnetometer',

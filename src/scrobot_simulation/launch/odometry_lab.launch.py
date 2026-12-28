@@ -25,7 +25,9 @@ def include(pkg, filename, args):
 
 def generate_launch_description():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from odometry_rate_config import load_rates, prepare_configurations
+    from odometry_rate_config import (
+        ODOMETRY_INITIAL_POSE, load_rates, prepare_configurations,
+    )
     sim_share = Path(get_package_share_directory("scrobot_simulation"))
     rates = load_rates(sim_share / "config/odometry_calibration.yaml")
     mobility = yaml.safe_load(
@@ -39,13 +41,19 @@ def generate_launch_description():
         rates,
         Path(get_package_share_directory("scrobot_control")) / "config/controllers.yaml",
         Path(get_package_share_directory("scrobot_localization")) / "config/ekf.yaml",
+        initial_pose=ODOMETRY_INITIAL_POSE,
     )
     mag = LaunchConfiguration("use_magnetometer")
+    use_madgwick = LaunchConfiguration("use_madgwick")
+    ekf_params = LaunchConfiguration("ekf_params")
     sim = include("scrobot_simulation", "simulation.launch.py", {
         "use_sim_time": "true",
         "world": LaunchConfiguration("world"),
         "headless": "true",
-        "x": "0.0", "y": "0.0", "z": "0.003", "yaw": "0.0",
+        "x": str(ODOMETRY_INITIAL_POSE["x"]),
+        "y": str(ODOMETRY_INITIAL_POSE["y"]),
+        "z": "0.003",
+        "yaw": str(ODOMETRY_INITIAL_POSE["yaw"]),
         "enable_depth_camera": "false",
         "robot_visual_mode": "simple",
         "enable_magnetometer": mag,
@@ -57,10 +65,12 @@ def generate_launch_description():
     local = include("scrobot_localization", "localization.launch.py", {
         "use_sim_time": "true",
         "use_magnetometer": mag,
-        "ekf_params": LaunchConfiguration("ekf_params"),
+        "use_madgwick": use_madgwick,
+        "ekf_params": ekf_params,
     })
     # Reuse the published Mobility Lab wheel response, with no Nav2/smoother.
-    # Exactly one publisher drives diff_drive_controller when motor mode is on.
+    # This node is the actual publisher to diff_drive_controller in first_order
+    # mode, so it must stay silent until controller_manager reports active.
     sim_motor = Node(
         package="scrobot_simulation", executable="sim_motor_response",
         name="odometry_lab_sim_motor", output="screen",
@@ -71,6 +81,7 @@ def generate_launch_description():
             "gain_left": float(motor["gain_left"]),
             "gain_right": float(motor["gain_right"]),
             "command_timeout": 0.4,
+            "gate_controller_active": True,
         }],
     ) if motor_enabled else None
     controller_spawners = [
@@ -82,6 +93,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("world", default_value=str(sim_share / "worlds/badminton_court.sdf")),
         DeclareLaunchArgument("use_magnetometer", default_value="true",
+                              choices=["true", "false"]),
+        DeclareLaunchArgument("use_madgwick", default_value="true",
                               choices=["true", "false"]),
         DeclareLaunchArgument("imu_rate_hz", default_value=str(rates["imu_hz"])),
         DeclareLaunchArgument("magnetometer_rate_hz",
