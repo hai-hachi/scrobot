@@ -162,6 +162,28 @@ class LabInterfaceTests(unittest.TestCase):
                       "/api/rviz/open", "/api/rviz/close"):
             self.assertIn(route, perf)
 
+    def test_odometry_results_state_is_shared_through_batch_manager_api(self):
+        dashboard = (ROOT / "tools/labs/odometry_lab/web/dashboard.html").read_text(encoding="utf-8")
+        main_script = dashboard.split('<script id="odo-pipeline-batch-manager">', 1)[0]
+        batch_script = dashboard.split('<script id="odo-pipeline-batch-manager">', 1)[1]
+
+        # The main dashboard and the batch-manager IIFE have separate scopes.
+        # Keep the results-request flag private and expose an explicit accessor.
+        self.assertNotIn("resultsRequested", main_script)
+        self.assertIn("isResultsRequested:()=>resultsRequested", batch_script)
+        self.assertIn(
+            "window.SCROBOTODOMETRYBatch?.isResultsRequested?.()===true",
+            main_script,
+        )
+        self.assertIn('renderTrajectoryPlot({...s.trajectory,reference,configurations:matchingConfigurations})', main_script)
+        for plot_id in (
+            '"metric-position"',
+            '"metric-yaw"',
+            '"metric-linear-velocity"',
+            '"metric-angular-velocity"',
+        ):
+            self.assertIn(plot_id, main_script)
+
     def test_publish_adjacent_to_yaml_save(self):
         for lab in ("mobility_lab", "odometry_lab"):
             html = HTML[lab].read_text()
