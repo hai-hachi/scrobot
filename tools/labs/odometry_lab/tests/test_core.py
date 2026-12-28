@@ -101,13 +101,27 @@ class CoreTests(unittest.TestCase):
         self.assertIn("saveBatch({render:false})",ui)
         self.assertIn("pendingSelections",ui)
         self.assertIn("latestStatusPoll",ui)
-        self.assertIn("Match the data window to the canvas aspect ratio",ui)
-        self.assertIn('class="odo-metric-definitions"',ui)
+        self.assertIn("const scale=Math.min(scaleX,scaleY)",ui)
+        self.assertNotIn("Metric definitions",ui)
+        self.assertNotIn("Heading comparison",ui)
+        self.assertIn('id="metric-position"',ui)
+        self.assertIn('id="metric-yaw"',ui)
+        self.assertIn('id="metric-linear-velocity"',ui)
+        self.assertIn('id="metric-angular-velocity"',ui)
+        self.assertIn('id="odo-trajectory-host"',ui)
+        self.assertNotIn("Wheel odom</span>",ui)
+        self.assertNotIn("Madgwick IMU yaw",ui)
+        self.assertIn("CSV logs include raw gyro, accelerometer, magnetic vector",ui)
         self.assertNotIn("Magnetic field-vector angle is not an absolute heading",ui)
         self.assertNotIn('id="actualWheelSpeed"',ui)
         self.assertNotIn('id="nominalPreset"',ui)
         layout=(REPO/"tools/labs/shared/lab_layout.js").read_text()
         self.assertIn("['odo-load-yaml','Load YAML']",layout)
+        self.assertIn("byId('odo-trajectory-host').append(panels[1])",layout)
+        self.assertIn("note.classList.add('sc-description','odo-footnote')",layout)
+        self.assertIn("panels[2].remove()",layout)
+        self.assertIn("grid-template-columns:minmax(200px,12.5%) minmax(0,87.5%)",ui)
+        self.assertIn("#odo-motion-host #motion-controls{display:grid;grid-template-columns:minmax(0,1fr)",ui)
 
     def test_yaml_load_and_current_pipeline_backend_are_connected(self):
         ui=(REPO/"tools/labs/odometry_lab/index.html").read_text()
@@ -136,6 +150,38 @@ class CoreTests(unittest.TestCase):
         self.assertIn('refX="7"',ui)
         self.assertNotIn('<span class="odo-pill odo-pill-current">Always on</span>',ui)
         self.assertNotIn('<span class="odo-pill odo-pill-current">Always enabled</span>',ui)
+
+    def test_final_filtered_odometry_reports_four_rmse_and_ise_metrics(self):
+        truth=[]
+        filtered=[]
+        for i in range(101):
+            t=i*.01
+            truth.append({
+                "t":t,"x":t,"y":0.0,"yaw":0.0,
+                "vx":0.1,"omega":0.2,
+            })
+            filtered.append({
+                "t":t,"x":t+.05*t*t,"y":0.0,"yaw":.1*t,
+                "vx":0.2,"omega":0.3,
+            })
+        metrics=analyse({"ekf":filtered,"ground_truth":truth})
+        self.assertEqual(
+            set(metrics["filtered"]),
+            {"position","yaw","linear_velocity","angular_velocity"},
+        )
+        for name in ("position","yaw","linear_velocity","angular_velocity"):
+            self.assertIsNotNone(metrics["filtered"][name])
+            self.assertGreater(metrics["filtered"][name]["rmse"],0)
+            self.assertGreater(metrics["filtered"][name]["ise"],0)
+            self.assertGreaterEqual(metrics["filtered"][name]["samples"],5)
+            self.assertGreaterEqual(len(metrics["series"][name]),2)
+            self.assertEqual(set(metrics["series"][name][0]),{"t","error"})
+        self.assertAlmostEqual(
+            metrics["filtered"]["linear_velocity"]["ise"],0.01,delta=1e-6
+        )
+        self.assertAlmostEqual(
+            metrics["filtered"]["angular_velocity"]["ise"],0.01,delta=1e-6
+        )
 
     def test_yaw_math_and_normalized_pose_accuracy(self):
         self.assertAlmostEqual(wrap(math.radians(370)),math.radians(10))
