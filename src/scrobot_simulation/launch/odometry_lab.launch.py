@@ -69,7 +69,8 @@ def generate_launch_description():
         "ekf_params": ekf_params,
     })
     # Reuse the published Mobility Lab wheel response, with no Nav2/smoother.
-    # Exactly one publisher drives diff_drive_controller when motor mode is on.
+    # This node is the actual publisher to diff_drive_controller in first_order
+    # mode, so it must stay silent until controller_manager reports active.
     sim_motor = Node(
         package="scrobot_simulation", executable="sim_motor_response",
         name="odometry_lab_sim_motor", output="screen",
@@ -80,6 +81,7 @@ def generate_launch_description():
             "gain_left": float(motor["gain_left"]),
             "gain_right": float(motor["gain_right"]),
             "command_timeout": 0.4,
+            "gate_controller_active": True,
         }],
     ) if motor_enabled else None
     controller_spawners = [
