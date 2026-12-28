@@ -587,7 +587,8 @@ class Lab:
         self.batch_status["results"]=deepcopy(validated["results"])
         return {
             "saved":saved["saved"],
-            "pipeline_batch":deepcopy(self.pipeline_batch),
+            "config_count":len(self.pipeline_batch["configs"]),
+            "result_count":len(self.pipeline_batch["results"]),
         }
 
     def save_pipeline_batch(self, raw):
@@ -596,7 +597,11 @@ class Lab:
             if not isinstance(raw, dict):
                 raise ValueError("Pipeline batch update must be an object")
             payload={**self.pipeline_batch,**raw}
-            return self._commit_pipeline_batch(payload)
+            result=self._commit_pipeline_batch(payload)
+            # Compatibility response for older clients that still use the
+            # bulk batch endpoint. Targeted routes below stay deliberately small.
+            result["pipeline_batch"]=deepcopy(self.pipeline_batch)
+            return result
 
     def add_pipeline_configuration(self, raw):
         with self.lock:
@@ -608,7 +613,12 @@ class Lab:
                 "configs":[*self.pipeline_batch["configs"],raw],
                 "results":self.pipeline_batch["results"],
             }
-            return self._commit_pipeline_batch(payload)
+            result=self._commit_pipeline_batch(payload)
+            result["config"]=deepcopy(next(
+                item for item in self.pipeline_batch["configs"]
+                if item["id"]==raw["id"]
+            ))
+            return result
 
     @staticmethod
     def _assert_batch_config_shape(raw):
@@ -649,10 +659,13 @@ class Lab:
             if item is None:
                 raise ValueError("The selected pipeline configuration is not saved")
             item["selected"]=selected
-            return self._commit_pipeline_batch({
+            result=self._commit_pipeline_batch({
                 "configs":configs,
                 "results":self.pipeline_batch["results"],
             })
+            result["config_id"]=config_id
+            result["selected"]=selected
+            return result
 
     def publish_pipeline(self, config_id):
         with self.lock:
