@@ -1816,9 +1816,10 @@ function updateYoloInfrastructure(s){
   const gazeboState=gazeboProcess.alive===true?"running":
     gazeboProcess.exit_code!==null&&gazeboProcess.exit_code!==undefined?
       (gazeboProcess.exit_code===0?"stopped":"failed"):runtimeState;
-  const bridgeState=Object.prototype.hasOwnProperty.call(processes,"image_bridge")?
-    (processes.image_bridge?.alive===true?"running":"failed"):
-    (runtimeState==="stopped"?"stopped":runtimeState==="pending"?"pending":"unknown");
+  const bridgeState=runtimeState==="stopped"?"stopped":
+    Object.prototype.hasOwnProperty.call(processes,"image_bridge")?
+      (processes.image_bridge?.alive===true?"running":"failed"):
+      (runtimeState==="pending"?"pending":"unknown");
   const camera=checks.camera_stream||{};
   let cameraState=camera.ready===true?"ready":
     runtimeState==="failed"?"failed":
