@@ -39,13 +39,16 @@ def generate_launch_description():
     if not isinstance(mobility, dict) or mobility.get('schema_version') != 1:
         raise RuntimeError(f'Invalid Mobility Lab published config: {calibration_path}')
     sys.path.insert(0, str(Path(get_package_share_directory('scrobot_simulation')) / 'launch'))
-    from odometry_rate_config import load_rates, prepare_configurations
+    from odometry_rate_config import load_rates, load_pipeline, prepare_configurations
     sim_pkg = Path(get_package_share_directory('scrobot_simulation'))
-    rates = load_rates(sim_pkg / 'config/odometry_calibration.yaml')
+    odometry_config = sim_pkg / 'config/odometry_calibration.yaml'
+    rates = load_rates(odometry_config)
+    pipeline = load_pipeline(odometry_config)
     generated_odometry = prepare_configurations(
         rates,
         Path(get_package_share_directory('scrobot_control')) / 'config/controllers.yaml',
         Path(get_package_share_directory('scrobot_localization')) / 'config/ekf.yaml',
+        pipeline=pipeline,
     )
     motor = mobility['motor']
     if motor['model'] not in ('baseline', 'first_order'):
@@ -60,6 +63,7 @@ def generate_launch_description():
     tag_search_angular_velocity = LaunchConfiguration('tag_search_angular_velocity')
     tag_search_hold_after_lock = LaunchConfiguration('tag_search_hold_after_lock')
     use_magnetometer = LaunchConfiguration('use_magnetometer')
+    use_madgwick = LaunchConfiguration('use_madgwick')
 
     model_path = LaunchConfiguration('model_path')
     device = LaunchConfiguration('device')
@@ -132,6 +136,7 @@ def generate_launch_description():
         {
             'use_sim_time': use_sim_time,
             'use_magnetometer': use_magnetometer,
+            'use_madgwick': use_madgwick,
             'ekf_params': generated_odometry['ekf_params'],
         },
     )
@@ -214,12 +219,17 @@ def generate_launch_description():
                               choices=['true', 'false']),
         DeclareLaunchArgument(
             'use_magnetometer',
-            default_value='true',
+            default_value=str(pipeline['nodes']['magnetometer']).lower(),
             choices=['true', 'false'],
             description=(
-                'Enable simulated /imu/mag and Madgwick magnetic fusion. '
-                'Set false to reproduce the historical Oct 7 benchmark.'
+                'Enable the published Odometry Lab magnetometer source and Madgwick magnetic fusion.'
             ),
+        ),
+        DeclareLaunchArgument(
+            'use_madgwick',
+            default_value=str(pipeline['nodes']['madgwick']).lower(),
+            choices=['true', 'false'],
+            description='Use Madgwick orientation, or fuse the raw IMU feedthrough in the EKF.',
         ),
         DeclareLaunchArgument('enable_yolo', default_value='true',
                               choices=['true', 'false']),
