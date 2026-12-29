@@ -496,6 +496,10 @@ class TagLabTests(TestCase):
             self.assertEqual(report["duration_s"], .3)
             self.assertGreater(len(report["trajectory"]), 3)
             self.assertTrue(report["samples"])
+            closed_path = __import__("json").loads(
+                (Path(td) / "tag_trajectory.json").read_text())
+            self.assertFalse(closed_path["active"])
+            self.assertTrue((Path(td) / "tag_control.json").is_file())
             self.assertIn("time-interpolated", report["accuracy_definition"])
 
     def test_apriltag_dashboard_reports_tf_rejections_and_sweep_errors(self):

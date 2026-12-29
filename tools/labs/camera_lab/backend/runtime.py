@@ -517,6 +517,10 @@ class Lab:
     def _run_sweep(self, session, cancelled, kind, tag_id, values, fixed,
                    duration, started):
         """Traverse the complete sweep range continuously and collect live pose error."""
+        trajectory = {
+            "session": session, "kind": kind, "start_monotonic": started,
+            "active": False, "poses": [],
+        }
         try:
             config = dict(self.tag)
             trajectory = {
@@ -624,7 +628,7 @@ class Lab:
                 write_result(filename, report)
                 self.sweep["file"] = str(filename)
                 self.sweep["state"] = "complete"
-        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        except Exception as exc:
             with self.lock:
                 if session == self.sweep_id:
                     trajectory["active"] = False

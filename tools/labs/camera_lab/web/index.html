@@ -1518,12 +1518,14 @@ function drawSweepPlot(id,rows){
  const valid=rows.filter(r=>Number.isFinite(r.elapsed_s));if(!valid.length)return;
  const lo=Math.min(0,...valid.map(r=>r.elapsed_s)),hi=Math.max(1,...valid.map(r=>r.elapsed_s));
  const posMax=Math.max(.01,...valid.map(r=>r.position_error_m||0))*1.15,yawMax=Math.max(1,...valid.map(r=>Math.abs(r.heading_error_deg||0)))*1.15;
+ const detectorFps=Number(live?.tag_observation?.detector_fps)||0;
+ const gapThreshold=detectorFps>0?1.5/detectorFps:.35;
  const sx=v=>p.left+(v-lo)/Math.max(1e-9,hi-lo)*(p.right-p.left),syPos=v=>p.bottom-v/posMax*(p.bottom-p.top),syYaw=v=>p.bottom-Math.abs(v)/yawMax*(p.bottom-p.top);
  for(let i=0;i<=4;i++){const f=i/4,y=p.bottom-f*(p.bottom-p.top);ctx.strokeStyle="#253f50";ctx.beginPath();ctx.moveTo(p.left,y);ctx.lineTo(p.right,y);ctx.stroke();ctx.fillStyle="#59d8c7";ctx.fillText((posMax*f).toFixed(3),5,y+4);ctx.fillStyle="#eebc78";ctx.fillText((yawMax*f).toFixed(1),w-56,y+4);}
  ctx.fillStyle="#c4d8db";for(let i=0;i<=4;i++){const t=lo+(hi-lo)*i/4;ctx.fillText(t.toFixed(1),sx(t)-8,h-20);}ctx.fillText("Elapsed time (s)",w/2-40,h-5);
  for(const series of [{field:"position_error_m",color:"#59d8c7",scale:syPos},{field:"heading_error_deg",color:"#eebc78",scale:syYaw}]){
   ctx.strokeStyle=series.color;ctx.fillStyle=series.color;ctx.lineWidth=2;let previous=null;
-  for(const row of valid){const v=row[series.field];if(typeof v!=="number"||!Number.isFinite(v)){previous=null;continue;}if(previous&&row.elapsed_s-previous.t>.35)previous=null;const pt={x:sx(row.elapsed_s),y:series.scale(v),t:row.elapsed_s};if(previous){ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();}ctx.beginPath();ctx.arc(pt.x,pt.y,2.5,0,2*Math.PI);ctx.fill();previous=pt;}
+  for(const row of valid){const v=row[series.field];if(typeof v!=="number"||!Number.isFinite(v)){previous=null;continue;}if(previous&&row.elapsed_s-previous.t>gapThreshold)previous=null;const pt={x:sx(row.elapsed_s),y:series.scale(v),t:row.elapsed_s};if(previous){ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();}ctx.beginPath();ctx.arc(pt.x,pt.y,2.5,0,2*Math.PI);ctx.fill();previous=pt;}
  }
  ctx.fillStyle="#59d8c7";ctx.fillText("XY error (m)",p.left,15);ctx.fillStyle="#eebc78";ctx.fillText("Heading error (°)",w-150,15);
 }
