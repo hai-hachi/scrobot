@@ -166,6 +166,10 @@ class TagLabTests(TestCase):
                 "./model[@name='target']"))
             rig=world.find("./model[@name='camera_rig']")
             self.assertIsNotNone(rig.find("link/visual[@name='robot_proxy']"))
+            self.assertEqual(rig.findtext("static"),"false")
+            self.assertEqual(rig.findtext("link/gravity"),"false")
+            self.assertEqual(rig.findtext("link/kinematic"),"true")
+            self.assertIsNotNone(rig.find("link/inertial"))
             self.assertIn("0.12060 0.03250 0.24000",
                           rig.find("link/sensor/pose").text)
             self.assertEqual(len(world.findall(".//sensor")),2)
@@ -425,6 +429,67 @@ class TagLabTests(TestCase):
         finally:
             lab.procs.clear()
             lab.stop()
+
+    def test_parse_gazebo_model_pose_readback(self):
+        output=(
+            "Requesting state for world [camera_lab].\\n"
+            "Model: [8]\\n"
+            "- Name: camera_rig\\n"
+            "- Pose [ XYZ (m) ] [ RPY (rad) ]:\\n"
+            "[1.250000 | -2.500000 | 0.000000]\\n"
+            "[0.000000 | 0.000000 | -0.523599]\\n"
+        )
+        pose=server.Lab.parse_gazebo_model_pose(output)
+        self.assertAlmostEqual(pose["robot_x"],1.25)
+        self.assertAlmostEqual(pose["robot_y"],-2.5)
+        self.assertAlmostEqual(pose["robot_z"],0.0)
+        self.assertAlmostEqual(pose["robot_yaw"],-30.0,places=4)
+        with self.assertRaisesRegex(RuntimeError,"did not include a pose"):
+            server.Lab.parse_gazebo_model_pose("Model: [8]\\nName: camera_rig\\n")
+
+    def test_place_robot_confirms_gazebo_readback_before_persisting_pose(self):
+        from types import SimpleNamespace
+        class Alive:
+            pid=23456
+            def poll(self):
+                return None
+        output=(
+            "Requesting state for world [camera_lab].\\n"
+            "Model: [8]\\n"
+            "- Name: camera_rig\\n"
+            "- Pose [ XYZ (m) ] [ RPY (rad) ]:\\n"
+            "[1.000000 | 2.000000 | 0.000000]\\n"
+            "[0.000000 | 0.000000 | -0.523599]\\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td)
+            with mock.patch.object(server,"RESULTS",folder):
+                lab=server.Lab()
+                lab.mode="apriltags"
+                lab.procs["gazebo"]=Alive()
+                replies=[
+                    SimpleNamespace(returncode=0,stdout="data: true\\n",stderr=""),
+                    SimpleNamespace(returncode=0,stdout=output,stderr=""),
+                ]
+                with (mock.patch.object(server.subprocess,"run",side_effect=replies) as command,
+                      mock.patch.object(lab,"environment",return_value={})):
+                    result=lab.place_robot({
+                        "robot_x":1.0,"robot_y":2.0,
+                        "robot_yaw":-30.0,"tag_id":1,
+                    })
+                self.assertEqual(command.call_count,2)
+                self.assertEqual(command.call_args_list[1].args[0],
+                                 ["gz","model","-m","camera_rig","--pose"])
+                self.assertAlmostEqual(result["gazebo_pose"]["robot_x"],1.0)
+                self.assertAlmostEqual(result["gazebo_pose"]["robot_y"],2.0)
+                self.assertAlmostEqual(result["gazebo_pose"]["robot_yaw"],-30.0,places=4)
+                saved=__import__("json").loads(
+                    (folder/"tag_control.json").read_text())
+                self.assertEqual(saved["tag"]["robot_x"],1.0)
+                self.assertEqual(saved["tag"]["robot_y"],2.0)
+                self.assertEqual(saved["epoch"],result["epoch"])
+                lab.procs.clear()
+                lab.stop()
 
     def test_sweep_rejects_missing_camera_info_and_detector_frames(self):
         lab=server.Lab()
@@ -825,6 +890,22 @@ class TagLabTests(TestCase):
         self.assertIn('<caption>AprilTag pipeline</caption>',html)
         self.assertIn('id="applyAllTags" class="primary">Apply</button>',html)
         self.assertNotIn('>Apply AprilTags geometry</button>',html)
+        self.assertIn('id="moveRobot" class="primary">Apply</button>',html)
+        for key in ("alignTag1","alignTag2","alignTag3","tagRgbResolution",
+                    "tagRgbFps","tagPreviewResolution","tagPreviewFps",
+                    "tagTargetId","tagRgbFrames","tagPairedFrames","tagUnpairedFrames",
+                    "tagDetectorMessages","tagDetectedFrames","tagPoseSamples",
+                    "tagCameraInfoState","tagMeasuredRange","tagTfMessages",
+                    "tagTfRejected","tagTfLastChild","tagTfImageFrame","tagTfParentFrame"):
+            self.assertIn(f'id="{key}"',html)
+        self.assertIn('grid-template-columns:repeat(3,minmax(0,1fr))',html)
+        self.assertIn('grid-template-columns:repeat(4,minmax(0,1fr))',html)
+        self.assertIn('grid-template-columns:minmax(0,4fr) minmax(0,3fr)',html)
+        self.assertIn('function alignRobotToTag(id)',html)
+        self.assertNotIn('$("tagMeasurements").textContent',html)
+        self.assertIn('["gz", "model", "-m", "camera_rig", "--pose"]',
+                      (LAB/"backend/runtime.py").read_text())
+        self.assertIn('if not verify:',(LAB/"backend/runtime.py").read_text())
         self.assertIn('if(!node.children.length&&!node.textContent.trim())node.remove()',html)
         for endpoint in ("/api/tag/start","/api/tag/pose","/api/tag/noise",
                          "/api/tag/sweep","/api/tag/cancel","/api/tag/image"):
