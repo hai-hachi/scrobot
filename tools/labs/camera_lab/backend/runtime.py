@@ -197,6 +197,8 @@ class Lab:
             "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
             "GZ_PARTITION": f"scrobot_camera_lab_{os.getuid()}_82",
             "GZ_IP": "127.0.0.1",
+            "GZ_TRANSPORT_RCVHWM": CAMERA_GZ_TRANSPORT_HWM,
+            "GZ_TRANSPORT_SNDHWM": CAMERA_GZ_TRANSPORT_HWM,
             "ROS_LOCALHOST_ONLY": None,
         })
         extra = str(RESULTS / "tag_models")
@@ -205,20 +207,10 @@ class Lab:
         )
         return env
 
-    def process_environment(self, name):
-        env = self.environment()
-        if name == "gazebo":
-            # Bound Gazebo's outgoing camera-message queue.
-            env["GZ_TRANSPORT_SNDHWM"] = CAMERA_GZ_TRANSPORT_HWM
-        elif name == "image_bridge":
-            # Bound incoming RGB + depth messages before ROS publication.
-            env["GZ_TRANSPORT_RCVHWM"] = CAMERA_GZ_TRANSPORT_HWM
-        return env
-
     def launch(self, name, args):
         handle = (RESULTS / (name + ".log")).open("wb")
         try:
-            p = subprocess.Popen(args, cwd=ROOT, env=self.process_environment(name),
+            p = subprocess.Popen(args, cwd=ROOT, env=self.environment(),
                                  stdout=handle, stderr=subprocess.STDOUT,
                                  start_new_session=True)
         except Exception:
