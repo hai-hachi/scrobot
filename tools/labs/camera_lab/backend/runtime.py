@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import json
 import math
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -374,7 +375,56 @@ class Lab:
             result = publish_tag_geometry(tag)
             return {**result, "source_yaml": str(lab_yaml_path("apriltags"))}
 
-    def gz_set_robot_pose(self, tag):
+    @staticmethod
+    def parse_gazebo_model_pose(output):
+        """Parse the world XYZ / RPY pair printed by the Gazebo model CLI."""
+        lines = str(output).splitlines()
+        header = next((i for i, line in enumerate(lines)
+                       if "Pose" in line and "XYZ" in line and "RPY" in line), None)
+        if header is None:
+            raise RuntimeError("Gazebo model read-back did not include a pose")
+        rows = []
+        for line in lines[header + 1:]:
+            line = line.strip()
+            if not line:
+                continue
+            if not line.startswith("[") or "]" not in line:
+                if rows:
+                    break
+                continue
+            values = [part.strip() for part in line.strip("[]").split("|")]
+            if len(values) < 3:
+                values = re.findall(
+                    r"[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?",
+                    line,
+                )
+            try:
+                numbers = [float(value) for value in values[:3]]
+            except ValueError:
+                continue
+            if len(numbers) == 3 and all(math.isfinite(value) for value in numbers):
+                rows.append(numbers)
+            if len(rows) == 2:
+                break
+        if len(rows) != 2:
+            raise RuntimeError("Gazebo model read-back did not include XYZ and RPY rows")
+        xyz, rpy = rows
+        return {
+            "robot_x": xyz[0], "robot_y": xyz[1], "robot_z": xyz[2],
+            "robot_yaw": math.degrees(rpy[2]),
+        }
+
+    def read_gazebo_robot_pose(self):
+        result = subprocess.run(
+            ["gz", "model", "-m", "camera_rig"],
+            env=self.environment(), text=True, capture_output=True, timeout=5,
+        )
+        if result.returncode:
+            raise RuntimeError("Unable to read back Gazebo camera rig pose: " +
+                               (result.stdout + result.stderr)[-400:])
+        return self.parse_gazebo_model_pose(result.stdout)
+
+    def gz_set_robot_pose(self, tag, verify=False):
         p = self.procs.get("gazebo")
         if self.mode != "apriltags" or p is None or p.poll() is not None:
             raise ValueError("Start the AprilTags court simulation first")
@@ -396,6 +446,30 @@ class Lab:
         if result.returncode or "data: true" not in reply:
             raise RuntimeError("Gazebo did not accept camera rig pose: " +
                                (result.stdout + result.stderr)[-400:])
+        if not verify:
+            return None
+
+        # The Boolean reply acknowledges the command; read the model state too.
+        deadline = time.monotonic() + 1.5
+        latest = None
+        while True:
+            latest = self.read_gazebo_robot_pose()
+            yaw_error = abs(
+                (latest["robot_yaw"] - float(tag["robot_yaw"]) + 180.0) %
+                360.0 - 180.0
+            )
+            if (abs(latest["robot_x"] - float(tag["robot_x"])) <= 0.03 and
+                    abs(latest["robot_y"] - float(tag["robot_y"])) <= 0.03 and
+                    yaw_error <= 1.0):
+                return latest
+            if time.monotonic() >= deadline:
+                raise RuntimeError(
+                    "Gazebo accepted the camera rig pose command but the model "
+                    f"read-back stayed at x={latest['robot_x']:.3f}, "
+                    f"y={latest['robot_y']:.3f}, yaw={latest['robot_yaw']:.1f} deg; "
+                    "check the camera_rig kinematic state in gazebo.log."
+                )
+            time.sleep(0.10)
 
     def place_robot(self, data):
         if not isinstance(data, dict) or set(data) != {
@@ -406,11 +480,11 @@ class Lab:
             if self.sweep.get("state") == "running":
                 raise ValueError("Cancel the continuous sweep before moving the robot manually")
             new = validate_tag({**self.tag, **data})
-            self.gz_set_robot_pose(new)
+            gazebo_pose = self.gz_set_robot_pose(new, verify=True)
             self.tag = new
             self.write_tag_control()
             return {"tag": dict(self.tag), "epoch": self.tag_epoch,
-                    "accuracy_reset": True}
+                    "accuracy_reset": True, "gazebo_pose": gazebo_pose}
 
     def set_noise(self, data):
         if not isinstance(data, dict) or set(data) != {"noise_sigma"}:
