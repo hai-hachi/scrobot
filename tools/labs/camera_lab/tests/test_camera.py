@@ -110,8 +110,10 @@ class CameraLabTests(TestCase):
         log=mock.Mock()
         lab.procs["gazebo"]=stale
         lab.logs["gazebo"]=log
-        with mock.patch.object(server,"stop_process",return_value=False),\\
-             mock.patch.object(lab,"launch") as launch:
+        with (
+            mock.patch.object(server,"stop_process",return_value=False),
+            mock.patch.object(lab,"launch") as launch,
+        ):
             with self.assertRaisesRegex(RuntimeError,"gazebo.*91001"):
                 lab.start(dict(modes.DEFAULT))
             launch.assert_not_called()
