@@ -112,14 +112,14 @@ class CameraLabTests(TestCase):
                 (entry/"stat").write_text(
                     f"{pid} (test-process) S 1 {pgid} {pgid} 0 0")
                 (entry/"cmdline").write_bytes(
-                    b"\\0".join(part.encode() for part in args)+b"\\0")
+                    b"\0".join(part.encode() for part in args)+b"\0")
                 values=[
                     "ROS_DOMAIN_ID=82",
                     "GZ_PARTITION="+(
                         partition or f"scrobot_camera_lab_{os.getuid()}_82"),
                 ]
                 (entry/"environ").write_bytes(
-                    b"\\0".join(value.encode() for value in values)+b"\\0")
+                    b"\0".join(value.encode() for value in values)+b"\0")
 
             add_process(5001,5001,["gz","sim","-r","-s",world])
             add_process(5002,5001,[
