@@ -91,7 +91,8 @@ class CameraLabTests(TestCase):
     def test_camera_environment_bounds_both_gazebo_transport_queues(self):
         lab=server.Lab()
         with mock.patch.object(
-            server,"lab_python_environment",return_value={"BASE":"1"}):
+            server,"lab_python_environment",
+            side_effect=lambda _root, overrides: {"BASE":"1", **overrides}):
             env=lab.environment()
         self.assertEqual(env["GZ_TRANSPORT_RCVHWM"],"8")
         self.assertEqual(env["GZ_TRANSPORT_SNDHWM"],"8")
