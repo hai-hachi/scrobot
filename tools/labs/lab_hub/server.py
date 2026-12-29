@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
 from tools.labs.lab_hub.backend.service import Hub
 from tools.labs.lab_hub.runtime import Busy, Runtime
 from tools.labs.lab_hub.http_api import Handler
+from tools.labs.shared.processes import install_sigterm_handler
 
 
 def main():
@@ -31,6 +32,7 @@ def main():
     parser.add_argument('--port', type=int, default=8760)
     parser.add_argument('--no-browser', action='store_true')
     options = parser.parse_args()
+    install_sigterm_handler()
     Handler.hub = Hub()
     server = ThreadingHTTPServer(('127.0.0.1', options.port), Handler)
     server.daemon_threads = True
