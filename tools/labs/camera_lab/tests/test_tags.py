@@ -470,11 +470,16 @@ class TagLabTests(TestCase):
         for name in ("distanceMin","distanceMax","fixedDistance"):
             self.assertRegex(html,
                 rf'id="{name}" type="number"[^>]+max="12"')
+        self.assertIn('id="courtmap"',html)
         self.assertIn('id="courtSurface"',html)
+        self.assertIn('id="robotPose"',html)
         self.assertIn('id="venueCaption"',html)
         self.assertIn("venue=modes.venue",html)
-        self.assertIn("(venue.floor_x/2)/315",html)
-        self.assertIn("(venue.floor_y/2)/160",html)
+        self.assertIn("courtVenue={x:venue.floor_x,y:venue.floor_y}",html)
+        self.assertIn("SCCourtMap.toWorld(point.x,point.y,courtVenue)",html)
+        self.assertIn("SCCourtMap.toPixel(",html)
+        self.assertIn("SCCourtMap.drawSurface(",html)
+        self.assertIn("SCCourtMap.drawPoseMarker(",html)
         self.assertIn('"venue": VENUE',server_code)
         self.assertIn('<= 12',server_code)
         self.assertNotIn('Distance sweep must stay within 0.4..8.0 m',
