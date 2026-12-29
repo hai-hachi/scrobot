@@ -88,18 +88,14 @@ class CameraLabTests(TestCase):
         self.assertGreaterEqual(rss,0)
         self.assertIn(os.getpid(),server.proc_tree(os.getpid()))
 
-    def test_gazebo_transport_queue_limits_are_process_specific(self):
+    def test_camera_environment_bounds_both_gazebo_transport_queues(self):
         lab=server.Lab()
-        with mock.patch.object(lab,"environment",side_effect=lambda:{"BASE":"1"}):
-            gazebo=lab.process_environment("gazebo")
-            bridge=lab.process_environment("image_bridge")
-            monitor=lab.process_environment("monitor")
-        self.assertEqual(gazebo["GZ_TRANSPORT_SNDHWM"],"8")
-        self.assertNotIn("GZ_TRANSPORT_RCVHWM",gazebo)
-        self.assertEqual(bridge["GZ_TRANSPORT_RCVHWM"],"8")
-        self.assertNotIn("GZ_TRANSPORT_SNDHWM",bridge)
-        self.assertNotIn("GZ_TRANSPORT_RCVHWM",monitor)
-        self.assertEqual(monitor["BASE"],"1")
+        with mock.patch.object(
+            server,"lab_python_environment",return_value={"BASE":"1"}):
+            env=lab.environment()
+        self.assertEqual(env["GZ_TRANSPORT_RCVHWM"],"8")
+        self.assertEqual(env["GZ_TRANSPORT_SNDHWM"],"8")
+        self.assertEqual(env["BASE"],"1")
 
     def test_stale_camera_process_discovery_is_partition_and_command_scoped(self):
         with tempfile.TemporaryDirectory() as td:
