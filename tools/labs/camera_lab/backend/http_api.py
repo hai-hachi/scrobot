@@ -17,6 +17,7 @@ from shared.web_assets import read_web_asset
 from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
 RESULTS = HERE.parents[2] / 'evaluation_results/camera_lab'
+COURT_MAP_JS = Path(__file__).resolve().parents[2] / 'shared/court_map.js'
 
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, payload):
@@ -27,6 +28,9 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/":
             payload = read_web_asset(HERE / "index.html")
             send_body(self, payload, content_type="text/html; charset=utf-8")
+        elif route == "/court-map.js":
+            send_body(self, COURT_MAP_JS.read_bytes(),
+                      content_type="application/javascript; charset=utf-8")
         elif route == "/api/sim-speed":
             lab = self.server.lab
             self.respond(200, speed_response("camera", bool(lab.procs.get("gazebo") and lab.procs["gazebo"].poll() is None)))
