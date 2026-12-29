@@ -19,6 +19,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+LABS_ROOT = Path(__file__).resolve().parents[2]
+if str(LABS_ROOT) not in sys.path:
+    sys.path.insert(0, str(LABS_ROOT))
+from shared.processes import install_sigterm_handler
+
 from planning.backend.runtime import (
     Service, status_file, sanitize_log, log_tail, preflight,
     ProcessSampler, GPUSampler, running, interrupt, HERE, LAB, REPO,
@@ -34,6 +39,7 @@ def main():
     p.add_argument("--port",type=int,default=8772)
     p.add_argument("--no-browser",action="store_true")
     a=p.parse_args()
+    install_sigterm_handler()
     Handler.service=Service()
     Handler.tracking=TrackingService()
     Handler.integration=IntegrationService()
