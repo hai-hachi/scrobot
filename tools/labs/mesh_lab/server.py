@@ -33,6 +33,7 @@ class Runtime(_Runtime):
 
 # Compatibility export for existing launchers and imports.
 from tools.labs.mesh_lab.http_api import Handler
+from tools.labs.shared.processes import install_sigterm_handler
 
 
 def main():
@@ -42,6 +43,7 @@ def main():
     parser.add_argument("--attach", action="store_true",
                         help="Dashboard only: connect to an existing Gazebo world")
     args = parser.parse_args()
+    install_sigterm_handler()
     if not 1024 <= args.port <= 65535:
         parser.error("Port must be between 1024 and 65535")
     # Separate the dashboard subscriber and explicitly started simulation
