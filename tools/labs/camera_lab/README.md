@@ -87,8 +87,8 @@ Gazebo server and camera sensors keep running.
 The **AprilTags Lab** controls are arranged below the Camera performance
 cards in the same dashboard. This implementation does **not** import or
 launch any code from the old `tools/perception_labs/` directory; the
-original Camera benchmarking workflow and AprilTag detector remain
-independent runtime modes.
+camera throughput measurement and AprilTag detection are exercised together
+in one combined runtime mode.
 
 ### Camera range, live view rate and publishing
 
