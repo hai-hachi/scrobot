@@ -36,7 +36,10 @@ from shared.experiment_results import run_metadata, write_result
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from shared.web_assets import read_web_asset
 from shared.log_text import tail as clean_tail
-from shared.processes import stop_process as stop_owned_process
+from shared.processes import (
+    stop_process as stop_owned_process,
+    stop_process_group,
+)
 from shared.python_env import lab_python_environment
 from shared.runtime_status import runtime_status
 
@@ -44,6 +47,84 @@ HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[2]
 RESULTS = ROOT / "evaluation_results/camera_lab"
 PUBLISHED = ROOT / "src/scrobot_simulation/config/camera_calibration.yaml"
+
+# Camera frames are multi-megabyte messages. Gazebo Transport's ZeroMQ
+# defaults allow 1000 queued messages; keep only a short sensor-data backlog.
+CAMERA_GZ_TRANSPORT_HWM = "8"
+
+
+def _is_camera_lab_process(args, world_path):
+    """Recognize only long-lived processes owned by the Camera Lab pipeline."""
+    if not args:
+        return False
+    names = {Path(arg).name for arg in args}
+    is_gazebo = (
+        "gz" in names and "sim" in args
+        and (world_path in args or "-g" in args)
+    )
+    if is_gazebo:
+        return True
+    if names.intersection({"image_bridge", "parameter_bridge", "apriltag_node"}):
+        return True
+    scripts = {
+        str((HERE / "monitor.py").resolve()),
+        str((HERE / "tag_monitor.py").resolve()),
+    }
+    return any(arg in scripts for arg in args)
+
+
+def find_camera_process_groups(proc_root="/proc"):
+    """Find stale Camera Lab process groups by exact partition and command.
+
+    Each launched component has its own session. Matching both the reserved
+    Camera Lab GZ partition / ROS domain and a known pipeline command prevents
+    this recovery from touching other labs or unrelated ROS processes.
+    """
+    expected = {
+        "GZ_PARTITION": f"scrobot_camera_lab_{os.getuid()}_82",
+        "ROS_DOMAIN_ID": "82",
+    }
+    world_path = str((RESULTS / "world.sdf").resolve())
+    groups = {}
+    root = Path(proc_root)
+    try:
+        entries = list(root.iterdir())
+    except OSError as exc:
+        raise RuntimeError(f"Cannot inspect process table at {root}: {exc}") from exc
+
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            if entry.stat().st_uid != os.getuid():
+                continue
+            stat_fields = (entry / "stat").read_text().rsplit(")", 1)[1].split()
+            state = stat_fields[0]
+            if state in ("Z", "X"):
+                continue
+            pgid = int(stat_fields[2])
+            args = [
+                part.decode("utf-8", errors="replace")
+                for part in (entry / "cmdline").read_bytes().split(b"\0")
+                if part
+            ]
+            if not _is_camera_lab_process(args, world_path):
+                continue
+            environment = {}
+            for item in (entry / "environ").read_bytes().split(b"\0"):
+                if b"=" in item:
+                    key, value = item.split(b"=", 1)
+                    environment[key.decode(errors="replace")] = value.decode(
+                        errors="replace")
+            if any(environment.get(key) != value
+                   for key, value in expected.items()):
+                continue
+            groups.setdefault(pgid, []).append(int(entry.name))
+        except (FileNotFoundError, ProcessLookupError, PermissionError,
+                OSError, ValueError, IndexError):
+            # Processes can exit or exec while /proc is being scanned.
+            continue
+    return {pgid: sorted(pids) for pgid, pids in groups.items()}
 
 
 def validate_camera_settings(data):
@@ -124,10 +205,20 @@ class Lab:
         )
         return env
 
+    def process_environment(self, name):
+        env = self.environment()
+        if name == "gazebo":
+            # Bound Gazebo's outgoing camera-message queue.
+            env["GZ_TRANSPORT_SNDHWM"] = CAMERA_GZ_TRANSPORT_HWM
+        elif name == "image_bridge":
+            # Bound incoming RGB + depth messages before ROS publication.
+            env["GZ_TRANSPORT_RCVHWM"] = CAMERA_GZ_TRANSPORT_HWM
+        return env
+
     def launch(self, name, args):
         handle = (RESULTS / (name + ".log")).open("wb")
         try:
-            p = subprocess.Popen(args, cwd=ROOT, env=self.environment(),
+            p = subprocess.Popen(args, cwd=ROOT, env=self.process_environment(name),
                                  stdout=handle, stderr=subprocess.STDOUT,
                                  start_new_session=True)
         except Exception:
@@ -215,6 +306,29 @@ class Lab:
                     + ". A new simulation will not be started."
                 )
                 raise RuntimeError(self.error)
+
+            # A previous backend instance may have exited before its Popen
+            # registry was available to this Lab object. Recover only processes
+            # carrying this Camera Lab's reserved partition and known commands.
+            stale_groups = find_camera_process_groups()
+            stale_failures = []
+            for pgid, members in sorted(stale_groups.items(), reverse=True):
+                if pgid == os.getpgrp():
+                    stale_failures.append(
+                        f"refusing to signal backend group {pgid}")
+                    continue
+                if not stop_process_group(pgid, timeouts=(2, 2, 1)):
+                    stale_failures.append(
+                        f"PGID {pgid} (PIDs {','.join(map(str, members))})")
+            if stale_failures:
+                self.phase = "failed"
+                self.error = (
+                    "Could not recover previous Camera Lab process group(s): "
+                    + ", ".join(stale_failures)
+                    + ". A new simulation will not be started."
+                )
+                raise RuntimeError(self.error)
+
             (RESULTS / "meter.json").unlink(missing_ok=True)
             (RESULTS / "tag_status.json").unlink(missing_ok=True)
             (RESULTS / "tag_preview.jpg").unlink(missing_ok=True)
