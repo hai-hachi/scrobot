@@ -102,6 +102,34 @@ class TagLabTests(TestCase):
         self.assertAlmostEqual(geom.comparison(cfg,wrong)["position_error_m"],.1)
         self.assertIsNone(geom.comparison(cfg,(math.nan,1,2)))
 
+    def test_detected_tag_transform_recovers_world_planar_robot_pose(self):
+        for tag_id in range(4):
+            for yaw in (-165.0, -47.0, 0.0, 89.0, 173.0):
+                cfg = geom.validate({**geom.TAG_DEFAULT, "tag_id": tag_id,
+                                     "robot_x": .7, "robot_y": -1.1,
+                                     "robot_yaw": yaw})
+                detection = geom.expected_detection_pose(cfg)
+                expected = geom.expected_translation(cfg)
+                for actual, reference in zip(detection["translation"], expected):
+                    self.assertAlmostEqual(actual, reference, places=7)
+                estimate = geom.estimate_robot_pose(
+                    cfg, detection["translation"], detection["quaternion"])
+                self.assertAlmostEqual(estimate["x"], cfg["robot_x"], places=7)
+                self.assertAlmostEqual(estimate["y"], cfg["robot_y"], places=7)
+                self.assertAlmostEqual(
+                    (estimate["yaw"] - yaw + 180) % 360 - 180, 0, places=7)
+
+    def test_robot_pose_interpolation_wraps_heading_and_rejects_extrapolation(self):
+        events = [{"t": 1.0, "x": 0.0, "y": 0.0, "yaw": 170.0},
+                  {"t": 3.0, "x": 2.0, "y": 4.0, "yaw": -170.0}]
+        mid = geom.interpolate_robot_pose(events, 2.0)
+        self.assertAlmostEqual(mid["x"], 1.0)
+        self.assertAlmostEqual(mid["y"], 2.0)
+        self.assertAlmostEqual(abs(mid["yaw"]), 180.0)
+        self.assertIsNone(geom.interpolate_robot_pose(events, .9))
+        after = geom.interpolate_robot_pose(events, 4.0)
+        self.assertEqual(after, {"x": 2.0, "y": 4.0, "yaw": -170.0})
+
     def test_sweep_limits_and_count(self):
         self.assertEqual(geom.sweep_values(.5,1.5,.5),[.5,1,1.5])
         self.assertEqual(geom.sweep_values(-60,60,30),[-60,-30,0,30,60])
@@ -407,7 +435,7 @@ class TagLabTests(TestCase):
             "distance_min":.6,"distance_max":1.0,"distance_step":.2,
             "fixed_distance":2.0,
             "angle_min":-30,"angle_max":30,"angle_step":15,
-            "dwell_s":1.0,
+            "duration_s":8.0,
         }
         with mock.patch.object(lab,"tag_status",return_value={}):
             with self.assertRaisesRegex(ValueError,"CameraInfo is not ready"):
@@ -417,47 +445,58 @@ class TagLabTests(TestCase):
             with self.assertRaisesRegex(ValueError,"detector has not processed"):
                 lab.begin_sweep(payload)
 
-    def test_distance_sweep_moves_robot_and_records_real_sample_fields(self):
+    def test_continuous_sweep_interpolates_path_and_records_live_robot_pose_samples(self):
+        clock = [100.0]
         class ClockOnlyWait:
             def is_set(self):
                 return False
             def wait(self, duration):
+                clock[0] += max(0.1, float(duration))
                 return False
 
-        lab=server.Lab()
-        lab.mode="apriltags"
-        lab.phase="streaming"
-        lab.sweep_id=1
-        lab.sweep={"state":"running","kind":"distance",
-                   "rows":[],"current":0,"total":3,"file":None}
-        poses=[]
+        lab = server.Lab()
+        lab.mode = "apriltags"
+        lab.phase = "streaming"
+        lab.sweep_id = 1
+        lab.sweep = {"state": "running", "kind": "distance", "samples": [],
+                     "duration_s": .3, "elapsed_s": 0.0,
+                     "current": 0.0, "total": .3, "file": None}
+        poses = []
         def move(data):
             poses.append(dict(data))
-            lab.tag_epoch += 1
+        seq = [0]
         def measured():
-            return {
-                "epoch":lab.tag_epoch,"detector_frames":12,
-                "detected_frames":9,"pose_frames":9,
-                "detection_pct":75.0,"position_rmse_m":.012,
-                "range_rmse_m":.006,"bearing_rmse_deg":.5,
-                "normal_axis_rmse_deg":1.0,"detector_fps":15.0,
-                "image_to_detection_p95_ms":20.0,
-            }
+            seq[0] += 1
+            return {"robot_pose_samples": [{
+                "seq": seq[0], "elapsed_s": seq[0] * .1,
+                "robot_x": .5, "robot_y": .2, "robot_yaw": 90.0,
+                "truth_x": .5, "truth_y": .2, "truth_yaw": 90.0,
+                "dx": .001, "dy": .002,
+                "position_error_m": .0022, "heading_error_deg": .1,
+            }]}
         with tempfile.TemporaryDirectory() as td:
-            with (mock.patch.object(server,"RESULTS",Path(td)),
-                  mock.patch.object(lab,"place_robot",side_effect=move),
-                  mock.patch.object(lab,"tag_status",side_effect=measured)):
-                lab._run_sweep(1,ClockOnlyWait(),"distance",0,
-                               [.6,1.0,1.4],2.0,1.0)
-            self.assertEqual(lab.sweep["state"],"complete")
-            self.assertEqual(len(poses),3)
-            self.assertEqual([r["value"] for r in lab.sweep["rows"]],
-                             [.6,1.0,1.4])
-            for row in lab.sweep["rows"]:
-                self.assertEqual(row["quality"],"ok")
-                self.assertEqual(row["detection_pct"],75)
-                self.assertEqual(row["position_rmse_m"],.012)
+            with (mock.patch.object(server, "RESULTS", Path(td)),
+                  mock.patch.object(server.time, "monotonic",
+                                    side_effect=lambda: clock[0]),
+                  mock.patch.object(lab, "gz_set_robot_pose", side_effect=move),
+                  mock.patch.object(lab, "tag_status", side_effect=measured)):
+                lab._run_sweep(1, ClockOnlyWait(), "distance", 0,
+                               [.6, 1.0, 1.4], 2.0, .3, 100.0)
+            self.assertEqual(lab.sweep["state"], "complete")
+            self.assertGreater(len(poses), 3)
+            expected_start = geom.head_on_pose(0, .6, lab.tag)["robot_x"]
+            self.assertAlmostEqual(poses[0]["robot_x"], expected_start)
+            self.assertGreater(poses[-1]["robot_x"], poses[0]["robot_x"])
+            self.assertTrue(any(abs(p["robot_x"]-poses[0]["robot_x"]) > 1e-4 and
+                                abs(p["robot_x"]-poses[-1]["robot_x"]) > 1e-4
+                                for p in poses[1:-1]))
+            self.assertGreater(len(lab.sweep["samples"]), 0)
             self.assertTrue(Path(lab.sweep["file"]).is_file())
+            report = __import__("json").loads(Path(lab.sweep["file"]).read_text())
+            self.assertEqual(report["duration_s"], .3)
+            self.assertGreater(len(report["trajectory"]), 3)
+            self.assertTrue(report["samples"])
+            self.assertIn("time-interpolated", report["accuracy_definition"])
 
     def test_apriltag_dashboard_reports_tf_rejections_and_sweep_errors(self):
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
@@ -469,10 +508,12 @@ class TagLabTests(TestCase):
             self.assertIn(key,html if key != "tf_last_parent" else source+html)
         self.assertIn("no observed_tag_* TF",source)
         self.assertIn("Cannot set robot pose at",source)
-        self.assertIn('id="tagActionStatus"',html)
+        self.assertNotIn('id="tagActionStatus"',html)
+        self.assertNotIn('id="sweepStatus"',html)
+        self.assertIn('sc-experiment-status',html)
         self.assertIn('id="sweepReadiness"',html)
         self.assertIn("notify(err.message,true)",html)
-        self.assertIn("detectorFrames>=3",html)
+        self.assertIn("frames>=3",html)
 
     def test_apriltag_gui_venue_map_and_twelve_meter_sliders(self):
         html=(LAB/"index.html").read_text()
@@ -587,8 +628,8 @@ class TagLabTests(TestCase):
         self.assertIn('id="tagViewMeta"',html)
         self.assertIn("obs.rgb_received_fps",html)
         self.assertIn("obs.preview_fps",html)
-        self.assertIn('id="publishTags"',html)
-        self.assertIn('/api/tag/publish',html)
+        self.assertNotIn('id="publishTags"',html)
+        self.assertIn('"/api/tag/publish"',html)
         self.assertIn('"/api/tag/publish"',((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text()))
 
     def test_relocation_resets_accuracy_epoch_and_discards_stale_summary(self):
@@ -755,8 +796,11 @@ class TagLabTests(TestCase):
         for key in ("tagPane","courtmap","courtSurface","robotPose","tagSize","tagHeight","noiseSigma",
                     "tagImage","start","moveRobot","applyNoise",
                     "distanceRun","headingRun","distanceChart","headingChart",
-                    "sweepStatus","tagCpu"):
+                    "duration","tagId","tagCpu"):
             self.assertIn(f'id="{key}"',html)
+        self.assertIn("duration_s",(LAB/"backend/runtime.py").read_text())
+        self.assertIn("estimate_robot_pose",(LAB/"tag_monitor.py").read_text())
+        self.assertIn("interpolate_robot_pose",(LAB/"tag_math.py").read_text())
         for endpoint in ("/api/tag/start","/api/tag/pose","/api/tag/noise",
                          "/api/tag/sweep","/api/tag/cancel","/api/tag/image"):
             self.assertIn(endpoint,((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())+html)

@@ -258,3 +258,177 @@ def sweep_values(start, end, step, limit=45):
     if end - values[-1] > step*0.01 and len(values) < limit:
         values.append(round(end, 5))
     return values
+
+
+# Coordinate transforms for reconstructing the planar robot pose from a detected
+# tag. Frame notation is R_A_B: coordinates in B expressed in A.
+def _matmul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(len(b)))
+             for j in range(len(b[0]))] for i in range(len(a))]
+
+
+def _transpose(a):
+    return [list(row) for row in zip(*a)]
+
+
+def _matvec(a, v):
+    return [sum(a[i][j] * v[j] for j in range(len(v)))
+            for i in range(len(a))]
+
+
+def _optical_from_base():
+    cp, sp = math.cos(CAMERA_PITCH), math.sin(CAMERA_PITCH)
+    # Optical X=right, Y=down, Z=forward; base X=forward, Y=left, Z=up.
+    return [[0.0, -1.0, 0.0],
+            [-sp, 0.0, -cp],
+            [cp, 0.0, -sp]]
+
+
+def _rotation_z(yaw_rad):
+    c, s = math.cos(yaw_rad), math.sin(yaw_rad)
+    return [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]
+
+
+def _world_from_tag(tag_id, config):
+    a = tag_pose(tag_id, config)["yaw"]
+    # AprilTag axes: +X along the printed plate, +Y up, +Z outward.
+    return [[-math.sin(a), 0.0, math.cos(a)],
+            [ math.cos(a), 0.0, math.sin(a)],
+            [0.0, 1.0, 0.0]]
+
+
+def quaternion_matrix(quaternion):
+    """Return a normalized quaternion's 3x3 rotation matrix (x,y,z,w)."""
+    if len(quaternion) != 4:
+        raise ValueError("Quaternion must contain x, y, z and w")
+    x, y, z, w = (float(v) for v in quaternion)
+    norm = math.sqrt(x*x + y*y + z*z + w*w)
+    if not math.isfinite(norm) or norm < 1e-12:
+        raise ValueError("Quaternion must be finite and nonzero")
+    x, y, z, w = x/norm, y/norm, z/norm, w/norm
+    return [
+        [1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)],
+        [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)],
+        [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)],
+    ]
+
+
+def matrix_quaternion(matrix):
+    """Convert a 3x3 rotation matrix to normalized x,y,z,w quaternion."""
+    m = matrix
+    trace = m[0][0] + m[1][1] + m[2][2]
+    if trace > 0:
+        scale = math.sqrt(trace + 1.0) * 2
+        w = .25 * scale
+        x = (m[2][1] - m[1][2]) / scale
+        y = (m[0][2] - m[2][0]) / scale
+        z = (m[1][0] - m[0][1]) / scale
+    elif m[0][0] > m[1][1] and m[0][0] > m[2][2]:
+        scale = math.sqrt(max(0.0, 1.0 + m[0][0] - m[1][1] - m[2][2])) * 2
+        x = .25 * scale
+        y = (m[0][1] + m[1][0]) / scale
+        z = (m[0][2] + m[2][0]) / scale
+        w = (m[2][1] - m[1][2]) / scale
+    elif m[1][1] > m[2][2]:
+        scale = math.sqrt(max(0.0, 1.0 + m[1][1] - m[0][0] - m[2][2])) * 2
+        x = (m[0][1] + m[1][0]) / scale
+        y = .25 * scale
+        z = (m[1][2] + m[2][1]) / scale
+        w = (m[0][2] - m[2][0]) / scale
+    else:
+        scale = math.sqrt(max(0.0, 1.0 + m[2][2] - m[0][0] - m[1][1])) * 2
+        x = (m[0][2] + m[2][0]) / scale
+        y = (m[1][2] + m[2][1]) / scale
+        z = .25 * scale
+        w = (m[1][0] - m[0][1]) / scale
+    norm = math.sqrt(x*x + y*y + z*z + w*w)
+    if not math.isfinite(norm) or norm < 1e-12:
+        raise ValueError("Rotation matrix cannot be converted to a quaternion")
+    return (x/norm, y/norm, z/norm, w/norm)
+
+
+def estimate_robot_pose(config, translation, quaternion):
+    """Reconstruct world-frame planar robot pose from camera-optical -> tag TF."""
+    if len(translation) != 3 or not all(math.isfinite(float(v)) for v in translation):
+        raise ValueError("Tag translation must contain three finite values")
+    r_optical_tag = quaternion_matrix(quaternion)
+    r_world_tag = _world_from_tag(config["tag_id"], config)
+    r_world_optical = _matmul(r_world_tag, _transpose(r_optical_tag))
+    r_world_base = _matmul(r_world_optical, _optical_from_base())
+    yaw = math.atan2(r_world_base[1][0], r_world_base[0][0])
+    tag = tag_pose(config["tag_id"], config)
+    camera_offset_world = _matvec(r_world_optical, translation)
+    camera_world = [tag["x"] - camera_offset_world[0],
+                    tag["y"] - camera_offset_world[1],
+                    tag["z"] - camera_offset_world[2]]
+    base_offset_world = _matvec(r_world_base, CAMERA_OFFSET)
+    return {
+        "x": camera_world[0] - base_offset_world[0],
+        "y": camera_world[1] - base_offset_world[1],
+        "yaw": (math.degrees(yaw) + 180.0) % 360.0 - 180.0,
+    }
+
+
+def expected_detection_pose(config):
+    """Synthetic inverse of estimate_robot_pose, for transform unit tests."""
+    yaw = math.radians(float(config["robot_yaw"]))
+    r_world_base = _rotation_z(yaw)
+    r_optical_base = _optical_from_base()
+    r_world_optical = _matmul(r_world_base, _transpose(r_optical_base))
+    r_world_tag = _world_from_tag(config["tag_id"], config)
+    r_optical_tag = _matmul(_transpose(r_world_optical), r_world_tag)
+    tag = tag_pose(config["tag_id"], config)
+    base_offset_world = _matvec(r_world_base, CAMERA_OFFSET)
+    camera_world = [config["robot_x"] + base_offset_world[0],
+                    config["robot_y"] + base_offset_world[1],
+                    base_offset_world[2]]
+    delta = [tag["x"] - camera_world[0],
+             tag["y"] - camera_world[1],
+             tag["z"] - camera_world[2]]
+    translation = _matvec(_transpose(r_world_optical), delta)
+    return {"translation": tuple(translation),
+            "quaternion": matrix_quaternion(r_optical_tag)}
+
+
+def robot_pose_error(estimate, truth):
+    """Planar position and wrapped heading error between estimated and true pose."""
+    dx = float(estimate["x"]) - float(truth["x"])
+    dy = float(estimate["y"]) - float(truth["y"])
+    yaw = (float(estimate["yaw"]) - float(truth["yaw"]) + 180.0) % 360.0 - 180.0
+    return {
+        "dx": dx, "dy": dy,
+        "position_error_m": math.hypot(dx, dy),
+        "heading_error_deg": yaw,
+    }
+
+
+def interpolate_robot_pose(events, target_time):
+    """Interpolate the recorded ground-truth path at a monotonic wall timestamp."""
+    if not events:
+        return None
+    ordered = sorted(events, key=lambda item: float(item["t"]))
+    target = float(target_time)
+    if target < float(ordered[0]["t"]):
+        return None
+    # Gazebo holds the last successfully applied pose until the next set_pose
+    # command, so samples newer than the final event share the last pose.
+    if target >= float(ordered[-1]["t"]):
+        last = ordered[-1]
+        return {"x": float(last["x"]), "y": float(last["y"]),
+                "yaw": float(last["yaw"])}
+    for left, right in zip(ordered, ordered[1:]):
+        t0, t1 = float(left["t"]), float(right["t"])
+        if t0 <= target <= t1:
+            fraction = 0.0 if t1 <= t0 else (target - t0) / (t1 - t0)
+            yaw0, yaw1 = float(left["yaw"]), float(right["yaw"])
+            yaw_delta = (yaw1 - yaw0 + 180.0) % 360.0 - 180.0
+            return {
+                "x": float(left["x"]) + fraction * (float(right["x"]) - float(left["x"])),
+                "y": float(left["y"]) + fraction * (float(right["y"]) - float(left["y"])),
+                "yaw": (yaw0 + fraction * yaw_delta + 180.0) % 360.0 - 180.0,
+            }
+    last = ordered[-1]
+    if abs(target - float(last["t"])) < 1e-9:
+        return {"x": float(last["x"]), "y": float(last["y"]),
+                "yaw": float(last["yaw"])}
+    return None

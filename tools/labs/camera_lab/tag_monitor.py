@@ -24,7 +24,8 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 
-from tag_math import comparison, expected_translation, optical_frame_matches
+from tag_math import (comparison, expected_translation, optical_frame_matches,
+                      estimate_robot_pose, robot_pose_error, interpolate_robot_pose)
 
 
 def stamp(header):
@@ -49,6 +50,9 @@ class TagMonitor(Node):
         self.control_file = self.folder / "tag_control.json"
         self.status_file = self.folder / "tag_status.json"
         self.preview_file = self.folder / "tag_preview.jpg"
+        self.trajectory_file = self.folder / "tag_trajectory.json"
+        self.trajectory_cache = None
+        self.trajectory_mtime = None
         self.control = None
         self.epoch = -1
         self.last_preview = 0.0
@@ -100,6 +104,13 @@ class TagMonitor(Node):
         # into the freshly reset RMSE.
         self.fresh_image_stamps = deque(maxlen=250)
         self.latest_observed = None
+        self.image_wall_times = {}
+        self.image_wall_order = deque()
+        self.robot_pose_samples = deque(maxlen=700)
+        self.robot_pose_seq = 0
+        self.latest_robot_pose = None
+        self.trajectory_cache = None
+        self.trajectory_mtime = None
         self.tf_tag_messages = 0
         self.tf_parent_rejected = 0
         self.tf_last_parent = None
@@ -111,6 +122,19 @@ class TagMonitor(Node):
         self.detected.clear()
         self.latest_tfs.clear()
         self.last_preview = 0.0
+
+    def read_trajectory(self):
+        """Load the runtime's atomic, monotonic-time ground-truth path snapshot."""
+        try:
+            modified = self.trajectory_file.stat().st_mtime_ns
+            if modified != self.trajectory_mtime:
+                data = json.loads(self.trajectory_file.read_text())
+                if isinstance(data.get("poses"), list) and data["poses"]:
+                    self.trajectory_cache = data
+                    self.trajectory_mtime = modified
+            return self.trajectory_cache
+        except (OSError, ValueError, TypeError):
+            return self.trajectory_cache
 
     def read_control(self):
         try:
@@ -203,6 +227,13 @@ class TagMonitor(Node):
         if time.monotonic() - self.reset_wall > .35:
             self.rgb_count += 1
         received_wall = time.monotonic()
+        image_key = stamp_key(out.header)
+        if image_key not in self.image_wall_times:
+            if len(self.image_wall_order) >= 500:
+                expired = self.image_wall_order.popleft()
+                self.image_wall_times.pop(expired, None)
+            self.image_wall_order.append(image_key)
+        self.image_wall_times[image_key] = received_wall
         self.rgb.append((stamp(out.header), out, received_wall))
         if info is not None and received_wall - self.reset_wall >= .35:
             self.fresh_image_stamps.append(stamp_key(out.header))
@@ -304,6 +335,46 @@ class TagMonitor(Node):
                 self.errors.append(err)
                 self.pose_count += 1
                 self.latest_observed = sample
+            # Reconstruct the robot's world-frame planar pose from the actual
+            # tag TF. Compare it with the ground-truth path at the RGB arrival
+            # time (image and TF share an exact sensor timestamp).
+            arrival = self.image_wall_times.get(stamp_key(tf.header))
+            if arrival is not None:
+                try:
+                    estimate = estimate_robot_pose(
+                        cfg["tag"], (sample["x"], sample["y"], sample["z"]),
+                        sample["quaternion"])
+                    trajectory = self.read_trajectory()
+                    if trajectory and trajectory.get("active", True):
+                        truth = interpolate_robot_pose(
+                            trajectory.get("poses", []), arrival)
+                        elapsed = arrival - float(trajectory["start_monotonic"])
+                        if truth is None:
+                            continue
+                    else:
+                        truth = {
+                            "x": float(cfg["tag"]["robot_x"]),
+                            "y": float(cfg["tag"]["robot_y"]),
+                            "yaw": float(cfg["tag"]["robot_yaw"]),
+                        }
+                        elapsed = arrival - self.reset_wall
+                    error = robot_pose_error(estimate, truth)
+                    self.robot_pose_seq += 1
+                    pose_sample = {
+                        "seq": self.robot_pose_seq,
+                        "elapsed_s": max(0.0, float(elapsed)),
+                        "robot_x": float(estimate["x"]),
+                        "robot_y": float(estimate["y"]),
+                        "robot_yaw": float(estimate["yaw"]),
+                        "truth_x": float(truth["x"]),
+                        "truth_y": float(truth["y"]),
+                        "truth_yaw": float(truth["yaw"]),
+                        **error,
+                    }
+                    self.robot_pose_samples.append(pose_sample)
+                    self.latest_robot_pose = pose_sample
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    pass
         if stamp_for_preview is not None:
             key=round(stamp_for_preview,4)
             ds=self.detected.get(key)
@@ -400,6 +471,7 @@ class TagMonitor(Node):
         p50=latencies[len(latencies)//2] if latencies else None
         p95=latencies[min(len(latencies)-1,
                           math.ceil(.95*len(latencies))-1)] if latencies else None
+        robot_samples = list(self.robot_pose_samples)
         summary = {"updated_wall":time.time(),"epoch":self.epoch,
                    "tag_id":self.control["tag"]["tag_id"] if self.control else None,
                    "rgb_frames":self.rgb_count,
@@ -433,6 +505,14 @@ class TagMonitor(Node):
                    "normal_axis_rmse_deg":summarize(
                        [e["normal_axis_error_deg"] for e in self.errors
                         if "normal_axis_error_deg" in e]),
+                   "robot_x_rmse_m":summarize([s["dx"] for s in robot_samples]),
+                   "robot_y_rmse_m":summarize([s["dy"] for s in robot_samples]),
+                   "robot_position_rmse_m":summarize(
+                       [s["position_error_m"] for s in robot_samples]),
+                   "robot_heading_rmse_deg":summarize(
+                       [s["heading_error_deg"] for s in robot_samples]),
+                   "robot_pose_estimate":self.latest_robot_pose,
+                   "robot_pose_samples":robot_samples,
                    "decision_margin_mean":round(sum(self.margins)/len(self.margins),2)
                         if self.margins else None,
                    "true_translation":list(expected_translation(self.control["tag"]))

@@ -222,14 +222,8 @@ class Lab:
                 raise
             return {"started": True, "settings": dict(cfg)}
 
-    def write_tag_control(self):
-        """Start a new accuracy window at each accepted pose or noise change.
-
-        The old status and rendered frame must not survive relocation while
-        tag_monitor is still waiting to process the new control epoch.
-        """
-        self.tag_epoch += 1
-        self.tag_reset_wall = time.time()
+    def _write_tag_control_snapshot(self):
+        """Persist the current pose without opening a new accuracy epoch."""
         file = RESULTS / "tag_control.json"
         temp = file.with_suffix(".tmp")
         temp.write_text(json.dumps({
@@ -237,8 +231,22 @@ class Lab:
             "changed_wall": self.tag_reset_wall,
         }))
         temp.replace(file)
+
+    def write_tag_control(self):
+        """Start a new accuracy window after a manual pose/configuration change."""
+        self.tag_epoch += 1
+        self.tag_reset_wall = time.time()
+        self._write_tag_control_snapshot()
         (RESULTS / "tag_status.json").unlink(missing_ok=True)
         (RESULTS / "tag_preview.jpg").unlink(missing_ok=True)
+        (RESULTS / "tag_trajectory.json").unlink(missing_ok=True)
+        (RESULTS / "tag_trajectory.tmp").unlink(missing_ok=True)
+
+    def _write_sweep_trajectory(self, trajectory):
+        path = RESULTS / "tag_trajectory.json"
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps(trajectory, allow_nan=False))
+        temp.replace(path)
 
     def start_tags(self, data):
         if not isinstance(data, dict) or set(data) != {"camera", "tag"}:
@@ -386,6 +394,8 @@ class Lab:
         }:
             raise ValueError("Pose requires robot_x, robot_y, robot_yaw, tag_id")
         with self.lock:
+            if self.sweep.get("state") == "running":
+                raise ValueError("Cancel the continuous sweep before moving the robot manually")
             new = validate_tag({**self.tag, **data})
             self.gz_set_robot_pose(new)
             self.tag = new
@@ -410,7 +420,7 @@ class Lab:
         if not isinstance(data, dict) or set(data) != {
             "kind", "tag_id", "distance_min", "distance_max",
             "distance_step", "fixed_distance", "angle_min",
-            "angle_max", "angle_step", "dwell_s",
+            "angle_max", "angle_step", "duration_s",
         }:
             raise ValueError("Incomplete distance or heading sweep settings")
         kind = data["kind"]
@@ -430,11 +440,12 @@ class Lab:
             if not -90 <= xs[0] < xs[-1] <= 90:
                 raise ValueError("Angle offset sweep must stay within ±90°")
         fixed = data["fixed_distance"]
-        dwell = data["dwell_s"]
+        duration = data["duration_s"]
         if not isinstance(fixed,(int,float)) or not .4 <= fixed <= 12:
             raise ValueError("Fixed heading-sweep distance must be 0.4..12 m")
-        if not isinstance(dwell,(int,float)) or not 1.0 <= dwell <= 6.0:
-            raise ValueError("Sampling time must be 1..6 seconds per pose")
+        if (isinstance(duration, bool) or not isinstance(duration, (int, float))
+                or not math.isfinite(float(duration)) or not 3.0 <= duration <= 60.0):
+            raise ValueError("Continuous sweep duration must be 3..60 seconds")
         with self.lock:
             if self.mode != "apriltags" or self.phase != "streaming":
                 raise ValueError("Wait for live AprilTag camera streaming first")
@@ -454,119 +465,176 @@ class Lab:
                              value if kind=="distance" else fixed,
                              self.tag,
                              0 if kind=="distance" else value)
-            self.sweep_cancel=threading.Event()
+            initial = head_on_pose(
+                tag_id, xs[0] if kind == "distance" else float(fixed),
+                self.tag, 0 if kind == "distance" else xs[0])
+            initial_tag = validate_tag({**self.tag, **initial, "tag_id": tag_id})
+            self.gz_set_robot_pose(initial_tag)
+            self.tag = initial_tag
+            self.write_tag_control()
+            self.sweep_cancel = threading.Event()
             self.sweep_id += 1
-            session=self.sweep_id
-            self.sweep={
-                "state":"running","kind":kind,"tag_id":tag_id,
-                "rows":[],"total":len(xs),"current":0,
-                "error":None,"file":None,
-                "unit":"m" if kind=="distance" else "deg",
+            session = self.sweep_id
+            started = time.monotonic()
+            trajectory = {
+                "session": session, "kind": kind,
+                "start_monotonic": started, "active": True,
+                "poses": [{"t": started, "x": initial["robot_x"],
+                           "y": initial["robot_y"],
+                           "yaw": initial["robot_yaw"]}],
             }
-            worker=threading.Thread(
+            self._write_sweep_trajectory(trajectory)
+            self.sweep = {
+                "state": "running", "kind": kind, "tag_id": tag_id,
+                "rows": [], "samples": [], "duration_s": float(duration),
+                "elapsed_s": 0.0, "progress_pct": 0.0,
+                "current": 0.0, "total": float(duration),
+                "error": None, "file": None, "unit": "s",
+            }
+            worker = threading.Thread(
                 target=self._run_sweep,
-                args=(session,self.sweep_cancel,kind,tag_id,xs,float(fixed),
-                      float(dwell)),daemon=True)
+                args=(session, self.sweep_cancel, kind, tag_id, xs,
+                      float(fixed), float(duration), started), daemon=True)
             worker.start()
-            return {"started":True,"points":len(xs),"kind":kind}
+            return {"started": True, "points": len(xs), "kind": kind,
+                    "duration_s": float(duration), "continuous": True}
 
     def cancel_sweep(self):
         with self.lock:
             self.sweep_cancel.set()
             if self.sweep.get("state") == "running":
-                self.sweep["state"]="cancelled"
-            return {"cancelled":True}
+                self.sweep["state"] = "cancelled"
+                path = RESULTS / "tag_trajectory.json"
+                try:
+                    trajectory = json.loads(path.read_text())
+                    trajectory["active"] = False
+                    self._write_sweep_trajectory(trajectory)
+                except (OSError, ValueError, TypeError):
+                    pass
+                self._write_tag_control_snapshot()
+            return {"cancelled": True}
 
-    def _run_sweep(self, session, cancelled, kind, tag_id, values, fixed, dwell):
+    def _run_sweep(self, session, cancelled, kind, tag_id, values, fixed,
+                   duration, started):
+        """Traverse the complete sweep range continuously and collect live pose error."""
         try:
-            for i, value in enumerate(values):
+            config = dict(self.tag)
+            trajectory = {
+                "session": session, "kind": kind, "start_monotonic": started,
+                "active": True,
+                "poses": [{"t": started, "x": config["robot_x"],
+                           "y": config["robot_y"], "yaw": config["robot_yaw"]}],
+            }
+            last_sequence = 0
+            period = 0.10  # 10 Hz pose updates; TF samples are timestamp-interpolated.
+            while True:
                 if cancelled.is_set():
                     return
-                pose=head_on_pose(tag_id,
-                                  value if kind=="distance" else fixed,
-                                  self.tag,
-                                  0 if kind=="distance" else value)
-                try:
-                    self.place_robot({**pose, "tag_id":tag_id})
-                except (OSError, ValueError, RuntimeError,
-                        subprocess.TimeoutExpired) as exc:
-                    raise RuntimeError(
-                        f"Cannot set robot pose at {kind}={value}: {exc}"
-                    ) from exc
+                tick_started = time.monotonic()
+                elapsed = max(0.0, tick_started - started)
+                fraction = min(1.0, elapsed / duration)
+                position = fraction * (len(values) - 1)
+                low = min(len(values) - 2, int(math.floor(position)))
+                blend = position - low
+                parameter = values[low] + (values[low + 1] - values[low]) * blend
+                pose = head_on_pose(
+                    tag_id, parameter if kind == "distance" else fixed,
+                    config, 0 if kind == "distance" else parameter)
+                self.gz_set_robot_pose({**pose, "tag_id": tag_id})
+                observed_at = time.monotonic()
+                trajectory["poses"].append({
+                    "t": observed_at, "x": pose["robot_x"],
+                    "y": pose["robot_y"], "yaw": pose["robot_yaw"],
+                })
                 with self.lock:
                     if session != self.sweep_id:
                         return
-                    epoch=self.tag_epoch
-                    self.sweep["current"]=i+1
-                # Fresh measurements only after the Gazebo pose update and
-                # observer control epoch. This also flushes stale image queues.
-                if cancelled.wait(.45):
+                    self.tag = validate_tag({**self.tag, **pose, "tag_id": tag_id})
+                    if cancelled.is_set():
+                        trajectory["active"] = False
+                        self._write_sweep_trajectory(trajectory)
+                        self._write_tag_control_snapshot()
+                        return
+                    self._write_sweep_trajectory(trajectory)
+                    measured = self.tag_status()
+                    for sample in measured.get("robot_pose_samples", []):
+                        sequence = sample.get("seq", 0)
+                        if isinstance(sequence, int) and sequence > last_sequence:
+                            self.sweep["samples"].append(sample)
+                            last_sequence = sequence
+                    elapsed = min(duration, max(0.0, observed_at - started))
+                    self.sweep["elapsed_s"] = elapsed
+                    self.sweep["current"] = elapsed
+                    self.sweep["progress_pct"] = min(100.0, 100.0 * elapsed / duration)
+                    self.sweep["sample_count"] = len(self.sweep["samples"])
+                if elapsed >= duration:
+                    break
+                delay = max(0.0, period - (time.monotonic() - tick_started))
+                if cancelled.wait(delay):
                     return
-                if cancelled.wait(dwell):
-                    return
+
+            # Let the detector deliver the final in-flight images/TF messages.
+            grace_end = time.monotonic() + 0.6
+            while time.monotonic() < grace_end and not cancelled.is_set():
                 with self.lock:
                     if session != self.sweep_id:
                         return
-                    measured=self.tag_status()
-                    if measured.get("epoch") != epoch:
-                        measured={}
-                    enough_frames=measured.get("detector_frames",0)>=5
-                    enough_poses=measured.get("pose_frames",0)>=3
-                    row={
-                        "quality":("insufficient_detector_frames"
-                                   if not enough_frames else
-                                   "no_pose_estimate"
-                                   if not enough_poses else "ok"),
-                        "value":value,
-                        "pose":pose,
-                        "tag_id":tag_id,
-                        "detector_frames":measured.get("detector_frames",0),
-                        "detected_frames":measured.get("detected_frames",0),
-                        "pose_frames":measured.get("pose_frames",0),
-                        "detection_pct":measured.get("detection_pct")
-                            if enough_frames else None,
-                        "position_rmse_m":measured.get("position_rmse_m")
-                            if enough_poses else None,
-                        "range_rmse_m":measured.get("range_rmse_m")
-                            if enough_poses else None,
-                        "bearing_rmse_deg":measured.get("bearing_rmse_deg")
-                            if enough_poses else None,
-                        "normal_axis_rmse_deg":
-                            measured.get("normal_axis_rmse_deg")
-                            if enough_poses else None,
-                        "detector_fps":measured.get("detector_fps"),
-                        "image_to_detection_p95_ms":
-                            measured.get("image_to_detection_p95_ms"),
-                    }
-                    self.sweep["rows"].append(row)
+                    measured = self.tag_status()
+                    for sample in measured.get("robot_pose_samples", []):
+                        sequence = sample.get("seq", 0)
+                        if isinstance(sequence, int) and sequence > last_sequence:
+                            self.sweep["samples"].append(sample)
+                            last_sequence = sequence
+                    self.sweep["sample_count"] = len(self.sweep["samples"])
+                if cancelled.wait(0.10):
+                    return
+
             with self.lock:
                 if session != self.sweep_id or cancelled.is_set():
                     return
-                report={
-                    "created_utc":datetime.now(timezone.utc).isoformat(),
-                    "kind":kind,"tag_id":tag_id,"camera":dict(self.settings),
-                    "tag":dict(self.tag),"dwell_s":dwell,
-                    "rows":self.sweep["rows"],
-                    "accuracy_definition":
-                        "Position RMSE is observed camera-optical TF tag translation "
-                        "vs known Gazebo static geometry. Undetected samples are missing, "
-                        "not zero-error. Normal axis ignores sign; no AprilTag TF "
-                        "pose is invented for missed detections.",
+                self.sweep["elapsed_s"] = float(duration)
+                self.sweep["current"] = float(duration)
+                self.sweep["progress_pct"] = 100.0
+                trajectory["active"] = False
+                self._write_sweep_trajectory(trajectory)
+                self._write_tag_control_snapshot()
+                report = {
+                    "created_utc": datetime.now(timezone.utc).isoformat(),
+                    "kind": kind, "tag_id": tag_id,
+                    "camera": dict(self.settings), "tag": dict(self.tag),
+                    "duration_s": duration,
+                    "trajectory": trajectory["poses"],
+                    "samples": self.sweep["samples"],
+                    "accuracy_definition": (
+                        "Each accepted AprilTag TF is transformed through the known "
+                        "static tag pose and calibrated camera-to-robot extrinsics to "
+                        "estimate robot x/y/yaw. Errors are measured against the "
+                        "time-interpolated commanded Gazebo trajectory. Missing tag "
+                        "detections are gaps, never zero-error."
+                    ),
                 }
-                folder=RESULTS/"tag_sweeps"
-                folder.mkdir(parents=True,exist_ok=True)
-                filename=folder/(
-                    f'apriltag_{kind}_'+datetime.now(timezone.utc).strftime(
-                        "%Y%m%dT%H%M%S%fZ")+'.json')
-                report["run_metadata"] = run_metadata("camera", "apriltag_sweep", filename.stem, outcome="completed", created_at_utc=report["created_utc"])
+                folder = RESULTS / "tag_sweeps"
+                folder.mkdir(parents=True, exist_ok=True)
+                filename = folder / (
+                    f'apriltag_{kind}_' + datetime.now(timezone.utc).strftime(
+                        "%Y%m%dT%H%M%S%fZ") + '.json')
+                report["run_metadata"] = run_metadata(
+                    "camera", "apriltag_sweep", filename.stem,
+                    outcome="completed", created_at_utc=report["created_utc"])
                 write_result(filename, report)
-                self.sweep["file"]=str(filename)
-                self.sweep["state"]="complete"
-        except (OSError,ValueError,RuntimeError,subprocess.TimeoutExpired) as exc:
+                self.sweep["file"] = str(filename)
+                self.sweep["state"] = "complete"
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
             with self.lock:
-                if session==self.sweep_id:
-                    self.sweep["state"]="failed"
-                    self.sweep["error"]=str(exc)
+                if session == self.sweep_id:
+                    trajectory["active"] = False
+                    try:
+                        self._write_sweep_trajectory(trajectory)
+                        self._write_tag_control_snapshot()
+                    except OSError:
+                        pass
+                    self.sweep["state"] = "failed"
+                    self.sweep["error"] = str(exc)
 
     def tag_status(self):
         path = RESULTS / "tag_status.json"
