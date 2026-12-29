@@ -83,7 +83,7 @@ def usage(pid):
 
 
 def stop_process(proc):
-    stop_owned_process(proc, timeouts=(2, 2, 1))
+    return stop_owned_process(proc, timeouts=(2, 2, 1))
 
 
 class Lab:
@@ -161,6 +161,11 @@ class Lab:
                     "the local desktop session, or configure X11/Wayland forwarding."
                 )
             if client is not None:
+                if not stop_process(client):
+                    raise RuntimeError(
+                        "Previous Gazebo GUI process group is still running; "
+                        "refusing to launch another GUI client"
+                    )
                 self.procs.pop("gazebo_gui", None)
                 log = self.logs.pop("gazebo_gui", None)
                 if log is not None:
@@ -173,9 +178,13 @@ class Lab:
     def close_gazebo_gui(self):
         """Close only the GUI client; camera, Gazebo server and ROS nodes stay up."""
         with self.lock:
-            client = self.procs.pop("gazebo_gui", None)
-            if client is not None:
-                stop_process(client)
+            client = self.procs.get("gazebo_gui")
+            if client is not None and not stop_process(client):
+                raise RuntimeError(
+                    "Gazebo GUI process group did not terminate; "
+                    "the client is still tracked for another cleanup attempt"
+                )
+            self.procs.pop("gazebo_gui", None)
             log = self.logs.pop("gazebo_gui", None)
             if log is not None:
                 log.close()
@@ -186,9 +195,26 @@ class Lab:
         with self.lock:
             self.sweep_cancel.set()
             self.sweep_id += 1
+            failures = []
             for name in reversed(list(self.procs)):
-                stop_process(self.procs.pop(name))
-                self.logs.pop(name).close()
+                proc = self.procs.get(name)
+                if not stop_process(proc):
+                    failures.append(f"{name} (PID {getattr(proc, 'pid', 'unknown')})")
+                    # Keep the Popen handle and log registered. A later Stop
+                    # can retry cleanup; Start must not overwrite this owner.
+                    continue
+                self.procs.pop(name, None)
+                log = self.logs.pop(name, None)
+                if log is not None:
+                    log.close()
+            if failures:
+                self.phase = "failed"
+                self.error = (
+                    "Could not terminate owned process group(s): "
+                    + ", ".join(failures)
+                    + ". A new simulation will not be started."
+                )
+                raise RuntimeError(self.error)
             (RESULTS / "meter.json").unlink(missing_ok=True)
             (RESULTS / "tag_status.json").unlink(missing_ok=True)
             (RESULTS / "tag_preview.jpg").unlink(missing_ok=True)
