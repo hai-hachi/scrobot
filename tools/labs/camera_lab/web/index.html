@@ -1331,16 +1331,16 @@ body.sc-camera .sc-sweep-results>.scroll table{
     </div>
     <h3 class="sc-tag-section-title">Stream and detector telemetry</h3>
     <div id="tagMeasurements" class="stats sc-tag-stream-metrics" aria-label="AprilTag stream counters">
-     <div class="stat"><small>Target ID</small><strong id="tagTargetId">—</strong><span></span></div>
-     <div class="stat"><small>RGB frames</small><strong id="tagRgbFrames">0</strong><span></span></div>
-     <div class="stat"><small>Image / info pairs</small><strong id="tagPairedFrames">0</strong><span></span></div>
-     <div class="stat"><small>Rejected frames</small><strong id="tagUnpairedFrames">0</strong><span></span></div>
-     <div class="stat"><small>Image subscribers</small><strong id="tagImageSubscribers">0</strong><span></span></div>
-     <div class="stat"><small>CameraInfo subscribers</small><strong id="tagInfoSubscribers">0</strong><span></span></div>
-     <div class="stat"><small>Detector messages</small><strong id="tagDetectorMessages">0</strong><span></span></div>
-     <div class="stat"><small>Tag hits</small><strong id="tagDetectedFrames">0</strong><span></span></div>
-     <div class="stat"><small>Robot-pose samples</small><strong id="tagPoseSamples">0</strong><span></span></div>
-     <div class="stat"><small>CameraInfo</small><strong id="tagCameraInfoState">—</strong><span></span></div>
+     <div class="stat"><small>Target ID</small><strong id="tagTargetId">—</strong><span>active marker</span></div>
+     <div class="stat"><small>RGB frames</small><strong id="tagRgbFrames">0</strong><span>frames received</span></div>
+     <div class="stat"><small>Image / info pairs</small><strong id="tagPairedFrames">0</strong><span>synchronized</span></div>
+     <div class="stat"><small>Rejected frames</small><strong id="tagUnpairedFrames">0</strong><span>not matched</span></div>
+     <div class="stat"><small>Image subscribers</small><strong id="tagImageSubscribers">0</strong><span>ROS subscribers</span></div>
+     <div class="stat"><small>CameraInfo subscribers</small><strong id="tagInfoSubscribers">0</strong><span>ROS subscribers</span></div>
+     <div class="stat"><small>Detector messages</small><strong id="tagDetectorMessages">0</strong><span>frames processed</span></div>
+     <div class="stat"><small>Tag hits</small><strong id="tagDetectedFrames">0</strong><span>frames with a tag hit</span></div>
+     <div class="stat"><small>Robot-pose samples</small><strong id="tagPoseSamples">0</strong><span>accepted planar estimates</span></div>
+     <div class="stat"><small>CameraInfo</small><strong id="tagCameraInfoState">—</strong><span>intrinsics available</span></div>
      <div class="stat"><small>Latest measured range</small><strong id="tagMeasuredRange">—</strong><span>m from TF</span></div>
     </div>
     <p id="tagPipeline" class="hint sc-contextual-message" role="status" aria-live="polite">Pipeline status: awaiting RGB and CameraInfo pairs.</p>
