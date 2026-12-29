@@ -1116,6 +1116,34 @@ body.sc-camera .sc-camera-settings .sc-fields-one{
 }
 body.sc-camera .sc-camera-settings .sc-field{margin:0;min-width:0}
 body.sc-camera .sc-camera-settings .sc-field label{display:block;margin:0 0 5px}
+body.sc-camera .sc-pose-fields{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:var(--sc-space-sm,8px) var(--sc-space-md,12px);min-width:0;
+}
+body.sc-camera .sc-tag-alignment-group{margin-top:var(--sc-space-sm,8px);min-width:0}
+body.sc-camera .sc-tag-alignment-group>label{display:block;margin:0 0 var(--sc-space-xs,4px)}
+body.sc-camera .sc-tag-alignments{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:var(--sc-space-sm,8px);min-width:0;
+}
+body.sc-camera .sc-tag-alignments button{
+ width:100%;min-width:0;padding:6px 7px;white-space:nowrap;
+}
+body.sc-camera #tagViewMeta{grid-template-columns:repeat(2,minmax(0,1fr));margin:var(--sc-space-sm,8px) 0}
+body.sc-camera #tagViewMeta .stat{min-height:0;padding:8px 10px}
+body.sc-camera #tagViewMeta .stat strong{font-size:16px;line-height:1.2}
+body.sc-camera .sc-tag-section-title{margin:var(--sc-space-md,12px) 0 var(--sc-space-sm,8px)}
+body.sc-camera #tagMeasurements{
+ grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sc-space-sm,8px);
+ margin:var(--sc-space-sm,8px) 0;
+}
+body.sc-camera #tagMeasurements .stat{min-height:0;padding:7px 9px}
+body.sc-camera #tagMeasurements .stat strong{font-size:16px;line-height:1.2}
+body.sc-camera #tagPipeline{margin:var(--sc-space-sm,8px) 0}
+body.sc-camera .sc-tag-tf-panel{min-width:0}
+body.sc-camera .sc-tag-tf-table{width:100%;min-width:0;table-layout:fixed}
+body.sc-camera .sc-tag-tf-table th{width:42%}
+body.sc-camera .sc-tag-tf-table td{overflow-wrap:anywhere}
 body.sc-camera #cpuCard .sc-cpu-tables{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
  gap:var(--sc-space-md,12px);align-items:start;min-width:0;
@@ -1149,28 +1177,48 @@ body.sc-camera #tagTelemetry.sc-telemetry{
 body.sc-camera #tagTelemetry .stat{min-height:0;padding:8px 9px}
 body.sc-camera #tagTelemetry .stat strong{font-size:17px;line-height:1.15}
 body.sc-camera .sc-sweep-workspace{
- display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,7fr);
+ display:grid;grid-template-columns:minmax(170px,1fr) minmax(0,7fr);
  gap:var(--sc-space-md,12px);align-items:start;
 }
 body.sc-camera .sc-sweep-controls{
  display:grid;grid-template-columns:minmax(0,1fr);
- gap:var(--sc-space-sm,8px);align-content:start;
+ gap:var(--sc-space-sm,8px);align-content:start;min-width:0;
 }
 body.sc-camera .sc-sweep-controls h3{margin:var(--sc-space-md,12px) 0 var(--sc-space-xs,4px)}
 body.sc-camera .sc-sweep-controls label{display:block;margin:0 0 var(--sc-space-xs,4px)}
 body.sc-camera .sc-sweep-controls input,body.sc-camera .sc-sweep-controls select{width:100%}
-body.sc-camera .sc-sweep-results{min-width:0}
+body.sc-camera .sc-sweep-results{
+ display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3fr);
+ gap:var(--sc-space-md,12px);align-items:start;min-width:0;
+}
+body.sc-camera #sweepReadiness,body.sc-camera .sc-sweep-results>.sc-description{
+ grid-column:1/-1;min-width:0;
+}
 body.sc-camera #tagCharts{
- grid-template-columns:minmax(0,1fr);gap:var(--sc-space-md,12px);
+ grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr);
+ gap:var(--sc-space-md,12px);min-width:0;
 }
 body.sc-camera #tagCharts .sc-chart-panel{min-width:0;width:100%}
 body.sc-camera #tagCharts .sc-plotly-chart{
  display:block;width:100%;height:320px;min-height:300px;
 }
+body.sc-camera .sc-sweep-results>.scroll{
+ grid-column:2;grid-row:2;align-self:start;min-width:0;width:100%;
+}
+body.sc-camera .sc-sweep-results>.scroll table{
+ min-width:0;width:100%;table-layout:fixed;
+}
 @media(max-width:1400px){
+ body.sc-camera #tagMeasurements{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc-camera .sc-tag-tf-table th{width:46%}
  body.sc-camera main.sc-content .sc-camera-grid{
   grid-template-columns:repeat(2,minmax(0,1fr));
  }
+}
+@media(max-width:1400px){
+ body.sc-camera .sc-sweep-results{grid-template-columns:minmax(0,1fr)}
+ body.sc-camera #tagCharts{grid-column:1;grid-row:auto}
+ body.sc-camera .sc-sweep-results>.scroll{grid-column:1;grid-row:auto}
 }
 @media(max-width:1100px){
  body.sc-camera #tagPane>.tag-layout{grid-template-columns:minmax(0,1fr)}
@@ -1179,6 +1227,9 @@ body.sc-camera #tagCharts .sc-plotly-chart{
  body.sc-camera .sc-sweep-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:820px){
+ body.sc-camera .sc-pose-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.sc-camera .sc-tag-alignments{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body.sc-camera #tagMeasurements{grid-template-columns:repeat(2,minmax(0,1fr))}
  body.sc-camera main.sc-content .sc-camera-grid{grid-template-columns:minmax(0,1fr)}
  body.sc-camera main.sc-content .sc-camera-tag-view-row{grid-template-columns:minmax(0,1fr)}
  body.sc-camera #tagTelemetry.sc-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1244,33 +1295,69 @@ body.sc-camera #tagCharts .sc-plotly-chart{
    <svg id="courtmap" class="map sc-court-viewport" viewBox="40 45 680 340" role="img" aria-label="Click to place the robot; drag to set its heading" preserveAspectRatio="xMidYMid meet"><g id="courtSurface"></g><g id="courtTags"></g><g id="robotPose"></g></svg>
    <p class="hint sc-description">Click the venue floor to set X/Y; drag from the robot marker to set heading.</p>
    <p id="venueCaption" class="hint">Loading Lighting Lab clearance and published venue dimensions…</p>
-   <div class="tag-columns">
-    <div><label for="robotX">Robot X (m)</label><input id="robotX" type="number" min="-10.2" max="10.2" step="0.1" value="1.47"/></div>
-    <div><label for="robotY">Robot Y (m)</label><input id="robotY" type="number" min="-5.7" max="5.7" step="0.1" value="1.58"/></div>
-    <div><label for="robotYaw">Robot yaw (degrees)</label><input id="robotYaw" type="number" min="-180" max="180" step="5" value="135"/></div>
-    <div><label>Quick alignment</label><button id="headOn" style="width:100%">Align Robot to Tag (2 m)</button></div>
-   </div>
-   <div class="buttons"><button id="moveRobot" class="primary">Apply Robot Pose</button></div>
-   <p id="robotStatus" class="hint sc-contextual-message">The overhead view is a pose selector, not a Gazebo renderer.</p>
+   <div class="sc-pose-fields">
+     <div><label for="robotX">Robot X (m)</label><input id="robotX" type="number" min="-10.2" max="10.2" step="0.1" value="1.47"/></div>
+     <div><label for="robotY">Robot Y (m)</label><input id="robotY" type="number" min="-5.7" max="5.7" step="0.1" value="1.58"/></div>
+     <div><label for="robotYaw">Robot yaw (degrees)</label><input id="robotYaw" type="number" min="-180" max="180" step="5" value="135"/></div>
+    </div>
+    <div class="sc-tag-alignment-group">
+     <label>Quick alignment · 2 m from tag</label>
+     <div class="sc-tag-alignments" role="group" aria-label="Align robot with one of the four AprilTags">
+      <button id="headOn" data-tag-id="0" type="button">Tag 0</button>
+      <button id="alignTag1" data-tag-id="1" type="button">Tag 1</button>
+      <button id="alignTag2" data-tag-id="2" type="button">Tag 2</button>
+      <button id="alignTag3" data-tag-id="3" type="button">Tag 3</button>
+     </div>
+    </div>
+    <div class="buttons"><button id="moveRobot" class="primary">Apply</button></div>
+    <p id="robotStatus" class="hint sc-contextual-message">The overhead view is a pose selector, not a Gazebo renderer.</p>
   </div>
   <div><h3>Live robot camera POV</h3>
    <img id="tagImage" alt="Live RGB frame with detected AprilTag corners and TF pose axes"/>
-   <p id="tagViewMeta" class="hint" role="status">RGB input: — resolution · — FPS received; preview: — resolution · — FPS generated</p>
-   <p class="hint sc-description">Actual RGB image with detected corner outlines and TF axes when available. The preview is limited to about 2–3 FPS.</p>
-   <div class="stats" id="tagTelemetry">
-    <div class="stat"><small>Detection success</small><strong id="tagHit">—</strong><span>% of processed detector frames</span></div>
-    <div class="stat"><small>Detector throughput</small><strong id="tagFps">—</strong><span>frames/s, wall time</span></div>
-    <div class="stat"><small>Image → detection P50</small><strong id="tagP50">—</strong><span>ms, end-to-end ROS stages</span></div>
-    <div class="stat"><small>Image → detection P95</small><strong id="tagP95">—</strong><span>ms, end-to-end ROS stages</span></div>
-    <div class="stat"><small>Robot X RMSE</small><strong id="tagRobotXError">—</strong><span>m, world frame</span></div>
-    <div class="stat"><small>Robot Y RMSE</small><strong id="tagRobotYError">—</strong><span>m, world frame</span></div>
-    <div class="stat"><small>2D robot position RMSE</small><strong id="tagRobotPositionError">—</strong><span>m, XY plane</span></div>
-    <div class="stat"><small>Robot heading RMSE</small><strong id="tagRobotHeadingError">—</strong><span>degrees</span></div>
-   </div>
-   <div id="tagMeasurements" class="status">Start the AprilTags scene to estimate robot pose relative to the fixed tag.</div>
-   <p id="tagPipeline" class="hint" role="status" aria-live="polite">Pipeline status: awaiting RGB and CameraInfo pairs.</p>
-   <p id="tagTfStatus" class="hint">TF diagnostic: waiting for a detected marker pose.</p>
-   <p id="tagEpochStatus" class="hint sc-contextual-message">Accuracy measurements reset after each robot relocation.</p>
+    <div id="tagViewMeta" class="stats sc-tag-view-metrics" role="status" aria-label="Camera stream telemetry">
+     <div class="stat"><small>RGB input</small><strong id="tagRgbResolution">—</strong><span id="tagRgbFps">— FPS received</span></div>
+     <div class="stat"><small>JPEG preview</small><strong id="tagPreviewResolution">—</strong><span id="tagPreviewFps">— FPS generated · display up to 2 FPS</span></div>
+    </div>
+    <p class="hint sc-description">Live RGB image with detected corner outlines and TF axes. The browser preview is limited to about 2 FPS.</p>
+    <div class="stats" id="tagTelemetry">
+     <div class="stat"><small>Detection success</small><strong id="tagHit">—</strong><span>% of processed detector frames</span></div>
+     <div class="stat"><small>Detector throughput</small><strong id="tagFps">—</strong><span>frames/s, wall time</span></div>
+     <div class="stat"><small>Image → detection P50</small><strong id="tagP50">—</strong><span>ms, end-to-end ROS stages</span></div>
+     <div class="stat"><small>Image → detection P95</small><strong id="tagP95">—</strong><span>ms, end-to-end ROS stages</span></div>
+     <div class="stat"><small>Robot X RMSE</small><strong id="tagRobotXError">—</strong><span>m, world frame</span></div>
+     <div class="stat"><small>Robot Y RMSE</small><strong id="tagRobotYError">—</strong><span>m, world frame</span></div>
+     <div class="stat"><small>2D robot position RMSE</small><strong id="tagRobotPositionError">—</strong><span>m, XY plane</span></div>
+     <div class="stat"><small>Robot heading RMSE</small><strong id="tagRobotHeadingError">—</strong><span>degrees</span></div>
+    </div>
+    <h3 class="sc-tag-section-title">Stream and detector telemetry</h3>
+    <div id="tagMeasurements" class="stats sc-tag-stream-metrics" aria-label="AprilTag stream counters">
+     <div class="stat"><small>Target ID</small><strong id="tagTargetId">—</strong></div>
+     <div class="stat"><small>RGB frames</small><strong id="tagRgbFrames">0</strong></div>
+     <div class="stat"><small>Image / info pairs</small><strong id="tagPairedFrames">0</strong></div>
+     <div class="stat"><small>Rejected frames</small><strong id="tagUnpairedFrames">0</strong></div>
+     <div class="stat"><small>Image subscribers</small><strong id="tagImageSubscribers">0</strong></div>
+     <div class="stat"><small>CameraInfo subscribers</small><strong id="tagInfoSubscribers">0</strong></div>
+     <div class="stat"><small>Detector messages</small><strong id="tagDetectorMessages">0</strong></div>
+     <div class="stat"><small>Tag hits</small><strong id="tagDetectedFrames">0</strong></div>
+     <div class="stat"><small>Robot-pose samples</small><strong id="tagPoseSamples">0</strong></div>
+     <div class="stat"><small>CameraInfo</small><strong id="tagCameraInfoState">—</strong></div>
+     <div class="stat"><small>Latest measured range</small><strong id="tagMeasuredRange">—</strong><span>m from TF</span></div>
+    </div>
+    <p id="tagPipeline" class="hint sc-contextual-message" role="status" aria-live="polite">Pipeline status: awaiting RGB and CameraInfo pairs.</p>
+    <h3 class="sc-tag-section-title">TF diagnostics</h3>
+    <div id="tagTfStatus" class="sc-tag-tf-panel">
+     <div class="scroll"><table class="sc-tag-tf-table">
+      <tbody>
+       <tr><th scope="row">Tag transforms</th><td id="tagTfMessages">0</td></tr>
+       <tr><th scope="row">Rejected parent frames</th><td id="tagTfRejected">0</td></tr>
+       <tr><th scope="row">Last child frame</th><td id="tagTfLastChild">—</td></tr>
+       <tr><th scope="row">RGB image frame</th><td id="tagTfImageFrame">—</td></tr>
+       <tr><th scope="row">TF parent frame</th><td id="tagTfParentFrame">—</td></tr>
+      </tbody>
+     </table></div>
+     <p class="hint sc-description">Robot pose is reconstructed from the target-tag TF and calibrated camera extrinsics.</p>
+    </div>
+    <p id="tagEpochStatus" class="hint sc-contextual-message">Accuracy measurements reset after each robot relocation.</p>
   </div>
  </div>
  <section class="card"><h2>Automated accuracy sweeps</h2>
@@ -1511,13 +1598,18 @@ $("depth").onchange=()=>refreshFps("depth",$("depth_fps").value);
 for(const id of ["tagId","tagSize","tagHeight","noiseSigma","robotX","robotY","robotYaw"]){
  $(id).addEventListener("input",tagGeometry);
 }
-$("headOn").onclick=()=>{
- const id=Number($("tagId").value),p=tagPosition(id),distance=2.0;
+function alignRobotToTag(id){
+ const tagId=Math.max(0,Math.min(3,Number(id)||0));
+ const p=tagPosition(tagId),distance=2.0;
+ $("tagId").value=String(tagId);
  $("robotX").value=(p.x+distance*Math.cos(p.yaw)).toFixed(2);
  $("robotY").value=(p.y+distance*Math.sin(p.yaw)).toFixed(2);
  $("robotYaw").value=(((p.yaw*180/Math.PI+360)%360)-180).toFixed(0);
  tagGeometry();
-};
+}
+document.querySelectorAll(".sc-tag-alignments [data-tag-id]").forEach(button=>{
+ button.addEventListener("click",()=>alignRobotToTag(button.dataset.tagId));
+});
 $("start").onclick=()=>action(async()=>{
  const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});
  if(result.camera)applyCameraSettings(result.camera);
@@ -1571,10 +1663,10 @@ $("moveRobot").onclick=()=>action(async()=>{
   robot_yaw:pose.robot_yaw,tag_id:pose.tag_id
  });
  clearPoseAccuracy(result.epoch);
- notify("Robot relocated. Previous pose errors and detection statistics were reset.");
- $("robotStatus").textContent="Gazebo placed robot at x="+pose.robot_x+
-  " y="+pose.robot_y+" yaw="+pose.robot_yaw+
-  "°. A new accuracy observation window has started.";
+ const actual=result.gazebo_pose||pose;
+ notify("Gazebo confirmed the robot pose. Previous pose-error statistics were reset.");
+ $("robotStatus").textContent="Gazebo pose confirmed at x="+fmt(actual.robot_x,2)+
+  " y="+fmt(actual.robot_y,2)+" m, yaw "+fmt(actual.robot_yaw,1)+"°.";
  await poll();
 });
 $("applyNoise").onclick=()=>action(async()=>{
@@ -1748,10 +1840,10 @@ function renderTag(s){
  const obs=s.tag_observation||{},r=s.resources||{};
  function res(value){return Array.isArray(value)&&value.length===2?
    value[0]+"×"+value[1]:"—"}
- $("tagViewMeta").textContent="RGB input: "+res(obs.rgb_resolution)+
-   " at "+fmt(obs.rgb_received_fps,1)+" FPS received · JPEG preview: "+
-   res(obs.preview_resolution)+" at "+fmt(obs.preview_fps,1)+
-   " FPS generated (browser refreshes at up to 2 FPS).";
+ $("tagRgbResolution").textContent=res(obs.rgb_resolution);
+ $("tagRgbFps").textContent=fmt(obs.rgb_received_fps,1)+" FPS received";
+ $("tagPreviewResolution").textContent=res(obs.preview_resolution);
+ $("tagPreviewFps").textContent=fmt(obs.preview_fps,1)+" FPS generated";
  $("tagHit").textContent=fmt(obs.detection_pct,1);
  $("tagFps").textContent=fmt(obs.detector_fps,1);
  $("tagP50").textContent=fmt(obs.image_to_detection_p50_ms,1);
@@ -1761,29 +1853,27 @@ function renderTag(s){
  $("tagRobotPositionError").textContent=fmt(obs.robot_position_rmse_m,4);
  $("tagRobotHeadingError").textContent=fmt(obs.robot_heading_rmse_deg,2);
  const tf=obs.observed_translation;
- $("tagMeasurements").textContent=s.mode==="apriltags"?
- "Target ID "+(obs.tag_id??"—")+" · RGB received "+(obs.rgb_frames??0)+
- " · synchronized image/info pairs "+(obs.paired_frames??0)+
- " · rejected unpaired frames "+(obs.unpaired_frames??0)+
- " · image subscribers "+(obs.image_subscribers??0)+
- " · info subscribers "+(obs.info_subscribers??0)+
- " · detector messages "+(obs.detector_frames??0)+
- " · tag hits "+(obs.detected_frames??0)+
- " · planar robot-pose samples "+(obs.robot_pose_samples?.length??0)+
- " · CameraInfo "+(obs.camera_info_valid?"ready":"waiting")+
- " · Latest measured range "+(tf?fmt(Math.hypot(tf.x,tf.y,tf.z),2)+" m":"—")+
- ".": "Start the AprilTags scene to view measurements.";
+ const telemetryValues={
+  tagTargetId:obs.tag_id??"—",tagRgbFrames:obs.rgb_frames??0,
+  tagPairedFrames:obs.paired_frames??0,tagUnpairedFrames:obs.unpaired_frames??0,
+  tagImageSubscribers:obs.image_subscribers??0,tagInfoSubscribers:obs.info_subscribers??0,
+  tagDetectorMessages:obs.detector_frames??0,tagDetectedFrames:obs.detected_frames??0,
+  tagPoseSamples:obs.robot_pose_samples?.length??0,
+  tagCameraInfoState:obs.camera_info_valid?"Ready":"Waiting",
+  tagMeasuredRange:tf?fmt(Math.hypot(tf.x,tf.y,tf.z),2)+" m":"—"
+ };
+ for(const [id,value] of Object.entries(telemetryValues))$(id).textContent=String(value);
+ const tfValues={
+  tagTfMessages:obs.tf_tag_messages??0,tagTfRejected:obs.tf_parent_rejected??0,
+  tagTfLastChild:obs.tf_last_child||"—",
+  tagTfImageFrame:obs.last_image_frame||"—",
+  tagTfParentFrame:obs.tf_last_parent||"—"
+ };
+ for(const [id,value] of Object.entries(tfValues))$(id).textContent=String(value);
  $("tagPipeline").textContent=s.tag_pipeline_hint ||
-  "Pipeline status: waiting for camera and AprilTag stream diagnostics.";
+  "Detector is processing synchronized RGB and CameraInfo frames.";
  $("tagEpochStatus").textContent="Measurement window #"+(s.tag_epoch??0)+
    " · error and detection statistics restart after each robot relocation.";
- $("tagTfStatus").textContent=
-   "TF diagnostic · tag transforms: "+(obs.tf_tag_messages??0)+
-   " · rejected parent frames: "+(obs.tf_parent_rejected??0)+
-   " · last child: "+(obs.tf_last_child||"—")+
-   " · image frame: "+(obs.last_image_frame||"—")+
-   " · TF parent: "+(obs.tf_last_parent||"—")+
-   " . Robot pose is reconstructed from target-tag TF and calibrated camera extrinsics.";
  const tbody=$("tagCpu");tbody.replaceChildren();
  for(const name of ["detector","tag_monitor","image_bridge","info_bridge"]){
   const m=r[name];if(!m)continue;
