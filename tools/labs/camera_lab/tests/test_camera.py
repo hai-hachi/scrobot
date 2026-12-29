@@ -88,6 +88,89 @@ class CameraLabTests(TestCase):
         self.assertGreaterEqual(rss,0)
         self.assertIn(os.getpid(),server.proc_tree(os.getpid()))
 
+    def test_gazebo_transport_queue_limits_are_process_specific(self):
+        lab=server.Lab()
+        with mock.patch.object(lab,"environment",return_value={"BASE":"1"}):
+            gazebo=lab.process_environment("gazebo")
+            bridge=lab.process_environment("image_bridge")
+            monitor=lab.process_environment("monitor")
+        self.assertEqual(gazebo["GZ_TRANSPORT_SNDHWM"],"8")
+        self.assertNotIn("GZ_TRANSPORT_RCVHWM",gazebo)
+        self.assertEqual(bridge["GZ_TRANSPORT_RCVHWM"],"8")
+        self.assertNotIn("GZ_TRANSPORT_SNDHWM",bridge)
+        self.assertNotIn("GZ_TRANSPORT_RCVHWM",monitor)
+        self.assertEqual(monitor["BASE"],"1")
+
+    def test_stale_camera_process_discovery_is_partition_and_command_scoped(self):
+        with tempfile.TemporaryDirectory() as td:
+            proc_root=Path(td)
+            world=str((server.RESULTS/"world.sdf").resolve())
+
+            def add_process(pid,pgid,args,partition=None):
+                entry=proc_root/str(pid)
+                entry.mkdir()
+                (entry/"stat").write_text(
+                    f"{pid} (test-process) S 1 {pgid} {pgid} 0 0")
+                (entry/"cmdline").write_bytes(
+                    b"\\0".join(part.encode() for part in args)+b"\\0")
+                values=[
+                    "ROS_DOMAIN_ID=82",
+                    "GZ_PARTITION="+(
+                        partition or f"scrobot_camera_lab_{os.getuid()}_82"),
+                ]
+                (entry/"environ").write_bytes(
+                    b"\\0".join(value.encode() for value in values)+b"\\0")
+
+            add_process(5001,5001,["gz","sim","-r","-s",world])
+            add_process(5002,5001,[
+                "/opt/ros/jazzy/lib/ros_gz_image/image_bridge",
+                "/camera_lab/color"])
+            add_process(
+                5003,5003,["gz","sim","-r","-s",world],
+                partition="scrobot_other_lab_1000_82")
+            add_process(
+                5004,5004,["python3","unrelated_node.py"])
+
+            self.assertEqual(
+                server.find_camera_process_groups(proc_root),
+                {5001:[5001,5002]},
+            )
+
+    def test_stop_recovers_stale_camera_process_groups_without_popen_handles(self):
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(server,"RESULTS",Path(td)):
+                lab=server.Lab()
+                groups={91002:[91002,91003],91001:[91001]}
+                with (
+                    mock.patch.object(server,"find_camera_process_groups",
+                                      return_value=groups),
+                    mock.patch.object(server,"stop_process_group",
+                                      return_value=True) as stop_group,
+                ):
+                    lab.stop()
+                self.assertEqual(
+                    stop_group.call_args_list,
+                    [mock.call(91002,timeouts=(2,2,1)),
+                     mock.call(91001,timeouts=(2,2,1))],
+                )
+
+    def test_stop_refuses_to_start_when_stale_camera_group_survives(self):
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(server,"RESULTS",Path(td)):
+                lab=server.Lab()
+                with (
+                    mock.patch.object(
+                        server,"find_camera_process_groups",
+                        return_value={92001:[92001]}),
+                    mock.patch.object(server,"stop_process_group",
+                                      return_value=False),
+                    mock.patch.object(lab,"launch") as launch,
+                ):
+                    with self.assertRaisesRegex(RuntimeError,"PGID 92001"):
+                        lab.start(dict(modes.DEFAULT))
+                    launch.assert_not_called()
+
+
     def test_server_uses_only_camera_and_image_bridge(self):
         lab=server.Lab()
         try:
