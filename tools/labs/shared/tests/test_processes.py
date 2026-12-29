@@ -4,13 +4,26 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from tools.labs.shared.processes import install_sigterm_handler, stop_process
+from tools.labs.shared.processes import (
+    install_sigterm_handler, stop_process, stop_process_group,
+)
 
 
 ROOT = Path(__file__).resolve().parents[4]
 
 
 class ProcessTests(unittest.TestCase):
+    @patch("tools.labs.shared.processes.os.killpg")
+    def test_stop_process_group_without_original_popen_handle(self, kill):
+        kill.side_effect = [None, None, ProcessLookupError]
+        self.assertTrue(stop_process_group(123, timeouts=(0, 0, 0)))
+        self.assertEqual(
+            kill.call_args_list,
+            [unittest.mock.call(123, 0),
+             unittest.mock.call(123, signal.SIGINT),
+             unittest.mock.call(123, 0)],
+        )
+
     @patch("tools.labs.shared.processes.os.killpg")
     def test_missing_or_fully_exited_process_group(self, kill):
         self.assertTrue(stop_process(None))
