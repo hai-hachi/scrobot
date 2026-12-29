@@ -810,7 +810,17 @@ class TagLabTests(TestCase):
         self.assertIn('id="headingChart" class="sc-plotly-chart"',html)
         self.assertNotIn('<canvas id="distanceChart"',html)
         self.assertNotIn('<canvas id="headingChart"',html)
-        self.assertIn('body.sc-camera #tagCharts{grid-template-columns:minmax(0,1fr);gap:16px}',html)
+        self.assertIn('body.sc-camera #tagCharts{',html)
+        self.assertIn('grid-template-columns:minmax(0,1fr);gap:var(--sc-space-md,12px)',html)
+        self.assertIn('grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,3fr) minmax(0,3fr)',html)
+        self.assertIn('align-items:stretch',html)
+        self.assertIn('sc-camera-settings .sc-fields-two',html)
+        self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))',html)
+        self.assertIn('class="sc-cpu-tables"',html)
+        self.assertIn('<caption>Processes</caption>',html)
+        self.assertIn('<caption>AprilTag pipeline</caption>',html)
+        self.assertIn('id="applyAllTags" class="primary">Apply</button>',html)
+        self.assertNotIn('>Apply AprilTags geometry</button>',html)
         self.assertIn('if(!node.children.length&&!node.textContent.trim())node.remove()',html)
         for endpoint in ("/api/tag/start","/api/tag/pose","/api/tag/noise",
                          "/api/tag/sweep","/api/tag/cancel","/api/tag/image"):
