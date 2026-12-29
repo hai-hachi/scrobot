@@ -319,6 +319,8 @@ class TagLabTests(TestCase):
         self.assertIn("function applyCameraSettings(settings)",html)
         self.assertNotIn('id="startTag"',html)
         self.assertIn('const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});',html)
+        self.assertIn("AprilTags camera input: current Camera Settings controls",html)
+        self.assertIn("use Load YAML to restore it",html)
         self.assertIn("const row=el('div','sc-camera-tag-view-row');",html)
         self.assertIn("tagLayout.replaceChildren(left,row);",html)
         self.assertIn("tag-layout.sc-camera-tag-workspace",html)

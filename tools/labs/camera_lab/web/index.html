@@ -1193,7 +1193,7 @@ async function scStatusRequest(url, options) {
     <button id="saveTagYaml">Save YAML</button>
     <button id="publishTags">Publish to Main Simulation</button>
    </div>
-   <p id="tagYamlStatus" class="hint sc-description">Save the AprilTags Lab YAML before publishing. Shared camera/light settings come from their own lab YAMLs.</p>
+   <p id="tagYamlStatus" class="hint sc-description">Save the AprilTags Lab YAML before publishing. The combined run uses the selected Camera Settings and saved Lighting Lab scene configuration.</p>
    <p id="lightingYamlStatus" class="hint sc-description">Scene lighting is pulled from Lighting Lab YAML at startup.</p>
    <p id="cameraSourceStatus" class="hint sc-description">AprilTags uses the camera settings selected above. Use Load YAML to restore the saved Camera Lab camera configuration.</p>
    <p id="tagSharedStatus" class="hint sc-description">One shared geometry. Applying updates all 4 tag plates and matching detector sizes, restarting only the AprilTags scene.</p>
@@ -1851,10 +1851,10 @@ function renderTag(s){
    (tagYaml.matches_running?"AprilTags Lab YAML matches running settings. ":
       "AprilTags Lab YAML differs from running settings. Save to update. ")+
    tagYaml.path:"No AprilTags Lab YAML saved yet.";
- $("cameraSourceStatus").textContent="AprilTags camera input: "+
-   (s.lab_yaml?.camera?.saved?s.lab_yaml.camera.path:
-    "Camera Lab live controls (no saved Camera Lab YAML yet).")+
-   ". Save Camera Lab YAML to make this cross-lab handoff reproducible.";
+ $("cameraSourceStatus").textContent="AprilTags camera input: current Camera Settings controls."+
+   (s.lab_yaml?.camera?.saved?
+    " Saved Camera YAML is available; use Load YAML to restore it.":
+    " Save Camera YAML to restore this selection in a future session.");
  $("lightingYamlStatus").textContent="Loaded Lighting Lab config: "+
    (s.lab_yaml?.lighting?.path||"—")+" · "+
    (s.lab_yaml?.lighting?.lights??"—")+" calibrated lights"+
