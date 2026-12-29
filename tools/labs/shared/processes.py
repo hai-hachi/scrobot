@@ -29,8 +29,9 @@ def _wait_for_group_exit(proc, pgid, timeout):
     """Wait for every member of an owned process group, reaping its leader."""
     deadline = time.monotonic() + max(0.0, float(timeout))
     while True:
-        # poll() also reaps an exited Popen leader. Descendants can outlive it.
-        proc.poll()
+        # poll() reaps a tracked Popen leader. Stale groups have no handle.
+        if proc is not None:
+            proc.poll()
         if not _group_exists(pgid):
             return True
         remaining = deadline - time.monotonic()
@@ -46,6 +47,28 @@ def _reap_leader(proc):
         # A process group should not disappear while its session leader is
         # still running, but preserve best-effort shutdown if it does.
         pass
+
+
+def stop_process_group(pgid, *, timeouts=(15, 5, 5)):
+    """Stop a process group by ID when its original Popen handle is unavailable.
+
+    This is intended for narrowly identified stale groups whose original
+    backend process has exited. Callers must verify ownership before signalling.
+    """
+    if not isinstance(pgid, int) or pgid <= 0:
+        return False
+    if not _group_exists(pgid):
+        return True
+
+    for sig, timeout in zip((signal.SIGINT, signal.SIGTERM, signal.SIGKILL),
+                            timeouts, strict=True):
+        try:
+            os.killpg(pgid, sig)
+        except ProcessLookupError:
+            return True
+        if _wait_for_group_exit(None, pgid, timeout):
+            return True
+    return not _group_exists(pgid)
 
 
 def stop_process(proc, *, timeouts=(15, 5, 5)):
