@@ -22,9 +22,9 @@ import shutil
 ROOT = Path(__file__).resolve().parents[3]
 LAB_ROOT = ROOT / "tools" / "labs"
 LABS = ("lighting", "camera", "mobility", "odometry", "yolo", "mesh", "performance")
-# Mesh intentionally renders Geometry, Lighting and Benchmark as one combined
-# responsive workspace, rather than exposing the original three native tabs.
-SINGLE_WORKSPACE_LABS = frozenset({"mesh"})
+# Mesh and Camera intentionally combine their former section tabs into
+# one responsive workspace. Other standalone labs retain shared section tabs.
+SINGLE_WORKSPACE_LABS = frozenset({"camera", "mesh"})
 WIDTHS = (2560, 1920, 1440, 1024, 768, 390)
 STUB = """<script>
 window.__layoutRequests=[];window.__layoutReady=null;window.__layoutOriginal=[];
