@@ -32,6 +32,7 @@ from tools.labs.performance_lab.backend.runtime import (
     json_file, gpu_metrics, HERE, WEB, ACTIVE, ROOT, WORLD, RESULTS,
 )
 from tools.labs.performance_lab.http_api import Handler
+from tools.labs.shared.processes import install_sigterm_handler
 
 
 def main():
@@ -39,6 +40,7 @@ def main():
     p.add_argument("--port",type=int,default=8774)
     p.add_argument("--no-browser",action="store_true")
     args=p.parse_args()
+    install_sigterm_handler()
     Handler.lab=Runtime()
     server=ThreadingHTTPServer(("127.0.0.1",args.port),Handler)
     url=f"http://127.0.0.1:{args.port}"
