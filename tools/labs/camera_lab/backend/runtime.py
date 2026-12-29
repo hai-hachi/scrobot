@@ -553,7 +553,13 @@ class Lab:
                 pose = head_on_pose(
                     tag_id, parameter if kind == "distance" else fixed,
                     config, 0 if kind == "distance" else parameter)
-                self.gz_set_robot_pose({**pose, "tag_id": tag_id})
+                try:
+                    self.gz_set_robot_pose({**pose, "tag_id": tag_id})
+                except Exception as exc:
+                    parameter_unit = "m" if kind == "distance" else "deg"
+                    raise RuntimeError(
+                        f"Cannot set robot pose at {parameter:.3f} {parameter_unit}: {exc}"
+                    ) from exc
                 observed_at = time.monotonic()
                 trajectory["poses"].append({
                     "t": observed_at, "x": pose["robot_x"],
