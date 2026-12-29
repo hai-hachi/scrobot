@@ -1589,7 +1589,13 @@ function clearPoseAccuracy(epoch){
  if(typeof epoch==="number")minimumTagEpoch=Math.max(minimumTagEpoch,epoch);
  for(const id of ["tagHit","tagFps","tagP50","tagP95","tagRobotXError",
                   "tagRobotYError","tagRobotPositionError","tagRobotHeadingError"])$(id).textContent="—";
- $("tagMeasurements").textContent="New measurement window: awaiting fresh tag detections and planar pose estimates.";
+ for(const id of ["tagRgbResolution","tagRgbFps","tagPreviewResolution","tagPreviewFps",
+                  "tagTargetId","tagRgbFrames","tagPairedFrames","tagUnpairedFrames",
+                  "tagImageSubscribers","tagInfoSubscribers","tagDetectorMessages",
+                  "tagDetectedFrames","tagPoseSamples","tagCameraInfoState",
+                  "tagMeasuredRange","tagTfMessages","tagTfRejected","tagTfLastChild",
+                  "tagTfImageFrame","tagTfParentFrame"])$(id).textContent="—";
+ $("tagPipeline").textContent="New measurement window: awaiting fresh RGB, CameraInfo and TF observations.";
  $("tagEpochStatus").textContent="Measurement window #"+epoch+" · previous planar pose errors cleared; collecting fresh TF samples.";
  $("tagImage").removeAttribute("src");
 }
