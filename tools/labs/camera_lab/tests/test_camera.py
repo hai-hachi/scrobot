@@ -126,10 +126,25 @@ class CameraLabTests(TestCase):
     def test_static_browser_and_shell(self):
         html=(LAB/"index.html").read_text()
         for control in ("color","depth","color_fps","depth_fps",
-                        "depth_enabled","start","stop","save","publish",
+                        "depth_enabled","start","startTag","restart","stop",
+                        "save","saveCameraYaml","loadCameraYaml","publish",
                         "rgbRate","depthRate","totalRate","processes"):
             self.assertIn(f'id="{control}"',html)
+        self.assertIn('id="courtmap"',html)
+        self.assertIn('<script src="/court-map.js"></script>',html)
+        self.assertIn('function syncSimulationActions()',html)
+        self.assertIn('$("start").disabled=busy||running',html)
+        self.assertIn('$("startTag").disabled=busy||running',html)
+        self.assertIn('function applyCameraSettings(settings)',html)
+        self.assertIn('window.SCCourtMap.drawSurface($("courtSurface")',html)
+        self.assertIn('window.SCCourtMap.drawPoseMarker(',html)
+        self.assertNotIn('id="cameraTab"',html)
+        self.assertNotIn('id="tagTab"',html)
         self.assertNotIn("Perception Labs v3",html)
+
+        api=(LAB/"backend/http_api.py").read_text()
+        self.assertIn('elif route == "/court-map.js":',api)
+        self.assertIn("COURT_MAP_JS.read_bytes()",api)
         subprocess.run(["bash","-n",str(LAB/"start.sh")],check=True)
         if shutil.which("node"):
             script=html.split("<script>",1)[1].split("</script>",1)[0]
