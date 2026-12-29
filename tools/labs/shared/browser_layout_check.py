@@ -112,12 +112,24 @@ MEASURE = """() => {
  const cameraFields=document.querySelector('#cameraSettingsCard .sc-fields-two');
  const cameraSettingsColumns=cameraFields?getComputedStyle(cameraFields).gridTemplateColumns.split(' ').length:0;
  const cpuTables=[...document.querySelectorAll('#cpuCard .sc-cpu-table')].map(rect);
+ const poseFields=document.querySelector('.sc-tag-pose .sc-pose-fields');
+ const alignments=document.querySelector('.sc-tag-pose .sc-tag-alignments');
+ const poseFieldColumns=poseFields?getComputedStyle(poseFields).gridTemplateColumns.split(' ').length:0;
+ const alignmentColumns=alignments?getComputedStyle(alignments).gridTemplateColumns.split(' ').length:0;
+ const alignmentButtons=alignments?[...alignments.querySelectorAll('button[data-tag-id]')].length:0;
+ const sweepResults=document.querySelector('.sc-sweep-results');
+ const sweepCharts=sweepResults?.querySelector('#tagCharts');
+ const sweepTable=sweepResults?.querySelector(':scope > .scroll');
+ const sweepResultLayout=sweepResults?getComputedStyle(sweepResults).gridTemplateColumns.split(' ').length:0;
  const experimentStatus=document.querySelector('.sc-actionbar .sc-experiment-status');
  const actionGroups=document.querySelector('.sc-actionbar .sc-action-groups');
  return {ready:window.__layoutReady,missing,duplicates:ids.length-new Set(ids).size,
    overflow:out,overlaps,scrollWidth:document.documentElement.scrollWidth,
    cameraTagRow:viewPose&&viewPreview?{pose:rect(viewPose),preview:rect(viewPreview)}:null,
    cameraCards,cameraCardOrder,cameraSettingsColumns,cpuTables,
+   poseFieldColumns,alignmentColumns,alignmentButtons,
+   sweepResultLayout,sweepCharts:sweepCharts?rect(sweepCharts):null,
+   sweepTable:sweepTable?rect(sweepTable):null,
    actionBarParts:experimentStatus&&actionGroups?{status:rect(experimentStatus),actions:rect(actionGroups)}:null,
    footerHeight:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
    mainWidth:document.querySelector('main.sc-content').getBoundingClientRect().width,
@@ -188,6 +200,10 @@ def run(labs, screenshots=None, chromium=None):
                             assert abs(row["pose"]["width"] - row["preview"]["width"]) <= 2, result
                         else:
                             assert row["preview"]["top"] >= row["pose"]["bottom"] - 1, result
+                        if width > 820:
+                            assert result["poseFieldColumns"] == 3, result
+                            assert result["alignmentColumns"] == 4, result
+                            assert result["alignmentButtons"] == 4, result
                         if width > 1400:
                             cards = result["cameraCards"]
                             assert all(cards), result
@@ -202,6 +218,15 @@ def run(labs, screenshots=None, chromium=None):
                             assert len(result["cpuTables"]) == 2, result
                             assert abs(result["cpuTables"][0]["top"] -
                                        result["cpuTables"][1]["top"]) <= 1, result
+                            assert result["sweepResultLayout"] == 2, result
+                            charts = result["sweepCharts"]
+                            table = result["sweepTable"]
+                            assert charts and table, result
+                            assert abs(charts["top"] - table["top"]) <= 1, result
+                            assert charts["right"] <= table["left"] + 1, result
+                            assert abs(charts["width"] - (4/3)*table["width"]) <= 4, result
+                        elif width > 1400:
+                            assert result["sweepResultLayout"] == 1, result
                         bar = result["actionBarParts"]
                         assert bar is not None, result
                         if width > 900:
