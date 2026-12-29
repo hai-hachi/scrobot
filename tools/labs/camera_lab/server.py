@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from camera_lab.backend import runtime as _runtime
 from camera_lab.backend.runtime import Lab, proc_tree, usage, stop_process
 from camera_lab.backend.http_api import Handler
+from shared.processes import install_sigterm_handler
 
 
 def main():
@@ -35,6 +36,7 @@ def main():
     # Retain backwards compatibility with older lab start commands.
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
+    install_sigterm_handler()
     if not shutil.which("gz") or not shutil.which("ros2"):
         raise SystemExit("Source ROS Jazzy + install/setup.bash and install Gazebo Harmonic first")
     lab = Lab()
