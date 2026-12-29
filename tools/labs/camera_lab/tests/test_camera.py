@@ -126,7 +126,7 @@ class CameraLabTests(TestCase):
     def test_static_browser_and_shell(self):
         html=(LAB/"index.html").read_text()
         for control in ("color","depth","color_fps","depth_fps",
-                        "depth_enabled","start","startTag","restart","stop",
+                        "depth_enabled","start","restart","stop",
                         "save","saveCameraYaml","loadCameraYaml","publish",
                         "rgbRate","depthRate","totalRate","processes"):
             self.assertIn(f'id="{control}"',html)
@@ -134,7 +134,8 @@ class CameraLabTests(TestCase):
         self.assertIn('<script src="/court-map.js"></script>',html)
         self.assertIn('function syncSimulationActions()',html)
         self.assertIn('$("start").disabled=busy||running',html)
-        self.assertIn('$("startTag").disabled=busy||running',html)
+        self.assertNotIn('id="startTag"',html)
+        self.assertIn('const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});',html)
         self.assertIn('function applyCameraSettings(settings)',html)
         self.assertIn('window.SCCourtMap.drawSurface($("courtSurface")',html)
         self.assertIn('window.SCCourtMap.drawPoseMarker(',html)

@@ -210,7 +210,7 @@ class TagLabTests(TestCase):
                 "apriltag"]["ros__parameters"]["tag"]["sizes"]
             self.assertEqual(sizes,[.15,.15,.15,.15])
 
-    def test_apriltags_start_uses_saved_camera_lab_yaml_not_browser_override(self):
+    def test_apriltags_start_uses_selected_camera_settings_with_live_tags(self):
         lab=server.Lab()
         saved={**modes.DEFAULT,"color":"1920x1080","color_fps":30,
                "depth_enabled":False}
@@ -232,11 +232,10 @@ class TagLabTests(TestCase):
                 result=lab.start_tags({
                     "camera":requested,"tag":dict(geom.TAG_DEFAULT)
                 })
-            self.assertEqual(result["camera"],saved)
-            self.assertEqual(lab.settings,saved)
-            self.assertEqual(result["camera_source"],
-                             str(server.lab_yaml_path("camera")))
-            self.assertEqual(builder.call_args.args[0],saved)
+            self.assertEqual(result["camera"],requested)
+            self.assertEqual(lab.settings,requested)
+            self.assertEqual(result["camera_source"],"selected camera controls")
+            self.assertEqual(builder.call_args.args[0],requested)
             self.assertEqual(result["lighting_source"],
                              str(server.lab_yaml_path("lighting")))
         finally:
@@ -318,6 +317,12 @@ class TagLabTests(TestCase):
             html)
         self.assertIn("function syncSimulationActions()",html)
         self.assertIn("function applyCameraSettings(settings)",html)
+        self.assertNotIn('id="startTag"',html)
+        self.assertIn('const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});',html)
+        self.assertIn("const row=el('div','sc-camera-tag-view-row');",html)
+        self.assertIn("tagLayout.replaceChildren(left,row);",html)
+        self.assertIn("tag-layout.sc-camera-tag-workspace",html)
+        self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))",html)
 
     def test_server_opens_browser_tab_by_default_with_opt_out(self):
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
@@ -746,7 +751,7 @@ class TagLabTests(TestCase):
     def test_ui_tag_controls_and_browser_js(self):
         html=(LAB/"index.html").read_text()
         for key in ("tagPane","courtmap","courtSurface","robotPose","tagSize","tagHeight","noiseSigma",
-                    "tagImage","startTag","moveRobot","applyNoise",
+                    "tagImage","start","moveRobot","applyNoise",
                     "distanceRun","headingRun","distanceChart","headingChart",
                     "sweepStatus","tagCpu"):
             self.assertIn(f'id="{key}"',html)

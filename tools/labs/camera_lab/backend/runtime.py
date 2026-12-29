@@ -243,10 +243,10 @@ class Lab:
     def start_tags(self, data):
         if not isinstance(data, dict) or set(data) != {"camera", "tag"}:
             raise ValueError("Specify camera and tag configurations")
-        saved_camera = read_lab_yaml("camera")
-        # AprilTags Lab consumes the Camera Lab's explicit saved YAML. Live
-        # unsaved camera controls cannot silently override a calibrated handoff.
-        cfg = validate(saved_camera if saved_camera is not None else data["camera"])
+        # The combined lab tests the camera settings currently selected in
+        # the UI alongside the live AprilTag detector. Load YAML remains an
+        # explicit user action; a previous save never silently overrides edits.
+        cfg = validate(data["camera"])
         tag = validate_tag(data["tag"])
         with self.lock:
             self.stop()
@@ -301,10 +301,7 @@ class Lab:
                 raise
             return {"started": True, "mode": "apriltags",
                     "tag": self.tag, "camera": dict(cfg),
-                    "camera_source": (
-                        str(lab_yaml_path("camera")) if saved_camera is not None
-                        else "selected camera controls (no Camera Lab YAML saved)"
-                    ),
+                    "camera_source": "selected camera controls",
                     "lighting_source": str(lab_yaml_path("lighting")),
                     "tag_mount_radius": mount_radius(tag["size"]),
                     "world": path}

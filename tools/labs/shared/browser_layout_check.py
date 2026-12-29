@@ -103,8 +103,15 @@ MEASURE = """() => {
  const selected=paneTabs.filter(b=>b.getAttribute('aria-selected')==='true');
  const card=[...document.querySelectorAll('.sc-card:not(.sc-unboxed):not(.sc-log-content)')].find(visible);
  const c=card&&getComputedStyle(card);
+ const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+ const viewRow=document.querySelector('.sc-camera-tag-view-row');
+ const viewPose=viewRow?.querySelector('.sc-tag-pose'),viewPreview=viewRow?.querySelector('.sc-tag-preview');
+ const experimentStatus=document.querySelector('.sc-actionbar .sc-experiment-status');
+ const actionGroups=document.querySelector('.sc-actionbar .sc-action-groups');
  return {ready:window.__layoutReady,missing,duplicates:ids.length-new Set(ids).size,
    overflow:out,overlaps,scrollWidth:document.documentElement.scrollWidth,
+   cameraTagRow:viewPose&&viewPreview?{pose:rect(viewPose),preview:rect(viewPreview)}:null,
+   actionBarParts:experimentStatus&&actionGroups?{status:rect(experimentStatus),actions:rect(actionGroups)}:null,
    footerHeight:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
    mainWidth:document.querySelector('main.sc-content').getBoundingClientRect().width,
    contentBottomPadding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),
@@ -166,6 +173,20 @@ def run(labs, screenshots=None, chromium=None):
                     result["input_values_preserved"] = initial_values == result.pop("inputs")
                     result["errors"] = errors.copy()
                     records.append(result)
+                    if lab == "camera":
+                        row = result["cameraTagRow"]
+                        assert row is not None, result
+                        if width > 820:
+                            assert abs(row["pose"]["top"] - row["preview"]["top"]) <= 1, result
+                            assert abs(row["pose"]["width"] - row["preview"]["width"]) <= 2, result
+                        else:
+                            assert row["preview"]["top"] >= row["pose"]["bottom"] - 1, result
+                        bar = result["actionBarParts"]
+                        assert bar is not None, result
+                        if width > 900:
+                            assert bar["status"]["right"] <= bar["actions"]["left"] + 1, result
+                        else:
+                            assert bar["status"]["bottom"] <= bar["actions"]["top"] + 1, result
                     assert not errors, result
                     assert result["ready"] and not result["ready"]["missingIds"], result
                     assert not result["missing"] and not result["duplicates"], result

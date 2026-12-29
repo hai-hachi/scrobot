@@ -3,11 +3,11 @@
 This version is **rebuilt from scratch**. It uses none of the former
 `tools/perception_labs` code, training logic, Nav2, lighting GUI
 or YOLO files. The Camera performance controls and AprilTags experiment
-now share one workspace: camera settings, received image data and CPU/memory
-occupy the top row, with the AprilTags geometry, pose selector, live POV and
-sweeps below.
+now run as one combined test: camera settings, received image data and CPU/memory
+occupy the top row, shared AprilTag geometry sits below, and the Robot Positioner
+and Live Robot Camera POV share a 50/50 row above the sweeps.
 
-The Camera-only Gazebo world keeps a floor, target and camera rig but now
+The Camera Lab Gazebo world keeps a floor, target and camera rig but now
 uses the **saved Lighting Lab YAML** for its full light array, shadows,
 floor color and venue dimensions. AprilTags mode loads the same saved
 Lighting YAML for the complete court, materials and walls. The scene
@@ -18,10 +18,11 @@ uses a frozen Lighting calibration snapshot until restarted.
 The **Camera Settings**, **Received Image Data**, and **CPU and Memory**
 cards share one row on desktop. **Save YAML** writes the current Camera Lab
 settings; **Load YAML** restores the saved Camera Lab values into the
-controls without restarting or changing a running simulation. **Restart Sim**
-restarts the currently active Camera or AprilTags mode. While either mode is
-running, both Start buttons are disabled so a second simulation cannot be
-started accidentally.
+controls without restarting or changing a running simulation. The single
+**Start Sim** action launches the RGB/depth camera pipeline and AprilTag
+detector together using the currently selected camera settings. **Restart Sim**
+restarts that combined scene; **Stop Sim** stops it. Start is disabled while
+the simulation is running.
 
 The AprilTags position selector uses the same shared court SVG renderer and
 click/drag pose interaction as Lighting and NAV2. Click the venue floor to
@@ -36,10 +37,9 @@ git pull --ff-only origin main
 bash tools/labs/camera_lab/start.sh
 ```
 
-Open **http://127.0.0.1:8769**. Use **Start Camera** or **Start AprilTags**
-to launch the selected mode. Both Start actions are disabled while a Gazebo
-simulation is already running. **Restart Sim** restarts the current mode with
-its current controls; **Stop Sim** stops it.
+Open **http://127.0.0.1:8769** and use **Start Sim** to test the selected
+camera configuration and AprilTag detector together. **Restart Sim** restarts
+the combined scene; **Stop Sim** stops it.
 
 ROS 2 Jazzy, Gazebo Harmonic, `ros_gz_image`, `rclpy` and
 `sensor_msgs` must already be installed. The runner sources
@@ -53,8 +53,7 @@ concurrent Gazebo benchmarks while measuring CPU.
 ### Optional Gazebo desktop UI
 
 The combined workspace has one **Open Gazebo UI / Close Gazebo UI** toggle
-above the Camera and AprilTags controls. Start either mode, then click
-**Open Gazebo UI**. It launches a separate, GUI-only process:
+above the Camera and AprilTags controls. Start the combined simulation, then click **Open Gazebo UI**. It launches a separate, GUI-only process:
 
 ```bash
 gz sim -g -v 3

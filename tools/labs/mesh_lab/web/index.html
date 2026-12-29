@@ -1722,21 +1722,27 @@ poll();refreshAudit();setInterval(poll,1000);
       const tags=byId('tagPane');if(tags){
         tags.classList.add('sc-unboxed');
         const tagLayout=q('.tag-layout',tags);if(tagLayout){
-          const cols=qa(':scope > div',tagLayout);cols.forEach(n=>n.classList.add('sc-card'));
-          // Geometry and robot placement are separate cards rather than one long column.
-          const left=cols[0],marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
-          const pose=marker&&splitAt(left,marker,'Robot pose');
-          if(pose){const holder=el('div','sc-stack');left.replaceWith(holder);move(holder,left,pose);pose.classList.add('sc-tag-pose');}
-          if(cols[1])cols[1].classList.add('sc-tag-preview');
+          const cols=qa(':scope > div',tagLayout),left=cols[0],preview=cols[1];
+          if(left)left.classList.add('sc-card');
+          if(preview)preview.classList.add('sc-card','sc-tag-preview');
+          const marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
+          const pose=marker&&splitAt(left,marker,'Robot positioner');
+          if(pose){
+            pose.classList.add('sc-tag-pose');
+            if(preview){
+              const row=el('div','sc-camera-tag-view-row');
+              move(row,pose,preview);
+              tagLayout.classList.add('sc-camera-tag-workspace');
+              tagLayout.replaceChildren(left,row);
+            }else left.append(pose);
+          }
         }
       }
       group('#cameraPane',[['saveCameraYaml','Save YAML'],['loadCameraYaml','Load YAML'],['publish','Publish']]);
       group('#cameraPane',[['save','Export JSON']]);
-      group('#cameraPane',[['start','Start Camera']]);
       group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish']]);
-      group('#tagPane',[['startTag','Start AprilTags']]);
+      group(null,[['start','Start Sim'],['restart','Restart Sim'],['stop','Stop Sim']]);
       group('#tagPane',[['distanceRun','Distance Sweep'],['headingRun','Heading Sweep'],['cancelSweep','Cancel']]);
-      group(null,[['restart','Restart Sim'],['stop','Stop Sim']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
