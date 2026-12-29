@@ -108,6 +108,7 @@ MEASURE = """() => {
  const viewPose=viewRow?.querySelector('.sc-tag-pose'),viewPreview=viewRow?.querySelector('.sc-tag-preview');
  const cameraCardIds=['tagGeometryCard','cameraSettingsCard','imageCard','cpuCard'];
  const cameraCards=cameraCardIds.map(id=>{const e=document.getElementById(id);return e?rect(e):null;});
+ const cameraCardOrder=cameraCardIds.map(id=>{const e=document.getElementById(id);return e?Number(getComputedStyle(e).order):0;});
  const cameraFields=document.querySelector('#cameraSettingsCard .sc-fields-two');
  const cameraSettingsColumns=cameraFields?getComputedStyle(cameraFields).gridTemplateColumns.split(' ').length:0;
  const cpuTables=[...document.querySelectorAll('#cpuCard .sc-cpu-table')].map(rect);
@@ -116,7 +117,7 @@ MEASURE = """() => {
  return {ready:window.__layoutReady,missing,duplicates:ids.length-new Set(ids).size,
    overflow:out,overlaps,scrollWidth:document.documentElement.scrollWidth,
    cameraTagRow:viewPose&&viewPreview?{pose:rect(viewPose),preview:rect(viewPreview)}:null,
-   cameraCards,cameraSettingsColumns,cpuTables,
+   cameraCards,cameraCardOrder,cameraSettingsColumns,cpuTables,
    actionBarParts:experimentStatus&&actionGroups?{status:rect(experimentStatus),actions:rect(actionGroups)}:null,
    footerHeight:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
    mainWidth:document.querySelector('main.sc-content').getBoundingClientRect().width,
@@ -190,6 +191,7 @@ def run(labs, screenshots=None, chromium=None):
                         if width > 1400:
                             cards = result["cameraCards"]
                             assert all(cards), result
+                            assert result["cameraCardOrder"] == [1, 2, 3, 4], result
                             widths = [card["width"] for card in cards]
                             heights = [card["height"] for card in cards]
                             assert abs(widths[0] - widths[1]) <= 2, result
