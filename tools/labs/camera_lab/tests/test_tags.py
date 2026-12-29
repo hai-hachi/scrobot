@@ -309,7 +309,10 @@ class TagLabTests(TestCase):
         self.assertIn('<script src="/court-map.js"></script>',html)
         self.assertIn('id="courtmap"',html)
         self.assertIn('id="courtSurface"',html)
+        self.assertIn('id="courtTags"',html)
         self.assertIn('id="robotPose"',html)
+        self.assertIn('const tagGroup=$("courtTags");tagGroup.replaceChildren();',html)
+        self.assertIn('window.SCCourtMap.toPixel(tag.x-dx,tag.y-dy,courtVenue)',html)
         self.assertIn(
             ".tag-layout{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr)",
             html)
