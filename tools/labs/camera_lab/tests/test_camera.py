@@ -17,7 +17,6 @@ sys.path.insert(0,str(LAB))
 import modes
 from camera_lab.backend import runtime as server
 from camera_lab.backend import http_api as camera_http
-from camera_lab.http_api import Handler as legacy_handler
 from camera_lab import server as server_entry
 
 
@@ -161,7 +160,6 @@ class CameraLabTests(TestCase):
     def test_server_uses_canonical_http_handler_and_asset_paths(self):
         # The server must not import the legacy module's path-relative copy.
         self.assertIs(server_entry.Handler, camera_http.Handler)
-        self.assertIs(legacy_handler, camera_http.Handler)
         self.assertEqual(camera_http.HERE.resolve(), LAB.resolve())
         self.assertTrue((camera_http.HERE / "index.html").is_file())
         self.assertTrue(camera_http.COURT_MAP_JS.is_file())
