@@ -106,11 +106,17 @@ MEASURE = """() => {
  const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
  const viewRow=document.querySelector('.sc-camera-tag-view-row');
  const viewPose=viewRow?.querySelector('.sc-tag-pose'),viewPreview=viewRow?.querySelector('.sc-tag-preview');
+ const cameraCardIds=['tagGeometryCard','cameraSettingsCard','imageCard','cpuCard'];
+ const cameraCards=cameraCardIds.map(id=>{const e=document.getElementById(id);return e?rect(e):null;});
+ const cameraFields=document.querySelector('#cameraSettingsCard .sc-fields-two');
+ const cameraSettingsColumns=cameraFields?getComputedStyle(cameraFields).gridTemplateColumns.split(' ').length:0;
+ const cpuTables=[...document.querySelectorAll('#cpuCard .sc-cpu-table')].map(rect);
  const experimentStatus=document.querySelector('.sc-actionbar .sc-experiment-status');
  const actionGroups=document.querySelector('.sc-actionbar .sc-action-groups');
  return {ready:window.__layoutReady,missing,duplicates:ids.length-new Set(ids).size,
    overflow:out,overlaps,scrollWidth:document.documentElement.scrollWidth,
    cameraTagRow:viewPose&&viewPreview?{pose:rect(viewPose),preview:rect(viewPreview)}:null,
+   cameraCards,cameraSettingsColumns,cpuTables,
    actionBarParts:experimentStatus&&actionGroups?{status:rect(experimentStatus),actions:rect(actionGroups)}:null,
    footerHeight:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
    mainWidth:document.querySelector('main.sc-content').getBoundingClientRect().width,
@@ -181,6 +187,19 @@ def run(labs, screenshots=None, chromium=None):
                             assert abs(row["pose"]["width"] - row["preview"]["width"]) <= 2, result
                         else:
                             assert row["preview"]["top"] >= row["pose"]["bottom"] - 1, result
+                        if width > 1400:
+                            cards = result["cameraCards"]
+                            assert all(cards), result
+                            widths = [card["width"] for card in cards]
+                            heights = [card["height"] for card in cards]
+                            assert abs(widths[0] - widths[1]) <= 2, result
+                            assert abs(widths[2] - widths[3]) <= 2, result
+                            assert abs(widths[2] - 3 * widths[0]) <= 5, result
+                            assert max(heights) - min(heights) <= 1, result
+                            assert result["cameraSettingsColumns"] == 2, result
+                            assert len(result["cpuTables"]) == 2, result
+                            assert abs(result["cpuTables"][0]["top"] -
+                                       result["cpuTables"][1]["top"]) <= 1, result
                         bar = result["actionBarParts"]
                         assert bar is not None, result
                         if width > 900:
