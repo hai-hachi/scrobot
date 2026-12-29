@@ -269,7 +269,7 @@ class TagLabTests(TestCase):
         finally:
             lab.stop()
 
-    def test_camera_and_apriltags_tabs_are_siblings_at_full_width(self):
+    def test_camera_and_apriltags_share_one_visible_workspace(self):
         html=(LAB/"index.html").read_text()
 
         class ElementParents(HTMLParser):
@@ -277,12 +277,14 @@ class TagLabTests(TestCase):
                 super().__init__()
                 self.stack=[]
                 self.parents={}
+                self.attributes={}
 
             def handle_starttag(self,tag,attrs):
                 attrs=dict(attrs)
                 element_id=attrs.get("id")
                 if element_id in ("cameraPane","tagPane"):
                     self.parents[element_id]=tuple(self.stack)
+                    self.attributes[element_id]=attrs
                 if tag not in {"meta","link","input","img","hr","br"}:
                     self.stack.append(tag)
 
@@ -299,12 +301,20 @@ class TagLabTests(TestCase):
         p.feed(html)
         self.assertEqual(p.parents["cameraPane"],("html","body","div","main"))
         self.assertEqual(p.parents["tagPane"],("html","body","div","main"))
-        self.assertIn("[hidden]{display:none!important}",html)
-        self.assertIn('$("cameraPane").hidden=name!=="camera"',html)
-        self.assertIn('$("tagPane").hidden=name!=="apriltags"',html)
+        self.assertNotIn("hidden",p.attributes["cameraPane"])
+        self.assertNotIn("hidden",p.attributes["tagPane"])
+        self.assertNotIn('id="cameraTab"',html)
+        self.assertNotIn('id="tagTab"',html)
+        self.assertNotIn("function setTab(name)",html)
+        self.assertIn('<script src="/court-map.js"></script>',html)
+        self.assertIn('id="courtmap"',html)
+        self.assertIn('id="courtSurface"',html)
+        self.assertIn('id="robotPose"',html)
         self.assertIn(
             ".tag-layout{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr)",
             html)
+        self.assertIn("function syncSimulationActions()",html)
+        self.assertIn("function applyCameraSettings(settings)",html)
 
     def test_server_opens_browser_tab_by_default_with_opt_out(self):
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
@@ -727,7 +737,7 @@ class TagLabTests(TestCase):
 
     def test_ui_tag_controls_and_browser_js(self):
         html=(LAB/"index.html").read_text()
-        for key in ("tagPane","courtMap","tagSize","tagHeight","noiseSigma",
+        for key in ("tagPane","courtmap","courtSurface","robotPose","tagSize","tagHeight","noiseSigma",
                     "tagImage","startTag","moveRobot","applyNoise",
                     "distanceRun","headingRun","distanceChart","headingChart",
                     "sweepStatus","tagCpu"):
