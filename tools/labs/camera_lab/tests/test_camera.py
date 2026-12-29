@@ -90,7 +90,7 @@ class CameraLabTests(TestCase):
 
     def test_gazebo_transport_queue_limits_are_process_specific(self):
         lab=server.Lab()
-        with mock.patch.object(lab,"environment",return_value={"BASE":"1"}):
+        with mock.patch.object(lab,"environment",side_effect=lambda:{"BASE":"1"}):
             gazebo=lab.process_environment("gazebo")
             bridge=lab.process_environment("image_bridge")
             monitor=lab.process_environment("monitor")
