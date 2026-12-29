@@ -94,7 +94,32 @@ def tag_world(cam_settings, tag_config, destination, tag_model, lighting=None):
         f'{tag_config["robot_x"]} {tag_config["robot_y"]} 0 0 0 '
         f'{__import__("math").radians(tag_config["robot_yaw"]):.9f}'
     )
+    # The camera is the moving viewpoint for pose tests. A static model can
+    # accept a set_pose command but may not remain a controllable sensor rig
+    # across physics updates. Use a kinematic, gravity-free rigid link instead.
+    static = rig.find("static")
+    if static is None:
+        static = ET.SubElement(rig, "static")
+    static.text = "false"
     link = rig.find("link")
+    gravity = link.find("gravity")
+    if gravity is None:
+        gravity = ET.SubElement(link, "gravity")
+    gravity.text = "false"
+    kinematic = link.find("kinematic")
+    if kinematic is None:
+        kinematic = ET.SubElement(link, "kinematic")
+    kinematic.text = "true"
+    inertial = link.find("inertial")
+    if inertial is None:
+        inertial = ET.SubElement(link, "inertial")
+        ET.SubElement(inertial, "mass").text = "0.5"
+        inertia = ET.SubElement(inertial, "inertia")
+        for name, value in (
+            ("ixx", "0.01"), ("iyy", "0.01"), ("izz", "0.01"),
+            ("ixy", "0"), ("ixz", "0"), ("iyz", "0"),
+        ):
+            ET.SubElement(inertia, name).text = value
     marker = ET.SubElement(link, "visual", name="robot_proxy")
     geom = ET.SubElement(marker, "geometry")
     box = ET.SubElement(geom, "box")
