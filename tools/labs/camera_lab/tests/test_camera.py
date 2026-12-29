@@ -34,10 +34,19 @@ class CameraLabTests(TestCase):
             {**modes.DEFAULT,"color_fps":60},
             {**modes.DEFAULT,"depth_fps":120},
             {**modes.DEFAULT,"color":"1024x768"},
+            {**modes.DEFAULT,"depth_enabled":"false"},
             {**modes.DEFAULT,"extra":True},
         ):
             with self.assertRaises(ValueError):
                 modes.validate(bad)
+
+    def test_camera_runtime_always_enables_depth_even_for_legacy_yaml(self):
+        disabled = {**modes.DEFAULT, "depth_enabled": False}
+        normalized = server.validate_camera_settings(disabled)
+        self.assertTrue(normalized["depth_enabled"])
+        self.assertEqual(normalized["color"], disabled["color"])
+        self.assertEqual(normalized["depth"], disabled["depth"])
+        self.assertTrue(modes.validate(normalized)["depth_enabled"])
 
     def test_expected_uncompressed_ros_bytes_not_usb_bytes(self):
         predicted=modes.expected_mb_s(modes.DEFAULT)
@@ -45,8 +54,7 @@ class CameraLabTests(TestCase):
         self.assertAlmostEqual(predicted["depth"],24.422,places=3)
         self.assertAlmostEqual(predicted["total"],65.894,places=3)
         off={**modes.DEFAULT,"depth_enabled":False}
-        self.assertTrue(modes.validate(off)["depth_enabled"])
-        self.assertAlmostEqual(modes.expected_mb_s(off)["depth"],predicted["depth"])
+        self.assertEqual(modes.expected_mb_s(off)["depth"],0)
 
     def test_minimal_sensor_world_and_scene(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -65,7 +73,7 @@ class CameraLabTests(TestCase):
             self.assertEqual(len(root.findall(".//model")),3)
             modes.world({**modes.DEFAULT,"depth_enabled":False},output)
             sensors=ET.parse(output).getroot().findall(".//sensor")
-            self.assertEqual(len(sensors),2)
+            self.assertEqual(len(sensors),1)
             modes.world({"color":"1920x1080","color_fps":30,
                          "depth":"424x240","depth_fps":90,
                          "depth_enabled":True},output)
@@ -132,10 +140,10 @@ class CameraLabTests(TestCase):
                         "save","saveCameraYaml","loadCameraYaml","publish",
                         "rgbRate","depthRate","totalRate","processes"):
             self.assertIn(f'id="{control}"',html)
-        self.assertIn('id="courtmap"',html)
-        self.assertIn('<script src="/court-map.js"></script>',html)
         self.assertNotIn('id="depth_enabled"',html)
         self.assertIn("depth_enabled:true",html)
+        self.assertIn('id="courtmap"',html)
+        self.assertIn('<script src="/court-map.js"></script>',html)
         self.assertIn('function syncSimulationActions()',html)
         self.assertIn('$("start").disabled=busy||running',html)
         self.assertNotIn('id="startTag"',html)

@@ -48,11 +48,7 @@ def validate(data):
         raise ValueError("Depth FPS is unsupported for the selected resolution")
     if type(data["depth_enabled"]) is not bool:
         raise ValueError("depth_enabled must be a boolean")
-    # Depth is a permanent part of the Camera Lab benchmark. Accept older YAML
-    # records for compatibility, but normalize their disabled flag to enabled.
-    result = dict(data)
-    result["depth_enabled"] = True
-    return result
+    return dict(data)
 
 
 def expected_mb_s(settings):

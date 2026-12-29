@@ -45,6 +45,15 @@ RESULTS = ROOT / "evaluation_results/camera_lab"
 PUBLISHED = ROOT / "src/scrobot_simulation/config/camera_calibration.yaml"
 
 
+def validate_camera_settings(data):
+    """Camera Lab policy: always run the RGB and depth sensors together."""
+    if not isinstance(data, dict):
+        raise ValueError("Invalid camera configuration")
+    normalized = dict(data)
+    normalized["depth_enabled"] = True
+    return validate(normalized)
+
+
 def proc_tree(pid):
     pending, seen = [int(pid)], set()
     while pending:
@@ -80,7 +89,7 @@ class Lab:
     def __init__(self):
         RESULTS.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
-        self.settings = validate(read_lab_yaml("camera") or dict(DEFAULT))
+        self.settings = validate_camera_settings(read_lab_yaml("camera") or dict(DEFAULT))
         self.procs = {}
         self.logs = {}
         self.started_at = None
@@ -189,7 +198,7 @@ class Lab:
             return {"stopped": True}
 
     def start(self, data):
-        cfg = validate(data)
+        cfg = validate_camera_settings(data)
         with self.lock:
             self.stop()
             self.settings = cfg
@@ -254,7 +263,7 @@ class Lab:
         # The combined lab tests the camera settings currently selected in
         # the UI alongside the live AprilTag detector. Load YAML remains an
         # explicit user action; a previous save never silently overrides edits.
-        cfg = validate(data["camera"])
+        cfg = validate_camera_settings(data["camera"])
         tag = validate_tag(data["tag"])
         with self.lock:
             self.stop()
@@ -343,7 +352,7 @@ class Lab:
     def save_lab_camera_yaml(self, data):
         """Save the selected camera settings; never publish production here."""
         with self.lock:
-            cfg = validate(data)
+            cfg = validate_camera_settings(data)
             path = save_lab_yaml("camera", cfg, validator=validate)
             return {"saved": str(path), "settings": cfg}
 
@@ -878,7 +887,7 @@ class Lab:
             cfg = read_lab_yaml("camera")
             if cfg is None:
                 raise ValueError("Save Camera Lab YAML before publishing to main simulation")
-            cfg = validate(cfg)
+            cfg = validate_camera_settings(cfg)
             if not PUBLISHED.is_file():
                 raise FileNotFoundError("Missing main simulation camera YAML")
             color_width, color_height = map(int, cfg["color"].split("x"))
