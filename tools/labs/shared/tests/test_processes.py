@@ -24,11 +24,12 @@ class ProcessTests(unittest.TestCase):
     def test_graceful_shutdown_waits_for_the_entire_group(self, kill):
         proc = Mock(pid=123)
         proc.poll.return_value = None
-        kill.side_effect = [None, ProcessLookupError]
+        kill.side_effect = [None, None, ProcessLookupError]
         self.assertTrue(stop_process(proc, timeouts=(0, 0, 0)))
         self.assertEqual(
             kill.call_args_list,
-            [unittest.mock.call(123, signal.SIGINT),
+            [unittest.mock.call(123, 0),
+             unittest.mock.call(123, signal.SIGINT),
              unittest.mock.call(123, 0)],
         )
         proc.wait.assert_called_once_with(timeout=0)
