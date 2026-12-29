@@ -42,6 +42,17 @@ pre{font-size:11px;max-height:175px;overflow:auto;background:#10202d;padding:12p
 #tagCharts>div{min-width:0}
 #tagCharts canvas{width:100%;height:225px;background:#10202d;border:1px solid var(--line);border-radius:7px}
 .field-readout{font-size:12px;color:var(--good)}
+body.sc-camera main.sc-content .sc-camera-grid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;
+}
+body.sc-camera main.sc-content .sc-camera-grid>.card{min-width:0;margin:0}
+body.sc-camera #courtmap{
+ display:block;width:100%;height:auto;aspect-ratio:2/1;max-height:none;
+ border:1px solid var(--sc-line);border-radius:6px;background:#152b36;
+ cursor:crosshair;touch-action:none;
+}
+@media(max-width:1200px){body.sc-camera main.sc-content .sc-camera-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){body.sc-camera main.sc-content .sc-camera-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1000px){.tag-layout,#tagCharts{grid-template-columns:1fr}}
 @media(max-width:820px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:500px){main{padding:12px}.card{padding:14px}.cols{grid-template-columns:1fr}}
@@ -1067,16 +1078,13 @@ async function scStatusRequest(url, options) {
     throw error;
   }
 }
-</script></head>
+</script><script src="/court-map.js"></script>
+</head>
 <body data-sc-message-prototype="shared">
 <div class="sc-shell">
 <main class="sc-content">
 <h1>SCROBOT Camera & AprilTags Labs</h1>
 <p class="hint sc-description">RealSense D435i USB 3 · Gazebo Harmonic · ROS 2 Jazzy · independent camera and fiducial benchmarks</p>
-<div class="tabs">
-<button id="cameraTab" class="active">Camera Lab</button>
-<button id="tagTab">AprilTags Lab</button>
-</div>
 <div class="buttons" id="gazeboGuiControls" style="align-items:center;margin:14px 0">
  <button id="toggleGazeboGui" disabled>Open Gazebo UI</button>
  <span id="gazeboGuiStatus" class="hint" role="status" aria-live="polite">Start a simulation to enable the Gazebo desktop view.</span>
@@ -1092,20 +1100,21 @@ async function scStatusRequest(url, options) {
   <label for="depth_fps">Depth frame rate</label><select id="depth_fps"></select>
   <p class="hint sc-description">Only documented D435i USB 3 resolution/FPS combinations are selectable. RGB and depth rates can differ. Gazebo does not simulate USB bus limits.</p>
   <div class="buttons">
-   <button class="primary" id="start">Start Simulation</button>
-   <button id="stop">Stop Simulation</button>
+   <button class="primary" id="start" disabled>Start Simulation</button>
+   <button id="restart" disabled>Restart Simulation</button>
+   <button id="stop" disabled>Stop Simulation</button>
   </div>
   <div id="health" class="status">Ready. Select a camera mode and start.</div>
   <p class="hint sc-description">Runs isolated Gazebo sensors and ROS image bridge. Use the optional Gazebo UI control above to inspect the scene; the server normally runs headless. No AprilTags, YOLO, controllers or robot navigation in Camera mode.</p>
   <div class="buttons">
    <button id="save">Export Benchmark JSON</button>
    <button id="saveCameraYaml" class="primary">Save YAML</button>
+   <button id="loadCameraYaml" disabled>Load YAML</button>
    <button id="publish">Publish to Main Simulation</button>
   </div>
   <p id="cameraYamlStatus" class="hint sc-description">Save Camera Lab YAML, then publish it separately when ready.</p>
  </section>
- <div>
-  <section class="card">
+ <section class="card">
    <h2>Received image data</h2>
    <div class="stats">
     <div class="stat"><small>RGB received</small><strong id="rgbRate">—</strong><span>MB/s, wall-clock</span></div>
@@ -1127,10 +1136,8 @@ async function scStatusRequest(url, options) {
    </table></div>
    <p class="hint sc-description">CPU includes each process's children. 100% = one fully occupied logical CPU core; multi-core usage may exceed 100%. RAM is summed RSS and can double-count shared pages.</p>
   </section>
-
- </div>
 </div>
-<section class="card" id="tagPane" hidden>
+<section class="card" id="tagPane">
  <h2>AprilTags Lab — robot pose, physical tag geometry and real detections</h2>
  <p class="hint sc-description">Four real AprilTag 16h5 textures (IDs 0–3), mounted as two outward-facing plates on each badminton net pole. The scene uses the published court geometry and one lightweight light. AprilTag detections come from the actual <code>apriltag_ros</code> detector, not generated overlay boxes.</p>
  <p id="tagActionStatus" class="status" role="status" aria-live="polite">AprilTags Lab ready. Start the scene to enable pose controls and sweeps.</p>
@@ -1157,7 +1164,7 @@ async function scStatusRequest(url, options) {
    </div>
    <p id="mountRadius" class="hint sc-description">Mount radius will be computed automatically to avoid plate intersections.</p>
    <div class="buttons">
-    <button class="primary" id="startTag">Start Simulation</button>
+    <button class="primary" id="startTag" disabled>Start Simulation</button>
     <button id="applyNoise">Apply RGB Noise</button>
    </div>
    <div class="buttons">
@@ -1172,12 +1179,13 @@ async function scStatusRequest(url, options) {
    <p id="tagPublishStatus" class="hint sc-description">Publish running tag size, height and calculated mount radius to the main court and detector configuration. Lab-only RGB noise will not be published.</p>
    <p class="hint sc-description">After changing tag size or height, press <b>Apply geometry to all 4 tags</b> (the lab scene restarts). Gaussian noise modifies RGB pixels <b>before detection</b> without restarting Gazebo.</p>
    <h3>Place the robot on the court</h3>
-   <svg id="courtMap" viewBox="40 45 680 340" aria-label="Click anywhere on the published venue floor including outside the badminton court to set robot X and Y" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
+   <svg id="courtmap" class="map sc-court-viewport" viewBox="40 45 680 340"
+        role="img" aria-label="Click to place the robot; drag to set its heading"
+        preserveAspectRatio="xMidYMid meet">
     <g id="courtSurface"></g>
-    <g id="courtTags"></g><g id="robotMarker"></g>
-    <text x="36" y="27" fill="#d6efe7" font-size="15">Lighting Lab venue, including outer clearance (+Y above)</text>
-    <text x="36" y="397" fill="#d6efe7" font-size="14">Click inside outer floor to place robot · gold arrow = robot heading</text>
+    <g id="robotPose"></g>
    </svg>
+   <p class="hint sc-description">Click the venue floor to set X/Y; drag from the robot marker to set heading. The viewport uses the shared NAV2 court geometry.</p>
    <p id="venueCaption" class="hint">Loading Lighting Lab clearance and published venue dimensions…</p>
    <div class="tag-columns">
     <div><label for="robotX">Robot X (m)</label><input id="robotX" type="number" min="-10.2" max="10.2" step="0.1" value="1.47"/></div>
@@ -1271,7 +1279,7 @@ async function scStatusRequest(url, options) {
 </div>
 <script>
 const $ = id => document.getElementById(id);
-let modes=null, started=false, busy=false, currentTab="camera",
+let modes=null, busy=false,
     live=null, tagImageUrl=null, sweepCache={distance:[],heading:[]},
     minimumTagEpoch=0,
     venue={floor_x:21,floor_y:12,limit_x:10.2,limit_y:5.7,clearance_x:2.8,clearance_y:2.4};
@@ -1300,12 +1308,20 @@ function notify(message,error=false){
  if(window.SCROBOT?.notify){window.SCROBOT.notify(message,severity);return;}
  (window.__scPendingNotifications ||= []).push({message,severity});
 }
+function syncSimulationActions(){
+ const running=!!live?.processes?.gazebo;
+ $("start").disabled=busy||running;
+ $("startTag").disabled=busy||running;
+ $("restart").disabled=busy||!running;
+ $("stop").disabled=busy||!running;
+ $("loadCameraYaml").disabled=busy||!live?.lab_yaml?.camera?.saved;
+}
 async function action(fn){
  if(busy)return;
- busy=true;
+ busy=true;syncSimulationActions();
  try{await fn()}
  catch(err){notify(err.message,true)}
- finally{busy=false}
+ finally{busy=false;syncSimulationActions()}
 }
 function setOptions(id,values,selected){
  const element=$(id);element.replaceChildren();
@@ -1316,6 +1332,13 @@ function refreshFps(stream,prior){
  const resolution=$(stream).value;
  const allowed=modes[stream][resolution].map(String);
  setOptions(stream+"_fps",allowed,allowed.includes(String(prior))?String(prior):allowed[0]);
+}
+function applyCameraSettings(settings){
+ for(const stream of ["color","depth"]){
+  setOptions(stream,Object.keys(modes[stream]),settings[stream]);
+  refreshFps(stream,String(settings[stream+"_fps"]));
+ }
+ $("depth_enabled").checked=!!settings.depth_enabled;
 }
 function tagForm(){
  return {
@@ -1346,74 +1369,59 @@ function tagPosition(id){
  return {x:radius*Math.cos(a),y:(id%2===0?3.05:-3.05)+radius*Math.sin(a),
          z:cfg.height,yaw:a};
 }
-function mapX(x){return 380+x*315/(venue.floor_x/2)}
-function mapY(y){return 215-y*160/(venue.floor_y/2)}
+function courtTag(name,attrs){
+ const node=document.createElementNS("http://www.w3.org/2000/svg",name);
+ for(const [key,value] of Object.entries(attrs||{}))node.setAttribute(key,String(value));
+ return node;
+}
+let courtVenue={x:venue.floor_x,y:venue.floor_y};
+const poseMap=$("courtmap");
+function plotCourtCircle(group,x,y,radiusMeters,fill){
+ const [px,py]=window.SCCourtMap.toPixel(x,y,courtVenue);
+ group.append(courtTag("ellipse",{
+  cx:px,cy:py,rx:radiusMeters*680/courtVenue.x,
+  ry:radiusMeters*340/courtVenue.y,fill,stroke:"none","stroke-width":0
+ }));
+ return [px,py];
+}
 function drawCourt(){
- if(!$("courtMap"))return;
- const val=tagForm(),toX=mapX,toY=mapY;
- const svgNS="http://www.w3.org/2000/svg";
- const surface=$("courtSurface");surface.replaceChildren();
- function shape(tag,attributes){
-  const e=document.createElementNS(svgNS,tag);
-  for(const [key,value] of Object.entries(attributes))e.setAttribute(key,String(value));
-  surface.append(e);return e;
- }
- const rect=(x0,y0,x1,y1,attributes={})=>shape("rect",{
-  x:toX(x0),y:toY(y1),width:toX(x1)-toX(x0),
-  height:toY(y0)-toY(y1),...attributes
- });
- const line=(x0,y0,x1,y1,color="#e9f6f2",sw=1.5)=>shape("line",{
-  x1:toX(x0),y1:toY(y0),x2:toX(x1),y2:toY(y1),
-  stroke:color,"stroke-width":sw
- });
- rect(-venue.floor_x/2,-venue.floor_y/2,venue.floor_x/2,venue.floor_y/2,{
-  fill:"#152b36",stroke:"#456477","stroke-width":2,rx:4
- });
- rect(-7.7,-3.6,7.7,3.6,{
-  fill:"#203e46",stroke:"#9bb7c7","stroke-width":2
- });
- for(const x of [-3.9,0,3.9])line(x,-3.6,x,3.6,"#9bb7c7",1.4);
- line(-7.7,0,7.7,0,"#9bb7c7",1.4);
- line(0,-3.6,0,3.6,"#d8d0aa",2.5);
- for(const y of [-3.05,3.05])shape("circle",{
-  cx:toX(0),cy:toY(y),r:5,fill:"#cbd5df"
- });
- const marker=$("robotMarker");marker.replaceChildren();
- const group=$("courtTags");group.replaceChildren();
- for(let id=0;id<4;id++){
-  const p=tagPosition(id),half=val.size*8/6/2;
-  const dx=-Math.sin(p.yaw)*half,dy=Math.cos(p.yaw)*half;
-  const plate=document.createElementNS(svgNS,"line");
-  for(const [k,v] of Object.entries({x1:toX(p.x-dx),y1:toY(p.y-dy),x2:toX(p.x+dx),y2:toY(p.y+dy),stroke:id===val.tag_id?"#ffe78b":"#ffffff","stroke-width":.006*Math.min(630/venue.floor_x,320/venue.floor_y)}))plate.setAttribute(k,v);
-  group.append(plate);
- }
- const arrow=document.createElementNS(svgNS,"path");
- arrow.setAttribute("d","M 18 0 L -10 -9 L -6 0 L -10 9 Z");
- arrow.setAttribute("transform","translate("+toX(val.robot_x)+","+toY(val.robot_y)+") rotate("+(-val.robot_yaw)+")");
- arrow.setAttribute("fill","#f8b64d");
- arrow.setAttribute("stroke","#141e25");
- arrow.setAttribute("stroke-width","2");
- marker.append(arrow);
+ if(!poseMap||!window.SCCourtMap)return;
+ courtVenue={x:venue.floor_x,y:venue.floor_y};
+ window.SCCourtMap.drawSurface($("courtSurface"),courtVenue,courtTag,plotCourtCircle);
+ const marker=$("robotPose");
+ marker.replaceChildren();
+ window.SCCourtMap.drawPoseMarker(
+  marker,Number($("robotX").value),Number($("robotY").value),
+  Number($("robotYaw").value),courtVenue,courtTag,{color:"#4ae0b0"}
+ );
 }
-function setTab(name){
- currentTab=name;
- $("cameraPane").hidden=name!=="camera";
- $("tagPane").hidden=name!=="apriltags";
- $("cameraTab").classList.toggle("active",name==="camera");
- $("tagTab").classList.toggle("active",name==="apriltags");
+let poseDrag=null;
+function posePoint(evt){
+ const point=poseMap.createSVGPoint();point.x=evt.clientX;point.y=evt.clientY;
+ return point.matrixTransform(poseMap.getScreenCTM().inverse());
 }
-$("cameraTab").onclick=()=>setTab("camera");
-$("tagTab").onclick=()=>setTab("apriltags");
-$("courtMap").onclick=evt=>{
-  const svg=$("courtMap"),point=svg.createSVGPoint();
-  point.x=evt.clientX;point.y=evt.clientY;
-  const local=point.matrixTransform(svg.getScreenCTM().inverse());
-  $("robotX").value=Math.max(-venue.limit_x,Math.min(venue.limit_x,
-     (local.x-380)*(venue.floor_x/2)/315)).toFixed(2);
-  $("robotY").value=Math.max(-venue.limit_y,Math.min(venue.limit_y,
-     (215-local.y)*(venue.floor_y/2)/160)).toFixed(2);
+poseMap.addEventListener("pointerdown",evt=>{
+ if(evt.button!==0)return;
+ const point=posePoint(evt);
+ const [worldX,worldY]=window.SCCourtMap.toWorld(point.x,point.y,courtVenue);
+ $("robotX").value=Math.max(-venue.limit_x,Math.min(venue.limit_x,worldX)).toFixed(2);
+ $("robotY").value=Math.max(-venue.limit_y,Math.min(venue.limit_y,worldY)).toFixed(2);
+ const [px,py]=window.SCCourtMap.toPixel(
+  Number($("robotX").value),Number($("robotY").value),courtVenue);
+ poseDrag={id:evt.pointerId,x:px,y:py};
+ poseMap.setPointerCapture(evt.pointerId);drawCourt();
+});
+function poseHeading(evt){
+ if(!poseDrag||evt.pointerId!==poseDrag.id)return;
+ const point=posePoint(evt),dx=point.x-poseDrag.x,dy=poseDrag.y-point.y;
+ if(Math.hypot(dx,dy)>4){
+  $("robotYaw").value=(Math.atan2(dy,dx)*180/Math.PI).toFixed(1);
   drawCourt();
- };
+ }
+}
+poseMap.addEventListener("pointermove",poseHeading);
+poseMap.addEventListener("pointerup",evt=>{poseHeading(evt);poseDrag=null;});
+poseMap.addEventListener("pointercancel",()=>{poseDrag=null;});
 function sweepRequest(kind){
  const payload={
   kind,tag_id:Number($("tagId").value),
@@ -1456,14 +1464,24 @@ $("headOn").onclick=()=>{
 };
 $("start").onclick=()=>action(async()=>{
  await request("/api/start",form());
- started=true;
- $("message").textContent="Started. Wait for RGB/depth samples, then compare actual FPS and CPU.";
+ notify("Camera simulation started. Waiting for fresh RGB/depth frames.");
  await poll();
 });
 $("stop").onclick=()=>action(async()=>{
  await request("/api/stop",{});
- started=false;
- $("message").textContent="Stopped.";
+ notify("Camera simulation stopped.");
+ await poll();
+});
+$("restart").onclick=()=>action(async()=>{
+ const mode=live?.mode==="apriltags"?"apriltags":"camera";
+ if(mode==="apriltags"){
+  const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});
+  if(result.camera)applyCameraSettings(result.camera);
+  notify("AprilTags simulation restarted with the current tag configuration.");
+ }else{
+  await request("/api/start",form());
+  notify("Camera simulation restarted with the current camera configuration.");
+ }
  await poll();
 });
 $("toggleGazeboGui").onclick=()=>action(async()=>{
@@ -1488,6 +1506,16 @@ $("saveCameraYaml").onclick=()=>action(async()=>{
  $("message").textContent="Saved "+result.saved+". Main simulation unchanged.";
  await poll();
 });
+$("loadCameraYaml").onclick=()=>action(async()=>{
+ if(!live?.lab_yaml?.camera?.saved)throw Error("No saved Camera Lab YAML is available yet.");
+ const response=await scStatusRequest("/api/modes",{cache:"no-store"});
+ if(!response.ok)throw Error("Unable to read saved Camera Lab YAML (HTTP "+response.status+").");
+ const payload=await response.json();
+ if(!payload.default)throw Error("Camera Lab YAML did not return a saved configuration.");
+ modes=payload;
+ applyCameraSettings(payload.default);
+ notify("Loaded saved Camera Lab YAML into Camera settings.");
+});
 $("startTag").onclick=()=>action(async()=>{
  const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});
  if(result.camera){
@@ -1497,7 +1525,6 @@ $("startTag").onclick=()=>action(async()=>{
   }
   $("depth_enabled").checked=result.camera.depth_enabled;
  }
- setTab("apriltags");
  notify("AprilTags scene starting with camera from "+(result.camera_source||"saved Camera Lab YAML")+
   " and lights/venue from "+(result.lighting_source||"Lighting Lab YAML")+
   ". Wait for live images before moving the robot.");
@@ -1539,7 +1566,6 @@ $("saveTagYaml").onclick=()=>action(async()=>{
  await poll();
 });
 $("publishTags").onclick=()=>action(async()=>{
- if(currentTab!=="apriltags")throw Error("Open AprilTags Lab first.");
  if(!live?.lab_yaml?.apriltags?.saved)
   throw Error("Click Save AprilTags Lab YAML before publishing.");
  if(!confirm("Publish the SAVED AprilTags Lab YAML size, height and calculated pole radius to production court_landmarks.yaml AND perception.yaml? This also updates the shared physical AprilTag detector configuration, so real tags must have the same size. Previous YAMLs are backed up. Gaussian pixel noise stays lab-only. Rebuild and restart the main simulation to apply."))return;
@@ -1836,8 +1862,7 @@ function renderTag(s){
  renderSweep(s.sweep);
 }
 async function showTagFrame(){
- if(currentTab!=="apriltags"||live?.mode!=="apriltags"||
-    live?.phase!=="streaming")return;
+ if(live?.mode!=="apriltags"||live?.phase!=="streaming")return;
  try{
   const res=await scStatusRequest("/api/tag/image",{cache:"no-store"});
   if(!res.ok)return;
@@ -1908,6 +1933,7 @@ function update(s){
     s.lab_yaml.camera.path:
     "No saved Camera Lab YAML yet. Click Save Camera Lab YAML.";
  live=s;
+ syncSimulationActions();
  renderTag(s);
 }
 async function poll(){
@@ -1929,11 +1955,8 @@ async function initialize(){
      (venue.lighting_config_matches_published_floor?"":
       " Note: Lighting Lab YAML differs from published court SDF; this lab rebuilds its venue from the saved Lighting Lab YAML. Publish Lighting Lab calibration separately to update the main world.");
  }
- for(const name of ["color","depth"]){
-  setOptions(name,Object.keys(modes[name]),modes.default[name]);
-  refreshFps(name,modes.default[name+"_fps"]);
- }
- $("depth_enabled").checked=modes.default.depth_enabled;
+ applyCameraSettings(modes.default);
+ drawCourt();
  $("chartMetric").addEventListener("change",()=>{
    drawSweepPlot("distanceChart",sweepCache.distance,"m");
    drawSweepPlot("headingChart",sweepCache.heading,"deg");
