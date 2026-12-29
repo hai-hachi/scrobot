@@ -395,7 +395,7 @@ class Lab:
             values = [part.strip() for part in line.strip("[]").split("|")]
             if len(values) < 3:
                 values = re.findall(
-                    r"[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?",
+                    r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?",
                     line,
                 )
             try:
@@ -416,7 +416,7 @@ class Lab:
 
     def read_gazebo_robot_pose(self):
         result = subprocess.run(
-            ["gz", "model", "-m", "camera_rig"],
+            ["gz", "model", "-m", "camera_rig", "--pose"],
             env=self.environment(), text=True, capture_output=True, timeout=5,
         )
         if result.returncode:
