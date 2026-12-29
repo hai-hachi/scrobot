@@ -208,7 +208,6 @@
       const logs=fromHeading('Runtime logs');if(logs)diagnostics([logs]);
       [aside,data].filter(Boolean).forEach(n=>{if(!qa('[id]',n).length)n.remove();});
     }else if(lab==='camera'){
-      const nav=q('main > .tabs');existingTabs(nav,[['#cameraTab','#cameraPane','Camera'],['#tagTab','#tagPane','AprilTags']]);
       const camera=byId('cameraPane');if(camera)camera.classList.add('sc-camera-grid');
       const settings=camera&&q(':scope > .card',camera);
       if(settings){
@@ -230,13 +229,13 @@
           if(cols[1])cols[1].classList.add('sc-tag-preview');
         }
       }
-      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish']]);
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['loadCameraYaml','Load YAML'],['publish','Publish']]);
       group('#cameraPane',[['save','Export JSON']]);
-      group('#cameraPane',[['start','Start Sim']]);
+      group('#cameraPane',[['start','Start Camera']]);
       group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish']]);
-      group('#tagPane',[['startTag','Start Sim']]);
+      group('#tagPane',[['startTag','Start AprilTags']]);
       group('#tagPane',[['distanceRun','Distance Sweep'],['headingRun','Heading Sweep'],['cancelSweep','Cancel']]);
-      group(null,[['stop','Stop Sim']]);
+      group(null,[['restart','Restart Sim'],['stop','Stop Sim']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
