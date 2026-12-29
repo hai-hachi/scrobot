@@ -103,6 +103,22 @@ class CameraLabTests(TestCase):
         finally:
             lab.stop()
 
+
+    def test_restart_refuses_to_launch_when_previous_gazebo_group_survives(self):
+        lab=server.Lab()
+        stale=mock.Mock(pid=91001)
+        log=mock.Mock()
+        lab.procs["gazebo"]=stale
+        lab.logs["gazebo"]=log
+        with mock.patch.object(server,"stop_process",return_value=False),\\
+             mock.patch.object(lab,"launch") as launch:
+            with self.assertRaisesRegex(RuntimeError,"gazebo.*91001"):
+                lab.start(dict(modes.DEFAULT))
+            launch.assert_not_called()
+        self.assertIs(lab.procs["gazebo"],stale)
+        self.assertIs(lab.logs["gazebo"],log)
+        log.close.assert_not_called()
+
     def test_yaml_publication_only_from_saved_lab_yaml(self):
         lab=server.Lab()
         lab.phase="streaming"
