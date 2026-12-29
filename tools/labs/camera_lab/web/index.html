@@ -1181,6 +1181,7 @@ async function scStatusRequest(url, options) {
         role="img" aria-label="Click to place the robot; drag to set its heading"
         preserveAspectRatio="xMidYMid meet">
     <g id="courtSurface"></g>
+    <g id="courtTags"></g>
     <g id="robotPose"></g>
    </svg>
    <p class="hint sc-description">Click the venue floor to set X/Y; drag from the robot marker to set heading. The viewport uses the shared NAV2 court geometry.</p>
@@ -1386,6 +1387,19 @@ function drawCourt(){
  if(!poseMap||!window.SCCourtMap)return;
  courtVenue={x:venue.floor_x,y:venue.floor_y};
  window.SCCourtMap.drawSurface($("courtSurface"),courtVenue,courtTag,plotCourtCircle);
+ const tagGroup=$("courtTags");tagGroup.replaceChildren();
+ const selected=Number($("tagId").value);
+ for(let id=0;id<4;id++){
+  const tag=tagPosition(id),half=tagForm().size*8/6/2;
+  const dx=-Math.sin(tag.yaw)*half,dy=Math.cos(tag.yaw)*half;
+  const [x1,y1]=window.SCCourtMap.toPixel(tag.x-dx,tag.y-dy,courtVenue);
+  const [x2,y2]=window.SCCourtMap.toPixel(tag.x+dx,tag.y+dy,courtVenue);
+  tagGroup.append(courtTag("line",{
+   x1,y1,x2,y2,
+   stroke:id===selected?"#ffe78b":"#ffffff",
+   "stroke-width":.006*Math.min(680/courtVenue.x,340/courtVenue.y)
+  }));
+ }
  const marker=$("robotPose");
  marker.replaceChildren();
  window.SCCourtMap.drawPoseMarker(
