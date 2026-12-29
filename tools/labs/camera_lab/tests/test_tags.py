@@ -813,7 +813,7 @@ class TagLabTests(TestCase):
             again=lab.open_gazebo_gui()
             self.assertTrue(again["already_open"])
             spawned.assert_called_once()
-        with mock.patch.object(server,"stop_process") as terminate:
+        with mock.patch.object(server,"stop_process",return_value=True) as terminate:
             closed=lab.close_gazebo_gui()
             self.assertFalse(closed["open"])
             terminate.assert_called_once_with(gui)
@@ -841,7 +841,7 @@ class TagLabTests(TestCase):
         gui=mock.Mock(pid=46002)
         lab.procs={"gazebo":gazebo,"gazebo_gui":gui}
         lab.logs={"gazebo":mock.Mock(),"gazebo_gui":mock.Mock()}
-        with mock.patch.object(server,"stop_process") as terminate:
+        with mock.patch.object(server,"stop_process",return_value=True) as terminate:
             lab.stop()
             self.assertEqual(terminate.call_args_list,
                              [mock.call(gui),mock.call(gazebo)])
