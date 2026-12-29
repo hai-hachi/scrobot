@@ -10,12 +10,14 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
 from tools.labs.mission_lab.backend.runtime import MissionRuntime
 from tools.labs.mission_lab.http_api import Handler
+from tools.labs.shared.processes import install_sigterm_handler
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8775)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
+    install_sigterm_handler()
     if not 1024 <= args.port <= 65535: parser.error("port must be between 1024 and 65535")
     runtime = MissionRuntime()
     Handler.runtime = runtime
