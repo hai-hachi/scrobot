@@ -432,12 +432,12 @@ class TagLabTests(TestCase):
 
     def test_parse_gazebo_model_pose_readback(self):
         output=(
-            "Requesting state for world [camera_lab].\\n"
-            "Model: [8]\\n"
-            "- Name: camera_rig\\n"
-            "- Pose [ XYZ (m) ] [ RPY (rad) ]:\\n"
-            "[1.250000 | -2.500000 | 0.000000]\\n"
-            "[0.000000 | 0.000000 | -0.523599]\\n"
+            "Requesting state for world [camera_lab].\n"
+            "Model: [8]\n"
+            "- Name: camera_rig\n"
+            "- Pose [ XYZ (m) ] [ RPY (rad) ]:\n"
+            "[1.250000 | -2.500000 | 0.000000]\n"
+            "[0.000000 | 0.000000 | -0.523599]\n"
         )
         pose=server.Lab.parse_gazebo_model_pose(output)
         self.assertAlmostEqual(pose["robot_x"],1.25)
@@ -454,12 +454,12 @@ class TagLabTests(TestCase):
             def poll(self):
                 return None
         output=(
-            "Requesting state for world [camera_lab].\\n"
-            "Model: [8]\\n"
-            "- Name: camera_rig\\n"
-            "- Pose [ XYZ (m) ] [ RPY (rad) ]:\\n"
-            "[1.000000 | 2.000000 | 0.000000]\\n"
-            "[0.000000 | 0.000000 | -0.523599]\\n"
+            "Requesting state for world [camera_lab].\n"
+            "Model: [8]\n"
+            "- Name: camera_rig\n"
+            "- Pose [ XYZ (m) ] [ RPY (rad) ]:\n"
+            "[1.000000 | 2.000000 | 0.000000]\n"
+            "[0.000000 | 0.000000 | -0.523599]\n"
         )
         with tempfile.TemporaryDirectory() as td:
             folder=Path(td)
