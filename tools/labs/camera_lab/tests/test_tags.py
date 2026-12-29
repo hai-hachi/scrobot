@@ -805,6 +805,13 @@ class TagLabTests(TestCase):
         self.assertIn("duration_s",(LAB/"backend/runtime.py").read_text())
         self.assertIn("estimate_robot_pose",(LAB/"tag_monitor.py").read_text())
         self.assertIn("interpolate_robot_pose",(LAB/"tag_math.py").read_text())
+        self.assertIn("Plotly.react",html)
+        self.assertIn('id="distanceChart" class="sc-plotly-chart"',html)
+        self.assertIn('id="headingChart" class="sc-plotly-chart"',html)
+        self.assertNotIn('<canvas id="distanceChart"',html)
+        self.assertNotIn('<canvas id="headingChart"',html)
+        self.assertIn('body.sc-camera #tagCharts{grid-template-columns:minmax(0,1fr);gap:16px}',html)
+        self.assertIn('if(!node.children.length&&!node.textContent.trim())node.remove()',html)
         for endpoint in ("/api/tag/start","/api/tag/pose","/api/tag/noise",
                          "/api/tag/sweep","/api/tag/cancel","/api/tag/image"):
             self.assertIn(endpoint,((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())+html)

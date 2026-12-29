@@ -18,6 +18,9 @@ from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
 RESULTS = HERE.parents[2] / 'evaluation_results/camera_lab'
 COURT_MAP_JS = Path(__file__).resolve().parents[2] / 'shared/court_map.js'
+PLOTLY_BASIC_JS = Path(__file__).resolve().parents[2] / 'nav2_lab/tracking/web/plotly-basic-3.1.0.min.js'
+PLOTLY_THEME_JS = Path(__file__).resolve().parents[2] / 'shared/plotly_theme.js'
+PLOTLY_LICENSE = Path(__file__).resolve().parents[2] / 'nav2_lab/tracking/web/plotly-LICENSE.txt'
 
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, payload):
@@ -31,6 +34,15 @@ class Handler(BaseHTTPRequestHandler):
         elif route == "/court-map.js":
             send_body(self, COURT_MAP_JS.read_bytes(),
                       content_type="application/javascript; charset=utf-8")
+        elif route == "/plotly-basic.js":
+            send_body(self, PLOTLY_BASIC_JS.read_bytes(),
+                      content_type="application/javascript; charset=utf-8")
+        elif route == "/plotly-theme.js":
+            send_body(self, PLOTLY_THEME_JS.read_bytes(),
+                      content_type="application/javascript; charset=utf-8")
+        elif route == "/plotly-license.txt":
+            send_body(self, PLOTLY_LICENSE.read_bytes(),
+                      content_type="text/plain; charset=utf-8")
         elif route == "/api/sim-speed":
             lab = self.server.lab
             self.respond(200, speed_response("camera", bool(lab.procs.get("gazebo") and lab.procs["gazebo"].poll() is None)))
