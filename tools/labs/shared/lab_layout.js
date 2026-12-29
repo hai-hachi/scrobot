@@ -220,7 +220,6 @@
       const tags=byId('tagPane');if(tags){
         tags.classList.add('sc-unboxed');
         const tagLayout=q('.tag-layout',tags);if(tagLayout){
-          tagLayout.classList.add('sc-camera-grid');
           const cols=qa(':scope > div',tagLayout);cols.forEach(n=>n.classList.add('sc-card'));
           // Geometry and robot placement are separate cards rather than one long column.
           const left=cols[0],marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
