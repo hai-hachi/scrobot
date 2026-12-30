@@ -525,9 +525,11 @@ class TagLabTests(TestCase):
             p.parents["tagProductionControls"],
             ("html","body","div","main","section","div","div"))
         self.assertLess(html.index('<h3>Live robot camera POV</h3>'),
+                        html.index('id="tagImage"'))
+        self.assertLess(html.index('id="tagEpochStatus"'),
                         html.index('id="tagProductionControls"'))
         self.assertLess(html.index('id="tagProductionControls"'),
-                        html.index('id="tagImage"'))
+                        html.index('id="tagStreamCard"'))
         self.assertNotIn("productionSection",html)
         self.assertNotIn("productionCard=byId('tagGeometryCard')",html)
         self.assertNotIn("hidden",p.attributes["cameraPane"])
