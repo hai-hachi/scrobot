@@ -369,6 +369,38 @@ def estimate_robot_pose(config, translation, quaternion):
     }
 
 
+def combine_robot_pose_estimates(estimates):
+    """Fuse same-image robot-pose candidates from every visible known tag.
+
+    Position is the arithmetic mean of the per-tag world-frame estimates.
+    Heading uses a circular mean so values around -180/180 degrees combine
+    correctly. This is spatial multi-tag fusion for one image, not temporal
+    filtering across camera frames.
+    """
+    poses = list(estimates)
+    if not poses:
+        raise ValueError("At least one robot-pose estimate is required")
+    values = []
+    for pose in poses:
+        x, y, yaw = (float(pose[key]) for key in ("x", "y", "yaw"))
+        if not all(math.isfinite(value) for value in (x, y, yaw)):
+            raise ValueError("Robot-pose estimates must contain finite values")
+        values.append((x, y, yaw))
+    count = len(values)
+    mean_x = sum(value[0] for value in values) / count
+    mean_y = sum(value[1] for value in values) / count
+    sin_sum = sum(math.sin(math.radians(value[2])) for value in values)
+    cos_sum = sum(math.cos(math.radians(value[2])) for value in values)
+    if math.hypot(sin_sum, cos_sum) < 1e-12:
+        raise ValueError("Robot-pose headings do not have a defined circular mean")
+    mean_yaw = math.degrees(math.atan2(sin_sum, cos_sum))
+    return {
+        "x": mean_x,
+        "y": mean_y,
+        "yaw": (mean_yaw + 180.0) % 360.0 - 180.0,
+    }
+
+
 def expected_detection_pose(config):
     """Synthetic inverse of estimate_robot_pose, for transform unit tests."""
     yaw = math.radians(float(config["robot_yaw"]))
