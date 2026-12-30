@@ -686,7 +686,8 @@ class TagLabTests(TestCase):
             (folder/"tag_status.json").write_text(__import__("json").dumps(old))
             (folder/"tag_preview.jpg").write_bytes(b"old-frame")
             with (mock.patch.object(server,"RESULTS",folder),
-                  mock.patch.object(lab,"gz_set_robot_pose")):
+                  mock.patch.object(lab,"gz_set_robot_pose",
+                                    return_value={"verified":True,"attempts":1})):
                 result=lab.place_robot({
                     "robot_x":1.0,"robot_y":2.0,"robot_yaw":-30.0,"tag_id":1
                 })
