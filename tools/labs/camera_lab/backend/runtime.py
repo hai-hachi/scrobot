@@ -750,6 +750,25 @@ class Lab:
                 self._write_tag_control_snapshot()
             return {"cancelled": True}
 
+    def _set_sweep_pose_if_current(self, session, cancelled, pose):
+        """Serialize a sweep pose command against Stop/Restart.
+
+        A worker can calculate its next pose just before a Stop request. The
+        process lock ensures the worker either completes the command before
+        teardown, or observes the invalidated session after teardown; it can
+        never send a stale pose command into a newly-started Gazebo world.
+        """
+        with self.lock:
+            if (cancelled.is_set() or session != self.sweep_id
+                    or self.mode != "apriltags"
+                    or self.phase not in ("starting", "streaming")):
+                return False
+            gazebo = self.procs.get("gazebo")
+            if gazebo is None or gazebo.poll() is not None:
+                return False
+            self.gz_set_robot_pose(pose)
+            return True
+
     def _run_sweep(self, session, cancelled, kind, tag_id, values, fixed,
                    duration, started):
         """Traverse the complete sweep range continuously and collect live pose error."""
@@ -781,7 +800,9 @@ class Lab:
                     tag_id, parameter if kind == "distance" else fixed,
                     config, 0 if kind == "distance" else parameter)
                 try:
-                    self.gz_set_robot_pose({**pose, "tag_id": tag_id})
+                    if not self._set_sweep_pose_if_current(
+                            session, cancelled, {**pose, "tag_id": tag_id}):
+                        return
                 except Exception as exc:
                     parameter_unit = "m" if kind == "distance" else "deg"
                     raise RuntimeError(
@@ -851,12 +872,16 @@ class Lab:
                     "duration_s": duration,
                     "trajectory": trajectory["poses"],
                     "samples": self.sweep["samples"],
+                    "localization_tag_ids": [0, 1, 2, 3],
                     "accuracy_definition": (
-                        "Each accepted AprilTag TF is transformed through the known "
-                        "static tag pose and calibrated camera-to-robot extrinsics to "
-                        "estimate robot x/y/yaw. Errors are measured against the "
-                        "time-interpolated commanded Gazebo trajectory. Missing tag "
-                        "detections are gaps, never zero-error."
+                        "For each detector image timestamp, valid TFs for detected "
+                        "AprilTag IDs 0–3 are transformed through their known world "
+                        "tag poses and calibrated camera-to-robot extrinsics into "
+                        "robot-pose candidates. All valid candidates from the same "
+                        "image are fused into one robot pose (arithmetic mean X/Y "
+                        "and circular-mean yaw). That fused estimate is compared "
+                        "against the time-interpolated commanded Gazebo trajectory. "
+                        "Missing detections are gaps, never zero-error."
                     ),
                 }
                 folder = RESULTS / "tag_sweeps"
