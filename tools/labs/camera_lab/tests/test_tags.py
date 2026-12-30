@@ -168,6 +168,29 @@ class TagLabTests(TestCase):
             geom.recent_robot_pose_samples(samples, 10.0, window_s=5.0), []
         )
 
+    def test_stale_or_cancelled_sweep_cannot_move_current_gazebo_world(self):
+        lab = server.Lab()
+        lab.mode = "apriltags"
+        lab.phase = "streaming"
+        lab.sweep_id = 7
+        gazebo = mock.Mock()
+        gazebo.poll.return_value = None
+        lab.procs["gazebo"] = gazebo
+        pose = {"robot_x": 1.0, "robot_y": 2.0,
+                "robot_yaw": 30.0, "tag_id": 0}
+        cancelled = server.threading.Event()
+
+        with mock.patch.object(lab, "gz_set_robot_pose") as set_pose:
+            self.assertFalse(lab._set_sweep_pose_if_current(6, cancelled, pose))
+            cancelled.set()
+            self.assertFalse(lab._set_sweep_pose_if_current(7, cancelled, pose))
+            cancelled.clear()
+            lab.phase = "failed"
+            self.assertFalse(lab._set_sweep_pose_if_current(7, cancelled, pose))
+            lab.phase = "streaming"
+            self.assertTrue(lab._set_sweep_pose_if_current(7, cancelled, pose))
+            set_pose.assert_called_once_with(pose)
+
     def test_robot_pose_interpolation_wraps_heading_and_rejects_extrapolation(self):
         events = [{"t": 1.0, "x": 0.0, "y": 0.0, "yaw": 170.0},
                   {"t": 3.0, "x": 2.0, "y": 4.0, "yaw": -170.0}]
