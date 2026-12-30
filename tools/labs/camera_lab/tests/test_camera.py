@@ -334,6 +334,8 @@ class CameraLabTests(TestCase):
         self.assertIn('elif route == "/court-map.js":',api)
         self.assertIn("COURT_MAP_JS.read_bytes()",api)
         subprocess.run(["bash","-n",str(LAB/"start.sh")],check=True)
+        shell=(LAB/"start.sh").read_text()
+        self.assertIn('SCROBOT_WS:-$(cd -- "$DIR/../../.." && pwd)',shell)
         if shutil.which("node"):
             script=html.split("<script>",1)[1].split("</script>",1)[0]
             with tempfile.TemporaryDirectory() as tmp:

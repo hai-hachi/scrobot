@@ -2,7 +2,7 @@
 # Fresh Camera Lab. No dependency on the former Perception Labs.
 set -euo pipefail
 DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-WS="${SCROBOT_WS:-$(cd -- "$DIR/../.." && pwd)}"
+WS="${SCROBOT_WS:-$(cd -- "$DIR/../../.." && pwd)}"
 if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
   echo "Missing ROS 2 Jazzy: /opt/ros/jazzy/setup.bash" >&2
   exit 2
