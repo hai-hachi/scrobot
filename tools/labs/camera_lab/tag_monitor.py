@@ -426,6 +426,8 @@ class TagMonitor(Node):
                    "image_to_detection_p95_ms":round(p95,2) if p95 is not None else None,
                    "position_rmse_m":summarize(
                        [e["position_error_m"] for e in self.errors]),
+                   "ground_plane_error_rmse_m":summarize(
+                       [e["ground_plane_error_m"] for e in self.errors]),
                    "range_rmse_m":summarize(
                        [e["range_error_m"] for e in self.errors]),
                    "bearing_rmse_deg":summarize(
@@ -433,6 +435,14 @@ class TagMonitor(Node):
                    "normal_axis_rmse_deg":summarize(
                        [e["normal_axis_error_deg"] for e in self.errors
                         if "normal_axis_error_deg" in e]),
+                   "heading_error_rmse_deg":summarize(
+                       [e["heading_error_deg"] for e in self.errors
+                        if "heading_error_deg" in e]),
+                   "true_range_m":math.sqrt(sum(
+                       v*v for v in expected_translation(self.control["tag"])))
+                       if self.control else None,
+                   "true_heading_deg":float(self.control["tag"]["robot_yaw"])
+                       if self.control else None,
                    "decision_margin_mean":round(sum(self.margins)/len(self.margins),2)
                         if self.margins else None,
                    "true_translation":list(expected_translation(self.control["tag"]))
