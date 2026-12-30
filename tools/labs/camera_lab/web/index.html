@@ -1196,7 +1196,7 @@ body.sc-camera main.sc-content .sc-camera-tag-diagnostics-row>.sc-tag-diagnostic
  box-sizing:border-box;min-width:0;width:100%;height:100%;margin:0;
 }
 body.sc-camera #tagTelemetry.sc-telemetry{
- grid-template-columns:repeat(4,minmax(0,1fr));margin:var(--sc-space-md,12px) 0;
+ grid-template-columns:repeat(8,minmax(0,1fr));margin:var(--sc-space-md,12px) 0;
 }
 body.sc-camera #tagTelemetry .stat{min-height:0;padding:9px 12px}
 body.sc-camera #tagTelemetry .stat small{font-size:11px;line-height:1.35}
@@ -1416,7 +1416,7 @@ body.sc-camera .sc-sweep-results>.scroll table{
     <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
     <div id="tagCharts"><div class="sc-chart-panel"><h3>Distance sweep · planar pose error vs time</h3><div id="distanceChart" class="sc-plotly-chart" role="img" aria-label="Distance sweep: planar robot position and heading error over time"></div></div><div class="sc-chart-panel"><h3>Heading sweep · planar pose error vs time</h3><div id="headingChart" class="sc-plotly-chart" role="img" aria-label="Heading sweep: planar robot position and heading error over time"></div></div></div>
     <div class="scroll"><table><thead><tr><th>Elapsed (s)</th><th>Estimated X (m)</th><th>Estimated Y (m)</th><th>Estimated yaw (°)</th><th>XY error (m)</th><th>Yaw error (°)</th></tr></thead><tbody id="sweepRows"></tbody></table></div>
-    <p class="hint sc-description">The robot traverses the range continuously. Every plotted sample is a planar robot-pose estimate from the detected fixed tag, compared with the timestamp-interpolated Gazebo trajectory. Missed detections remain gaps, never zero error.</p>
+    <p class="hint sc-description">The robot traverses the range continuously. The plot lines use a centred 0.6 s median filter plus a light moving average to reduce single-frame PnP jumps; faint points retain the raw measurements. Saved sweep samples and RMSE are unchanged. Missed detections remain gaps, never zero error.</p>
    </div>
   </div>
  </section>
@@ -1753,18 +1753,93 @@ function drawSweepPlot(id,rows){
    .sort((a,b)=>a.elapsed_s-b.elapsed_s);
   const detectorFps=Number(live?.tag_observation?.detector_fps)||0;
   const gapThreshold=detectorFps>0?1.5/detectorFps:.35;
-  const elapsed=[],position=[],heading=[];
-  let previous=null;
+  // Centred robust display filtering removes single-frame PnP jumps and
+  // smooths detector noise. Raw measurements remain faintly visible and
+  // are never changed in saved sweep results or RMSE calculations.
+  const medianRadiusS=0.30,meanRadiusS=0.18;
+  const segments=[];
+  let segment=[],previousTime=null;
   for(const sample of samples){
    const time=Number(sample.elapsed_s);
-   if(previous!==null&&time-previous>gapThreshold){
-    elapsed.push(null);position.push(null);heading.push(null);
+   if(previousTime!==null&&time-previousTime>gapThreshold){
+    if(segment.length)segments.push(segment);
+    segment=[];
    }
-   elapsed.push(time);
-   position.push(Number.isFinite(sample.position_error_m)?sample.position_error_m:null);
-   heading.push(Number.isFinite(sample.heading_error_deg)?sample.heading_error_deg:null);
-   previous=time;
+   segment.push({
+    time,
+    position:Number.isFinite(sample.position_error_m)?sample.position_error_m:null,
+    heading:Number.isFinite(sample.heading_error_deg)?sample.heading_error_deg:null
+   });
+   previousTime=time;
   }
+  if(segment.length)segments.push(segment);
+
+  const median=values=>{
+   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+   if(!sorted.length)return null;
+   const middle=Math.floor(sorted.length/2);
+   return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
+  };
+  const average=values=>{
+   const valid=values.filter(Number.isFinite);
+   return valid.length?valid.reduce((sum,value)=>sum+value,0)/valid.length:null;
+  };
+  const wrapDegrees=value=>((value+180)%360+360)%360-180;
+  const rawElapsed=[],rawPosition=[],rawHeading=[];
+  const smoothElapsed=[],smoothPosition=[],smoothHeading=[];
+
+  segments.forEach((part,partIndex)=>{
+   // Unwrap angle errors before filtering so values around -180/180 do not
+   // average toward zero.
+   const unwrappedHeading=[];
+   let lastRaw=null,lastUnwrapped=null;
+   for(const sample of part){
+    if(!Number.isFinite(sample.heading)){
+     unwrappedHeading.push(null);
+     lastRaw=null;lastUnwrapped=null;
+    }else if(lastRaw===null){
+     lastRaw=sample.heading;lastUnwrapped=sample.heading;
+     unwrappedHeading.push(lastUnwrapped);
+    }else{
+     const delta=((sample.heading-lastRaw+540)%360)-180;
+     lastRaw=sample.heading;lastUnwrapped+=delta;
+     unwrappedHeading.push(lastUnwrapped);
+    }
+   }
+   const robust=part.map((sample,index)=>{
+    const nearby=part.map((candidate,j)=>({candidate,j}))
+     .filter(item=>Math.abs(item.candidate.time-sample.time)<=medianRadiusS);
+    return {
+     time:sample.time,
+     position:median(nearby.map(item=>item.candidate.position)),
+     heading:median(nearby.map(item=>unwrappedHeading[item.j]))
+    };
+   });
+   const smoothed=robust.map((sample,index)=>{
+    const nearby=robust.filter(candidate=>
+     Math.abs(candidate.time-sample.time)<=meanRadiusS);
+    return {
+     time:sample.time,
+     position:average(nearby.map(candidate=>candidate.position)),
+     heading:average(nearby.map(candidate=>candidate.heading))
+    };
+   });
+   if(partIndex){
+    rawElapsed.push(null);rawPosition.push(null);rawHeading.push(null);
+    smoothElapsed.push(null);smoothPosition.push(null);smoothHeading.push(null);
+   }
+   for(let i=0;i<part.length;i++){
+    rawElapsed.push(part[i].time);
+    rawPosition.push(part[i].position);
+    rawHeading.push(part[i].heading);
+    smoothElapsed.push(smoothed[i].time);
+    smoothPosition.push(smoothed[i].position);
+    smoothHeading.push(
+     Number.isFinite(smoothed[i].heading)?wrapDegrees(smoothed[i].heading):null
+    );
+   }
+  });
+
   const theme=window.SCPlotlyTheme?.layout?.(
    "Elapsed time (s)","2D position error (m)",false,
    {margin:{l:66,r:76,t:24,b:48}}
@@ -1778,6 +1853,7 @@ function drawSweepPlot(id,rows){
    yaxis:{...(theme.yaxis||{}),title:{text:"2D position error (m)"},rangemode:"tozero"},
    yaxis2:{...(theme.yaxis||{}),title:{text:"Heading error (°)"},overlaying:"y",side:"right",showgrid:false,zeroline:false},
    legend:{...(theme.legend||{}),orientation:"h",x:0,y:1.08},
+   hovermode:"x unified",
    uirevision:"camera-"+id,
    annotations:samples.length?[]:[{
     text:"Waiting for live robot-pose samples",
@@ -1786,12 +1862,20 @@ function drawSweepPlot(id,rows){
    }]
   };
   const traces=[
-   {type:"scatter",mode:"lines+markers",name:"XY position error",
-    x:elapsed,y:position,yaxis:"y",connectgaps:false,
-    line:{color:"#59d8c7",width:2},marker:{size:4}},
-   {type:"scatter",mode:"lines+markers",name:"Heading error",
-    x:elapsed,y:heading,yaxis:"y2",connectgaps:false,
-    line:{color:"#eebc78",width:2},marker:{size:4}}
+   {type:"scatter",mode:"lines",name:"XY position error · smoothed",
+    x:smoothElapsed,y:smoothPosition,yaxis:"y",connectgaps:false,
+    line:{color:"#59d8c7",width:2.5,shape:"spline",smoothing:0.7}},
+   {type:"scatter",mode:"lines",name:"Heading error · smoothed",
+    x:smoothElapsed,y:smoothHeading,yaxis:"y2",connectgaps:false,
+    line:{color:"#eebc78",width:2.5,shape:"spline",smoothing:0.7}},
+   {type:"scatter",mode:"markers",name:"XY raw samples",showlegend:false,
+    x:rawElapsed,y:rawPosition,yaxis:"y",connectgaps:false,
+    marker:{color:"#59d8c7",size:3,opacity:0.28},
+    hovertemplate:"Raw XY error: %{y:.3f} m<extra></extra>"},
+   {type:"scatter",mode:"markers",name:"Heading raw samples",showlegend:false,
+    x:rawElapsed,y:rawHeading,yaxis:"y2",connectgaps:false,
+    marker:{color:"#eebc78",size:3,opacity:0.28},
+    hovertemplate:"Raw heading error: %{y:.2f}°<extra></extra>"}
   ];
   window.Plotly.react(target,traces,layout,{
    responsive:true,displaylogo:false,scrollZoom:true,
