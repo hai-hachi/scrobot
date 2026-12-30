@@ -108,15 +108,20 @@ Beside the live AprilTag camera image, the dashboard reports:
 - **Detector throughput:** independently measured from detection-array
   output, not the preview rate
 
-**Save AprilTags Lab YAML** stores the selected shared tag geometry and
-test pose/noise at `tools/labs/configs/labs/apriltags_lab.yaml`,
-without touching production. **Publish saved AprilTags YAML** reads this
-saved YAML only, never unsaved sliders. On confirmation, it updates:
+**Save AprilTags Lab YAML** stores the shared tag geometry, test pose/noise,
+and four production localization/approach parameters at
+`tools/labs/configs/labs/apriltags_lab.yaml`, without touching production.
+**Publish saved AprilTags YAML** reads this saved YAML only, never unsaved
+sliders. On confirmation, it updates:
 
 1. `src/scrobot_localization/config/court_landmarks.yaml`:
-   `tag_edge_size`, `tag_height` and computed `tag_mount_radius`.
-   The main Gazebo `court_apriltags` model is generated from these values
-   at build time. The localization module uses the same tag geometry.
+   `tag_edge_size`, `tag_height`, computed `tag_mount_radius`,
+   `tag_global_localizer.max_tag_distance`,
+   `tag_global_localizer.relocalization_max_distance`,
+   `tag_approach_controller.max_detection_distance`, and
+   `tag_approach_controller.default_target_distance`.
+   This updates both the generated main Gazebo tag model and the
+   production localization/approach behavior.
 2. `src/scrobot_perception/config/perception.yaml`:
    the `apriltag` detector's `size` and all four `tag.sizes`, so
    PnP pose estimation agrees with the rendered geometry.
@@ -143,31 +148,24 @@ source install/setup.bash
 ros2 launch scrobot_bringup sim.launch.py
 ```
 
-The normal localizer's `max_tag_distance` is still 10 m, which is a
-**separate localization acceptance threshold**, not the camera's new
-20 m rendering far clip. The isolated AprilTags Lab can continue
-measuring detections and pose error beyond 10 m.
+The four range/approach controls are independent of the 20 m Gazebo
+rendering far clip. Their defaults preserve the existing production values:
 
-**Production publish scope (legacy contract):**
+| Parameter | Default | Effect |
+|---|---:|---|
+| `tag_global_localizer.max_tag_distance` | 10.0 m | Outer maximum range for global-localizer tag observations |
+| `tag_global_localizer.relocalization_max_distance` | 10.0 m | Additional range gate while relocalization acquisition is active; cannot exceed `max_tag_distance` |
+| `tag_approach_controller.max_detection_distance` | 10.0 m | Maximum tag range accepted by the tag-approach controller |
+| `tag_approach_controller.default_target_distance` | 0.90 m | Default `base_link` stand-off target; cannot exceed the approach detection range |
 
-| Publish action | Production destination | Fields written |
-|---|---|---|
-| Camera | `src/scrobot_simulation/config/camera_calibration.yaml` | RGB width/height/FPS; depth width/height/FPS and enabled flag |
-| AprilTags | `src/scrobot_localization/config/court_landmarks.yaml` | `tag_edge_size`, `tag_height`, calculated `tag_mount_radius` |
-| AprilTags | `src/scrobot_perception/config/perception.yaml` | Detector `size` and all four `tag.sizes` entries |
-
-The AprilTags publication deliberately **does not** write localization or
-approach-distance policy. Those values are owned by
-`court_landmarks.yaml` and are currently:
-
-- `tag_global_localizer.max_tag_distance`: **10.0 m** (maximum range for a tag observation to be considered).
-- `tag_global_localizer.relocalization_max_distance`: **10.0 m** (additional range gate while relocalization acquisition is active).
-- `tag_approach_controller.max_detection_distance`: **10.0 m** (maximum detection range for the tag-approach controller).
-- `tag_approach_controller.default_target_distance`: **0.90 m** (default base-link stand-off target, not a maximum range).
-
-These settings were present in the main simulation configuration; the
-legacy Camera/AprilTags Publish actions did not change them. RGB noise is
-also lab-only and is never published.
+The controls are saved with the AprilTags Lab YAML and only affect
+production after the explicit Publish action. The lab validates the two
+related limits before saving/publishing. Existing saved YAML without the
+new keys remains compatible and receives the current defaults. The
+20 m far clip remains a Gazebo rendering limit, not a guaranteed
+AprilTag detection or localization range. Camera calibration publishing
+continues to update `camera_calibration.yaml`; RGB noise and the lab test
+robot pose are never published.
 
 ### Reset pose errors and update all AprilTags together
 
@@ -190,14 +188,17 @@ X/Y/yaw, target selection and RGB noise. The scene's calculated pole
 radius continues to prevent tag-plate intersection. Errors are reset
 because the detector and court geometry have changed.
 
-**Publish all 4 tags to main simulation** is a *separate* explicitly
-confirmed action. It saves the shared tag edge, height and mount radius
-to production `court_landmarks.yaml` plus all four detector tag sizes
-in `perception.yaml`, preserving YAML backups. It does not publish
-the lab's simulated image noise. Rebuild and restart the main
-simulation to regenerate the production tag model; the production
-detector YAML is shared with the real robot, so printed tags must have
-the same edge size.
+**Publish saved AprilTags YAML to main simulation** is a separate,
+explicitly confirmed action. It publishes the shared tag edge, height,
+mount radius, both global-localizer distance limits, the approach
+controller's maximum detection distance and its default stand-off to
+`court_landmarks.yaml`, plus all four detector tag sizes to
+`perception.yaml`. Both production files are backed up and verified.
+It does not publish the lab's simulated image noise or test robot pose.
+Rebuild and restart the main simulation to regenerate the production tag
+model and load the updated ROS parameters; the production detector YAML
+is shared with the real robot, so printed tags must have the same edge
+size.
 
 ### Robot placement and live camera overlay
 
