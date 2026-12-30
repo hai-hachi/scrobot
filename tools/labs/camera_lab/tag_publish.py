@@ -1,9 +1,9 @@
-"""Explicit AprilTags Lab -> production tag geometry publication.
+"""Explicit AprilTags Lab -> production geometry and range-policy publication.
 
-These two YAML files are authoritative for the built Gazebo model,
-localization geometry, and apriltag_ros size. The existing SCROBOT build
-regenerates court_apriltags from court_landmarks.yaml, so there is no
-second mesh copy to hand-edit. RGB pixel noise stays lab-only.
+court_landmarks.yaml is authoritative for the built Gazebo tag model,
+global-localizer limits and tag-approach controller defaults.
+perception.yaml supplies the apriltag_ros tag sizes. RGB pixel noise and
+the lab's test robot pose stay lab-only.
 """
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ def prepare(tag, landmarks_text, detector_text):
     landmarks = yaml.safe_load(landmarks_text)
     detector = yaml.safe_load(detector_text)
     params = landmarks["tag_global_localizer"]["ros__parameters"]
+    approach = landmarks["tag_approach_controller"]["ros__parameters"]
     apr = detector["apriltag"]["ros__parameters"]
     if (apr["family"] != "16h5" or apr["tag"]["ids"] != [0, 1, 2, 3]
             or len(apr["tag"]["sizes"]) != 4
@@ -51,6 +52,13 @@ def prepare(tag, landmarks_text, detector_text):
         ("tag_edge_size", edge),
         ("tag_height", height),
         ("tag_mount_radius", f"{radius:.6f}"),
+        # Global-localizer acceptance and active relocalization gates.
+        ("max_tag_distance", f'{cfg["max_tag_distance"]:.3f}'),
+        ("relocalization_max_distance",
+         f'{cfg["relocalization_max_distance"]:.3f}'),
+        # Independent tag-approach controller range and stand-off target.
+        ("max_detection_distance", f'{cfg["max_detection_distance"]:.3f}'),
+        ("default_target_distance", f'{cfg["default_target_distance"]:.3f}'),
     ):
         landmarks_out = _replace_scalar(landmarks_out, field, value)
     detector_out = _replace_scalar(detector_text, "size", edge)
@@ -68,6 +76,15 @@ def prepare(tag, landmarks_text, detector_text):
         abs(known["tag_edge_size"] - cfg["size"]) < 1e-9
         and abs(known["tag_height"] - cfg["height"]) < 1e-9
         and abs(known["tag_mount_radius"] - radius) < 1e-9
+        and abs(known["max_tag_distance"] - cfg["max_tag_distance"]) < 1e-9
+        and abs(known["relocalization_max_distance"] -
+                cfg["relocalization_max_distance"]) < 1e-9
+        and abs(yaml.safe_load(landmarks_out)["tag_approach_controller"]
+                ["ros__parameters"]["max_detection_distance"] -
+                cfg["max_detection_distance"]) < 1e-9
+        and abs(yaml.safe_load(landmarks_out)["tag_approach_controller"]
+                ["ros__parameters"]["default_target_distance"] -
+                cfg["default_target_distance"]) < 1e-9
         and abs(det["size"] - cfg["size"]) < 1e-9
         and all(abs(x - cfg["size"]) < 1e-9 for x in det["tag"]["sizes"])
     ):
@@ -154,6 +171,10 @@ def publish(tag, landmark_path=LANDMARKS, detector_path=DETECTOR,
         "tag_edge_size_m": validate(tag)["size"],
         "tag_height_m": validate(tag)["height"],
         "tag_mount_radius_m": mount_radius(validate(tag)["size"]),
+        "max_tag_distance_m": validate(tag)["max_tag_distance"],
+        "relocalization_max_distance_m": validate(tag)["relocalization_max_distance"],
+        "max_detection_distance_m": validate(tag)["max_detection_distance"],
+        "default_target_distance_m": validate(tag)["default_target_distance"],
         "noise_published": False,
         "rebuild_required": True,
     }
