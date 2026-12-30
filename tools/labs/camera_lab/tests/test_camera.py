@@ -127,10 +127,13 @@ class CameraLabTests(TestCase):
                 partition="scrobot_other_lab_1000_82")
             add_process(
                 5004,5004,["python3","unrelated_node.py"])
+            add_process(
+                5005,5001,["/usr/bin/python3",
+                           str((server.HERE / "gazebo_pose_worker.py").resolve())])
 
             self.assertEqual(
                 server.find_camera_process_groups(proc_root),
-                {5001:[5001,5002]},
+                {5001:[5001,5002,5005]},
             )
 
     def test_stop_recovers_stale_camera_process_groups_without_popen_handles(self):

@@ -25,7 +25,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # vendor paths, just like start.sh. Keep the sourced ROS paths after it.
 _SYSTEM_PYTHON_PACKAGES = Path("/usr/lib/python3/dist-packages")
 if _SYSTEM_PYTHON_PACKAGES.is_dir():
-    sys.path.insert(0, str(_SYSTEM_PYTHON_PACKAGES))
+    _system_path = str(_SYSTEM_PYTHON_PACKAGES)
+    sys.path.insert(0, _system_path)
+    _python_paths = [
+        item for item in os.environ.get("PYTHONPATH", "").split(os.pathsep)
+        if item and item != _system_path
+    ]
+    # Child processes (including tag generation and the pose worker) inherit
+    # the same preferred system YAML path as this direct server invocation.
+    os.environ["PYTHONPATH"] = os.pathsep.join([_system_path, *_python_paths])
 from camera_lab.backend import runtime as _runtime
 from camera_lab.backend.runtime import Lab, proc_tree, usage, stop_process
 from camera_lab.backend.http_api import Handler

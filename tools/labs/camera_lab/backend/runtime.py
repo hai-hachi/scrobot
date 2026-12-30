@@ -73,6 +73,7 @@ def _is_camera_lab_process(args, world_path):
     scripts = {
         str((HERE / "monitor.py").resolve()),
         str((HERE / "tag_monitor.py").resolve()),
+        str((HERE / "gazebo_pose_worker.py").resolve()),
     }
     return any(arg in scripts for arg in args)
 
