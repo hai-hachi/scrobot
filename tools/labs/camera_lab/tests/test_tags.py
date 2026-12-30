@@ -102,6 +102,49 @@ class TagLabTests(TestCase):
         self.assertAlmostEqual(geom.comparison(cfg,wrong)["position_error_m"],.1)
         self.assertIsNone(geom.comparison(cfg,(math.nan,1,2)))
 
+    def test_2d_ground_plane_error_and_heading_error_use_ground_truth(self):
+        cfg=geom.validate(dict(geom.TAG_DEFAULT))
+        pose=geom.head_on_pose(0,2.0,cfg)
+        cfg.update(pose)
+        truth=geom.expected_translation(cfg)
+
+        # A base-frame translation error with 3 cm X, 4 cm Y and 12 cm Z
+        # must yield 5 cm planar error while preserving the full 13 cm error.
+        base_delta=(.03,.04,.12)
+        cp,sp=math.cos(geom.CAMERA_PITCH),math.sin(geom.CAMERA_PITCH)
+        camera_x=cp*base_delta[0]-sp*base_delta[2]
+        camera_y=base_delta[1]
+        camera_z=sp*base_delta[0]+cp*base_delta[2]
+        optical_delta=(-camera_y,-camera_z,camera_x)
+        observed=tuple(truth[i]+optical_delta[i] for i in range(3))
+        result=geom.comparison(cfg,observed)
+        self.assertAlmostEqual(result["ground_plane_error_m"],.05,places=8)
+        self.assertAlmostEqual(result["position_error_m"],.13,places=8)
+        self.assertAlmostEqual(
+            result["true_range_m"],math.sqrt(sum(v*v for v in truth)),places=8)
+        self.assertAlmostEqual(result["true_heading_deg"],cfg["robot_yaw"])
+
+        def optical_from_base(vector):
+            bx,by,bz=vector
+            x=cp*bx-sp*bz
+            y=by
+            z=sp*bx+cp*bz
+            return (-y,-z,x)
+        expected_angle=math.radians(27.0)
+        error_angle=math.radians(12.5)
+        expected=(math.cos(expected_angle),math.sin(expected_angle),0.0)
+        estimated=(math.cos(expected_angle+error_angle),
+                   math.sin(expected_angle+error_angle),0.0)
+        self.assertAlmostEqual(
+            geom.heading_axis_error_deg(
+                optical_from_base(estimated),optical_from_base(expected)),
+            12.5,places=7)
+        opposite=(-expected[0],-expected[1],0.0)
+        self.assertAlmostEqual(
+            geom.heading_axis_error_deg(
+                optical_from_base(opposite),optical_from_base(expected)),
+            0.0,places=7)
+
     def test_sweep_limits_and_count(self):
         self.assertEqual(geom.sweep_values(.5,1.5,.5),[.5,1,1.5])
         self.assertEqual(geom.sweep_values(-60,60,30),[-60,-30,0,30,60])
@@ -270,7 +313,7 @@ class TagLabTests(TestCase):
             lab.stop()
 
     def test_camera_and_apriltags_tabs_are_siblings_at_full_width(self):
-        html=(LAB/"index.html").read_text()
+        html=(LAB/"web/index.html").read_text()
 
         class ElementParents(HTMLParser):
             def __init__(self):
@@ -316,7 +359,7 @@ class TagLabTests(TestCase):
     def test_apriltag_detector_receives_exact_timestamp_camera_pair(self):
         monitor=(LAB/"tag_monitor.py").read_text()
         server_text=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
-        ui=(LAB/"index.html").read_text()
+        ui=(LAB/"web/index.html").read_text()
 
         # image_transport::CameraSubscriber resolves camera_info from the
         # image_rect camera namespace. Sending unpaired CameraInfo direct
@@ -513,7 +556,10 @@ class TagLabTests(TestCase):
                 "epoch":lab.tag_epoch,"detector_frames":12,
                 "detected_frames":9,"pose_frames":9,
                 "detection_pct":75.0,"position_rmse_m":.012,
+                "ground_plane_error_rmse_m":.009,
                 "range_rmse_m":.006,"bearing_rmse_deg":.5,
+                "true_range_m":2.04,"true_heading_deg":-135.0,
+                "heading_error_rmse_deg":1.25,
                 "normal_axis_rmse_deg":1.0,"detector_fps":15.0,
                 "image_to_detection_p95_ms":20.0,
             }
@@ -531,25 +577,28 @@ class TagLabTests(TestCase):
                 self.assertEqual(row["quality"],"ok")
                 self.assertEqual(row["detection_pct"],75)
                 self.assertEqual(row["position_rmse_m"],.012)
+                self.assertEqual(row["true_range_m"],2.04)
+                self.assertEqual(row["ground_plane_error_rmse_m"],.009)
+                self.assertEqual(row["true_heading_deg"],-135.0)
+                self.assertEqual(row["heading_error_rmse_deg"],1.25)
             self.assertTrue(Path(lab.sweep["file"]).is_file())
 
-    def test_sweep_plots_use_range_and_heading_specific_metrics(self):
-        html=(LAB/"index.html").read_text()
+    def test_sweep_plots_use_ground_truth_axes_and_one_error_series(self):
+        html=(LAB/"web/index.html").read_text()
         self.assertNotIn('id="chartMetric"',html)
-        self.assertIn("Range RMSE vs tag distance",html)
-        self.assertIn("Bearing RMSE vs robot heading offset",html)
-        self.assertIn(
-            'drawSweepPlot("distanceChart",sweepCache.distance,\n  "range_rmse_m"',
-            html)
-        self.assertIn(
-            'drawSweepPlot("headingChart",sweepCache.heading,\n  "bearing_rmse_deg"',
-            html)
-        self.assertNotIn('field:"detection_pct"',html)
+        self.assertIn("2D ground-plane error vs true range",html)
+        self.assertIn("heading error vs true robot heading",html)
+        self.assertIn('"true_range_m","ground_plane_error_rmse_m"',html)
+        self.assertIn('"true_heading_deg","heading_error_rmse_deg"',html)
+        plot=html[html.index("function drawSweepPlot("):
+                  html.index("function renderSweep(")]
+        self.assertNotIn("detection_pct",plot)
+        self.assertNotIn("chartMetric",plot)
 
     def test_apriltag_dashboard_reports_tf_rejections_and_sweep_errors(self):
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         monitor=(LAB/"tag_monitor.py").read_text()
-        html=(LAB/"index.html").read_text()
+        html=(LAB/"web/index.html").read_text()
         for key in ("tf_tag_messages","tf_parent_rejected","tf_last_parent",
                     "last_image_frame"):
             self.assertIn(key,monitor)
@@ -562,7 +611,7 @@ class TagLabTests(TestCase):
         self.assertIn("detectorFrames>=3",html)
 
     def test_apriltag_gui_venue_map_and_twelve_meter_sliders(self):
-        html=(LAB/"index.html").read_text()
+        html=(LAB/"web/index.html").read_text()
         server_code=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         for name in ("distanceMin","distanceMax","fixedDistance"):
             self.assertRegex(html,
@@ -665,7 +714,7 @@ class TagLabTests(TestCase):
             '"preview_fps":observed_fps(preview_window)',
         ):
             self.assertIn(token,monitor)
-        html=(LAB/"index.html").read_text()
+        html=(LAB/"web/index.html").read_text()
         self.assertIn('id="tagViewMeta"',html)
         self.assertIn("obs.rgb_received_fps",html)
         self.assertIn("obs.preview_fps",html)
@@ -753,7 +802,7 @@ class TagLabTests(TestCase):
         server_code=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         self.assertIn('"tag_epoch": self.tag_epoch',server_code)
         self.assertIn('"accuracy_reset": True',server_code)
-        html=(LAB/"index.html").read_text()
+        html=(LAB/"web/index.html").read_text()
         self.assertIn('id="tagEpochStatus"',html)
         self.assertIn("clearPoseAccuracy(result.epoch)",html)
         self.assertIn('id="applyAllTags"',html)
@@ -821,7 +870,7 @@ class TagLabTests(TestCase):
         self.assertFalse(lab.procs)
 
     def test_gazebo_ui_button_uses_independent_host_endpoints(self):
-        html=(LAB/"index.html").read_text()
+        html=(LAB/"web/index.html").read_text()
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         for required in ('id="toggleGazeboGui"','id="gazeboGuiStatus"',
                          'id="gazeboGuiLog"'):
@@ -834,7 +883,7 @@ class TagLabTests(TestCase):
         self.assertIn('stop_process(client)',source)
 
     def test_ui_tag_controls_and_browser_js(self):
-        html=(LAB/"index.html").read_text()
+        html=(LAB/"web/index.html").read_text()
         for key in ("tagPane","courtMap","tagSize","tagHeight","noiseSigma",
                     "tagImage","startTag","moveRobot","applyNoise",
                     "distanceRun","headingRun","distanceChart","headingChart",
