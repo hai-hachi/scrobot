@@ -316,6 +316,31 @@ class CameraLabTests(TestCase):
                 subprocess.run(["node","--check",str(path)],check=True)
 
 
+    def test_lab_startup_survives_yaml_import_failure_and_status_uses_cache(self):
+        with (
+            mock.patch.object(server, "read_lab_yaml",
+                              side_effect=ImportError("synthetic PyYAML import failure")),
+            mock.patch.object(server, "lighting_calibration",
+                              side_effect=ImportError("synthetic PyYAML import failure")),
+        ):
+            lab = server.Lab()
+        self.assertIn("camera", lab.config_errors)
+        self.assertIn("apriltags", lab.config_errors)
+        self.assertIn("lighting", lab.config_errors)
+        self.assertEqual(lab.settings, server.validate_camera_settings(dict(modes.DEFAULT)))
+
+        # The snapshot was primed during Lab construction. Unchanged source
+        # files must not trigger another YAML import during routine polling.
+        with (
+            mock.patch.object(server, "read_lab_yaml",
+                              side_effect=AssertionError("status reparsed YAML")),
+            mock.patch.object(server, "lighting_calibration",
+                              side_effect=AssertionError("status reparsed Lighting YAML")),
+        ):
+            snapshot = lab._configuration_snapshot()
+        self.assertIn("errors", snapshot)
+        self.assertIn("camera", snapshot["errors"])
+
     def test_server_uses_canonical_http_handler_and_asset_paths(self):
         # The server must not import the legacy module's path-relative copy.
         self.assertIs(server_entry.Handler, camera_http.Handler)
@@ -323,6 +348,10 @@ class CameraLabTests(TestCase):
         self.assertTrue(camera_http.WEB_PAGE.is_file())
         self.assertEqual(camera_http.WEB_PAGE, LAB / "web" / "index.html")
         self.assertTrue(camera_http.COURT_MAP_JS.is_file())
+        api = (LAB / "backend" / "http_api.py").read_text()
+        modes_route = api.split('elif route == "/api/modes":', 1)[1].split("elif route ==", 1)[0]
+        self.assertNotIn("read_lab_yaml(", modes_route)
+        self.assertIn('"config_errors": dict(lab.config_errors)', modes_route)
 
 
 if __name__=="__main__":

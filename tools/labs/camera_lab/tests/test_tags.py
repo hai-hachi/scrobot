@@ -182,11 +182,32 @@ class TagLabTests(TestCase):
     def test_multi_tag_heading_fusion_uses_circular_mean(self):
         fused = geom.combine_robot_pose_estimates([
             {"x": 0.0, "y": 2.0, "yaw": 179.0},
-            {"x": 2.0, "y": 4.0, "yaw": -179.0},
+            {"x": 0.1, "y": 2.1, "yaw": -179.0},
         ])
-        self.assertAlmostEqual(fused["x"], 1.0)
-        self.assertAlmostEqual(fused["y"], 3.0)
+        self.assertAlmostEqual(fused["x"], 0.05)
+        self.assertAlmostEqual(fused["y"], 2.05)
         self.assertAlmostEqual(abs(fused["yaw"]), 180.0, places=7)
+
+    def test_multi_tag_fusion_rejects_a_single_pose_outlier(self):
+        fused = geom.combine_robot_pose_estimates([
+            {"x": 0.00, "y": 1.00, "yaw": 20.0},
+            {"x": 0.02, "y": 1.01, "yaw": 20.5},
+            {"x": -0.01, "y": 0.99, "yaw": 19.5},
+            {"x": 1.50, "y": -0.5, "yaw": -100.0},
+        ])
+        self.assertAlmostEqual(fused["x"], 0.0033333333, places=6)
+        self.assertAlmostEqual(fused["y"], 1.0, places=6)
+        self.assertAlmostEqual(fused["yaw"], 20.0, places=6)
+
+    def test_multi_tag_fusion_uses_detection_quality_weights(self):
+        fused = geom.combine_robot_pose_estimates(
+            [
+                {"x": 0.0, "y": 0.0, "yaw": 0.0},
+                {"x": 0.1, "y": 0.0, "yaw": 0.0},
+            ],
+            weights=[9.0, 1.0],
+        )
+        self.assertAlmostEqual(fused["x"], 0.01, places=7)
 
     def test_pose_sample_window_keeps_only_last_five_seconds(self):
         samples = [
@@ -552,135 +573,43 @@ class TagLabTests(TestCase):
         self.assertIn('id="tagPipeline"',ui)
         self.assertIn('"tag_pipeline_hint": pipeline_hint',server_text)
 
-    def test_pose_service_uses_persistent_transport_and_verifies_pose(self):
-        from types import ModuleType, SimpleNamespace
+    def test_pose_client_supervises_isolated_transport_worker(self):
+        from pathlib import Path
 
-        class FakePose:
-            def __init__(self):
-                self.name = ""
-                self.position = SimpleNamespace(x=0.0,y=0.0,z=0.0)
-                self.orientation = SimpleNamespace(x=0.0,y=0.0,z=0.0,w=1.0)
+        with tempfile.TemporaryDirectory() as td:
+            log_path = Path(td) / "gazebo_pose_worker.log"
+            client = server.GazeboPoseClient(
+                lambda: {"GZ_PARTITION": "scrobot_camera_lab_test_82"},
+                log_path,
+            )
+            reply = {
+                "ok": True,
+                "result": {
+                    "verified": True,
+                    "attempts": 1,
+                    "service_acknowledged": True,
+                },
+            }
+            with mock.patch.object(client, "_request", return_value=reply) as request:
+                result = client.set_pose(2.0, -1.0, math.radians(30))
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["attempts"], 1)
+            self.assertGreaterEqual(result["elapsed_s"], 0.0)
+            payload = request.call_args.args[0]
+            self.assertEqual(payload["action"], "set_pose")
+            self.assertEqual(payload["x"], 2.0)
+            self.assertEqual(payload["y"], -1.0)
+            self.assertAlmostEqual(payload["yaw"], math.radians(30))
+            self.assertEqual(client._log_path, log_path)
 
-        class FakePoseV:
-            def __init__(self, poses=()):
-                self.pose = list(poses)
-
-        class FakeBoolean:
-            def __init__(self):
-                self.data = False
-
-        class FakeNode:
-            instances = []
-
-            def __init__(self):
-                self.callback = None
-                self.requests = []
-                self.timeout_but_applied = True
-                self.reject = False
-                self.environment_at_creation = {
-                    key: __import__("os").environ.get(key)
-                    for key in ("GZ_PARTITION","GZ_IP")
-                }
-                type(self).instances.append(self)
-
-            def subscribe(self, message_type, topic, callback):
-                self.subscription = (message_type,topic)
-                self.callback = callback
-                return True
-
-            def request(self, service, request, request_type, reply_type, timeout):
-                self.requests.append(
-                    (service,request,request_type,reply_type,timeout))
-                reply = FakeBoolean()
-                if self.reject:
-                    return True, reply
-                if self.timeout_but_applied:
-                    self.timeout_but_applied = False
-                    self.publish_pose(request)
-                    return False, reply
-                reply.data = True
-                self.publish_pose(request)
-                return True, reply
-
-            def publish_pose(self, request):
-                pose = FakePose()
-                pose.name = "camera_rig"
-                pose.position.x = request.position.x
-                pose.position.y = request.position.y
-                pose.position.z = request.position.z
-                pose.orientation.x = request.orientation.x
-                pose.orientation.y = request.orientation.y
-                pose.orientation.z = request.orientation.z
-                pose.orientation.w = request.orientation.w
-                self.callback(FakePoseV([pose]))
-
-        gz = ModuleType("gz")
-        gz.__path__ = []
-        msgs = ModuleType("gz.msgs10")
-        msgs.__path__ = []
-        transport = ModuleType("gz.transport13")
-        transport.Node = FakeNode
-        pose_module = ModuleType("gz.msgs10.pose_pb2")
-        pose_module.Pose = FakePose
-        boolean_module = ModuleType("gz.msgs10.boolean_pb2")
-        boolean_module.Boolean = FakeBoolean
-        pose_v_module = ModuleType("gz.msgs10.pose_v_pb2")
-        pose_v_module.Pose_V = FakePoseV
-        modules = {
-            "gz":gz,"gz.msgs10":msgs,"gz.transport13":transport,
-            "gz.msgs10.pose_pb2":pose_module,
-            "gz.msgs10.boolean_pb2":boolean_module,
-            "gz.msgs10.pose_v_pb2":pose_v_module,
-        }
-
-        FakeNode.instances.clear()
-        with mock.patch.dict(sys.modules,modules), \
-             mock.patch.dict(server.os.environ,{
-                 "GZ_PARTITION":"before_camera_lab",
-                 "GZ_IP":"192.0.2.10",
-             }):
-            client = server.GazeboPoseClient({
-                "GZ_PARTITION":"scrobot_camera_lab_test_82",
-                "GZ_IP":"127.0.0.1",
-            })
-            node = client._node
-            self.assertEqual(len(FakeNode.instances),1)
-            self.assertEqual(node.environment_at_creation,{
-                "GZ_PARTITION":"scrobot_camera_lab_test_82",
-                "GZ_IP":"127.0.0.1",
-            })
-            # The server process environment is restored after Node creation.
-            self.assertEqual(server.os.environ["GZ_PARTITION"],
-                             "before_camera_lab")
-            self.assertEqual(server.os.environ["GZ_IP"],"192.0.2.10")
-            with mock.patch.object(
-                    server.GazeboPoseClient,"POSE_VERIFY_TIMEOUT_S",0.02):
-                # Simulate a lost response after Gazebo applied the pose.
-                result=client.set_pose(2.0,-1.0,math.radians(30))
-                self.assertTrue(result["verified"])
-                self.assertFalse(result["service_acknowledged"])
-                # A second waypoint reuses the same Transport Node.
-                second=client.set_pose(3.0,-1.5,math.radians(-15))
-                self.assertTrue(second["verified"])
-                self.assertTrue(second["service_acknowledged"])
-            self.assertEqual(len(FakeNode.instances),1)
-            self.assertEqual(len(node.requests),2)
-            for service,request,req_type,rep_type,timeout in node.requests:
-                self.assertEqual(
-                    service,"/world/camera_lab/set_pose/blocking")
-                self.assertIs(req_type,FakePose)
-                self.assertIs(rep_type,FakeBoolean)
-                self.assertEqual(
-                    timeout,server.GazeboPoseClient.REQUEST_TIMEOUT_MS)
-                self.assertEqual(request.name,"camera_rig")
-            self.assertEqual(
-                node.subscription,
-                (FakePoseV,"/world/camera_lab/pose/info"))
-            node.reject=True
-            with mock.patch.object(
-                    server.GazeboPoseClient,"POSE_VERIFY_TIMEOUT_S",0.02):
-                with self.assertRaisesRegex(RuntimeError,"explicitly rejected"):
-                    client.set_pose(4.0,-2.0,0.0)
+        runtime = (LAB / "backend" / "runtime.py").read_text()
+        worker = (LAB / "gazebo_pose_worker.py").read_text()
+        self.assertIn('str(HERE / "gazebo_pose_worker.py")', runtime)
+        self.assertNotIn("from gz.transport13 import Node", runtime)
+        self.assertIn("from gz.transport13 import Node", worker)
+        self.assertIn('SERVICE = "/world/camera_lab/set_pose/blocking"', worker)
+        self.assertIn('POSE_TOPIC = "/world/camera_lab/pose/info"', worker)
+        compile(worker, "gazebo_pose_worker.py", "exec")
 
     def test_parse_gazebo_model_pose_readback(self):
         output=(
@@ -779,7 +708,8 @@ class TagLabTests(TestCase):
             self.assertTrue(result["started"])
             self.assertEqual(result["points"], 3)
             self.assertEqual(result["settling_time_s"], 1.2)
-            self.assertEqual(result["estimated_total_s"], 4.2)
+            self.assertEqual(result["estimated_pose_command_s_per_move"], 1.0)
+            self.assertEqual(result["estimated_total_s"], 6.2)
             self.assertFalse(result["continuous"])
             worker.return_value.start.assert_called_once()
             with self.assertRaisesRegex(ValueError, "Settling time per step"):
@@ -1226,10 +1156,12 @@ class TagLabTests(TestCase):
                       (LAB/"backend/runtime.py").read_text())
         runtime=(LAB/"backend/runtime.py").read_text()
         self.assertIn("class GazeboPoseClient:",runtime)
-        self.assertIn('SERVICE = "/world/camera_lab/set_pose/blocking"',runtime)
-        self.assertIn('POSE_TOPIC = "/world/camera_lab/pose/info"',runtime)
         self.assertIn("self._get_gazebo_pose_client().set_pose(",runtime)
-        self.assertIn('"verified": True',runtime)
+        worker=(LAB/"gazebo_pose_worker.py").read_text()
+        self.assertIn('SERVICE = "/world/camera_lab/set_pose/blocking"',worker)
+        self.assertIn('POSE_TOPIC = "/world/camera_lab/pose/info"',worker)
+        self.assertIn('"verified": True',worker)
+        self.assertNotIn("from gz.transport13 import Node",runtime)
         self.assertIn('if(!node.children.length&&!node.textContent.trim())node.remove()',html)
         for endpoint in ("/api/tag/start","/api/tag/pose","/api/tag/noise",
                          "/api/tag/sweep","/api/tag/cancel","/api/tag/image"):
