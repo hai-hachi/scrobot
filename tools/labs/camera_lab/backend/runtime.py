@@ -656,32 +656,38 @@ class Lab:
         if not isinstance(data, dict) or set(data) != {
             "kind", "tag_id", "distance_min", "distance_max",
             "distance_step", "fixed_distance", "angle_min",
-            "angle_max", "angle_step", "duration_s",
+            "angle_max", "angle_step", "settling_time_s",
         }:
             raise ValueError("Incomplete distance or heading sweep settings")
         kind = data["kind"]
         if kind not in ("distance", "heading"):
             raise ValueError("Sweep kind must be distance or heading")
         tag_id = data["tag_id"]
-        if type(tag_id) is not int or tag_id not in (0,1,2,3):
+        if type(tag_id) is not int or tag_id not in (0, 1, 2, 3):
             raise ValueError("Select tag ID 0, 1, 2 or 3")
         if kind == "distance":
-            xs = sweep_values(data["distance_min"], data["distance_max"],
-                              data["distance_step"])
+            xs = sweep_values(
+                data["distance_min"], data["distance_max"], data["distance_step"]
+            )
             if not .4 <= xs[0] < xs[-1] <= 12:
                 raise ValueError("Distance sweep must stay within 0.4..12.0 m")
         else:
-            xs = sweep_values(data["angle_min"],data["angle_max"],
-                              data["angle_step"])
+            xs = sweep_values(
+                data["angle_min"], data["angle_max"], data["angle_step"]
+            )
             if not -90 <= xs[0] < xs[-1] <= 90:
                 raise ValueError("Angle offset sweep must stay within ±90°")
         fixed = data["fixed_distance"]
-        duration = data["duration_s"]
-        if not isinstance(fixed,(int,float)) or not .4 <= fixed <= 12:
+        settling_time = data["settling_time_s"]
+        if (isinstance(fixed, bool) or not isinstance(fixed, (int, float))
+                or not math.isfinite(float(fixed)) or not .4 <= fixed <= 12):
             raise ValueError("Fixed heading-sweep distance must be 0.4..12 m")
-        if (isinstance(duration, bool) or not isinstance(duration, (int, float))
-                or not math.isfinite(float(duration)) or not 3.0 <= duration <= 60.0):
-            raise ValueError("Continuous sweep duration must be 3..60 seconds")
+        if (isinstance(settling_time, bool)
+                or not isinstance(settling_time, (int, float))
+                or not math.isfinite(float(settling_time))
+                or not 0.2 <= settling_time <= 10.0):
+            raise ValueError("Settling time per step must be 0.2..10 seconds")
+
         with self.lock:
             if self.mode != "apriltags" or self.phase != "streaming":
                 raise ValueError("Wait for live AprilTag camera streaming first")
@@ -697,13 +703,18 @@ class Lab:
                     "otherwise contain only missing data."
                 )
             for value in xs:
-                head_on_pose(tag_id,
-                             value if kind=="distance" else fixed,
-                             self.tag,
-                             0 if kind=="distance" else value)
+                head_on_pose(
+                    tag_id,
+                    value if kind == "distance" else float(fixed),
+                    self.tag,
+                    0 if kind == "distance" else value,
+                )
             initial = head_on_pose(
-                tag_id, xs[0] if kind == "distance" else float(fixed),
-                self.tag, 0 if kind == "distance" else xs[0])
+                tag_id,
+                xs[0] if kind == "distance" else float(fixed),
+                self.tag,
+                0 if kind == "distance" else xs[0],
+            )
             initial_tag = validate_tag({**self.tag, **initial, "tag_id": tag_id})
             self.gz_set_robot_pose(initial_tag)
             self.tag = initial_tag
@@ -712,28 +723,47 @@ class Lab:
             self.sweep_id += 1
             session = self.sweep_id
             started = time.monotonic()
+            estimated_total = len(xs) * float(settling_time) + 0.6
+            initial_pose = {
+                "t": started, "x": initial["robot_x"],
+                "y": initial["robot_y"], "yaw": initial["robot_yaw"],
+            }
+            # Give the first stationary waypoint a bracketing truth interval
+            # so the monitor can timestamp-interpolate samples while it waits.
+            first_hold_end = {
+                **initial_pose, "t": started + float(settling_time),
+            }
             trajectory = {
                 "session": session, "kind": kind,
                 "start_monotonic": started, "active": True,
-                "poses": [{"t": started, "x": initial["robot_x"],
-                           "y": initial["robot_y"],
-                           "yaw": initial["robot_yaw"]}],
+                "poses": [initial_pose, first_hold_end],
             }
             self._write_sweep_trajectory(trajectory)
             self.sweep = {
                 "state": "running", "kind": kind, "tag_id": tag_id,
-                "rows": [], "samples": [], "duration_s": float(duration),
-                "elapsed_s": 0.0, "progress_pct": 0.0,
-                "current": 0.0, "total": float(duration),
-                "error": None, "file": None, "unit": "s",
+                "rows": [], "samples": [],
+                "settling_time_s": float(settling_time),
+                "estimated_total_s": estimated_total,
+                "total_steps": len(xs), "current_step": 0,
+                "current_value": xs[0],
+                "elapsed_s": 0.0, "step_elapsed_s": 0.0,
+                "progress_pct": 0.0,
+                "current": 0.0, "total": estimated_total,
+                "sample_count": 0, "error": None, "file": None,
+                "unit": "m" if kind == "distance" else "deg",
             }
             worker = threading.Thread(
                 target=self._run_sweep,
                 args=(session, self.sweep_cancel, kind, tag_id, xs,
-                      float(fixed), float(duration), started), daemon=True)
+                      float(fixed), float(settling_time), started), daemon=True)
             worker.start()
-            return {"started": True, "points": len(xs), "kind": kind,
-                    "duration_s": float(duration), "continuous": True}
+            return {
+                "started": True, "points": len(xs), "kind": kind,
+                "settling_time_s": float(settling_time),
+                "estimated_total_s": estimated_total,
+                "unit": "m" if kind == "distance" else "deg",
+                "continuous": False,
+            }
 
     def cancel_sweep(self):
         with self.lock:
@@ -770,92 +800,158 @@ class Lab:
             return True
 
     def _run_sweep(self, session, cancelled, kind, tag_id, values, fixed,
-                   duration, started):
-        """Traverse the complete sweep range continuously and collect live pose error."""
+                   settling_time, started):
+        """Visit each interpolation waypoint, hold, and collect its pose samples."""
         trajectory = {
             "session": session, "kind": kind, "start_monotonic": started,
-            "active": False, "poses": [],
+            "active": True, "poses": [],
         }
         try:
             config = dict(self.tag)
-            trajectory = {
-                "session": session, "kind": kind, "start_monotonic": started,
-                "active": True,
-                "poses": [{"t": started, "x": config["robot_x"],
-                           "y": config["robot_y"], "yaw": config["robot_yaw"]}],
-            }
+            first_pose = head_on_pose(
+                tag_id,
+                values[0] if kind == "distance" else fixed,
+                config,
+                0 if kind == "distance" else values[0],
+            )
+            trajectory["poses"] = [
+                {"t": started, "x": first_pose["robot_x"],
+                 "y": first_pose["robot_y"], "yaw": first_pose["robot_yaw"]},
+                {"t": started + settling_time, "x": first_pose["robot_x"],
+                 "y": first_pose["robot_y"], "yaw": first_pose["robot_yaw"]},
+            ]
             last_sequence = 0
-            period = 0.10  # 10 Hz pose updates; TF samples are timestamp-interpolated.
-            while True:
+            period = 0.10
+            unit = "m" if kind == "distance" else "deg"
+
+            def collect_samples(step_index, parameter, step_start):
+                nonlocal last_sequence
+                measured = self.tag_status()
+                step_elapsed = max(0.0, step_start - started)
+                for sample in measured.get("robot_pose_samples", []):
+                    sequence = sample.get("seq", 0)
+                    try:
+                        sample_elapsed = float(sample.get("elapsed_s", -1))
+                    except (TypeError, ValueError):
+                        continue
+                    if (isinstance(sequence, int) and sequence > last_sequence
+                            and sample_elapsed >= step_elapsed - 0.02):
+                        saved = dict(sample)
+                        saved["step"] = step_index + 1
+                        saved["sweep_value"] = float(parameter)
+                        saved["sweep_unit"] = unit
+                        self.sweep["samples"].append(saved)
+                        last_sequence = sequence
+                self.sweep["sample_count"] = len(self.sweep["samples"])
+
+            for step_index, parameter in enumerate(values):
                 if cancelled.is_set():
                     return
-                tick_started = time.monotonic()
-                elapsed = max(0.0, tick_started - started)
-                fraction = min(1.0, elapsed / duration)
-                position = fraction * (len(values) - 1)
-                low = min(len(values) - 2, int(math.floor(position)))
-                blend = position - low
-                parameter = values[low] + (values[low + 1] - values[low]) * blend
                 pose = head_on_pose(
-                    tag_id, parameter if kind == "distance" else fixed,
-                    config, 0 if kind == "distance" else parameter)
-                try:
-                    if not self._set_sweep_pose_if_current(
-                            session, cancelled, {**pose, "tag_id": tag_id}):
-                        return
-                except Exception as exc:
-                    parameter_unit = "m" if kind == "distance" else "deg"
-                    raise RuntimeError(
-                        f"Cannot set robot pose at {parameter:.3f} {parameter_unit}: {exc}"
-                    ) from exc
-                observed_at = time.monotonic()
-                trajectory["poses"].append({
-                    "t": observed_at, "x": pose["robot_x"],
-                    "y": pose["robot_y"], "yaw": pose["robot_yaw"],
-                })
+                    tag_id,
+                    parameter if kind == "distance" else fixed,
+                    config,
+                    0 if kind == "distance" else parameter,
+                )
+                if step_index == 0:
+                    step_started = started
+                else:
+                    try:
+                        if not self._set_sweep_pose_if_current(
+                                session, cancelled, {**pose, "tag_id": tag_id}):
+                            return
+                    except Exception as exc:
+                        raise RuntimeError(
+                            f"Cannot set robot pose at {parameter:.3f} {unit}: {exc}"
+                        ) from exc
+                    step_started = time.monotonic()
+
                 with self.lock:
                     if session != self.sweep_id or cancelled.is_set():
                         return
                     self.tag = validate_tag({**self.tag, **pose, "tag_id": tag_id})
-                    self._write_sweep_trajectory(trajectory)
-                    measured = self.tag_status()
-                    for sample in measured.get("robot_pose_samples", []):
-                        sequence = sample.get("seq", 0)
-                        if isinstance(sequence, int) and sequence > last_sequence:
-                            self.sweep["samples"].append(sample)
-                            last_sequence = sequence
-                    elapsed = min(duration, max(0.0, observed_at - started))
-                    self.sweep["elapsed_s"] = elapsed
-                    self.sweep["current"] = elapsed
-                    self.sweep["progress_pct"] = min(100.0, 100.0 * elapsed / duration)
-                    self.sweep["sample_count"] = len(self.sweep["samples"])
-                if elapsed >= duration:
-                    break
-                delay = max(0.0, period - (time.monotonic() - tick_started))
-                if cancelled.wait(delay):
-                    return
+                    if step_index > 0:
+                        hold_end = step_started + settling_time
+                        trajectory["poses"].extend([
+                            {"t": step_started, "x": pose["robot_x"],
+                             "y": pose["robot_y"], "yaw": pose["robot_yaw"]},
+                            {"t": hold_end, "x": pose["robot_x"],
+                             "y": pose["robot_y"], "yaw": pose["robot_yaw"]},
+                        ])
+                        self._write_sweep_trajectory(trajectory)
+                    self.sweep["current_step"] = step_index + 1
+                    self.sweep["current_value"] = float(parameter)
+                    self.sweep["step_elapsed_s"] = 0.0
 
-            # Let the detector deliver the final in-flight images/TF messages.
-            grace_end = time.monotonic() + 0.6
+                step_end = step_started + settling_time
+                while True:
+                    if cancelled.is_set():
+                        return
+                    now = time.monotonic()
+                    with self.lock:
+                        if session != self.sweep_id:
+                            return
+                        collect_samples(step_index, parameter, step_started)
+                        elapsed = max(0.0, now - started)
+                        step_elapsed = min(
+                            settling_time, max(0.0, now - step_started)
+                        )
+                        completed_before = step_index * settling_time
+                        completed_time = completed_before + step_elapsed
+                        estimate = self.sweep["estimated_total_s"]
+                        self.sweep["elapsed_s"] = elapsed
+                        self.sweep["step_elapsed_s"] = step_elapsed
+                        self.sweep["current"] = step_elapsed
+                        self.sweep["progress_pct"] = min(
+                            99.5, 100.0 * completed_time / estimate
+                        )
+                    remaining = step_end - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    if cancelled.wait(min(period, remaining)):
+                        return
+
+                with self.lock:
+                    if session != self.sweep_id or cancelled.is_set():
+                        return
+                    collect_samples(step_index, parameter, step_started)
+
+            # Keep the last waypoint stationary while the final in-flight
+            # image/TF messages arrive; this drain is included in the estimate.
+            final_pose = head_on_pose(
+                tag_id,
+                values[-1] if kind == "distance" else fixed,
+                config,
+                0 if kind == "distance" else values[-1],
+            )
+            grace_started = time.monotonic()
+            grace_end = grace_started + 0.6
+            with self.lock:
+                if session != self.sweep_id or cancelled.is_set():
+                    return
+                trajectory["poses"].append({
+                    "t": grace_started, "x": final_pose["robot_x"],
+                    "y": final_pose["robot_y"], "yaw": final_pose["robot_yaw"],
+                })
+                self._write_sweep_trajectory(trajectory)
+                self.sweep["current_step"] = len(values)
             while time.monotonic() < grace_end and not cancelled.is_set():
                 with self.lock:
                     if session != self.sweep_id:
                         return
-                    measured = self.tag_status()
-                    for sample in measured.get("robot_pose_samples", []):
-                        sequence = sample.get("seq", 0)
-                        if isinstance(sequence, int) and sequence > last_sequence:
-                            self.sweep["samples"].append(sample)
-                            last_sequence = sequence
-                    self.sweep["sample_count"] = len(self.sweep["samples"])
+                    collect_samples(len(values) - 1, values[-1], grace_started)
+                    self.sweep["elapsed_s"] = max(
+                        0.0, time.monotonic() - started
+                    )
                 if cancelled.wait(0.10):
                     return
 
             with self.lock:
                 if session != self.sweep_id or cancelled.is_set():
                     return
-                self.sweep["elapsed_s"] = float(duration)
-                self.sweep["current"] = float(duration)
+                self.sweep["elapsed_s"] = max(0.0, time.monotonic() - started)
+                self.sweep["current"] = settling_time
+                self.sweep["step_elapsed_s"] = settling_time
                 self.sweep["progress_pct"] = 100.0
                 trajectory["active"] = False
                 self._write_sweep_trajectory(trajectory)
@@ -864,19 +960,20 @@ class Lab:
                     "created_utc": datetime.now(timezone.utc).isoformat(),
                     "kind": kind, "tag_id": tag_id,
                     "camera": dict(self.settings), "tag": dict(self.tag),
-                    "duration_s": duration,
+                    "settling_time_s": settling_time,
+                    "estimated_total_s": self.sweep["estimated_total_s"],
+                    "total_steps": len(values),
                     "trajectory": trajectory["poses"],
                     "samples": self.sweep["samples"],
                     "localization_tag_ids": [0, 1, 2, 3],
                     "accuracy_definition": (
-                        "For each detector image timestamp, valid TFs for detected "
-                        "AprilTag IDs 0–3 are transformed through their known world "
-                        "tag poses and calibrated camera-to-robot extrinsics into "
-                        "robot-pose candidates. All valid candidates from the same "
-                        "image are fused into one robot pose (arithmetic mean X/Y "
-                        "and circular-mean yaw). That fused estimate is compared "
-                        "against the time-interpolated commanded Gazebo trajectory. "
-                        "Missing detections are gaps, never zero-error."
+                        "Each generated sweep waypoint is commanded as a stationary "
+                        "pose. The camera and detector are held at that pose for the "
+                        "configured per-step settling interval while valid same-image "
+                        "TF candidates are fused into robot-pose samples. Those "
+                        "samples are compared against the time-interpolated stationary "
+                        "waypoint trajectory. Missing detections are gaps, never "
+                        "zero-error."
                     ),
                 }
                 folder = RESULTS / "tag_sweeps"
