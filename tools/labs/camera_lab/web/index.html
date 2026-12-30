@@ -1223,17 +1223,9 @@ async function scStatusRequest(url, options) {
   <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
   <p class="status" id="sweepStatus">No sweep running.</p>
   <div class="tag-columns" style="max-width:480px"><div>
-   <label for="chartMetric">Plot error metric</label>
-   <select id="chartMetric">
-    <option value="position_rmse_m">3D position RMSE (m)</option>
-    <option value="range_rmse_m">Range RMSE (m)</option>
-    <option value="bearing_rmse_deg">Camera bearing RMSE (°)</option>
-    <option value="normal_axis_rmse_deg">Tag plane normal-axis RMSE (°)</option>
-   </select>
-  </div></div>
   <div id="tagCharts">
-   <div><h3>Distance: selected error and detection percentage</h3><canvas id="distanceChart" width="620" height="225"></canvas></div>
-   <div><h3>Heading offset: selected error and detection percentage</h3><canvas id="headingChart" width="620" height="225"></canvas></div>
+   <div><h3>Distance sweep · 2D ground-plane error vs true range</h3><canvas id="distanceChart" width="620" height="225"></canvas></div>
+   <div><h3>Heading sweep · heading error vs true robot heading</h3><canvas id="headingChart" width="620" height="225"></canvas></div>
   </div>
   <div class="scroll"><table><thead><tr><th>Distance / angle</th><th>Detector frames</th><th>Detection %</th><th>3D RMSE (m)</th><th>Bearing RMSE (°)</th><th>Detector FPS</th><th>P95 latency (ms)</th></tr></thead><tbody id="sweepRows"></tbody></table></div>
   <p class="hint sc-description">Each point is a static Gazebo pose. Empty or missed detections are recorded as missing, never zero error. All sweep JSON files are saved under <code>evaluation_results/camera_lab/tag_sweeps/</code>.</p>
@@ -1545,59 +1537,51 @@ $("publish").onclick=()=>action(async()=>{
  await poll();
 });
 function fmt(value,digits=1){return typeof value==="number"?value.toFixed(digits):"—"}
-function drawSweepPlot(id,rows,unit){
- const metric=$("chartMetric").value;
- const errorUnit=metric.endsWith("_deg")?"deg":"m";
+function drawSweepPlot(id,rows,xKey,yKey,xLabel,yLabel,minY,xDigits,yDigits){
  const c=$(id),ctx=c.getContext("2d"),w=c.width,h=c.height;
  ctx.fillStyle="#10202d";ctx.fillRect(0,0,w,h);
- const plot={left:55,right:w-60,top:26,bottom:h-40};
+ const plot={left:64,right:w-22,top:28,bottom:h-48};
  ctx.font="12px sans-serif";
- ctx.fillStyle="#c6dce2";
- ctx.fillText("RMSE "+errorUnit,9,15);
- ctx.fillStyle="#e9b96b";
- ctx.fillText("Hit %",w-53,15);
+ ctx.fillStyle="#c6dce2";ctx.fillText(yLabel,8,16);
  ctx.strokeStyle="#526777";ctx.lineWidth=1;
  ctx.beginPath();ctx.moveTo(plot.left,plot.top);
  ctx.lineTo(plot.left,plot.bottom);ctx.lineTo(plot.right,plot.bottom);
  ctx.stroke();
- if(!rows||!rows.length){
-   ctx.fillStyle="#b3c7d0";ctx.fillText("Run a sweep to display measured errors",85,100);
+ const points=(rows||[]).filter(row=>
+   typeof row[xKey]==="number"&&Number.isFinite(row[xKey])&&
+   typeof row[yKey]==="number"&&Number.isFinite(row[yKey])
+ ).sort((a,b)=>a[xKey]-b[xKey]);
+ if(!points.length){
+   ctx.fillStyle="#b3c7d0";
+   ctx.fillText("No valid ground-truth pose samples",85,110);
    return;
  }
- const xs=rows.map(r=>r.value),lo=Math.min(...xs),hi=Math.max(...xs);
- const finite=rows.map(r=>r[metric]).filter(x=>typeof x==="number");
- const ymax=Math.max(errorUnit==="m"?.025:.5,...finite)*1.15;
- const sx=v=>plot.left+(v-lo)/Math.max(1e-9,hi-lo)*(plot.right-plot.left);
- const syErr=v=>plot.bottom-v/ymax*(plot.bottom-plot.top);
- const syHit=v=>plot.bottom-v/100*(plot.bottom-plot.top);
+ const xs=points.map(row=>row[xKey]),ys=points.map(row=>row[yKey]);
+ const lo=Math.min(...xs),hi=Math.max(...xs);
+ const ymax=Math.max(minY,...ys)*1.15;
+ const sx=value=>plot.left+(value-lo)/Math.max(1e-9,hi-lo)*(plot.right-plot.left);
+ const sy=value=>plot.bottom-value/ymax*(plot.bottom-plot.top);
  for(let i=0;i<=4;i++){
    const y=plot.bottom-i/4*(plot.bottom-plot.top);
    ctx.strokeStyle="#253f50";ctx.beginPath();ctx.moveTo(plot.left,y);
    ctx.lineTo(plot.right,y);ctx.stroke();
-   ctx.fillStyle="#c4d8db";ctx.fillText((ymax*i/4).toFixed(errorUnit==="m"?3:1),5,y+4);
-   ctx.fillStyle="#e9b96b";ctx.fillText(String(i*25),plot.right+6,y+4);
+   ctx.fillStyle="#c4d8db";
+   ctx.fillText((ymax*i/4).toFixed(yDigits),8,y+4);
+   const x=lo+(hi-lo)*i/4;
+   ctx.fillText(x.toFixed(xDigits),sx(x)-12,h-25);
  }
  ctx.fillStyle="#c4d8db";
- for(let i=0;i<=4;i++){
-  const value=lo+(hi-lo)*i/4;
-  ctx.fillText(value.toFixed(unit==="m"?1:0),sx(value)-8,h-20);
- }
- ctx.fillText(unit,w/2,h-5);
- for(const series of [
-  {field:metric,color:"#59d8c7",scale:syErr},
-  {field:"detection_pct",color:"#eebc78",scale:syHit}
- ]){
-  ctx.strokeStyle=series.color;ctx.fillStyle=series.color;ctx.lineWidth=2.5;
-  let previous=null;
-  for(const row of rows){
-    const v=row[series.field];
-    if(typeof v!=="number"||!Number.isFinite(v)){previous=null;continue}
-    const p={x:sx(row.value),y:series.scale(v)};
-    if(previous){ctx.beginPath();ctx.moveTo(previous.x,previous.y);
-      ctx.lineTo(p.x,p.y);ctx.stroke();}
-    ctx.beginPath();ctx.arc(p.x,p.y,3,0,2*Math.PI);ctx.fill();
-    previous=p;
-  }
+ ctx.fillText(xLabel,plot.left+(plot.right-plot.left)/2-70,h-7);
+ ctx.strokeStyle="#59d8c7";ctx.fillStyle="#59d8c7";ctx.lineWidth=2.5;
+ let previous=null;
+ for(const row of points){
+   const point={x:sx(row[xKey]),y:sy(row[yKey])};
+   if(previous){
+     ctx.beginPath();ctx.moveTo(previous.x,previous.y);
+     ctx.lineTo(point.x,point.y);ctx.stroke();
+   }
+   ctx.beginPath();ctx.arc(point.x,point.y,3,0,2*Math.PI);ctx.fill();
+   previous=point;
  }
 }
 function renderSweep(sweep){
@@ -1622,8 +1606,12 @@ function renderSweep(sweep){
   }
   table.append(tr);
  }
- drawSweepPlot("distanceChart",sweepCache.distance,"m");
- drawSweepPlot("headingChart",sweepCache.heading,"deg");
+ drawSweepPlot("distanceChart",sweepCache.distance,
+  "true_range_m","ground_plane_error_rmse_m",
+  "True camera-to-tag range (m)","2D ground-plane error (m)",.005,2,4);
+ drawSweepPlot("headingChart",sweepCache.heading,
+  "true_heading_deg","heading_error_rmse_deg",
+  "True robot heading (°)","Heading error (°)",.5,0,2);
  const running=sweep?.state==="running";
  const streaming=live?.mode==="apriltags"&&live?.phase==="streaming";
  const detectorFrames=live?.tag_observation?.detector_frames||0;
