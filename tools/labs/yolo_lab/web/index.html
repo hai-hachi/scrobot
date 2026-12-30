@@ -185,6 +185,7 @@ body.sc-mobility .sc-trajectory-card{padding:12px}
 body.sc-odometry .sc-trajectory-card #trajectory{display:block;width:100%;height:390px}
 body.sc-odometry .sc-heading-card #heading{display:block;width:100%;height:280px}
 body.sc-odometry .sc-heading-card .compare{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.sc-yolo #cameraPane>.grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,2fr);gap:12px}
 body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(320px,1fr) minmax(0,1.65fr)}
 body.sc-yolo #shuttleSpawnCard{margin:0}
 body.sc-yolo #scenePosePreview{margin:0}
@@ -209,7 +210,7 @@ body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
  body.sc-camera .sc-tag-preview .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
- body.sc-lab :is(.sc-workspace,.sc-two,.sc-camera-grid),body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(0,1fr)}
+ body.sc-lab :is(.sc-workspace,.sc-two,.sc-camera-grid),body.sc-yolo #cameraPane>.grid,body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(0,1fr)}
  body.sc-lighting .sc-light-feeds{grid-template-columns:minmax(0,1fr)}
  body.sc-lighting .sc-light-feeds .feed{max-height:420px}
  body.sc-mobility .wheel-plot-stack{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -246,6 +247,7 @@ body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:
   body.sc-lab main.sc-content{width:100%;max-width:none;padding-inline:clamp(24px,1.25vw,44px)}
   body.sc-lab .sc-workspace{grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)}
   body.sc-camera .sc-camera-grid,
+  body.sc-yolo #cameraPane>.grid,
   body.sc-yolo #yoloPane .sc-workspace{
     grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)
   }
@@ -1098,7 +1100,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <p class="muted" id="bridgeStatus">Start the scene for actual FPS.</p>
   </section>
 
-<div id="yoloPane">
+<div id="yoloPane" hidden>
 <button id="startScene" class="primary">Start Simulation</button>
 <button id="stopScene" class="danger">Stop Simulation</button>
 <button id="restartScene">Restart Lab</button>
@@ -1562,6 +1564,7 @@ function setTab(value){
 for(const [name,[pane,button]] of Object.entries(panes)){
  $(button).onclick=()=>setTab(name);
 }
+setTab("yolo");
 function ensureCameraConfigSaved(){
  if(!last?.saved_camera){
   throw Error("Save the camera settings in CAMERA Lab before starting the YOLO Lab or collecting a dataset.");
