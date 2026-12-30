@@ -119,6 +119,55 @@ class TagLabTests(TestCase):
                 self.assertAlmostEqual(
                     (estimate["yaw"] - yaw + 180) % 360 - 180, 0, places=7)
 
+    def test_all_visible_tags_fuse_into_one_same_frame_robot_pose(self):
+        expected = {"x": 0.7, "y": -1.1, "yaw": 179.0}
+        estimates = []
+        for tag_id in range(4):
+            cfg = geom.validate({
+                **geom.TAG_DEFAULT, "tag_id": tag_id,
+                "robot_x": expected["x"], "robot_y": expected["y"],
+                "robot_yaw": expected["yaw"],
+            })
+            detection = geom.expected_detection_pose(cfg)
+            estimates.append(geom.estimate_robot_pose(
+                cfg, detection["translation"], detection["quaternion"]))
+        fused = geom.combine_robot_pose_estimates(estimates)
+        self.assertAlmostEqual(fused["x"], expected["x"], places=7)
+        self.assertAlmostEqual(fused["y"], expected["y"], places=7)
+        self.assertAlmostEqual(
+            (fused["yaw"] - expected["yaw"] + 180) % 360 - 180, 0, places=7)
+
+    def test_multi_tag_heading_fusion_uses_circular_mean(self):
+        fused = geom.combine_robot_pose_estimates([
+            {"x": 0.0, "y": 2.0, "yaw": 179.0},
+            {"x": 2.0, "y": 4.0, "yaw": -179.0},
+        ])
+        self.assertAlmostEqual(fused["x"], 1.0)
+        self.assertAlmostEqual(fused["y"], 3.0)
+        self.assertAlmostEqual(abs(fused["yaw"]), 180.0, places=7)
+
+    def test_pose_sample_window_keeps_only_last_five_seconds(self):
+        samples = [
+            {"seq": 1, "_sample_monotonic": 6.99},
+            {"seq": 2, "_sample_monotonic": 7.00},
+            {"seq": 3, "_sample_monotonic": 9.50},
+            {"seq": 4, "_sample_monotonic": 12.00},
+            {"seq": 5, "_sample_monotonic": 12.01},
+        ]
+        recent = geom.recent_robot_pose_samples(samples, 12.0, window_s=5.0)
+        self.assertEqual([sample["seq"] for sample in recent], [2, 3, 4])
+
+    def test_pose_sample_window_rejects_invalid_and_future_timestamps(self):
+        samples = [
+            {"seq": 1, "_sample_monotonic": "bad"},
+            {"seq": 2},
+            {"seq": 3, "_sample_monotonic": math.nan},
+            {"seq": 4, "_sample_monotonic": 10.1},
+        ]
+        self.assertEqual(
+            geom.recent_robot_pose_samples(samples, 10.0, window_s=5.0), []
+        )
+
     def test_robot_pose_interpolation_wraps_heading_and_rejects_extrapolation(self):
         events = [{"t": 1.0, "x": 0.0, "y": 0.0, "yaw": 170.0},
                   {"t": 3.0, "x": 2.0, "y": 4.0, "yaw": -170.0}]
