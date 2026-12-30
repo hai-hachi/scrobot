@@ -502,7 +502,7 @@ class TagLabTests(TestCase):
             def handle_starttag(self,tag,attrs):
                 attrs=dict(attrs)
                 element_id=attrs.get("id")
-                if element_id in ("cameraPane","tagPane","tagProductionControls"):
+                if element_id in ("cameraPane","tagPane"):
                     self.parents[element_id]=tuple(self.stack)
                     self.attributes[element_id]=attrs
                 if tag not in {"meta","link","input","img","hr","br"}:
@@ -521,14 +521,11 @@ class TagLabTests(TestCase):
         p.feed(html)
         self.assertEqual(p.parents["cameraPane"],("html","body","div","main"))
         self.assertEqual(p.parents["tagPane"],("html","body","div","main"))
-        self.assertEqual(
-            p.parents["tagProductionControls"],
-            ("html","body","div","main","section","div","div"))
         self.assertLess(html.index('<h3>Live robot camera POV</h3>'),
                         html.index('id="tagImage"'))
         self.assertLess(html.index('id="tagEpochStatus"'),
-                        html.index('id="tagProductionControls"'))
-        self.assertLess(html.index('id="tagProductionControls"'),
+                        html.index('id="maxTagDistance"'))
+        self.assertLess(html.index('id="defaultTargetDistance"'),
                         html.index('id="tagStreamCard"'))
         self.assertNotIn("productionSection",html)
         self.assertNotIn("productionCard=byId('tagGeometryCard')",html)
@@ -566,20 +563,29 @@ class TagLabTests(TestCase):
         self.assertIn('id="relocalizationMaxDistance"',html)
         self.assertIn('id="maxDetectionDistance"',html)
         self.assertIn('id="defaultTargetDistance"',html)
-        self.assertIn('id="tagProductionStatus"',html)
+        for name in ("max_tag_distance","relocalization_max_distance",
+                     "max_detection_distance","default_target_distance"):
+            self.assertIn(f">{name}</label>",html)
+        self.assertNotIn("Maximum tag observation distance",html)
+        self.assertNotIn("Maximum relocalization distance",html)
+        self.assertNotIn("Maximum approach detection distance",html)
+        self.assertNotIn("Default approach stand-off",html)
+        self.assertNotIn("Production localization &amp; approach",html)
+        self.assertNotIn("tagProductionStatus",html)
+        self.assertNotIn("Published production YAML matches the saved AprilTags settings.",html)
         self.assertIn('id="alignmentDistance"',html)
         self.assertIn('aria-label="Distance to tag (m)"',html)
         self.assertNotIn('<label for="alignmentDistance">',html)
         self.assertIn('value="2.0"',html)
         self.assertIn("const distance=Number(distanceInput.value),p=tagPosition(tagId);",html)
-        self.assertIn('id="tagProductionControls"',html)
+        self.assertNotIn("tagProductionControls",html)
         self.assertIn("grid-template-columns:repeat(4,minmax(0,1fr))",html)
         self.assertNotIn("quickAlignment.before(productionSection);",html)
         self.assertNotIn("productionSection",html)
         self.assertIn(".sc-tag-alignment-controls",html)
-        self.assertIn(".sc-tag-production-controls .sc-tag-production-fields",html)
-        self.assertIn("grid-template-columns:repeat(4,minmax(0,1fr))",html)
-        self.assertIn("publication.matches_lab?",html)
+        self.assertIn(".sc-tag-production-fields{",html)
+        self.assertNotIn(".sc-tag-production-controls",html)
+        self.assertNotIn("publication.matches_lab?",html)
         self.assertIn('max_tag_distance:Number($("maxTagDistance").value)',html)
         self.assertIn("settings.relocalization_max_distance??10.0",html)
         self.assertIn('request("/api/tag/publish",{confirm:true})',html)
