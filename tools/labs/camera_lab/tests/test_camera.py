@@ -168,6 +168,43 @@ class CameraLabTests(TestCase):
                     launch.assert_not_called()
 
 
+    def test_status_fault_stops_surviving_camera_pipeline_processes(self):
+        lab = server.Lab()
+        class Process:
+            def __init__(self, alive):
+                self.alive = alive
+            def poll(self):
+                return None if self.alive else 1
+
+        lab.mode = "apriltags"
+        lab.phase = "streaming"
+        lab.procs = {
+            "gazebo": Process(True),
+            "image_bridge": Process(True),
+            "info_bridge": Process(False),
+            "monitor": Process(True),
+            "tag_monitor": Process(True),
+            "detector": Process(True),
+        }
+        def stop_owned_runtime():
+            lab.procs.clear()
+            lab.phase = "stopped"
+
+        with (
+            mock.patch.object(lab, "stop", side_effect=stop_owned_runtime) as stop,
+            mock.patch.object(lab, "monitor", return_value={}),
+            mock.patch.object(lab, "tag_status", return_value={}),
+            mock.patch.object(lab, "resources", return_value={}),
+            mock.patch.object(server, "runtime_status", return_value={}),
+            mock.patch.object(server, "read_lab_yaml", return_value=None),
+        ):
+            status = lab.status()
+
+        stop.assert_called_once()
+        self.assertEqual(status["phase"], "failed")
+        self.assertIn("info_bridge", status["error"])
+        self.assertEqual(status["processes"], {})
+
     def test_server_uses_only_camera_and_image_bridge(self):
         lab=server.Lab()
         try:
