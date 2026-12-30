@@ -505,12 +505,14 @@ class TagLabTests(TestCase):
         self.assertIn("default_target_distance",html)
         self.assertIn("robot_pose_window_s",(LAB/"tag_monitor.py").read_text())
         self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))",html)
-        self.assertIn("const medianRadiusS=0.30,meanRadiusS=0.18",html)
-        self.assertIn("const gapThreshold=Math.max(0.75,Math.min(1.5,typicalInterval*5))",html)
-        self.assertNotIn("1.5/detectorFps",html)
-        self.assertIn('shape:"linear"',html)
-        self.assertIn('name:"XY position error · smoothed"',html)
-        self.assertIn('name:"Raw XY samples",visible:"legendonly"',html)
+        self.assertIn("function drawSweepPlot(id,rows,xKey,errorKey,xLabel,yLabel)",html)
+        self.assertIn('drawSweepPlot("distanceChart",sweepCache.distance,"true_range_m","position_error_m"',html)
+        self.assertIn('drawSweepPlot("headingChart",sweepCache.heading,"true_heading_deg","heading_error_deg"',html)
+        self.assertIn("y:Math.sqrt(group.errors.reduce((sum,value)=>sum+value*value,0)/group.errors.length)",html)
+        self.assertIn('type:"scatter",mode:"lines+markers",name:yLabel',html)
+        self.assertNotIn("const medianRadiusS=0.30,meanRadiusS=0.18",html)
+        self.assertNotIn('name:"XY position error · smoothed"',html)
+        self.assertNotIn('name:"Raw XY samples"',html)
         self.assertIn("Saved sweep samples and RMSE are unchanged",html)
         self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))",html)
 
@@ -722,7 +724,7 @@ class TagLabTests(TestCase):
                 with mock.patch.object(lab,"gz_set_robot_pose",
                                        return_value=verified) as set_pose:
                     result=lab.place_robot(data)
-                set_pose.assert_called_once_with(mock.ANY, verify=True)
+                set_pose.assert_called_once_with(mock.ANY)
                 self.assertTrue(result["accuracy_reset"])
                 self.assertTrue(result["gazebo_pose"]["verified"])
                 saved=__import__("json").loads(
@@ -1222,7 +1224,12 @@ class TagLabTests(TestCase):
         self.assertNotIn('$("tagMeasurements").textContent',html)
         self.assertIn('["gz", "model", "-m", "camera_rig", "--pose"]',
                       (LAB/"backend/runtime.py").read_text())
-        self.assertIn('if not verify:',(LAB/"backend/runtime.py").read_text())
+        runtime=(LAB/"backend/runtime.py").read_text()
+        self.assertIn("class GazeboPoseClient:",runtime)
+        self.assertIn('SERVICE = "/world/camera_lab/set_pose/blocking"',runtime)
+        self.assertIn('POSE_TOPIC = "/world/camera_lab/pose/info"',runtime)
+        self.assertIn("self._get_gazebo_pose_client().set_pose(",runtime)
+        self.assertIn('"verified": True',runtime)
         self.assertIn('if(!node.children.length&&!node.textContent.trim())node.remove()',html)
         for endpoint in ("/api/tag/start","/api/tag/pose","/api/tag/noise",
                          "/api/tag/sweep","/api/tag/cancel","/api/tag/image"):
