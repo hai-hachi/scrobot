@@ -30,7 +30,7 @@ workspace `install/setup.bash`. A ROS package build is not required.
 Install the persistent Gazebo Transport client binding if it is missing:
 
 ```bash
-sudo apt install python3-gz-transport13
+sudo apt install python3-gz-transport13 python3-gz-msgs10
 ```
 
 This is used by AprilTags robot placement and both sweep modes; the
