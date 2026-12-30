@@ -1421,13 +1421,16 @@ body.sc-camera .sc-sweep-results>.scroll table{
     <div><label for="distanceMax">End distance (m)</label><input id="distanceMax" type="number" min=".4" max="12" step=".1" value="5.0"/></div>
     <div><label for="distanceStep">Path interpolation step (m)</label><input id="distanceStep" type="number" min=".05" max="2" step=".05" value=".4"/></div>
     <button class="primary" id="distanceRun">Run Distance Sweep</button>
+    <p id="distanceTimeEstimate" class="hint sc-description">Estimated distance sweep time: —</p>
     <h3>Heading sweep</h3>
     <div><label for="fixedDistance">Robot-base distance (m)</label><input id="fixedDistance" type="number" min=".4" max="12" step=".1" value="2"/></div>
     <div><label for="angleMin">Start heading offset (°)</label><input id="angleMin" type="number" min="-90" max="90" step="5" value="-75"/></div>
     <div><label for="angleMax">End heading offset (°)</label><input id="angleMax" type="number" min="-90" max="90" step="5" value="75"/></div>
     <div><label for="angleStep">Heading interpolation step (°)</label><input id="angleStep" type="number" min="1" max="45" step="1" value="15"/></div>
     <button class="primary" id="headingRun">Run Heading Sweep</button>
-    <div><label for="duration">Sweep duration (s)</label><input id="duration" type="number" min="3" max="60" step="1" value="12"/></div>
+    <p id="headingTimeEstimate" class="hint sc-description">Estimated heading sweep time: —</p>
+    <div><label for="settlingTime">Settling time at each step (s)</label><input id="settlingTime" type="number" min="0.2" max="10" step="0.1" value="1.0"/></div>
+    <p class="hint sc-description">The robot holds still at every generated waypoint while the detector and TF pipeline settle and collect pose samples. The estimate includes a 0.6 s final frame-drain allowance.</p>
     <button id="cancelSweep">Cancel Experiment</button><a id="downloadSweep" href="/api/tag/sweep/result" target="_blank" rel="noopener">View saved sweep JSON</a>
    </div>
    <div class="sc-sweep-results">
@@ -1633,17 +1636,41 @@ function poseHeading(evt){
 poseMap.addEventListener("pointermove",poseHeading);
 poseMap.addEventListener("pointerup",evt=>{poseHeading(evt);poseDrag=null;});
 poseMap.addEventListener("pointercancel",()=>{poseDrag=null;});
+function sweepPointCount(start,end,step){
+ if(![start,end,step].every(Number.isFinite)||step<=0||end<=start)return null;
+ const count=Math.floor((end-start)/step+1e-9)+1;
+ const last=start+(count-1)*step;
+ return count+(end-last>step*1e-8?1:0);
+}
+function updateSweepTimeEstimates(){
+ const settling=Number($("settlingTime").value);
+ const estimate=count=>{
+  if(count===null||!Number.isFinite(settling)||settling<0.2||settling>10)return "Check the range, step and settling time.";
+  return count+" steps × "+settling.toFixed(1)+" s + 0.6 s final drain ≈ "+
+   (count*settling+0.6).toFixed(1)+" s";
+ };
+ $("distanceTimeEstimate").textContent="Estimated distance sweep time: "+
+  estimate(sweepPointCount(Number($("distanceMin").value),Number($("distanceMax").value),Number($("distanceStep").value)));
+ $("headingTimeEstimate").textContent="Estimated heading sweep time: "+
+  estimate(sweepPointCount(Number($("angleMin").value),Number($("angleMax").value),Number($("angleStep").value)));
+}
+for(const id of ["distanceMin","distanceMax","distanceStep","angleMin","angleMax","angleStep","settlingTime"]){
+ $(id).addEventListener("input",updateSweepTimeEstimates);
+ $(id).addEventListener("change",updateSweepTimeEstimates);
+}
 function sweepRequest(kind){
  const payload={
   kind,tag_id:Number($("tagId").value),
   distance_min:Number($("distanceMin").value),distance_max:Number($("distanceMax").value),
   distance_step:Number($("distanceStep").value),fixed_distance:Number($("fixedDistance").value),
   angle_min:Number($("angleMin").value),angle_max:Number($("angleMax").value),
-  angle_step:Number($("angleStep").value),duration_s:Number($("duration").value)
+  angle_step:Number($("angleStep").value),settling_time_s:Number($("settlingTime").value)
  };
  return action(async()=>{
   const result=await request("/api/tag/sweep",payload);
-  notify(kind+" sweep started as a continuous "+result.duration_s+"-second path. See progress in Experiment Status.");
+  notify(kind+" sweep started: "+result.points+" stationary steps × "+
+   result.settling_time_s.toFixed(1)+" s; estimated total "+
+   result.estimated_total_s.toFixed(1)+" s.");
  });
 }
 function clearPoseAccuracy(epoch){
@@ -1968,13 +1995,29 @@ document.addEventListener('scrobot:components-ready',ensureCameraSimulationBadge
 function renderCameraExperimentStatus(sweep){
  const slot=document.querySelector(".sc-experiment-status");if(!slot)return;
  const state=sweep?.state,active=sweep?.kind&&["running","complete","cancelled","failed"].includes(state);
- const heading=document.createElement("strong"),detail=document.createElement("span");heading.className="sc-experiment-heading";detail.className="sc-experiment-detail";
- if(active){const label=sweep.kind==="distance"?"Distance":"Heading",shown=state==="complete"?"completed":state;heading.textContent=label+" sweep · "+shown;
-  if(state==="running")detail.textContent=fmt(sweep.elapsed_s,1)+" / "+fmt(sweep.duration_s,1)+" s · "+(sweep.sample_count||0)+" pose samples";
-  else if(state==="complete")detail.textContent=(sweep.samples?.length||0)+" planar pose samples · "+(sweep.file?"results saved":"complete");
-  else detail.textContent=sweep.error||(state==="cancelled"?"Sweep cancelled.":"Sweep failed.");slot.dataset.state=shown;
- }else if(live?.mode==="apriltags"&&live?.phase==="streaming"){heading.textContent="AprilTags live";detail.textContent="Robot x/y/yaw is reconstructed from all visible tags in each synchronized image and the calibrated camera mount.";slot.dataset.state="ready";
- }else{heading.textContent="AprilTags Lab ready";detail.textContent="Start the scene to enable live robot-pose estimation and continuous accuracy sweeps.";slot.dataset.state="idle";}
+ const heading=document.createElement("strong"),detail=document.createElement("span");
+ heading.className="sc-experiment-heading";detail.className="sc-experiment-detail";
+ if(active){
+  const label=sweep.kind==="distance"?"Distance":"Heading",shown=state==="complete"?"completed":state;
+  heading.textContent=label+" sweep · "+shown;
+  if(state==="running")detail.textContent="Step "+(sweep.current_step||0)+"/"+(sweep.total_steps||0)+
+   " · "+fmt(sweep.step_elapsed_s,1)+"/"+fmt(sweep.settling_time_s,1)+" s settling · "+
+   fmt(sweep.elapsed_s,1)+"/"+fmt(sweep.estimated_total_s,1)+" s total · "+
+   (sweep.sample_count||0)+" pose samples";
+  else if(state==="complete")detail.textContent=(sweep.total_steps||0)+" stationary steps · "+
+   (sweep.samples?.length||0)+" planar pose samples · "+fmt(sweep.elapsed_s,1)+
+   " s elapsed · "+(sweep.file?"results saved":"complete");
+  else detail.textContent=sweep.error||(state==="cancelled"?"Sweep cancelled.":"Sweep failed.");
+  slot.dataset.state=shown;
+ }else if(live?.mode==="apriltags"&&live?.phase==="streaming"){
+  heading.textContent="AprilTags live";
+  detail.textContent="Robot x/y/yaw is reconstructed from all visible tags in each synchronized image and the calibrated camera mount.";
+  slot.dataset.state="ready";
+ }else{
+  heading.textContent="AprilTags Lab ready";
+  detail.textContent="Start the scene to enable live robot-pose estimation and waypoint accuracy sweeps.";
+  slot.dataset.state="idle";
+ }
  slot.replaceChildren(heading,detail);
 }
 function renderSweep(sweep){
@@ -1987,7 +2030,17 @@ function renderSweep(sweep){
  }
  drawSweepPlot("distanceChart",sweepCache.distance);drawSweepPlot("headingChart",sweepCache.heading);
  const running=sweep?.state==="running",streaming=live?.mode==="apriltags"&&live?.phase==="streaming",frames=live?.tag_observation?.detector_frames||0,ready=streaming&&frames>=3;
- $("sweepReadiness").textContent=running?"Continuous path: "+fmt(sweep.elapsed_s,1)+" / "+fmt(sweep.duration_s,1)+" s · "+(sweep.sample_count||0)+" planar pose samples.":!streaming?"Start AprilTags scene and wait for RGB streaming before testing.":frames<3?"Sweep unavailable: detector processed "+frames+" frames; need at least 3.":"Ready: the robot will move continuously for the selected duration; missed detections appear as gaps.";
+ const distancePoints=sweepPointCount(Number($("distanceMin").value),Number($("distanceMax").value),Number($("distanceStep").value));
+ const settling=Number($("settlingTime").value);
+ $("sweepReadiness").textContent=running?
+  "Step "+(sweep.current_step||0)+"/"+(sweep.total_steps||0)+" · settling "+
+  fmt(sweep.step_elapsed_s,1)+"/"+fmt(sweep.settling_time_s,1)+" s · elapsed "+
+  fmt(sweep.elapsed_s,1)+"/"+fmt(sweep.estimated_total_s,1)+" s · "+
+  (sweep.sample_count||0)+" pose samples.":
+  !streaming?"Start AprilTags scene and wait for RGB streaming before testing.":
+  frames<3?"Sweep unavailable: detector processed "+frames+" frames; need at least 3.":
+  "Ready: "+(distancePoints===null?"—":distancePoints+" distance steps")+
+  " at "+fmt(settling,1)+" s per step. Estimated duration is shown beside each sweep control.";
  $("distanceRun").disabled=!ready||running;$("headingRun").disabled=!ready||running;$("cancelSweep").disabled=!running;$("moveRobot").disabled=!ready||running;
  $("downloadSweep").style.pointerEvents=sweep?.file?"auto":"none";$("downloadSweep").style.opacity=sweep?.file?1:.45;
 }
@@ -2179,6 +2232,7 @@ async function initialize(){
  setInterval(poll,1000);
  setInterval(showTagFrame,500);
 }
+updateSweepTimeEstimates();
 initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health").textContent=err.message});
 
 /* Shared lab-only Gazebo RTF cap; source sensor/controller rates never scale. */
