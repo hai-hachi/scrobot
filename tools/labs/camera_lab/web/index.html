@@ -1162,15 +1162,17 @@ body.sc-camera .sc-tag-distance-field input{
 }
 body.sc-camera .sc-tag-production-fields{
  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
- gap:var(--sc-space-sm,8px);margin:var(--sc-space-md,12px) 0 8px;
+ gap:var(--sc-space-sm,8px);margin:var(--sc-space-sm,8px) 0;
 }
 body.sc-camera .sc-tag-production-fields>div{min-width:0}
 body.sc-camera .sc-tag-production-fields label{
- display:block;min-height:2.8em;margin:0 0 5px;font-size:11px;line-height:1.35;
+ display:block;min-height:1.35em;margin:0 0 var(--sc-space-xs,4px);
+ font-size:11px;line-height:1.35;
 }
 body.sc-camera .sc-tag-production-fields input{
  display:block;width:100%;min-width:0;padding:7px 8px;
 }
+body.sc-camera .sc-tag-production-fields+p.sc-description{margin-top:0;}
 body.sc-camera #tagViewMeta{grid-template-columns:repeat(2,minmax(0,1fr));margin:var(--sc-space-sm,8px) 0}
 body.sc-camera #tagViewMeta .stat{min-height:0;padding:9px 12px}
 body.sc-camera #tagViewMeta .stat small{font-size:11px;line-height:1.35}
@@ -1225,8 +1227,9 @@ body.sc-camera main.sc-content .sc-camera-tag-diagnostics-row>.sc-tag-diagnostic
  box-sizing:border-box;min-width:0;width:100%;height:100%;margin:0;
 }
 body.sc-camera #tagTelemetry.sc-telemetry{
- grid-template-columns:repeat(8,minmax(0,1fr));margin:var(--sc-space-md,12px) 0;
+ grid-template-columns:repeat(8,minmax(0,1fr));margin:var(--sc-space-md,12px) 0 0;
 }
+body.sc-camera #tagEpochStatus{margin:var(--sc-space-sm,8px) 0 0;}
 body.sc-camera #tagTelemetry .stat{min-height:0;padding:9px 12px}
 body.sc-camera #tagTelemetry .stat small{font-size:11px;line-height:1.35}
 body.sc-camera #tagTelemetry .stat strong{font-size:20px;line-height:1.2}
@@ -1288,7 +1291,8 @@ body.sc-camera .sc-sweep-results>.scroll table{
  body.sc-camera main.sc-content .sc-camera-grid{grid-template-columns:minmax(0,1fr)}
  body.sc-camera main.sc-content .sc-camera-tag-view-row{grid-template-columns:minmax(0,1fr)}
  body.sc-camera main.sc-content .sc-camera-tag-diagnostics-row{grid-template-columns:minmax(0,1fr)}
- body.sc-camera #tagTelemetry.sc-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc.camera #tagTelemetry.sc-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.sc-camera .sc-tag-production-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
  body.sc-camera #tagCharts{grid-template-columns:minmax(0,1fr)}
 }
 </style></head>
