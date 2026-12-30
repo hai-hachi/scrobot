@@ -22,14 +22,41 @@ bash tools/labs/camera_lab/start.sh
 
 Open **http://127.0.0.1:8769**. Click **Start / Restart test**.
 
-ROS 2 Jazzy, Gazebo Harmonic, `ros_gz_image`, `rclpy` and
-`sensor_msgs` must already be installed. The runner sources
-`/opt/ros/jazzy/setup.bash` and, if present, the workspace
-`install/setup.bash`. A ROS package build is not required for this lab.
+ROS 2 Jazzy, Gazebo Harmonic, `ros_gz_image`, `rclpy`,
+`sensor_msgs` and the Gazebo Transport Python bindings must be installed.
+The runner sources `/opt/ros/jazzy/setup.bash` and, if present, the
+workspace `install/setup.bash`. A ROS package build is not required.
+
+Install the persistent Gazebo Transport client binding if it is missing:
+
+```bash
+sudo apt install python3-gz-transport13
+```
+
+This is used by AprilTags robot placement and both sweep modes; the
+Camera-only streaming benchmark does not require it.
 
 The lab uses ROS domain 82 and the isolated Gazebo partition
 `scrobot_camera_lab_<uid>_82`. It starts headless by default. Do not run
 concurrent Gazebo benchmarks while measuring CPU.
+
+### Persistent AprilTags pose control
+
+AprilTags robot placement uses one long-lived in-process
+`gz.transport13.Node` for the lifetime of the lab server. Each relocation
+calls Gazebo's blocking `/world/camera_lab/set_pose/blocking` service
+through that same client, then confirms the camera rig's position and yaw
+from `/world/camera_lab/pose/info`. If a service response times out, the
+backend checks the observed pose before retrying, because a lost response
+does not prove that Gazebo failed to apply the request. The blocking call
+runs without holding the dashboard's global state lock, so status polling
+remains responsive during a slow relocation.
+
+The sweep charts are metric-specific: distance sweep plots **Range RMSE
+(m) against tag distance (m)**; heading sweep plots **Bearing RMSE (°)
+against robot heading offset (°)**. Detection percentage and the other
+accuracy/throughput metrics remain available in the results table and
+saved JSON, not as a second series on either plot.
 
 ### Optional Gazebo desktop UI
 
