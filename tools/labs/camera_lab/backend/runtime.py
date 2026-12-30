@@ -274,6 +274,27 @@ class Lab:
             self.previous_cpu.pop("gazebo_gui", None)
             return {"open": False, "already_closed": client is None}
 
+    def _cleanup_runtime_fault(self, reason):
+        """Latch a runtime fault and terminate every process owned by this lab.
+
+        The HTTP server may remain healthy after a Gazebo/ROS child exits. Do
+        not leave its sibling bridges and monitors publishing into a later
+        session. Keep the failure visible after cleanup and retain process
+        handles when termination fails so the next status poll can retry.
+        """
+        with self.lock:
+            self.phase = "failed"
+            self.error = str(reason)
+            try:
+                self.stop()
+            except Exception as exc:
+                self.error = (
+                    f"{reason} Automatic cleanup is incomplete: {exc}"
+                )
+            else:
+                self.error = str(reason)
+            self.phase = "failed"
+
     def stop(self):
         with self.lock:
             self.sweep_cancel.set()
@@ -907,21 +928,46 @@ class Lab:
     def status(self):
         with self.lock:
             obs = self.monitor()
-            running = {name: proc.poll() is None for name, proc in self.procs.items()}
-            if running and not running.get("gazebo"):
-                self.phase = "failed"
-                self.error = self.error or "Gazebo exited. Check gazebo.log."
-            elif self.phase in ("starting", "streaming") and obs:
+            running = {
+                name: proc.poll() is None
+                for name, proc in self.procs.items()
+            }
+            required = ["gazebo", "image_bridge", "monitor"]
+            if self.mode == "apriltags":
+                required.extend(["info_bridge", "tag_monitor", "detector"])
+
+            fault_reason = None
+            if self.phase in ("starting", "streaming") and self.procs:
+                dead = [
+                    name for name in required
+                    if name not in running or not running[name]
+                ]
+                if dead:
+                    if "gazebo" in dead:
+                        fault_reason = "Gazebo process exited. Check gazebo.log."
+                    else:
+                        fault_reason = (
+                            "Camera/AprilTag pipeline process exited: "
+                            + ", ".join(dead) + ". Inspect the component logs."
+                        )
+            elif self.phase == "failed" and self.procs:
+                # Retry cleanup if a previous termination attempt could not
+                # stop every owned process group.
+                fault_reason = self.error or "Camera Lab runtime is failed."
+
+            if fault_reason:
+                self._cleanup_runtime_fault(fault_reason)
+                running = {
+                    name: proc.poll() is None
+                    for name, proc in self.procs.items()
+                }
+                obs = self.monitor() if self.procs else {}
+
+            if self.phase in ("starting", "streaming") and obs:
                 rgb = obs.get("streams", {}).get("color") or {}
                 if rgb.get("last_age_s") is not None and rgb["last_age_s"] < 2:
                     self.phase = "streaming"
-            if self.mode=="apriltags":
-                dead=[name for name in ("image_bridge","info_bridge",
-                                       "tag_monitor","detector")
-                      if name in running and not running[name]]
-                if dead:
-                    self.phase="failed"
-                    self.error="AprilTag pipeline process exited: "+", ".join(dead)+". Inspect logs below."
+
             tag_obs = self.tag_status() if self.mode == "apriltags" else {}
             gui = self.procs.get("gazebo_gui")
             gui_state = {
@@ -973,14 +1019,17 @@ class Lab:
                         )
                     else:
                         pipeline_hint = (
-                            "Tag IDs found but no valid target-tag TF samples. "
-                            "Check selected ID, TF child IDs and timestamps."
+                            "AprilTag IDs were detected, but no valid same-image "
+                            "TF candidates were accepted for robot-pose reconstruction. "
+                            "Check detected-tag child frames, image timestamps and "
+                            "the camera optical frame."
                         )
                 elif messages > 10 and not (tag_obs.get("detected_frames") or 0):
                     pipeline_hint = (
-                        "Detector is processing frames but finds no selected tag. "
-                        "RMSE is unavailable until a tag is actually detected. "
-                        "Check POV, orientation, tag size, and lighting."
+                        "Detector is processing synchronized frames but no configured "
+                        "AprilTag IDs (0–3) have been detected. Robot-pose RMSE needs "
+                        "at least one detected tag with a valid matching TF. Check "
+                        "camera POV, tag visibility/orientation, size, lighting and noise."
                     )
                 elif messages > 0:
                     pipeline_hint = "AprilTag detector is processing synchronized frames."
