@@ -202,10 +202,15 @@ class TagLabTests(TestCase):
         after = geom.interpolate_robot_pose(events, 4.0)
         self.assertEqual(after, {"x": 2.0, "y": 4.0, "yaw": -170.0})
 
-    def test_sweep_limits_and_count(self):
+    def test_sweep_values_have_no_fixed_45_point_cap(self):
         self.assertEqual(geom.sweep_values(.5,1.5,.5),[.5,1,1.5])
         self.assertEqual(geom.sweep_values(-60,60,30),[-60,-30,0,30,60])
-        for args in ((0,8,.01),(2,1,.1),(1,1,.2)):
+        dense=geom.sweep_values(0,8,.01)
+        self.assertEqual(len(dense),801)
+        self.assertEqual(dense[0],0.0)
+        self.assertEqual(dense[-1],8.0)
+        self.assertEqual(geom.sweep_values(.1,.25,1.0),[.1,.25])
+        for args in ((2,1,.1),(1,1,.2),(0,1,0), (0,1,True)):
             with self.assertRaises(ValueError):
                 geom.sweep_values(*args)
         for tag_id in range(4):
@@ -437,6 +442,9 @@ class TagLabTests(TestCase):
         self.assertIn("robot_pose_window_s",(LAB/"tag_monitor.py").read_text())
         self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))",html)
         self.assertIn("const medianRadiusS=0.30,meanRadiusS=0.18",html)
+        self.assertIn("const gapThreshold=Math.max(0.75,Math.min(1.5,typicalInterval*5))",html)
+        self.assertNotIn("1.5/detectorFps",html)
+        self.assertIn('shape:"linear"',html)
         self.assertIn('name:"XY position error · smoothed"',html)
         self.assertIn('name:"Raw XY samples",visible:"legendonly"',html)
         self.assertIn("Saved sweep samples and RMSE are unchanged",html)
