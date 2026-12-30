@@ -485,6 +485,8 @@ class TagLabTests(TestCase):
         self.assertIn('id="relocalizationMaxDistance"',html)
         self.assertIn('id="maxDetectionDistance"',html)
         self.assertIn('id="defaultTargetDistance"',html)
+        self.assertIn('id="tagProductionStatus"',html)
+        self.assertIn("publication.matches_lab?",html)
         self.assertIn('max_tag_distance:Number($("maxTagDistance").value)',html)
         self.assertIn("settings.relocalization_max_distance??10.0",html)
         self.assertIn('request("/api/tag/publish",{confirm:true})',html)
