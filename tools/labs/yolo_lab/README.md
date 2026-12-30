@@ -1,7 +1,7 @@
 # SCROBOT YOLO Lab — all stages in one repository
 
-Standalone, localhost-only shuttlecock detection laboratory with **five
-tabs**: Camera, Scene, Dataset & Labels, Training, and Compare Models.
+Standalone, localhost-only shuttlecock detection laboratory with **four
+tabs**: Scene, Dataset & Labels, Training, and Compare Models.
 
 Old research code is consolidated here from
 [hai-hachi/yoloshuttle](https://github.com/hai-hachi/yoloshuttle)
@@ -47,21 +47,24 @@ The server and Gazebo use ROS domain **83** and isolated Gazebo partition
 
 | Owner | Saved source | Consumer |
 |---|---|---|
-| Camera tab | `tools/labs/configs/labs/camera_lab.yaml` | All YOLO RGB/depth modes, camera scene and capture sensor |
+| CAMERA Lab (read-only consumer) | `tools/labs/configs/labs/camera_lab.yaml` | YOLO RGB/depth modes, inspection scene and capture sensor |
 | Lighting Lab | `tools/labs/configs/labs/lighting_lab.yaml` | YOLO court lights, shadows, HSV materials and venue |
 | YOLO tabs | `tools/labs/configs/labs/yolo_lab.yaml` | Scene spawning, dataset capture, training, validation, and live inference settings, saved independently by stage |
 
-**Save Camera Lab YAML** and the YOLO per-tab **Save settings** actions are distinct.
-A scene/capture is generated from the saved YAMLs, **not unsaved sliders**.
+CAMERA Lab is the sole owner of `camera_lab.yaml`; YOLO reads that saved
+configuration without exposing duplicate camera controls. YOLO's per-tab
+**Save settings** actions update only `yolo_lab.yaml`. A scene/capture is
+generated from the saved YAMLs, **not unsaved sliders**.
 This does not change production perception YAML or deployed model weights.
 If another lab saves lighting or camera settings, restart the YOLO scene or
 start a fresh dataset to take the new snapshot.
 
-## The five tabs
+## The four tabs
 
-**Camera.** Reuses the same D435i RGB/depth mode table and validator as
-`tools/labs/camera_lab/modes.py`. Measures raw ROS wall FPS, timestamp/sim FPS,
-and image throughput *after* the `ros_gz_image` bridge.
+**Shared camera configuration and telemetry.** YOLO reads the saved D435i
+RGB/depth configuration owned by CAMERA Lab. It does not expose a duplicate
+camera editor or a Camera tab. Raw ROS wall FPS, timestamp/sim FPS, and image
+throughput are displayed as telemetry, measured after the `ros_gz_image` bridge.
 
 **Scene.** Generates a full Lighting Lab-calibrated court and deterministic
 production shuttle models using their real collision meshes. The scene
@@ -80,7 +83,7 @@ and the migrated `scripts/dataset_capture.py`, which previously lived
 under `scrobot_debug`. It generates `dataset_Nov14_01`-style folders (Vietnam local day + index) under
 `evaluation_results/yolo_lab/datasets/`; datasets are never silently
 overwritten. The captured world has camera resolution and rate from the
-saved Camera YAML, calibrated Lighting Lab court visuals, and static
+saved CAMERA Lab YAML, calibrated Lighting Lab court visuals, and static
 shuttles spawned from the exact production shuttle mesh. The collector
 uses actual Gazebo camera intrinsics, projection of the exact shuttle
 STL vertices, and a **changed-render then stable-render** check after

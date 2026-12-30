@@ -185,7 +185,6 @@ body.sc-mobility .sc-trajectory-card{padding:12px}
 body.sc-odometry .sc-trajectory-card #trajectory{display:block;width:100%;height:390px}
 body.sc-odometry .sc-heading-card #heading{display:block;width:100%;height:280px}
 body.sc-odometry .sc-heading-card .compare{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-body.sc-yolo #cameraPane>.grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,2fr);gap:12px}
 body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(320px,1fr) minmax(0,1.65fr)}
 body.sc-yolo #shuttleSpawnCard{margin:0}
 body.sc-yolo #scenePosePreview{margin:0}
@@ -210,7 +209,7 @@ body.sc-performance #rtf-chart{display:block;width:100%;height:200px}
  body.sc-camera .sc-tag-preview .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
- body.sc-lab :is(.sc-workspace,.sc-two,.sc-camera-grid),body.sc-yolo #cameraPane>.grid,body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(0,1fr)}
+ body.sc-lab :is(.sc-workspace,.sc-two,.sc-camera-grid),body.sc-yolo #yoloPane .sc-workspace{grid-template-columns:minmax(0,1fr)}
  body.sc-lighting .sc-light-feeds{grid-template-columns:minmax(0,1fr)}
  body.sc-lighting .sc-light-feeds .feed{max-height:420px}
  body.sc-mobility .wheel-plot-stack{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -247,7 +246,6 @@ body.sc-mobility .sc-wheel-card .wheel-plot-stack h2{font-size:12px;line-height:
   body.sc-lab main.sc-content{width:100%;max-width:none;padding-inline:clamp(24px,1.25vw,44px)}
   body.sc-lab .sc-workspace{grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)}
   body.sc-camera .sc-camera-grid,
-  body.sc-yolo #cameraPane>.grid,
   body.sc-yolo #yoloPane .sc-workspace{
     grid-template-columns:minmax(350px,min(27vw,560px)) minmax(0,1fr)
   }
@@ -1080,40 +1078,14 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="sc-shell">
 <main class="sc-content">
 <div class="tabs" role="tablist" aria-label="Lab sections">
-  <button id="tabCamera" class="active" role="tab" aria-selected="true">Camera</button>
-  <button id="tabYolo" role="tab" aria-selected="false">Scene</button>
+  <button id="tabYolo" class="active" role="tab" aria-selected="true">Scene</button>
   <button id="tabDataset" role="tab" aria-selected="false">1 · Dataset &amp; Labels</button>
   <button id="tabTrain" role="tab" aria-selected="false">2 · Training</button>
   <button id="tabCompare" role="tab" aria-selected="false">3 · Compare Models</button>
 </div>
-<section class="card">
-  <h2>Lab controls</h2>
-  <p class="muted sc-description">Calibrated camera + shuttle inspection, synchronized dataset collection, geometric auto-label QA, model fine-tuning, held-out validation and real YOLO bounding-box inspection. Each stage runs independently and uses saved Camera, Lighting and YOLO YAML.</p>
-  <div class="buttons">
-    <button id="startScene" class="primary">Start Simulation</button>
-    <button id="stopScene" class="danger">Stop Simulation</button>
-    <button id="toggleGui">Open Gazebo UI</button>
-  </div>
-    <p class="muted" id="configStatus">Loading configuration status…</p>
 </section>
 
-<div id="cameraPane">
-<div class="grid">
-  <section class="card">
-    <h2>Shared D435i camera modes</h2>
-    <p class="muted sc-description">Same supported RGB/depth modes and validation as Camera Lab. Saving writes the shared <code>camera_lab.yaml</code> (not the main simulator). YOLO Lab reads it on scene start.</p>
-    <div class="fields">
-      <label>RGB resolution<select id="color"></select></label>
-      <label>RGB frame rate<select id="color_fps"></select></label>
-      <label>Depth resolution<select id="depth"></select></label>
-      <label>Depth frame rate<select id="depth_fps"></select></label>
-    </div>
-    <label><input type="checkbox" id="depth_enabled"> Enable simulated depth</label>
-    <div class="buttons"><button id="saveCamera" class="primary">Save YAML</button></div>
-    <p class="muted" id="cameraFile">Loading Camera Lab YAML…</p>
-    <p class="note sc-description">YOLO 2D bounding boxes only need RGB. Depth can be enabled later for 3D detections. Raw image throughput is measured after the ROS bridge, without Gaussian noise processing.</p>
-  </section>
-  <section class="card">
+<section class="card">
     <h2>Actual ROS camera throughput</h2>
     <div class="metrics">
       <div class="metric"><small>RGB wall FPS</small><strong id="rgbWall">—</strong><span>Received after bridge</span></div>
@@ -1125,12 +1097,16 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     </div>
     <p class="muted" id="bridgeStatus">Start the scene for actual FPS.</p>
   </section>
-</div>
-</div>
 
-<div id="yoloPane" hidden>
+<div id="yoloPane">
+<button id="startScene" class="primary">Start Simulation</button>
+<button id="stopScene" class="danger">Stop Simulation</button>
+<button id="restartScene">Restart Lab</button>
+<button id="toggleGui">Open Gazebo UI</button>
 <section class="card" id="shuttleSpawnCard">
   <h2>Shuttle spawning</h2>
+  <p id="configStatus" class="muted sc-contextual-message">Loading saved configuration status…</p>
+  <p id="cameraFile" class="muted">CAMERA Lab YAML: loading…</p>
   <p class="muted sc-description">Change the distribution, seed, count, fraction or zone weights. All court dimensions, line coordinates, centers, spread and single-shuttle pose are read from the existing <code>src/scrobot_simulation/config/shuttle_spawn.yaml</code>.</p>
   <div class="fields yolo-shuttle-fields">
     <label>Spawn mode<select id="spawn_mode"><option value="single">Single</option><option value="random">Random</option><option value="cluster">Cluster</option><option value="mixed">Mixed</option></select></label>
@@ -1165,18 +1141,10 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
       <label>Y (m)<input id="robot_y" type="number" step="0.1"></label>
       <label>θ (°)<input id="robot_yaw" type="number" min="-180" max="180" step="1"></label>
     </div>
-    <svg id="robotPoseMap" viewBox="40 45 680 340" style="width:100%;height:auto;touch-action:none;cursor:crosshair;background:#152b36;border-radius:6px" aria-label="Overhead court robot position and heading" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
-<rect x="40" y="45" width="680" height="340" fill="#152b36"/>
-<g id="yoloCourtSurface" transform="translate(380 215) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
-<rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
-<rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
-<path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
-<path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
-<circle cx="0" cy="-3.05" r=".025" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".025" fill="#f1b77b"/>
-<path d="M.007071 2.901508L.148492 3.042929 M.148492 -3.042929L.007071 -2.901508 M-.148492 3.042929L-.007071 2.901508 M-.007071 -2.901508L-.148492 -3.042929" stroke="#ffffff" stroke-width=".006"/>
-</g>
-<g id="robotMapMarker" class="sc-pose-marker"><circle cx="0" cy="0" r="4.5" fill="#4ae0b0"/><path d="M0 0H13" stroke="#4ae0b0" stroke-width="1.5"/></g>
-</svg>
+    <svg id="robotPoseMap" viewBox="40 45 680 340" style="width:100%;height:auto;touch-action:none;cursor:crosshair" role="img" aria-label="Click to place the robot; drag to set its heading" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
+      <g id="courtSurface"></g>
+      <g id="robotPose"></g>
+    </svg>
     <p class="muted sc-description">Overhead selector (not a Gazebo render). The arrow shows the robot’s +X heading.</p>
     <div class="buttons"><button id="applyRobotPose" class="primary">Apply Robot Pose</button></div>
   </section>
@@ -1473,11 +1441,11 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </section>
 </main>
 </div>
+<script src="/court-map.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let mode="camera",busy=false,last=null,options=null,lastPreview=0;
-const cameraKeys=["color","color_fps","depth","depth_fps","depth_enabled"];
+let mode="yolo",busy=false,last=null,options=null,lastPreview=0;
 const yoloInt=["shuttle_count","seed","dataset_images","epochs","batch","imgsz","validation_imgsz","validation_batch","live_imgsz","patience"];
 const yoloFloat=["robot_x","robot_y","robot_yaw","positive_fraction","confidence",
  "random_fraction","settle_seconds","learning_rate","mosaic"];
@@ -1521,23 +1489,43 @@ function updateSpawnControls(){
  $("singlePoseInfo").hidden=m!=="single";
 }
 $("spawn_mode").addEventListener("change",updateSpawnControls);
-let courtScale=40;
+function yoloCourtTag(name,attrs){
+ const node=document.createElementNS("http://www.w3.org/2000/svg",name);
+ for(const [key,value] of Object.entries(attrs||{}))node.setAttribute(key,String(value));
+ return node;
+}
+let courtVenue={x:21,y:12};
+function plotCourtCircle(group,x,y,radiusMeters,fill){
+ const [px,py]=window.SCCourtMap.toPixel(x,y,courtVenue);
+ group.append(yoloCourtTag("ellipse",{
+  cx:px,cy:py,rx:radiusMeters*680/courtVenue.x,
+  ry:radiusMeters*340/courtVenue.y,fill,stroke:"none","stroke-width":0
+ }));
+ return [px,py];
+}
 function updateCourtVenue(venue){
- const width=15.4+2*Number(venue?.clearance_x??2.8),height=7.2+2*Number(venue?.clearance_y??2.4);
- courtScale=Math.min(680/width,340/height);
- $("yoloCourtSurface").setAttribute("transform","translate(380 215) scale("+courtScale+" "+(-courtScale)+")");
+ const clearanceX=Number(venue?.clearance_x??2.8);
+ const clearanceY=Number(venue?.clearance_y??2.4);
+ courtVenue={x:15.4+2*clearanceX,y:7.2+2*clearanceY};
+ if(!window.SCCourtMap)return;
+ window.SCCourtMap.drawSurface($("courtSurface"),courtVenue,yoloCourtTag,plotCourtCircle);
  paintRobot();
 }
 function paintRobot(){
- if(!spawnGeometry)return;
- const x=Number($("robot_x").value),y=Number($("robot_y").value),yaw=Number($("robot_yaw").value);
- $("robotMapMarker").setAttribute("transform","translate("+(380+x*courtScale)+","+(215-y*courtScale)+") rotate("+(-yaw)+")");
+ if(!spawnGeometry||!window.SCCourtMap)return;
+ const marker=$("robotPose");
+ marker.replaceChildren();
+ window.SCCourtMap.drawPoseMarker(
+  marker,Number($("robot_x").value),Number($("robot_y").value),
+  Number($("robot_yaw").value),courtVenue,yoloCourtTag,{color:"#4ae0b0"}
+ );
 }
 function pointOnCourt(e){
  const svg=$("robotPoseMap"),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
  const local=p.matrixTransform(svg.getScreenCTM().inverse());
+ const [x,y]=window.SCCourtMap.toWorld(local.x,local.y,courtVenue);
  const halfL=spawnGeometry.court.length/2,halfW=spawnGeometry.court.width/2;
- return {x:Math.max(-halfL,Math.min(halfL,(local.x-380)/courtScale)),y:Math.max(-halfW,Math.min(halfW,(215-local.y)/courtScale))};
+ return {x:Math.max(-halfL,Math.min(halfL,x)),y:Math.max(-halfW,Math.min(halfW,y))};
 }
 let mapDrag=false;
 $("robotPoseMap").addEventListener("pointerdown",e=>{
@@ -1560,8 +1548,7 @@ $("robotPoseMap").addEventListener("pointercancel",()=>{mapDrag=false;});
 for(const key of ["robot_x","robot_y","robot_yaw"])
  $(key).addEventListener("input",paintRobot);
 const panes={
- camera:["cameraPane","tabCamera"],yolo:["yoloPane","tabYolo"],
- dataset:["datasetPane","tabDataset"],
+ yolo:["yoloPane","tabYolo"],dataset:["datasetPane","tabDataset"],
  train:["trainPane","tabTrain"],compare:["comparePane","tabCompare"]
 };
 function setTab(value){
@@ -1575,33 +1562,10 @@ function setTab(value){
 for(const [name,[pane,button]] of Object.entries(panes)){
  $(button).onclick=()=>setTab(name);
 }
-function fillSelect(id,opts,value){
- const select=$(id);select.replaceChildren();
- for(const entry of opts){
-  const opt=document.createElement("option");
-  opt.value=String(entry);opt.textContent=String(entry);select.append(opt);
+function ensureCameraConfigSaved(){
+ if(!last?.saved_camera){
+  throw Error("Save the camera settings in CAMERA Lab before starting the YOLO Lab or collecting a dataset.");
  }
- if(value!=null&&opts.map(String).includes(String(value)))select.value=String(value);
-}
-function loadCamera(camera){
- for(const s of ["color","depth"]){
-  fillSelect(s,Object.keys(options[s]),camera[s]);
-  fillSelect(s+"_fps",options[s][camera[s]],camera[s+"_fps"]);
- }
- $("depth_enabled").checked=camera.depth_enabled;
-}
-function updateFps(stream){
- const selected=$(stream).value;
- const old=Number($(stream+"_fps").value);
- fillSelect(stream+"_fps",options[stream][selected],
-   options[stream][selected].includes(old)?old:options[stream][selected][0]);
-}
-$("color").onchange=()=>updateFps("color");
-$("depth").onchange=()=>updateFps("depth");
-function cameraForm(){
- return {color:$("color").value,color_fps:Number($("color_fps").value),
-         depth:$("depth").value,depth_fps:Number($("depth_fps").value),
-         depth_enabled:$("depth_enabled").checked};
 }
 function loadYolo(raw){
  const cfg={...options.yolo_default,...raw};
@@ -1658,17 +1622,22 @@ function notify(text,error=false){
  if(window.SCROBOT?.notify){window.SCROBOT.notify(text,severity);return;}
  (window.__scPendingNotifications ||= []).push({message:text,severity});
 }
+function syncSceneActions(){
+ const gazebo=last?.processes?.gazebo?.alive===true;
+ const active=gazebo||["starting","generating","settling","streaming"].includes(last?.phase);
+ $("startScene").disabled=busy||active;
+ $("stopScene").disabled=busy||!active;
+ $("restartScene").disabled=busy||!gazebo;
+ $("toggleGui").disabled=busy||!gazebo;
+ $("toggleGui").textContent=last?.processes?.gui?.alive?"Close Gazebo UI":"Open Gazebo UI";
+}
 async function action(fn){
  if(busy)return;
- busy=true;
+ busy=true;syncSceneActions();
  try{await fn();await poll()}
  catch(error){notify(error.message,true)}
- finally{busy=false}
+ finally{busy=false;syncSceneActions()}
 }
-$("saveCamera").onclick=()=>action(async()=>{
- const result=await post("/api/config/camera/save",cameraForm());
- notify("Saved "+result.saved+". Main simulation camera calibration is unchanged.");
-});
 $("applyRobotPose").onclick=()=>action(async()=>{
  const c=yoloForm();
  await post("/api/scene/pose",{x:c.robot_x,y:c.robot_y,yaw:c.robot_yaw});
@@ -1680,9 +1649,7 @@ $("saveTrainingSettings").onclick=()=>action(()=>saveStageSettings("train"));
 $("saveValidationSettings").onclick=()=>action(()=>saveStageSettings("validate"));
 $("saveLiveSettings").onclick=()=>action(()=>saveStageSettings("live"));
 $("startScene").onclick=()=>action(async()=>{
- if(!sameFields(last?.saved_camera,cameraForm())){
-  throw Error("Camera controls differ from saved YAML. Use Camera tab → Save Camera Lab YAML first.");
- }
+ ensureCameraConfigSaved();
  ensureStageSaved("scene");
  const result=await post("/api/scene/start",{});
  notify("Started YOLO inspection scene: "+result.shuttles+" real shuttle meshes, camera "+result.camera.color+
@@ -1691,6 +1658,15 @@ $("startScene").onclick=()=>action(async()=>{
 $("stopScene").onclick=()=>action(async()=>{
  await post("/api/scene/stop",{});
  notify("Stopped YOLO inspection scene; saved YAMLs remain unchanged.");
+});
+$("restartScene").onclick=()=>action(async()=>{
+ if(last?.processes?.gazebo?.alive!==true)
+  throw Error("Start the YOLO Lab simulation before restarting it.");
+ ensureCameraConfigSaved();
+ ensureStageSaved("scene");
+ const result=await post("/api/scene/start",{});
+ notify("Restarted YOLO inspection scene with the latest saved CAMERA Lab and YOLO YAML: "+
+   result.shuttles+" real shuttle meshes.");
 });
 $("toggleGui").onclick=()=>action(async()=>{
  const running=last?.processes?.gui?.alive===true;
@@ -1834,11 +1810,10 @@ async function poll(){
  $("previewStatus").textContent=s.preview?.input_resolution?
   "Actual RGB input "+s.preview.input_resolution.join("×")+
   " · previews generated: "+s.preview.generated_previews+
-  ". Preview throttled, raw frame rate shown in Camera tab.":
+  ". Preview throttled, raw frame rate shown in the telemetry above.":
   "Waiting for robot RGB. Preview is throttled independently of raw ROS FPS.";
  $("toggleGui").textContent=s.processes?.gui?.alive?"Close Gazebo UI":"Open Gazebo UI";
- $("toggleGui").disabled=!s.processes?.gazebo?.alive;
- $("processLog").textContent=Object.entries(s.processes||{}).map(
+  $("processLog").textContent=Object.entries(s.processes||{}).map(
   ([k,v])=>k+": "+(v.alive?"running":"exited "+v.exit_code)+" (PID "+v.pid+")").join("\n")||"No simulation processes";
  $("gazeboLog").textContent=s.logs?.gazebo||"No Gazebo log";
  $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[preview]\n"+(s.logs?.preview||"");
@@ -1849,6 +1824,7 @@ async function poll(){
   lastPreview=stamp;
   $("preview").src="/api/preview?t="+encodeURIComponent(stamp);
  }
+ syncSceneActions();
 }
 let labelIndex=0,labelSetKey="",lastLiveStamp=0,lastCaptureKey="";
 function replaceSelectItems(id,items,selected){
@@ -1873,8 +1849,7 @@ function currentModel(id){
  return model;
 }
 $("startDataset").onclick=()=>action(async()=>{
- if(!sameFields(last?.saved_camera,cameraForm()))
-  throw Error("Save Camera Lab settings before capturing.");
+ ensureCameraConfigSaved();
  ensureStageSaved("scene");
  ensureStageSaved("dataset");
  const r=await post("/api/dataset/start",{});
@@ -2284,13 +2259,13 @@ function renderWorkflow(s){
 }
 async function init(){
  const r=await scStatusRequest("/api/options",{cache:"no-store"});
- if(!r.ok)throw Error("Could not load camera options");
+ if(!r.ok)throw Error("Could not load YOLO Lab settings");
  options=await r.json();
  const status=options.status;
  renderSpawnGeometry(status.spawn_geometry);
- loadCamera(status.saved_camera||status.camera||options.camera_default);
+ updateCourtVenue(status.lighting?.venue);
  loadYolo(status.saved_yolo||status.yolo||options.yolo_default);
- await poll();notify("Ready. Save camera settings and YOLO scene settings separately, then Start YOLO inspection scene.");
+ await poll();notify("Ready. Save camera settings in CAMERA Lab and YOLO scene settings here, then Start Sim.");
  setInterval(()=>poll().catch(()=>{}),1100); // Shared Infrastructure status owns poll failures.
 }
 init().catch(e=>notify(e.message,true));
@@ -2599,19 +2574,13 @@ init().catch(e=>notify(e.message,true));
       group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
-      const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
-      const controls=fromHeading('Lab controls',main);if(controls){
-        // Configuration provenance belongs beside the Lab controls, not in the
-        // global Infrastructure or masthead area.
-        const cfg=byId('configStatus');if(cfg)cfg.classList.add('sc-contextual-message');
-      }
+      const nav=q('main > .tabs');existingTabs(nav,[['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const throughput=fromHeading('Actual ROS camera throughput',main);
       if(throughput){
         const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
         if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
         if(bridge){bridge.hidden=true;hero.append(bridge);}
         throughput.remove();
-        const cameraGrid=q('#cameraPane > .grid');if(cameraGrid)cameraGrid.classList.remove('grid');
       }
       const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
       if(scene&&spawn&&preview){
@@ -2631,7 +2600,6 @@ init().catch(e=>notify(e.message,true));
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#cameraPane',[['saveCamera','Save YAML']]);
       group('#yoloPane',[['saveYolo','Save YAML']]);
       group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
       group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
@@ -2639,10 +2607,9 @@ init().catch(e=>notify(e.message,true));
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
       group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
       group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
-      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim']]);
+      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
-      if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
       const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');
       const [inspection,frames]=qa(':scope > .grid > .panel',geometry);

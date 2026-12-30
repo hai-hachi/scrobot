@@ -246,19 +246,13 @@
       group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
-      const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
-      const controls=fromHeading('Lab controls',main);if(controls){
-        // Configuration provenance belongs beside the Lab controls, not in the
-        // global Infrastructure or masthead area.
-        const cfg=byId('configStatus');if(cfg)cfg.classList.add('sc-contextual-message');
-      }
+      const nav=q('main > .tabs');existingTabs(nav,[['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const throughput=fromHeading('Actual ROS camera throughput',main);
       if(throughput){
         const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
         if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
         if(bridge){bridge.hidden=true;hero.append(bridge);}
         throughput.remove();
-        const cameraGrid=q('#cameraPane > .grid');if(cameraGrid)cameraGrid.classList.remove('grid');
       }
       const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
       if(scene&&spawn&&preview){
@@ -278,7 +272,6 @@
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#cameraPane',[['saveCamera','Save YAML']]);
       group('#yoloPane',[['saveYolo','Save YAML']]);
       group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
       group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
@@ -286,10 +279,9 @@
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
       group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
       group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
-      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim']]);
+      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
-      if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
       const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');
       const [inspection,frames]=qa(':scope > .grid > .panel',geometry);

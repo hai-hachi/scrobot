@@ -26,8 +26,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "tools/labs"))
 sys.path.insert(0, str(ROOT / "tools/labs/camera_lab"))
 from shared.lab_configs import read as read_lab, save as save_lab, path_for
-from modes import (COLOR, DEPTH, DEFAULT as CAMERA_DEFAULT,
-                   validate as validate_camera, expected_mb_s)
+from modes import DEFAULT as CAMERA_DEFAULT, validate as validate_camera, expected_mb_s
 from lighting_source import calibration as lighting_calibration
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from shared.web_assets import read_web_asset
@@ -153,13 +152,6 @@ class Lab:
             self.error = None
             return {"stopped": True}
 
-    def save_camera(self, body):
-        with self.lock:
-            config = validate_camera(body)
-            path = save_lab("camera", config, validator=validate_camera)
-            self.camera = config
-            return {"saved": str(path), "camera": config}
-
     def save_yolo(self, body):
         with self.lock:
             config = validate_yolo(body)
@@ -174,7 +166,7 @@ class Lab:
             selected_yolo = read_lab("yolo")
             if selected_camera is None:
                 raise ValueError(
-                    "First choose settings in the Camera tab and click Save Camera Lab YAML")
+                    "Save Camera Lab YAML in CAMERA Lab before starting the YOLO Lab.")
             if selected_yolo is None:
                 raise ValueError(
                     "First click Save YOLO Lab YAML to select shuttle positions/settings")

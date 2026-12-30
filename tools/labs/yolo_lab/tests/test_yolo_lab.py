@@ -283,14 +283,24 @@ class YoloLabTests(unittest.TestCase):
 
     def test_ui_tabs_and_browser_js_are_valid(self):
         page = (LAB/"index.html").read_text()
-        for key in ("tabCamera","tabYolo","color","color_fps",
-                    "depth","depth_fps","depth_enabled","saveCamera",
-                    "shuttle_count","saveYolo","startScene",
-                    "rgbWall","rgbSim","preview","toggleGui","lightingInfo"):
-            self.assertIn(f'id="{key}"',page)
-        self.assertIn('"/api/config/camera/save"',page)
-        self.assertIn('"/api/config/yolo/save"',page)
-        self.assertIn('"/api/scene/start"',page)
+        ui = page.split("<!-- SCROBOT_LAB_LAYOUT_BEGIN -->",1)[0]
+        for key in ("tabYolo","tabDataset","tabTrain","tabCompare",
+                    "shuttle_count","saveYolo","startScene","stopScene",
+                    "restartScene","rgbWall","rgbSim","preview","toggleGui",
+                    "lightingInfo","courtSurface","robotPose","configStatus",
+                    "cameraFile"):
+            self.assertIn(f'id="{key}"',ui)
+        for removed in ('id="tabCamera"','id="cameraPane"',
+                        "Shared D435i camera modes",'id="saveCamera"',
+                        'id="depth_enabled"',"cameraForm(","loadCamera(",
+                        "function fillSelect(","Lab controls"):
+            self.assertNotIn(removed,ui)
+        self.assertIn('"/api/config/yolo/save"',ui)
+        self.assertNotIn('"/api/config/camera/save"',ui)
+        self.assertIn('"/api/scene/start"',ui)
+        self.assertIn('"/court-map.js"',ui)
+        self.assertIn('window.SCCourtMap.drawSurface($("courtSurface")',ui)
+        self.assertIn('window.SCCourtMap.drawPoseMarker(',ui)
         self.assertIn("dataset_labels_created", (LAB/"world.py").read_text())
         self.assertNotIn('id="trainButton"',page)
         subprocess.run(["bash","-n",str(LAB/"start.sh")],check=True)

@@ -47,12 +47,13 @@ into their own YAML or having to publish to main simulation first.
    Camera and Mobility publications do not alter real hardware settings;
    the production AprilTags detector configuration is shared with physical
    operation, so only publish sizes matching real printed tags.
-7. **YOLO Lab's Camera tab** imports the same Camera Lab D435i
-   mode table and writes the shared `camera_lab.yaml` when saved.
-   Its independent `yolo_lab.yaml` records shuttle scene and
-   dataset/training settings. The five tabs provide camera calibration,
-   a shuttle inspection scene, synchronized Gazebo dataset collection,
-   automatic label QA, Ultralytics training, and A/B validation/live comparison. These stages reuse the saved Lighting
+7. **YOLO consumes CAMERA Lab configuration read-only.** CAMERA Lab alone
+   owns and writes the shared `camera_lab.yaml`; YOLO reads its saved D435i
+   RGB/depth modes when creating the inspection and dataset worlds. YOLO's
+   independent `yolo_lab.yaml` records shuttle scene and dataset/training
+   settings. Its four tabs provide a shuttle inspection scene, synchronized
+   Gazebo dataset collection, automatic label QA, Ultralytics training, and
+   A/B validation/live comparison. These stages reuse the saved Lighting
    YAML. Model checkpoints and datasets are local artifacts; the lab
    **does not automatically deploy weights** to the main robot.
 8. **Legacy settings migration.** Mobility and Odometry continue reading
