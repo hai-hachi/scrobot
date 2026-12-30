@@ -1142,7 +1142,11 @@ body.sc-camera .sc-pose-fields{
  gap:var(--sc-space-sm,8px) var(--sc-space-md,12px);min-width:0;
 }
 body.sc-camera .sc-tag-alignment-group{margin-top:var(--sc-space-sm,8px);min-width:0}
-body.sc-camera .sc-tag-alignment-group>label{display:block;margin:0 0 var(--sc-space-xs,4px)}
+body.sc-camera .sc-tag-alignment-heading{display:block;margin:0 0 var(--sc-space-xs,4px);color:var(--sc-text);font-size:11px;font-weight:650}
+body.sc-camera .sc-tag-alignment-controls{
+ display:grid;grid-template-columns:minmax(0,1fr) 124px;
+ gap:var(--sc-space-sm,8px);align-items:end;min-width:0;
+}
 body.sc-camera .sc-tag-alignments{
  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
  gap:var(--sc-space-sm,8px);min-width:0;
@@ -1150,6 +1154,22 @@ body.sc-camera .sc-tag-alignments{
 body.sc-camera .sc-tag-alignments button{
  width:100%;min-width:0;padding:6px 7px;white-space:nowrap;
 }
+body.sc-camera .sc-tag-distance-field{display:block;min-width:0;margin:0}
+body.sc-camera .sc-tag-distance-field label{display:block;margin:0 0 5px;font-size:11px;color:var(--sc-muted)}
+body.sc-camera .sc-tag-distance-field input{
+ display:block;width:100%;min-width:0;padding:6px 8px;border:1px solid var(--sc-line);
+ border-radius:6px;background:var(--sc-raised);color:var(--sc-text);
+ font:inherit;font-variant-numeric:tabular-nums;
+}
+body.sc-camera .sc-tag-production-controls{
+ min-width:0;margin-top:var(--sc-space-md,12px);padding-top:var(--sc-space-md,12px);
+ border-top:1px solid var(--sc-line);
+}
+body.sc-camera .sc-tag-production-controls .sc-tag-production-heading{
+ margin:0 0 var(--sc-space-sm,8px);font-size:12px;
+}
+body.sc-camera .sc-tag-production-controls .sc-tag-production-fields{margin:0 0 8px}
+body.sc-camera .sc-tag-production-controls>p{margin:8px 0 0}
 body.sc-camera #tagViewMeta{grid-template-columns:repeat(2,minmax(0,1fr));margin:var(--sc-space-sm,8px) 0}
 body.sc-camera #tagViewMeta .stat{min-height:0;padding:9px 12px}
 body.sc-camera #tagViewMeta .stat small{font-size:11px;line-height:1.35}
@@ -1346,12 +1366,18 @@ body.sc-camera .sc-sweep-results>.scroll table{
      <div><label for="robotYaw">Robot yaw (degrees)</label><input id="robotYaw" type="number" min="-180" max="180" step="5" value="135"/></div>
     </div>
     <div class="sc-tag-alignment-group">
-     <label>Quick alignment · 2 m from tag</label>
-     <div class="sc-tag-alignments" role="group" aria-label="Align robot with one of the four AprilTags">
-      <button id="headOn" data-tag-id="0" type="button">Tag 0</button>
-      <button id="alignTag1" data-tag-id="1" type="button">Tag 1</button>
-      <button id="alignTag2" data-tag-id="2" type="button">Tag 2</button>
-      <button id="alignTag3" data-tag-id="3" type="button">Tag 3</button>
+     <div class="sc-tag-alignment-heading">Quick alignment</div>
+     <div class="sc-tag-alignment-controls">
+      <div class="sc-tag-alignments" role="group" aria-label="Align robot with one of the four AprilTags">
+       <button id="headOn" data-tag-id="0" type="button">Tag 0</button>
+       <button id="alignTag1" data-tag-id="1" type="button">Tag 1</button>
+       <button id="alignTag2" data-tag-id="2" type="button">Tag 2</button>
+       <button id="alignTag3" data-tag-id="3" type="button">Tag 3</button>
+      </div>
+      <div class="sc-tag-distance-field">
+       <label for="alignmentDistance">Distance to tag (m)</label>
+       <input id="alignmentDistance" type="number" min="0.1" max="20" step="0.1" value="2.0"/>
+      </div>
      </div>
     </div>
     <div class="buttons"><button id="moveRobot" class="primary">Apply</button></div>
@@ -1694,7 +1720,9 @@ for(const id of ["tagId","tagSize","tagHeight","noiseSigma","robotX","robotY","r
 }
 function alignRobotToTag(id){
  const tagId=Math.max(0,Math.min(3,Number(id)||0));
- const p=tagPosition(tagId),distance=2.0;
+ const distanceInput=$("alignmentDistance");
+ if(!distanceInput.checkValidity()){distanceInput.reportValidity();return;}
+ const distance=Number(distanceInput.value),p=tagPosition(tagId);
  $("tagId").value=String(tagId);
  $("robotX").value=(p.x+distance*Math.cos(p.yaw)).toFixed(2);
  $("robotY").value=(p.y+distance*Math.sin(p.yaw)).toFixed(2);
@@ -2422,6 +2450,20 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
           const pose=marker&&splitAt(left,marker,'Robot positioner');
           if(pose){
             pose.classList.add('sc-tag-pose');
+            // Production localization and approach limits belong with robot placement.
+            const productionCard=byId('tagGeometryCard');
+            const productionHeading=productionCard&&q('.sc-tag-production-heading',productionCard);
+            const productionDescription=productionHeading&&productionHeading.nextElementSibling;
+            const productionFields=productionCard&&q('.sc-tag-production-fields',productionCard);
+            const productionNote=productionFields&&productionFields.nextElementSibling;
+            const productionStatus=byId('tagProductionStatus');
+            if(productionHeading&&productionFields){
+              const productionSection=el('div','sc-tag-production-controls');
+              move(productionSection,productionHeading,productionDescription,productionFields,productionNote,productionStatus);
+              const quickAlignment=q('.sc-tag-alignment-group',pose);
+              if(quickAlignment)quickAlignment.before(productionSection);
+              else pose.append(productionSection);
+            }
             if(preview){
               const row=el('div','sc-camera-tag-view-row');
               move(row,pose,preview);
