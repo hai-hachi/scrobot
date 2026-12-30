@@ -463,6 +463,18 @@ def expected_detection_pose(config):
             "quaternion": matrix_quaternion(r_optical_tag)}
 
 
+def true_camera_tag_range(config, robot_pose):
+    """True camera-to-tag range at a ground-truth robot pose."""
+    pose_config = {
+        **config,
+        "robot_x": float(robot_pose["x"]),
+        "robot_y": float(robot_pose["y"]),
+        "robot_yaw": float(robot_pose["yaw"]),
+    }
+    translation = expected_translation(pose_config)
+    return math.sqrt(sum(float(value) ** 2 for value in translation))
+
+
 def robot_pose_error(estimate, truth):
     """Planar position and wrapped heading error between estimated and true pose."""
     dx = float(estimate["x"]) - float(truth["x"])
