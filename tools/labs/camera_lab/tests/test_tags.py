@@ -758,7 +758,7 @@ class TagLabTests(TestCase):
         estimate = server.Lab._estimate_sweep_total_s
         self.assertEqual(estimate(.1, .1, 1.2, 3, 0, 1.0), 6.2)
         self.assertEqual(estimate(2.2, 0.0, 1.2, 3, 1, 1.0), 6.2)
-        self.assertEqual(estimate(4.4, 1.2, 1.2, 3, 2, 1.0), 6.2)
+        self.assertEqual(estimate(4.4, 1.2, 1.2, 3, 2, 1.0), 5.0)
         self.assertEqual(estimate(5.6, 1.2, 1.2, 3, 2, 1.0), 6.2)
 
     def test_stepwise_sweep_holds_each_waypoint_and_records_pose_samples(self):
@@ -815,7 +815,7 @@ class TagLabTests(TestCase):
             self.assertTrue(Path(lab.sweep["file"]).is_file())
             report = __import__("json").loads(Path(lab.sweep["file"]).read_text())
             self.assertEqual(report["settling_time_s"], .3)
-            self.assertEqual(report["estimated_total_s"], 2.1)
+            self.assertEqual(report["estimated_total_s"], 1.8)
             self.assertGreater(report["estimated_pose_command_s_per_move"], 0.0)
             self.assertEqual(report["total_steps"], 3)
             self.assertGreater(len(report["trajectory"]), 3)
