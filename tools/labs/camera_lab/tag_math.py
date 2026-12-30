@@ -70,12 +70,21 @@ MIN_DISTANCE, MAX_DISTANCE = 0.4, 12.0
 TAG_DEFAULT = {
     "size": 0.10, "height": 0.15, "noise_sigma": 0.0,
     "tag_id": 0, "robot_x": 1.47, "robot_y": 1.58, "robot_yaw": 135.0,
+    # Production localization and tag-approach parameters. These are saved
+    # with the AprilTags Lab config and published only after explicit confirm.
+    "max_tag_distance": 10.0,
+    "relocalization_max_distance": 10.0,
+    "max_detection_distance": 10.0,
+    "default_target_distance": 0.90,
 }
 
 
 def validate(tag):
-    if not isinstance(tag, dict) or set(tag) != set(TAG_DEFAULT):
+    if not isinstance(tag, dict) or (set(tag) - set(TAG_DEFAULT)):
         raise ValueError("Unexpected AprilTag settings keys")
+    # Older saved AprilTags YAML files predate the production range fields.
+    # Preserve backwards compatibility by filling those fields from defaults.
+    tag = {**TAG_DEFAULT, **tag}
     result = {}
     for key, low, high in (
         ("size", 0.04, 0.25), ("height", 0.12, 1.50),
@@ -83,6 +92,10 @@ def validate(tag):
         ("robot_x", -VENUE["limit_x"], VENUE["limit_x"]),
         ("robot_y", -VENUE["limit_y"], VENUE["limit_y"]),
         ("robot_yaw", -180.0, 180.0),
+        ("max_tag_distance", 0.1, 20.0),
+        ("relocalization_max_distance", 0.1, 20.0),
+        ("max_detection_distance", 0.1, 20.0),
+        ("default_target_distance", 0.1, 20.0),
     ):
         value = tag[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -91,6 +104,14 @@ def validate(tag):
         if not math.isfinite(value) or not low <= value <= high:
             raise ValueError(key + f" must be in [{low}, {high}]")
         result[key] = value
+    if result["relocalization_max_distance"] > result["max_tag_distance"]:
+        raise ValueError(
+            "Relocalization max distance cannot exceed the localizer max tag distance"
+        )
+    if result["default_target_distance"] > result["max_detection_distance"]:
+        raise ValueError(
+            "Default target distance cannot exceed the approach max detection distance"
+        )
     if result["height"] < result["size"] * PLATE_QUIET_BORDER_FACTOR / 2 + 0.008:
         raise ValueError("Tag height must clear the court floor by 8 mm at the selected plate size")
     if type(tag["tag_id"]) is not int or tag["tag_id"] not in POLES:
