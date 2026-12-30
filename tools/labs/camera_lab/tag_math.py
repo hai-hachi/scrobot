@@ -401,6 +401,24 @@ def combine_robot_pose_estimates(estimates):
     }
 
 
+def recent_robot_pose_samples(samples, now, window_s=5.0):
+    """Return pose samples whose monotonic timestamps lie in the last window."""
+    current = float(now)
+    window = float(window_s)
+    if not math.isfinite(current) or not math.isfinite(window) or window <= 0:
+        raise ValueError("Sample-window time and duration must be finite and positive")
+    recent = []
+    for sample in samples:
+        try:
+            observed = float(sample["_sample_monotonic"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        age = current - observed
+        if math.isfinite(observed) and 0.0 <= age <= window:
+            recent.append(sample)
+    return recent
+
+
 def expected_detection_pose(config):
     """Synthetic inverse of estimate_robot_pose, for transform unit tests."""
     yaw = math.radians(float(config["robot_yaw"]))
