@@ -785,6 +785,18 @@ class Lab:
                         "normal_axis_rmse_deg":
                             measured.get("normal_axis_rmse_deg")
                             if enough_poses else None,
+                        # Plot coordinates come from measured ground truth,
+                        # not the commanded distance or heading offset.
+                        "true_range_m":measured.get("true_range_m")
+                            if enough_poses else None,
+                        "ground_plane_error_rmse_m":
+                            measured.get("ground_plane_error_rmse_m")
+                            if enough_poses else None,
+                        "true_heading_deg":measured.get("true_heading_deg")
+                            if enough_poses else None,
+                        "heading_error_rmse_deg":
+                            measured.get("heading_error_rmse_deg")
+                            if enough_poses else None,
                         "detector_fps":measured.get("detector_fps"),
                         "image_to_detection_p95_ms":
                             measured.get("image_to_detection_p95_ms"),
@@ -799,10 +811,13 @@ class Lab:
                     "tag":dict(self.tag),"dwell_s":dwell,
                     "rows":self.sweep["rows"],
                     "accuracy_definition":
-                        "Position RMSE is observed camera-optical TF tag translation "
-                        "vs known Gazebo static geometry. Undetected samples are missing, "
-                        "not zero-error. Normal axis ignores sign; no AprilTag TF "
-                        "pose is invented for missed detections.",
+                        "2D ground-plane error is the XY norm of observed-versus-true "
+                        "tag translation after converting the optical-frame delta "
+                        "through the calibrated camera pitch. Distance plot x is true "
+                        "camera-to-tag range. Heading error is the wrapped, 180-degree-"
+                        "symmetric heading-axis difference between observed and true "
+                        "tag normals; heading plot x is the true robot yaw. Undetected "
+                        "samples are missing, never zero-error.",
                 }
                 folder=RESULTS/"tag_sweeps"
                 folder.mkdir(parents=True,exist_ok=True)
