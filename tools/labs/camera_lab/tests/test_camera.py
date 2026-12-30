@@ -287,7 +287,7 @@ class CameraLabTests(TestCase):
         api=(LAB/"backend/http_api.py").read_text()
         self.assertIn('elif route == "/plotly-basic.js"',api)
         self.assertIn('elif route == "/plotly-theme.js"',api)
-        self.assertIn('repeat(8,minmax(0,1fr))',html)
+        self.assertIn('repeat(4,minmax(0,1fr))',html)
         self.assertIn('sc-description">Save YAML to store both the Camera and AprilTags configurations.',html)
         self.assertIn('sc-description">Scene lighting is pulled from Lighting Lab YAML at startup.',html)
         self.assertIn('sc-description">AprilTags uses the camera settings selected here.',html)
