@@ -266,39 +266,51 @@ increasing synchronized pair and detector message counters. Only after
 that should tag visibility, geometry, noise or detection range be assessed.
 To rule out image quality, first use sigma=0 and the 2 m head-on preset.
 
-### Detector metrics and ground truth
+### All-tag localization, detector metrics and ground truth
 
 The lab starts the real `apriltag_ros/apriltag_node` configured for
-tag family **16h5, IDs 0–3**, and the current active edge size.
-`/camera_lab/detections` provides real IDs/corners and detection margins,
-while **`/tf`** carries detector-estimated 3D poses for
-`observed_tag_0` through `observed_tag_3`. CameraInfo is bridged
-separately with sensor-data QoS.
+tag family **16h5, IDs 0–3**, and the current active edge size. The detector
+processes every synchronized RGB/CameraInfo frame and reports every configured
+tag it recognizes. Detection success counts a frame as a hit when **at least
+one** of IDs 0, 1, 2 or 3 is detected; the pose/sweep reference ID is not a
+filter on localization.
 
-Known simulated robot and tag poses determine the expected relative
-camera-optical translation, including the robot camera's measured offset
-and pitch. This is independent of the AprilTag detector. The browser
-displays:
+For each detector frame, the monitor matches the detection-array timestamp
+against TF transforms for `observed_tag_0` through `observed_tag_3`. It
+accepts only transforms whose parent matches that exact RGB image's optical
+frame. Each valid tag transform is converted into an independent world-frame
+robot-pose candidate using that tag's known court pose and the calibrated
+camera-to-robot extrinsics. The monitor waits briefly for the other TFs from
+the same image, then fuses all valid candidates available for that timestamp:
+X and Y are averaged, and yaw uses a circular mean to handle the
+-180°/180° boundary. **One image timestamp produces at most one fused robot
+pose sample.** If only one tag is visible, that tag supplies the estimate.
+This is same-frame multi-tag fusion; it does not average detections across
+different images, run an EKF, or apply a temporal pose filter.
 
-- Detection success percentage per processed AprilTag detector frame.
-- Detector wall FPS; separate detector CPU% and resident memory.
-- Tag 3D translation RMSE and range RMSE, in meters versus true geometry.
-- Bearing RMSE in degrees from the camera optical frame.
-- Unsigned plane-normal axis error, which does **not** claim a full
-  3-DOF tag orientation error or account for texture orientation.
-- The count of raw camera frames, detector frames, tag hits and TF poses.
+The live robot-pose RMSE uses only accepted fused samples from the **most
+recent five seconds**. It is a rolling time window, not a count of the last
+N samples and not an all-session average. After relocation, the accuracy
+epoch resets and the monitor first observes its short settling interval.
+Missing detections or invalid/mismatched TFs produce no pose sample and are
+never treated as zero error.
 
-The Gazebo ROS image bridge currently sets the actual RGB/AprilTag
-parent frame to `color_optical_frame`. The evaluator now checks TF
-against the **incoming RGB image's own optical frame ID** instead of
-hard-coding `camera_color_optical_frame`. It still rejects transforms
-from genuinely different frames. This resolves blank RMSE measurements
-caused by a frame-ID mismatch when valid tag TF poses are available.
+The browser displays:
 
-A missed tag is **not** a zero-error measurement. Detector error is
-reported only for actual TF poses. Check both success rate and pose
-accuracy when judging reliability. Color/depth resolution and frame
-rate are still configurable in the shared Camera Lab controls.
+- Detection success percentage: processed detector frames containing any
+  configured tag.
+- Detector wall FPS and image-to-detection P50/P95 latency.
+- Robot X, Y, XY-position and heading RMSE over the latest five seconds.
+- Raw image, detector-message, tag-hit, accepted per-tag TF and fused
+  robot-pose sample counters.
+- The latest detected tag IDs and the tag TF/image-frame diagnostics.
+
+The older tag-geometry diagnostics (3D translation, range, bearing and
+plane-normal errors) remain comparisons of actual detector TFs against the
+known geometry. A missed tag is **not** a zero-error measurement. Check both
+detection success and pose accuracy when judging reliability. Color/depth
+resolution and frame rate remain configurable in the shared Camera Lab
+controls.
 
 ### Automated experiments
 
