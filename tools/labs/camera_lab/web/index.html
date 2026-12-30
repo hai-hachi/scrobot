@@ -1416,7 +1416,7 @@ body.sc-camera .sc-sweep-results>.scroll table{
     <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
     <div id="tagCharts"><div class="sc-chart-panel"><h3>Distance sweep · planar pose error vs time</h3><div id="distanceChart" class="sc-plotly-chart" role="img" aria-label="Distance sweep: planar robot position and heading error over time"></div></div><div class="sc-chart-panel"><h3>Heading sweep · planar pose error vs time</h3><div id="headingChart" class="sc-plotly-chart" role="img" aria-label="Heading sweep: planar robot position and heading error over time"></div></div></div>
     <div class="scroll"><table><thead><tr><th>Elapsed (s)</th><th>Estimated X (m)</th><th>Estimated Y (m)</th><th>Estimated yaw (°)</th><th>XY error (m)</th><th>Yaw error (°)</th></tr></thead><tbody id="sweepRows"></tbody></table></div>
-    <p class="hint sc-description">The robot traverses the range continuously. The plot lines use a centred 0.6 s median filter plus a light moving average to reduce single-frame PnP jumps. Use the chart legend to show raw samples. Saved sweep samples and RMSE are unchanged. Missed detections remain gaps, never zero error.</p>
+    <p class="hint sc-description">The robot traverses the range continuously. The plot lines use a centred 0.6 s median filter plus a light moving average to reduce single-frame PnP jumps. Short detector dropouts no longer split the line; longer gaps remain visible. Use the chart legend to show raw samples. Saved sweep samples and RMSE are unchanged.</p>
    </div>
   </div>
  </section>
@@ -1751,11 +1751,25 @@ function drawSweepPlot(id,rows){
    .filter(row=>Number.isFinite(row.elapsed_s))
    .slice()
    .sort((a,b)=>a.elapsed_s-b.elapsed_s);
-  const detectorFps=Number(live?.tag_observation?.detector_fps)||0;
-  const gapThreshold=detectorFps>0?1.5/detectorFps:.35;
+  const median=values=>{
+   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+   if(!sorted.length)return null;
+   const middle=Math.floor(sorted.length/2);
+   return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
+  };
+  // Estimate normal sample cadence from the accepted pose data itself. The
+  // old 1.5/detector-FPS threshold was too strict: a single missed detector
+  // frame split a line into separate Plotly traces, especially at low FPS.
+  const intervals=[];
+  for(let i=1;i<samples.length;i++){
+   const delta=Number(samples[i].elapsed_s)-Number(samples[i-1].elapsed_s);
+   if(Number.isFinite(delta)&&delta>0)intervals.push(delta);
+  }
+  const typicalInterval=median(intervals)??0.15;
+  const gapThreshold=Math.max(0.75,Math.min(1.5,typicalInterval*5));
   // Centred robust display filtering removes single-frame PnP jumps and
-  // smooths detector noise. Raw measurements remain faintly visible and
-  // are never changed in saved sweep results or RMSE calculations.
+  // smooths detector noise. Raw measurements remain available from the
+  // legend and are never changed in saved sweep results or RMSE.
   const medianRadiusS=0.30,meanRadiusS=0.18;
   const segments=[];
   let segment=[],previousTime=null;
@@ -1773,13 +1787,6 @@ function drawSweepPlot(id,rows){
    previousTime=time;
   }
   if(segment.length)segments.push(segment);
-
-  const median=values=>{
-   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
-   if(!sorted.length)return null;
-   const middle=Math.floor(sorted.length/2);
-   return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
-  };
   const average=values=>{
    const valid=values.filter(Number.isFinite);
    return valid.length?valid.reduce((sum,value)=>sum+value,0)/valid.length:null;
@@ -1864,10 +1871,10 @@ function drawSweepPlot(id,rows){
   const traces=[
    {type:"scatter",mode:"lines",name:"XY position error · smoothed",
     x:smoothElapsed,y:smoothPosition,yaxis:"y",connectgaps:false,
-    line:{color:"#59d8c7",width:2.5,shape:"spline",smoothing:0.7}},
+    line:{color:"#59d8c7",width:2.5,shape:"linear"}},
    {type:"scatter",mode:"lines",name:"Heading error · smoothed",
     x:smoothElapsed,y:smoothHeading,yaxis:"y2",connectgaps:false,
-    line:{color:"#eebc78",width:2.5,shape:"spline",smoothing:0.7}},
+    line:{color:"#eebc78",width:2.5,shape:"linear"}},
    {type:"scatter",mode:"markers",name:"Raw XY samples",visible:"legendonly",
     x:rawElapsed,y:rawPosition,yaxis:"y",connectgaps:false,
     marker:{color:"#59d8c7",size:3,opacity:0.28},
