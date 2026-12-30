@@ -435,7 +435,11 @@ class TagLabTests(TestCase):
         self.assertIn("latest_detected_tag_ids",(LAB/"tag_monitor.py").read_text())
         self.assertIn("tagTargetId:(obs.latest_detected_tag_ids||[]).join",html)
         self.assertIn("robot_pose_window_s",(LAB/"tag_monitor.py").read_text())
-        self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))",html)
+        self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))",html)
+        self.assertIn("const medianRadiusS=0.30,meanRadiusS=0.18",html)
+        self.assertIn('name:"XY position error · smoothed"',html)
+        self.assertIn('name:"Raw XY samples",visible:"legendonly"',html)
+        self.assertIn("Saved sweep samples and RMSE are unchanged",html)
         self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))",html)
 
     def test_server_opens_browser_tab_by_default_with_opt_out(self):
@@ -727,6 +731,10 @@ class TagLabTests(TestCase):
             self.assertEqual(a["family"],"16h5")
             self.assertEqual(a["tag"]["ids"],[0,1,2,3])
             self.assertEqual(p["max_tag_distance"],10.0)
+            self.assertEqual(p["relocalization_max_distance"],10.0)
+            approach=new_landmark["tag_approach_controller"]["ros__parameters"]
+            self.assertEqual(approach["max_detection_distance"],10.0)
+            self.assertEqual(approach["default_target_distance"],0.90)
             self.assertEqual(
                 (Path(result["backup"])/"court_landmarks.yaml").read_bytes(),
                 originals[0])
