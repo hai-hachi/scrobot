@@ -1317,6 +1317,7 @@ body.sc-camera .sc-sweep-results>.scroll table{
    <div><label for="defaultTargetDistance">Default approach stand-off (m)</label><input id="defaultTargetDistance" type="number" min="0.1" max="20" step="0.05" value="0.90"/></div>
   </div>
   <p class="hint sc-description">Relocalization distance cannot exceed the localizer's maximum tag distance. The default stand-off cannot exceed the approach controller's maximum detection distance.</p>
+  <p id="tagProductionStatus" class="hint sc-contextual-message" role="status">Save AprilTags YAML to compare these values with the main simulation's production configuration.</p>
  </section>
  <section class="card" id="imageCard"><h2>Received image data</h2>
   <div class="stats"><div class="stat"><small>RGB received</small><strong id="rgbRate">—</strong><span>MB/s, wall-clock</span></div><div class="stat"><small>Depth received</small><strong id="depthRate">—</strong><span>MB/s, wall-clock</span></div><div class="stat"><small>Total received</small><strong id="totalRate">—</strong><span>MB/s, wall-clock</span></div></div>
@@ -2068,6 +2069,17 @@ function renderTag(s){
    "All 4 tags share "+fmt(configured.size,3)+" m active edge, "+
    fmt(configured.height,3)+" m height, "+
    fmt(s.tag_mount_radius,3)+" m calculated pole offset.";
+ const productionStatus=$("tagProductionStatus");
+ const publication=s.tag_publication||{};
+ if(productionStatus){
+  productionStatus.textContent=!s.lab_yaml?.apriltags?.saved?
+   "Save AprilTags YAML to compare these values with the main simulation's production configuration.":
+   publication.matches_lab?
+    "Published production YAML matches the saved AprilTags settings.":
+    publication.error?
+     "Could not verify production YAML: "+publication.error:
+     "Saved AprilTags settings differ from production YAML. Publish to update the main simulation.";
+ }
   renderSweep(s.sweep);
 }
 async function showTagFrame(){
