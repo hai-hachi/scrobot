@@ -28,7 +28,7 @@ from rclpy.qos import qos_profile_sensor_data
 from tag_math import (comparison, expected_translation, optical_frame_matches,
                       estimate_robot_pose, combine_robot_pose_estimates,
                       recent_robot_pose_samples, robot_pose_error,
-                      interpolate_robot_pose)
+                      interpolate_robot_pose, true_camera_tag_range)
 
 
 def stamp(header):
@@ -361,6 +361,8 @@ class TagMonitor(Node):
                 "truth_x": float(truth["x"]),
                 "truth_y": float(truth["y"]),
                 "truth_yaw": float(truth["yaw"]),
+                "true_range_m": true_camera_tag_range(self.control["tag"], truth),
+                "true_heading_deg": float(truth["yaw"]),
                 "tag_ids": sorted(frame["candidates"]),
                 "tag_count": len(estimates),
                 "_sample_monotonic": float(arrival),
