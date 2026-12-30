@@ -1437,7 +1437,7 @@ body.sc-camera .sc-sweep-results>.scroll table{
     <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
     <div id="tagCharts"><div class="sc-chart-panel"><h3>Distance sweep · planar pose error vs time</h3><div id="distanceChart" class="sc-plotly-chart" role="img" aria-label="Distance sweep: planar robot position and heading error over time"></div></div><div class="sc-chart-panel"><h3>Heading sweep · planar pose error vs time</h3><div id="headingChart" class="sc-plotly-chart" role="img" aria-label="Heading sweep: planar robot position and heading error over time"></div></div></div>
     <div class="scroll"><table><thead><tr><th>Elapsed (s)</th><th>Estimated X (m)</th><th>Estimated Y (m)</th><th>Estimated yaw (°)</th><th>XY error (m)</th><th>Yaw error (°)</th></tr></thead><tbody id="sweepRows"></tbody></table></div>
-    <p class="hint sc-description">The robot traverses the range continuously. The plot lines use a centred 0.6 s median filter plus a light moving average to reduce single-frame PnP jumps. Short detector dropouts no longer split the line; longer gaps remain visible. Use the chart legend to show raw samples. Saved sweep samples and RMSE are unchanged.</p>
+    <p class="hint sc-description">The robot visits each generated waypoint and holds still for the configured settling interval while pose samples are collected. The plot lines use a centred 0.6 s median filter plus a light moving average to reduce single-frame PnP jumps. Short detector dropouts no longer split the line; longer gaps remain visible. Use the chart legend to show raw samples. Saved sweep samples and RMSE are unchanged.</p>
    </div>
   </div>
  </section>
