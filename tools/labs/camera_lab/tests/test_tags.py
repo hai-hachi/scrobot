@@ -71,6 +71,48 @@ class TagLabTests(TestCase):
         with self.assertRaisesRegex(ValueError,"robot_y"):
             geom.validate({**cfg,"robot_y":5.9})
 
+    def test_production_localization_and_approach_settings_validate_and_migrate(self):
+        production_keys = {
+            "max_tag_distance", "relocalization_max_distance",
+            "max_detection_distance", "default_target_distance",
+        }
+        old_saved = {
+            key: value for key, value in geom.TAG_DEFAULT.items()
+            if key not in production_keys
+        }
+        migrated = geom.validate(old_saved)
+        self.assertEqual(migrated["max_tag_distance"], 10.0)
+        self.assertEqual(migrated["relocalization_max_distance"], 10.0)
+        self.assertEqual(migrated["max_detection_distance"], 10.0)
+        self.assertEqual(migrated["default_target_distance"], 0.90)
+
+        configured = geom.validate({
+            **geom.TAG_DEFAULT,
+            "max_tag_distance": 16.0,
+            "relocalization_max_distance": 9.0,
+            "max_detection_distance": 8.0,
+            "default_target_distance": 1.25,
+        })
+        self.assertEqual(configured["max_tag_distance"], 16.0)
+        self.assertEqual(configured["relocalization_max_distance"], 9.0)
+        self.assertEqual(configured["max_detection_distance"], 8.0)
+        self.assertEqual(configured["default_target_distance"], 1.25)
+
+        with self.assertRaisesRegex(ValueError, "cannot exceed"):
+            geom.validate({
+                **geom.TAG_DEFAULT,
+                "max_tag_distance": 8.0,
+                "relocalization_max_distance": 9.0,
+            })
+        with self.assertRaisesRegex(ValueError, "cannot exceed"):
+            geom.validate({
+                **geom.TAG_DEFAULT,
+                "max_detection_distance": 0.8,
+                "default_target_distance": 0.9,
+            })
+        with self.assertRaisesRegex(ValueError, "max_tag_distance"):
+            geom.validate({**geom.TAG_DEFAULT, "max_tag_distance": 20.1})
+
     def test_use_real_image_frame_for_tag_tf_and_preserve_frame_safety(self):
         self.assertTrue(geom.optical_frame_matches(
             "color_optical_frame","color_optical_frame"))
@@ -439,6 +481,14 @@ class TagLabTests(TestCase):
         self.assertIn("tag-layout.sc-camera-tag-workspace",html)
         self.assertIn("latest_detected_tag_ids",(LAB/"tag_monitor.py").read_text())
         self.assertIn("tagTargetId:(obs.latest_detected_tag_ids||[]).join",html)
+        self.assertIn('id="maxTagDistance"',html)
+        self.assertIn('id="relocalizationMaxDistance"',html)
+        self.assertIn('id="maxDetectionDistance"',html)
+        self.assertIn('id="defaultTargetDistance"',html)
+        self.assertIn('max_tag_distance:Number($("maxTagDistance").value)',html)
+        self.assertIn("settings.relocalization_max_distance??10.0",html)
+        self.assertIn('request("/api/tag/publish",{confirm:true})',html)
+        self.assertIn("default_target_distance",html)
         self.assertIn("robot_pose_window_s",(LAB/"tag_monitor.py").read_text())
         self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))",html)
         self.assertIn("const medianRadiusS=0.30,meanRadiusS=0.18",html)
@@ -716,7 +766,11 @@ class TagLabTests(TestCase):
             landmark.write_bytes(originals[0])
             detector.write_bytes(originals[1])
             tag={**geom.TAG_DEFAULT, "size":0.165, "height":0.35,
-                 "noise_sigma":42}
+                 "noise_sigma":42,
+                 "max_tag_distance":16.0,
+                 "relocalization_max_distance":9.0,
+                 "max_detection_distance":8.0,
+                 "default_target_distance":1.25}
             self.assertFalse(
                 tag_publish.status(tag,landmark,detector)["matches_lab"])
             result=tag_publish.publish(tag,landmark,detector,folder/"backups")
@@ -726,6 +780,10 @@ class TagLabTests(TestCase):
             self.assertEqual(result["tag_edge_size_m"],.165)
             self.assertAlmostEqual(result["tag_mount_radius_m"],
                                    geom.mount_radius(.165))
+            self.assertEqual(result["max_tag_distance_m"],16.0)
+            self.assertEqual(result["relocalization_max_distance_m"],9.0)
+            self.assertEqual(result["max_detection_distance_m"],8.0)
+            self.assertEqual(result["default_target_distance_m"],1.25)
             new_landmark=yaml.safe_load(landmark.read_text())
             new_detector=yaml.safe_load(detector.read_text())
             p=new_landmark["tag_global_localizer"]["ros__parameters"]
@@ -738,11 +796,11 @@ class TagLabTests(TestCase):
             self.assertEqual(a["tag"]["sizes"],[.165]*4)
             self.assertEqual(a["family"],"16h5")
             self.assertEqual(a["tag"]["ids"],[0,1,2,3])
-            self.assertEqual(p["max_tag_distance"],10.0)
-            self.assertEqual(p["relocalization_max_distance"],10.0)
+            self.assertEqual(p["max_tag_distance"],16.0)
+            self.assertEqual(p["relocalization_max_distance"],9.0)
             approach=new_landmark["tag_approach_controller"]["ros__parameters"]
-            self.assertEqual(approach["max_detection_distance"],10.0)
-            self.assertEqual(approach["default_target_distance"],0.90)
+            self.assertEqual(approach["max_detection_distance"],8.0)
+            self.assertEqual(approach["default_target_distance"],1.25)
             self.assertEqual(
                 (Path(result["backup"])/"court_landmarks.yaml").read_bytes(),
                 originals[0])
