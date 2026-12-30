@@ -9,8 +9,8 @@ settings:
   robot_x: 1.47
   robot_y: 1.58
   robot_yaw: 135.0
-  tag_id: 0
   max_tag_distance: 10.0
   relocalization_max_distance: 10.0
   max_detection_distance: 10.0
   default_target_distance: 0.9
+  tag_id: 0

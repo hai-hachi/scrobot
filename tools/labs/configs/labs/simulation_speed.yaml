@@ -6,3 +6,4 @@ settings:
   tracking: 1.0
   lighting: 1.0
   mesh: 1.0
+  odometry: 0.25
