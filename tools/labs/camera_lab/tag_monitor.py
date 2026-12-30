@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""AprilTags Lab: RGB Gaussian-noise input, true ROS detection/TF metrics, JPEG overlay.
+"""AprilTags Lab: RGB noise, all-tag TF localization, metrics and JPEG overlay.
 
-Never invents simulated detections or poses. The production apriltag_ros
-node receives the actual noisy RGB image and camera_info. No physical
+Never invents detections or poses. The production apriltag_ros node receives
+the actual noisy RGB image and paired camera_info. Same-image TF estimates
+from every visible configured tag are fused into one robot pose. No physical
 camera driver, localization EKF, or existing Perception Labs is launched.
 """
 from __future__ import annotations
@@ -25,7 +26,8 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 
 from tag_math import (comparison, expected_translation, optical_frame_matches,
-                      estimate_robot_pose, robot_pose_error, interpolate_robot_pose)
+                      estimate_robot_pose, combine_robot_pose_estimates,
+                      robot_pose_error, interpolate_robot_pose)
 
 
 def stamp(header):
@@ -78,6 +80,7 @@ class TagMonitor(Node):
                                  "/camera_lab/detections", self.on_detections,
                                  qos_profile_sensor_data)
         self.create_subscription(TFMessage, "/tf", self.on_tf, 10)
+        self.create_timer(0.02, self.flush_pending_pose_frames)
         self.create_timer(0.12, self.read_control)
         self.create_timer(0.40, self.write_status)
         self.read_control()
@@ -91,7 +94,7 @@ class TagMonitor(Node):
         self.hits = 0
         self.pose_count = 0
         self.errors = []
-        self.margins = []
+        self.margins = deque(maxlen=5000)
         self.det_times = deque(maxlen=150)
         self.rgb_times = deque(maxlen=150)
         self.preview_times = deque(maxlen=50)
@@ -104,9 +107,14 @@ class TagMonitor(Node):
         # into the freshly reset RMSE.
         self.fresh_image_stamps = deque(maxlen=250)
         self.latest_observed = None
+        self.latest_detected_tag_ids = []
         self.image_wall_times = {}
+        self.image_frame_ids = {}
         self.image_wall_order = deque()
-        self.robot_pose_samples = deque(maxlen=700)
+        self.robot_pose_samples = deque(maxlen=1000)
+        self.pending_pose_frames = {}
+        self.processed_pose_stamps = deque(maxlen=500)
+        self.processed_pose_stamp_set = set()
         self.robot_pose_seq = 0
         self.latest_robot_pose = None
         self.trajectory_cache = None
@@ -232,8 +240,10 @@ class TagMonitor(Node):
             if len(self.image_wall_order) >= 500:
                 expired = self.image_wall_order.popleft()
                 self.image_wall_times.pop(expired, None)
+                self.image_frame_ids.pop(expired, None)
             self.image_wall_order.append(image_key)
         self.image_wall_times[image_key] = received_wall
+        self.image_frame_ids[image_key] = str(out.header.frame_id)
         self.rgb.append((stamp(out.header), out, received_wall))
         if info is not None and received_wall - self.reset_wall >= .35:
             self.fresh_image_stamps.append(stamp_key(out.header))
@@ -246,146 +256,266 @@ class TagMonitor(Node):
         if self.tag_frames == 0 and time.monotonic() - self.last_preview > .75:
             self.preview(out, [])
 
+    def _pending_pose_frame(self, image_key, now):
+        frame = self.pending_pose_frames.get(image_key)
+        if frame is None:
+            frame = {
+                "first_seen": now,
+                "detection_seen": None,
+                "detected_ids": None,
+                "candidates": {},
+            }
+            self.pending_pose_frames[image_key] = frame
+        return frame
+
+    def _mark_pose_stamp_processed(self, image_key):
+        if image_key in self.processed_pose_stamp_set:
+            return
+        if self.processed_pose_stamps.maxlen and (
+                len(self.processed_pose_stamps) >= self.processed_pose_stamps.maxlen):
+            expired = self.processed_pose_stamps.popleft()
+            self.processed_pose_stamp_set.discard(expired)
+        self.processed_pose_stamps.append(image_key)
+        self.processed_pose_stamp_set.add(image_key)
+
+    def flush_pending_pose_frames(self):
+        """Finalize same-image multi-tag fusion after detector/TF messages arrive."""
+        self._flush_pending_pose_frames(time.monotonic())
+
+    def _flush_pending_pose_frames(self, now):
+        # Detection arrays and TFMessage callbacks are separate ROS deliveries.
+        # Wait briefly for all visible tag transforms, then use every valid TF
+        # available for that exact image timestamp.
+        for image_key, frame in list(self.pending_pose_frames.items()):
+            expected = frame["detected_ids"]
+            candidates = frame["candidates"]
+            if expected is None:
+                if now - frame["first_seen"] >= 0.25:
+                    self.pending_pose_frames.pop(image_key, None)
+                    self._mark_pose_stamp_processed(image_key)
+                continue
+            if not expected:
+                self.pending_pose_frames.pop(image_key, None)
+                self._mark_pose_stamp_processed(image_key)
+                continue
+            # Do not let an unrelated TF child contribute if it was not in
+            # the detector's result for this image.
+            candidates = {
+                tag_id: pose for tag_id, pose in candidates.items()
+                if tag_id in expected
+            }
+            frame["candidates"] = candidates
+            complete = expected.issubset(candidates)
+            expired = (
+                frame["detection_seen"] is not None
+                and now - frame["detection_seen"] >= 0.08
+            )
+            if not complete and not expired:
+                continue
+            if candidates:
+                self._record_robot_pose(image_key, frame)
+            self.pending_pose_frames.pop(image_key, None)
+            self._mark_pose_stamp_processed(image_key)
+
+        # A healthy stream should never accumulate pending frames. Keep a
+        # hard bound in case a malformed timestamp stream bypasses freshness.
+        if len(self.pending_pose_frames) > 256:
+            oldest = sorted(
+                self.pending_pose_frames.items(),
+                key=lambda item: item[1]["first_seen"],
+            )[:-128]
+            for image_key, _ in oldest:
+                self.pending_pose_frames.pop(image_key, None)
+                self._mark_pose_stamp_processed(image_key)
+
+    def _record_robot_pose(self, image_key, frame):
+        arrival = self.image_wall_times.get(image_key)
+        estimates = list(frame["candidates"].values())
+        if arrival is None or not estimates:
+            return
+        try:
+            estimate = combine_robot_pose_estimates(estimates)
+            trajectory = self.read_trajectory()
+            if trajectory and trajectory.get("active", True):
+                truth = interpolate_robot_pose(
+                    trajectory.get("poses", []), arrival)
+                elapsed = arrival - float(trajectory["start_monotonic"])
+                if truth is None:
+                    return
+            else:
+                truth = {
+                    "x": float(self.control["tag"]["robot_x"]),
+                    "y": float(self.control["tag"]["robot_y"]),
+                    "yaw": float(self.control["tag"]["robot_yaw"]),
+                }
+                elapsed = arrival - self.reset_wall
+            error = robot_pose_error(estimate, truth)
+            self.robot_pose_seq += 1
+            sample = {
+                "seq": self.robot_pose_seq,
+                "elapsed_s": max(0.0, float(elapsed)),
+                "robot_x": float(estimate["x"]),
+                "robot_y": float(estimate["y"]),
+                "robot_yaw": float(estimate["yaw"]),
+                "truth_x": float(truth["x"]),
+                "truth_y": float(truth["y"]),
+                "truth_yaw": float(truth["yaw"]),
+                "tag_ids": sorted(frame["candidates"]),
+                "tag_count": len(estimates),
+                "_sample_monotonic": float(arrival),
+                **error,
+            }
+            self.robot_pose_samples.append(sample)
+            self.latest_robot_pose = sample
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return
+
     def on_detections(self, msg):
         if self.control is None:
             return
         now = time.monotonic()
         if now - self.reset_wall < .35:
             return
-        if stamp_key(msg.header) not in self.fresh_image_stamps:
+        image_key = stamp_key(msg.header)
+        if image_key not in self.fresh_image_stamps:
             return
         self.tag_frames += 1
         self.det_times.append(now)
-        target = self.control["tag"]["tag_id"]
         ds = []
-        found = False
-        for d in msg.detections:
-            if d.id not in (0,1,2,3):
+        for detection in msg.detections:
+            if detection.id not in (0, 1, 2, 3):
                 continue
-            item = {"id":int(d.id),"margin":float(d.decision_margin),
-                    "hamming":int(d.hamming),
-                    "corners":[(float(p.x),float(p.y)) for p in d.corners]}
+            item = {
+                "id": int(detection.id),
+                "margin": float(detection.decision_margin),
+                "hamming": int(detection.hamming),
+                "corners": [
+                    (float(point.x), float(point.y))
+                    for point in detection.corners
+                ],
+            }
             ds.append(item)
-            if d.id == target:
-                found = True
-                self.margins.append(float(d.decision_margin))
-        if found:
+            self.margins.append(float(detection.decision_margin))
+
+        detected_ids = sorted({item["id"] for item in ds})
+        self.latest_detected_tag_ids = detected_ids
+        if detected_ids:
             self.hits += 1
-        self.detected[round(stamp(msg.header),4)] = ds
-        if len(self.detected)>8:
+            if image_key not in self.processed_pose_stamp_set:
+                frame = self._pending_pose_frame(image_key, now)
+                frame["detected_ids"] = set(detected_ids)
+                frame["detection_seen"] = now
+        else:
+            self.pending_pose_frames.pop(image_key, None)
+            self._mark_pose_stamp_processed(image_key)
+
+        self.detected[round(stamp(msg.header), 4)] = ds
+        if len(self.detected) > 8:
             self.detected.pop(next(iter(self.detected)))
-        nearest = min(self.rgb, key=lambda x:abs(x[0]-stamp(msg.header)),
-                      default=None)
-        if nearest and abs(nearest[0]-stamp(msg.header))<0.03:
+        nearest = min(
+            self.rgb,
+            key=lambda item: abs(item[0] - stamp(msg.header)),
+            default=None,
+        )
+        if nearest and abs(nearest[0] - stamp(msg.header)) < .03:
             # From raw ROS image reception to detector result reception:
             # includes noise processing, ROS queues and detector execution.
             # Not a claim of isolated detector algorithm execution time.
-            self.latencies_ms.append(max(0.0,(now-nearest[2])*1000.0))
-            have_tf = any(
-                key in self.latest_tfs and
-                abs(self.latest_tfs[key]["stamp"] - stamp(msg.header)) < .06
-                for key in (d["id"] for d in ds)
+            self.latencies_ms.append(
+                max(0.0, (now - nearest[2]) * 1000.0)
             )
-            # For detected markers, prefer waiting until TF arrives; it
-            # carries the actual detector pose used for the drawn axes.
-            if not ds or have_tf or now-self.last_preview>.85:
+            have_tf = any(
+                key in self.latest_tfs
+                and abs(self.latest_tfs[key]["stamp"] - stamp(msg.header)) < .06
+                for key in detected_ids
+            )
+            if not ds or have_tf or now - self.last_preview > .85:
                 self.preview(nearest[1], ds)
         self.last_stamp = stamp(msg.header)
+        self._flush_pending_pose_frames(now)
 
     def on_tf(self, msg):
         cfg = self.control
-        if cfg is None or time.monotonic()-self.reset_wall<.35:
+        if cfg is None or time.monotonic() - self.reset_wall < .35:
             return
-        tag_id = cfg["tag"]["tag_id"]
+        now = time.monotonic()
         stamp_for_preview = None
-        for tf in msg.transforms:
-            if tf.child_frame_id not in {
-                f"observed_tag_{i}" for i in range(4)
-            }:
+        for transform in msg.transforms:
+            child = transform.child_frame_id
+            if child not in {f"observed_tag_{i}" for i in range(4)}:
                 continue
-            if stamp_key(tf.header) not in self.fresh_image_stamps:
+            image_key = stamp_key(transform.header)
+            if image_key not in self.fresh_image_stamps:
                 continue
-            t = tf.transform.translation
-            q = tf.transform.rotation
-            key = int(tf.child_frame_id.split("_")[-1])
-            sample = {
-                "x":float(t.x), "y":float(t.y), "z":float(t.z),
-                "quaternion":(float(q.x),float(q.y),float(q.z),float(q.w)),
-                "stamp":stamp(tf.header),
+            translation = transform.transform.translation
+            rotation = transform.transform.rotation
+            tag_id = int(child.rsplit("_", 1)[-1])
+            observed = {
+                "x": float(translation.x),
+                "y": float(translation.y),
+                "z": float(translation.z),
+                "quaternion": (
+                    float(rotation.x), float(rotation.y),
+                    float(rotation.z), float(rotation.w),
+                ),
+                "stamp": stamp(transform.header),
             }
-            self.latest_tfs[key] = sample
-            stamp_for_preview = sample["stamp"]
+            self.latest_tfs[tag_id] = observed
+            stamp_for_preview = observed["stamp"]
             self.tf_tag_messages += 1
-            self.tf_last_parent = tf.header.frame_id
-            self.tf_last_child = tf.child_frame_id
-            self.tf_last_stamp = sample["stamp"]
-            if key != tag_id:
-                continue
-            # In this Gazebo+bridge configuration the *actual* RGB frame
-            # is 'color_optical_frame', not the requested SDF name. Only
-            # accept pose TF in the exact RGB optical frame to avoid
-            # producing incorrect error values from unrelated coordinates.
+            self.tf_last_parent = transform.header.frame_id
+            self.tf_last_child = child
+            self.tf_last_stamp = observed["stamp"]
+
+            image_frame = self.image_frame_ids.get(image_key)
             if not optical_frame_matches(
-                    tf.header.frame_id, self.last_image_frame):
+                    transform.header.frame_id, image_frame):
                 self.tf_parent_rejected += 1
                 continue
-            err = comparison(cfg["tag"],(sample["x"],sample["y"],sample["z"]),
-                             sample["quaternion"])
-            if err is not None:
-                self.errors.append(err)
-                self.pose_count += 1
-                self.latest_observed = sample
-            # Reconstruct the robot's world-frame planar pose from the actual
-            # tag TF. Compare it with the ground-truth path at the RGB arrival
-            # time (image and TF share an exact sensor timestamp).
-            arrival = self.image_wall_times.get(stamp_key(tf.header))
-            if arrival is not None:
-                try:
-                    estimate = estimate_robot_pose(
-                        cfg["tag"], (sample["x"], sample["y"], sample["z"]),
-                        sample["quaternion"])
-                    trajectory = self.read_trajectory()
-                    if trajectory and trajectory.get("active", True):
-                        truth = interpolate_robot_pose(
-                            trajectory.get("poses", []), arrival)
-                        elapsed = arrival - float(trajectory["start_monotonic"])
-                        if truth is None:
-                            continue
-                    else:
-                        truth = {
-                            "x": float(cfg["tag"]["robot_x"]),
-                            "y": float(cfg["tag"]["robot_y"]),
-                            "yaw": float(cfg["tag"]["robot_yaw"]),
-                        }
-                        elapsed = arrival - self.reset_wall
-                    error = robot_pose_error(estimate, truth)
-                    self.robot_pose_seq += 1
-                    pose_sample = {
-                        "seq": self.robot_pose_seq,
-                        "elapsed_s": max(0.0, float(elapsed)),
-                        "robot_x": float(estimate["x"]),
-                        "robot_y": float(estimate["y"]),
-                        "robot_yaw": float(estimate["yaw"]),
-                        "truth_x": float(truth["x"]),
-                        "truth_y": float(truth["y"]),
-                        "truth_yaw": float(truth["yaw"]),
-                        **error,
-                    }
-                    self.robot_pose_samples.append(pose_sample)
-                    self.latest_robot_pose = pose_sample
-                except (KeyError, TypeError, ValueError, OverflowError):
-                    pass
+            if image_key in self.processed_pose_stamp_set:
+                continue
+
+            tag_config = {**cfg["tag"], "tag_id": tag_id}
+            try:
+                tag_error = comparison(
+                    tag_config,
+                    (observed["x"], observed["y"], observed["z"]),
+                    observed["quaternion"],
+                )
+                estimate = estimate_robot_pose(
+                    tag_config,
+                    (observed["x"], observed["y"], observed["z"]),
+                    observed["quaternion"],
+                )
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if tag_error is None:
+                continue
+
+            self.errors.append(tag_error)
+            self.pose_count += 1
+            self.latest_observed = observed
+
+            frame = self._pending_pose_frame(image_key, now)
+            if frame["detected_ids"] is not None and tag_id not in frame["detected_ids"]:
+                continue
+            frame["candidates"][tag_id] = estimate
+
+        self._flush_pending_pose_frames(now)
+
         if stamp_for_preview is not None:
-            key=round(stamp_for_preview,4)
-            ds=self.detected.get(key)
-            if ds:
-                nearest=min(self.rgb,
-                    key=lambda item:abs(item[0]-stamp_for_preview),
-                    default=None)
-                if nearest and abs(nearest[0]-stamp_for_preview)<.03:
-                    self.preview(nearest[1],ds)
-        if len(self.errors)>5000:
-            self.errors=self.errors[-5000:]
+            preview_key = round(stamp_for_preview, 4)
+            detections = self.detected.get(preview_key)
+            if detections:
+                nearest = min(
+                    self.rgb,
+                    key=lambda item: abs(item[0] - stamp_for_preview),
+                    default=None,
+                )
+                if nearest and abs(nearest[0] - stamp_for_preview) < .03:
+                    self.preview(nearest[1], detections)
+        if len(self.errors) > 5000:
+            self.errors = self.errors[-5000:]
 
     def preview(self, msg, detections):
         now = time.monotonic()
@@ -471,7 +601,16 @@ class TagMonitor(Node):
         p50=latencies[len(latencies)//2] if latencies else None
         p95=latencies[min(len(latencies)-1,
                           math.ceil(.95*len(latencies))-1)] if latencies else None
-        robot_samples = list(self.robot_pose_samples)
+        robot_samples = [
+            sample for sample in self.robot_pose_samples
+            if now - sample.get("_sample_monotonic", now) <= 5.0
+        ]
+        self.robot_pose_samples = deque(robot_samples, maxlen=1000)
+        visible_robot_samples = [
+            {key: value for key, value in sample.items()
+             if key != "_sample_monotonic"}
+            for sample in robot_samples
+        ]
         summary = {"updated_wall":time.time(),"epoch":self.epoch,
                    "tag_id":self.control["tag"]["tag_id"] if self.control else None,
                    "rgb_frames":self.rgb_count,
@@ -485,6 +624,7 @@ class TagMonitor(Node):
                    "info_subscribers":self.pub_info.get_subscription_count(),
                    "detector_frames":self.tag_frames,
                    "detected_frames":self.hits,"pose_frames":self.pose_count,
+                   "latest_detected_tag_ids":self.latest_detected_tag_ids,
                    "tf_tag_messages":self.tf_tag_messages,
                    "tf_parent_rejected":self.tf_parent_rejected,
                    "tf_last_parent":self.tf_last_parent,
@@ -511,8 +651,14 @@ class TagMonitor(Node):
                        [s["position_error_m"] for s in robot_samples]),
                    "robot_heading_rmse_deg":summarize(
                        [s["heading_error_deg"] for s in robot_samples]),
-                   "robot_pose_estimate":self.latest_robot_pose,
-                   "robot_pose_samples":robot_samples,
+                   "robot_pose_window_s":5.0,
+                   "robot_pose_sample_count":len(robot_samples),
+                   "robot_pose_estimate":(
+                       {key: value for key, value in self.latest_robot_pose.items()
+                        if key != "_sample_monotonic"}
+                       if self.latest_robot_pose else None
+                   ),
+                   "robot_pose_samples":visible_robot_samples,
                    "decision_margin_mean":round(sum(self.margins)/len(self.margins),2)
                         if self.margins else None,
                    "true_translation":list(expected_translation(self.control["tag"]))
