@@ -1084,6 +1084,14 @@ body.sc-camera .sc-tag-diagnostics-card>h2 {
   margin:0 0 var(--sc-space-sm,8px);padding:0 0 var(--sc-space-sm,8px);
   border-bottom:1px solid var(--sc-line);font-size:14px;line-height:1.3;font-weight:700;
 }
+body.sc-camera .sc-tag-production-heading {
+  margin:var(--sc-space-md,12px) 0 var(--sc-space-sm,8px);
+  padding-top:var(--sc-space-md,12px);border-top:1px solid var(--sc-line);
+  font-size:14px;line-height:1.3;font-weight:700;
+}
+body.sc-camera .sc-tag-production-fields{margin:var(--sc-space-sm,8px) 0}
+body.sc-camera .sc-tag-production-fields label{display:block;margin-bottom:4px}
+body.sc-camera .sc-tag-production-fields input{width:100%;min-width:0}
 body.sc-camera #tagPane {margin-top:var(--sc-space-md,12px)}
 @media(max-width:900px){
   body.sc-camera > .sc-actionbar .sc-experiment-status {
@@ -1298,8 +1306,17 @@ body.sc-camera .sc-sweep-results>.scroll table{
    <div><label for="tagHeight">Tag center height</label><input id="tagHeight" type="range" min="0.12" max="1.50" step="0.02" value="0.15"/><span id="heightValue" class="field-readout"></span></div>
   </div>
   <p id="mountRadius" class="hint sc-description">Mount radius will be computed automatically to avoid plate intersections.</p>
-  <div class="buttons"><button id="applyAllTags" class="primary">Apply</button></div>
+  <div class="buttons"><button id="applyAllTags" class="primary">Apply geometry</button></div>
   <p id="tagSharedStatus" class="hint sc-contextual-message">All four tags share the same physical size and height.</p>
+  <h3 class="sc-tag-production-heading">Production localization &amp; approach</h3>
+  <p class="hint sc-description">These values are saved with the AprilTags YAML and written to the main simulation's <code>court_landmarks.yaml</code> only when you explicitly publish.</p>
+  <div class="sc-fields-two sc-tag-production-fields">
+   <div><label for="maxTagDistance">Maximum tag observation distance (m)</label><input id="maxTagDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
+   <div><label for="relocalizationMaxDistance">Maximum relocalization distance (m)</label><input id="relocalizationMaxDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
+   <div><label for="maxDetectionDistance">Maximum approach detection distance (m)</label><input id="maxDetectionDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
+   <div><label for="defaultTargetDistance">Default approach stand-off (m)</label><input id="defaultTargetDistance" type="number" min="0.1" max="20" step="0.05" value="0.90"/></div>
+  </div>
+  <p class="hint sc-description">Relocalization distance cannot exceed the localizer's maximum tag distance. The default stand-off cannot exceed the approach controller's maximum detection distance.</p>
  </section>
  <section class="card" id="imageCard"><h2>Received image data</h2>
   <div class="stats"><div class="stat"><small>RGB received</small><strong id="rgbRate">—</strong><span>MB/s, wall-clock</span></div><div class="stat"><small>Depth received</small><strong id="depthRate">—</strong><span>MB/s, wall-clock</span></div><div class="stat"><small>Total received</small><strong id="totalRate">—</strong><span>MB/s, wall-clock</span></div></div>
@@ -1509,7 +1526,12 @@ function applyCameraSettings(settings){
 }
 function applyTagSettings(settings){
  $("tagSize").value=settings.size;$("tagHeight").value=settings.height;$("noiseSigma").value=settings.noise_sigma;
- $("tagId").value=String(settings.tag_id);$("robotX").value=settings.robot_x;$("robotY").value=settings.robot_y;$("robotYaw").value=settings.robot_yaw;tagGeometry();
+ $("tagId").value=String(settings.tag_id);$("robotX").value=settings.robot_x;$("robotY").value=settings.robot_y;$("robotYaw").value=settings.robot_yaw;
+ $("maxTagDistance").value=settings.max_tag_distance??10.0;
+ $("relocalizationMaxDistance").value=settings.relocalization_max_distance??10.0;
+ $("maxDetectionDistance").value=settings.max_detection_distance??10.0;
+ $("defaultTargetDistance").value=settings.default_target_distance??0.90;
+ tagGeometry();
 }
 function tagForm(){
  return {
@@ -1519,7 +1541,11 @@ function tagForm(){
   tag_id:Number($("tagId").value),
   robot_x:Number($("robotX").value),
   robot_y:Number($("robotY").value),
-  robot_yaw:Number($("robotYaw").value)
+  robot_yaw:Number($("robotYaw").value),
+  max_tag_distance:Number($("maxTagDistance").value),
+  relocalization_max_distance:Number($("relocalizationMaxDistance").value),
+  max_detection_distance:Number($("maxDetectionDistance").value),
+  default_target_distance:Number($("defaultTargetDistance").value)
  };
 }
 function tagGeometry(){
@@ -1735,9 +1761,9 @@ $("cancelSweep").onclick=()=>action(async()=>{
 });
 $("publish").onclick=()=>action(async()=>{
  if(!live?.lab_yaml?.camera?.saved||!live?.lab_yaml?.apriltags?.saved)throw Error("Save both Camera and AprilTags Lab YAML before publishing.");
- if(!confirm("Publish the saved Camera calibration and AprilTags geometry to the main simulation? Previous YAML files are backed up. AprilTag size also updates the shared physical detector configuration, so physical tags must match. RGB noise is lab-only. Rebuild and restart the main simulation to apply."))return;
+ if(!confirm("Publish the saved Camera calibration, AprilTag geometry, and production localization/approach settings to the main simulation? This updates max_tag_distance, relocalization_max_distance, max_detection_distance and default_target_distance in court_landmarks.yaml, plus tag geometry in perception.yaml. Previous YAML files are backed up. perception.yaml is shared with the physical robot, so printed tag size must match. RGB noise and the lab test pose are not published. Rebuild and restart the main simulation to apply."))return;
  await request("/api/publish",{confirm:true});await request("/api/tag/publish",{confirm:true});
- notify("Published saved Camera and AprilTags configurations. Rebuild and restart the main simulation to apply the changes.");await poll();
+ notify("Published saved Camera calibration, AprilTag geometry and production localization/approach parameters. Rebuild and restart the main simulation to apply.");await poll();
 });
 function fmt(value,digits=1){return typeof value==="number"?value.toFixed(digits):"—"}
 function drawSweepPlot(id,rows){
