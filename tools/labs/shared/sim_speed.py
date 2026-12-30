@@ -14,7 +14,13 @@ import re
 import tempfile
 import xml.etree.ElementTree as ET
 
-import yaml
+
+def _yaml_module():
+    try:
+        import yaml
+    except ImportError as exc:
+        raise RuntimeError("Simulation speed YAML requires system PyYAML") from exc
+    return yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 FILE = ROOT / "tools/labs/configs/labs/simulation_speed.yaml"
@@ -41,7 +47,7 @@ def _lab(lab):
 def read_all():
     if not FILE.exists():
         return {}
-    data = yaml.safe_load(FILE.read_text(encoding="utf-8"))
+    data = _yaml_module().safe_load(FILE.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("schema_version") != 1 or data.get("lab") != "simulation_speed":
         raise ValueError("Invalid simulation_speed.yaml schema")
     values = data.get("settings")
@@ -80,7 +86,7 @@ def save(lab, value):
             values["nav2"] = values["tracking"] = speed
         else:
             values[name] = speed
-        payload = yaml.safe_dump(
+        payload = _yaml_module().safe_dump(
             {"schema_version": 1, "lab": "simulation_speed", "settings": values},
             sort_keys=False)
         temp = None

@@ -11,7 +11,16 @@ from pathlib import Path
 import os
 import tempfile
 
-import yaml
+
+def _yaml_module():
+    try:
+        import yaml
+    except ImportError as exc:
+        raise RuntimeError(
+            "Lab YAML support requires the system PyYAML package. "
+            "Check /usr/lib/python3/dist-packages and the sourced ROS environment."
+        ) from exc
+    return yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG_DIR = ROOT / "tools/labs/configs/labs"
@@ -39,7 +48,7 @@ def path_for(lab):
 
 
 def _safe_yaml(path):
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    data = _yaml_module().safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError(f"Expected a nonempty YAML mapping: {path}")
     return data
@@ -96,7 +105,7 @@ def save(lab, settings, path=None, validator=None):
     serialized = (
         f"# Saved {lab.replace('_', ' ').title()} Lab settings, not main simulation params.\n"
         + note
-        + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True)
+        + _yaml_module().safe_dump(doc, sort_keys=False, allow_unicode=True)
     )
     temp = None
     try:

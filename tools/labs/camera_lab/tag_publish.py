@@ -13,7 +13,13 @@ from pathlib import Path
 import re
 import tempfile
 
-import yaml
+
+def _yaml_module():
+    try:
+        import yaml
+    except ImportError as exc:
+        raise RuntimeError("AprilTag publication requires system PyYAML") from exc
+    return yaml
 
 from tag_math import mount_radius, validate
 from tags_scene import LANDMARKS, ROOT
@@ -33,6 +39,7 @@ def _replace_scalar(content, key, replacement):
 
 
 def prepare(tag, landmarks_text, detector_text):
+    yaml = _yaml_module()
     cfg = validate(tag)
     radius = mount_radius(cfg["size"])
     landmarks = yaml.safe_load(landmarks_text)
@@ -188,6 +195,6 @@ def status(tag, landmark_path=LANDMARKS, detector_path=DETECTOR):
         return {"matches_lab": (a, b) == revised,
                 "paths": [str(landmark_path), str(detector_path)],
                 "error": None}
-    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
+    except Exception as exc:
         return {"matches_lab": False, "paths": [
             str(landmark_path), str(detector_path)], "error": str(exc)}

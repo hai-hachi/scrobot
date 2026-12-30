@@ -7,7 +7,13 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-import yaml
+
+def _yaml_module():
+    try:
+        import yaml
+    except ImportError as exc:
+        raise RuntimeError("AprilTags scene generation requires system PyYAML") from exc
+    return yaml
 from modes import world
 from lighting_source import apply_court_world
 from tag_math import CAMERA_OFFSET, CAMERA_PITCH, mount_radius
@@ -22,6 +28,7 @@ COURT_MODELS = ("court_floor", "court_markings", "net_assembly",
 
 def detector_yaml(settings, destination):
     """Same physical tag family/IDs, with lab-specific size; not production YAML."""
+    yaml = _yaml_module()
     size = float(settings["size"])
     doc = {"apriltag": {"ros__parameters": {
         "use_sim_time": True,
@@ -45,6 +52,7 @@ def detector_yaml(settings, destination):
 
 def generate_tags(tag_config, output):
     """Use project's canonical tag texture/mesh generator, not old lab code."""
+    yaml = _yaml_module()
     values = yaml.safe_load(LANDMARKS.read_text())
     params = values["tag_global_localizer"]["ros__parameters"]
     params["tag_edge_size"] = float(tag_config["size"])
@@ -144,6 +152,7 @@ def tag_world(cam_settings, tag_config, destination, tag_model, lighting=None):
 
 
 def camera_info_bridge_yaml(destination):
+    yaml = _yaml_module()
     doc = [{
         "ros_topic_name": "/camera_lab/color/camera_info",
         "gz_topic_name": "/camera_lab/color/camera_info",
