@@ -21,6 +21,11 @@ import time
 import webbrowser
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# Direct `python3 server.py` runs need the system PyYAML package ahead of ROS
+# vendor paths, just like start.sh. Keep the sourced ROS paths after it.
+_SYSTEM_PYTHON_PACKAGES = Path("/usr/lib/python3/dist-packages")
+if _SYSTEM_PYTHON_PACKAGES.is_dir():
+    sys.path.insert(0, str(_SYSTEM_PYTHON_PACKAGES))
 from camera_lab.backend import runtime as _runtime
 from camera_lab.backend.runtime import Lab, proc_tree, usage, stop_process
 from camera_lab.backend.http_api import Handler
@@ -65,6 +70,10 @@ def main():
             # process handles available for an explicit retry before exit.
             print(f"Camera Lab shutdown cleanup failed: {exc}", file=sys.stderr)
         finally:
+            try:
+                lab.close()
+            except Exception as exc:
+                print(f"Camera Lab helper shutdown failed: {exc}", file=sys.stderr)
             web.server_close()
 
 

@@ -49,11 +49,19 @@ class Handler(BaseHTTPRequestHandler):
             lab = self.server.lab
             self.respond(200, speed_response("camera", bool(lab.procs.get("gazebo") and lab.procs["gazebo"].poll() is None)))
         elif route == "/api/status":
-            self.respond(200, self.server.lab.status())
+            try:
+                self.respond(200, self.server.lab.status())
+            except Exception as exc:
+                self.respond(500, {
+                    "error": "Camera Lab status collection failed",
+                    "detail": f"{type(exc).__name__}: {exc}",
+                })
         elif route == "/api/modes":
+            lab = self.server.lab
             self.respond(200, {"color": COLOR, "depth": DEPTH,
-                               "default": validate(read_lab_yaml("camera") or dict(DEFAULT)),
-                               "tag_default": validate_tag(read_lab_yaml("apriltags") or dict(TAG_DEFAULT)),
+                               "default": dict(lab.settings),
+                               "tag_default": dict(lab.tag),
+                               "config_errors": dict(lab.config_errors),
                                "lighting_yaml": str(lab_yaml_path("lighting")),
                                "venue": VENUE})
         elif route == "/api/tag/image":
@@ -132,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self.respond(404, {"error": "Unknown action"})
             self.respond(200, result)
-        except (OSError, ValueError, TypeError, KeyError, RuntimeError,
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError, ImportError,
                 subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             self.respond(400, {"error": str(exc)})
 
