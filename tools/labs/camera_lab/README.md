@@ -46,9 +46,22 @@ ROS 2 Jazzy, Gazebo Harmonic, `ros_gz_image`, `rclpy` and
 `/opt/ros/jazzy/setup.bash` and, if present, the workspace
 `install/setup.bash`. A ROS package build is not required for this lab.
 
+AprilTags pose placement and waypoint sweeps also require the Gazebo
+Transport and Messages Python bindings:
+
+```bash
+sudo apt install python3-gz-transport13 python3-gz-msgs10
+```
+
 The lab uses ROS domain 82 and the isolated Gazebo partition
 `scrobot_camera_lab_<uid>_82`. It starts headless by default. Do not run
 concurrent Gazebo benchmarks while measuring CPU.
+
+The distance sweep chart groups samples by stationary waypoint and plots
+2D ground-plane robot-position RMSE against the **true camera-to-tag range**.
+The heading sweep chart plots heading RMSE against the **true robot heading**.
+Each chart contains only its corresponding error metric; both use the
+interpolated Gazebo waypoint trajectory as ground truth.
 
 ### Optional Gazebo desktop UI
 
