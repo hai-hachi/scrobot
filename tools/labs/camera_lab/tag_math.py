@@ -245,18 +245,20 @@ def comparison(config, position, quaternion=None):
     return result
 
 
-def sweep_values(start, end, step, limit=45):
-    for v in (start, end, step):
-        if not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-            raise ValueError("Sweep values must be finite")
-    if step <= 0 or end < start or start == end:
+def sweep_values(start, end, step):
+    for value in (start, end, step):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(float(value))):
+            raise ValueError("Sweep values must be finite numbers")
+    start, end, step = float(start), float(end), float(step)
+    if step <= 0 or end <= start:
         raise ValueError("Sweep needs an increasing range and positive step")
-    count = int(math.floor((end-start)/step + 1e-9))+1
-    if count > limit or count < 2:
-        raise ValueError(f"Sweep must have 2..{limit} points")
-    values = [round(start + i*step, 5) for i in range(count)]
-    if end - values[-1] > step*0.01 and len(values) < limit:
-        values.append(round(end, 5))
+    count = int(math.floor((end - start) / step + 1e-9)) + 1
+    values = [round(start + index * step, 8) for index in range(count)]
+    if end - values[-1] > step * 1e-8:
+        values.append(round(end, 8))
+    else:
+        values[-1] = round(end, 8)
     return values
 
 
