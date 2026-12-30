@@ -606,6 +606,8 @@ class TagMonitor(Node):
             self.robot_pose_samples, now, window_s=5.0
         )
         self.robot_pose_samples = deque(robot_samples, maxlen=1000)
+        latest_pose = robot_samples[-1] if robot_samples else None
+        self.latest_robot_pose = latest_pose
         visible_robot_samples = [
             {key: value for key, value in sample.items()
              if key != "_sample_monotonic"}
@@ -654,9 +656,9 @@ class TagMonitor(Node):
                    "robot_pose_window_s":5.0,
                    "robot_pose_sample_count":len(robot_samples),
                    "robot_pose_estimate":(
-                       {key: value for key, value in self.latest_robot_pose.items()
+                       {key: value for key, value in latest_pose.items()
                         if key != "_sample_monotonic"}
-                       if self.latest_robot_pose else None
+                       if latest_pose else None
                    ),
                    "robot_pose_samples":visible_robot_samples,
                    "decision_margin_mean":round(sum(self.margins)/len(self.margins),2)
