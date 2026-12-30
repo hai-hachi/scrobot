@@ -27,7 +27,8 @@ from rclpy.qos import qos_profile_sensor_data
 
 from tag_math import (comparison, expected_translation, optical_frame_matches,
                       estimate_robot_pose, combine_robot_pose_estimates,
-                      robot_pose_error, interpolate_robot_pose)
+                      recent_robot_pose_samples, robot_pose_error,
+                      interpolate_robot_pose)
 
 
 def stamp(header):
@@ -601,10 +602,9 @@ class TagMonitor(Node):
         p50=latencies[len(latencies)//2] if latencies else None
         p95=latencies[min(len(latencies)-1,
                           math.ceil(.95*len(latencies))-1)] if latencies else None
-        robot_samples = [
-            sample for sample in self.robot_pose_samples
-            if now - sample.get("_sample_monotonic", now) <= 5.0
-        ]
+        robot_samples = recent_robot_pose_samples(
+            self.robot_pose_samples, now, window_s=5.0
+        )
         self.robot_pose_samples = deque(robot_samples, maxlen=1000)
         visible_robot_samples = [
             {key: value for key, value in sample.items()
