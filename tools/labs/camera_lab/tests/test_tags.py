@@ -502,7 +502,7 @@ class TagLabTests(TestCase):
             def handle_starttag(self,tag,attrs):
                 attrs=dict(attrs)
                 element_id=attrs.get("id")
-                if element_id in ("cameraPane","tagPane"):
+                if element_id in ("cameraPane","tagPane","tagProductionControls"):
                     self.parents[element_id]=tuple(self.stack)
                     self.attributes[element_id]=attrs
                 if tag not in {"meta","link","input","img","hr","br"}:
@@ -521,6 +521,15 @@ class TagLabTests(TestCase):
         p.feed(html)
         self.assertEqual(p.parents["cameraPane"],("html","body","div","main"))
         self.assertEqual(p.parents["tagPane"],("html","body","div","main"))
+        self.assertEqual(
+            p.parents["tagProductionControls"],
+            ("html","body","div","main","section","div","div"))
+        self.assertLess(html.index('<h3>Live robot camera POV</h3>'),
+                        html.index('id="tagProductionControls"'))
+        self.assertLess(html.index('id="tagProductionControls"'),
+                        html.index('id="tagImage"'))
+        self.assertNotIn("productionSection",html)
+        self.assertNotIn("productionCard=byId('tagGeometryCard')",html)
         self.assertNotIn("hidden",p.attributes["cameraPane"])
         self.assertNotIn("hidden",p.attributes["tagPane"])
         self.assertNotIn('id="cameraTab"',html)
@@ -561,11 +570,10 @@ class TagLabTests(TestCase):
         self.assertNotIn('<label for="alignmentDistance">',html)
         self.assertIn('value="2.0"',html)
         self.assertIn("const distance=Number(distanceInput.value),p=tagPosition(tagId);",html)
-        self.assertIn("const liveCameraHeading=preview&&qa('h3',preview).find(h=>h.textContent.includes('Live robot camera POV'));",html)
-        self.assertIn("liveCameraHeading.after(productionSection);",html)
-        self.assertIn("productionSection.parentElement!==preview",html)
+        self.assertIn('id="tagProductionControls"',html)
+        self.assertIn("grid-template-columns:repeat(4,minmax(0,1fr))",html)
         self.assertNotIn("quickAlignment.before(productionSection);",html)
-        self.assertIn("move(productionSection,productionHeading,productionDescription,productionFields,productionNote,productionStatus);",html)
+        self.assertNotIn("productionSection",html)
         self.assertIn(".sc-tag-alignment-controls",html)
         self.assertIn(".sc-tag-production-controls .sc-tag-production-fields",html)
         self.assertIn("grid-template-columns:repeat(4,minmax(0,1fr))",html)
