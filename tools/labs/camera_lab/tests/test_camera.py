@@ -269,7 +269,7 @@ class CameraLabTests(TestCase):
             lab.stop()
 
     def test_static_browser_and_shell(self):
-        html=(LAB/"index.html").read_text()
+        html=(LAB/"web"/"index.html").read_text()
         for control in ("color","depth","color_fps","depth_fps",
                         "start","restart","stop",
                         "save","saveCameraYaml","loadCameraYaml","publish",
@@ -287,6 +287,8 @@ class CameraLabTests(TestCase):
         api=(LAB/"backend/http_api.py").read_text()
         self.assertIn('elif route == "/plotly-basic.js"',api)
         self.assertIn('elif route == "/plotly-theme.js"',api)
+        self.assertIn('WEB_PAGE = HERE / "web" / "index.html"',api)
+        self.assertIn('read_web_asset(WEB_PAGE)',api)
         self.assertIn('repeat(4,minmax(0,1fr))',html)
         self.assertIn('sc-description">Save YAML to store both the Camera and AprilTags configurations.',html)
         self.assertIn('sc-description">Scene lighting is pulled from Lighting Lab YAML at startup.',html)
@@ -318,7 +320,8 @@ class CameraLabTests(TestCase):
         # The server must not import the legacy module's path-relative copy.
         self.assertIs(server_entry.Handler, camera_http.Handler)
         self.assertEqual(camera_http.HERE.resolve(), LAB.resolve())
-        self.assertTrue((camera_http.HERE / "index.html").is_file())
+        self.assertTrue(camera_http.WEB_PAGE.is_file())
+        self.assertEqual(camera_http.WEB_PAGE, LAB / "web" / "index.html")
         self.assertTrue(camera_http.COURT_MAP_JS.is_file())
 
 
