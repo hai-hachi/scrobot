@@ -58,10 +58,11 @@ class Handler(BaseHTTPRequestHandler):
                 })
         elif route == "/api/modes":
             lab = self.server.lab
+            snapshot = lab._configuration_snapshot()
             self.respond(200, {"color": COLOR, "depth": DEPTH,
-                               "default": dict(lab.settings),
-                               "tag_default": dict(lab.tag),
-                               "config_errors": dict(lab.config_errors),
+                               "default": dict(snapshot["camera"] or lab.settings),
+                               "tag_default": dict(snapshot["apriltags"] or lab.tag),
+                               "config_errors": dict(snapshot["errors"]),
                                "lighting_yaml": str(lab_yaml_path("lighting")),
                                "venue": VENUE})
         elif route == "/api/tag/image":

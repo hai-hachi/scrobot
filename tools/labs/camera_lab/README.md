@@ -57,6 +57,16 @@ The lab uses ROS domain 82 and the isolated Gazebo partition
 `scrobot_camera_lab_<uid>_82`. It starts headless by default. Do not run
 concurrent Gazebo benchmarks while measuring CPU.
 
+AprilTag pose placement runs through a small supervised
+`gazebo_pose_worker.py` helper process. The helper is the only CAMERA
+component that imports Gazebo's native Python Transport bindings; the HTTP
+server communicates with it over a JSON-lines pipe. This isolates native
+Transport crashes from the dashboard process. Helper diagnostics are written
+to `evaluation_results/camera_lab/gazebo_pose_worker.log`. The HTTP server
+also keeps YAML parsing and production-publication checks out of routine
+status polling: it caches those checks until a source file's modification
+time or size changes, while reporting any configuration errors separately.
+
 The distance sweep chart groups samples by stationary waypoint and plots
 2D ground-plane robot-position RMSE against the **true camera-to-tag range**.
 The heading sweep chart plots heading RMSE against the **true robot heading**.
@@ -316,10 +326,13 @@ accepts only transforms whose parent matches that exact RGB image's optical
 frame. Each valid tag transform is converted into an independent world-frame
 robot-pose candidate using that tag's known court pose and the calibrated
 camera-to-robot extrinsics. The monitor waits briefly for the other TFs from
-the same image, then fuses all valid candidates available for that timestamp:
-X and Y are averaged, and yaw uses a circular mean to handle the
--180°/180° boundary. **One image timestamp produces at most one fused robot
-pose sample.** If only one tag is visible, that tag supplies the estimate.
+the same image, then performs robust same-frame fusion. It selects the
+largest agreeing group using position and wrapped-heading gates; detector
+decision margin and hamming count weight candidates within that group.
+The weighted X/Y mean and circular weighted yaw mean reject a single
+inconsistent tag estimate without averaging it into the robot pose.
+**One image timestamp produces at most one fused robot pose sample.**
+If only one tag is visible, that tag supplies the estimate.
 This is same-frame multi-tag fusion; it does not average detections across
 different images, run an EKF, or apply a temporal pose filter.
 
@@ -366,11 +379,13 @@ the target pose, held stationary for that interval, and timestamp-matched
 fused pose samples are collected before advancing to the next waypoint.
 The dashboard estimates total time as:
 
-`number of waypoints × settling time + 0.6 s final frame-drain allowance`.
+`number of waypoints × settling time + inter-waypoint pose-command time
++ 0.6 s final frame-drain allowance`.
 
-The estimate updates live as the range, interpolation step, or settling
-time changes. Actual time can be slightly longer because of Gazebo pose
-service calls and scheduling overhead. Both sweeps offer Cancel. The
+Pose-command time starts with a conservative one-second estimate and adapts
+to the median of recent verified Gazebo pose-command durations. The estimate
+and progress update as the sweep runs; actual time can still vary with
+Gazebo scheduling and detector load. Both sweeps offer Cancel. The
 plots display a robust-smoothed trend; brief detector dropouts do not
 fragment the line, while longer periods without accepted pose samples
 remain visible as gaps. Raw samples remain available from the Plotly

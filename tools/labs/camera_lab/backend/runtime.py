@@ -805,15 +805,16 @@ class Lab:
     def set_noise(self, data):
         if not isinstance(data, dict) or set(data) != {"noise_sigma"}:
             raise ValueError("Use noise_sigma in pixel levels")
-        with self.lock:
-            if self.mode != "apriltags":
-                raise ValueError("Start AprilTags Lab before adjusting noise")
-            if self.sweep.get("state") == "running":
-                raise ValueError("Do not change RGB noise during an accuracy sweep")
-            self.tag = validate_tag({**self.tag, **data})
-            self.write_tag_control()
-            return {"tag": dict(self.tag), "epoch": self.tag_epoch,
-                    "accuracy_reset": True}
+        with self.lifecycle_lock:
+            with self.lock:
+                if self.mode != "apriltags":
+                    raise ValueError("Start AprilTags Lab before adjusting noise")
+                if self.sweep.get("state") == "running":
+                    raise ValueError("Do not change RGB noise during an accuracy sweep")
+                self.tag = validate_tag({**self.tag, **data})
+                self.write_tag_control()
+                return {"tag": dict(self.tag), "epoch": self.tag_epoch,
+                        "accuracy_reset": True}
 
     def begin_sweep(self, data):
         if not isinstance(data, dict) or set(data) != {
