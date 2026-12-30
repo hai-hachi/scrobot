@@ -336,17 +336,23 @@ controls.
 ### Automated experiments
 
 **Distance sweep:** choose target tag, minimum/maximum robot-base
-distance, and step (0.4–12.0 m). The robot moves along the selected
-tag's outward normal and faces directly toward the tag.
+distance, and path interpolation step (0.4–12.0 m). The robot moves
+continuously along the selected tag's outward normal and faces directly
+toward the tag.
 
 **Heading sweep:** choose a fixed robot-base distance (0.4–12.0 m),
-minimum/maximum angle offsets, and step (within ±90°). The robot stays
-at the fixed location while rotating. 0° means it faces the tag.
+minimum/maximum angle offsets, and angular interpolation step (within
+±90°). The robot stays at the fixed location while rotating. 0° means
+it faces the tag.
 
-Both modes stop the robot at every pose, wait for image/TF queues to
-settle, then collect measurements for the selected dwell time. The
-dashboard plots **translation RMSE and detection success** against
-distance or heading offset, shows progress and offers Cancel.
+The interpolation step controls the resolution of the commanded path;
+there is no fixed 45-point cap. Both sweeps run for the selected duration,
+update the robot pose at 10 Hz, collect timestamp-matched fused pose
+samples, and offer Cancel. The plots display a robust-smoothed trend;
+brief detector dropouts do not fragment the line, while longer periods
+without accepted pose samples remain visible as gaps. Raw samples remain
+available from the Plotly legend. Plot smoothing does not modify saved
+measurements or RMSE.
 
 Completed sweeps are automatically saved to
 `evaluation_results/camera_lab/tag_sweeps/apriltag_*.json`, preserving
