@@ -814,14 +814,9 @@ class Lab:
                     "y": pose["robot_y"], "yaw": pose["robot_yaw"],
                 })
                 with self.lock:
-                    if session != self.sweep_id:
+                    if session != self.sweep_id or cancelled.is_set():
                         return
                     self.tag = validate_tag({**self.tag, **pose, "tag_id": tag_id})
-                    if cancelled.is_set():
-                        trajectory["active"] = False
-                        self._write_sweep_trajectory(trajectory)
-                        self._write_tag_control_snapshot()
-                        return
                     self._write_sweep_trajectory(trajectory)
                     measured = self.tag_status()
                     for sample in measured.get("robot_pose_samples", []):
