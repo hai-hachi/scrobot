@@ -76,6 +76,223 @@ def stop_process(proc):
     stop_owned_process(proc, timeouts=(2, 2, 1))
 
 
+
+# A single Gazebo Transport Node is retained for the full lab-server lifetime.
+# This avoids launching a fresh `gz service` client for every sweep waypoint.
+_GZ_NODE_ENV_LOCK = threading.Lock()
+
+
+class GazeboPoseClient:
+    """Persistent, verified CAMERA-lab pose client using Gazebo Transport."""
+
+    SERVICE = "/world/camera_lab/set_pose/blocking"
+    POSE_TOPIC = "/world/camera_lab/pose/info"
+    REQUEST_TIMEOUT_MS = 6000
+    POSE_VERIFY_TIMEOUT_S = 2.0
+    MAX_ATTEMPTS = 2
+    POSITION_TOLERANCE_M = 0.02
+    YAW_TOLERANCE_RAD = math.radians(1.0)
+
+    def __init__(self, environment):
+        self._request_lock = threading.Lock()
+        self._condition = threading.Condition()
+        self._pose_sequence = 0
+        self._latest_pose = None
+
+        # Gazebo Transport reads GZ_PARTITION / GZ_IP when its Node is
+        # constructed. Temporarily apply the exact GZ_* environment used by
+        # the lab's Gazebo server, without changing the web server environment.
+        with _GZ_NODE_ENV_LOCK:
+            keys = {
+                key for key in os.environ if key.startswith("GZ_")
+            } | {
+                key for key in environment if key.startswith("GZ_")
+            }
+            previous = {key: os.environ.get(key) for key in keys}
+            try:
+                for key in keys:
+                    value = environment.get(key)
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+                try:
+                    from gz.msgs10.boolean_pb2 import Boolean
+                    from gz.msgs10.pose_pb2 import Pose
+                    from gz.msgs10.pose_v_pb2 import Pose_V
+                    from gz.transport13 import Node
+                except ImportError as exc:
+                    raise RuntimeError(
+                        "Persistent CAMERA pose control requires the Gazebo "
+                        "Transport Python bindings. Install them with "
+                        "`sudo apt install python3-gz-transport13`."
+                    ) from exc
+
+                self._Pose = Pose
+                self._Boolean = Boolean
+                self._node = Node()
+                if not self._node.subscribe(
+                    Pose_V, self.POSE_TOPIC, self._on_pose_info
+                ):
+                    raise RuntimeError(
+                        "Could not subscribe to Gazebo camera-rig pose "
+                        f"verification topic {self.POSE_TOPIC}"
+                    )
+            finally:
+                for key, value in previous.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+    def _on_pose_info(self, message):
+        """Cache the latest Gazebo pose for the camera-rig model."""
+        observed = None
+        try:
+            for pose in message.pose:
+                name = str(pose.name).strip()
+                if not (
+                    name == "camera_rig"
+                    or name.endswith("::camera_rig")
+                    or name.startswith("camera_rig::")
+                ):
+                    continue
+                q = pose.orientation
+                yaw = math.atan2(
+                    2.0 * (q.w * q.z + q.x * q.y),
+                    1.0 - 2.0 * (q.y * q.y + q.z * q.z),
+                )
+                observed = (
+                    float(pose.position.x),
+                    float(pose.position.y),
+                    float(pose.position.z),
+                    yaw,
+                )
+                break
+        except (AttributeError, TypeError, ValueError):
+            return
+
+        if observed is None:
+            return
+        with self._condition:
+            self._latest_pose = observed
+            self._pose_sequence += 1
+            self._condition.notify_all()
+
+    @staticmethod
+    def _angle_error(actual, target):
+        return (actual - target + math.pi) % (2.0 * math.pi) - math.pi
+
+    def _pose_matches(self, expected):
+        actual = self._latest_pose
+        if actual is None:
+            return False
+        return (
+            math.dist(actual[:3], expected[:3]) <= self.POSITION_TOLERANCE_M
+            and abs(self._angle_error(actual[3], expected[3]))
+            <= self.YAW_TOLERANCE_RAD
+        )
+
+    def _wait_for_pose(self, expected, after_sequence, timeout_s):
+        deadline = time.monotonic() + timeout_s
+        with self._condition:
+            while True:
+                if (
+                    self._pose_sequence > after_sequence
+                    and self._pose_matches(expected)
+                ):
+                    return True
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                self._condition.wait(remaining)
+
+    def invalidate(self):
+        """Discard pose samples from a world that has just stopped."""
+        with self._condition:
+            self._latest_pose = None
+            self._pose_sequence += 1
+            self._condition.notify_all()
+
+    def set_pose(self, x, y, yaw):
+        expected = (float(x), float(y), 0.0, float(yaw))
+        request = self._Pose()
+        request.name = "camera_rig"
+        request.position.x = expected[0]
+        request.position.y = expected[1]
+        request.position.z = expected[2]
+        request.orientation.x = 0.0
+        request.orientation.y = 0.0
+        request.orientation.z = math.sin(expected[3] / 2.0)
+        request.orientation.w = math.cos(expected[3] / 2.0)
+
+        # Serialize requests through the same persistent Node. A lost response
+        # is not proof that Gazebo failed to apply the pose: inspect pose/info
+        # before deciding whether another request is needed.
+        with self._request_lock:
+            last_error = "No Gazebo response."
+            for attempt in range(1, self.MAX_ATTEMPTS + 1):
+                with self._condition:
+                    baseline = self._pose_sequence
+
+                completed = False
+                explicitly_rejected = False
+                try:
+                    completed, reply = self._node.request(
+                        self.SERVICE, request, self._Pose, self._Boolean,
+                        self.REQUEST_TIMEOUT_MS,
+                    )
+                    explicitly_rejected = bool(completed and not reply.data)
+                    if explicitly_rejected:
+                        last_error = (
+                            "Gazebo explicitly rejected the camera_rig pose "
+                            "request (Boolean.data=false)."
+                        )
+                    elif completed:
+                        last_error = (
+                            "Gazebo acknowledged the request, but the "
+                            "camera_rig pose was not confirmed on pose/info."
+                        )
+                    else:
+                        last_error = (
+                            "Gazebo Transport timed out waiting for the "
+                            "blocking set_pose response."
+                        )
+                except Exception as exc:
+                    last_error = (
+                        f"Gazebo Transport request failed: "
+                        f"{type(exc).__name__}: {exc}"
+                    )
+
+                if explicitly_rejected:
+                    raise RuntimeError(last_error)
+
+                # A response can be lost after the world update completed.
+                # A fresh observed xyz/yaw match is authoritative success.
+                if self._wait_for_pose(
+                    expected, baseline, self.POSE_VERIFY_TIMEOUT_S
+                ):
+                    return {
+                        "verified": True,
+                        "attempts": attempt,
+                        "service_acknowledged": bool(completed),
+                    }
+
+                if attempt < self.MAX_ATTEMPTS:
+                    time.sleep(0.25)
+
+            raise RuntimeError(
+                "Could not verify camera_rig at "
+                f"x={expected[0]:.3f} m, y={expected[1]:.3f} m, "
+                f"yaw={math.degrees(expected[3]):.1f}° after "
+                f"{self.MAX_ATTEMPTS} Gazebo Transport attempts. {last_error} "
+                f"The pose/info topic {self.POSE_TOPIC} did not confirm the "
+                "requested pose."
+            )
+
+
+
 class Lab:
     def __init__(self):
         RESULTS.mkdir(parents=True, exist_ok=True)
@@ -97,6 +314,9 @@ class Lab:
         self.sweep_id = 0
         self.sweep_cancel = threading.Event()
         self.sweep = {"state": "idle", "kind": None, "rows": []}
+        self._gz_pose_client = None
+        self._gz_pose_client_lock = threading.Lock()
+        self._pose_command_lock = threading.Lock()
 
     def environment(self):
         # Generated plate textures resolve as model://court_apriltags/... in
@@ -179,6 +399,10 @@ class Lab:
             for name in reversed(list(self.procs)):
                 stop_process(self.procs.pop(name))
                 self.logs.pop(name).close()
+            # Reuse the Transport Node across restarts, but invalidate samples
+            # from the world that has just been stopped.
+            if self._gz_pose_client is not None:
+                self._gz_pose_client.invalidate()
             (RESULTS / "meter.json").unlink(missing_ok=True)
             (RESULTS / "tag_status.json").unlink(missing_ok=True)
             (RESULTS / "tag_preview.jpg").unlink(missing_ok=True)
@@ -360,41 +584,65 @@ class Lab:
             result = publish_tag_geometry(tag)
             return {**result, "source_yaml": str(lab_yaml_path("apriltags"))}
 
+    def _get_gazebo_pose_client(self):
+        with self._gz_pose_client_lock:
+            if self._gz_pose_client is None:
+                self._gz_pose_client = GazeboPoseClient(self.environment())
+            return self._gz_pose_client
+
     def gz_set_robot_pose(self, tag):
         p = self.procs.get("gazebo")
         if self.mode != "apriltags" or p is None or p.poll() is not None:
             raise ValueError("Start the AprilTags court simulation first")
         yaw = math.radians(tag["robot_yaw"])
-        request = (
-            'name: "camera_rig" '
-            f'position: {{x: {tag["robot_x"]:.7f} y: {tag["robot_y"]:.7f} z: 0.0}} '
-            f'orientation: {{x: 0 y: 0 z: {math.sin(yaw/2):.9f} '
-            f'w: {math.cos(yaw/2):.9f}}}'
+        return self._get_gazebo_pose_client().set_pose(
+            tag["robot_x"], tag["robot_y"], yaw
         )
-        result = subprocess.run(
-            ["gz", "service", "-s", "/world/camera_lab/set_pose",
-             "--reqtype", "gz.msgs.Pose",
-             "--reptype", "gz.msgs.Boolean", "--timeout", "5000",
-             "--req", request],
-            env=self.environment(), text=True, capture_output=True, timeout=8,
-        )
-        reply = result.stdout.lower()
-        if result.returncode or "data: true" not in reply:
-            raise RuntimeError("Gazebo did not accept camera rig pose: " +
-                               (result.stdout + result.stderr)[-400:])
 
     def place_robot(self, data):
         if not isinstance(data, dict) or set(data) != {
             "robot_x", "robot_y", "robot_yaw", "tag_id"
         }:
             raise ValueError("Pose requires robot_x, robot_y, robot_yaw, tag_id")
+
+        # Do not hold the global lab lock during a blocking Gazebo request.
+        # Dashboard status polling therefore stays responsive during a delay.
         with self.lock:
             new = validate_tag({**self.tag, **data})
-            self.gz_set_robot_pose(new)
-            self.tag = new
-            self.write_tag_control()
-            return {"tag": dict(self.tag), "epoch": self.tag_epoch,
-                    "accuracy_reset": True}
+            gazebo = self.procs.get("gazebo")
+            if (self.mode != "apriltags" or gazebo is None
+                    or gazebo.poll() is not None):
+                raise ValueError("Start the AprilTags court simulation first")
+
+        with self._pose_command_lock:
+            with self.lock:
+                if (self.mode != "apriltags"
+                        or self.procs.get("gazebo") is not gazebo
+                        or gazebo.poll() is not None):
+                    raise RuntimeError(
+                        "AprilTags simulation changed before the pose request."
+                    )
+
+            verification = self.gz_set_robot_pose(new)
+
+            with self.lock:
+                # A stop/restart during the request must not publish an epoch
+                # into a different Gazebo world than the one just verified.
+                if (self.mode != "apriltags"
+                        or self.procs.get("gazebo") is not gazebo
+                        or gazebo.poll() is not None):
+                    raise RuntimeError(
+                        "AprilTags simulation changed while applying the pose; "
+                        "the measurement epoch was not advanced."
+                    )
+                self.tag = new
+                self.write_tag_control()
+                return {
+                    "tag": dict(self.tag), "epoch": self.tag_epoch,
+                    "accuracy_reset": True,
+                    "pose_verified": bool(verification.get("verified")),
+                    "pose_attempts": verification.get("attempts", 1),
+                }
 
     def set_noise(self, data):
         if not isinstance(data, dict) or set(data) != {"noise_sigma"}:
