@@ -704,8 +704,10 @@ class TagLabTests(TestCase):
         gazebo.poll.return_value = None
         lab.procs["gazebo"] = gazebo
         lab.sweep = {"state": "running", "kind": "distance", "samples": [],
-                     "duration_s": .3, "elapsed_s": 0.0,
-                     "current": 0.0, "total": .3, "file": None}
+                     "settling_time_s": .3, "estimated_total_s": 1.5,
+                     "total_steps": 3, "current_step": 0,
+                     "elapsed_s": 0.0, "step_elapsed_s": 0.0,
+                     "current": 0.0, "total": 1.5, "file": None}
         poses = [dict(geom.head_on_pose(0, .6, lab.tag), tag_id=0)]
         def move(data):
             poses.append(dict(data))
