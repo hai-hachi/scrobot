@@ -16,6 +16,8 @@ from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
 from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
+# Serve the canonical page directly; do not depend on the legacy root symlink.
+WEB_PAGE = HERE / "web" / "index.html"
 RESULTS = HERE.parents[2] / 'evaluation_results/camera_lab'
 COURT_MAP_JS = Path(__file__).resolve().parents[2] / 'shared/court_map.js'
 PLOTLY_BASIC_JS = Path(__file__).resolve().parents[2] / 'nav2_lab/tracking/web/plotly-basic-3.1.0.min.js'
@@ -29,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = urlparse(self.path).path
         if route == "/":
-            payload = read_web_asset(HERE / "index.html")
+            payload = read_web_asset(WEB_PAGE)
             send_body(self, payload, content_type="text/html; charset=utf-8")
         elif route == "/court-map.js":
             send_body(self, COURT_MAP_JS.read_bytes(),
