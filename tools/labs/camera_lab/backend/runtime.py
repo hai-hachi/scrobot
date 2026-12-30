@@ -1072,14 +1072,23 @@ class Lab:
                         step_elapsed = min(
                             settling_time, max(0.0, now - step_started)
                         )
-                        completed_before = step_index * settling_time
-                        completed_time = completed_before + step_elapsed
-                        estimate = self.sweep["estimated_total_s"]
+                        remaining_steps = len(values) - step_index
+                        remaining_moves = max(0, remaining_steps - 1)
+                        command_estimate = self._pose_command_estimate()
+                        estimate = round(
+                            elapsed + remaining_steps * settling_time
+                            + remaining_moves * command_estimate + 0.6, 3
+                        )
+                        self.sweep["estimated_pose_command_s_per_move"] = round(
+                            command_estimate, 3
+                        )
+                        self.sweep["estimated_total_s"] = estimate
+                        self.sweep["total"] = estimate
                         self.sweep["elapsed_s"] = elapsed
                         self.sweep["step_elapsed_s"] = step_elapsed
                         self.sweep["current"] = step_elapsed
                         self.sweep["progress_pct"] = min(
-                            99.5, 100.0 * completed_time / estimate
+                            99.5, 100.0 * elapsed / max(estimate, 1e-9)
                         )
                     remaining = step_end - time.monotonic()
                     if remaining <= 0:

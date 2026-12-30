@@ -231,6 +231,43 @@ class TagLabTests(TestCase):
             geom.recent_robot_pose_samples(samples, 10.0, window_s=5.0), []
         )
 
+    def test_manual_pose_service_does_not_block_status_lock(self):
+        lab = server.Lab()
+        lab.mode = "apriltags"
+        entered = server.threading.Event()
+        release = server.threading.Event()
+        failures = []
+
+        def slow_pose(_tag):
+            entered.set()
+            if not release.wait(3.0):
+                raise TimeoutError("test pose request was not released")
+            return {"verified": True}
+
+        def move():
+            try:
+                lab.place_robot({
+                    "robot_x": 1.0, "robot_y": 1.5,
+                    "robot_yaw": 90.0, "tag_id": 0,
+                })
+            except Exception as exc:
+                failures.append(exc)
+
+        with (
+            mock.patch.object(lab, "gz_set_robot_pose", side_effect=slow_pose),
+            mock.patch.object(lab, "write_tag_control"),
+        ):
+            worker = server.threading.Thread(target=move, daemon=True)
+            worker.start()
+            self.assertTrue(entered.wait(1.0))
+            # This would block if place_robot held Lab.lock while waiting on Gazebo.
+            snapshot = lab.status()
+            self.assertIn("runtime_contract", snapshot)
+            release.set()
+            worker.join(1.0)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(failures, [])
+
     def test_stale_or_cancelled_sweep_cannot_move_current_gazebo_world(self):
         lab = server.Lab()
         lab.mode = "apriltags"
