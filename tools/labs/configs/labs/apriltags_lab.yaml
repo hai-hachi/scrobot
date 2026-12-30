@@ -6,11 +6,11 @@ settings:
   size: 0.15
   height: 0.2
   noise_sigma: 0.0
-  robot_x: 1.47
-  robot_y: 1.58
-  robot_yaw: 135.0
+  robot_x: -0.42
+  robot_y: 2.68
+  robot_yaw: 33.1
   max_tag_distance: 10.0
   relocalization_max_distance: 10.0
   max_detection_distance: 10.0
   default_target_distance: 0.9
-  tag_id: 0
+  tag_id: 2
