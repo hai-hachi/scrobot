@@ -631,7 +631,7 @@ class Lab:
             raise ValueError("Pose requires robot_x, robot_y, robot_yaw, tag_id")
         with self.lock:
             if self.sweep.get("state") == "running":
-                raise ValueError("Cancel the continuous sweep before moving the robot manually")
+                raise ValueError("Cancel the active waypoint sweep before moving the robot manually")
             new = validate_tag({**self.tag, **data})
             gazebo_pose = self.gz_set_robot_pose(new, verify=True)
             self.tag = new
