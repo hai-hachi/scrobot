@@ -337,14 +337,14 @@ controls.
 ### Automated experiments
 
 **Distance sweep:** choose target tag, minimum/maximum robot-base
-distance, and path interpolation step (0.4–12.0 m). The robot moves
-continuously along the selected tag's outward normal and faces directly
-toward the tag.
+distance, and path interpolation step (0.4–12.0 m). The robot visits
+each generated distance along the selected tag's outward normal and
+faces directly toward the tag, holding at every waypoint.
 
 **Heading sweep:** choose a fixed robot-base distance (0.4–12.0 m),
 minimum/maximum angle offsets, and angular interpolation step (within
-±90°). The robot stays at the fixed location while rotating. 0° means
-it faces the tag.
+±90°). The robot stays at the fixed location and visits each heading
+offset in sequence. 0° means it faces the tag.
 
 The interpolation step controls the number of stationary waypoints;
 there is no fixed 45-point cap. Choose a **settling time per step**
