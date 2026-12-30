@@ -6,6 +6,9 @@ Nothing from the previous Perception Labs is imported or launched.
 from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from collections import deque
+import copy
+import select
 from pathlib import Path
 from urllib.parse import urlparse
 from datetime import datetime, timezone
@@ -25,8 +28,9 @@ from modes import COLOR, DEPTH, DEFAULT, validate, expected_mb_s, world
 from tag_math import (TAG_DEFAULT, VENUE, validate as validate_tag, mount_radius,
                       head_on_pose, sweep_values, tag_pose)
 from tags_scene import (generate_tags, tag_world, detector_yaml,
-                        camera_info_bridge_yaml)
-from tag_publish import publish as publish_tag_geometry, status as tag_publish_status
+                        camera_info_bridge_yaml, LANDMARKS as TAG_LANDMARKS)
+from tag_publish import (publish as publish_tag_geometry,
+                         status as tag_publish_status, DETECTOR as TAG_DETECTOR)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from shared.lab_configs import (path_for as lab_yaml_path, read as read_lab_yaml,
@@ -173,219 +177,152 @@ _GZ_NODE_ENV_LOCK = threading.Lock()
 
 
 class GazeboPoseClient:
-    """Persistent, verified CAMERA-lab pose client using Gazebo Transport."""
+    """Supervise a separate process that owns the native Gazebo Transport Node.
 
-    SERVICE = "/world/camera_lab/set_pose/blocking"
-    POSE_TOPIC = "/world/camera_lab/pose/info"
-    REQUEST_TIMEOUT_MS = 6000
-    POSE_VERIFY_TIMEOUT_S = 2.0
-    MAX_ATTEMPTS = 2
-    POSITION_TOLERANCE_M = 0.02
-    YAW_TOLERANCE_RAD = math.radians(1.0)
+    Gazebo's Python bindings are native extensions. Keeping them out of the
+    HTTP process prevents a transport crash from taking down the dashboard.
+    Requests are serialized over a JSON-lines pipe; stderr goes to a lab log.
+    """
 
-    def __init__(self, environment):
-        self._request_lock = threading.Lock()
-        self._condition = threading.Condition()
-        self._pose_sequence = 0
-        self._latest_pose = None
+    STARTUP_TIMEOUT_S = 10.0
+    REQUEST_TIMEOUT_S = 24.0
 
-        # Gazebo Transport reads GZ_PARTITION / GZ_IP when its Node is
-        # constructed. Temporarily apply the exact GZ_* environment used by
-        # the lab's Gazebo server, without changing the web server environment.
-        with _GZ_NODE_ENV_LOCK:
-            keys = {
-                key for key in os.environ if key.startswith("GZ_")
-            } | {
-                key for key in environment if key.startswith("GZ_")
-            }
-            previous = {key: os.environ.get(key) for key in keys}
-            try:
-                for key in keys:
-                    value = environment.get(key)
-                    if value is None:
-                        os.environ.pop(key, None)
-                    else:
-                        os.environ[key] = value
+    def __init__(self, environment_factory, log_path):
+        self._environment_factory = environment_factory
+        self._log_path = Path(log_path)
+        self._process = None
+        self._log = None
+        self._lock = threading.RLock()
 
-                try:
-                    from gz.msgs10.boolean_pb2 import Boolean
-                    from gz.msgs10.pose_pb2 import Pose
-                    from gz.msgs10.pose_v_pb2 import Pose_V
-                    from gz.transport13 import Node
-                except ImportError as exc:
-                    raise RuntimeError(
-                        "Persistent CAMERA pose control requires the Gazebo "
-                        "Transport Python bindings. Install them with "
-                        "`sudo apt install python3-gz-transport13 python3-gz-msgs10`."
-                    ) from exc
-
-                self._Pose = Pose
-                self._Boolean = Boolean
-                self._node = Node()
-                if not self._node.subscribe(
-                    Pose_V, self.POSE_TOPIC, self._on_pose_info
-                ):
-                    raise RuntimeError(
-                        "Could not subscribe to Gazebo camera-rig pose "
-                        f"verification topic {self.POSE_TOPIC}"
-                    )
-            finally:
-                for key, value in previous.items():
-                    if value is None:
-                        os.environ.pop(key, None)
-                    else:
-                        os.environ[key] = value
-
-    def _on_pose_info(self, message):
-        """Cache the latest Gazebo pose for the camera-rig model."""
-        observed = None
+    def _read_message(self, timeout_s):
+        process = self._process
+        if process is None or process.stdout is None:
+            raise RuntimeError("Gazebo pose helper is not running")
+        ready, _, _ = select.select([process.stdout], [], [], max(0.0, timeout_s))
+        if not ready:
+            raise TimeoutError("Timed out waiting for Gazebo pose helper response")
+        line = process.stdout.readline()
+        if not line:
+            code = process.poll()
+            raise RuntimeError(
+                "Gazebo pose helper exited unexpectedly"
+                + (f" (exit code {code})" if code is not None else "")
+                + f"; inspect {self._log_path}"
+            )
         try:
-            for pose in message.pose:
-                name = str(pose.name).strip()
-                if not (
-                    name == "camera_rig"
-                    or name.endswith("::camera_rig")
-                    or name.startswith("camera_rig::")
-                ):
-                    continue
-                q = pose.orientation
-                yaw = math.atan2(
-                    2.0 * (q.w * q.z + q.x * q.y),
-                    1.0 - 2.0 * (q.y * q.y + q.z * q.z),
-                )
-                observed = (
-                    float(pose.position.x),
-                    float(pose.position.y),
-                    float(pose.position.z),
-                    yaw,
-                )
-                break
-        except (AttributeError, TypeError, ValueError):
+            message = json.loads(line)
+        except ValueError as exc:
+            raise RuntimeError("Gazebo pose helper returned invalid JSON") from exc
+        if not isinstance(message, dict):
+            raise RuntimeError("Gazebo pose helper returned a non-object response")
+        return message
+
+    def _discard(self):
+        process, self._process = self._process, None
+        if process is not None:
+            try:
+                stop_owned_process(process, timeouts=(1, 1, 1))
+            except Exception:
+                pass
+            for stream in (process.stdin, process.stdout):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
+        if self._log is not None:
+            try:
+                self._log.close()
+            except OSError:
+                pass
+            self._log = None
+
+    def _start(self):
+        if self._process is not None and self._process.poll() is None:
             return
+        self._discard()
+        self._log_path.parent.mkdir(parents=True, exist_ok=True)
+        self._log = self._log_path.open("ab")
+        try:
+            self._process = subprocess.Popen(
+                [sys.executable, str(HERE / "gazebo_pose_worker.py")],
+                cwd=ROOT,
+                env=self._environment_factory(),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=self._log,
+                text=True,
+                bufsize=1,
+                start_new_session=True,
+            )
+            ready = self._read_message(self.STARTUP_TIMEOUT_S)
+            if ready.get("ready") is not True:
+                raise RuntimeError(
+                    "Gazebo pose helper could not initialize: "
+                    + str(ready.get("error", "unknown startup error"))
+                )
+        except Exception:
+            self._discard()
+            raise
 
-        if observed is None:
-            return
-        with self._condition:
-            self._latest_pose = observed
-            self._pose_sequence += 1
-            self._condition.notify_all()
-
-    @staticmethod
-    def _angle_error(actual, target):
-        return (actual - target + math.pi) % (2.0 * math.pi) - math.pi
-
-    def _pose_matches(self, expected):
-        actual = self._latest_pose
-        if actual is None:
-            return False
-        return (
-            math.dist(actual[:3], expected[:3]) <= self.POSITION_TOLERANCE_M
-            and abs(self._angle_error(actual[3], expected[3]))
-            <= self.YAW_TOLERANCE_RAD
-        )
-
-    def _wait_for_pose(self, expected, after_sequence, timeout_s):
-        deadline = time.monotonic() + timeout_s
-        with self._condition:
-            while True:
-                if (
-                    self._pose_sequence > after_sequence
-                    and self._pose_matches(expected)
-                ):
-                    return True
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    return False
-                self._condition.wait(remaining)
-
-    def invalidate(self):
-        """Discard pose samples from a world that has just stopped."""
-        with self._condition:
-            self._latest_pose = None
-            self._pose_sequence += 1
-            self._condition.notify_all()
+    def _request(self, payload, timeout_s=None):
+        self._start()
+        process = self._process
+        try:
+            process.stdin.write(json.dumps(payload, allow_nan=False) + "\n")
+            process.stdin.flush()
+            response = self._read_message(
+                self.REQUEST_TIMEOUT_S if timeout_s is None else timeout_s
+            )
+        except Exception:
+            self._discard()
+            raise
+        if response.get("ok") is not True:
+            raise RuntimeError(str(response.get("error", "Gazebo pose helper failed")))
+        return response
 
     def set_pose(self, x, y, yaw):
-        expected = (float(x), float(y), 0.0, float(yaw))
-        request = self._Pose()
-        request.name = "camera_rig"
-        request.position.x = expected[0]
-        request.position.y = expected[1]
-        request.position.z = expected[2]
-        request.orientation.x = 0.0
-        request.orientation.y = 0.0
-        request.orientation.z = math.sin(expected[3] / 2.0)
-        request.orientation.w = math.cos(expected[3] / 2.0)
+        with self._lock:
+            started = time.monotonic()
+            response = self._request({
+                "action": "set_pose",
+                "x": float(x), "y": float(y), "yaw": float(yaw),
+            })
+            result = dict(response.get("result") or {})
+            result["elapsed_s"] = round(time.monotonic() - started, 4)
+            return result
 
-        # Serialize requests through the same persistent Node. A lost response
-        # is not proof that Gazebo failed to apply the pose: inspect pose/info
-        # before deciding whether another request is needed.
-        with self._request_lock:
-            last_error = "No Gazebo response."
-            for attempt in range(1, self.MAX_ATTEMPTS + 1):
-                with self._condition:
-                    baseline = self._pose_sequence
+    def invalidate(self):
+        with self._lock:
+            if self._process is None or self._process.poll() is not None:
+                return
+            try:
+                self._request({"action": "invalidate"}, timeout_s=2.0)
+            except Exception:
+                self._discard()
 
-                completed = False
-                explicitly_rejected = False
+    def close(self):
+        with self._lock:
+            if self._process is not None and self._process.poll() is None:
                 try:
-                    completed, reply = self._node.request(
-                        self.SERVICE, request, self._Pose, self._Boolean,
-                        self.REQUEST_TIMEOUT_MS,
-                    )
-                    explicitly_rejected = bool(completed and not reply.data)
-                    if explicitly_rejected:
-                        last_error = (
-                            "Gazebo explicitly rejected the camera_rig pose "
-                            "request (Boolean.data=false)."
-                        )
-                    elif completed:
-                        last_error = (
-                            "Gazebo acknowledged the request, but the "
-                            "camera_rig pose was not confirmed on pose/info."
-                        )
-                    else:
-                        last_error = (
-                            "Gazebo Transport timed out waiting for the "
-                            "blocking set_pose response."
-                        )
-                except Exception as exc:
-                    last_error = (
-                        f"Gazebo Transport request failed: "
-                        f"{type(exc).__name__}: {exc}"
-                    )
+                    self._request({"action": "shutdown"}, timeout_s=2.0)
+                except Exception:
+                    pass
+            self._discard()
 
-                if explicitly_rejected:
-                    raise RuntimeError(last_error)
-
-                # A response can be lost after the world update completed.
-                # A fresh observed xyz/yaw match is authoritative success.
-                if self._wait_for_pose(
-                    expected, baseline, self.POSE_VERIFY_TIMEOUT_S
-                ):
-                    return {
-                        "verified": True,
-                        "attempts": attempt,
-                        "service_acknowledged": bool(completed),
-                    }
-
-                if attempt < self.MAX_ATTEMPTS:
-                    time.sleep(0.25)
-
-            raise RuntimeError(
-                "Could not verify camera_rig at "
-                f"x={expected[0]:.3f} m, y={expected[1]:.3f} m, "
-                f"yaw={math.degrees(expected[3]):.1f}° after "
-                f"{self.MAX_ATTEMPTS} Gazebo Transport attempts. {last_error} "
-                f"The pose/info topic {self.POSE_TOPIC} did not confirm the "
-                "requested pose."
-            )
 
 class Lab:
     def __init__(self):
         RESULTS.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
-        self.settings = validate_camera_settings(read_lab_yaml("camera") or dict(DEFAULT))
+        self.lifecycle_lock = threading.RLock()
+        self.config_errors = {}
+        try:
+            saved_camera = read_lab_yaml("camera")
+        except Exception as exc:
+            saved_camera = None
+            self.config_errors["camera"] = f"{type(exc).__name__}: {exc}"
+        self.settings = validate_camera_settings(saved_camera or dict(DEFAULT))
         self.procs = {}
         self.logs = {}
         self.started_at = None
@@ -395,7 +332,12 @@ class Lab:
         self.phase = "idle"
         self.error = None
         self.mode = "camera"
-        self.tag = validate_tag(read_lab_yaml("apriltags") or dict(TAG_DEFAULT))
+        try:
+            saved_tags = read_lab_yaml("apriltags")
+        except Exception as exc:
+            saved_tags = None
+            self.config_errors["apriltags"] = f"{type(exc).__name__}: {exc}"
+        self.tag = validate_tag(saved_tags or dict(TAG_DEFAULT))
         self.lighting_used = None
         self.tag_epoch = 0
         self.tag_reset_wall = 0.0
@@ -404,6 +346,13 @@ class Lab:
         self.sweep = {"state": "idle", "kind": None, "rows": []}
         self._gz_pose_client = None
         self._gz_pose_client_lock = threading.Lock()
+        self._pose_command_samples = deque(maxlen=20)
+        self._config_status_lock = threading.Lock()
+        self._config_status_signature = None
+        self._config_status_cache = None
+        self._cleanup_thread = None
+        # Prime once; normal status polls never reparse unchanged YAML.
+        self._configuration_snapshot(force=True)
 
     def environment(self):
         # Generated plate textures resolve as model://court_apriltags/... in
@@ -491,119 +440,115 @@ class Lab:
             return {"open": False, "already_closed": client is None}
 
     def _cleanup_runtime_fault(self, reason):
-        """Latch a runtime fault and terminate every process owned by this lab.
-
-        The HTTP server may remain healthy after a Gazebo/ROS child exits. Do
-        not leave its sibling bridges and monitors publishing into a later
-        session. Keep the failure visible after cleanup and retain process
-        handles when termination fails so the next status poll can retry.
-        """
+        """Latch a runtime fault and clean up without holding the state lock."""
         with self.lock:
             self.phase = "failed"
             self.error = str(reason)
-            try:
-                self.stop()
-            except Exception as exc:
-                self.error = (
-                    f"{reason} Automatic cleanup is incomplete: {exc}"
-                )
-            else:
-                self.error = str(reason)
+        try:
+            self.stop()
+        except Exception as exc:
+            final_error = f"{reason} Automatic cleanup is incomplete: {exc}"
+        else:
+            final_error = str(reason)
+        with self.lock:
+            self.error = final_error
             self.phase = "failed"
 
     def stop(self):
-        with self.lock:
-            self.sweep_cancel.set()
-            self.sweep_id += 1
-            failures = []
-            for name in reversed(list(self.procs)):
-                proc = self.procs.get(name)
-                if not stop_process(proc):
-                    failures.append(f"{name} (PID {getattr(proc, 'pid', 'unknown')})")
-                    # Keep the Popen handle and log registered. A later Stop
-                    # can retry cleanup; Start must not overwrite this owner.
-                    continue
-                self.procs.pop(name, None)
-                log = self.logs.pop(name, None)
-                if log is not None:
-                    log.close()
-            if failures:
-                self.phase = "failed"
-                self.error = (
-                    "Could not terminate owned process group(s): "
-                    + ", ".join(failures)
-                    + ". A new simulation will not be started."
-                )
-                raise RuntimeError(self.error)
-
-            # A previous backend instance may have exited before its Popen
-            # registry was available to this Lab object. Recover only processes
-            # carrying this Camera Lab's reserved partition and known commands.
-            stale_groups = find_camera_process_groups()
-            stale_failures = []
-            for pgid, members in sorted(stale_groups.items(), reverse=True):
-                if pgid == os.getpgrp():
-                    stale_failures.append(
-                        f"refusing to signal backend group {pgid}")
-                    continue
-                if not stop_process_group(pgid, timeouts=(2, 2, 1)):
-                    stale_failures.append(
-                        f"PGID {pgid} (PIDs {','.join(map(str, members))})")
-            if stale_failures:
-                self.phase = "failed"
-                self.error = (
-                    "Could not recover previous Camera Lab process group(s): "
-                    + ", ".join(stale_failures)
-                    + ". A new simulation will not be started."
-                )
-                raise RuntimeError(self.error)
-
-            # Reuse the Transport Node after restart, but discard samples
-            # from the world that has just stopped.
-            if self._gz_pose_client is not None:
-                self._gz_pose_client.invalidate()
-            (RESULTS / "meter.json").unlink(missing_ok=True)
-            (RESULTS / "tag_status.json").unlink(missing_ok=True)
-            (RESULTS / "tag_preview.jpg").unlink(missing_ok=True)
-            self.previous_cpu.clear()
-            self.previous_time = None
-            self.phase = "stopped"
-            self.sweep = {"state": "idle", "kind": None, "rows": []}
-            return {"stopped": True}
+        with self.lifecycle_lock:
+            with self.lock:
+                        self.sweep_cancel.set()
+                        self.sweep_id += 1
+                        failures = []
+                        for name in reversed(list(self.procs)):
+                            proc = self.procs.get(name)
+                            if not stop_process(proc):
+                                failures.append(f"{name} (PID {getattr(proc, 'pid', 'unknown')})")
+                                # Keep the Popen handle and log registered. A later Stop
+                                # can retry cleanup; Start must not overwrite this owner.
+                                continue
+                            self.procs.pop(name, None)
+                            log = self.logs.pop(name, None)
+                            if log is not None:
+                                log.close()
+                        if failures:
+                            self.phase = "failed"
+                            self.error = (
+                                "Could not terminate owned process group(s): "
+                                + ", ".join(failures)
+                                + ". A new simulation will not be started."
+                            )
+                            raise RuntimeError(self.error)
+            
+                        # A previous backend instance may have exited before its Popen
+                        # registry was available to this Lab object. Recover only processes
+                        # carrying this Camera Lab's reserved partition and known commands.
+                        stale_groups = find_camera_process_groups()
+                        stale_failures = []
+                        for pgid, members in sorted(stale_groups.items(), reverse=True):
+                            if pgid == os.getpgrp():
+                                stale_failures.append(
+                                    f"refusing to signal backend group {pgid}")
+                                continue
+                            if not stop_process_group(pgid, timeouts=(2, 2, 1)):
+                                stale_failures.append(
+                                    f"PGID {pgid} (PIDs {','.join(map(str, members))})")
+                        if stale_failures:
+                            self.phase = "failed"
+                            self.error = (
+                                "Could not recover previous Camera Lab process group(s): "
+                                + ", ".join(stale_failures)
+                                + ". A new simulation will not be started."
+                            )
+                            raise RuntimeError(self.error)
+            
+                        # Reuse the Transport Node after restart, but discard samples
+                        # from the world that has just stopped.
+                        if self._gz_pose_client is not None:
+                            self._gz_pose_client.invalidate()
+                        (RESULTS / "meter.json").unlink(missing_ok=True)
+                        (RESULTS / "tag_status.json").unlink(missing_ok=True)
+                        (RESULTS / "tag_preview.jpg").unlink(missing_ok=True)
+                        self.previous_cpu.clear()
+                        self.previous_time = None
+                        self.phase = "stopped"
+                        self.sweep = {"state": "idle", "kind": None, "rows": []}
+                        return {"stopped": True}
 
     def start(self, data):
         cfg = validate_camera_settings(data)
-        with self.lock:
+        with self.lifecycle_lock:
             self.stop()
-            self.settings = cfg
-            self.mode = "camera"
-            self.error = None
-            try:
-                light_settings = lighting_calibration()
-                path = world(cfg, RESULTS / "world.sdf", lighting=light_settings)
-                cap_world(path, path, read_speed("camera"))
-                self.lighting_used = light_settings
-                # Gazebo is headless; no GUI, controllers, tags or YOLO.
-                self.launch("gazebo", ["gz", "sim", "-r", "-s", "-v", "3", path])
-                topics = ["/camera_lab/color"]
-                if cfg["depth_enabled"]:
-                    topics.append("/camera_lab/depth")
-                self.launch("image_bridge", [
-                    "ros2", "run", "ros_gz_image", "image_bridge", *topics,
-                    "--ros-args", "-p", "qos:=sensor_data"
-                ])
-                self.launch("monitor", [
-                    sys.executable, str(HERE / "monitor.py"),
-                    str(RESULTS / "meter.json"),
-                    "true" if cfg["depth_enabled"] else "false"
-                ])
-                self.phase = "starting"
-            except (OSError, ValueError) as exc:
-                self.error = str(exc)
-                self.stop()
-                self.phase = "failed"
-                raise
-            return {"started": True, "settings": dict(cfg)}
+            with self.lock:
+                            self.settings = cfg
+                            self.mode = "camera"
+                            self.error = None
+                            try:
+                                light_settings = lighting_calibration()
+                                path = world(cfg, RESULTS / "world.sdf", lighting=light_settings)
+                                cap_world(path, path, read_speed("camera"))
+                                self.lighting_used = light_settings
+                                # Gazebo is headless; no GUI, controllers, tags or YOLO.
+                                self.launch("gazebo", ["gz", "sim", "-r", "-s", "-v", "3", path])
+                                topics = ["/camera_lab/color"]
+                                if cfg["depth_enabled"]:
+                                    topics.append("/camera_lab/depth")
+                                self.launch("image_bridge", [
+                                    "ros2", "run", "ros_gz_image", "image_bridge", *topics,
+                                    "--ros-args", "-p", "qos:=sensor_data"
+                                ])
+                                self.launch("monitor", [
+                                    sys.executable, str(HERE / "monitor.py"),
+                                    str(RESULTS / "meter.json"),
+                                    "true" if cfg["depth_enabled"] else "false"
+                                ])
+                                self.phase = "starting"
+                            except (OSError, ValueError) as exc:
+                                self.error = str(exc)
+                                self.stop()
+                                self.phase = "failed"
+                                raise
+                            return {"started": True, "settings": dict(cfg)}
 
     def _write_tag_control_snapshot(self):
         """Persist the current pose without opening a new accuracy epoch."""
@@ -634,86 +579,81 @@ class Lab:
     def start_tags(self, data):
         if not isinstance(data, dict) or set(data) != {"camera", "tag"}:
             raise ValueError("Specify camera and tag configurations")
-        # The combined lab tests the camera settings currently selected in
-        # the UI alongside the live AprilTag detector. Load YAML remains an
-        # explicit user action; a previous save never silently overrides edits.
         cfg = validate_camera_settings(data["camera"])
         tag = validate_tag(data["tag"])
-        with self.lock:
+        with self.lifecycle_lock:
             self.stop()
-            self.settings = cfg
-            self.tag = tag
-            self.mode = "apriltags"
-            self.error = None
-            try:
-                # Generate current genuine 16h5 tag textures and meshes. Never
-                # change production model files or court_landmarks.yaml.
-                light_settings = lighting_calibration()
-                model, params = generate_tags(tag, RESULTS)
-                path = tag_world(cfg, tag, RESULTS / "world.sdf", model,
-                                 lighting=light_settings)
-                cap_world(path, path, read_speed("camera"))
-                self.lighting_used = light_settings
-                detector = detector_yaml(
-                    tag, RESULTS / "tag_detector.yaml")
-                bridge_cfg = camera_info_bridge_yaml(
-                    RESULTS / "camera_info_bridge.yaml")
-                self.write_tag_control()
-                self.launch("gazebo", [
-                    "gz", "sim", "-r", "-s", "-v", "3", path])
-                topics = ["/camera_lab/color"]
-                if cfg["depth_enabled"]:
-                    topics.append("/camera_lab/depth")
-                self.launch("image_bridge", [
-                    "ros2", "run", "ros_gz_image", "image_bridge", *topics,
-                    "--ros-args", "-p", "qos:=sensor_data"])
-                self.launch("info_bridge", [
-                    "ros2", "run", "ros_gz_bridge", "parameter_bridge",
-                    "--ros-args", "-p", f"config_file:={bridge_cfg}"])
-                self.launch("monitor", [
-                    sys.executable, str(HERE / "monitor.py"),
-                    str(RESULTS / "meter.json"),
-                    "true" if cfg["depth_enabled"] else "false"])
-                self.launch("tag_monitor", [
-                    sys.executable, str(HERE / "tag_monitor.py"), str(RESULTS)])
-                self.launch("detector", [
-                    "ros2", "run", "apriltag_ros", "apriltag_node",
-                    "--ros-args", "--params-file", str(detector),
-                    "-r", "__node:=apriltag",
-                    "-r", "image_rect:=/camera_lab/tag/image_rect",
-                    "-r", "camera_info:=/camera_lab/tag/camera_info",
-                    "-r", "detections:=/camera_lab/detections"])
-                self.phase = "starting"
-            except (OSError, ValueError, subprocess.CalledProcessError,
-                    subprocess.TimeoutExpired) as exc:
-                self.error = str(exc)
-                self.stop()
-                self.phase = "failed"
-                raise
-            return {"started": True, "mode": "apriltags",
-                    "tag": self.tag, "camera": dict(cfg),
-                    "camera_source": "selected camera controls",
-                    "lighting_source": str(lab_yaml_path("lighting")),
-                    "tag_mount_radius": mount_radius(tag["size"]),
-                    "world": path}
+            with self.lock:
+                            self.settings = cfg
+                            self.tag = tag
+                            self.mode = "apriltags"
+                            self.error = None
+                            try:
+                                # Generate current genuine 16h5 tag textures and meshes. Never
+                                # change production model files or court_landmarks.yaml.
+                                light_settings = lighting_calibration()
+                                model, params = generate_tags(tag, RESULTS)
+                                path = tag_world(cfg, tag, RESULTS / "world.sdf", model,
+                                                 lighting=light_settings)
+                                cap_world(path, path, read_speed("camera"))
+                                self.lighting_used = light_settings
+                                detector = detector_yaml(
+                                    tag, RESULTS / "tag_detector.yaml")
+                                bridge_cfg = camera_info_bridge_yaml(
+                                    RESULTS / "camera_info_bridge.yaml")
+                                self.write_tag_control()
+                                self.launch("gazebo", [
+                                    "gz", "sim", "-r", "-s", "-v", "3", path])
+                                topics = ["/camera_lab/color"]
+                                if cfg["depth_enabled"]:
+                                    topics.append("/camera_lab/depth")
+                                self.launch("image_bridge", [
+                                    "ros2", "run", "ros_gz_image", "image_bridge", *topics,
+                                    "--ros-args", "-p", "qos:=sensor_data"])
+                                self.launch("info_bridge", [
+                                    "ros2", "run", "ros_gz_bridge", "parameter_bridge",
+                                    "--ros-args", "-p", f"config_file:={bridge_cfg}"])
+                                self.launch("monitor", [
+                                    sys.executable, str(HERE / "monitor.py"),
+                                    str(RESULTS / "meter.json"),
+                                    "true" if cfg["depth_enabled"] else "false"])
+                                self.launch("tag_monitor", [
+                                    sys.executable, str(HERE / "tag_monitor.py"), str(RESULTS)])
+                                self.launch("detector", [
+                                    "ros2", "run", "apriltag_ros", "apriltag_node",
+                                    "--ros-args", "--params-file", str(detector),
+                                    "-r", "__node:=apriltag",
+                                    "-r", "image_rect:=/camera_lab/tag/image_rect",
+                                    "-r", "camera_info:=/camera_lab/tag/camera_info",
+                                    "-r", "detections:=/camera_lab/detections"])
+                                self.phase = "starting"
+                            except (OSError, ValueError, subprocess.CalledProcessError,
+                                    subprocess.TimeoutExpired) as exc:
+                                self.error = str(exc)
+                                self.stop()
+                                self.phase = "failed"
+                                raise
+                            return {"started": True, "mode": "apriltags",
+                                    "tag": self.tag, "camera": dict(cfg),
+                                    "camera_source": "selected camera controls",
+                                    "lighting_source": str(lab_yaml_path("lighting")),
+                                    "tag_mount_radius": mount_radius(tag["size"]),
+                                    "world": path}
 
     def update_all_tag_geometry(self, data):
-        """Apply common size/height to IDs 0-3 in one scene restart.
-
-        Generated meshes and apriltag_ros PnP sizes must change together.
-        Preserve the running robot pose, selected tag, noise, and camera
-        configuration; a one-shot Gazebo model update cannot safely replace
-        all the textured meshes and live detector intrinsics atomically.
-        """
+        """Apply common size/height to IDs 0-3 in one scene restart."""
         if not isinstance(data, dict) or set(data) != {"size", "height"}:
             raise ValueError("Specify the shared tag size and height")
-        with self.lock:
-            if self.mode != "apriltags":
-                raise ValueError("Start AprilTags Lab before applying geometry")
-            if self.sweep.get("state") == "running":
-                raise ValueError("Finish or cancel the active sweep before applying tag geometry")
-            tag = validate_tag({**self.tag, **data})
-            camera = dict(self.settings)
+        with self.lifecycle_lock:
+            with self.lock:
+                if self.mode != "apriltags":
+                    raise ValueError("Start AprilTags Lab before applying geometry")
+                if self.sweep.get("state") == "running":
+                    raise ValueError(
+                        "Finish or cancel the active sweep before applying tag geometry"
+                    )
+                tag = validate_tag({**self.tag, **data})
+                camera = dict(self.settings)
             result = self.start_tags({"camera": camera, "tag": tag})
             return {
                 "updated_tag_ids": [0, 1, 2, 3],
@@ -800,8 +740,27 @@ class Lab:
     def _get_gazebo_pose_client(self):
         with self._gz_pose_client_lock:
             if self._gz_pose_client is None:
-                self._gz_pose_client = GazeboPoseClient(self.environment())
+                self._gz_pose_client = GazeboPoseClient(
+                    self.environment, RESULTS / "gazebo_pose_worker.log"
+                )
             return self._gz_pose_client
+
+    def _pose_command_estimate(self):
+        """Median verified pose-command latency, or a conservative cold-start estimate."""
+        values = sorted(self._pose_command_samples)
+        if not values:
+            return 1.0
+        middle = len(values) // 2
+        if len(values) % 2:
+            return float(values[middle])
+        return (float(values[middle - 1]) + float(values[middle])) / 2.0
+
+    def close(self):
+        """Terminate the native Transport helper when the HTTP server exits."""
+        with self.lifecycle_lock:
+            if self._gz_pose_client is not None:
+                self._gz_pose_client.close()
+                self._gz_pose_client = None
 
     def gz_set_robot_pose(self, tag):
         """Set and verify the camera-rig pose through one persistent client."""
@@ -812,6 +771,7 @@ class Lab:
         verification = self._get_gazebo_pose_client().set_pose(
             tag["robot_x"], tag["robot_y"], yaw
         )
+        self._pose_command_samples.append(float(verification.get("elapsed_s", 0.0)))
         return {
             **verification,
             "robot_x": float(tag["robot_x"]),
@@ -825,15 +785,22 @@ class Lab:
             "robot_x", "robot_y", "robot_yaw", "tag_id"
         }:
             raise ValueError("Pose requires robot_x, robot_y, robot_yaw, tag_id")
-        with self.lock:
-            if self.sweep.get("state") == "running":
-                raise ValueError("Cancel the active waypoint sweep before moving the robot manually")
-            new = validate_tag({**self.tag, **data})
+        with self.lifecycle_lock:
+            with self.lock:
+                if self.sweep.get("state") == "running":
+                    raise ValueError(
+                        "Cancel the active waypoint sweep before moving the robot manually"
+                    )
+                new = validate_tag({**self.tag, **data})
+                if self.mode != "apriltags":
+                    raise ValueError("Start the AprilTags court simulation first")
+            # Keep status polls responsive while Gazebo applies and verifies the pose.
             gazebo_pose = self.gz_set_robot_pose(new)
-            self.tag = new
-            self.write_tag_control()
-            return {"tag": dict(self.tag), "epoch": self.tag_epoch,
-                    "accuracy_reset": True, "gazebo_pose": gazebo_pose}
+            with self.lock:
+                self.tag = new
+                self.write_tag_control()
+                return {"tag": dict(self.tag), "epoch": self.tag_epoch,
+                        "accuracy_reset": True, "gazebo_pose": gazebo_pose}
 
     def set_noise(self, data):
         if not isinstance(data, dict) or set(data) != {"noise_sigma"}:
@@ -884,82 +851,100 @@ class Lab:
                 or not 0.2 <= settling_time <= 10.0):
             raise ValueError("Settling time per step must be 0.2..10 seconds")
 
-        with self.lock:
-            if self.mode != "apriltags" or self.phase != "streaming":
-                raise ValueError("Wait for live AprilTag camera streaming first")
-            if self.sweep.get("state") == "running":
-                raise ValueError("A sweep is already running")
-            observed = self.tag_status()
-            if not observed.get("camera_info_valid"):
-                raise ValueError("CameraInfo is not ready; check AprilTags Lab pipeline status")
-            if observed.get("detector_frames", 0) < 3:
-                raise ValueError(
-                    "AprilTag detector has not processed at least 3 frames. "
-                    "Fix detector messages first; a distance sweep would "
-                    "otherwise contain only missing data."
-                )
-            for value in xs:
-                head_on_pose(
+        with self.lifecycle_lock:
+            with self.lock:
+                if self.mode != "apriltags" or self.phase != "streaming":
+                    raise ValueError("Wait for live AprilTag camera streaming first")
+                if self.sweep.get("state") == "running":
+                    raise ValueError("A sweep is already running")
+                observed = self.tag_status()
+                if not observed.get("camera_info_valid"):
+                    raise ValueError(
+                        "CameraInfo is not ready; check AprilTags Lab pipeline status"
+                    )
+                if observed.get("detector_frames", 0) < 3:
+                    raise ValueError(
+                        "AprilTag detector has not processed at least 3 frames. "
+                        "Fix detector messages first; a distance sweep would "
+                        "otherwise contain only missing data."
+                    )
+                for value in xs:
+                    head_on_pose(
+                        tag_id, value if kind == "distance" else float(fixed),
+                        self.tag, 0 if kind == "distance" else value,
+                    )
+                initial = head_on_pose(
                     tag_id,
-                    value if kind == "distance" else float(fixed),
+                    xs[0] if kind == "distance" else float(fixed),
                     self.tag,
-                    0 if kind == "distance" else value,
+                    0 if kind == "distance" else xs[0],
                 )
-            initial = head_on_pose(
-                tag_id,
-                xs[0] if kind == "distance" else float(fixed),
-                self.tag,
-                0 if kind == "distance" else xs[0],
-            )
-            initial_tag = validate_tag({**self.tag, **initial, "tag_id": tag_id})
+                initial_tag = validate_tag(
+                    {**self.tag, **initial, "tag_id": tag_id}
+                )
+
+            # The lifecycle lock prevents a stop/restart, while the state lock
+            # remains free for /api/status during the native request.
             self.gz_set_robot_pose(initial_tag)
-            self.tag = initial_tag
-            self.write_tag_control()
-            self.sweep_cancel = threading.Event()
-            self.sweep_id += 1
-            session = self.sweep_id
-            started = time.monotonic()
-            estimated_total = round(len(xs) * float(settling_time) + 0.6, 3)
-            initial_pose = {
-                "t": started, "x": initial["robot_x"],
-                "y": initial["robot_y"], "yaw": initial["robot_yaw"],
-            }
-            # Give the first stationary waypoint a bracketing truth interval
-            # so the monitor can timestamp-interpolate samples while it waits.
-            first_hold_end = {
-                **initial_pose, "t": started + float(settling_time),
-            }
-            trajectory = {
-                "session": session, "kind": kind,
-                "start_monotonic": started, "active": True,
-                "poses": [initial_pose, first_hold_end],
-            }
-            self._write_sweep_trajectory(trajectory)
-            self.sweep = {
-                "state": "running", "kind": kind, "tag_id": tag_id,
-                "rows": [], "samples": [],
-                "settling_time_s": float(settling_time),
-                "estimated_total_s": estimated_total,
-                "total_steps": len(xs), "current_step": 0,
-                "current_value": xs[0],
-                "elapsed_s": 0.0, "step_elapsed_s": 0.0,
-                "progress_pct": 0.0,
-                "current": 0.0, "total": estimated_total,
-                "sample_count": 0, "error": None, "file": None,
-                "unit": "m" if kind == "distance" else "deg",
-            }
-            worker = threading.Thread(
-                target=self._run_sweep,
-                args=(session, self.sweep_cancel, kind, tag_id, xs,
-                      float(fixed), float(settling_time), started), daemon=True)
-            worker.start()
-            return {
-                "started": True, "points": len(xs), "kind": kind,
-                "settling_time_s": float(settling_time),
-                "estimated_total_s": estimated_total,
-                "unit": "m" if kind == "distance" else "deg",
-                "continuous": False,
-            }
+
+            with self.lock:
+                self.tag = initial_tag
+                self.write_tag_control()
+                self.sweep_cancel = threading.Event()
+                self.sweep_id += 1
+                session = self.sweep_id
+                started = time.monotonic()
+                pose_command_estimate = self._pose_command_estimate()
+                estimated_total = round(
+                    len(xs) * float(settling_time) + 0.6
+                    + max(0, len(xs) - 1) * pose_command_estimate, 3
+                )
+                initial_pose = {
+                    "t": started, "x": initial["robot_x"],
+                    "y": initial["robot_y"], "yaw": initial["robot_yaw"],
+                }
+                first_hold_end = {
+                    **initial_pose, "t": started + float(settling_time),
+                }
+                trajectory = {
+                    "session": session, "kind": kind,
+                    "start_monotonic": started, "active": True,
+                    "poses": [initial_pose, first_hold_end],
+                }
+                self._write_sweep_trajectory(trajectory)
+                self.sweep = {
+                    "state": "running", "kind": kind, "tag_id": tag_id,
+                    "rows": [], "samples": [],
+                    "settling_time_s": float(settling_time),
+                    "estimated_pose_command_s_per_move": round(
+                        pose_command_estimate, 3
+                    ),
+                    "estimated_total_s": estimated_total,
+                    "total_steps": len(xs), "current_step": 0,
+                    "current_value": xs[0],
+                    "elapsed_s": 0.0, "step_elapsed_s": 0.0,
+                    "progress_pct": 0.0,
+                    "current": 0.0, "total": estimated_total,
+                    "sample_count": 0, "error": None, "file": None,
+                    "unit": "m" if kind == "distance" else "deg",
+                }
+                worker = threading.Thread(
+                    target=self._run_sweep,
+                    args=(session, self.sweep_cancel, kind, tag_id, xs,
+                          float(fixed), float(settling_time), started),
+                    daemon=True,
+                )
+                worker.start()
+                return {
+                    "started": True, "points": len(xs), "kind": kind,
+                    "settling_time_s": float(settling_time),
+                    "estimated_pose_command_s_per_move": round(
+                        pose_command_estimate, 3
+                    ),
+                    "estimated_total_s": estimated_total,
+                    "unit": "m" if kind == "distance" else "deg",
+                    "continuous": False,
+                }
 
     def cancel_sweep(self):
         with self.lock:
@@ -977,21 +962,16 @@ class Lab:
             return {"cancelled": True}
 
     def _set_sweep_pose_if_current(self, session, cancelled, pose):
-        """Serialize a sweep pose command against Stop/Restart.
-
-        A worker can calculate its next pose just before a Stop request. The
-        process lock ensures the worker either completes the command before
-        teardown, or observes the invalidated session after teardown; it can
-        never send a stale pose command into a newly-started Gazebo world.
-        """
-        with self.lock:
-            if (cancelled.is_set() or session != self.sweep_id
-                    or self.mode != "apriltags"
-                    or self.phase not in ("starting", "streaming")):
-                return False
-            gazebo = self.procs.get("gazebo")
-            if gazebo is None or gazebo.poll() is not None:
-                return False
+        """Serialize a waypoint command against Stop/Restart without blocking status."""
+        with self.lifecycle_lock:
+            with self.lock:
+                if (cancelled.is_set() or session != self.sweep_id
+                        or self.mode != "apriltags"
+                        or self.phase not in ("starting", "streaming")):
+                    return False
+                gazebo = self.procs.get("gazebo")
+                if gazebo is None or gazebo.poll() is not None:
+                    return False
             self.gz_set_robot_pose(pose)
             return True
 
@@ -1157,6 +1137,9 @@ class Lab:
                     "kind": kind, "tag_id": tag_id,
                     "camera": dict(self.settings), "tag": dict(self.tag),
                     "settling_time_s": settling_time,
+                    "estimated_pose_command_s_per_move": self.sweep[
+                        "estimated_pose_command_s_per_move"
+                    ],
                     "estimated_total_s": self.sweep["estimated_total_s"],
                     "total_steps": len(values),
                     "trajectory": trajectory["poses"],
