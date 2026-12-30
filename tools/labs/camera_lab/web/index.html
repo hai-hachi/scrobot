@@ -2452,7 +2452,13 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
       const tags=byId('tagPane');if(tags){
         tags.classList.add('sc-unboxed');
         const tagLayout=q('.tag-layout',tags);if(tagLayout){
-          const cols=qa(':scope > div',tagLayout),left=cols[0],preview=cols[1];
+          const cols=qa(':scope > div',tagLayout);
+          // Resolve the destination by its visible heading rather than assuming
+          // that the live camera card will always be the second grid column.
+          const left=cols.find(col=>qa('h3',col).some(h=>h.textContent.includes('Place the robot')))||cols[0];
+          const preview=cols.find(col=>qa('h3',col).some(h=>h.textContent.includes('Live robot camera POV')))||
+            cols.find(col=>col!==left);
+          const liveCameraHeading=preview&&qa('h3',preview).find(h=>h.textContent.includes('Live robot camera POV'));
           if(left)left.classList.add('sc-card');
           if(preview)preview.classList.add('sc-card','sc-tag-preview');
           const marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
@@ -2472,13 +2478,21 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
               move(productionSection,productionHeading,productionDescription,productionFields,productionNote,productionStatus);
             }
             if(preview){
-              if(productionSection)preview.append(productionSection);
               const row=el('div','sc-camera-tag-view-row');
               move(row,pose,preview);
               const diagnostics=el('div','sc-camera-tag-diagnostics-row');
               move(diagnostics,byId('tagStreamCard'),byId('tagTfCard'));
               tagLayout.classList.add('sc-camera-tag-workspace');
               tagLayout.replaceChildren(left,row,diagnostics);
+              // Insert immediately below the Live robot camera POV heading,
+              // after the card has been attached to the final workspace.
+              if(productionSection){
+                if(liveCameraHeading)liveCameraHeading.after(productionSection);
+                else preview.prepend(productionSection);
+              }
+              if(productionSection&&productionSection.parentElement!==preview){
+                throw new Error('Production localization controls were not moved into Live robot camera POV.');
+              }
             }else{
               if(productionSection)pose.append(productionSection);
               left.append(pose);
