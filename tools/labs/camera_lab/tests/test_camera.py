@@ -374,7 +374,10 @@ class CameraLabTests(TestCase):
         api = (LAB / "backend" / "http_api.py").read_text()
         modes_route = api.split('elif route == "/api/modes":', 1)[1].split("elif route ==", 1)[0]
         self.assertNotIn("read_lab_yaml(", modes_route)
-        self.assertIn('"config_errors": dict(lab.config_errors)', modes_route)
+        self.assertIn('snapshot = lab._configuration_snapshot()', modes_route)
+        self.assertIn('"config_errors": dict(snapshot["errors"])', modes_route)
+        self.assertIn('snapshot["camera"] or lab.settings', modes_route)
+        self.assertIn('snapshot["apriltags"] or lab.tag', modes_route)
 
 
 if __name__=="__main__":
