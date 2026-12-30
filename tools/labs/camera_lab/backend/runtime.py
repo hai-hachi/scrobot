@@ -723,7 +723,7 @@ class Lab:
             self.sweep_id += 1
             session = self.sweep_id
             started = time.monotonic()
-            estimated_total = len(xs) * float(settling_time) + 0.6
+            estimated_total = round(len(xs) * float(settling_time) + 0.6, 3)
             initial_pose = {
                 "t": started, "x": initial["robot_x"],
                 "y": initial["robot_y"], "yaw": initial["robot_yaw"],
@@ -969,8 +969,8 @@ class Lab:
                     "accuracy_definition": (
                         "Each generated sweep waypoint is commanded as a stationary "
                         "pose. The camera and detector are held at that pose for the "
-                        "configured per-step settling interval while valid same-image "
-                        "TF candidates are fused into robot-pose samples. Those "
+                        "configured per-step settling interval while valid TF "
+                        "candidates from the same image are fused into robot-pose samples. Those "
                         "samples are compared against the time-interpolated stationary "
                         "waypoint trajectory. Missing detections are gaps, never "
                         "zero-error."
