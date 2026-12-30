@@ -57,8 +57,15 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        lab.stop()
-        web.server_close()
+        try:
+            lab.stop()
+        except Exception as exc:
+            # Report incomplete process cleanup, but always release the HTTP
+            # listener. The process-group recovery code keeps the lab-owned
+            # process handles available for an explicit retry before exit.
+            print(f"Camera Lab shutdown cleanup failed: {exc}", file=sys.stderr)
+        finally:
+            web.server_close()
 
 
 if __name__ == "__main__":
