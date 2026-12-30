@@ -413,18 +413,20 @@ class TagMonitor(Node):
         self.detected[round(stamp(msg.header), 4)] = ds
         if len(self.detected) > 8:
             self.detected.pop(next(iter(self.detected)))
+        image_arrival = self.image_wall_times.get(image_key)
+        if image_arrival is not None:
+            # Use the exact source image timestamp rather than a nearest-frame
+            # guess. This remains correct when detector latency exceeds the
+            # small preview deque's retention window.
+            self.latencies_ms.append(
+                max(0.0, (now - image_arrival) * 1000.0)
+            )
         nearest = min(
             self.rgb,
             key=lambda item: abs(item[0] - stamp(msg.header)),
             default=None,
         )
         if nearest and abs(nearest[0] - stamp(msg.header)) < .03:
-            # From raw ROS image reception to detector result reception:
-            # includes noise processing, ROS queues and detector execution.
-            # Not a claim of isolated detector algorithm execution time.
-            self.latencies_ms.append(
-                max(0.0, (now - nearest[2]) * 1000.0)
-            )
             have_tf = any(
                 key in self.latest_tfs
                 and abs(self.latest_tfs[key]["stamp"] - stamp(msg.header)) < .06
