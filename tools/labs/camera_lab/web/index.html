@@ -1338,16 +1338,6 @@ body.sc-camera .sc-sweep-results>.scroll table{
   <p id="mountRadius" class="hint sc-description">Mount radius will be computed automatically to avoid plate intersections.</p>
   <div class="buttons"><button id="applyAllTags" class="primary">Apply</button></div>
   <p id="tagSharedStatus" class="hint sc-contextual-message">All four tags share the same physical size and height.</p>
-  <h3 class="sc-tag-production-heading">Production localization &amp; approach</h3>
-  <p class="hint sc-description">These values are saved with the AprilTags YAML and written to the main simulation's <code>court_landmarks.yaml</code> only when you explicitly publish.</p>
-  <div class="sc-fields-two sc-tag-production-fields">
-   <div><label for="maxTagDistance">Maximum tag observation distance (m)</label><input id="maxTagDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
-   <div><label for="relocalizationMaxDistance">Maximum relocalization distance (m)</label><input id="relocalizationMaxDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
-   <div><label for="maxDetectionDistance">Maximum approach detection distance (m)</label><input id="maxDetectionDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
-   <div><label for="defaultTargetDistance">Default approach stand-off (m)</label><input id="defaultTargetDistance" type="number" min="0.1" max="20" step="0.05" value="0.90"/></div>
-  </div>
-  <p class="hint sc-description">Relocalization distance cannot exceed the localizer's maximum tag distance. The default stand-off cannot exceed the approach controller's maximum detection distance.</p>
-  <p id="tagProductionStatus" class="hint sc-contextual-message" role="status">Save AprilTags YAML to compare these values with the main simulation's production configuration.</p>
  </section>
  <section class="card" id="imageCard"><h2>Received image data</h2>
   <div class="stats"><div class="stat"><small>RGB received</small><strong id="rgbRate">—</strong><span>MB/s, wall-clock</span></div><div class="stat"><small>Depth received</small><strong id="depthRate">—</strong><span>MB/s, wall-clock</span></div><div class="stat"><small>Total received</small><strong id="totalRate">—</strong><span>MB/s, wall-clock</span></div></div>
@@ -1393,6 +1383,17 @@ body.sc-camera .sc-sweep-results>.scroll table{
     <p id="robotStatus" class="hint sc-contextual-message">The overhead view is a pose selector, not a Gazebo renderer.</p>
   </div>
   <div><h3>Live robot camera POV</h3>
+   <div id="tagProductionControls" class="sc-tag-production-controls">
+  <h3 class="sc-tag-production-heading">Production localization &amp; approach</h3>
+  <p class="hint sc-description">These values are saved with the AprilTags YAML and written to the main simulation's <code>court_landmarks.yaml</code> only when you explicitly publish.</p>
+  <div class="sc-fields-two sc-tag-production-fields">
+   <div><label for="maxTagDistance">Maximum tag observation distance (m)</label><input id="maxTagDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
+   <div><label for="relocalizationMaxDistance">Maximum relocalization distance (m)</label><input id="relocalizationMaxDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
+   <div><label for="maxDetectionDistance">Maximum approach detection distance (m)</label><input id="maxDetectionDistance" type="number" min="0.1" max="20" step="0.1" value="10"/></div>
+   <div><label for="defaultTargetDistance">Default approach stand-off (m)</label><input id="defaultTargetDistance" type="number" min="0.1" max="20" step="0.05" value="0.90"/></div>
+  </div>
+  <p class="hint sc-description">Relocalization distance cannot exceed the localizer's maximum tag distance. The default stand-off cannot exceed the approach controller's maximum detection distance.</p>
+  <p id="tagProductionStatus" class="hint sc-contextual-message" role="status">Save AprilTags YAML to compare these values with the main simulation's production configuration.</p>   </div>
    <img id="tagImage" alt="Live RGB frame with detected AprilTag corners and TF pose axes"/>
     <div id="tagViewMeta" class="stats sc-tag-view-metrics" role="status" aria-label="Camera stream telemetry">
      <div class="stat"><small>RGB input</small><strong id="tagRgbResolution">—</strong><span id="tagRgbFps">— FPS received</span></div>
@@ -2458,25 +2459,12 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
           const left=cols.find(col=>qa('h3',col).some(h=>h.textContent.includes('Place the robot')))||cols[0];
           const preview=cols.find(col=>qa('h3',col).some(h=>h.textContent.includes('Live robot camera POV')))||
             cols.find(col=>col!==left);
-          const liveCameraHeading=preview&&qa('h3',preview).find(h=>h.textContent.includes('Live robot camera POV'));
           if(left)left.classList.add('sc-card');
           if(preview)preview.classList.add('sc-card','sc-tag-preview');
           const marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
           const pose=marker&&splitAt(left,marker,'Robot positioner');
           if(pose){
             pose.classList.add('sc-tag-pose');
-            // Keep production localization and approach limits in the live camera card.
-            let productionSection=null;
-            const productionCard=byId('tagGeometryCard');
-            const productionHeading=productionCard&&q('.sc-tag-production-heading',productionCard);
-            const productionDescription=productionHeading&&productionHeading.nextElementSibling;
-            const productionFields=productionCard&&q('.sc-tag-production-fields',productionCard);
-            const productionNote=productionFields&&productionFields.nextElementSibling;
-            const productionStatus=byId('tagProductionStatus');
-            if(productionHeading&&productionFields){
-              productionSection=el('div','sc-tag-production-controls');
-              move(productionSection,productionHeading,productionDescription,productionFields,productionNote,productionStatus);
-            }
             if(preview){
               const row=el('div','sc-camera-tag-view-row');
               move(row,pose,preview);
@@ -2484,19 +2472,7 @@ initialize().catch(err=>{if(!window.SCROBOT?.isTransportFailure(err))$("health")
               move(diagnostics,byId('tagStreamCard'),byId('tagTfCard'));
               tagLayout.classList.add('sc-camera-tag-workspace');
               tagLayout.replaceChildren(left,row,diagnostics);
-              // Insert immediately below the Live robot camera POV heading,
-              // after the card has been attached to the final workspace.
-              if(productionSection){
-                if(liveCameraHeading)liveCameraHeading.after(productionSection);
-                else preview.prepend(productionSection);
-              }
-              if(productionSection&&productionSection.parentElement!==preview){
-                throw new Error('Production localization controls were not moved into Live robot camera POV.');
-              }
-            }else{
-              if(productionSection)pose.append(productionSection);
-              left.append(pose);
-            }
+            }else left.append(pose);
           }
         }
       }
