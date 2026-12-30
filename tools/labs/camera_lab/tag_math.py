@@ -190,6 +190,43 @@ def expected_normal(config):
                           config["robot_yaw"], (math.cos(a), math.sin(a), 0))
 
 
+def optical_vector_to_base(vector):
+    """Convert an optical-frame vector back to robot-base axes.
+
+    The calibrated camera is pitched 15 degrees down. Optical X/Z are
+    therefore not exactly the world ground plane. Translation differences
+    are vectors, so camera offset and robot yaw do not affect the horizontal
+    error magnitude; invert the optical convention and camera pitch, then
+    discard base Z for a world-horizontal 2D error.
+    """
+    ox, oy, oz = (float(v) for v in vector)
+    camera_x, camera_y, camera_z = oz, -ox, -oy
+    cp, sp = math.cos(CAMERA_PITCH), math.sin(CAMERA_PITCH)
+    return (
+        cp * camera_x + sp * camera_z,
+        camera_y,
+        -sp * camera_x + cp * camera_z,
+    )
+
+
+def heading_axis_error_deg(estimated_optical, expected_optical):
+    """Signed heading error between unoriented tag-normal axes in base XY.
+
+    The detector's tag normal is an axis for this metric, so directions
+    separated by 180 degrees are equivalent. The result is wrapped to
+    [-90, 90] degrees and measures heading only, not tilt.
+    """
+    estimated = optical_vector_to_base(estimated_optical)
+    expected = optical_vector_to_base(expected_optical)
+    if (math.hypot(estimated[0], estimated[1]) < 1e-9
+            or math.hypot(expected[0], expected[1]) < 1e-9):
+        return None
+    estimated_heading = math.atan2(estimated[1], estimated[0])
+    expected_heading = math.atan2(expected[1], expected[0])
+    error = math.degrees(estimated_heading - expected_heading)
+    return (error + 90.0) % 180.0 - 90.0
+
+
 def rotate_quaternion(q, v):
     x, y, z, w = q
     # q v q^-1 using double cross product
@@ -214,16 +251,20 @@ def optical_frame_matches(tf_parent, image_frame):
 
 
 def comparison(config, position, quaternion=None):
-    """Pose error vs known Gazebo geometry at the commanded static base pose.
+    """Compare detector pose to known Gazebo geometry at the commanded base pose.
 
-    Translation is in camera optical axes. Normal-axis comparison uses
-    unsigned plate normal (not full roll/pitch/yaw from tag texture rotation).
+    The full translation error is measured in camera optical axes. The
+    2D ground-plane error converts that delta back to robot-base axes using
+    the calibrated camera pitch, then measures XY only. Heading error is the
+    wrapped azimuth difference between estimated and true tag-normal axes.
     """
     truth = expected_translation(config)
     if not all(math.isfinite(v) for v in position):
         return None
     delta = [float(position[i])-truth[i] for i in range(3)]
     err = math.sqrt(sum(v*v for v in delta))
+    ground_delta = optical_vector_to_base(delta)
+    ground_plane_error = math.hypot(ground_delta[0], ground_delta[1])
     measured_range = math.sqrt(sum(v*v for v in position))
     true_range = math.sqrt(sum(v*v for v in truth))
     bearing = math.degrees(math.atan2(position[0],position[2])) if position[2] else 90.0
@@ -231,10 +272,12 @@ def comparison(config, position, quaternion=None):
     diff_bearing = (bearing-true_bearing+180)%360-180
     result = {
         "position_error_m": err,
+        "ground_plane_error_m": ground_plane_error,
         "range_error_m": measured_range-true_range,
         "bearing_error_deg": diff_bearing,
         "true_range_m": true_range,
         "measured_range_m": measured_range,
+        "true_heading_deg": float(config["robot_yaw"]),
     }
     if quaternion is not None:
         normal = expected_normal(config)
@@ -242,6 +285,9 @@ def comparison(config, position, quaternion=None):
         dot = sum(normal[i]*estimated[i] for i in range(3))
         dot = max(-1.0, min(1.0, dot))
         result["normal_axis_error_deg"] = math.degrees(math.acos(abs(dot)))
+        heading_error = heading_axis_error_deg(estimated, normal)
+        if heading_error is not None:
+            result["heading_error_deg"] = heading_error
     return result
 
 
