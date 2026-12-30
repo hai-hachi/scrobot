@@ -148,6 +148,27 @@ The normal localizer's `max_tag_distance` is still 10 m, which is a
 20 m rendering far clip. The isolated AprilTags Lab can continue
 measuring detections and pose error beyond 10 m.
 
+**Production publish scope (legacy contract):**
+
+| Publish action | Production destination | Fields written |
+|---|---|---|
+| Camera | `src/scrobot_simulation/config/camera_calibration.yaml` | RGB width/height/FPS; depth width/height/FPS and enabled flag |
+| AprilTags | `src/scrobot_localization/config/court_landmarks.yaml` | `tag_edge_size`, `tag_height`, calculated `tag_mount_radius` |
+| AprilTags | `src/scrobot_perception/config/perception.yaml` | Detector `size` and all four `tag.sizes` entries |
+
+The AprilTags publication deliberately **does not** write localization or
+approach-distance policy. Those values are owned by
+`court_landmarks.yaml` and are currently:
+
+- `tag_global_localizer.max_tag_distance`: **10.0 m** (maximum range for a tag observation to be considered).
+- `tag_global_localizer.relocalization_max_distance`: **10.0 m** (additional range gate while relocalization acquisition is active).
+- `tag_approach_controller.max_detection_distance`: **10.0 m** (maximum detection range for the tag-approach controller).
+- `tag_approach_controller.default_target_distance`: **0.90 m** (default base-link stand-off target, not a maximum range).
+
+These settings were present in the main simulation configuration; the
+legacy Camera/AprilTags Publish actions did not change them. RGB noise is
+also lab-only and is never published.
+
 ### Reset pose errors and update all AprilTags together
 
 **Every successful robot relocation**, including each distance/heading sweep
