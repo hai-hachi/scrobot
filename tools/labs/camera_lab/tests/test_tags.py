@@ -644,7 +644,7 @@ class TagLabTests(TestCase):
             "distance_min":.6,"distance_max":1.0,"distance_step":.2,
             "fixed_distance":2.0,
             "angle_min":-30,"angle_max":30,"angle_step":15,
-            "duration_s":8.0,
+            "settling_time_s":1.0,
         }
         with mock.patch.object(lab,"tag_status",return_value={}):
             with self.assertRaisesRegex(ValueError,"CameraInfo is not ready"):
@@ -654,7 +654,40 @@ class TagLabTests(TestCase):
             with self.assertRaisesRegex(ValueError,"detector has not processed"):
                 lab.begin_sweep(payload)
 
-    def test_continuous_sweep_interpolates_path_and_records_live_robot_pose_samples(self):
+    def test_sweep_estimate_uses_number_of_waypoints_and_settling_time(self):
+        lab = server.Lab()
+        lab.mode = "apriltags"
+        lab.phase = "streaming"
+        payload = {
+            "kind": "distance", "tag_id": 0,
+            "distance_min": .6, "distance_max": 1.0, "distance_step": .2,
+            "fixed_distance": 2.0,
+            "angle_min": -30, "angle_max": 30, "angle_step": 15,
+            "settling_time_s": 1.2,
+        }
+        try:
+            with (
+                mock.patch.object(lab, "tag_status", return_value={
+                    "camera_info_valid": True, "detector_frames": 10,
+                }),
+                mock.patch.object(lab, "gz_set_robot_pose"),
+                mock.patch.object(lab, "write_tag_control"),
+                mock.patch.object(lab, "_write_sweep_trajectory"),
+                mock.patch.object(server.threading, "Thread") as worker,
+            ):
+                result = lab.begin_sweep(payload)
+            self.assertTrue(result["started"])
+            self.assertEqual(result["points"], 3)
+            self.assertEqual(result["settling_time_s"], 1.2)
+            self.assertEqual(result["estimated_total_s"], 4.2)
+            self.assertFalse(result["continuous"])
+            worker.return_value.start.assert_called_once()
+            with self.assertRaisesRegex(ValueError, "Settling time per step"):
+                lab.begin_sweep({**payload, "settling_time_s": .1})
+        finally:
+            lab.sweep_cancel.set()
+
+    def test_stepwise_sweep_holds_each_waypoint_and_records_pose_samples(self):
         clock = [100.0]
         class ClockOnlyWait:
             def is_set(self):
@@ -673,7 +706,7 @@ class TagLabTests(TestCase):
         lab.sweep = {"state": "running", "kind": "distance", "samples": [],
                      "duration_s": .3, "elapsed_s": 0.0,
                      "current": 0.0, "total": .3, "file": None}
-        poses = []
+        poses = [dict(geom.head_on_pose(0, .6, lab.tag), tag_id=0)]
         def move(data):
             poses.append(dict(data))
         seq = [0]
@@ -695,7 +728,7 @@ class TagLabTests(TestCase):
                 lab._run_sweep(1, ClockOnlyWait(), "distance", 0,
                                [.6, 1.0, 1.4], 2.0, .3, 100.0)
             self.assertEqual(lab.sweep["state"], "complete")
-            self.assertGreater(len(poses), 3)
+            self.assertEqual(len(poses), 3)
             expected_start = geom.head_on_pose(0, .6, lab.tag)["robot_x"]
             self.assertAlmostEqual(poses[0]["robot_x"], expected_start)
             self.assertGreater(poses[-1]["robot_x"], poses[0]["robot_x"])
@@ -705,7 +738,9 @@ class TagLabTests(TestCase):
             self.assertGreater(len(lab.sweep["samples"]), 0)
             self.assertTrue(Path(lab.sweep["file"]).is_file())
             report = __import__("json").loads(Path(lab.sweep["file"]).read_text())
-            self.assertEqual(report["duration_s"], .3)
+            self.assertEqual(report["settling_time_s"], .3)
+            self.assertEqual(report["estimated_total_s"], 1.5)
+            self.assertEqual(report["total_steps"], 3)
             self.assertGreater(len(report["trajectory"]), 3)
             self.assertTrue(report["samples"])
             closed_path = __import__("json").loads(
@@ -1026,9 +1061,15 @@ class TagLabTests(TestCase):
         for key in ("tagPane","courtmap","courtSurface","robotPose","tagSize","tagHeight","noiseSigma",
                     "tagImage","start","moveRobot","applyNoise",
                     "distanceRun","headingRun","distanceChart","headingChart",
-                    "duration","tagId","tagCpu"):
+                    "settlingTime","distanceTimeEstimate","headingTimeEstimate",
+                    "tagId","tagCpu"):
             self.assertIn(f'id="{key}"',html)
-        self.assertIn("duration_s",(LAB/"backend/runtime.py").read_text())
+        self.assertNotIn('id="duration"',html)
+        self.assertIn("settling_time_s",(LAB/"backend/runtime.py").read_text())
+        self.assertIn("estimated_total_s",(LAB/"backend/runtime.py").read_text())
+        self.assertIn("function sweepPointCount(start,end,step)",html)
+        self.assertIn("steps × ",html)
+        self.assertIn('current_step||0',html)
         monitor=(LAB/"tag_monitor.py").read_text()
         self.assertIn("estimate_robot_pose",monitor)
         self.assertIn("combine_robot_pose_estimates",monitor)
