@@ -233,6 +233,18 @@ class TagLabTests(TestCase):
             self.assertTrue(lab._set_sweep_pose_if_current(7, cancelled, pose))
             set_pose.assert_called_once_with(pose)
 
+    def test_true_camera_tag_range_uses_interpolated_ground_truth_pose(self):
+        cfg=geom.validate(dict(geom.TAG_DEFAULT))
+        truth={"x":cfg["robot_x"]+.35,
+               "y":cfg["robot_y"]-.20,
+               "yaw":cfg["robot_yaw"]+25.0}
+        pose_cfg={**cfg,"robot_x":truth["x"],
+                  "robot_y":truth["y"],"robot_yaw":truth["yaw"]}
+        expected=math.sqrt(sum(v*v for v in geom.expected_translation(pose_cfg)))
+        self.assertAlmostEqual(
+            geom.true_camera_tag_range(cfg,truth),expected,places=8
+        )
+
     def test_robot_pose_interpolation_wraps_heading_and_rejects_extrapolation(self):
         events = [{"t": 1.0, "x": 0.0, "y": 0.0, "yaw": 170.0},
                   {"t": 3.0, "x": 2.0, "y": 4.0, "yaw": -170.0}]
@@ -538,41 +550,135 @@ class TagLabTests(TestCase):
         self.assertIn('id="tagPipeline"',ui)
         self.assertIn('"tag_pipeline_hint": pipeline_hint',server_text)
 
-    def test_pose_service_request_and_explicit_gazebo_rejection(self):
-        # A sweep must move the real Gazebo camera model, not just change
-        # UI coordinates. Mock only the Gazebo service executable.
-        from types import SimpleNamespace
-        lab=server.Lab()
-        class Alive:
-            pid=12345
-            def poll(self):
-                return None
-        lab.mode="apriltags"
-        lab.procs["gazebo"]=Alive()
-        pose={**geom.TAG_DEFAULT, **geom.head_on_pose(
-            0, 2, geom.TAG_DEFAULT)}
-        try:
-            with mock.patch.object(server.subprocess,"run",
-                    return_value=SimpleNamespace(
-                        returncode=0,stdout="data: true\\n",stderr="")
-                    ) as command:
-                lab.gz_set_robot_pose(pose)
-                args=command.call_args.args[0]
-                self.assertIn("/world/camera_lab/set_pose",args)
-                self.assertIn("gz.msgs.Pose",args)
-                req=args[args.index("--req")+1]
-                self.assertIn('name: "camera_rig"',req)
-                self.assertIn("position:",req)
-                self.assertIn("orientation:",req)
-            with mock.patch.object(server.subprocess,"run",
-                    return_value=SimpleNamespace(
-                        returncode=0,stdout="data: false\\n",stderr="")):
-                with self.assertRaisesRegex(RuntimeError,
-                                            "did not accept camera rig pose"):
-                    lab.gz_set_robot_pose(pose)
-        finally:
-            lab.procs.clear()
-            lab.stop()
+    def test_pose_service_uses_persistent_transport_and_verifies_pose(self):
+        from types import ModuleType, SimpleNamespace
+
+        class FakePose:
+            def __init__(self):
+                self.name = ""
+                self.position = SimpleNamespace(x=0.0,y=0.0,z=0.0)
+                self.orientation = SimpleNamespace(x=0.0,y=0.0,z=0.0,w=1.0)
+
+        class FakePoseV:
+            def __init__(self, poses=()):
+                self.pose = list(poses)
+
+        class FakeBoolean:
+            def __init__(self):
+                self.data = False
+
+        class FakeNode:
+            instances = []
+
+            def __init__(self):
+                self.callback = None
+                self.requests = []
+                self.timeout_but_applied = True
+                self.reject = False
+                self.environment_at_creation = {
+                    key: __import__("os").environ.get(key)
+                    for key in ("GZ_PARTITION","GZ_IP")
+                }
+                type(self).instances.append(self)
+
+            def subscribe(self, message_type, topic, callback):
+                self.subscription = (message_type,topic)
+                self.callback = callback
+                return True
+
+            def request(self, service, request, request_type, reply_type, timeout):
+                self.requests.append(
+                    (service,request,request_type,reply_type,timeout))
+                reply = FakeBoolean()
+                if self.reject:
+                    return True, reply
+                if self.timeout_but_applied:
+                    self.timeout_but_applied = False
+                    self.publish_pose(request)
+                    return False, reply
+                reply.data = True
+                self.publish_pose(request)
+                return True, reply
+
+            def publish_pose(self, request):
+                pose = FakePose()
+                pose.name = "camera_rig"
+                pose.position.x = request.position.x
+                pose.position.y = request.position.y
+                pose.position.z = request.position.z
+                pose.orientation.x = request.orientation.x
+                pose.orientation.y = request.orientation.y
+                pose.orientation.z = request.orientation.z
+                pose.orientation.w = request.orientation.w
+                self.callback(FakePoseV([pose]))
+
+        gz = ModuleType("gz")
+        gz.__path__ = []
+        msgs = ModuleType("gz.msgs10")
+        msgs.__path__ = []
+        transport = ModuleType("gz.transport13")
+        transport.Node = FakeNode
+        pose_module = ModuleType("gz.msgs10.pose_pb2")
+        pose_module.Pose = FakePose
+        boolean_module = ModuleType("gz.msgs10.boolean_pb2")
+        boolean_module.Boolean = FakeBoolean
+        pose_v_module = ModuleType("gz.msgs10.pose_v_pb2")
+        pose_v_module.Pose_V = FakePoseV
+        modules = {
+            "gz":gz,"gz.msgs10":msgs,"gz.transport13":transport,
+            "gz.msgs10.pose_pb2":pose_module,
+            "gz.msgs10.boolean_pb2":boolean_module,
+            "gz.msgs10.pose_v_pb2":pose_v_module,
+        }
+
+        FakeNode.instances.clear()
+        with mock.patch.dict(sys.modules,modules), \
+             mock.patch.dict(server.os.environ,{
+                 "GZ_PARTITION":"before_camera_lab",
+                 "GZ_IP":"192.0.2.10",
+             }):
+            client = server.GazeboPoseClient({
+                "GZ_PARTITION":"scrobot_camera_lab_test_82",
+                "GZ_IP":"127.0.0.1",
+            })
+            node = client._node
+            self.assertEqual(len(FakeNode.instances),1)
+            self.assertEqual(node.environment_at_creation,{
+                "GZ_PARTITION":"scrobot_camera_lab_test_82",
+                "GZ_IP":"127.0.0.1",
+            })
+            # The server process environment is restored after Node creation.
+            self.assertEqual(server.os.environ["GZ_PARTITION"],
+                             "before_camera_lab")
+            self.assertEqual(server.os.environ["GZ_IP"],"192.0.2.10")
+            with mock.patch.object(
+                    server.GazeboPoseClient,"POSE_VERIFY_TIMEOUT_S",0.02):
+                # Simulate a lost response after Gazebo applied the pose.
+                result=client.set_pose(2.0,-1.0,math.radians(30))
+                self.assertTrue(result["verified"])
+                self.assertFalse(result["service_acknowledged"])
+                # A second waypoint reuses the same Transport Node.
+                second=client.set_pose(3.0,-1.5,math.radians(-15))
+                self.assertTrue(second["verified"])
+                self.assertTrue(second["service_acknowledged"])
+            self.assertEqual(len(FakeNode.instances),1)
+            self.assertEqual(len(node.requests),2)
+            for service,request,req_type,rep_type,timeout in node.requests:
+                self.assertEqual(
+                    service,"/world/camera_lab/set_pose/blocking")
+                self.assertIs(req_type,FakePose)
+                self.assertIs(rep_type,FakeBoolean)
+                self.assertEqual(
+                    timeout,server.GazeboPoseClient.REQUEST_TIMEOUT_MS)
+                self.assertEqual(request.name,"camera_rig")
+            self.assertEqual(
+                node.subscription,
+                (FakePoseV,"/world/camera_lab/pose/info"))
+            node.reject=True
+            with mock.patch.object(
+                    server.GazeboPoseClient,"POSE_VERIFY_TIMEOUT_S",0.02):
+                with self.assertRaisesRegex(RuntimeError,"explicitly rejected"):
+                    client.set_pose(4.0,-2.0,0.0)
 
     def test_parse_gazebo_model_pose_readback(self):
         output=(
@@ -591,42 +697,34 @@ class TagLabTests(TestCase):
         with self.assertRaisesRegex(RuntimeError,"did not include a pose"):
             server.Lab.parse_gazebo_model_pose("Model: [8]\\nName: camera_rig\\n")
 
-    def test_place_robot_confirms_gazebo_readback_before_persisting_pose(self):
-        from types import SimpleNamespace
+    def test_place_robot_persists_only_after_transport_pose_verification(self):
         class Alive:
             pid=23456
             def poll(self):
                 return None
-        output=(
-            "Requesting state for world [camera_lab].\n"
-            "Model: [8]\n"
-            "- Name: camera_rig\n"
-            "- Pose [ XYZ (m) ] [ RPY (rad) ]:\n"
-            "[1.000000 | 2.000000 | 0.000000]\n"
-            "[0.000000 | 0.000000 | -0.523599]\n"
-        )
+
         with tempfile.TemporaryDirectory() as td:
             folder=Path(td)
             with mock.patch.object(server,"RESULTS",folder):
                 lab=server.Lab()
                 lab.mode="apriltags"
                 lab.procs["gazebo"]=Alive()
-                replies=[
-                    SimpleNamespace(returncode=0,stdout="data: true\\n",stderr=""),
-                    SimpleNamespace(returncode=0,stdout=output,stderr=""),
-                ]
-                with (mock.patch.object(server.subprocess,"run",side_effect=replies) as command,
-                      mock.patch.object(lab,"environment",return_value={})):
-                    result=lab.place_robot({
-                        "robot_x":1.0,"robot_y":2.0,
-                        "robot_yaw":-30.0,"tag_id":1,
-                    })
-                self.assertEqual(command.call_count,2)
-                self.assertEqual(command.call_args_list[1].args[0],
-                                 ["gz","model","-m","camera_rig","--pose"])
-                self.assertAlmostEqual(result["gazebo_pose"]["robot_x"],1.0)
-                self.assertAlmostEqual(result["gazebo_pose"]["robot_y"],2.0)
-                self.assertAlmostEqual(result["gazebo_pose"]["robot_yaw"],-30.0,places=4)
+                data={"robot_x":1.0,"robot_y":2.0,
+                      "robot_yaw":-30.0,"tag_id":1}
+                with mock.patch.object(lab,"gz_set_robot_pose",
+                                       side_effect=RuntimeError("not verified")):
+                    with self.assertRaisesRegex(RuntimeError,"not verified"):
+                        lab.place_robot(data)
+                    self.assertFalse((folder/"tag_control.json").exists())
+                verified={"verified":True,"attempts":1,
+                          "robot_x":1.0,"robot_y":2.0,
+                          "robot_z":0.0,"robot_yaw":-30.0}
+                with mock.patch.object(lab,"gz_set_robot_pose",
+                                       return_value=verified) as set_pose:
+                    result=lab.place_robot(data)
+                set_pose.assert_called_once_with(mock.ANY, verify=True)
+                self.assertTrue(result["accuracy_reset"])
+                self.assertTrue(result["gazebo_pose"]["verified"])
                 saved=__import__("json").loads(
                     (folder/"tag_control.json").read_text())
                 self.assertEqual(saved["tag"]["robot_x"],1.0)
@@ -752,6 +850,16 @@ class TagLabTests(TestCase):
             self.assertIn("time-interpolated", report["accuracy_definition"])
             self.assertEqual(report["localization_tag_ids"], [0, 1, 2, 3])
             self.assertIn("same image", report["accuracy_definition"])
+
+    def test_sweep_charts_plot_ground_truth_range_and_heading_separately(self):
+        html=(LAB/"index.html").read_text()
+        self.assertIn("Distance sweep · 2D ground-plane error vs true range",html)
+        self.assertIn("Heading sweep · heading error vs true robot heading",html)
+        self.assertIn('"true_range_m","position_error_m"',html)
+        self.assertIn('"true_heading_deg","heading_error_deg"',html)
+        plot=html[html.index("function drawSweepPlot"):html.index("function renderCameraInfrastructure")]
+        self.assertNotIn("yaxis2",plot)
+        self.assertNotIn("Elapsed time (s)",plot)
 
     def test_apriltag_dashboard_reports_tf_rejections_and_sweep_errors(self):
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
