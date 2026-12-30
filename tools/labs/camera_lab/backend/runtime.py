@@ -457,98 +457,98 @@ class Lab:
     def stop(self):
         with self.lifecycle_lock:
             with self.lock:
-                                        self.sweep_cancel.set()
-                                        self.sweep_id += 1
-                                        failures = []
-                                        for name in reversed(list(self.procs)):
-                                                proc = self.procs.get(name)
-                                                if not stop_process(proc):
-                                                        failures.append(f"{name} (PID {getattr(proc, 'pid', 'unknown')})")
-                                                        # Keep the Popen handle and log registered. A later Stop
-                                                        # can retry cleanup; Start must not overwrite this owner.
-                                                        continue
-                                                self.procs.pop(name, None)
-                                                log = self.logs.pop(name, None)
-                                                if log is not None:
-                                                        log.close()
-                                        if failures:
-                                                self.phase = "failed"
-                                                self.error = (
-                                                        "Could not terminate owned process group(s): "
-                                                        + ", ".join(failures)
-                                                        + ". A new simulation will not be started."
-                                                )
-                                                raise RuntimeError(self.error)
+                self.sweep_cancel.set()
+                self.sweep_id += 1
+                failures = []
+                for name in reversed(list(self.procs)):
+                        proc = self.procs.get(name)
+                        if not stop_process(proc):
+                                failures.append(f"{name} (PID {getattr(proc, 'pid', 'unknown')})")
+                                # Keep the Popen handle and log registered. A later Stop
+                                # can retry cleanup; Start must not overwrite this owner.
+                                continue
+                        self.procs.pop(name, None)
+                        log = self.logs.pop(name, None)
+                        if log is not None:
+                                log.close()
+                if failures:
+                        self.phase = "failed"
+                        self.error = (
+                                "Could not terminate owned process group(s): "
+                                + ", ".join(failures)
+                                + ". A new simulation will not be started."
+                        )
+                        raise RuntimeError(self.error)
 
-                                        # A previous backend instance may have exited before its Popen
-                                        # registry was available to this Lab object. Recover only processes
-                                        # carrying this Camera Lab's reserved partition and known commands.
-                                        stale_groups = find_camera_process_groups()
-                                        stale_failures = []
-                                        for pgid, members in sorted(stale_groups.items(), reverse=True):
-                                                if pgid == os.getpgrp():
-                                                        stale_failures.append(
-                                                                f"refusing to signal backend group {pgid}")
-                                                        continue
-                                                if not stop_process_group(pgid, timeouts=(2, 2, 1)):
-                                                        stale_failures.append(
-                                                                f"PGID {pgid} (PIDs {','.join(map(str, members))})")
-                                        if stale_failures:
-                                                self.phase = "failed"
-                                                self.error = (
-                                                        "Could not recover previous Camera Lab process group(s): "
-                                                        + ", ".join(stale_failures)
-                                                        + ". A new simulation will not be started."
-                                                )
-                                                raise RuntimeError(self.error)
+                # A previous backend instance may have exited before its Popen
+                # registry was available to this Lab object. Recover only processes
+                # carrying this Camera Lab's reserved partition and known commands.
+                stale_groups = find_camera_process_groups()
+                stale_failures = []
+                for pgid, members in sorted(stale_groups.items(), reverse=True):
+                        if pgid == os.getpgrp():
+                                stale_failures.append(
+                                        f"refusing to signal backend group {pgid}")
+                                continue
+                        if not stop_process_group(pgid, timeouts=(2, 2, 1)):
+                                stale_failures.append(
+                                        f"PGID {pgid} (PIDs {','.join(map(str, members))})")
+                if stale_failures:
+                        self.phase = "failed"
+                        self.error = (
+                                "Could not recover previous Camera Lab process group(s): "
+                                + ", ".join(stale_failures)
+                                + ". A new simulation will not be started."
+                        )
+                        raise RuntimeError(self.error)
 
-                                        # Reuse the Transport Node after restart, but discard samples
-                                        # from the world that has just stopped.
-                                        if self._gz_pose_client is not None:
-                                                self._gz_pose_client.invalidate()
-                                        (RESULTS / "meter.json").unlink(missing_ok=True)
-                                        (RESULTS / "tag_status.json").unlink(missing_ok=True)
-                                        (RESULTS / "tag_preview.jpg").unlink(missing_ok=True)
-                                        self.previous_cpu.clear()
-                                        self.previous_time = None
-                                        self.phase = "stopped"
-                                        self.sweep = {"state": "idle", "kind": None, "rows": []}
-                                        return {"stopped": True}
+                # Reuse the Transport Node after restart, but discard samples
+                # from the world that has just stopped.
+                if self._gz_pose_client is not None:
+                        self._gz_pose_client.invalidate()
+                (RESULTS / "meter.json").unlink(missing_ok=True)
+                (RESULTS / "tag_status.json").unlink(missing_ok=True)
+                (RESULTS / "tag_preview.jpg").unlink(missing_ok=True)
+                self.previous_cpu.clear()
+                self.previous_time = None
+                self.phase = "stopped"
+                self.sweep = {"state": "idle", "kind": None, "rows": []}
+                return {"stopped": True}
 
     def start(self, data):
         cfg = validate_camera_settings(data)
         with self.lifecycle_lock:
             self.stop()
             with self.lock:
-                                                self.settings = cfg
-                                                self.mode = "camera"
-                                                self.error = None
-                                                try:
-                                                        light_settings = lighting_calibration()
-                                                        path = world(cfg, RESULTS / "world.sdf", lighting=light_settings)
-                                                        cap_world(path, path, read_speed("camera"))
-                                                        self.lighting_used = light_settings
-                                                        # Gazebo is headless; no GUI, controllers, tags or YOLO.
-                                                        self.launch("gazebo", ["gz", "sim", "-r", "-s", "-v", "3", path])
-                                                        topics = ["/camera_lab/color"]
-                                                        if cfg["depth_enabled"]:
-                                                                topics.append("/camera_lab/depth")
-                                                        self.launch("image_bridge", [
-                                                                "ros2", "run", "ros_gz_image", "image_bridge", *topics,
-                                                                "--ros-args", "-p", "qos:=sensor_data"
-                                                        ])
-                                                        self.launch("monitor", [
-                                                                sys.executable, str(HERE / "monitor.py"),
-                                                                str(RESULTS / "meter.json"),
-                                                                "true" if cfg["depth_enabled"] else "false"
-                                                        ])
-                                                        self.phase = "starting"
-                                                except (OSError, ValueError) as exc:
-                                                        self.error = str(exc)
-                                                        self.stop()
-                                                        self.phase = "failed"
-                                                        raise
-                                                return {"started": True, "settings": dict(cfg)}
+                self.settings = cfg
+                self.mode = "camera"
+                self.error = None
+                try:
+                        light_settings = lighting_calibration()
+                        path = world(cfg, RESULTS / "world.sdf", lighting=light_settings)
+                        cap_world(path, path, read_speed("camera"))
+                        self.lighting_used = light_settings
+                        # Gazebo is headless; no GUI, controllers, tags or YOLO.
+                        self.launch("gazebo", ["gz", "sim", "-r", "-s", "-v", "3", path])
+                        topics = ["/camera_lab/color"]
+                        if cfg["depth_enabled"]:
+                                topics.append("/camera_lab/depth")
+                        self.launch("image_bridge", [
+                                "ros2", "run", "ros_gz_image", "image_bridge", *topics,
+                                "--ros-args", "-p", "qos:=sensor_data"
+                        ])
+                        self.launch("monitor", [
+                                sys.executable, str(HERE / "monitor.py"),
+                                str(RESULTS / "meter.json"),
+                                "true" if cfg["depth_enabled"] else "false"
+                        ])
+                        self.phase = "starting"
+                except (OSError, ValueError) as exc:
+                        self.error = str(exc)
+                        self.stop()
+                        self.phase = "failed"
+                        raise
+                return {"started": True, "settings": dict(cfg)}
 
     def _write_tag_control_snapshot(self):
         """Persist the current pose without opening a new accuracy epoch."""
@@ -584,61 +584,61 @@ class Lab:
         with self.lifecycle_lock:
             self.stop()
             with self.lock:
-                                                self.settings = cfg
-                                                self.tag = tag
-                                                self.mode = "apriltags"
-                                                self.error = None
-                                                try:
-                                                        # Generate current genuine 16h5 tag textures and meshes. Never
-                                                        # change production model files or court_landmarks.yaml.
-                                                        light_settings = lighting_calibration()
-                                                        model, params = generate_tags(tag, RESULTS)
-                                                        path = tag_world(cfg, tag, RESULTS / "world.sdf", model,
-                                                                                          lighting=light_settings)
-                                                        cap_world(path, path, read_speed("camera"))
-                                                        self.lighting_used = light_settings
-                                                        detector = detector_yaml(
-                                                                tag, RESULTS / "tag_detector.yaml")
-                                                        bridge_cfg = camera_info_bridge_yaml(
-                                                                RESULTS / "camera_info_bridge.yaml")
-                                                        self.write_tag_control()
-                                                        self.launch("gazebo", [
-                                                                "gz", "sim", "-r", "-s", "-v", "3", path])
-                                                        topics = ["/camera_lab/color"]
-                                                        if cfg["depth_enabled"]:
-                                                                topics.append("/camera_lab/depth")
-                                                        self.launch("image_bridge", [
-                                                                "ros2", "run", "ros_gz_image", "image_bridge", *topics,
-                                                                "--ros-args", "-p", "qos:=sensor_data"])
-                                                        self.launch("info_bridge", [
-                                                                "ros2", "run", "ros_gz_bridge", "parameter_bridge",
-                                                                "--ros-args", "-p", f"config_file:={bridge_cfg}"])
-                                                        self.launch("monitor", [
-                                                                sys.executable, str(HERE / "monitor.py"),
-                                                                str(RESULTS / "meter.json"),
-                                                                "true" if cfg["depth_enabled"] else "false"])
-                                                        self.launch("tag_monitor", [
-                                                                sys.executable, str(HERE / "tag_monitor.py"), str(RESULTS)])
-                                                        self.launch("detector", [
-                                                                "ros2", "run", "apriltag_ros", "apriltag_node",
-                                                                "--ros-args", "--params-file", str(detector),
-                                                                "-r", "__node:=apriltag",
-                                                                "-r", "image_rect:=/camera_lab/tag/image_rect",
-                                                                "-r", "camera_info:=/camera_lab/tag/camera_info",
-                                                                "-r", "detections:=/camera_lab/detections"])
-                                                        self.phase = "starting"
-                                                except (OSError, ValueError, subprocess.CalledProcessError,
-                                                                subprocess.TimeoutExpired) as exc:
-                                                        self.error = str(exc)
-                                                        self.stop()
-                                                        self.phase = "failed"
-                                                        raise
-                                                return {"started": True, "mode": "apriltags",
-                                                                "tag": self.tag, "camera": dict(cfg),
-                                                                "camera_source": "selected camera controls",
-                                                                "lighting_source": str(lab_yaml_path("lighting")),
-                                                                "tag_mount_radius": mount_radius(tag["size"]),
-                                                                "world": path}
+                self.settings = cfg
+                self.tag = tag
+                self.mode = "apriltags"
+                self.error = None
+                try:
+                        # Generate current genuine 16h5 tag textures and meshes. Never
+                        # change production model files or court_landmarks.yaml.
+                        light_settings = lighting_calibration()
+                        model, params = generate_tags(tag, RESULTS)
+                        path = tag_world(cfg, tag, RESULTS / "world.sdf", model,
+                                                          lighting=light_settings)
+                        cap_world(path, path, read_speed("camera"))
+                        self.lighting_used = light_settings
+                        detector = detector_yaml(
+                                tag, RESULTS / "tag_detector.yaml")
+                        bridge_cfg = camera_info_bridge_yaml(
+                                RESULTS / "camera_info_bridge.yaml")
+                        self.write_tag_control()
+                        self.launch("gazebo", [
+                                "gz", "sim", "-r", "-s", "-v", "3", path])
+                        topics = ["/camera_lab/color"]
+                        if cfg["depth_enabled"]:
+                                topics.append("/camera_lab/depth")
+                        self.launch("image_bridge", [
+                                "ros2", "run", "ros_gz_image", "image_bridge", *topics,
+                                "--ros-args", "-p", "qos:=sensor_data"])
+                        self.launch("info_bridge", [
+                                "ros2", "run", "ros_gz_bridge", "parameter_bridge",
+                                "--ros-args", "-p", f"config_file:={bridge_cfg}"])
+                        self.launch("monitor", [
+                                sys.executable, str(HERE / "monitor.py"),
+                                str(RESULTS / "meter.json"),
+                                "true" if cfg["depth_enabled"] else "false"])
+                        self.launch("tag_monitor", [
+                                sys.executable, str(HERE / "tag_monitor.py"), str(RESULTS)])
+                        self.launch("detector", [
+                                "ros2", "run", "apriltag_ros", "apriltag_node",
+                                "--ros-args", "--params-file", str(detector),
+                                "-r", "__node:=apriltag",
+                                "-r", "image_rect:=/camera_lab/tag/image_rect",
+                                "-r", "camera_info:=/camera_lab/tag/camera_info",
+                                "-r", "detections:=/camera_lab/detections"])
+                        self.phase = "starting"
+                except (OSError, ValueError, subprocess.CalledProcessError,
+                                subprocess.TimeoutExpired) as exc:
+                        self.error = str(exc)
+                        self.stop()
+                        self.phase = "failed"
+                        raise
+                return {"started": True, "mode": "apriltags",
+                                "tag": self.tag, "camera": dict(cfg),
+                                "camera_source": "selected camera controls",
+                                "lighting_source": str(lab_yaml_path("lighting")),
+                                "tag_mount_radius": mount_radius(tag["size"]),
+                                "world": path}
 
     def update_all_tag_geometry(self, data):
         """Apply common size/height to IDs 0-3 in one scene restart."""
@@ -1324,12 +1324,17 @@ class Lab:
                 fault_reason = self.error or "Camera Lab runtime is failed."
 
             if fault_reason:
-                self._cleanup_runtime_fault(fault_reason)
-                running = {
-                    name: proc.poll() is None
-                    for name, proc in self.procs.items()
-                }
-                obs = self.monitor() if self.procs else {}
+                if (self._cleanup_thread is None
+                        or not self._cleanup_thread.is_alive()):
+                    self.error = fault_reason
+                    self.phase = "failed"
+                    self._cleanup_thread = threading.Thread(
+                        target=self._cleanup_runtime_fault,
+                        args=(fault_reason,),
+                        name="camera-lab-cleanup",
+                        daemon=True,
+                    )
+                    self._cleanup_thread.start()
 
             if self.phase in ("starting", "streaming") and obs:
                 rgb = obs.get("streams", {}).get("color") or {}
@@ -1407,14 +1412,9 @@ class Lab:
                 path = RESULTS / (name + ".log")
                 if path.is_file():
                     logs[name] = clean_tail(path, 1800)
-            saved_camera = read_lab_yaml("camera")
-            saved_tags_raw = read_lab_yaml("apriltags")
-            # Normalize older saved YAML that predates the production
-            # localization/approach fields before comparing or publishing.
-            saved_tags = (
-                validate_tag(saved_tags_raw)
-                if saved_tags_raw is not None else None
-            )
+            config_snapshot = self._configuration_snapshot()
+            saved_camera = config_snapshot["camera"]
+            saved_tags = config_snapshot["apriltags"]
             gazebo_process = self.procs.get("gazebo")
             rgb = (obs.get("streams") or {}).get("color") or {}
             runtime_contract = runtime_status(
@@ -1444,24 +1444,35 @@ class Lab:
             return {
                 "runtime_contract": runtime_contract,
                 "lab_yaml": {
-                    "camera": {"path": str(lab_yaml_path("camera")),
-                               "saved": saved_camera is not None,
-                               "matches_running": saved_camera == self.settings},
-                    "apriltags": {"path": str(lab_yaml_path("apriltags")),
-                                  "saved": saved_tags is not None,
-                                  "matches_running": saved_tags == self.tag},
-                    "lighting": {"path": str(lab_yaml_path("lighting")),
-                                 "source": "Lighting Lab saved YAML",
-                                 "lights": (
-                                     self.lighting_used["lights"]["rows"] *
-                                     self.lighting_used["lights"]["cols"]
-                                 ) if self.lighting_used else None,
-                                 "loaded": self.lighting_used is not None,
-                                 "saved_changed_since_start": (
-                                     self.lighting_used is not None and
-                                     self.lighting_used != lighting_calibration()
-                                 )},
+                    "camera": {
+                        "path": str(lab_yaml_path("camera")),
+                        "saved": saved_camera is not None,
+                        "matches_running": saved_camera == self.settings,
+                        "error": config_snapshot["errors"].get("camera"),
+                    },
+                    "apriltags": {
+                        "path": str(lab_yaml_path("apriltags")),
+                        "saved": saved_tags is not None,
+                        "matches_running": saved_tags == self.tag,
+                        "error": config_snapshot["errors"].get("apriltags"),
+                    },
+                    "lighting": {
+                        "path": str(lab_yaml_path("lighting")),
+                        "source": "Lighting Lab saved YAML",
+                        "lights": (
+                            config_snapshot["lighting"]["lights"]["rows"]
+                            * config_snapshot["lighting"]["lights"]["cols"]
+                        ) if config_snapshot["lighting"] else None,
+                        "loaded": config_snapshot["lighting"] is not None,
+                        "saved_changed_since_start": (
+                            self.lighting_used is not None
+                            and config_snapshot["lighting"] is not None
+                            and self.lighting_used != config_snapshot["lighting"]
+                        ),
+                        "error": config_snapshot["errors"].get("lighting"),
+                    },
                 },
+                "configuration_errors": dict(config_snapshot["errors"]),
                 "phase": self.phase,
                 "error": self.error,
                 "mode": self.mode,
@@ -1472,13 +1483,7 @@ class Lab:
                 "tag_observation": tag_obs,
                 "tag_epoch": self.tag_epoch,
                 "tag_pipeline_hint": pipeline_hint,
-                "tag_publication": (
-                    tag_publish_status(validate_tag(saved_tags))
-                    if saved_tags is not None else {
-                        "matches_lab": False, "error": None,
-                        "paths": [], "message": "Save AprilTags Lab YAML first",
-                    }
-                ),
+                "tag_publication": config_snapshot["tag_publication"],
                 "sweep": dict(self.sweep),
                 "settings": self.settings,
                 "expected": expected_mb_s(self.settings),
