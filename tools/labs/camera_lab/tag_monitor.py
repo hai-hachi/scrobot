@@ -265,6 +265,7 @@ class TagMonitor(Node):
                 "detection_seen": None,
                 "detected_ids": None,
                 "candidates": {},
+                "weights": {},
             }
             self.pending_pose_frames[image_key] = frame
         return frame
@@ -329,13 +330,30 @@ class TagMonitor(Node):
                 self.pending_pose_frames.pop(image_key, None)
                 self._mark_pose_stamp_processed(image_key)
 
+    @staticmethod
+    def _detection_quality_weight(detection):
+        """Convert AprilTag detector confidence into a positive fusion weight."""
+        try:
+            margin = float(detection.get("margin", 0.0))
+            hamming = max(0, int(detection.get("hamming", 0)))
+        except (TypeError, ValueError):
+            return 0.05
+        if not math.isfinite(margin):
+            margin = 0.0
+        return max(0.05, max(0.0, margin) / 100.0) / (1 + hamming)
+
     def _record_robot_pose(self, image_key, frame):
         arrival = self.image_wall_times.get(image_key)
-        estimates = list(frame["candidates"].values())
+        candidate_ids = list(frame["candidates"])
+        estimates = [frame["candidates"][tag_id] for tag_id in candidate_ids]
+        weights = [
+            frame.get("weights", {}).get(tag_id, 1.0)
+            for tag_id in candidate_ids
+        ]
         if arrival is None or not estimates:
             return
         try:
-            estimate = combine_robot_pose_estimates(estimates)
+            estimate = combine_robot_pose_estimates(estimates, weights=weights)
             trajectory = self.read_trajectory()
             if trajectory and trajectory.get("active", True):
                 truth = interpolate_robot_pose(
@@ -407,6 +425,9 @@ class TagMonitor(Node):
             if image_key not in self.processed_pose_stamp_set:
                 frame = self._pending_pose_frame(image_key, now)
                 frame["detected_ids"] = set(detected_ids)
+                frame["weights"] = {
+                    item["id"]: self._detection_quality_weight(item) for item in ds
+                }
                 frame["detection_seen"] = now
         else:
             self.pending_pose_frames.pop(image_key, None)

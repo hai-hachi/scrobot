@@ -392,28 +392,78 @@ def estimate_robot_pose(config, translation, quaternion):
     }
 
 
-def combine_robot_pose_estimates(estimates):
-    """Fuse same-image robot-pose candidates from every visible known tag.
+def combine_robot_pose_estimates(
+    estimates, weights=None, *, position_gate_m=0.35, heading_gate_deg=15.0
+):
+    """Robustly fuse pose candidates from every visible tag in one image.
 
-    Position is the arithmetic mean of the per-tag world-frame estimates.
-    Heading uses a circular mean so values around -180/180 degrees combine
-    correctly. This is spatial multi-tag fusion for one image, not temporal
-    filtering across camera frames.
+    Candidate consensus is selected by inlier count, then summed detection
+    quality. Candidates outside the position/heading gates do not pull the
+    estimate away from the agreeing tags. The inlier estimates are combined
+    with a quality-weighted position mean and circular heading mean.
     """
     poses = list(estimates)
     if not poses:
         raise ValueError("At least one robot-pose estimate is required")
+    if (not math.isfinite(float(position_gate_m)) or position_gate_m <= 0
+            or not math.isfinite(float(heading_gate_deg))
+            or heading_gate_deg <= 0):
+        raise ValueError("Fusion inlier gates must be finite and positive")
+
     values = []
     for pose in poses:
         x, y, yaw = (float(pose[key]) for key in ("x", "y", "yaw"))
         if not all(math.isfinite(value) for value in (x, y, yaw)):
             raise ValueError("Robot-pose estimates must contain finite values")
         values.append((x, y, yaw))
-    count = len(values)
-    mean_x = sum(value[0] for value in values) / count
-    mean_y = sum(value[1] for value in values) / count
-    sin_sum = sum(math.sin(math.radians(value[2])) for value in values)
-    cos_sum = sum(math.cos(math.radians(value[2])) for value in values)
+
+    if weights is None:
+        quality = [1.0] * len(values)
+    else:
+        quality = [float(value) for value in weights]
+        if len(quality) != len(values):
+            raise ValueError("Pose weights must match the number of estimates")
+        if not all(math.isfinite(value) and value > 0 for value in quality):
+            raise ValueError("Pose weights must be finite and positive")
+
+    def yaw_error(a, b):
+        return abs((a - b + 180.0) % 360.0 - 180.0)
+
+    neighborhoods = []
+    for index, reference in enumerate(values):
+        inliers = []
+        residual = 0.0
+        for candidate_index, candidate in enumerate(values):
+            position_error = math.hypot(
+                candidate[0] - reference[0], candidate[1] - reference[1]
+            )
+            heading_error = yaw_error(candidate[2], reference[2])
+            if (position_error <= float(position_gate_m)
+                    and heading_error <= float(heading_gate_deg)):
+                inliers.append(candidate_index)
+                residual += (
+                    position_error / float(position_gate_m)
+                    + heading_error / float(heading_gate_deg)
+                )
+        neighborhoods.append((
+            len(inliers),
+            sum(quality[item] for item in inliers),
+            -residual,
+            inliers,
+        ))
+
+    # The medoid with the largest agreeing group wins. Detection quality breaks
+    # ties, and normalized residual provides a deterministic final tie-break.
+    selected = max(neighborhoods, key=lambda item: item[:3])[3]
+    total_weight = sum(quality[index] for index in selected)
+    mean_x = sum(values[i][0] * quality[i] for i in selected) / total_weight
+    mean_y = sum(values[i][1] * quality[i] for i in selected) / total_weight
+    sin_sum = sum(
+        math.sin(math.radians(values[i][2])) * quality[i] for i in selected
+    )
+    cos_sum = sum(
+        math.cos(math.radians(values[i][2])) * quality[i] for i in selected
+    )
     if math.hypot(sin_sum, cos_sum) < 1e-12:
         raise ValueError("Robot-pose headings do not have a defined circular mean")
     mean_yaw = math.degrees(math.atan2(sin_sum, cos_sum))
