@@ -1060,7 +1060,13 @@ class Lab:
                 if path.is_file():
                     logs[name] = clean_tail(path, 1800)
             saved_camera = read_lab_yaml("camera")
-            saved_tags = read_lab_yaml("apriltags")
+            saved_tags_raw = read_lab_yaml("apriltags")
+            # Normalize older saved YAML that predates the production
+            # localization/approach fields before comparing or publishing.
+            saved_tags = (
+                validate_tag(saved_tags_raw)
+                if saved_tags_raw is not None else None
+            )
             gazebo_process = self.procs.get("gazebo")
             rgb = (obs.get("streams") or {}).get("color") or {}
             runtime_contract = runtime_status(
