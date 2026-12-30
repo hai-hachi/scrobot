@@ -603,6 +603,9 @@ class TagLabTests(TestCase):
         lab.mode = "apriltags"
         lab.phase = "streaming"
         lab.sweep_id = 1
+        gazebo = mock.Mock()
+        gazebo.poll.return_value = None
+        lab.procs["gazebo"] = gazebo
         lab.sweep = {"state": "running", "kind": "distance", "samples": [],
                      "duration_s": .3, "elapsed_s": 0.0,
                      "current": 0.0, "total": .3, "file": None}
@@ -646,6 +649,8 @@ class TagLabTests(TestCase):
             self.assertFalse(closed_path["active"])
             self.assertTrue((Path(td) / "tag_control.json").is_file())
             self.assertIn("time-interpolated", report["accuracy_definition"])
+            self.assertEqual(report["localization_tag_ids"], [0, 1, 2, 3])
+            self.assertIn("same image", report["accuracy_definition"])
 
     def test_apriltag_dashboard_reports_tf_rejections_and_sweep_errors(self):
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
@@ -853,10 +858,10 @@ class TagLabTests(TestCase):
         self.assertIn("self.fresh_image_stamps = deque(maxlen=250)",monitor)
         self.assertIn("self.fresh_image_stamps.append(stamp_key(out.header))",
                       monitor)
-        self.assertIn("if stamp_key(msg.header) not in self.fresh_image_stamps:",
-                      monitor)
-        self.assertIn("if stamp_key(tf.header) not in self.fresh_image_stamps:",
-                      monitor)
+        self.assertIn("image_key = stamp_key(msg.header)",monitor)
+        self.assertIn("if image_key not in self.fresh_image_stamps:",monitor)
+        self.assertIn("image_key = stamp_key(transform.header)",monitor)
+        self.assertIn("if image_key not in self.fresh_image_stamps:",monitor)
         server_code=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         self.assertIn('"tag_epoch": self.tag_epoch',server_code)
         self.assertIn('"accuracy_reset": True',server_code)
