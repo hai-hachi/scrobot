@@ -190,20 +190,42 @@ class CameraLabTests(TestCase):
             lab.procs.clear()
             lab.phase = "stopped"
 
+        class DeferredThread:
+            def __init__(self, target, args, **kwargs):
+                self.target = target
+                self.args = args
+                self.started = False
+                self.finished = False
+
+            def start(self):
+                self.started = True
+
+            def join(self, timeout=None):
+                if self.started and not self.finished:
+                    self.finished = True
+                    self.target(*self.args)
+
+            def is_alive(self):
+                return self.started and not self.finished
+
         with (
             mock.patch.object(lab, "stop", side_effect=stop_owned_runtime) as stop,
+            mock.patch.object(server.threading, "Thread", DeferredThread),
             mock.patch.object(lab, "monitor", return_value={}),
             mock.patch.object(lab, "tag_status", return_value={}),
             mock.patch.object(lab, "resources", return_value={}),
             mock.patch.object(server, "runtime_status", return_value={}),
-            mock.patch.object(server, "read_lab_yaml", return_value=None),
         ):
             status = lab.status()
+            self.assertEqual(status["phase"], "failed")
+            self.assertIn("info_bridge", status["error"])
+            self.assertTrue(lab._cleanup_thread.is_alive())
+            self.assertFalse(stop.called)
+            lab._cleanup_thread.join(timeout=1.0)
 
         stop.assert_called_once()
-        self.assertEqual(status["phase"], "failed")
-        self.assertIn("info_bridge", status["error"])
-        self.assertEqual(status["processes"], {})
+        self.assertEqual(lab.phase, "stopped")
+        self.assertEqual(lab.procs, {})
 
     def test_server_uses_only_camera_and_image_bridge(self):
         lab=server.Lab()
