@@ -1236,8 +1236,9 @@ body.sc-camera #tagTelemetry .stat strong{font-size:20px;line-height:1.2}
 body.sc-camera #tagTelemetry .stat span{font-size:11px;line-height:1.4}
 body.sc-camera .sc-sweep-workspace{
  display:grid;grid-template-columns:minmax(170px,1fr) minmax(0,7fr);
- gap:var(--sc-space-md,12px);align-items:start;
+ gap:var(--sc-space-md,12px);align-items:start;min-width:0;
 }
+body.sc-camera .sc-sweep-workspace>*{min-width:0;width:100%;}
 body.sc-camera .sc-sweep-controls{
  display:grid;grid-template-columns:minmax(0,1fr);
  gap:var(--sc-space-sm,8px);align-content:start;min-width:0;
@@ -1460,6 +1461,7 @@ body.sc-camera .sc-sweep-results>.scroll table{
     <button class="primary" id="headingRun">Run Heading Sweep</button>
     <p id="headingTimeEstimate" class="hint sc-description">Estimated heading sweep time: —</p>
     <button id="cancelSweep">Cancel Experiment</button><a id="downloadSweep" href="/api/tag/sweep/result" target="_blank" rel="noopener">View saved sweep JSON</a>
+   </div>
    <div class="sc-sweep-results">
     <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
     <div id="tagCharts"><div class="sc-chart-panel"><h3>Distance sweep · 2D ground-plane error vs true range</h3><div id="distanceChart" class="sc-plotly-chart" role="img" aria-label="Distance sweep: 2D ground-plane position error against true camera-to-tag range"></div></div><div class="sc-chart-panel"><h3>Heading sweep · heading error vs true robot heading</h3><div id="headingChart" class="sc-plotly-chart" role="img" aria-label="Heading sweep: robot heading error against true robot heading"></div></div></div>
