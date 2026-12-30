@@ -224,7 +224,8 @@ class CameraLabTests(TestCase):
             lab._cleanup_thread.join(timeout=1.0)
 
         stop.assert_called_once()
-        self.assertEqual(lab.phase, "stopped")
+        # Cleanup completed, but retain the failed phase/reason for diagnostics.
+        self.assertEqual(lab.phase, "failed")
         self.assertEqual(lab.procs, {})
 
     def test_server_uses_only_camera_and_image_bridge(self):
