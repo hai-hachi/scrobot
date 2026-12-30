@@ -52,11 +52,24 @@ does not prove that Gazebo failed to apply the request. The blocking call
 runs without holding the dashboard's global state lock, so status polling
 remains responsive during a slow relocation.
 
-The sweep charts are metric-specific: distance sweep plots **Range RMSE
-(m) against tag distance (m)**; heading sweep plots **Bearing RMSE (°)
-against robot heading offset (°)**. Detection percentage and the other
-accuracy/throughput metrics remain available in the results table and
-saved JSON, not as a second series on either plot.
+The sweep charts use measured ground-truth coordinates and one error
+series each:
+
+- **Distance sweep:** world-horizontal **2D ground-plane position RMSE
+  (m)** against the **true camera-to-tag range (m)**. The 2D error is the
+  XY norm in the Gazebo ground plane. The detector's optical-frame
+  translation delta is converted back through the calibrated 15° camera
+  pitch before its vertical component is discarded.
+- **Heading sweep:** **heading-axis error RMSE (°)** against the **true
+  robot yaw (°)** from the pose sent to Gazebo. The heading error compares
+  the observed and expected AprilTag normal azimuths in robot-base XY,
+  wraps the difference to ±90°, and treats the tag normal as an
+  unoriented axis. It measures heading only, not full 3D tag orientation.
+
+The chart x values are the computed ground truth, not the requested
+sweep offset or nominal distance. Detection percentage and the other
+accuracy/throughput metrics remain in the results table and saved JSON,
+not as a second series on either plot.
 
 ### Optional Gazebo desktop UI
 
@@ -320,8 +333,9 @@ at the fixed location while rotating. 0° means it faces the tag.
 
 Both modes stop the robot at every pose, wait for image/TF queues to
 settle, then collect measurements for the selected dwell time. The
-dashboard plots **translation RMSE and detection success** against
-distance or heading offset, shows progress and offers Cancel.
+dashboard plots 2D ground-plane position error against true camera-to-tag
+range for distance sweeps, and heading-axis error against true robot yaw
+for heading sweeps. It shows progress and offers Cancel.
 
 Completed sweeps are automatically saved to
 `evaluation_results/camera_lab/tag_sweeps/apriltag_*.json`, preserving
