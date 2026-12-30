@@ -346,14 +346,22 @@ minimum/maximum angle offsets, and angular interpolation step (within
 ±90°). The robot stays at the fixed location while rotating. 0° means
 it faces the tag.
 
-The interpolation step controls the resolution of the commanded path;
-there is no fixed 45-point cap. Both sweeps run for the selected duration,
-update the robot pose at 10 Hz, collect timestamp-matched fused pose
-samples, and offer Cancel. The plots display a robust-smoothed trend;
-brief detector dropouts do not fragment the line, while longer periods
-without accepted pose samples remain visible as gaps. Raw samples remain
-available from the Plotly legend. Plot smoothing does not modify saved
-measurements or RMSE.
+The interpolation step controls the number of stationary waypoints;
+there is no fixed 45-point cap. Choose a **settling time per step**
+(0.2–10 seconds). At each generated waypoint the robot is commanded to
+the target pose, held stationary for that interval, and timestamp-matched
+fused pose samples are collected before advancing to the next waypoint.
+The dashboard estimates total time as:
+
+`number of waypoints × settling time + 0.6 s final frame-drain allowance`.
+
+The estimate updates live as the range, interpolation step, or settling
+time changes. Actual time can be slightly longer because of Gazebo pose
+service calls and scheduling overhead. Both sweeps offer Cancel. The
+plots display a robust-smoothed trend; brief detector dropouts do not
+fragment the line, while longer periods without accepted pose samples
+remain visible as gaps. Raw samples remain available from the Plotly
+legend. Plot smoothing does not modify saved measurements or RMSE.
 
 Completed sweeps are automatically saved to
 `evaluation_results/camera_lab/tag_sweeps/apriltag_*.json`, preserving
