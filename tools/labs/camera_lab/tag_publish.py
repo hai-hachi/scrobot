@@ -70,7 +70,9 @@ def prepare(tag, landmarks_text, detector_text):
     detector_out = _replace_scalar(
         detector_out, "sizes", "[" + ", ".join([edge] * 4) + "]")
     # Explicitly ensure producer and consumer share the exact same size.
-    known = yaml.safe_load(landmarks_out)["tag_global_localizer"]["ros__parameters"]
+    updated_landmarks = yaml.safe_load(landmarks_out)
+    known = updated_landmarks["tag_global_localizer"]["ros__parameters"]
+    approach_out = updated_landmarks["tag_approach_controller"]["ros__parameters"]
     det = yaml.safe_load(detector_out)["apriltag"]["ros__parameters"]
     if not (
         abs(known["tag_edge_size"] - cfg["size"]) < 1e-9
@@ -79,11 +81,9 @@ def prepare(tag, landmarks_text, detector_text):
         and abs(known["max_tag_distance"] - cfg["max_tag_distance"]) < 1e-9
         and abs(known["relocalization_max_distance"] -
                 cfg["relocalization_max_distance"]) < 1e-9
-        and abs(yaml.safe_load(landmarks_out)["tag_approach_controller"]
-                ["ros__parameters"]["max_detection_distance"] -
+        and abs(approach_out["max_detection_distance"] -
                 cfg["max_detection_distance"]) < 1e-9
-        and abs(yaml.safe_load(landmarks_out)["tag_approach_controller"]
-                ["ros__parameters"]["default_target_distance"] -
+        and abs(approach_out["default_target_distance"] -
                 cfg["default_target_distance"]) < 1e-9
         and abs(det["size"] - cfg["size"]) < 1e-9
         and all(abs(x - cfg["size"]) < 1e-9 for x in det["tag"]["sizes"])
