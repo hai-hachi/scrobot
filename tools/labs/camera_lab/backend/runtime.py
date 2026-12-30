@@ -803,7 +803,7 @@ class Lab:
                 self._gz_pose_client = GazeboPoseClient(self.environment())
             return self._gz_pose_client
 
-    def gz_set_robot_pose(self, tag, verify=False):
+    def gz_set_robot_pose(self, tag):
         """Set and verify the camera-rig pose through one persistent client."""
         p = self.procs.get("gazebo")
         if self.mode != "apriltags" or p is None or p.poll() is not None:
@@ -829,7 +829,7 @@ class Lab:
             if self.sweep.get("state") == "running":
                 raise ValueError("Cancel the active waypoint sweep before moving the robot manually")
             new = validate_tag({**self.tag, **data})
-            gazebo_pose = self.gz_set_robot_pose(new, verify=True)
+            gazebo_pose = self.gz_set_robot_pose(new)
             self.tag = new
             self.write_tag_control()
             return {"tag": dict(self.tag), "epoch": self.tag_epoch,
