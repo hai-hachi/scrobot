@@ -754,6 +754,13 @@ class TagLabTests(TestCase):
         finally:
             lab.sweep_cancel.set()
 
+    def test_sweep_eta_uses_only_remaining_settling_time(self):
+        estimate = server.Lab._estimate_sweep_total_s
+        self.assertEqual(estimate(.1, .1, 1.2, 3, 0, 1.0), 6.2)
+        self.assertEqual(estimate(2.2, 0.0, 1.2, 3, 1, 1.0), 6.2)
+        self.assertEqual(estimate(4.4, 1.2, 1.2, 3, 2, 1.0), 6.2)
+        self.assertEqual(estimate(5.6, 1.2, 1.2, 3, 2, 1.0), 6.2)
+
     def test_stepwise_sweep_holds_each_waypoint_and_records_pose_samples(self):
         clock = [100.0]
         class ClockOnlyWait:

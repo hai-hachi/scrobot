@@ -756,6 +756,23 @@ class Lab:
             return float(values[middle])
         return (float(values[middle - 1]) + float(values[middle])) / 2.0
 
+    @staticmethod
+    def _estimate_sweep_total_s(
+        elapsed_s, step_elapsed_s, settling_time_s, total_steps,
+        current_step_index, pose_command_s, drain_s=0.6,
+    ):
+        """Estimate total duration from elapsed time plus all remaining work."""
+        future_steps = max(0, int(total_steps) - int(current_step_index) - 1)
+        current_remaining = max(
+            0.0, float(settling_time_s) - float(step_elapsed_s)
+        )
+        return round(
+            float(elapsed_s) + current_remaining
+            + future_steps * (float(settling_time_s) + float(pose_command_s))
+            + float(drain_s),
+            3,
+        )
+
     def close(self):
         """Terminate the native Transport helper when the HTTP server exits."""
         with self.lifecycle_lock:
@@ -897,9 +914,9 @@ class Lab:
                 session = self.sweep_id
                 started = time.monotonic()
                 pose_command_estimate = self._pose_command_estimate()
-                estimated_total = round(
-                    len(xs) * float(settling_time) + 0.6
-                    + max(0, len(xs) - 1) * pose_command_estimate, 3
+                estimated_total = self._estimate_sweep_total_s(
+                    0.0, 0.0, settling_time, len(xs), 0,
+                    pose_command_estimate,
                 )
                 initial_pose = {
                     "t": started, "x": initial["robot_x"],
@@ -1074,12 +1091,10 @@ class Lab:
                         step_elapsed = min(
                             settling_time, max(0.0, now - step_started)
                         )
-                        remaining_steps = len(values) - step_index
-                        remaining_moves = max(0, remaining_steps - 1)
                         command_estimate = self._pose_command_estimate()
-                        estimate = round(
-                            elapsed + remaining_steps * settling_time
-                            + remaining_moves * command_estimate + 0.6, 3
+                        estimate = self._estimate_sweep_total_s(
+                            elapsed, step_elapsed, settling_time, len(values),
+                            step_index, command_estimate,
                         )
                         self.sweep["estimated_pose_command_s_per_move"] = round(
                             command_estimate, 3
