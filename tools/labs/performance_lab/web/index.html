@@ -568,8 +568,10 @@
             if(preview){
               const row=el('div','sc-camera-tag-view-row');
               move(row,pose,preview);
+              const diagnostics=el('div','sc-camera-tag-diagnostics-row');
+              move(diagnostics,byId('tagStreamCard'),byId('tagTfCard'));
               tagLayout.classList.add('sc-camera-tag-workspace');
-              tagLayout.replaceChildren(left,row);
+              tagLayout.replaceChildren(left,row,diagnostics);
             }else left.append(pose);
           }
         }
