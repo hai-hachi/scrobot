@@ -1854,7 +1854,7 @@ function renderCameraExperimentStatus(sweep){
   if(state==="running")detail.textContent=fmt(sweep.elapsed_s,1)+" / "+fmt(sweep.duration_s,1)+" s · "+(sweep.sample_count||0)+" pose samples";
   else if(state==="complete")detail.textContent=(sweep.samples?.length||0)+" planar pose samples · "+(sweep.file?"results saved":"complete");
   else detail.textContent=sweep.error||(state==="cancelled"?"Sweep cancelled.":"Sweep failed.");slot.dataset.state=shown;
- }else if(live?.mode==="apriltags"&&live?.phase==="streaming"){heading.textContent="AprilTags live";detail.textContent="Robot x/y/yaw is estimated from the fixed tag reference and calibrated camera mount.";slot.dataset.state="ready";
+ }else if(live?.mode==="apriltags"&&live?.phase==="streaming"){heading.textContent="AprilTags live";detail.textContent="Robot x/y/yaw is reconstructed from all visible tags in each synchronized image and the calibrated camera mount.";slot.dataset.state="ready";
  }else{heading.textContent="AprilTags Lab ready";detail.textContent="Start the scene to enable live robot-pose estimation and continuous accuracy sweeps.";slot.dataset.state="idle";}
  slot.replaceChildren(heading,detail);
 }
