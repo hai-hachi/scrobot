@@ -511,7 +511,7 @@ class Lab:
             return {"saved": str(path), "settings": cfg}
 
     def save_lab_apriltags_yaml(self, data):
-        """Save all four tags' COMMON geometry plus pose/noise test settings."""
+        """Save shared tag geometry, test pose/noise and production range policy."""
         with self.lock:
             tag = validate_tag(data)
             path = save_lab_yaml("apriltags", tag, validator=validate_tag)
@@ -519,7 +519,7 @@ class Lab:
                     "shared_tag_ids": [0, 1, 2, 3]}
 
     def publish_tag_configuration(self):
-        """Transfer ONLY saved AprilTags YAML into production tag calibration."""
+        """Publish only saved AprilTags YAML: geometry and localization/approach policy."""
         with self.lock:
             config = read_lab_yaml("apriltags")
             if config is None:
