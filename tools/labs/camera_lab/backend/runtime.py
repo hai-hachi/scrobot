@@ -1221,6 +1221,78 @@ class Lab:
         self.previous_time = now
         return out
 
+    def _configuration_snapshot(self, force=False):
+        """Return cached YAML/publication state; reparse only after file changes."""
+        paths = {
+            "camera": lab_yaml_path("camera"),
+            "apriltags": lab_yaml_path("apriltags"),
+            "lighting": lab_yaml_path("lighting"),
+            "lighting_legacy": ROOT / "src/scrobot_simulation/config/lighting_lab.yaml",
+            "landmarks": TAG_LANDMARKS,
+            "detector": TAG_DETECTOR,
+        }
+        signature = []
+        for name, path in paths.items():
+            try:
+                stat = path.stat()
+                signature.append((name, stat.st_mtime_ns, stat.st_size))
+            except OSError:
+                signature.append((name, None, None))
+        signature = tuple(signature)
+
+        with self._config_status_lock:
+            if (not force and self._config_status_cache is not None
+                    and signature == self._config_status_signature):
+                return copy.deepcopy(self._config_status_cache)
+
+            errors = {}
+            camera = None
+            tags = None
+            lighting = None
+            try:
+                camera = read_lab_yaml("camera")
+                if camera is not None:
+                    camera = validate_camera_settings(camera)
+            except Exception as exc:
+                errors["camera"] = f"{type(exc).__name__}: {exc}"
+            try:
+                tags = read_lab_yaml("apriltags")
+                if tags is not None:
+                    tags = validate_tag(tags)
+            except Exception as exc:
+                errors["apriltags"] = f"{type(exc).__name__}: {exc}"
+            try:
+                lighting = lighting_calibration()
+            except Exception as exc:
+                errors["lighting"] = f"{type(exc).__name__}: {exc}"
+
+            if tags is not None:
+                try:
+                    publication = tag_publish_status(tags)
+                except Exception as exc:
+                    publication = {
+                        "matches_lab": False,
+                        "paths": [str(TAG_LANDMARKS), str(TAG_DETECTOR)],
+                        "error": f"{type(exc).__name__}: {exc}",
+                    }
+            else:
+                publication = {
+                    "matches_lab": False, "error": None, "paths": [],
+                    "message": "Save AprilTags Lab YAML first",
+                }
+
+            snapshot = {
+                "camera": camera,
+                "apriltags": tags,
+                "lighting": lighting,
+                "tag_publication": publication,
+                "errors": errors,
+            }
+            self._config_status_signature = signature
+            self._config_status_cache = snapshot
+            self.config_errors = dict(errors)
+            return copy.deepcopy(snapshot)
+
     def status(self):
         with self.lock:
             obs = self.monitor()
