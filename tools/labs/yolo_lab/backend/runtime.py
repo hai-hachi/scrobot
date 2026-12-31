@@ -354,9 +354,9 @@ class Lab:
             # Refresh the read-only source configurations so the dashboard always
             # reflects the most recently saved CAMERA and YOLO YAML files. An active
             # scene remains a snapshot and is compared against these saved values.
-            if camera_saved := read_lab("camera"):
+            if camera_saved:
                 self.camera = validate_camera(camera_saved)
-            if yolo_saved := read_lab("yolo"):
+            if yolo_saved:
                 self.yolo = validate_yolo(yolo_saved)
 
             raw = self.recent_json(OUTPUT / "meter.json")
@@ -399,7 +399,9 @@ class Lab:
             elif not color_fresh:
                 camera_message = (
                     "The RGB stream is stale; last frame was "
-                    + (f"{float(color_age):.1f} s ago." if color_age is not None else "not timestamped.")
+                    + (f"{float(color_age):.1f} s ago."
+                       if isinstance(color_age, (int, float)) and not isinstance(color_age, bool)
+                       else "age unknown.")
                     + " Check Gazebo sensor publishing and the image bridge."
                 )
             else:
