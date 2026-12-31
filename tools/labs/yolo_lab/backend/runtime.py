@@ -351,31 +351,76 @@ class Lab:
             camera_saved = read_lab("camera")
             yolo_saved = read_lab("yolo")
             lighting = lighting_calibration()
+            # Refresh the read-only source configurations so the dashboard always
+            # reflects the most recently saved CAMERA and YOLO YAML files. An active
+            # scene remains a snapshot and is compared against these saved values.
+            if camera_saved := read_lab("camera"):
+                self.camera = validate_camera(camera_saved)
+            if yolo_saved := read_lab("yolo"):
+                self.yolo = validate_yolo(yolo_saved)
+
             raw = self.recent_json(OUTPUT / "meter.json")
             preview = self.recent_json(OUTPUT / "preview.json")
             gazebo = self.processes.get("gazebo")
+            color = (raw.get("streams") or {}).get("color") or {}
+            color_frames = color.get("frames", 0)
+            color_age = color.get("last_age_s")
+            color_fresh = (
+                isinstance(color_age, (int, float))
+                and not isinstance(color_age, bool)
+                and 0.0 <= color_age < 2.0
+            )
+
             if gazebo is not None and gazebo.poll() is not None:
                 self.phase = "failed"
                 self.error = self.error or "Gazebo server exited; see gazebo.log"
-            elif (self.phase in ("starting", "streaming")
-                  and (raw.get("streams") or {}).get("color", {}).get("frames", 0) > 0):
+            elif self.phase in ("starting", "streaming") and color_fresh:
+                # Sensor readiness is independent of scene settling. The lab can
+                # be receiving valid RGB frames while shuttles are still settling.
                 self.phase = "streaming"
-            elif self.phase == "streaming" and not raw:
+            elif self.phase == "streaming" and not color_fresh:
                 self.phase = "starting"
+
             procs = {name: {
                 "pid": proc.pid, "alive": proc.poll() is None,
                 "exit_code": proc.poll(),
             } for name, proc in self.processes.items()}
             gazebo_process = self.processes.get("gazebo")
-            color_frames = ((raw.get("streams") or {}).get("color") or {}).get("frames", 0)
+            bridge_process = self.processes.get("image_bridge")
+            meter_process = self.processes.get("meter")
+            bridge_alive = bridge_process is not None and bridge_process.poll() is None
+            meter_alive = meter_process is not None and meter_process.poll() is None
+
+            if color_frames <= 0:
+                camera_message = (
+                    "No RGB frames have reached /camera_lab/color. Check the "
+                    "Gazebo camera sensor and the image bridge log."
+                )
+            elif not color_fresh:
+                camera_message = (
+                    "The RGB stream is stale; last frame was "
+                    + (f"{float(color_age):.1f} s ago." if color_age is not None else "not timestamped.")
+                    + " Check Gazebo sensor publishing and the image bridge."
+                )
+            else:
+                camera_message = "Waiting for fresh RGB frames on /camera_lab/color."
+
             runtime_contract = runtime_status(
                 gazebo_process,
                 started_at=self.started_at,
                 started_monotonic=self.started_monotonic,
                 checks={
+                    "image_bridge": {
+                        "ready": bridge_alive,
+                        "message": "ROS image bridge is not running. Inspect image_bridge.log.",
+                    },
+                    "camera_meter": {
+                        "ready": meter_alive,
+                        "message": "Raw camera stream meter is not running. Inspect meter.log.",
+                    },
                     "camera_stream": {
-                        "ready": color_frames > 0 and self.phase == "streaming",
-                        "message": "Waiting for the YOLO Lab camera stream.",
+                        "ready": color_fresh,
+                        "message": camera_message,
                     },
                     "scene_settle": {
                         "ready": self.phase != "settling",
