@@ -67,12 +67,15 @@ text.
 
 ### Runtime readiness
 
-The scene's runtime readiness is based on three required pipeline checks:
-the Gazebo-to-ROS image bridge process, the raw RGB meter process, and a
-fresh RGB frame received on `/camera_lab/color` within two seconds. Shuttle
-settling is reported separately and is optional for camera-stream readiness;
-the camera can publish while shuttles are still settling. The Diagnostics
-panel includes separate Gazebo, image-bridge, meter and preview logs.
+The backend tracks two distinct Gazebo runtime modes. The inspection scene
+requires the continuous RGB image bridge, raw camera meter, and a fresh RGB
+frame received on `/camera_lab/color` within two seconds. Its throttled preview
+is diagnostic-only. Dataset capture replaces that stack with a triggered RGB
+image bridge, a CameraInfo bridge, and the dataset collector. In dataset mode
+the continuous meter and inspection preview are intentionally stopped and are
+not readiness dependencies. The active dataset bridges and collector determine
+simulation readiness. Diagnostics include separate Gazebo, RGB bridge,
+CameraInfo bridge, meter, preview, and capture logs.
 
 ## The four tabs
 
