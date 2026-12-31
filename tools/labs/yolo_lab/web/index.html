@@ -1799,8 +1799,10 @@ function renderYoloInfrastructure(s){
 
  const readinessMessage=runtime.readiness?.message;
  const stream=checks.camera_stream||{};
- // Do not repeat the same warning in both Runtime Readiness and Camera Stream.
- if(["starting","degraded"].includes(runtime.state)&&readinessMessage&&readinessMessage!==stream.message){
+ const specificMessages=[stream.message,checks.image_bridge?.message,checks.camera_meter?.message].filter(Boolean);
+ // Process and stream cards own their specific warnings; Runtime Readiness only
+ // displays a distinct aggregate reason, never a duplicate copy of one of them.
+ if(["starting","degraded"].includes(runtime.state)&&readinessMessage&&!specificMessages.includes(readinessMessage)){
   infra?.setInfrastructureMessage("yolo-runtime-readiness",readinessMessage,runtime.state==="degraded"?"error":"warning");
  }else infra?.clearInfrastructureMessage("yolo-runtime-readiness");
 
