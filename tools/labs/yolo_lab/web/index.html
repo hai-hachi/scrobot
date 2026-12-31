@@ -1135,10 +1135,9 @@ body.sc-yolo .sc-experiment-status #sceneStatus {
 }
 @media(max-width:1100px){
   body.sc-yolo #sceneWorkspace #shuttleSpawnCard,
-  body.sc-yolo #sceneWorkspace #clusterControls {grid-column:span 3}
+  body.sc-yolo #sceneWorkspace #clusterControls,
   body.sc-yolo #sceneWorkspace #robotPositionerCard,
   body.sc-yolo #sceneWorkspace #robotRgbCard {grid-column:span 6}
-  body.sc-yolo #sceneWorkspace:not(.has-cluster) #shuttleSpawnCard {grid-column:span 6}
 }
 @media(max-width:900px){
   body.sc-yolo #sceneWorkspace>.sc-card,
@@ -1292,6 +1291,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
       <label>Target labelled images<input id="dataset_images" type="number" min="50" max="50000" step="50"></label>
       <label>Shuttle-focused camera pose fraction<input id="positive_fraction" type="number" min="0" max="1" step="0.05"></label>
     </div>
+    <div class="buttons"><button id="saveDatasetSettings" class="primary">Save Settings</button></div>
     <p class="muted sc-description">The positive fraction targets the percentage of pose attempts that include a shuttle, not the percentage of saved pictures.</p>
     <p class="muted sc-description">Capture builds a fresh calibrated court, spawns production shuttle meshes, repositions a triggered camera, and saves synchronized RGB and mesh-projected YOLO labels.</p>
     <div class="buttons">
@@ -2014,7 +2014,7 @@ function renderDatasetRows(records,selected,busyState){
    }));
    actions.append(rename,remove);row.append(pick,actions);area.append(row);
    input.addEventListener("change",()=>{
-    if(!input.checked){input.checked=(id===selected);return;}
+    if(!input.checked){input.checked=(id===(last?.workflow?.selected_dataset||""));return;}
     action(async()=>{
      await post("/api/dataset/select",{dataset:id});
      labelIndex=0;labelSetKey="";
