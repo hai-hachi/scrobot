@@ -1182,11 +1182,12 @@ body.sc-yolo #inspectionMetrics>.metric>strong {font-size:19px}
 body.sc-yolo .inspector-findings {
   display:flex;flex:1 1 0;flex-direction:column;min-height:0;margin-top:12px;
 }
-body.sc-yolo .inspector-findings[open] {min-height:0}
-body.sc-yolo .inspector-findings>summary {flex:0 0 auto}
+body.sc-yolo .inspector-findings>h3 {
+  flex:0 0 auto;margin:0 0 8px;
+}
 body.sc-yolo #inspectionWorkspace #labelDetails {
   display:block;flex:1 1 0;min-height:0;max-height:none;height:auto;
-  margin:8px 0 0;padding:10px;overflow:auto;overscroll-behavior:contain;
+  margin:0;padding:10px;overflow:auto;overscroll-behavior:contain;
   white-space:pre-wrap;overflow-wrap:anywhere;
 }
 body.sc-yolo #inspectionWorkspace #labelImage {
@@ -1415,7 +1416,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
       <button id="stopInspect">Cancel Inspection</button>
     </div>
     <p id="labelStatus" class="muted sc-contextual-message">Select a dataset for inspection and training.</p>
-    <details class="inspector-findings" open><summary>Inspector findings</summary><pre id="labelDetails">No inspection performed</pre></details>
+    <div class="inspector-findings"><h3 id="inspectorFindingsHeading">Inspector findings</h3><pre id="labelDetails">No inspection performed</pre></div>
   </section>
   <section class="card inspection-preview-card">
     <h2>Ground-truth bounding boxes</h2>
