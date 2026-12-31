@@ -227,8 +227,13 @@ class YoloLabTests(unittest.TestCase):
                     "inspectionValImages", "inspectionTestImages",
                     "inspectionNegativeImages"):
             self.assertIn(f'id="{key}"', page)
-        self.assertIn('class="inspector-findings" open', page)
+        self.assertIn('<div class="inspector-findings">', page)
+        self.assertIn('<h3 id="inspectorFindingsHeading">Inspector findings</h3>', page)
+        self.assertNotIn('<details class="inspector-findings"', page)
         self.assertIn('id="labelDetails"', page)
+        self.assertIn('body.sc-yolo .inspector-findings>h3', page)
+        self.assertIn('body.sc-yolo #inspectionWorkspace #labelDetails', page)
+        self.assertIn('margin:0;padding:10px;overflow:auto;overscroll-behavior:contain', page)
         self.assertIn('id="trainingWorkspace"', page)
         self.assertIn('id="availableModelsCard"', page)
         self.assertIn('id="trainModel"', page)
