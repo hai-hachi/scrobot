@@ -479,6 +479,54 @@ class YoloLabTests(unittest.TestCase):
         self.assertIn("capture.log", check["message"])
         self.assertEqual(status["runtime_contract"]["state"], "degraded")
 
+    def test_status_caches_spawn_geometry_and_reloads_changed_source(self):
+        camera = {**modes.DEFAULT, "depth_enabled": False}
+        yolo = validate(DEFAULT)
+
+        def source(name):
+            return {"camera": camera, "yolo": yolo}.get(name)
+
+        with tempfile.TemporaryDirectory() as td:
+            output = Path(td)
+            spawn_config = output / "shuttle_spawn.yaml"
+            spawn_config.write_text("revision: initial\\n", encoding="utf-8")
+            initial_geometry = {"revision": "initial"}
+            changed_geometry = {"revision": "changed"}
+
+            with (
+                mock.patch.object(server, "OUTPUT", output),
+                mock.patch.object(server, "SPAWN_CONFIG", spawn_config),
+                mock.patch.object(
+                    server, "spawn_geometry",
+                    side_effect=[initial_geometry, changed_geometry],
+                ) as load_geometry,
+                mock.patch.object(server, "read_lab", side_effect=source),
+                mock.patch.object(
+                    server, "lighting_calibration",
+                    return_value=calibration(),
+                ),
+            ):
+                lab = server.Lab()
+                lab.workflow.progress = mock.Mock(return_value={})
+
+                first = lab.status()
+                self.assertEqual(first["spawn_geometry"], initial_geometry)
+                for _ in range(5):
+                    repeated = lab.status()
+
+                # The status endpoint polls the source-file metadata, but does
+                # not reparse unchanged shuttle_spawn.yaml on every request.
+                load_geometry.assert_called_once_with()
+                self.assertEqual(repeated["spawn_geometry"], initial_geometry)
+
+                spawn_config.write_text(
+                    "revision: changed source content\\n", encoding="utf-8")
+                refreshed = lab.status()
+
+                self.assertEqual(load_geometry.call_count, 2)
+                self.assertEqual(refreshed["spawn_geometry"], changed_geometry)
+
+
     def test_run_uses_saved_yaml_only_and_raw_meter_not_apriltags(self):
         camera = {**modes.DEFAULT, "color":"1920x1080", "color_fps":30,
                   "depth_enabled":False}
