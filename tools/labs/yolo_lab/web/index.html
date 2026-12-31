@@ -1203,10 +1203,21 @@ body.sc-yolo #trainingWorkspace {
 }
 body.sc-yolo #trainingWorkspace>.card {
   display:flex;flex-direction:column;grid-column:span 4!important;
-  min-width:0;height:100%;margin:0;
+  min-width:0;min-height:0;height:100%;margin:0;
 }
 body.sc-yolo #trainingWorkspace #availableModelsCard details {margin-top:12px}
 body.sc-yolo #trainingWorkspace #modelStatus {margin-top:auto;padding-top:10px}
+body.sc-yolo .trainer-findings {
+  display:flex;flex:1 1 0;flex-direction:column;min-height:0;margin-top:12px;
+}
+body.sc-yolo .trainer-findings>h3 {
+  flex:0 0 auto;margin:0 0 8px;
+}
+body.sc-yolo #trainingWorkspace #trainingLog {
+  display:block;flex:1 1 0;min-height:0;max-height:none;height:auto;
+  margin:0;padding:10px;overflow:auto;overscroll-behavior:contain;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
 
 @media(max-width:1100px) {
   body.sc-yolo #captureTimingMetrics {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1488,7 +1499,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="metric"><small>Recall</small><strong id="trainingRecall">—</strong><span>Validation recall across classes</span></div>
 </div>
 <p id="trainingState" class="muted">Training not started.</p>
-<details open><summary>Trainer / model import logs</summary><pre id="trainingLog">Awaiting training.</pre></details>
+<div class="trainer-findings"><h3 id="trainerFindingsHeading">Trainer / model import logs</h3><pre id="trainingLog">Awaiting training.</pre></div>
 </section>
 </div>
 </div>
