@@ -216,6 +216,28 @@ class YoloLabTests(unittest.TestCase):
         self.assertIn("window.SCCourtMap.drawSurface($(\"courtSurface\")", page)
         self.assertIn("window.SCCourtMap.drawPoseMarker(", page)
 
+    def test_dataset_metrics_inspection_and_training_use_card_layouts(self):
+        page = (LAB/"index.html").read_text(encoding="utf-8")
+        self.assertIn('id="captureTimingMetrics"', page)
+        for key in ("timingTeleport", "timingTrigger", "timingWaitRgb",
+                    "timingLabel", "timingWrite", "timingPreview"):
+            self.assertIn(f'id="{key}"', page)
+        self.assertIn('id="inspectionMetrics"', page)
+        for key in ("inspectionOutcome", "inspectionTrainImages",
+                    "inspectionValImages", "inspectionTestImages",
+                    "inspectionNegativeImages"):
+            self.assertIn(f'id="{key}"', page)
+        self.assertIn('class="inspector-findings" open', page)
+        self.assertIn('id="labelDetails"', page)
+        self.assertIn('id="trainingWorkspace"', page)
+        self.assertIn('id="availableModelsCard"', page)
+        self.assertIn('id="trainModel"', page)
+        self.assertIn('grid-template-columns:repeat(6,minmax(0,1fr))', page)
+        self.assertIn('grid-template-columns:repeat(5,minmax(0,1fr))', page)
+        self.assertIn('grid-template-columns:repeat(3,minmax(0,1fr))', page)
+        self.assertIn('overflow:auto;overscroll-behavior:contain', page)
+        self.assertNotIn('"Structural PASS · "', page)
+
     def test_dataset_selection_is_shared_by_inspection_and_training(self):
         page = (LAB/"index.html").read_text()
         self.assertIn('id="deleteAllDatasets"', page)
@@ -363,6 +385,83 @@ class YoloLabTests(unittest.TestCase):
         self.assertIn("meter.log", meter_check["message"])
         self.assertEqual(status["runtime_contract"]["state"], "degraded")
 
+    def test_dataset_capture_mode_does_not_require_inspection_meter_or_preview(self):
+        camera = {**modes.DEFAULT, "depth_enabled": False}
+        yolo = validate(DEFAULT)
+
+        def source(name):
+            return {"camera": camera, "yolo": yolo}.get(name)
+
+        class Process:
+            pid = 12345
+            def poll(self):
+                return None
+
+        with tempfile.TemporaryDirectory() as td:
+            with (mock.patch.object(server, "OUTPUT", Path(td)),
+                  mock.patch.object(server, "read_lab", side_effect=source),
+                  mock.patch.object(server, "lighting_calibration",
+                                    return_value=calibration())):
+                lab = server.Lab()
+                lab.runtime_mode = "dataset"
+                lab.phase = "generating_dataset"
+                lab.processes = {
+                    name: Process() for name in
+                    ("gazebo", "image_bridge", "info_bridge", "capture")
+                }
+                lab.workflow.progress = mock.Mock(return_value={})
+                status = lab.status()
+
+        checks = status["runtime_contract"]["readiness"]["checks"]
+        self.assertEqual(status["runtime_mode"], "dataset")
+        self.assertEqual(status["runtime_contract"]["state"], "ready")
+        self.assertFalse(checks["camera_meter"]["required"])
+        self.assertFalse(checks["camera_stream"]["required"])
+        self.assertTrue(checks["info_bridge"]["required"])
+        self.assertTrue(checks["info_bridge"]["ready"])
+        self.assertTrue(checks["dataset_capture"]["required"])
+        self.assertTrue(checks["dataset_capture"]["ready"])
+        self.assertNotIn("meter", status["processes"])
+        self.assertNotIn("preview", status["processes"])
+
+    def test_dataset_capture_mode_reports_a_failed_collector(self):
+        camera = {**modes.DEFAULT, "depth_enabled": False}
+        yolo = validate(DEFAULT)
+
+        def source(name):
+            return {"camera": camera, "yolo": yolo}.get(name)
+
+        class Process:
+            pid = 12345
+            def __init__(self, code=None):
+                self.code = code
+            def poll(self):
+                return self.code
+
+        with tempfile.TemporaryDirectory() as td:
+            with (mock.patch.object(server, "OUTPUT", Path(td)),
+                  mock.patch.object(server, "read_lab", side_effect=source),
+                  mock.patch.object(server, "lighting_calibration",
+                                    return_value=calibration())):
+                lab = server.Lab()
+                lab.runtime_mode = "dataset"
+                lab.phase = "generating_dataset"
+                lab.started_at = server.time.time() - 75
+                lab.started_monotonic = server.time.monotonic() - 75
+                lab.processes = {
+                    "gazebo": Process(),
+                    "image_bridge": Process(),
+                    "info_bridge": Process(),
+                    "capture": Process(2),
+                }
+                lab.workflow.progress = mock.Mock(return_value={})
+                status = lab.status()
+
+        check = status["runtime_contract"]["readiness"]["checks"]["dataset_capture"]
+        self.assertFalse(check["ready"])
+        self.assertIn("capture.log", check["message"])
+        self.assertEqual(status["runtime_contract"]["state"], "degraded")
+
     def test_run_uses_saved_yaml_only_and_raw_meter_not_apriltags(self):
         camera = {**modes.DEFAULT, "color":"1920x1080", "color_fps":30,
                   "depth_enabled":False}
@@ -385,6 +484,7 @@ class YoloLabTests(unittest.TestCase):
                 self.assertNotIn("yolo_shuttle_detector",str(calls).lower())
                 self.assertEqual(result["camera"],camera)
                 self.assertEqual(result["shuttles"],3)
+                self.assertEqual(lab.runtime_mode,"inspection")
                 self.assertEqual(lab.environment()["ROS_DOMAIN_ID"],"83")
                 self.assertTrue(str(Path(td)/"world.sdf") in calls[0][1])
                 lab.stop()
