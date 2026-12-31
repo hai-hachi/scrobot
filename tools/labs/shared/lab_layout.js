@@ -246,12 +246,7 @@
       group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
-      const nav=q('main > .tabs');existingTabs(nav,[
-        ['#tabYolo','#yoloPane','Scene'],
-        ['#tabDataset','#datasetPane','Dataset'],
-        ['#tabTrain','#trainPane','Training'],
-        ['#tabCompare','#comparePane','Comparison']
-      ]);
+      const nav=q('main > .tabs');existingTabs(nav,[['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const throughput=fromHeading('Actual ROS camera throughput',main);
       if(throughput){
         const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
@@ -259,49 +254,32 @@
         if(bridge){bridge.hidden=true;hero.append(bridge);}
         throughput.remove();
       }
-
-      // Scene workspace: spawn controls (2/12), cluster weights (2/12),
-      // robot positioner (4/12), and live RGB (4/12).
-      const workspace=byId('sceneWorkspace');
-      const spawn=byId('shuttleSpawnCard'),cluster=byId('clusterControls');
-      const pose=byId('robotPositionerCard'),rgb=byId('robotRgbCard');
-      if(workspace){
-        workspace.classList.add('sc-grid','sc-grid-12','sc-yolo-scene-workspace');
-        spawn?.classList.add('sc-card','sc-span-2','sc-shuttle-controls');
-        cluster?.classList.add('sc-card','sc-span-2','sc-cluster-card');
-        pose?.classList.add('sc-card','sc-span-4','sc-positioner','sc-robot-positioner');
-        rgb?.classList.add('sc-card','sc-span-4','sc-live-rgb-card');
-        const viewport=byId('robotPoseMap');
-        if(viewport)viewport.classList.add('map','sc-court-viewport');
-        const fields=byId('robotPoseFields');
-        if(fields)fields.classList.add('sc-pose-fields');
-        putStatus('sceneStatus');
+      const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
+      if(scene&&spawn&&preview){
+        const [pose,rgb]=qa(':scope > .card',preview);
+        const viewport=byId('robotPoseMap'),header=q('h2',pose),fields=q('.fields',pose);
+        rename(header,'Robot positioner');pose.classList.add('sc-positioner','sc-robot-positioner');
+        viewport.classList.add('sc-court-viewport');fields.classList.add('sc-pose-fields');
+        const right=el('div','sc-positioner-controls');right.append(el('h3',null,'Current pose'));
+        for(const child of Array.from(pose.children))if(child!==header&&child!==viewport)right.append(child);
+        const spawnHeader=q('h2',spawn);
+        rename(spawnHeader,'Shuttle distribution');
+        spawn.classList.add('sc-shuttle-controls');
+        // Keep the original control card connected: other lab code may retain
+        // references to it, and the layout contract requires stable DOM identity.
+        right.append(el('div','divider'),spawn);
+        pose.append(move(el('div','sc-positioner-grid'),viewport,right));
+        preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
-
-      // Dataset capture gets a compact quarter-width settings column; its live
-      // preview uses the remaining three quarters. Inspection remains a pair.
-      const dataset=byId('datasetPane');
-      if(dataset){
-        const [datasetWorkspace,inspectionWorkspace]=qa(':scope > .grid',dataset);
-        if(datasetWorkspace){
-          datasetWorkspace.classList.remove('sc-two');
-          datasetWorkspace.classList.add('sc-grid','sc-grid-12','yolo-dataset-layout');
-          byId('datasetCaptureCard')?.classList.add('sc-card','sc-span-3');
-          byId('datasetPreviewCard')?.classList.add('sc-card','sc-span-9');
-        }
-        if(inspectionWorkspace)inspectionWorkspace.classList.add('sc-two');
-      }
-      const train=byId('trainPane');
-      if(train)qa(':scope > .grid',train).forEach(n=>n.classList.add('sc-two'));
-
-      group('#yoloPane',[['loadYoloYaml','Load YAML'],['saveYolo','Save YAML']]);
+      ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
+      group('#yoloPane',[['saveYolo','Save YAML']]);
       group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
       group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
       group('#trainPane',[['saveTrainingSettings','Save Settings']]);
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
       group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
       group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
-      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Lab']]);
+      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
     }else if(lab==='mesh'){
