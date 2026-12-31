@@ -2880,6 +2880,7 @@ init().catch(e=>notify(e.message,true));
     if(status&&sceneMessage&&sceneMessage.parentElement!==status)status.append(sceneMessage);
   }
   document.addEventListener("scrobot:layout-ready",applyYoloLayoutTweaks,{once:true});
+  document.addEventListener("scrobot:components-ready",applyYoloLayoutTweaks,{once:true});
   if(document.body?.dataset?.scLayout==="nav2-v1")applyYoloLayoutTweaks();
 })();
 </script>
