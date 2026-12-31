@@ -365,6 +365,7 @@ class Workflow:
         self.capture_directory = directory
         self.dataset = run_id
         self.stage = "dataset"
+        self.lab.runtime_mode = "dataset"
         (self.lab_output / "capture_progress.json").unlink(missing_ok=True)
         try:
             generated = build_dataset(
