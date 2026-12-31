@@ -196,6 +196,13 @@ class YoloLabTests(unittest.TestCase):
         self.assertLess(preview, dataset)
         self.assertLess(dataset, dataset_preview)
         self.assertIn('id="sceneWorkspace"', page)
+        self.assertIn("loadSavedYolo(status)", page)
+        self.assertIn("const loadedSavedYaml=loadSavedYolo(status)", page)
+        self.assertIn("body.sc-yolo #shuttleSpawnCard .yolo-shuttle-fields", page)
+        self.assertNotIn('id="configStatus"', page)
+        self.assertNotIn('id="cameraFile"', page)
+        self.assertNotIn("Configuration · Camera YAML", page)
+        self.assertNotIn("/home/sea/scrobot_ws/tools/labs/configs/labs/camera_lab.yaml", page)
         self.assertIn('id="sceneStatus"', page)
         self.assertIn('id="loadYoloYaml"', page)
         self.assertIn('id="restartScene"', page)
@@ -231,6 +238,130 @@ class YoloLabTests(unittest.TestCase):
             self.assertEqual(one["shuttles"],two["shuttles"])
             self.assertEqual(one["camera"],modes.DEFAULT)
             self.assertEqual(two["yolo"],validate(DEFAULT))
+
+    def test_camera_stream_readiness_is_independent_of_scene_settling(self):
+        camera = {**modes.DEFAULT, "color": "1920x1080", "color_fps": 30,
+                  "depth_enabled": False}
+        yolo = validate(DEFAULT)
+        def source(name):
+            return {"camera": camera, "yolo": yolo}.get(name)
+
+        class Process:
+            pid = 12345
+            def poll(self):
+                return None
+
+        with tempfile.TemporaryDirectory() as td:
+            output = Path(td)
+            (output/"meter.json").write_text(json.dumps({
+                "updated_wall": server.time.time(),
+                "streams": {"color": {
+                    "frames": 318, "last_age_s": 0.15,
+                    "resolution": [1920, 1080], "wall_fps": 30.0,
+                    "sim_fps": 7.5, "mb_s": 124.4,
+                    "last_stamp_sim_s": 12.5,
+                }},
+            }))
+            with (mock.patch.object(server, "OUTPUT", output),
+                  mock.patch.object(server, "read_lab", side_effect=source),
+                  mock.patch.object(server, "lighting_calibration",
+                                    return_value=calibration())):
+                lab = server.Lab()
+                lab.phase = "settling"
+                lab.started_at = server.time.time() - 75
+                lab.started_monotonic = server.time.monotonic() - 75
+                lab.processes = {
+                    name: Process() for name in
+                    ("gazebo", "image_bridge", "meter", "preview")
+                }
+                lab.workflow.progress = mock.Mock(return_value={})
+                status = lab.status()
+
+        self.assertEqual(status["phase"], "settling")
+        self.assertTrue(status["runtime_contract"]["readiness"]["checks"]
+                        ["camera_stream"]["ready"])
+        self.assertEqual(status["runtime_contract"]["state"], "ready")
+        self.assertFalse(status["runtime_contract"]["readiness"]["checks"]
+                         ["scene_settle"]["required"])
+
+    def test_camera_stream_readiness_requires_a_fresh_frame(self):
+        camera = {**modes.DEFAULT, "depth_enabled": False}
+        yolo = validate(DEFAULT)
+        def source(name):
+            return {"camera": camera, "yolo": yolo}.get(name)
+
+        class Process:
+            pid = 12345
+            def poll(self):
+                return None
+
+        with tempfile.TemporaryDirectory() as td:
+            output = Path(td)
+            (output/"meter.json").write_text(json.dumps({
+                "updated_wall": server.time.time(),
+                "streams": {"color": {"frames": 318, "last_age_s": 3.4}},
+            }))
+            with (mock.patch.object(server, "OUTPUT", output),
+                  mock.patch.object(server, "read_lab", side_effect=source),
+                  mock.patch.object(server, "lighting_calibration",
+                                    return_value=calibration())):
+                lab = server.Lab()
+                lab.phase = "streaming"
+                lab.started_at = server.time.time() - 75
+                lab.started_monotonic = server.time.monotonic() - 75
+                lab.processes = {
+                    name: Process() for name in
+                    ("gazebo", "image_bridge", "meter", "preview")
+                }
+                lab.workflow.progress = mock.Mock(return_value={})
+                status = lab.status()
+
+        check = status["runtime_contract"]["readiness"]["checks"]["camera_stream"]
+        self.assertFalse(check["ready"])
+        self.assertIn("stale", check["message"].lower())
+        self.assertEqual(status["phase"], "starting")
+        self.assertEqual(status["runtime_contract"]["state"], "degraded")
+
+    def test_dead_camera_meter_is_a_required_runtime_dependency(self):
+        camera = {**modes.DEFAULT, "depth_enabled": False}
+        yolo = validate(DEFAULT)
+        def source(name):
+            return {"camera": camera, "yolo": yolo}.get(name)
+
+        class Process:
+            pid = 12345
+            def __init__(self, code=None):
+                self.code = code
+            def poll(self):
+                return self.code
+
+        with tempfile.TemporaryDirectory() as td:
+            output = Path(td)
+            (output/"meter.json").write_text(json.dumps({
+                "updated_wall": server.time.time(),
+                "streams": {"color": {"frames": 10, "last_age_s": 0.1}},
+            }))
+            with (mock.patch.object(server, "OUTPUT", output),
+                  mock.patch.object(server, "read_lab", side_effect=source),
+                  mock.patch.object(server, "lighting_calibration",
+                                    return_value=calibration())):
+                lab = server.Lab()
+                lab.phase = "starting"
+                lab.started_at = server.time.time() - 75
+                lab.started_monotonic = server.time.monotonic() - 75
+                lab.processes = {
+                    "gazebo": Process(),
+                    "image_bridge": Process(),
+                    "meter": Process(1),
+                    "preview": Process(),
+                }
+                lab.workflow.progress = mock.Mock(return_value={})
+                status = lab.status()
+
+        meter_check = status["runtime_contract"]["readiness"]["checks"]["camera_meter"]
+        self.assertFalse(meter_check["ready"])
+        self.assertIn("meter.log", meter_check["message"])
+        self.assertEqual(status["runtime_contract"]["state"], "degraded")
 
     def test_run_uses_saved_yaml_only_and_raw_meter_not_apriltags(self):
         camera = {**modes.DEFAULT, "color":"1920x1080", "color_fps":30,
@@ -309,8 +440,8 @@ class YoloLabTests(unittest.TestCase):
         for key in ("tabYolo","tabDataset","tabTrain","tabCompare",
                     "shuttle_count","saveYolo","startScene","stopScene",
                     "restartScene","rgbWall","rgbSim","preview","toggleGui",
-                    "lightingInfo","courtSurface","robotPose","configStatus",
-                    "cameraFile"):
+                    "lightingInfo","courtSurface","robotPose","sceneStatus",
+                    "loadYoloYaml","spawnSourceInfo"):
             self.assertIn(f'id="{key}"',ui)
         for removed in ('id="tabCamera"','id="cameraPane"',
                         "Shared D435i camera modes",'id="saveCamera"',
