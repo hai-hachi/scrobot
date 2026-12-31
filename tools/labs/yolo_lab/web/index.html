@@ -1269,7 +1269,6 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </div>
 </div>
 <!-- Workflow stages: each button invokes a real backend action. -->
-<!-- Workflow stages: each button invokes a real backend action. -->
 <div id="datasetPane" hidden>
 <div class="grid" id="datasetWorkspace">
   <section class="card" id="datasetCaptureCard">
@@ -1572,8 +1571,6 @@ function renderSpawnGeometry(source){
   " m | Spawn height="+source.spawn.height.toFixed(3)+" m";
  $("singlePoseInfo").textContent="Single mode: fixed pose X="+p.x.toFixed(2)+
   " m, Y="+p.y.toFixed(2)+" m (from shuttle_spawn.yaml).";
- for(let i=0;i<clusterNames.length;i++){
- }
  paintRobot();
 }
 function updateSpawnControls(){
