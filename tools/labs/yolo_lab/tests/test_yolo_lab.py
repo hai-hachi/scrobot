@@ -182,22 +182,44 @@ class YoloLabTests(unittest.TestCase):
             self.assertEqual(sample({**migrated,"spawn_mode":"single"},
                                     custom_geometry)[0][:2], (1.2,-0.5))
 
-    def test_scene_layout_groups_only_editable_spawn_choices(self):
+    def test_scene_and_dataset_workspaces_follow_shared_lab_layout(self):
         page = (LAB/"index.html").read_text()
-        start = page.index('<section class="card" id="shuttleSpawnCard">')
-        robot = page.index('<h2>Robot placement</h2>')
-        preview = page.index('<h2>Live simulated robot RGB</h2>')
-        next_tab = page.index('<div id="datasetPane" hidden>')
-        self.assertLess(start, robot)
+        spawn = page.index('<section class="card sc-span-2" id="shuttleSpawnCard">')
+        cluster = page.index('<section class="card sc-span-2" id="clusterControls">')
+        robot = page.index('<section class="card sc-span-4 sc-positioner" id="robotPositionerCard">')
+        preview = page.index('<section class="card sc-span-4" id="robotRgbCard">')
+        dataset = page.index('<section class="card" id="datasetCaptureCard">')
+        dataset_preview = page.index('<section class="card" id="datasetPreviewCard">')
+        self.assertLess(spawn, cluster)
+        self.assertLess(cluster, robot)
         self.assertLess(robot, preview)
-        self.assertLess(preview, next_tab)
-        self.assertNotIn('<h2>Dataset, training and inference defaults</h2>', page)
-        self.assertIn('id="scenePosePreview"', page)
-        self.assertIn('id="spawnSourceInfo"', page)
-        self.assertNotIn('id="cluster_sigma_x"', page)
-        self.assertNotIn('id="cluster_line_x"', page)
-        self.assertNotIn('id="single_x"', page)
+        self.assertLess(preview, dataset)
+        self.assertLess(dataset, dataset_preview)
+        self.assertIn('id="sceneWorkspace"', page)
+        self.assertIn('id="sceneStatus"', page)
+        self.assertIn('id="loadYoloYaml"', page)
+        self.assertIn('id="restartScene"', page)
+        self.assertIn('id="robotPoseFields"', page)
+        self.assertLess(page.index('<svg id="robotPoseMap"'), page.index('id="robotPoseFields"'))
+        self.assertIn('class="map sc-court-viewport"', page)
+        self.assertNotIn('<th>Line X (m)</th>', page)
+        self.assertNotIn('id="scenePosePreview"', page)
+        self.assertNotIn('<h2>Integrated workflow from the original', page)
         self.assertIn("renderSpawnGeometry(s.spawn_geometry)", page)
+        self.assertIn("window.SCCourtMap.drawSurface($(\"courtSurface\")", page)
+        self.assertIn("window.SCCourtMap.drawPoseMarker(", page)
+
+    def test_dataset_selection_is_shared_by_inspection_and_training(self):
+        page = (LAB/"index.html").read_text()
+        self.assertIn('id="deleteAllDatasets"', page)
+        self.assertIn('id="datasetManagerStatus"', page)
+        self.assertIn('id="trainingDatasetSelection"', page)
+        self.assertIn('post("/api/dataset/select",{dataset:id})', page)
+        self.assertIn('renderDatasetRows(w.datasets||[],w.selected_dataset||"",datasetBusy||busy)', page)
+        self.assertIn('!last?.workflow?.selected_dataset', page)
+        for removed in ('id="datasetList"','id="datasetSelectAll"','id="datasetRename"',
+                        'id="renameDataset"','id="deleteDataset"'):
+            self.assertNotIn(removed, page)
 
     def test_seed_reproducibility_and_independent_camera_fps(self):
         lights = calibration()
@@ -262,8 +284,8 @@ class YoloLabTests(unittest.TestCase):
             self.assertIn(f'id="{setting}"',comparison)
         for button in ("saveDatasetSettings","saveTrainingSettings",
                        "saveValidationSettings","saveLiveSettings",
-                       "renameDataset","deleteDataset","datasetChecks",
-                       "datasetSelectAll","modelChecks","modelSelectAll",
+                       "datasetChecks","deleteAllDatasets","datasetManagerStatus",
+                       "trainingDatasetSelection","modelChecks","modelSelectAll",
                        "renameModel","deleteModels","compareModelA","compareModelB",
                        "compareValidate","compareStartLive","comparisonPlot",
                        "cmpMatrixA","cmpMatrixB","cmpCurveA","cmpCurveB",
