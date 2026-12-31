@@ -59,6 +59,21 @@ This does not change production perception YAML or deployed model weights.
 If another lab saves lighting or camera settings, restart the YOLO scene or
 start a fresh dataset to take the new snapshot.
 
+When the YOLO page opens, it loads the most recently saved `yolo_lab.yaml`
+into its controls automatically. The camera configuration is read from the
+latest saved `camera_lab.yaml` whenever a scene or capture starts. The
+configuration paths are backend-owned and are not shown as dashboard status
+text.
+
+### Runtime readiness
+
+The scene's runtime readiness is based on three required pipeline checks:
+the Gazebo-to-ROS image bridge process, the raw RGB meter process, and a
+fresh RGB frame received on `/camera_lab/color` within two seconds. Shuttle
+settling is reported separately and is optional for camera-stream readiness;
+the camera can publish while shuttles are still settling. The Diagnostics
+panel includes separate Gazebo, image-bridge, meter and preview logs.
+
 ## The four tabs
 
 **Shared camera configuration and telemetry.** YOLO reads the saved D435i
