@@ -1044,6 +1044,7 @@ body:is(.sc-mobility,.sc-odometry) .sc-contextual-message {max-width:100%;overfl
 /* SCROBOT_LAB_THEME_END */
 
 /* YOLO-specific composition follows the CAMERA content frame and shared 12px gutters. */
+body.sc-yolo #shuttleSpawnCard .yolo-shuttle-fields {grid-template-columns:minmax(0,1fr)}
 body.sc-yolo #sceneWorkspace,
 body.sc-yolo #datasetWorkspace {
   display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
@@ -1211,9 +1212,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div id="sceneWorkspace" class="sc-grid sc-grid-12 sc-yolo-scene-workspace">
   <section class="card sc-span-2" id="shuttleSpawnCard">
     <h2>Shuttle distribution</h2>
-    <p id="configStatus" class="muted sc-contextual-message">Loading saved configuration status…</p>
-    <p id="cameraFile" class="muted sc-contextual-message">CAMERA Lab YAML: loading…</p>
-    <p class="muted sc-description">Choose the spawn distribution, seed, count and settling time. Court geometry and cluster positions come from the production shuttle spawn configuration.</p>
+            <p class="muted sc-description">Choose the spawn distribution, seed, count and settling time. Court geometry and cluster positions come from the production shuttle spawn configuration.</p>
     <div class="fields yolo-shuttle-fields">
       <label>Spawn mode<select id="spawn_mode"><option value="single">Single</option><option value="random">Random</option><option value="cluster">Cluster</option><option value="mixed">Mixed</option></select></label>
       <label>Shuttle count<input id="shuttle_count" type="number" min="1" max="60" step="1"></label>
@@ -1673,6 +1672,12 @@ function loadYolo(raw){
  updateSpawnControls();
  paintRobot();
 }
+function loadSavedYolo(status){
+ const saved=status?.saved_yolo;
+ if(!saved)return false;
+ loadYolo(saved);
+ return true;
+}
 function yoloForm(){
  const config={};
  for(const key of yoloInt.concat(yoloFloat))config[key]=Number($(key).value);
@@ -1738,10 +1743,8 @@ $("applyRobotPose").onclick=()=>action(async()=>{
  notify("Moved the actual robot camera; scene distribution and saved YAML unchanged.");
 });
 $("loadYoloYaml").onclick=()=>action(async()=>{
- const saved=last?.saved_yolo||options?.status?.saved_yolo;
- if(!saved)throw Error("No saved YOLO YAML is available yet. Save the scene settings first.");
- loadYolo(saved);
- notify("Loaded YOLO settings from "+(last?.saved_paths?.yolo||"the saved YOLO YAML")+".");
+ if(!loadSavedYolo(last||options?.status))throw Error("No saved YOLO YAML is available yet. Save the scene settings first.");
+ notify("Loaded the latest saved YOLO Lab YAML.");
 });
 $("saveYolo").onclick=()=>action(()=>saveStageSettings("scene"));
 $("saveDatasetSettings").onclick=()=>action(()=>saveStageSettings("dataset"));
@@ -1793,17 +1796,36 @@ function renderYoloInfrastructure(s){
  if(failed){
   infra?.setInfrastructureMessage("yolo-runtime",runtime.error||s.error||"YOLO Lab Gazebo runtime failed. Open Diagnostics for process output.","error");
  }else infra?.clearInfrastructureMessage("yolo-runtime");
- if(["starting","degraded"].includes(runtime.state)&&runtime.readiness?.message){
-  infra?.setInfrastructureMessage("yolo-runtime-readiness",runtime.readiness.message,runtime.state==="degraded"?"error":"warning");
- }else infra?.clearInfrastructureMessage("yolo-runtime-readiness");
- const bridge=processes.image_bridge;
- const bridgeFailed=gazebo.alive===true&&bridge&&bridge.alive===false;
- if(bridgeFailed)infra?.setInfrastructureMessage("yolo-image-bridge","ROS image bridge exited. Check the sensor bridge log in Diagnostics.","error");
- else infra?.clearInfrastructureMessage("yolo-image-bridge");
+
+ const readinessMessage=runtime.readiness?.message;
  const stream=checks.camera_stream||{};
- if(gazebo.alive===true&&!bridgeFailed&&stream.ready!==true){
-  infra?.setInfrastructureMessage("yolo-camera-stream",stream.message||"Waiting for fresh RGB frames on the YOLO Lab camera stream.","warning");
+ // Do not repeat the same warning in both Runtime Readiness and Camera Stream.
+ if(["starting","degraded"].includes(runtime.state)&&readinessMessage&&readinessMessage!==stream.message){
+  infra?.setInfrastructureMessage("yolo-runtime-readiness",readinessMessage,runtime.state==="degraded"?"error":"warning");
+ }else infra?.clearInfrastructureMessage("yolo-runtime-readiness");
+
+ const bridge=processes.image_bridge||{};
+ const bridgeFailed=gazebo.alive===true&&bridge.alive!==true;
+ if(bridgeFailed){
+  infra?.setInfrastructureMessage("yolo-image-bridge","ROS image bridge is not running. Inspect image_bridge.log in Diagnostics.","error");
+ }else infra?.clearInfrastructureMessage("yolo-image-bridge");
+
+ const meter=processes.meter||{};
+ const meterFailed=gazebo.alive===true&&meter.alive!==true;
+ if(meterFailed){
+  infra?.setInfrastructureMessage("yolo-camera-meter","Raw camera stream meter is not running. Inspect meter.log in Diagnostics.","error");
+ }else infra?.clearInfrastructureMessage("yolo-camera-meter");
+
+ const preview=processes.preview||{};
+ const previewFailed=gazebo.alive===true&&preview.alive!==true;
+ if(previewFailed){
+  infra?.setInfrastructureMessage("yolo-camera-preview","Robot RGB preview process exited. Raw stream readiness is checked separately; inspect preview.log.","warning");
+ }else infra?.clearInfrastructureMessage("yolo-camera-preview");
+
+ if(gazebo.alive===true&&!bridgeFailed&&!meterFailed&&stream.ready!==true){
+  infra?.setInfrastructureMessage("yolo-camera-stream",stream.message||"Waiting for fresh RGB frames on /camera_lab/color.","warning");
  }else infra?.clearInfrastructureMessage("yolo-camera-stream");
+
  if(s.settle_error)infra?.setInfrastructureMessage("yolo-scene-settle",s.settle_error,"warning");
  else infra?.clearInfrastructureMessage("yolo-scene-settle");
 }
@@ -1893,13 +1915,7 @@ async function poll(){
  $("bridgeStatus").textContent=
   "Measured at ROS image subscriber after ros_gz_image; not native Gazebo FPS. "+(
   rgb.resolution?"RGB "+rgb.resolution.join("×")+", "+rgb.frames+" received frames.":"No RGB frames yet.");
- $("configStatus").textContent="Configuration · Camera YAML: "+(s.saved_camera?"saved":"missing")+
-  " · YOLO YAML: "+(s.saved_yolo?"saved":"missing")+
-  (s.scene_matches_saved===false&&s.manifest?" · saved values differ from the running scene; restart to apply":"");
- $("configStatus").classList.add("sc-contextual-message");
- $("cameraFile").textContent=s.saved_paths.camera+
-  (s.saved_camera?" · saved":" · not saved");
- $("yoloFile").textContent=s.saved_paths.yolo+
+  $("yoloFile").textContent=s.saved_paths.yolo+
   (s.saved_yolo?" · saved":" · not saved");
  $("lightingInfo").textContent=s.saved_paths.lighting+
   " · "+s.lighting.lights+" lights, "+s.lighting.shadow_count+
@@ -1911,7 +1927,6 @@ async function poll(){
   "Not generated. Start the simulation to create the inspection world.";
  $("previewStatus").classList.add("sc-contextual-message");
  $("lightingInfo").classList.add("sc-contextual-message");
- $("cameraFile").classList.add("sc-contextual-message");
  $("yoloFile").classList.add("sc-contextual-message");
  $("spawnSourceInfo").classList.add("sc-contextual-message");
  $("previewStatus").textContent=s.preview?.input_resolution?
@@ -1923,7 +1938,7 @@ async function poll(){
   $("processLog").textContent=Object.entries(s.processes||{}).map(
   ([k,v])=>k+": "+(v.alive?"running":"exited "+v.exit_code)+" (PID "+v.pid+")").join("\n")||"No simulation processes";
  $("gazeboLog").textContent=s.logs?.gazebo||"No Gazebo log";
- $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[preview]\n"+(s.logs?.preview||"");
+ $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[meter]\n"+(s.logs?.meter||"")+"\n[preview]\n"+(s.logs?.preview||"");
  $("guiLog").textContent=s.logs?.gui||"No GUI log";
  renderWorkflow(s);
  const stamp=s.preview?.updated_wall||0;
@@ -2390,8 +2405,13 @@ async function init(){
  const status=options.status;
  renderSpawnGeometry(status.spawn_geometry);
  updateCourtVenue(status.lighting?.venue);
- loadYolo(status.saved_yolo||status.yolo||options.yolo_default);
- await poll();notify("Ready. Save camera settings in CAMERA Lab and YOLO scene settings here, then Start Sim.");
+ const loadedSavedYaml=loadSavedYolo(status);
+ if(!loadedSavedYaml)loadYolo(status.yolo||options.yolo_default);
+ await poll();
+ if(last?.saved_yolo&&JSON.stringify(last.saved_yolo)!==JSON.stringify(status.saved_yolo||null)){
+  loadSavedYolo(last);
+ }
+ notify(loadedSavedYaml?"Loaded the latest saved YOLO Lab YAML.":"Loaded default YOLO settings; no saved YAML exists yet.");
  setInterval(()=>poll().catch(()=>{}),1100); // Shared Infrastructure status owns poll failures.
 }
 init().catch(e=>notify(e.message,true));
