@@ -33,7 +33,7 @@ from shared.web_assets import read_web_asset
 from yolo_settings import DEFAULT as YOLO_DEFAULT, validate as validate_yolo
 from world import build
 from settle import snapshot
-from distribution import geometry as spawn_geometry
+from distribution import SOURCE as SPAWN_CONFIG, geometry as spawn_geometry
 from workflow import Workflow
 from shared.log_text import tail as clean_tail
 from shared.processes import stop_process
@@ -72,10 +72,41 @@ class Lab:
         self.started_monotonic = None
         self.manifest = None
         self.started_with = None
+        self._spawn_geometry_signature = None
+        self._spawn_geometry_data = None
+        self._refresh_spawn_geometry()
         self.workflow = Workflow(self)
         self.scene_generation = 0
         self.settle_error = None
         self.runtime_robot_pose = None
+
+    @staticmethod
+    def _spawn_geometry_source_signature():
+        """Return cheap file metadata used to detect source YAML changes."""
+        stat = SPAWN_CONFIG.stat()
+        return (
+            stat.st_dev, stat.st_ino, stat.st_size,
+            stat.st_mtime_ns, stat.st_ctime_ns,
+        )
+
+    def _refresh_spawn_geometry(self):
+        """Reuse validated geometry until the authoritative YAML changes."""
+        for _ in range(3):
+            before = self._spawn_geometry_source_signature()
+            if (self._spawn_geometry_data is not None
+                    and before == self._spawn_geometry_signature):
+                return self._spawn_geometry_data
+
+            geometry = spawn_geometry()
+            after = self._spawn_geometry_source_signature()
+            if before == after:
+                self._spawn_geometry_data = geometry
+                self._spawn_geometry_signature = after
+                return geometry
+
+        raise RuntimeError(
+            "shuttle_spawn.yaml changed repeatedly while loading its geometry"
+        )
 
     def environment(self):
         env = lab_python_environment(ROOT, overrides={
@@ -188,7 +219,7 @@ class Lab:
                 self.manifest = manifest
                 self.started_with = {
                     "camera": camera, "yolo": yolo,
-                    "lighting": lighting, "spawn_geometry": spawn_geometry(),
+                    "lighting": lighting, "spawn_geometry": self._refresh_spawn_geometry(),
                 }
                 self._launch_camera_scene(path, camera)
                 self.phase = "settling"
@@ -354,6 +385,7 @@ class Lab:
             camera_saved = read_lab("camera")
             yolo_saved = read_lab("yolo")
             lighting = lighting_calibration()
+            spawn_dimensions = self._refresh_spawn_geometry()
             # Refresh the read-only source configurations so the dashboard always
             # reflects the most recently saved CAMERA and YOLO YAML files. An active
             # scene remains a snapshot and is compared against these saved values.
@@ -505,9 +537,9 @@ class Lab:
                         "camera": validate_camera(camera_saved) if camera_saved else None,
                         "yolo": validate_yolo(yolo_saved) if yolo_saved else None,
                         "lighting": lighting,
-                        "spawn_geometry": spawn_geometry(),
+                        "spawn_geometry": spawn_dimensions,
                     },
-                "spawn_geometry": spawn_geometry(),
+                "spawn_geometry": spawn_dimensions,
                 "manifest": self.manifest,
                 "meter": raw, "preview": preview,
                 "expected_mb_s": expected_mb_s(self.camera),
