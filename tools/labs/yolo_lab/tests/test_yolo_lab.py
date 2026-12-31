@@ -489,7 +489,7 @@ class YoloLabTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td)
             spawn_config = output / "shuttle_spawn.yaml"
-            spawn_config.write_text("revision: initial\\n", encoding="utf-8")
+            spawn_config.write_text("initial source", encoding="utf-8")
             initial_geometry = {"revision": "initial"}
             changed_geometry = {"revision": "changed"}
 
@@ -520,7 +520,7 @@ class YoloLabTests(unittest.TestCase):
                 self.assertEqual(repeated["spawn_geometry"], initial_geometry)
 
                 spawn_config.write_text(
-                    "revision: changed source content\\n", encoding="utf-8")
+                    "changed source content with a new revision", encoding="utf-8")
                 refreshed = lab.status()
 
                 self.assertEqual(load_geometry.call_count, 2)
