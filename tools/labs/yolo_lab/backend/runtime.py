@@ -64,6 +64,7 @@ class Lab:
         self.camera = validate_camera(read_lab("camera") or CAMERA_DEFAULT)
         self.yolo = validate_yolo(read_lab("yolo") or YOLO_DEFAULT)
         self.phase = "idle"
+        self.runtime_mode = None  # "inspection" or "dataset"; selects the required process contract.
         self.error = None
         self.processes = {}
         self.handles = {}
@@ -149,6 +150,7 @@ class Lab:
             for name in ("meter.json", "preview.jpg", "preview.json"):
                 (OUTPUT / name).unlink(missing_ok=True)
             self.phase = "stopped"
+            self.runtime_mode = None
             self.error = None
             return {"stopped": True}
 
@@ -173,6 +175,7 @@ class Lab:
             camera = validate_camera(selected_camera)
             yolo = validate_yolo(selected_yolo)
             self.stop()
+            self.runtime_mode = "inspection"
             self.camera = camera
             self.yolo = yolo
             self.runtime_robot_pose = None
@@ -388,14 +391,40 @@ class Lab:
             gazebo_process = self.processes.get("gazebo")
             bridge_process = self.processes.get("image_bridge")
             meter_process = self.processes.get("meter")
+            info_bridge_process = self.processes.get("info_bridge")
+            capture_process = self.processes.get("capture")
             bridge_alive = bridge_process is not None and bridge_process.poll() is None
             meter_alive = meter_process is not None and meter_process.poll() is None
+            info_bridge_alive = (
+                info_bridge_process is not None and info_bridge_process.poll() is None
+            )
+            capture_exit_code = (
+                capture_process.poll() if capture_process is not None else None
+            )
+            capture_ready = (
+                capture_process is not None and capture_exit_code in (None, 0)
+            )
+            dataset_mode = self.runtime_mode == "dataset"
 
-            if color_frames <= 0:
+            if dataset_mode:
+                camera_message = (
+                    "Continuous /camera_lab/color metering is not used by "
+                    "triggered dataset capture."
+                )
+                capture_message = (
+                    "Dataset capture process was not launched. Inspect capture.log."
+                    if capture_process is None else
+                    f"Dataset capture exited with code {capture_exit_code}. "
+                    "Inspect capture.log."
+                    if capture_exit_code not in (None, 0) else
+                    "Dataset capture process is running or completed successfully."
+                )
+            elif color_frames <= 0:
                 camera_message = (
                     "No RGB frames have reached /camera_lab/color. Check the "
                     "Gazebo camera sensor and the image bridge log."
                 )
+                capture_message = "Dataset capture is not active."
             elif not color_fresh:
                 camera_message = (
                     "The RGB stream is stale; last frame was "
@@ -404,39 +433,59 @@ class Lab:
                        else "age unknown.")
                     + " Check Gazebo sensor publishing and the image bridge."
                 )
+                capture_message = "Dataset capture is not active."
             else:
                 camera_message = "Waiting for fresh RGB frames on /camera_lab/color."
+                capture_message = "Dataset capture is not active."
 
+            checks = {
+                "image_bridge": {
+                    "ready": bridge_alive,
+                    "message": (
+                        "Dataset RGB image bridge is not running. Inspect image_bridge.log."
+                        if dataset_mode else
+                        "ROS image bridge is not running. Inspect image_bridge.log."
+                    ),
+                },
+                "camera_meter": {
+                    "ready": meter_alive,
+                    "required": not dataset_mode,
+                    "message": "Raw camera stream meter is not running. Inspect meter.log.",
+                },
+                "camera_stream": {
+                    "ready": color_fresh,
+                    "required": not dataset_mode,
+                    "message": camera_message,
+                },
+                "info_bridge": {
+                    "ready": info_bridge_alive,
+                    "required": dataset_mode,
+                    "message": "Dataset CameraInfo bridge is not running. Inspect info_bridge.log.",
+                },
+                "dataset_capture": {
+                    "ready": capture_ready,
+                    "required": dataset_mode,
+                    "message": capture_message,
+                },
+                "scene_settle": {
+                    "ready": self.phase != "settling",
+                    "required": False,
+                    "message": "Waiting for the shuttle scene to settle.",
+                },
+            }
             runtime_contract = runtime_status(
                 gazebo_process,
                 started_at=self.started_at,
                 started_monotonic=self.started_monotonic,
-                checks={
-                    "image_bridge": {
-                        "ready": bridge_alive,
-                        "message": "ROS image bridge is not running. Inspect image_bridge.log.",
-                    },
-                    "camera_meter": {
-                        "ready": meter_alive,
-                        "message": "Raw camera stream meter is not running. Inspect meter.log.",
-                    },
-                    "camera_stream": {
-                        "ready": color_fresh,
-                        "message": camera_message,
-                    },
-                    "scene_settle": {
-                        "ready": self.phase != "settling",
-                        "required": False,
-                        "message": "Waiting for the shuttle scene to settle.",
-                    },
-                },
+                checks=checks,
                 error=self.error or self.settle_error,
                 log_ref=OUTPUT / "gazebo.log",
                 startup_timeout_s=60.0,
             )
             return {
                 "runtime_contract": runtime_contract,
-                "phase": self.phase, "error": self.error,
+                "phase": self.phase, "runtime_mode": self.runtime_mode,
+                "error": self.error,
                 "settle_error": self.settle_error,
                 "camera": self.camera, "yolo": self.yolo,
                 "saved_camera": camera_saved or None,
@@ -464,7 +513,7 @@ class Lab:
                 "expected_mb_s": expected_mb_s(self.camera),
                 "processes": procs,
                 "logs": {n: clean_tail(OUTPUT / f"{n}.log") for n in
-                         ("gazebo", "image_bridge", "meter", "preview", "gui")},
+                         ("gazebo", "image_bridge", "info_bridge", "meter", "preview", "gui")},
                 "display_available": bool(os.environ.get("DISPLAY")
                                           or os.environ.get("WAYLAND_DISPLAY")),
                 "workflow": self.workflow.progress(),
