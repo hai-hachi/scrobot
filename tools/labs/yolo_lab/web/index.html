@@ -1146,6 +1146,76 @@ body.sc-yolo .sc-experiment-status #sceneStatus {
   body.sc-yolo #capturePreview {min-height:260px}
 }
 
+
+/* Dataset capture and inspection telemetry layouts. */
+body.sc-yolo #captureTimingMetrics {
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:var(--sc-space-sm,8px);width:100%;min-width:0;margin:8px 0;
+}
+body.sc-yolo #captureTimingMetrics>.metric {
+  display:grid;grid-template-rows:auto auto minmax(14px,auto);align-content:start;
+  gap:3px;min-width:0;margin:0;padding:9px 10px;
+}
+body.sc-yolo #captureTimingMetrics>.metric>strong {font-size:18px}
+body.sc-yolo #captureTimingMetrics>.metric[data-slowest="true"] {
+  border-color:var(--sc-selected-border,#258679);background:var(--sc-selected,#153b3c);
+}
+body.sc-yolo #captureDiagnosis {margin:4px 0 10px}
+
+body.sc-yolo #inspectionWorkspace {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--sc-space-md,12px);align-items:stretch;
+}
+body.sc-yolo #inspectionWorkspace>.card {
+  display:flex;flex-direction:column;box-sizing:border-box;
+  min-width:0;min-height:640px;height:100%;margin:0;
+}
+body.sc-yolo #inspectionMetrics {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:var(--sc-space-sm,8px);width:100%;min-width:0;margin:8px 0 12px;
+}
+body.sc-yolo #inspectionMetrics>.metric {
+  display:grid;grid-template-rows:auto auto minmax(14px,auto);
+  gap:3px;align-content:start;min-width:0;margin:0;padding:8px;
+}
+body.sc-yolo #inspectionMetrics>.metric>strong {font-size:19px}
+body.sc-yolo .inspector-findings {
+  display:flex;flex:1 1 0;flex-direction:column;min-height:0;margin-top:12px;
+}
+body.sc-yolo .inspector-findings[open] {min-height:0}
+body.sc-yolo .inspector-findings>summary {flex:0 0 auto}
+body.sc-yolo #inspectionWorkspace #labelDetails {
+  display:block;flex:1 1 0;min-height:0;max-height:none;height:auto;
+  margin:8px 0 0;padding:10px;overflow:auto;overscroll-behavior:contain;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+body.sc-yolo #inspectionWorkspace #labelImage {
+  display:block;flex:1 1 0;width:100%;height:auto;min-height:220px;max-height:none;
+  min-width:0;object-fit:contain;background:#08131c;border-radius:8px;
+}
+body.sc-yolo #inspectionWorkspace .inspection-note {margin-top:auto;padding-top:10px}
+body.sc-yolo #inspectionWorkspace #labelStatus[hidden] {display:none!important}
+
+body.sc-yolo #trainingWorkspace {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--sc-space-md,12px);align-items:stretch;min-width:0;
+}
+body.sc-yolo #trainingWorkspace>.card {
+  display:flex;flex-direction:column;min-width:0;height:100%;margin:0;
+}
+body.sc-yolo #trainingWorkspace #availableModelsCard details {margin-top:12px}
+body.sc-yolo #trainingWorkspace #modelStatus {margin-top:auto;padding-top:10px}
+
+@media(max-width:1100px) {
+  body.sc-yolo #captureTimingMetrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.sc-yolo #trainingWorkspace {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px) {
+  body.sc-yolo #inspectionWorkspace {grid-template-columns:minmax(0,1fr)}
+  body.sc-yolo #inspectionWorkspace>.card {min-height:560px}
+  body.sc-yolo #inspectionMetrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.sc-yolo #trainingWorkspace {grid-template-columns:minmax(0,1fr)}
+}
 </style><script>
 // Report the existing status request; no additional network polling.
 async function scStatusRequest(url, options) {
@@ -1312,46 +1382,59 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <p class="muted sc-description">The most recently saved image and its ground-truth labels appear here. The image updates only after its image, label, and metadata row have all been saved.</p>
     <img id="capturePreview" class="sc-image-preview" alt="Most recent saved dataset image with its actual YOLO ground-truth bounding boxes">
     <p id="capturePreviewInfo" class="muted">No image and label pair saved yet.</p>
-    <details><summary>Capture timing breakdown &amp; speed diagnosis</summary>
-      <p id="captureTimings" class="muted">Capture timings appear after the first frame.</p>
-      <p class="muted sc-description">If rendering or transport dominates, lower RGB resolution or reduce Gazebo graphics load. The fresh/stable frame check deliberately costs extra triggered renders to avoid stale annotations.</p>
-    </details>
+    <h3>Capture timing</h3>
+    <div id="captureTimingMetrics" class="capture-timing-grid" aria-label="Capture timing metrics">
+      <div class="metric" data-timing-key="teleport_ms"><small>Teleport</small><strong id="timingTeleport">—</strong><span>Gazebo pose service</span></div>
+      <div class="metric" data-timing-key="trigger_ms"><small>Trigger</small><strong id="timingTrigger">—</strong><span>Sensor trigger delivery</span></div>
+      <div class="metric" data-timing-key="wait_rgb_ms"><small>Wait RGB</small><strong id="timingWaitRgb">—</strong><span>Rendering and transport</span></div>
+      <div class="metric" data-timing-key="label_ms"><small>Label</small><strong id="timingLabel">—</strong><span>Mesh projection</span></div>
+      <div class="metric" data-timing-key="write_ms"><small>Write</small><strong id="timingWrite">—</strong><span>JPEG and metadata</span></div>
+      <div class="metric" data-timing-key="preview_ms"><small>Preview</small><strong id="timingPreview">—</strong><span>Dashboard overlay</span></div>
+    </div>
+    <p id="captureDiagnosis" class="muted sc-description">Timing measurements appear after the first captured image.</p>
+    <details><summary>Capture logs</summary><pre id="captureLog">No capture process</pre></details>
     <details><summary>Capture logs</summary><pre id="captureLog">No capture process</pre></details>
   </section>
 </div>
 <div class="grid" id="inspectionWorkspace">
-  <section class="card">
+  <section class="card inspection-results-card">
     <h2>Final dataset inspection</h2>
     <p class="muted sc-description">Checks image/label pairs, normalized coordinates, negative examples, duplicate image hashes, stale pose metadata, and train/validation/test splits. Generates bounding-box previews for human review.</p>
     <label>Preview samples (across train, val and test)
       <input id="inspectSamples" type="number" min="1" max="100" step="1" value="24">
     </label>
+    <div id="inspectionMetrics" class="inspection-metrics" aria-label="Structural inspection summary">
+      <div class="metric"><small>Inspection</small><strong id="inspectionOutcome">—</strong><span id="inspectionOutcomeDetail">Awaiting inspection</span></div>
+      <div class="metric"><small>Train</small><strong id="inspectionTrainImages">—</strong><span id="inspectionTrainDetail">Images · boxes</span></div>
+      <div class="metric"><small>Val</small><strong id="inspectionValImages">—</strong><span id="inspectionValDetail">Images · boxes</span></div>
+      <div class="metric"><small>Test</small><strong id="inspectionTestImages">—</strong><span id="inspectionTestDetail">Images · boxes</span></div>
+      <div class="metric"><small>Negative examples</small><strong id="inspectionNegativeImages">—</strong><span id="inspectionNegativeDetail">Images without detections</span></div>
+    </div>
     <div class="buttons">
       <button id="startInspect" class="primary">Run Label Inspection</button>
       <button id="stopInspect">Cancel Inspection</button>
     </div>
     <p id="labelStatus" class="muted sc-contextual-message">Select a dataset for inspection and training.</p>
-    <details><summary>Inspector findings</summary><pre id="labelDetails">No inspection performed</pre></details>
+    <details class="inspector-findings" open><summary>Inspector findings</summary><pre id="labelDetails">No inspection performed</pre></details>
   </section>
-  <section class="card">
+  <section class="card inspection-preview-card">
     <h2>Ground-truth bounding boxes</h2>
-    <img id="labelImage" alt="Generated YOLO ground-truth bounding-box inspection preview" style="width:100%;max-height:460px;object-fit:contain;background:#08131c;border-radius:9px;min-height:220px">
+    <img id="labelImage" alt="Generated YOLO ground-truth bounding-box inspection preview">
     <div class="buttons">
       <button id="labelPrev">Previous</button>
       <button id="labelNext">Next</button>
       <span id="labelSample" class="muted">No previews</span>
     </div>
-    <p class="note sc-description">An automatic geometric projection is not the same as a visibility mask. Inspect partially occluded and truncated shuttlecocks manually. Training is gated on a passing structural inspection, not claimed pixel-perfect annotation.</p>
+    <p class="note sc-description inspection-note">An automatic geometric projection is not the same as a visibility mask. Inspect partially occluded and truncated shuttlecocks manually. Training is gated on a passing structural inspection, not claimed pixel-perfect annotation.</p>
   </section>
 </div>
 </div>
 <div id="trainPane" hidden>
-<div class="grid">
-<section class="card">
+<div class="grid" id="trainingWorkspace">
+<section class="card fine-tune-card">
 <h2>2 · Fine-tune YOLO</h2>
 <p id="trainingDatasetSelection" class="muted sc-contextual-message">Select a dataset in the Dataset tab for inspection and training.</p>
-<p class="muted sc-description">Runs the imported Ultralytics training script with saved epochs, batch and imgsz. Starts from the selected checkpoint, not random weights. Automatically stops Gazebo to free GPU capacity.</p>
-<label>Starting checkpoint<select id="trainModel"></select></label>
+<p class="muted sc-description">Runs the imported Ultralytics training script with the saved recipe and starts from the checkpoint selected in Available starting models. Automatically stops Gazebo to free GPU capacity.</p>
 <div class="fields">
   <label>Training epochs<input id="epochs" type="number" min="1" max="300" step="1"></label>
   <label>Training batch size<input id="batch" type="number" min="1" max="64" step="1"></label>
@@ -1378,8 +1461,11 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <button id="startTraining" class="primary">Run Training</button>
 <button id="stopTraining" class="danger">Cancel Training</button>
 </div>
-<h3>Available starting models</h3>
-<p class="muted sc-description">The Starting checkpoint dropdown above automatically discovers your three renamed originals in <code>tools/labs/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Pretrained files are protected and will never be renamed or deleted here.</p>
+</section>
+<section class="card" id="availableModelsCard">
+<h2>Available starting models</h2>
+<p class="muted sc-description">Choose a starting checkpoint. The list discovers renamed originals in <code>tools/labs/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Original pretrained files are protected.</p>
+<label>Starting checkpoint<select id="trainModel"></select></label>
 <details id="modelManager">
   <summary>Manage user-trained models and artifacts</summary>
   <p class="muted sc-description">Checkboxes are only available for files in <code>models/trained/</code> and <code>artifacts/models/</code>. Original pretrains and training-run checkpoints are read-only.</p>
@@ -1393,7 +1479,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </details>
 <p class="muted" id="modelStatus">No model selected.</p>
 </section>
-<section class="card">
+<section class="card training-progress-card">
 <h2>Training progress</h2>
 <div class="metrics">
 <div class="metric"><small>Epochs logged</small><strong id="trainingEpoch">—</strong><span>Training epochs in the run history</span></div>
@@ -1779,57 +1865,71 @@ $("toggleGui").onclick=()=>action(async()=>{
 function fmt(value,digits=1){return value==null?"—":Number(value).toFixed(digits)}
 
 function renderYoloInfrastructure(s){
- const infra=window.SCROBOT,runtime=s?.runtime_contract||{},checks=runtime.readiness?.checks||{},
-       processes=s?.processes||{},gazebo=processes.gazebo||{},phase=s?.phase||"idle";
- const failed=runtime.state==="failed"||phase==="failed";
- const stopped=!failed&&(phase==="idle"||phase==="stopped"||runtime.state==="stopped");
- const starting=["starting","generating","settling"].includes(phase)||runtime.state==="starting";
- const degraded=runtime.state==="degraded";
- const badge=$("yolo-simulation-badge");
- if(badge){
-  const state=failed?"Failed":degraded?"Degraded":starting?"Starting":
-    (gazebo.alive===true||phase==="streaming")?"Running":stopped?"Stopped":"Waiting";
-  badge.hidden=false;badge.textContent="Simulation: "+state;
-  badge.dataset.state=state==="Failed"?"failed":state==="Degraded"?"warning":
-    state==="Running"?"ready":state==="Stopped"?"stopped":"pending";
- }
- if(failed){
-  infra?.setInfrastructureMessage("yolo-runtime",runtime.error||s.error||"YOLO Lab Gazebo runtime failed. Open Diagnostics for process output.","error");
- }else infra?.clearInfrastructureMessage("yolo-runtime");
+  const infra=window.SCROBOT,runtime=s?.runtime_contract||{},checks=runtime.readiness?.checks||{},
+        processes=s?.processes||{},gazebo=processes.gazebo||{},phase=s?.phase||"idle",
+        datasetMode=s?.runtime_mode==="dataset";
+  const failed=runtime.state==="failed"||phase==="failed";
+  const stopped=!failed&&(phase==="idle"||phase==="stopped"||runtime.state==="stopped");
+  const starting=["starting","generating","settling"].includes(phase)||runtime.state==="starting";
+  const degraded=runtime.state==="degraded";
+  const badge=$("yolo-simulation-badge");
+  if(badge){
+   const state=failed?"Failed":degraded?"Degraded":starting?"Starting":
+     (gazebo.alive===true||phase==="streaming")?"Running":stopped?"Stopped":"Waiting";
+   badge.hidden=false;badge.textContent="Simulation: "+state;
+   badge.dataset.state=state==="Failed"?"failed":state==="Degraded"?"warning":
+     state==="Running"?"ready":state==="Stopped"?"stopped":"pending";
+  }
+  if(failed){
+   infra?.setInfrastructureMessage("yolo-runtime",runtime.error||s.error||"YOLO Lab Gazebo runtime failed. Open Diagnostics for process output.","error");
+  }else infra?.clearInfrastructureMessage("yolo-runtime");
 
- const readinessMessage=runtime.readiness?.message;
- const stream=checks.camera_stream||{};
- const specificMessages=[stream.message,checks.image_bridge?.message,checks.camera_meter?.message].filter(Boolean);
- // Process and stream cards own their specific warnings; Runtime Readiness only
- // displays a distinct aggregate reason, never a duplicate copy of one of them.
- if(["starting","degraded"].includes(runtime.state)&&readinessMessage&&!specificMessages.includes(readinessMessage)){
-  infra?.setInfrastructureMessage("yolo-runtime-readiness",readinessMessage,runtime.state==="degraded"?"error":"warning");
- }else infra?.clearInfrastructureMessage("yolo-runtime-readiness");
+  const readinessMessage=runtime.readiness?.message;
+  const stream=checks.camera_stream||{};
+  const specificMessages=[stream.message,checks.image_bridge?.message,
+    ...(datasetMode?[checks.info_bridge?.message,checks.dataset_capture?.message]:
+      [checks.camera_meter?.message])].filter(Boolean);
+  if(["starting","degraded"].includes(runtime.state)&&readinessMessage&&!specificMessages.includes(readinessMessage)){
+   infra?.setInfrastructureMessage("yolo-runtime-readiness",readinessMessage,runtime.state==="degraded"?"error":"warning");
+  }else infra?.clearInfrastructureMessage("yolo-runtime-readiness");
 
- const bridge=processes.image_bridge||{};
- const bridgeFailed=gazebo.alive===true&&bridge.alive!==true;
- if(bridgeFailed){
-  infra?.setInfrastructureMessage("yolo-image-bridge","ROS image bridge is not running. Inspect image_bridge.log in Diagnostics.","error");
- }else infra?.clearInfrastructureMessage("yolo-image-bridge");
+  const bridge=processes.image_bridge||{};
+  const bridgeFailed=gazebo.alive===true&&bridge.alive!==true;
+  if(bridgeFailed){
+   infra?.setInfrastructureMessage("yolo-image-bridge",checks.image_bridge?.message||"ROS image bridge is not running. Inspect image_bridge.log in Diagnostics.","error");
+  }else infra?.clearInfrastructureMessage("yolo-image-bridge");
 
- const meter=processes.meter||{};
- const meterFailed=gazebo.alive===true&&meter.alive!==true;
- if(meterFailed){
-  infra?.setInfrastructureMessage("yolo-camera-meter","Raw camera stream meter is not running. Inspect meter.log in Diagnostics.","error");
- }else infra?.clearInfrastructureMessage("yolo-camera-meter");
+  const infoBridge=processes.info_bridge||{};
+  const infoBridgeFailed=datasetMode&&gazebo.alive===true&&infoBridge.alive!==true;
+  if(infoBridgeFailed){
+   infra?.setInfrastructureMessage("yolo-dataset-info-bridge",checks.info_bridge?.message||"Dataset CameraInfo bridge is not running. Inspect info_bridge.log in Diagnostics.","error");
+  }else infra?.clearInfrastructureMessage("yolo-dataset-info-bridge");
 
- const preview=processes.preview||{};
- const previewFailed=gazebo.alive===true&&preview.alive!==true;
- if(previewFailed){
-  infra?.setInfrastructureMessage("yolo-camera-preview","Robot RGB preview process exited. Raw stream readiness is checked separately; inspect preview.log.","warning");
- }else infra?.clearInfrastructureMessage("yolo-camera-preview");
+  const capture=processes.capture||{};
+  const captureFailed=datasetMode&&gazebo.alive===true&&capture.pid!=null&&
+    capture.alive!==true&&capture.exit_code!==0;
+  if(captureFailed){
+   infra?.setInfrastructureMessage("yolo-dataset-capture",checks.dataset_capture?.message||"Dataset capture process exited. Inspect capture.log in Diagnostics.","error");
+  }else infra?.clearInfrastructureMessage("yolo-dataset-capture");
 
- if(gazebo.alive===true&&!bridgeFailed&&!meterFailed&&stream.ready!==true){
-  infra?.setInfrastructureMessage("yolo-camera-stream",stream.message||"Waiting for fresh RGB frames on /camera_lab/color.","warning");
- }else infra?.clearInfrastructureMessage("yolo-camera-stream");
+  const meter=processes.meter||{};
+  const meterFailed=!datasetMode&&gazebo.alive===true&&meter.alive!==true;
+  if(meterFailed){
+   infra?.setInfrastructureMessage("yolo-camera-meter","Raw camera stream meter is not running. Inspect meter.log in Diagnostics.","error");
+  }else infra?.clearInfrastructureMessage("yolo-camera-meter");
 
- if(s.settle_error)infra?.setInfrastructureMessage("yolo-scene-settle",s.settle_error,"warning");
- else infra?.clearInfrastructureMessage("yolo-scene-settle");
+  const preview=processes.preview||{};
+  const previewFailed=!datasetMode&&gazebo.alive===true&&preview.alive!==true;
+  if(previewFailed){
+   infra?.setInfrastructureMessage("yolo-camera-preview","Robot RGB preview process exited. Raw stream readiness is checked separately; inspect preview.log.","warning");
+  }else infra?.clearInfrastructureMessage("yolo-camera-preview");
+
+  if(!datasetMode&&gazebo.alive===true&&!bridgeFailed&&!meterFailed&&stream.ready!==true){
+   infra?.setInfrastructureMessage("yolo-camera-stream",stream.message||"Waiting for fresh RGB frames on /camera_lab/color.","warning");
+  }else infra?.clearInfrastructureMessage("yolo-camera-stream");
+
+  if(s.settle_error)infra?.setInfrastructureMessage("yolo-scene-settle",s.settle_error,"warning");
+  else infra?.clearInfrastructureMessage("yolo-scene-settle");
 }
 function ensureYoloSimulationBadge(){
  const slot=document.querySelector('.sc-head-status');
@@ -1931,7 +2031,9 @@ async function poll(){
  $("lightingInfo").classList.add("sc-contextual-message");
  $("yoloFile").classList.add("sc-contextual-message");
  $("spawnSourceInfo").classList.add("sc-contextual-message");
- $("previewStatus").textContent=s.preview?.input_resolution?
+ $("previewStatus").textContent=s.runtime_mode==="dataset"?
+  "Live robot RGB preview is disabled in triggered dataset-capture mode; saved image/label pairs appear below.":
+  s.preview?.input_resolution?
   "Actual RGB input "+s.preview.input_resolution.join("×")+
   " · previews generated: "+s.preview.generated_previews+
   ". Preview throttled, raw frame rate shown in the telemetry above.":
@@ -1940,7 +2042,7 @@ async function poll(){
   $("processLog").textContent=Object.entries(s.processes||{}).map(
   ([k,v])=>k+": "+(v.alive?"running":"exited "+v.exit_code)+" (PID "+v.pid+")").join("\n")||"No simulation processes";
  $("gazeboLog").textContent=s.logs?.gazebo||"No Gazebo log";
- $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[meter]\n"+(s.logs?.meter||"")+"\n[preview]\n"+(s.logs?.preview||"");
+ $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[CameraInfo bridge]\n"+(s.logs?.info_bridge||"")+"\n[meter]\n"+(s.logs?.meter||"")+"\n[preview]\n"+(s.logs?.preview||"");
  $("guiLog").textContent=s.logs?.gui||"No GUI log";
  renderWorkflow(s);
  const stamp=s.preview?.updated_wall||0;
@@ -2233,11 +2335,16 @@ function drawComparisonPlot(values){
  el("text",{x:635,y:18,fill:colors[0],"font-size":13},"■ A");
  el("text",{x:694,y:18,fill:colors[1],"font-size":13},"■ B");
 }
+const captureTimingFields=[
+ ["teleport_ms","timingTeleport"],["trigger_ms","timingTrigger"],
+ ["wait_rgb_ms","timingWaitRgb"],["label_ms","timingLabel"],
+ ["write_ms","timingWrite"],["preview_ms","timingPreview"]
+];
 function renderWorkflow(s){
  const w=s.workflow||{},progress=w.dataset_progress||{},
        summary=w.dataset_summary||{},inspection=w.inspection||{};
  renderYoloExperimentStatus(w);
- for(const id of ["datasetState","datasetDirectory","captureTimings","labelStatus","labelDetails","trainingState","modelStatus","comparisonState"])$(id)?.classList.add("sc-contextual-message");
+ for(const id of ["datasetState","datasetDirectory","captureDiagnosis","labelStatus","labelDetails","trainingState","modelStatus","comparisonState"])$(id)?.classList.add("sc-contextual-message");
  const datasetBusy=["capture","inspect","train","validate","validate_a","validate_b","import","live_a","live_b"].some(n=>w.tasks?.[n]?.running);
  renderDatasetRows(w.datasets||[],w.selected_dataset||"",datasetBusy||busy);
  $("datasetCount").textContent=progress.saved_images??summary.saved_this_run??"—";
@@ -2281,7 +2388,8 @@ function renderWorkflow(s){
   " · "+liveCapture.boxes+" ground-truth boxes · "+liveCapture.frame:
   "Waiting for a successfully saved image and label pair.";
  const ms=progress.last_timings_ms||{};
- const stages=Object.entries(ms).filter(([,v])=>Number.isFinite(Number(v)));
+ const stages=Object.entries(ms).filter(([,v])=>
+  v!==null&&v!==undefined&&Number.isFinite(Number(v)));
  const slowest=stages.reduce((a,b)=>Number(a[1])>Number(b[1])?a:b,["",0]);
  const hints={
   wait_rgb_ms:"Rendering/transport dominates: lower RGB resolution or reduce Gazebo graphics load; keep the fresh/stable CRC check enabled.",
@@ -2291,24 +2399,42 @@ function renderWorkflow(s){
   teleport_ms:"Gazebo pose service dominates: investigate Gazebo load and service response.",
   trigger_ms:"Gazebo trigger delivery dominates: investigate sensor load and transport."
  };
- $("captureTimings").textContent=stages.length?
-  stages.map(([k,v])=>k.replaceAll("_"," ")+": "+
-    Number(v).toFixed(1)+" ms").join("  |  ")+
-   (slowest[0]?"  |  Largest measured stage: "+slowest[0].replaceAll("_"," ")+
-    ". "+(hints[slowest[0]]||""):""):
+ for(const [key,id] of captureTimingFields){
+  const raw=ms[key],value=Number(raw),valid=raw!==null&&raw!==undefined&&Number.isFinite(value);
+  $(id).textContent=valid?value.toFixed(1)+" ms":"—";
+  const card=$(id).closest(".metric");
+  if(card)card.dataset.slowest=String(key===slowest[0]);
+ }
+ $("captureDiagnosis").textContent=slowest[0]?
+  "Largest stage: "+slowest[0].replaceAll("_"," ")+
+    " · "+Number(slowest[1]).toFixed(1)+" ms. "+
+    (hints[slowest[0]]||"Review the capture log for details."):
   "No capture timing measurements yet.";
  $("captureLog").textContent=w.task_logs?.capture||"No capture logs yet";
  $("startInspect").disabled=!w.selected_dataset||!!capture.running||
    summary.training_ready!==true||!!w.tasks?.inspect?.running;
  $("stopInspect").disabled=!w.tasks?.inspect?.running;
- const approved=inspection.passed===true;
- $("labelStatus").textContent=inspection.dataset?
-  (approved?"Structural PASS · ":"Structural FAIL · ")+
-  Object.entries(inspection.splits||{}).map(([name,x])=>
-    name+" "+x.images+" images / "+x.boxes+" boxes").join(" · ")+
-  " · "+(inspection.negative_images??0)+" negatives":
-  summary.status&&summary.training_ready?
-    "Capture finalized ("+summary.status+"). Ready for structural label inspection.":
+ const approved=inspection.passed===true,inspected=!!inspection.dataset;
+ $("inspectionOutcome").textContent=inspected?(approved?"PASS":"FAIL"):"—";
+ $("inspectionOutcomeDetail").textContent=inspected?
+  (approved?"Structural checks passed":"Structural checks found issues"):
+  "Awaiting inspection";
+ for(const [split,valueId,detailId] of [
+  ["train","inspectionTrainImages","inspectionTrainDetail"],
+  ["val","inspectionValImages","inspectionValDetail"],
+  ["test","inspectionTestImages","inspectionTestDetail"]
+ ]){
+  const counts=inspection.splits?.[split]||{};
+  $(valueId).textContent=inspected&&counts.images!=null?String(counts.images):"—";
+  $(detailId).textContent=inspected?
+    String(counts.boxes??0)+" boxes":"Images · boxes";
+ }
+ $("inspectionNegativeImages").textContent=inspected?
+  String(inspection.negative_images??0):"—";
+ $("inspectionNegativeDetail").textContent="Images without detections";
+ $("labelStatus").hidden=inspected;
+ $("labelStatus").textContent=inspected?"":summary.status&&summary.training_ready?
+  "Capture finalized ("+summary.status+"). Ready for structural label inspection.":
   summary.status?
     "Capture finalized ("+summary.status+
     "), but usable training requires paired images/labels and at least one train and val image.":
