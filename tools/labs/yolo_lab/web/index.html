@@ -1163,12 +1163,12 @@ body.sc-yolo #captureTimingMetrics>.metric[data-slowest="true"] {
 body.sc-yolo #captureDiagnosis {margin:4px 0 10px}
 
 body.sc-yolo #inspectionWorkspace {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:var(--sc-space-md,12px);align-items:stretch;
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr))!important;
+  gap:var(--sc-space-md,12px);align-items:stretch;min-width:0;
 }
 body.sc-yolo #inspectionWorkspace>.card {
   display:flex;flex-direction:column;box-sizing:border-box;
-  min-width:0;min-height:640px;height:100%;margin:0;
+  grid-column:span 6!important;min-width:0;min-height:640px;height:100%;margin:0;
 }
 body.sc-yolo #inspectionMetrics {
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
@@ -1197,24 +1197,25 @@ body.sc-yolo #inspectionWorkspace .inspection-note {margin-top:auto;padding-top:
 body.sc-yolo #inspectionWorkspace #labelStatus[hidden] {display:none!important}
 
 body.sc-yolo #trainingWorkspace {
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr))!important;
   gap:var(--sc-space-md,12px);align-items:stretch;min-width:0;
 }
 body.sc-yolo #trainingWorkspace>.card {
-  display:flex;flex-direction:column;min-width:0;height:100%;margin:0;
+  display:flex;flex-direction:column;grid-column:span 4!important;
+  min-width:0;height:100%;margin:0;
 }
 body.sc-yolo #trainingWorkspace #availableModelsCard details {margin-top:12px}
 body.sc-yolo #trainingWorkspace #modelStatus {margin-top:auto;padding-top:10px}
 
 @media(max-width:1100px) {
   body.sc-yolo #captureTimingMetrics {grid-template-columns:repeat(3,minmax(0,1fr))}
-  body.sc-yolo #trainingWorkspace {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px) {
-  body.sc-yolo #inspectionWorkspace {grid-template-columns:minmax(0,1fr)}
-  body.sc-yolo #inspectionWorkspace>.card {min-height:560px}
+  body.sc-yolo #inspectionWorkspace {grid-template-columns:repeat(12,minmax(0,1fr))!important}
+  body.sc-yolo #inspectionWorkspace>.card {grid-column:1/-1!important;min-height:560px}
   body.sc-yolo #inspectionMetrics {grid-template-columns:repeat(3,minmax(0,1fr))}
-  body.sc-yolo #trainingWorkspace {grid-template-columns:minmax(0,1fr)}
+  body.sc-yolo #trainingWorkspace {grid-template-columns:repeat(12,minmax(0,1fr))!important}
+  body.sc-yolo #trainingWorkspace>.card {grid-column:1/-1!important}
 }
 </style><script>
 // Report the existing status request; no additional network polling.
