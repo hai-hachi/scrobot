@@ -311,7 +311,7 @@ Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and
 | --- | --- |
 | Lighting | Gazebo GUI orbit, shuttle distribution |
 | AprilTags | Tag selection, head-on pose presets |
-| YOLO | Shuttle distribution, camera positioning |
+| YOLO | Reuses the saved CAMERA Lab YAML; Scene uses a 2/2/4/4 twelve-column layout for spawn controls, cluster weights, robot positioner and live RGB; Dataset uses a 3/9 capture/live-view layout with one dataset selection shared by inspection and training. |
 | Nav2 Planner | Start pose, goal pose, obstacles |
 | Nav2 Tracker | Initial pose, saved poses |
 | Nav2 Integration | Start pose, goal pose, saved poses |
