@@ -177,7 +177,7 @@ function showScene(){
       draft,robot.x,robot.y,robot.yaw_deg,venue,tag,{color:'#4ae0b0'});
   }
   window.SCCourtMap.drawPoseMarker(
-    draft,n('goal-x'),n('goal-y'),n('goal-yaw'),venue,tag,{color:'#5bd7b6'});
+    draft,n('goal-x'),n('goal-y'),n('goal-yaw'),venue,tag,{color:'#f07896'});
 
   const [cx,cy]=worldToPixel(n('obstacle-x'),n('obstacle-y'));
   const size=n('box-size');

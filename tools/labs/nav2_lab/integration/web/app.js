@@ -79,7 +79,7 @@ function draw(){
  }
  const robot=readPose('robot'),goal=readPose('goal');
  if(Object.values(robot).every(Number.isFinite))drawPose(draft,robot,'#4ae0b0','Robot');
- if(Object.values(goal).every(Number.isFinite))drawPose(draft,goal,'#5bd7b6','Goal');
+ if(Object.values(goal).every(Number.isFinite))drawPose(draft,goal,'#f07896','Goal');
  if(selected!=='empty'){
   const [cx,cy]=px(n('obstacle-x'),n('obstacle-y')),size=n('box-size');
   if(Number.isFinite(cx+cy+size))draft.append(tag('rect',{
