@@ -290,10 +290,16 @@ production launch.
 
 ## Acceptance and limits
 
-- The current lab covers 2D detection, datasets and model evaluation.
-  It **does not automatically publish model checkpoints to production**.
-  Compare new checkpoints to the old `best.pt` on held-out synthetic
-  and ultimately real D435i green-court images before deployment.
+- The lab covers 2D detection, datasets, model training and evaluation.
+  Model checkpoints remain local until the user selects one in the action-bar
+  model picker and confirms **Publish**. Publication copies the checkpoint to
+  `evaluation_results/yolo_lab/production/shuttle_yolo.pt`, updates the
+  production `yolo_shuttle_detector.yaml` model path, writes rollback backups,
+  and verifies the SHA-256 hash. Rebuild the ROS workspace and restart the main
+  simulation before the new checkpoint is loaded. Explicit launch
+  `model_path:=...` and `SCROBOT_YOLO_MODEL` overrides take precedence.
+  Compare candidates to the previous model on held-out synthetic and
+  ultimately real D435i green-court images before deployment.
 - Auto-labels are geometric projections of STL vertices; without
   rendered instance/visibility masks, a shuttle blocked by another
   object may receive a loose box. Inspect label previews before

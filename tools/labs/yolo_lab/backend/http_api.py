@@ -181,6 +181,11 @@ class Handler(BaseHTTPRequestHandler):
                 with self.lab.lock:
                     result = self.lab.workflow.rename_model(
                         body["model"], body["new_name"])
+            elif route == "/api/model/publish":
+                if set(body) != {"model"}:
+                    raise ValueError("Select one model to publish")
+                with self.lab.lock:
+                    result = self.lab.workflow.publish_model(body["model"])
             elif route == "/api/models/delete-selected":
                 if set(body) != {"models", "confirm"}:
                     raise ValueError("Select managed models and confirm")

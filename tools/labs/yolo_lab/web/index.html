@@ -1381,7 +1381,26 @@ body.sc-yolo #comparePane>.yolo-model-pair+.muted{
   body.sc-yolo #comparePane .yolo-comparison-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* Keep Gazebo at the far right after the shared action-bar organizer sorts button groups. */
-body.sc-yolo .sc-actionbar .sc-action-cluster[data-sc-group="viewers"]{order:999!important;margin-left:8px!important}
+body.sc-yolo .sc-actionbar .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]){
+  border-left:1px solid #344457!important;padding-left:10px!important
+}
+body.sc-yolo .sc-actionbar .sc-action-divider{
+  display:block!important;flex:0 0 1px!important;width:1px!important;height:18px!important;
+  min-height:18px!important;margin:0 2px!important;padding:0!important;
+  background:#344457!important;align-self:center!important
+}
+body.sc-yolo .sc-actionbar .sc-action-cluster[data-sc-group="viewers"]{
+  order:999!important;margin-left:8px!important
+}
+body.sc-yolo .sc-actionbar .publish-control select{
+  width:250px!important;min-width:190px!important;max-width:250px!important
+}
+body.sc-yolo .sc-actionbar .publish-control button{
+  background:var(--sc-panel,#1c2a36)!important;border-color:var(--sc-line,#344457)!important
+}
+body.sc-yolo .sc-actionbar button:disabled{
+  opacity:.38!important;filter:grayscale(.6);cursor:not-allowed!important
+}
 </style>
 <style id="yolo-positioner-layout">
 body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
@@ -1442,6 +1461,10 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <div class="buttons">
       <button id="loadYoloYaml" type="button">Load YAML</button>
       <button id="saveYolo" class="primary" type="button">Save YAML</button>
+    </div>
+    <div class="publish-control" id="publishModelControl">
+      <select id="publishModel" aria-label="Model to publish to the main simulation"></select>
+      <button id="publishModelButton" type="button">Publish</button>
     </div>
   </section>
   <section class="card sc-span-2" id="clusterControls">
@@ -1952,10 +1975,10 @@ function syncSceneActions(){
 }
 async function action(fn){
  if(busy)return;
- busy=true;syncSceneActions();
+ busy=true;syncSceneActions();syncYoloActionButtons(last?.workflow||{});
  try{await fn();await poll()}
  catch(error){notify(error.message,true)}
- finally{busy=false;syncSceneActions()}
+ finally{busy=false;syncSceneActions();syncYoloActionButtons(last?.workflow||{})}
 }
 $("applyRobotPose").onclick=()=>action(async()=>{
  const c=yoloForm();
@@ -2445,6 +2468,17 @@ $("compareStop").onclick=()=>action(async()=>{
  await post("/api/compare/stop",{});
  notify("Stopped A/B comparison. Saved validation reports remain available.");
 });
+$("publishModelButton").onclick=()=>action(async()=>{
+ const model=currentModel("publishModel");
+ const record=(last?.workflow?.models||[]).find(item=>item.id===model);
+ const name=record?.name||model;
+ if(!window.confirm(
+   "Publish "+name+" to the main simulation? This replaces the production YOLO model copy and detector YAML. The workspace must be rebuilt and the main simulation restarted before it takes effect."
+ ))return;
+ const result=await post("/api/model/publish",{model});
+ notify("Published "+name+" to the main simulation. Rebuild the ROS workspace, then restart the main simulation.");
+ if(result.backup)notify("Previous production model and YAML backed up to "+result.backup);
+});
 const lastCompareStamps={a:0,b:0};
 const lastPlotKeys={};
  function renderComparisonPlots(w){
@@ -2488,6 +2522,25 @@ const lastPlotKeys={};
  }
  $("validationSplit").onchange=()=>renderWorkflow(last||{});
 
+function syncYoloActionButtons(w,summary={}){
+ const tasks=w?.tasks||{};
+ const running=name=>!!tasks[name]?.running;
+ const capture=running("capture"),training=running("train");
+ const comparisonState=w?.comparison?.state||"";
+ const comparison=["validate","validate_a","validate_b","live","live_a","live_b"].some(running)||
+   ["starting","running_a","completed_a","running_b","completed_b",
+    "waiting_for_static_scene","running"].includes(comparisonState);
+ const anyWorkflowTask=["capture","inspect","train","validate","validate_a","validate_b","import","live","live_a","live_b"].some(running)||
+   comparison;
+ $("startDataset").disabled=busy||anyWorkflowTask;
+ $("cancelDataset").disabled=!capture||w?.stage==="finishing_early";
+ $("startTraining").disabled=busy||anyWorkflowTask||!w?.selected_dataset||summary.training_ready!==true;
+ $("stopTraining").disabled=!training;
+ $("compareValidate").disabled=busy||anyWorkflowTask;
+ $("compareStartLive").disabled=busy||anyWorkflowTask;
+ $("compareStop").disabled=!comparison;
+ $("publishModelButton").disabled=busy||anyWorkflowTask||!$("publishModel").value;
+}
 const captureTimingFields=[
  ["teleport_ms","timingTeleport"],["pose_verify_ms","timingPoseVerify"],
  ["trigger_ms","timingTrigger"],["wait_rgb_ms","timingWaitRgb"],
@@ -2624,6 +2677,10 @@ function renderWorkflow(s){
  }));
  const previousA=$("compareModelA").value,previousB=$("compareModelB").value;
  replaceSelectItems("trainModel",available,w.selected_model);
+ replaceSelectItems("publishModel",available,w.published_model?.source_model||w.selected_model);
+ $("publishModelButton").title=w.published_model?.available?
+  "Currently published: "+(w.published_model.source_model||w.published_model.model_path):
+  "Publish the selected checkpoint to the main simulation";
  replaceSelectItems("compareModelA",available,previousA||w.selected_model);
  const second=available.find(m=>m.value!==$("compareModelA").value);
  replaceSelectItems("compareModelB",available,previousB||(second?.value||""));
@@ -2634,7 +2691,7 @@ function renderWorkflow(s){
  $("trainingDatasetSelection").textContent=w.selected_dataset?
   "Selected dataset for inspection and training: "+w.selected_dataset:
   "No dataset selected. Choose one in the Dataset tab before training.";
- $("startTraining").disabled=!w.selected_dataset||summary.training_ready!==true||!!w.tasks?.train?.running;
+ syncYoloActionButtons(w,summary);
  const training=w.training||{},m=training.last_metrics||{};
  function metricRow(name){
    const x=Object.entries(m).find(([k])=>k.trim()===name);
@@ -2865,7 +2922,7 @@ init().catch(e=>notify(e.message,true));
       for(const spec of specs){
         const [key,label]=Array.isArray(spec)?spec:[spec,null];
         const node=typeof key==='string'?(key.startsWith('#')?q(key):byId(key)):key;
-        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)/.test(label))node.classList.add('danger');}g.append(node);}
+        if(node){if(label){rename(node,label);node.classList.remove('primary','danger');if(/^(Run|Start|Capture|Train|Validate|Compare)/.test(label))node.classList.add('primary');if(/^(Stop|Cancel)/.test(label))node.classList.add('danger');}g.append(node);}
       }
       if(g.children.length)actions.append(g);
       return g;
@@ -3043,15 +3100,23 @@ init().catch(e=>notify(e.message,true));
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#yoloPane',[['loadYoloYaml','Load YAML'],['saveYolo','Save YAML']]);
-      group('#datasetPane',[['loadDatasetYaml','Load YAML'],['saveDatasetSettings','Save YAML']]);
-      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
-      group('#trainPane',[['loadTrainingYaml','Load YAML'],['saveTrainingSettings','Save YAML']]);
-      group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
-      group('#comparePane',[['loadComparisonYaml','Load YAML'],['saveComparisonSettings','Save YAML']]);
-      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
+      const configGroups=[
+        group('#yoloPane',[['loadYoloYaml','Load YAML'],['saveYolo','Save YAML']]),
+        group('#datasetPane',[['loadDatasetYaml','Load YAML'],['saveDatasetSettings','Save YAML']]),
+        group('#trainPane',[['loadTrainingYaml','Load YAML']]),
+        group('#comparePane',[['loadComparisonYaml','Load YAML'],['saveComparisonSettings','Save YAML']])
+      ];
+      configGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='config'));
+      const experimentGroups=[
+        group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']]),
+        group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel'],el('span','sc-action-divider'),['saveTrainingSettings','Save YAML']]),
+        group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']])
+      ];
+      experimentGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='experiment'));
       group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
+      const publishControl=byId('publishModelControl');
+      if(publishControl)actions.append(publishControl);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
     }else if(lab==='mesh'){
       const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');

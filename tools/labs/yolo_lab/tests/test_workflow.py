@@ -18,6 +18,7 @@ from yolo_settings import DEFAULT as YOLO_DEFAULT
 from lighting_source import calibration
 from dataset_world import build_dataset
 import workflow
+import model_publish
 import inspect_dataset
 from import_baselines import BLOBS, sha_git_blob, import_checkpoint
 
@@ -501,20 +502,139 @@ class WorkflowTests(unittest.TestCase):
         for pane,load_id,save_id in (
             ("#yoloPane","loadYoloYaml","saveYolo"),
             ("#datasetPane","loadDatasetYaml","saveDatasetSettings"),
-            ("#trainPane","loadTrainingYaml","saveTrainingSettings"),
             ("#comparePane","loadComparisonYaml","saveComparisonSettings"),
         ):
             self.assertIn("group('"+pane+"'",html)
             self.assertIn(load_id,html)
             self.assertIn(save_id,html)
+        self.assertIn("group('#trainPane',[['loadTrainingYaml','Load YAML']])",html)
+        self.assertIn(
+            "group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel'],"
+            "el('span','sc-action-divider'),['saveTrainingSettings','Save YAML']])",
+            html)
+        self.assertIn(".sc-actionbar .sc-action-divider",html)
         self.assertIn('id="compareModelA" aria-label="Checkpoint A"',html)
         self.assertIn('id="compareModelB" aria-label="Checkpoint B"',html)
         self.assertNotIn("<label>Checkpoint A",html)
         self.assertNotIn("<label>Checkpoint B",html)
         self.assertIn("align-items:center;margin:0 0 10px",html)
-        self.assertIn('data-sc-group="viewers"]{order:999!important',html)
+        self.assertIn('data-sc-group="viewers"]{',html)
+        self.assertIn("order:999!important;margin-left:8px!important",html)
+        self.assertIn('id="publishModelControl"',html)
+        self.assertIn('id="publishModel" aria-label="Model to publish to the main simulation"',html)
+        self.assertIn('id="publishModelButton"',html)
+        self.assertIn('post("/api/model/publish",{model})',html)
+        self.assertIn("experimentGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='experiment'))",html)
+        self.assertIn("configGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='config'))",html)
+        self.assertIn("group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']])",html)
+        self.assertIn("group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']])",html)
+        self.assertIn("group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']])",html)
+        self.assertIn("border-left:1px solid #344457!important;padding-left:10px!important",html)
+        self.assertIn('syncYoloActionButtons(w,summary)',html)
+        self.assertIn('$("compareStartLive").disabled=busy||anyWorkflowTask',html)
+        self.assertIn('"waiting_for_static_scene","running"',html)
+        self.assertIn('$("compareStop").disabled=!comparison',html)
         for spacing_rule in ("gap:12px","padding:12px","margin:0 0 12px"):
             self.assertIn(spacing_rule,html)
+
+    def test_publish_model_copies_selected_checkpoint_and_backups_previous_production(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            source_a=root/"models/lab_a.pt"
+            source_b=root/"models/lab_b.pt"
+            source_a.parent.mkdir(parents=True)
+            source_a.write_bytes(b"checkpoint A bytes")
+            source_b.write_bytes(b"checkpoint B bytes")
+            config=root/"src/scrobot_perception/config/yolo_shuttle_detector.yaml"
+            config.parent.mkdir(parents=True)
+            original_config=(
+                "yolo_shuttle_detector:\n"
+                "  ros__parameters:\n"
+                '    model_path: "" # publish target\n'
+                "    imgsz: 960\n"
+            )
+            config.write_text(original_config)
+            destination=root/"evaluation_results/yolo_lab/production/shuttle_yolo.pt"
+            metadata=destination.with_name("published_model.json")
+            backups=root/"evaluation_results/yolo_lab/published_model_backups"
+
+            first=model_publish.publish(
+                source_a,"models/trained/lab_a.pt",config,destination,
+                backups,metadata)
+            self.assertTrue(first["published"])
+            self.assertTrue(first["rebuild_required"])
+            self.assertTrue(first["restart_required"])
+            self.assertEqual(destination.read_bytes(),source_a.read_bytes())
+            first_published_config=config.read_bytes()
+            production=workflow.yaml.safe_load(config.read_text())
+            self.assertEqual(
+                production["yolo_shuttle_detector"]["ros__parameters"]["model_path"],
+                str(destination.resolve()))
+            self.assertEqual(
+                (pathlib.Path(first["backup"])/config.name).read_text(),
+                original_config)
+            state=model_publish.status(config,metadata)
+            self.assertTrue(state["configured"])
+            self.assertTrue(state["available"])
+            self.assertEqual(state["source_model"],"models/trained/lab_a.pt")
+
+            second=model_publish.publish(
+                source_b,"models/trained/lab_b.pt",config,destination,
+                backups,metadata)
+            self.assertTrue(second["published"])
+            self.assertEqual(destination.read_bytes(),source_b.read_bytes())
+            self.assertEqual(
+                (pathlib.Path(second["backup"])/destination.name).read_bytes(),
+                source_a.read_bytes())
+            self.assertEqual(
+                (pathlib.Path(second["backup"])/config.name).read_bytes(),
+                first_published_config)
+            state=model_publish.status(config,metadata)
+            self.assertEqual(state["source_model"],"models/trained/lab_b.pt")
+
+    def test_workflow_publish_model_uses_selected_inventory_entry(self):
+        with tempfile.TemporaryDirectory() as td:
+            source=pathlib.Path(td)/"candidate.pt"
+            source.write_bytes(b"checkpoint")
+            fake=FakeLab()
+            w=workflow.Workflow(fake)
+            with (mock.patch.object(w,"model_path",return_value=source) as resolve,
+                  mock.patch.object(workflow.model_publish,"publish",
+                                    return_value={"published":True}) as publish):
+                result=w.publish_model("models/trained/candidate.pt")
+            resolve.assert_called_once_with("models/trained/candidate.pt")
+            publish.assert_called_once_with(
+                source,"models/trained/candidate.pt")
+            self.assertTrue(result["published"])
+
+    def test_main_sim_uses_published_detector_yaml_unless_overridden(self):
+        launch=(ROOT/"src/scrobot_bringup/launch/sim.launch.py").read_text()
+        ast.parse(launch,filename="sim.launch.py")
+        self.assertIn("def _production_yolo_model_default()",launch)
+        self.assertIn("get_package_share_directory('scrobot_perception')",launch)
+        self.assertIn("SCROBOT_YOLO_MODEL",launch)
+        self.assertIn("default_value=_production_yolo_model_default()",launch)
+
+    def test_yolo_model_publish_route_validates_one_selected_checkpoint(self):
+        api=(LAB/"backend/http_api.py").read_text()
+        server=(LAB/"server.py").read_text()
+        self.assertIn('route == "/api/model/publish"',api)
+        self.assertIn('set(body) != {"model"}',api)
+        self.assertIn("from yolo_lab.backend.http_api import Handler",server)
+        workflow_source=(LAB/"workflow.py").read_text()
+        self.assertIn("def publish_model(self, choice):",workflow_source)
+        self.assertIn('return model_publish.publish(source, choice)',workflow_source)
+        self.assertIn('"published_model":model_publish.status()',workflow_source)
+
+    def test_workflow_rejects_new_tasks_while_live_comparison_waits_for_scene(self):
+        w=workflow.Workflow(FakeLab())
+        w.comparison={"mode":"live","state":"waiting_for_static_scene"}
+        with self.assertRaisesRegex(ValueError,"A/B comparison is still active"):
+            w._ensure_idle()
+        w.comparison={"mode":"validation","state":"complete"}
+        w._ensure_idle()
+        w.comparison={"mode":"validation","state":"failed_b"}
+        w._ensure_idle()
 
     def test_compare_models_use_same_split_without_concurrent_gpu_validation(self):
         fake=FakeLab()
@@ -548,6 +668,9 @@ class WorkflowTests(unittest.TestCase):
                     self.assertEqual(cmd[cmd.index("--imgsz")+1],"768")
                     self.assertEqual(cmd[cmd.index("--batch")+1],"2")
                     self.assertEqual(cmd[cmd.index("--split")+1],"test")
+                # The validation worker is mocked above, so mark its
+                # comparison complete before starting the separate live phase.
+                w.comparison["state"] = "complete"
                 result=w.start_compare_live(models)
                 self.assertTrue(result["started"])
                 self.assertTrue(result["waiting_for_static_scene"])
@@ -642,7 +765,7 @@ class WorkflowTests(unittest.TestCase):
                          "BoxPR_curve.png","BoxF1_curve.png",
                          "BoxP_curve.png","BoxR_curve.png"):
             self.assertIn(expected,validator)
-        server=(LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text()
+        server=(LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"backend/http_api.py").read_text()
         self.assertIn('route == "/api/compare-plot"',server)
         self.assertIn('kind not in plot_files',server)
 
@@ -671,6 +794,7 @@ class WorkflowTests(unittest.TestCase):
     def test_migrated_scripts_are_parseable_and_model_hashes_are_pinned(self):
         for p in (LAB/"scripts").glob("*.py"):
             ast.parse(p.read_text(),filename=str(p))
+        ast.parse((LAB/"model_publish.py").read_text(),filename="model_publish.py")
         self.assertIn("best.pt",BLOBS)
         self.assertEqual(len(BLOBS["best.pt"][1]),40)
         self.assertEqual(sha_git_blob(b""),"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
