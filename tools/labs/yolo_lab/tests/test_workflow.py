@@ -522,7 +522,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('post("/api/model/publish",{model})',html)
         self.assertIn("group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']])",html)
         self.assertIn("/run|batch|bench|cancel|abort|capture|train|validat|sweep|comparison|inspection/",html)
-        self.assertIn("qa('button',sharedConfigGroup).forEach(b=>b.dataset.scActionGroup='config')",html)
+        self.assertIn("qa('button',configGroup).forEach(button=>button.dataset.scActionGroup='config')",html)
         self.assertIn("group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']])",html)
         self.assertIn("group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']])",html)
         self.assertIn("border-left:1px solid #344457!important;padding-left:10px!important",html)
