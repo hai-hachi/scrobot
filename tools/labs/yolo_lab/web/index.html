@@ -2072,7 +2072,7 @@ async function poll(){
   $("processLog").textContent=Object.entries(s.processes||{}).map(
   ([k,v])=>k+": "+(v.alive?"running":"exited "+v.exit_code)+" (PID "+v.pid+")").join("\n")||"No simulation processes";
  $("gazeboLog").textContent=s.logs?.gazebo||"No Gazebo log";
- $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[CameraInfo bridge]\n"+(s.logs?.info_bridge||"")+"\n[meter]\n"+(s.logs?.meter||"")+"\n[preview]\n"+(s.logs?.preview||"");
+ $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[CameraInfo bridge]\n"+(s.logs?.info_bridge||"")+"\n[SetEntityPose service bridge]\n"+(s.logs?.pose_service_bridge||"")+"\n[meter]\n"+(s.logs?.meter||"")+"\n[preview]\n"+(s.logs?.preview||"");
  $("guiLog").textContent=s.logs?.gui||"No GUI log";
  renderWorkflow(s);
  const stamp=s.preview?.updated_wall||0;
