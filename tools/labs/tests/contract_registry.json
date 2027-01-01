@@ -84,7 +84,8 @@
         1440,
         1920,
         2560
-      ]
+      ],
+      "result_writer": "lighting_lab/backend/runtime.py"
     },
     {
       "key": "mesh",
@@ -100,7 +101,8 @@
         1440,
         1920,
         2560
-      ]
+      ],
+      "result_writer": "mesh_lab/backend/experiments.py"
     },
     {
       "key": "mobility",
@@ -116,7 +118,8 @@
         1440,
         1920,
         2560
-      ]
+      ],
+      "result_writer": "mobility_lab/backend/runtime.py"
     },
     {
       "key": "odometry",
@@ -132,7 +135,8 @@
         1440,
         1920,
         2560
-      ]
+      ],
+      "result_writer": "odometry_lab/backend/runtime.py"
     },
     {
       "key": "camera",
@@ -148,7 +152,8 @@
         1440,
         1920,
         2560
-      ]
+      ],
+      "result_writer": "camera_lab/backend/runtime.py"
     },
     {
       "key": "yolo",
@@ -180,7 +185,8 @@
         1440,
         1920,
         2560
-      ]
+      ],
+      "result_writer": "performance_lab/backend/runtime.py"
     },
     {
       "key": "planner",

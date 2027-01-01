@@ -29,6 +29,11 @@ class ContractRegistryTests(unittest.TestCase):
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(set(keys), set(FILES))
 
+    def test_domain_jobs_cover_all_active_pages(self):
+        jobs = REGISTRY["domain_jobs"]
+        self.assertEqual(len(jobs), len(set(jobs)))
+        self.assertEqual(set(jobs), {p["key"] for p in REGISTRY["pages"]})
+
     def test_active_page_inventory_and_exceptions(self):
         pages = REGISTRY["pages"]
         self.assertEqual(len({p["key"] for p in pages}), len(pages))

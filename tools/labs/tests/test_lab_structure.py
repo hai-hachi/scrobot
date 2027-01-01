@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import json
 import unittest
 from pathlib import Path
 
@@ -18,19 +19,9 @@ HTML = {
     "nav2_lab": ROOT / "tools/labs/nav2_lab/planning/web/index.html",
     "performance_lab": ROOT / "tools/labs/performance_lab/web/index.html",
 }
-STRUCTURAL_HTML = (
-    ROOT / "tools/labs/lighting_lab/web/index.html",
-    ROOT / "tools/labs/camera_lab/web/index.html",
-    ROOT / "tools/labs/mobility_lab/web/index.html",
-    ROOT / "tools/labs/odometry_lab/web/dashboard.html",
-    ROOT / "tools/labs/yolo_lab/web/index.html",
-    ROOT / "tools/labs/mesh_lab/web/index.html",
-    ROOT / "tools/labs/nav2_lab/planning/web/index.html",
-    ROOT / "tools/labs/nav2_lab/tracking/web/index.html",
-    ROOT / "tools/labs/nav2_lab/integration/web/index.html",
-    ROOT / "tools/labs/mission_lab/web/index.html",
-    ROOT / "tools/labs/performance_lab/web/index.html",
-    ROOT / "tools/labs/lab_hub/web/index.html",
+STRUCTURAL_HTML = tuple(
+    ROOT / "tools/labs" / page["html"]
+    for page in json.loads(Path(__file__).with_name("contract_registry.json").read_text())["pages"]
 )
 
 SERVERS = {
