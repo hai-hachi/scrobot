@@ -668,6 +668,9 @@ class WorkflowTests(unittest.TestCase):
                     self.assertEqual(cmd[cmd.index("--imgsz")+1],"768")
                     self.assertEqual(cmd[cmd.index("--batch")+1],"2")
                     self.assertEqual(cmd[cmd.index("--split")+1],"test")
+                # The validation worker is mocked above, so mark its
+                # comparison complete before starting the separate live phase.
+                w.comparison["state"] = "complete"
                 result=w.start_compare_live(models)
                 self.assertTrue(result["started"])
                 self.assertTrue(result["waiting_for_static_scene"])
@@ -762,7 +765,7 @@ class WorkflowTests(unittest.TestCase):
                          "BoxPR_curve.png","BoxF1_curve.png",
                          "BoxP_curve.png","BoxR_curve.png"):
             self.assertIn(expected,validator)
-        server=(LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text()
+        server=(LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"backend/http_api.py").read_text()
         self.assertIn('route == "/api/compare-plot"',server)
         self.assertIn('kind not in plot_files',server)
 
