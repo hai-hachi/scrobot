@@ -52,7 +52,12 @@ owned-process helper.
 The shared lab frontend is defined in
 [`../docs/FRONTEND.md`](../docs/FRONTEND.md). Its canonical shell is one
 `.sc-shell` containing an optional sidebar and exactly one
-`main.sc-content`. Shared theme tokens live in `lab_theme.css`;
+`main.sc-content`. The action-group sequence, button inventory and fixed
+status-divider geometry are specified in
+[`../docs/ACTION_BAR.md`](../docs/ACTION_BAR.md); message ownership,
+Infrastructure presentation, masthead badges and notification treatments are
+specified in [`../docs/MESSAGE_SYSTEM.md`](../docs/MESSAGE_SYSTEM.md).
+Shared theme tokens live in `lab_theme.css`;
 cross-lab component styling lives in `lab_components.css`; shared browser
 behavior lives in `lab_components.js`; `lab_layout.js` is only a legacy
 markup adapter pending full shell normalization.
