@@ -87,8 +87,11 @@ MEASURE = """() => {
  const missing=window.__layoutOriginal.filter(([id,n,handler])=>
    document.getElementById(id)!==n || n.onclick!==handler).map(([id])=>id);
  const horizontalScrollers=[...document.querySelectorAll('.yolo-compare-metrics-scroll')]
-   .filter(visible).map(e=>({...rect(e),clientWidth:e.clientWidth,scrollWidth:e.scrollWidth,
-     overflowX:getComputedStyle(e).overflowX}));
+   .filter(visible).map(e=>{
+     const b=e.getBoundingClientRect();
+     return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height,
+       clientWidth:e.clientWidth,scrollWidth:e.scrollWidth,overflowX:getComputedStyle(e).overflowX};
+   });
  const containedByHorizontalScroller=e=>{
    let parent=e.parentElement;
    while(parent&&parent!==document.body){
