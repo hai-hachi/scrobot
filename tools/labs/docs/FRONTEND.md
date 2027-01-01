@@ -519,13 +519,16 @@ serve the shared assets from read-only static routes.
 - **Topics:** tables share typography and spacing. Advanced timing columns
   are collapsed initially on Odometry and Performance and can be shown via
   Advanced; no value is recomputed or renamed. Sim Hz and wall Hz are distinct.
-- **Action footer:** Session, Experiment, Configuration, Viewers and Other
-  controls are grouped in that order using their existing handlers. Labels
-  use the compact vocabulary (Start Sim, Stop Sim, Restart Sim, Run, Cancel,
-  Publish, Gazebo and RViz); use contextual nouns such as Capture, Inspect,
-  Train, Validate, Benchmark and Run Batch when multiple experiment types
-  coexist. Tab-specific groups keep their original view ownership and cannot
-  trigger hidden tabs.
+- **Action footer:** Session, Lab Action, Configuration and Viewers are
+  grouped in that order; optional Utilities follow Viewers. The Lab Action
+  group retains the existing `experiment` semantic classification and
+  handlers. Labels use the compact vocabulary (Start Sim, Stop Sim, Restart
+  Sim, Run, Cancel, Save YAML, Load YAML, Publish, Gazebo and optional RViz);
+  use contextual nouns such as Capture, Inspect, Train, Validate, Benchmark
+  and Run Batch when multiple experiment types coexist. On desktop, reserve
+  exactly 25% of the full bar width for Experiment Status and keep its divider
+  fixed at the 25% boundary. Tab-specific groups keep their original view
+  ownership and cannot trigger hidden tabs.
 - **Plot utilities:** existing canvas plots can expand and export PNG without
   replacing the lab-owned renderer. Plotly retains its original toolbar.
 
