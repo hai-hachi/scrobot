@@ -153,6 +153,39 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(w.datasets(),[])
                 self.assertIsNone(w.current_dataset())
 
+    def test_training_model_manager_matches_dataset_save_manager(self):
+        page = (LAB/"web/index.html").read_text()
+        self.assertIn('class="dataset-manager model-manager" id="modelManager"', page)
+        self.assertNotIn('<details id="modelManager">', page)
+        self.assertNotIn('id="modelSelectAll"', page)
+        self.assertNotIn('id="renameModel"', page)
+        self.assertIn("function renderModelRows(records,busyState)", page)
+        self.assertIn("const managed=records.filter(record=>record.editable)", page)
+        self.assertIn('id="deleteSelectedModels"', page)
+        self.assertIn('id="deleteAllModels"', page)
+        self.assertIn("#trainingWorkspace>.training-progress-card {grid-column:span 6!important}", page)
+        self.assertIn("#trainingWorkspace>.fine-tune-card", page)
+        self.assertIn("#trainingWorkspace>#availableModelsCard {grid-column:span 3!important}", page)
+
+    def test_training_completion_command_handles_dataset_outside_lab_root(self):
+        source = (LAB/"scripts/train_finetune.py").read_text()
+        tree = ast.parse(source, filename=str(LAB/"scripts/train_finetune.py"))
+        helper = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "display_path"
+        )
+        namespace = {"Path": pathlib.Path, "REPO_ROOT": LAB}
+        exec(compile(ast.Module(body=[helper], type_ignores=[]),
+                     str(LAB/"scripts/train_finetune.py"), "exec"), namespace)
+        display_path = namespace["display_path"]
+
+        internal = LAB/"artifacts/models/lab_test.pt"
+        external = pathlib.Path(tempfile.gettempdir())/"dataset_external"/"data.yaml"
+        self.assertEqual(display_path(internal), "artifacts/models/lab_test.pt")
+        self.assertEqual(display_path(external), str(external.resolve()))
+        self.assertIn("shlex.quote(display_path(data_path))", source)
+        self.assertNotIn("data_path.relative_to(REPO_ROOT)", source)
+
     def test_inspection_stops_gazebo_and_ros_before_offline_check(self):
         fake=FakeLab()
         name="dataset_Nov14_01"
