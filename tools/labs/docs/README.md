@@ -1,9 +1,9 @@
 # Lab documentation
 
-- [FRONTEND.md](FRONTEND.md): the single authoritative frontend standard, including the Level A component contract, canonical HTML shell, spacing, typography, FHD/QHD behavior and migration rules.
+- [FRONTEND.md](FRONTEND.md): the single authoritative frontend standard and global shell contract. It defines shared invariants, visual standards, flexible lab-specific layout principles, the top-level lab structure, the 25% desktop action-bar partition and FHD/QHD behavior.
 - [HTML_STRUCTURE_AUDIT.md](HTML_STRUCTURE_AUDIT.md): repository-wide HTML structure findings, recurring component contracts, safe cleanup rules and migration record.
-- [ACTION_BAR.md](ACTION_BAR.md): the current action-bar control inventory, five-group taxonomy, compact labels and status-slot behavior.
-- [MESSAGE_SYSTEM.md](MESSAGE_SYSTEM.md): the five-category messaging contract (Infrastructure, Experiment, Notification, Contextual and Diagnostics), canonical HTML/CSS hierarchy, ownership and routing rules, per-lab matrix, frozen PR #41 Lighting reference and migration checklist.
+- [ACTION_BAR.md](ACTION_BAR.md): the current action-bar control inventory, four primary action groups plus optional Utilities, canonical button order, group separators and fixed status-slot geometry.
+- [MESSAGE_SYSTEM.md](MESSAGE_SYSTEM.md): the five-category messaging contract (Infrastructure, Experiment, Notification, Contextual and Diagnostics), shared Infrastructure card, top-right masthead badges, two-tier action-bar message, colored notification treatment, ownership and routing rules, per-lab matrix and migration records.
 - [ARCHITECTURE.md](ARCHITECTURE.md): backend ownership, directory compatibility and the R8 single-shell frontend migration.
 - [LAB_ARCHITECTURE_AUDIT.md](LAB_ARCHITECTURE_AUDIT.md): current branch inventory, ownership/dependency map, API/lifecycle gaps, validation levels and prioritized implementation backlog.
 - [../shared/LAB_VISUAL_STYLE.md](../shared/LAB_VISUAL_STYLE.md): compatibility pointer to FRONTEND.md; do not maintain a separate visual specification.
