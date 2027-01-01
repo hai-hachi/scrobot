@@ -157,7 +157,7 @@ class IntegrationContractTests(unittest.TestCase):
         self.assertIn('gz.msgs.Pose_V', bridge)
         workflow = (LAB / "workflow.py").read_text()
         self.assertIn('ros_gz_interfaces/srv/SetEntityPose', workflow)
-        self.assertIn('/world/yolo_dataset/set_pose@ros_gz_interfaces/srv/SetEntityPose', workflow)
+        self.assertIn('/world/yolo_dataset/set_pose@ros_gz_interfaces/srv/SetEntityPose@gz.msgs.Pose@gz.msgs.Boolean', workflow)
         self.assertIn('gz-sim-pose-publisher-system', rig)
         self.assertIn('<update_frequency>30.0</update_frequency>', rig)
         self.assertIn('<publish_model_pose>true</publish_model_pose>', rig)
