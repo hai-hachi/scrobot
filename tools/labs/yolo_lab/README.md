@@ -99,8 +99,10 @@ capture yield, average/P50/P95 timing, wall duration, images per wall second,
 the effective simulation RTF cap, camera/scene settings, and a hash of the
 shuttle layout. The runtime readiness contract also requires the image,
 CameraInfo, and set-pose service bridges. Image and YOLO label files are
-atomically committed together;
-a failed label or metadata write removes the corresponding image.
+atomically committed together; a failed label or metadata write removes the
+corresponding image. The lower-resolution dashboard overlay is refreshed
+every five saved frames (and on the final frame), while every successful
+training image and YOLO label is still saved.
 
 ### Compare RTF caps
 
