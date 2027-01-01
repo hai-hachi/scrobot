@@ -16,7 +16,7 @@ into their own YAML or having to publish to main simulation first.
 | AprilTags | `tools/labs/configs/labs/apriltags_lab.yaml` | `src/scrobot_localization/config/court_landmarks.yaml` and `src/scrobot_perception/config/perception.yaml` |
 | Mobility | `tools/labs/configs/labs/mobility_lab.yaml` | `src/scrobot_simulation/config/mobility_calibration.yaml` |
 | Odometry | `tools/labs/configs/labs/odometry_lab.yaml` | `src/scrobot_simulation/config/odometry_calibration.yaml` |
-| YOLO | `tools/labs/configs/labs/yolo_lab.yaml` | No automatic production publication; model training, validation and live inference run locally |
+| YOLO | `tools/labs/configs/labs/yolo_lab.yaml` | Explicit Publish copies the selected .pt checkpoint to evaluation_results/yolo_lab/production/shuttle_yolo.pt and updates src/scrobot_perception/config/yolo_shuttle_detector.yaml (with rollback backups) |
 | Nav2 | `tools/labs/configs/labs/nav2_lab.yaml` (planner), `tools/labs/configs/labs/nav2_scene.yaml` (scene) | No production publication; consumes saved Lighting/Camera/AprilTags/Mobility/Odometry lab YAMLs |
 | Mesh | `tools/labs/configs/labs/mesh_lab.yaml` | No production publication; inspects existing robot/shuttle geometry and consumes saved Lighting YAML |
 | Performance | `tools/labs/configs/labs/performance_lab.yaml` | No production publication; benchmarks the actual full-stack launch with copied RTF-capped court and snapshots published + saved calibration |
@@ -55,7 +55,7 @@ into their own YAML or having to publish to main simulation first.
    Gazebo dataset collection, automatic label QA, Ultralytics training, and
    A/B validation/live comparison. These stages reuse the saved Lighting
    YAML. Model checkpoints and datasets are local artifacts; the lab
-   **does not automatically deploy weights** to the main robot.
+   **deploys weights only after an explicit Publish action**. Publish copies the selected checkpoint to a stable machine-local production path, updates the production detector YAML, creates rollback backups, and verifies the checkpoint SHA-256 hash. Rebuild the ROS workspace and restart the main simulation before it loads the new model. Explicit model_path launch arguments or the SCROBOT_YOLO_MODEL environment variable override the published YAML path.
 8. **Legacy settings migration.** Mobility and Odometry continue reading
    their older `evaluation_results/<lab>/settings.json` as a fallback when
    no new YAML has been saved. Live edits may continue to update that
