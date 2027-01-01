@@ -502,12 +502,17 @@ class WorkflowTests(unittest.TestCase):
         for pane,load_id,save_id in (
             ("#yoloPane","loadYoloYaml","saveYolo"),
             ("#datasetPane","loadDatasetYaml","saveDatasetSettings"),
-            ("#trainPane","loadTrainingYaml","saveTrainingSettings"),
             ("#comparePane","loadComparisonYaml","saveComparisonSettings"),
         ):
             self.assertIn("group('"+pane+"'",html)
             self.assertIn(load_id,html)
             self.assertIn(save_id,html)
+        self.assertIn("group('#trainPane',[['loadTrainingYaml','Load YAML']])",html)
+        self.assertIn(
+            "group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel'],"
+            "el('span','sc-action-divider'),['saveTrainingSettings','Save YAML']])",
+            html)
+        self.assertIn(".sc-actionbar .sc-action-divider",html)
         self.assertIn('id="compareModelA" aria-label="Checkpoint A"',html)
         self.assertIn('id="compareModelB" aria-label="Checkpoint B"',html)
         self.assertNotIn("<label>Checkpoint A",html)
