@@ -45,7 +45,7 @@ starts a multi-pose or multi-trial batch.
 | Nav2 Planner | Start Sim; Stop Sim | Run; Cancel | Planner selector; Publish; Save YAML; Load YAML | Gazebo; RViz | — |
 | Nav2 Tracker | Start Sim; Stop Sim; Respawn | Run Batch; Cancel | Controller selector; Publish; Save YAML; Load YAML | Gazebo; RViz | — |
 | Nav2 Integration | Start Sim; Stop Sim; Respawn | Run Batch; Cancel | Save YAML; Load YAML | Gazebo; RViz | — |
-| Mission — Case A | Start Sim; Stop Sim | — | Save YAML; Load YAML | Gazebo; RViz | Refresh |
+| Mission — Case A | Start Sim; Stop Sim | Run Batch; Cancel Batch | Save YAML; Load YAML | Gazebo; RViz | Refresh |
 
 Camera & AprilTags and YOLO controls are view-dependent. Their global Session
 and Viewer actions remain available as defined by the page. Nav2's Planner,
@@ -54,6 +54,8 @@ Tracker and Integration are separate pages served by one Nav2 backend session.
 The Lab Hub is intentionally excluded. Its Open Workspace, Close Workspace
 and Restart Workspace controls manage a web-backend process; they do not own
 or control a lab's ROS 2/Gazebo simulation.
+
+YOLO also has a persistent configuration group (Load YAML, Save YAML, selected model and explicit Publish) across its tabs; stage-local actions remain in their owning tab. The inventory above records the compact target labels, not necessarily the raw pre-adapter HTML. See [CONTRACT_STATUS.md](CONTRACT_STATUS.md) for the reviewed baseline.
 
 ## Status slot
 

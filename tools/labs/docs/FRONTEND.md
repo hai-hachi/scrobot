@@ -1,7 +1,7 @@
 # SCROBOT frontend standard
 
 ## 1. Scope and philosophy
-Eight standalone labs, Nav2 Planner/Tracker/Integration, Mission Lab and Lab Hub. Historical Full Run is excluded; Mission Lab is the standardized replacement for new mission-validation work. Engineering instrument, compact dark navy, no decorative gradients or shadows. Preserve backend semantics and accessibility.
+Seven single-dashboard standalone labs, the standalone Mission Lab, Nav2 Planner/Tracker/Integration (one backend), and Lab Hub: nine experiment backends and twelve dashboard pages including Hub. Historical Full Run is excluded; Mission Lab is the standardized replacement for new mission-validation work. Engineering instrument, compact dark navy, no decorative gradients or shadows. Preserve backend semantics and accessibility.
 
 ## 2. Vocabulary and naming
 Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Infrastructure Badge, Infrastructure Status, Experiment Status, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.
@@ -330,9 +330,7 @@ Canonical CSS: `tools/labs/shared/lab_theme.css` and
 contract in this document is the current source of truth for common tokens,
 cards, headers, form controls, tabs, telemetry, notifications, tables and
 action-bar geometry. Keep this component contract distinct from the remaining
-structural and deeper renderer migrations: the single-shell R8 migration is
-still pending, as are the shared Positioner interaction and plot-renderer
-migrations. Court geometry and surface rendering already use the shared
+structural and deeper renderer migrations: the single-shell source structure is now present in all twelve active dashboards; native masthead/action-bar migration and shared Positioner interaction and plot-renderer migrations remain separate work. Court geometry and surface rendering already use the shared
 `court_map.js` contract. Run shared unit
 tests, snapshot checks, browser component/layout checks and manual Hub
 inspection when changing those areas. No production configuration or
@@ -360,7 +358,7 @@ The following is the target architecture, not a claim that every existing lab ha
 - Use shared primary, secondary, outline and danger button treatments. Use semantic state classes for success, warning, failure, active, disabled and loading rather than writing colors from JavaScript. Avoid styling by live IDs unless a domain-specific exception requires it.
 
 ### JavaScript: shared behavior, lab-owned logic
-- lab_components.js owns shared shell behavior, descriptions, status presentation, action grouping, telemetry roles, log inspector, topic monitor and plot tools. lab_layout.js temporarily adapts legacy shell input; its .content alias is transitional and must not appear in new markup. Keep initialization idempotent; bind listeners and observers once and clean up when a view is disposed.
+- lab_components.js owns shared shell behavior, descriptions, status presentation, action grouping, telemetry roles, log inspector, topic monitor and plot tools. lab_layout.js temporarily adapts legacy shell input; any legacy content-wrapper handling is transitional and must not appear in new markup. Keep initialization idempotent; bind listeners and observers once and clean up when a view is disposed.
 - Use small explicit component interfaces (element/root, configuration, callbacks, update/dispose). Avoid global state collisions and dependencies on the order of unrelated DOM nodes. Keep state separate from rendering; render from the latest authoritative state.
 - Standardize repeated request/status helpers, polling lifecycle, error normalization, busy/disabled states, and save/load/publish feedback in shared utilities when contracts match. Existing labs have different API payloads: adapters must preserve them. Do not create extra polling loops for badges, telemetry or status text; prevent overlapping requests and stale responses.
 - Keep lab-specific API routes, experiment orchestration, controller parameters, sensor interpretation, validation and data transforms in the owning lab. UI components must not silently write production configuration or start/stop simulation.
@@ -471,7 +469,7 @@ python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/scrobot-lay
 ```
 
 The check uses original application scripts with offline, intercepted reads.
-It checks all 23 views at 1440, 1024, 768 and 390 px widths: original control
+The standalone browser matrix uses 2560, 1920, 1440, 1024, 768 and 390 px widths; native-wide checks also cover Nav2 and Hub, and Mission is desktop-only. It checks original control
 identity, handlers, values, tab state/keyboard navigation, card containment,
 overlap, page overflow, footer clearance and absence of write requests.
 Screenshots are stopped/empty UI fixtures, not evidence of a successful

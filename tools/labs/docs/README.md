@@ -7,6 +7,7 @@
 - [ARCHITECTURE.md](ARCHITECTURE.md): backend ownership, directory compatibility and the R8 single-shell frontend migration.
 - [LAB_ARCHITECTURE_AUDIT.md](LAB_ARCHITECTURE_AUDIT.md): current branch inventory, ownership/dependency map, API/lifecycle gaps, validation levels and prioritized implementation backlog.
 - [../shared/LAB_VISUAL_STYLE.md](../shared/LAB_VISUAL_STYLE.md): compatibility pointer to FRONTEND.md; do not maintain a separate visual specification.
+- [CONTRACT_STATUS.md](CONTRACT_STATUS.md): reviewed per-page adoption, intentional exceptions, contract enforcement and frontend-only S6 backlog.
 - [CONFIGURATION.md](CONFIGURATION.md): saved YAML and production publication boundaries.
 - [CI workflow guide](../../../docs/ci/README.md): workflow responsibilities, path triggers, validation levels and what a green check does (and does not) prove.
 - [smc_math.pdf](smc_math.pdf): controller mathematics.

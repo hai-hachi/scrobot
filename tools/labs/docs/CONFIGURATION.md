@@ -17,9 +17,11 @@ into their own YAML or having to publish to main simulation first.
 | Mobility | `tools/labs/configs/labs/mobility_lab.yaml` | `src/scrobot_simulation/config/mobility_calibration.yaml` |
 | Odometry | `tools/labs/configs/labs/odometry_lab.yaml` | `src/scrobot_simulation/config/odometry_calibration.yaml` |
 | YOLO | `tools/labs/configs/labs/yolo_lab.yaml` | Explicit Publish copies the selected .pt checkpoint to evaluation_results/yolo_lab/production/shuttle_yolo.pt and updates src/scrobot_perception/config/yolo_shuttle_detector.yaml (with rollback backups) |
-| Nav2 | `tools/labs/configs/labs/nav2_lab.yaml` (planner), `tools/labs/configs/labs/nav2_scene.yaml` (scene) | No production publication; consumes saved Lighting/Camera/AprilTags/Mobility/Odometry lab YAMLs |
+| Nav2 | `tools/labs/configs/labs/nav2_lab.yaml` (planner), `tools/labs/configs/labs/nav2_scene.yaml` (scene) | Confirmed Planner Publish updates only `planner_server` in production Nav2 YAML; scene and Integration do not publish; see ownership clarification below |
 | Mesh | `tools/labs/configs/labs/mesh_lab.yaml` | No production publication; inspects existing robot/shuttle geometry and consumes saved Lighting YAML |
 | Performance | `tools/labs/configs/labs/performance_lab.yaml` | No production publication; benchmarks the actual full-stack launch with copied RTF-capped court and snapshots published + saved calibration |
+
+| Mission | `tools/labs/configs/labs/mission_lab.yaml` | No production publication; evaluates published production configuration |
 
 ## Rules
 
@@ -119,7 +121,7 @@ Production YAMLs (`camera_calibration.yaml`, `mobility_calibration.yaml`,
 
 ## December 2026 Nav2 lab ownership clarification
 
-- `nav2_lab.yaml`: Planner tuning, with a separate confirmed Publish action that updates only `planner_server` in `src/scrobot_navigation/config/nav2_params.yaml` on the checked-out branch. Historical statements above saying Planner cannot publish are superseded by this rule.
+- `nav2_lab.yaml`: Planner tuning, with a separate confirmed Publish action that updates only `planner_server` in `src/scrobot_navigation/config/nav2_params.yaml` on the checked-out branch. This is the current Planner publication boundary.
 - `nav2_scene.yaml`: the Planner's virtual scene; never published.
 - `tracking_lab.yaml`: saved RPP/SMC controller tuning; consumed by Tracker and Integration as the shared source of truth. Not automatically published.
 - `nav2_integration.yaml`: Integration cases, shared poses, disturbance and stopping thresholds. Written through the shared atomic lab YAML registry; no production publish.

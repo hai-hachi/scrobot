@@ -288,15 +288,11 @@ The shared notification box and action-feedback adapters are now in place:
 
 Remaining status-model work is separate from the notice presentation:
 
-- Nav2 Tracker still combines controller health, simulation lifecycle and
-  FollowPath progress in its action-state text. These facts should eventually
-  be split between Infrastructure Status and Experiment Status.
+- Nav2 Tracker now sends controller errors and ROS-domain conflicts to keyed Infrastructure messages. Its experiment slot still includes ROS-domain context during a trial and readiness while idle; keep remaining infrastructure context separate.
 - Nav2 Integration still combines simulation, trial and batch state in its
   action-state/publish-state fields. Batch progress is the foreground task;
   simulation health and static comparison context should remain separate.
-- Mission Lab still uses part of its action-state line for simulation
-  lifecycle. Its future Case A/B/C experiment model should own that line;
-  infrastructure readiness should remain in the infrastructure region.
+- Mission Case A now reports active and terminal batch state. Configuration-save and case-selection handlers still write contextual information into the action slot; keep those facts local. Cases B/C are reserved, not implemented acceptance workflows.
 - Some configuration provenance and prerequisites remain in hero or panel
   paragraphs. Keep them local to their owning controls rather than promoting
   every hint into a global alert.
@@ -315,9 +311,9 @@ Remaining status-model work is separate from the notice presentation:
 ## Remaining migration order
 
 1. Validate the shared notice box in the browser regression at FHD, QHD and narrow viewports, including a multiline ROS startup error.
-2. Split Nav2 Tracker controller/runtime health from active FollowPath progress.
+2. Finish separating Tracker idle/readiness and ROS-domain context from FollowPath progress; preserve the existing keyed controller/domain messages.
 3. Separate Nav2 Integration simulation lifecycle, batch progress and static comparison context.
-4. Move Mission simulation lifecycle out of the experiment slot as its Case A/B/C status model matures.
+4. Keep Mission Case A batch progress in the experiment slot; move configuration and case-selection context to its own controls.
 5. Continue moving configuration provenance and prerequisites beside their owning controls.
 
 Keep this as a semantic routing migration, not a global CSS rename. Update this audit as each lab reaches the contract.
