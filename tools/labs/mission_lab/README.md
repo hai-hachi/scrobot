@@ -38,10 +38,13 @@ published-configuration grid, telemetry and the Case A action/status layout.
 
 The shared section-tab row uses twelve equal desktop tracks with left-aligned
 labels; telemetry retains the shared equal-width responsive auto-fit grid.
-The fixed action bar uses the shared two-line status slot at about half of the
-available desktop width, with actions in the remaining space. The visible
-Case A controls are Save YAML, Load YAML, Start Sim, Stop Sim, Gazebo, RViz
-and Refresh. Viewer toggles are independent of the simulation lifecycle.
+The fixed action bar uses the shared two-line status slot in the leftmost 25%
+of the full desktop bar, with its divider fixed at that boundary and grouped
+actions using the remaining 75%. The Case A controls follow the shared order:
+**Session** — Start Sim, Stop Sim; **Configuration** — Save YAML, Load YAML;
+**Viewers** — Gazebo, RViz; **Utilities** — Refresh. Case A currently has no
+separate lab-run button in this setup view. Viewer toggles are independent of
+the simulation lifecycle.
 
 ## Runtime ownership
 
