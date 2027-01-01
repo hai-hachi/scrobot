@@ -1304,7 +1304,7 @@ body.sc-camera .sc-sweep-results>.scroll table{
 <h1>SCROBOT Camera & AprilTags Labs</h1>
 <p class="hint sc-description">RealSense D435i USB 3 · Gazebo Harmonic · ROS 2 Jazzy · independent camera and fiducial benchmarks</p>
 <div class="buttons" id="gazeboGuiControls" style="align-items:center;margin:14px 0">
- <button id="toggleGazeboGui" disabled>Open Gazebo UI</button>
+ <button data-sc-action-group="viewers" data-sc-action-order="10" id="toggleGazeboGui" disabled>Open Gazebo UI</button>
  <span id="gazeboGuiStatus" class="hint" role="status" aria-live="polite">Start a simulation to enable the Gazebo desktop view.</span>
 </div>
 <details id="gazeboGuiLogDetail"><summary>Gazebo UI diagnostics</summary><pre id="gazeboGuiLog"></pre></details>
@@ -1319,10 +1319,10 @@ body.sc-camera .sc-sweep-results>.scroll table{
   </div>
   <p class="hint sc-description">Depth is always enabled. RGB and depth rates can differ; Gazebo does not simulate USB bus limits.</p>
   <div class="buttons"><button id="applyNoise">Apply RGB noise</button></div>
-  <div class="buttons"><button class="primary" id="start" disabled>Start Simulation</button><button id="restart" disabled>Restart Simulation</button><button id="stop" disabled>Stop Simulation</button></div>
+  <div class="buttons"><button data-sc-action-group="session" data-sc-action-order="10" class="primary" id="start" disabled>Start Simulation</button><button data-sc-action-group="session" data-sc-action-order="30" id="restart" disabled>Restart Simulation</button><button data-sc-action-group="session" data-sc-action-order="20" id="stop" disabled>Stop Simulation</button></div>
   <div id="health" class="status">Ready. Configure the camera and AprilTags together, then start the simulation.</div>
   <p class="hint sc-description">Runs RGB and depth sensors, ROS image bridges, the AprilTag detector and pose monitor together in one isolated Gazebo scene. Use the Gazebo UI control to inspect the tags and camera rig.</p>
-  <div class="buttons"><button id="saveCameraYaml" class="primary">Save YAML</button><button id="loadCameraYaml" disabled>Load YAML</button><button id="publish" disabled>Publish</button><button id="save">Export Benchmark JSON</button></div>
+  <div class="buttons"><button data-sc-action-group="config" data-sc-action-order="10" id="saveCameraYaml" class="primary">Save YAML</button><button data-sc-action-group="config" data-sc-action-order="20" id="loadCameraYaml" disabled>Load YAML</button><button data-sc-action-group="config" data-sc-action-order="30" id="publish" disabled>Publish</button><button data-sc-action-group="other" data-sc-action-order="10" id="save">Export Benchmark JSON</button></div>
   <p id="cameraYamlStatus" class="hint sc-description">Save YAML to store both the Camera and AprilTags configurations.</p>
   <p id="lightingYamlStatus" class="hint sc-description">Scene lighting is pulled from Lighting Lab YAML at startup.</p>
   <p id="cameraSourceStatus" class="hint sc-description">AprilTags uses the camera settings selected here.</p>
@@ -1452,16 +1452,16 @@ body.sc-camera .sc-sweep-results>.scroll table{
     <div><label for="distanceMin">Start distance (m)</label><input id="distanceMin" type="number" min=".4" max="12" step=".1" value=".6"/></div>
     <div><label for="distanceMax">End distance (m)</label><input id="distanceMax" type="number" min=".4" max="12" step=".1" value="5.0"/></div>
     <div><label for="distanceStep">Path interpolation step (m)</label><input id="distanceStep" type="number" min=".05" max="2" step=".05" value=".4"/></div>
-    <button class="primary" id="distanceRun">Run Distance Sweep</button>
+    <button data-sc-action-group="experiment" data-sc-action-order="10" class="primary" id="distanceRun">Run Distance Sweep</button>
     <p id="distanceTimeEstimate" class="hint sc-description">Estimated distance sweep time: —</p>
     <h3>Heading sweep</h3>
     <div><label for="fixedDistance">Robot-base distance (m)</label><input id="fixedDistance" type="number" min=".4" max="12" step=".1" value="2"/></div>
     <div><label for="angleMin">Start heading offset (°)</label><input id="angleMin" type="number" min="-90" max="90" step="5" value="-75"/></div>
     <div><label for="angleMax">End heading offset (°)</label><input id="angleMax" type="number" min="-90" max="90" step="5" value="75"/></div>
     <div><label for="angleStep">Heading interpolation step (°)</label><input id="angleStep" type="number" min="1" max="45" step="1" value="15"/></div>
-    <button class="primary" id="headingRun">Run Heading Sweep</button>
+    <button data-sc-action-group="experiment" data-sc-action-order="20" class="primary" id="headingRun">Run Heading Sweep</button>
     <p id="headingTimeEstimate" class="hint sc-description">Estimated heading sweep time: —</p>
-    <button id="cancelSweep">Cancel Experiment</button><a id="downloadSweep" href="/api/tag/sweep/result" target="_blank" rel="noopener">View saved sweep JSON</a>
+    <button data-sc-action-group="experiment" data-sc-action-order="30" id="cancelSweep">Cancel Experiment</button><a id="downloadSweep" href="/api/tag/sweep/result" target="_blank" rel="noopener">View saved sweep JSON</a>
    </div>
    <div class="sc-sweep-results">
     <p id="sweepReadiness" class="hint">Start the AprilTags scene and wait for detector messages before testing.</p>
