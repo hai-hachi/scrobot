@@ -387,7 +387,8 @@ class Workflow:
                 "dataset_capture": True,
             }
             from shared.sim_speed import cap_world, get as read_speed
-            generated=cap_world(generated, generated, read_speed("yolo"))
+            capture_rtf_cap = read_speed("yolo")
+            generated=cap_world(generated, generated, capture_rtf_cap)
             self.lab.camera = camera
             self.lab.yolo = yolo
             self.lab.phase = "generating_dataset"
@@ -414,6 +415,7 @@ class Workflow:
                 "random_seed":int(yolo["seed"]),
                 "status_json":str(self.lab_output / "capture_progress.json"),
                 "scene_manifest":str(scene_manifest_path),
+                "simulation_rtf_cap":float(capture_rtf_cap),
             }
             for key, value in args.items():
                 capture.extend(["-p", f"{key}:={value}"])
