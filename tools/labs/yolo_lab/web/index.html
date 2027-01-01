@@ -2442,7 +2442,17 @@ function renderWorkflow(s){
   "Attempt yield: "+(100*yieldRate).toFixed(1)+"% ("+
   Number(progress.capture_outcomes?.saved||done)+" saved / "+attemptCount+" attempts). ":
   "Attempt outcome counters will appear after the first completed viewpoint. ";
- $("captureDiagnosis").textContent=yieldText+(slowest[0]?
+ const poseError=progress.last_pose_error||{};
+ const positionError=Number(poseError.position_m);
+ const orientationError=Number(poseError.orientation_rad);
+ const poseText=Number.isFinite(positionError)&&Number.isFinite(orientationError)?
+  "Last camera pose error: "+(positionError*1000).toFixed(1)+" mm / "+
+  (orientationError*180/Math.PI).toFixed(2)+"°. ":
+  "Camera pose error pending. ";
+ const p95Attempt=Number(progress.timing_summary_ms?.attempt_ms?.p95);
+ const p95Text=Number.isFinite(p95Attempt)&&p95Attempt>0?
+  "Attempt P95: "+p95Attempt.toFixed(1)+" ms. ":"";
+ $("captureDiagnosis").textContent=yieldText+poseText+p95Text+(slowest[0]?
   "Largest latest stage: "+slowest[0].replaceAll("_"," ")+
     " · "+Number(slowest[1]).toFixed(1)+" ms. "+
     (hints[slowest[0]]||"Review the capture log for details."):
