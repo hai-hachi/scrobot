@@ -1,4 +1,4 @@
-name: Nav2 Jazzy ROS Clock Overlay Build
+name: Platform · Nav2 ROS Clock Overlay
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ on:
     paths:
       - 'tools/labs/performance_lab/prepare_nav2_sim_clock.py'
       - 'tools/labs/performance_lab/tests/test_nav2_clock_overlay.py'
-      - '.github/workflows/nav2_sim_clock.yml'
+      - '.github/workflows/nav2_clock_overlay.yml'
   workflow_dispatch:
 
 jobs:
