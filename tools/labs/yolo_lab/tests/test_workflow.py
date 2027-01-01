@@ -477,6 +477,9 @@ class WorkflowTests(unittest.TestCase):
             picker=html.index('id="'+selector+'"')
             self.assertGreater(picker,column)
             self.assertEqual(html.count('<img id="cmp'+upper+'Plot'),6)
+            column_end=(html.index('id="compareColumnB"') if upper=="A"
+                        else html.index('<p class="muted">Both live detectors'))
+            self.assertEqual(html[column:column_end].count('<div class="metric">'),7)
             for key in plot_keys:
                 self.assertIn('id="cmp'+upper+'Plot'+key+'"',html)
         self.assertIn("repeat(7,minmax(78px,1fr))",html)
