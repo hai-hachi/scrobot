@@ -83,7 +83,11 @@ The dataset collector uses persistent ROS-Gazebo endpoints instead of
 starting a `gz service` and `gz topic` process for every camera viewpoint.
 It calls the bridged `/world/yolo_dataset/set_pose` service asynchronously,
 checks the returned success flag, and verifies the observed camera-rig pose
-from the Gazebo PosePublisher stream before requesting RGB. A saved frame
+from the Gazebo PosePublisher stream before requesting RGB. The Bool trigger
+and Pose_V pose stream are configured in `yolo_dataset_bridge.yaml`; the
+`SetEntityPose` service is bridged by a dedicated
+`pose_service_bridge` process because ros_gz_bridge's YAML file format is
+for topic bridges. A saved frame
 must still pass the changed-render then identical-stable-render CRC gate.
 That gate is intentionally retained to reject stale Ogre images.
 
@@ -92,7 +96,9 @@ and observed camera pose, position/orientation errors, render/trigger counts,
 and stage timings. `dataset_summary.json` stores the final outcome counts,
 capture yield, average/P50/P95 timing, wall duration, images per wall second,
 the effective simulation RTF cap, camera/scene settings, and a hash of the
-shuttle layout. Image and YOLO label files are atomically committed together;
+shuttle layout. The runtime readiness contract also requires the image,
+CameraInfo, and set-pose service bridges. Image and YOLO label files are
+atomically committed together;
 a failed label or metadata write removes the corresponding image.
 
 ### Compare RTF caps
