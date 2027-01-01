@@ -17,6 +17,7 @@ from shared.experiment_results import run_metadata, write_result
 import cv2
 import numpy as np
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -203,6 +204,7 @@ class FastYoloDatasetCapture(Node):
         self.declare_parameter('pose_position_tolerance_m', 0.01)
         self.declare_parameter('pose_orientation_tolerance_deg', 1.0)
         self.declare_parameter('trigger_retry_timeout_s', 2.0)
+        self.declare_parameter('camera_startup_trigger_interval_s', 0.75)
         self.declare_parameter('max_trigger_retries', 3)
         self.declare_parameter('max_render_sync_attempts', 8)
         self.declare_parameter('simulation_rtf_cap', 0.25)
@@ -255,6 +257,8 @@ class FastYoloDatasetCapture(Node):
         self.pose_orientation_tolerance_rad = math.radians(max(0.1, float(self.get_parameter('pose_orientation_tolerance_deg').value)))
         self.simulation_rtf_cap = min(1.0, max(0.1, float(self.get_parameter('simulation_rtf_cap').value)))
         self.trigger_retry_timeout_s = max(0.2, float(self.get_parameter('trigger_retry_timeout_s').value))
+        self.camera_startup_trigger_interval_s = max(
+            0.25, float(self.get_parameter('camera_startup_trigger_interval_s').value))
         self.max_trigger_retries = max(0, int(self.get_parameter('max_trigger_retries').value))
         self.max_render_sync_attempts = max(2, int(self.get_parameter('max_render_sync_attempts').value))
         self.target_images = max(1, int(self.get_parameter('target_images').value))
@@ -378,7 +382,12 @@ class FastYoloDatasetCapture(Node):
         self.pose_kind = 'waiting'
         self.finished = False
         self.state = 'WAITING_FOR_CAMERA'
-        self.initial_trigger_sent = False
+        self.camera_startup_ready = False
+        self.camera_startup_trigger_attempts = 0
+        self.camera_startup_trigger_publishes = 0
+        self.camera_startup_last_status_wall = 0.0
+        self.camera_startup_last_log_wall = 0.0
+        self.camera_startup_timer = None
         self.finalized = False
         self.stop_request = self.output_dir / ".finish_early.request"
 
@@ -431,15 +440,83 @@ class FastYoloDatasetCapture(Node):
             TFMessage, self.camera_pose_topic, self.camera_pose_cb,
             qos_profile_sensor_data)
 
-        # The ROS timer follows /clock in simulation. It is intentionally
-        # independent of wall-clock RTF so the dataset collector remains
-        # reproducible when Gazebo is capped at 0.25x or another speed.
+        # Startup camera probing must not depend on /clock. Gazebo can be
+        # running while simulated time or the first rendered sensor frame is
+        # still initializing, so retry the trigger on a steady wall clock.
+        self.camera_startup_timer = self.create_timer(
+            self.camera_startup_trigger_interval_s,
+            self._camera_startup_step,
+            clock=Clock(clock_type=ClockType.STEADY_TIME),
+        )
+
+        # Dataset work remains driven by simulation time for reproducibility.
         self.create_timer(0.01, self.capture_step)
 
         self.get_logger().info(
             f'FAST YOLO dataset capture target={self.target_images}, '
             f'shuttles={self.shuttle_count}, output={self.output_dir}'
         )
+        # Publish WAITING_FOR_CAMERA at process startup instead of waiting for
+        # the first state transition (which may never occur on a failed boot).
+        self.publish_status(force=True)
+
+    def _camera_readiness(self):
+        """Return explicit camera input and trigger-bridge startup diagnostics."""
+        trigger_subscribers = (
+            self.trigger_pub.get_subscription_count()
+            if hasattr(self, 'trigger_pub') else 0
+        )
+        return {
+            'rgb_received': self.latest_image is not None,
+            'camera_info_received': self.camera_info is not None,
+            'trigger_bridge_subscribers': trigger_subscribers,
+            'startup_trigger_attempts': self.camera_startup_trigger_attempts,
+            'startup_trigger_publishes': self.camera_startup_trigger_publishes,
+            'ready': self.camera_startup_ready,
+        }
+
+    def _camera_startup_step(self):
+        """Retry camera triggers on steady time until RGB and CameraInfo arrive."""
+        if self.finished or self.camera_startup_ready:
+            if self.camera_startup_timer is not None:
+                self.camera_startup_timer.cancel()
+            return
+
+        rgb_ready = self.latest_image is not None
+        info_ready = self.camera_info is not None
+        if rgb_ready and info_ready:
+            self.camera_startup_ready = True
+            if self.camera_startup_timer is not None:
+                self.camera_startup_timer.cancel()
+            self._set_state('CAMERA_READY')
+            self.get_logger().info(
+                'Camera startup ready: RGB and CameraInfo received after '
+                f'{self.camera_startup_trigger_publishes} trigger publish(es).'
+            )
+            return
+
+        self.camera_startup_trigger_attempts += 1
+        published = self._trigger_camera()
+        if published:
+            self.camera_startup_trigger_publishes += 1
+            self._set_state('WAITING_FOR_CAMERA')
+
+        now = time.monotonic()
+        if now - self.camera_startup_last_status_wall >= 2.0:
+            self.camera_startup_last_status_wall = now
+            self.publish_status(force=True, log=False)
+
+        if now - self.camera_startup_last_log_wall >= 5.0:
+            self.camera_startup_last_log_wall = now
+            trigger_subscribers = self.trigger_pub.get_subscription_count()
+            self.get_logger().warning(
+                'Camera startup still waiting: '
+                f'RGB={"ready" if rgb_ready else "missing"}, '
+                f'CameraInfo={"ready" if info_ready else "missing"}, '
+                f'trigger_bridge_subscribers={trigger_subscribers}, '
+                f'trigger_attempts={self.camera_startup_trigger_attempts}, '
+                f'trigger_publishes={self.camera_startup_trigger_publishes}.'
+            )
 
     def _prepare_output(self):
         for split in ('train', 'val', 'test'):
@@ -1222,10 +1299,7 @@ class FastYoloDatasetCapture(Node):
             rclpy.try_shutdown()
             return
 
-        if self.latest_image is None or self.camera_info is None:
-            self._set_state('WAITING_FOR_CAMERA')
-            if not self.initial_trigger_sent:
-                self.initial_trigger_sent = self._trigger_camera()
+        if not self.camera_startup_ready:
             return
 
         if not self.scene_spawned:
@@ -1343,7 +1417,7 @@ class FastYoloDatasetCapture(Node):
             f"training_ready={usable}"
         )
 
-    def publish_status(self, force=False):
+    def publish_status(self, force=False, log=True):
         if not force and self.state == self.last_reported_state:
             return
 
@@ -1353,10 +1427,14 @@ class FastYoloDatasetCapture(Node):
         attempts = sum(self.capture_outcomes.values())
         successes = self.capture_outcomes.get('saved', 0)
         yield_pct = 100.0 * successes / max(1, attempts)
+        camera = self._camera_readiness()
         line = (
             f'{self.state} | '
             f'{self.saved_images}/{self.target_images} ({progress:.1f}%) | '
             f'attempt={self.pose_attempts} yield={yield_pct:.1f}% | '
+            f'camera_rgb={"ready" if camera["rgb_received"] else "waiting"} '
+            f'camera_info={"ready" if camera["camera_info_received"] else "waiting"} '
+            f'trigger_subs={camera["trigger_bridge_subscribers"]} | '
             f'view={self.pose_kind} last={self.last_saved_split or "-"} '
             f'boxes={self.last_saved_boxes} focus={self.last_saved_focus_boxes}'
         )
@@ -1382,6 +1460,7 @@ class FastYoloDatasetCapture(Node):
                 'last_boxes': self.last_saved_boxes,
                 'last_focus_boxes': self.last_saved_focus_boxes,
                 'last_timings_ms': dict(self.last_timings),
+                'camera_readiness': camera,
                 'output_dir': str(self.output_dir),
             }
             self.status_json.parent.mkdir(parents=True, exist_ok=True)
@@ -1389,9 +1468,10 @@ class FastYoloDatasetCapture(Node):
             tmp.write_text(json.dumps(payload) + '\n')
             tmp.replace(self.status_json)
 
-        # Console only on state changes / saved frames. No sim-time heartbeat,
-        # so unlimited simulation time cannot flood repeated identical logs.
-        self.get_logger().info(f'DATASET {line}')
+        # Console logging remains transition-based. Steady-clock startup
+        # refreshes may update JSON without flooding the capture log.
+        if log:
+            self.get_logger().info(f'DATASET {line}')
 
 
 def main(args=None):
