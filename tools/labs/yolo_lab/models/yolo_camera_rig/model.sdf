@@ -52,6 +52,7 @@
             name="gz::sim::systems::PosePublisher">
       <publish_model_pose>true</publish_model_pose>
       <use_pose_vector_msg>true</use_pose_vector_msg>
+      <update_frequency>30.0</update_frequency>
       <topic>/yolo/camera/pose</topic>
     </plugin>
   </model>
