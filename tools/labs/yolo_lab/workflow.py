@@ -358,6 +358,9 @@ class Workflow:
             raise ValueError("Save Camera Lab YAML and YOLO Lab YAML first")
         camera = validate_camera(selected_camera)
         yolo = validate_yolo(selected_yolo)
+        scene_snapshot = getattr(self.lab, "manifest", None)
+        gui_process = self.lab.processes.get("gui")
+        gui_was_open = gui_process is not None and gui_process.poll() is None
         self.lab.stop()
         run_id = self._next_dataset_name()
         directory = DATAROOT / run_id
@@ -370,7 +373,19 @@ class Workflow:
         try:
             generated = build_dataset(
                 camera, yolo, self.lab_output / "dataset_world.sdf",
-                lighting=lighting_calibration())
+                lighting=lighting_calibration(), scene_manifest=scene_snapshot)
+            scene_manifest_path = self.lab_output / "dataset_scene_manifest.json"
+            scene_manifest = json.loads(
+                scene_manifest_path.read_text(encoding="utf-8"))
+            if (scene_manifest.get("world") != "yolo_dataset"
+                    or len(scene_manifest.get("shuttles", [])) != yolo["shuttle_count"]):
+                raise RuntimeError("Dataset scene manifest does not match the saved Scene YAML")
+            self.lab.manifest = {
+                "world": "yolo_dataset",
+                "settled_static": True,
+                "shuttles": scene_manifest["shuttles"],
+                "dataset_capture": True,
+            }
             from shared.sim_speed import cap_world, get as read_speed
             generated=cap_world(generated, generated, read_speed("yolo"))
             self.lab.camera = camera
@@ -398,17 +413,21 @@ class Workflow:
                 "positive_pose_fraction":float(yolo["positive_fraction"]),
                 "random_seed":int(yolo["seed"]),
                 "status_json":str(self.lab_output / "capture_progress.json"),
+                "scene_manifest":str(scene_manifest_path),
             }
             for key, value in args.items():
                 capture.extend(["-p", f"{key}:={value}"])
             self.lab.launch("capture", capture)
+            if gui_was_open:
+                self.lab.launch("gui", ["gz", "sim", "-g", "-v", "3"])
         except Exception:
             self.lab.stop()
             self.stage = "failed"
             raise
         return {"started": True, "dataset": run_id,
                 "output_dir": str(directory), "images_target": yolo["dataset_images"],
-                "camera": camera, "lighting_source": "saved lighting_lab.yaml"}
+                "camera": camera, "lighting_source": "saved lighting_lab.yaml",
+                "gui_reopened": gui_was_open}
 
     @property
     def lab_output(self):
@@ -460,12 +479,15 @@ class Workflow:
         summary = _read_json(directory / "dataset_summary.json")
         if not summary or not summary.get("training_ready"):
             raise ValueError("Dataset generation must finish with nonempty train and val splits")
-        # Regenerating previews invalidates previous inspector approval.
+        # Inspection only reads and validates saved files. Release Gazebo, its
+        # GUI, ROS bridges and the collector before running this offline stage.
+        self.lab.stop()
         (directory / "inspection.json").unlink(missing_ok=True)
         self.lab._terminate("inspect")
         self.lab.launch("inspect", [
             sys.executable, str(SCRIPTS / "inspect_dataset.py"),
             "--dataset", str(directory), "--samples", str(sample_count)])
+        self.lab.phase = "inspecting"
         self.stage = "inspect"
         return {"started": True, "dataset": self.dataset, "samples": sample_count}
 

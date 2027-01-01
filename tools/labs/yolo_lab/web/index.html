@@ -1229,6 +1229,10 @@ body.sc-yolo #trainingWorkspace #trainingLog {
   body.sc-yolo #trainingWorkspace {grid-template-columns:repeat(12,minmax(0,1fr))!important}
   body.sc-yolo #trainingWorkspace>.card {grid-column:1/-1!important}
 }
+
+body.sc-yolo .inspection-run-controls{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+body.sc-yolo .inspection-run-controls label{display:flex;flex:1 1 220px;flex-direction:column;gap:6px;max-width:340px;margin:0}
+body.sc-yolo .inspection-run-controls button{flex:0 0 auto;min-width:110px;align-self:flex-end}
 </style><script>
 // Report the existing status request; no additional network polling.
 async function scStatusRequest(url, options) {
@@ -1372,12 +1376,12 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
       <label>Target labelled images<input id="dataset_images" type="number" min="50" max="50000" step="50"></label>
       <label>Shuttle-focused camera pose fraction<input id="positive_fraction" type="number" min="0" max="1" step="0.05"></label>
     </div>
-    <div class="buttons"><button id="saveDatasetSettings" class="primary">Save Settings</button></div>
+    <div class="buttons"><button id="saveDatasetSettings" class="primary">Save YAML</button></div>
     <p class="muted sc-description">The positive fraction targets the percentage of pose attempts that include a shuttle, not the percentage of saved pictures.</p>
     <p class="muted sc-description">Capture builds a fresh calibrated court, spawns production shuttle meshes, repositions a triggered camera, and saves synchronized RGB and mesh-projected YOLO labels.</p>
     <div class="buttons">
       <button class="primary" id="startDataset">Run Dataset Capture</button>
-      <button id="cancelDataset" class="danger">Cancel Capture</button>
+      <button id="cancelDataset" class="danger">Cancel</button>
     </div>
     <div class="dataset-manager sc-card" id="datasetManager">
       <div class="dataset-manager-heading">
@@ -1412,19 +1416,25 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <section class="card inspection-results-card">
     <h2>Final dataset inspection</h2>
     <p class="muted sc-description">Checks image/label pairs, normalized coordinates, negative examples, duplicate image hashes, stale pose metadata, and train/validation/test splits. Generates bounding-box previews for human review.</p>
-    <label>Preview samples (across train, val and test)
-      <input id="inspectSamples" type="number" min="1" max="100" step="1" value="24">
-    </label>
+    <div class="inspection-run-controls">
+      <label>Preview samples (across train, val and test)
+        <select id="inspectSamples">
+          <option value="12">12 samples</option>
+          <option value="24" selected>24 samples</option>
+          <option value="36">36 samples</option>
+          <option value="48">48 samples</option>
+          <option value="72">72 samples</option>
+          <option value="100">100 samples</option>
+        </select>
+      </label>
+      <button id="startInspect" class="primary" type="button">Inspect</button>
+    </div>
     <div id="inspectionMetrics" class="inspection-metrics" aria-label="Structural inspection summary">
       <div class="metric"><small>Inspection</small><strong id="inspectionOutcome">—</strong><span id="inspectionOutcomeDetail">Awaiting inspection</span></div>
       <div class="metric"><small>Train</small><strong id="inspectionTrainImages">—</strong><span id="inspectionTrainDetail">Images · boxes</span></div>
       <div class="metric"><small>Val</small><strong id="inspectionValImages">—</strong><span id="inspectionValDetail">Images · boxes</span></div>
       <div class="metric"><small>Test</small><strong id="inspectionTestImages">—</strong><span id="inspectionTestDetail">Images · boxes</span></div>
       <div class="metric"><small>Negative examples</small><strong id="inspectionNegativeImages">—</strong><span id="inspectionNegativeDetail">Images without detections</span></div>
-    </div>
-    <div class="buttons">
-      <button id="startInspect" class="primary">Run Label Inspection</button>
-      <button id="stopInspect">Cancel Inspection</button>
     </div>
     <p id="labelStatus" class="muted sc-contextual-message">Select a dataset for inspection and training.</p>
     <div class="inspector-findings"><h3 id="inspectorFindingsHeading">Inspector findings</h3><pre id="labelDetails">No inspection performed</pre></div>
@@ -1465,7 +1475,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <label>Training input size (pixels)<input id="imgsz" type="number" min="320" max="1920" step="32"></label>
 </div>
 <p class="muted sc-description">Mosaic is the probability of combining images during training; the current recipe turns mosaic off for the final 10 epochs. If training has 10 epochs or fewer, consider increasing epochs to make mosaic useful. Rect groups training images by aspect ratio and may interact with mosaic. Optimizer <code>auto</code> can override the requested lr0.</p>
-<div class="buttons"><button id="saveTrainingSettings" class="primary">Save Settings</button></div>
+<div class="buttons"><button id="saveTrainingSettings" class="primary">Save YAML</button></div>
 <div class="buttons">
 <label>Device<select id="trainDevice"><option value="0">CUDA GPU 0</option><option value="cpu">CPU</option></select></label>
 </div>
@@ -1525,7 +1535,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <label>Validation batch size<input id="validation_batch" type="number" min="1" max="64" step="1"></label>
 </div>
 <div class="buttons">
-  <button id="saveValidationSettings">Save Validation Settings</button>
+  <button id="saveValidationSettings">Save YAML</button>
   <button id="compareValidate" class="primary">Run A/B Validation</button>
 </div>
 <div class="fields">
@@ -1533,7 +1543,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <label>Live inference image size<input id="live_imgsz" type="number" min="320" max="1920" step="32"></label>
 </div>
 <div class="buttons">
-  <button id="saveLiveSettings">Save Live Settings</button>
+  <button id="saveLiveSettings">Save YAML</button>
   <button id="compareStartLive" class="primary">Start Live Comparison</button>
   <button id="compareStop" class="danger">Stop Comparison</button>
 </div>
@@ -1798,15 +1808,21 @@ const stageKeys={
 function sameFields(a,b,keys=Object.keys(b||{})){
  return !!a&&!!b&&keys.every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]));
 }
-function ensureStageSaved(name){
- if(!sameFields(last?.saved_yolo,yoloForm(),stageKeys[name]))
-  throw Error("Unsaved "+name+" settings. Save the settings in this tab first.");
-}
-async function saveStageSettings(name){
+async function saveStageSettings(name,{reload=true,quiet=false}={}){
  const config=yoloForm(),base=last?.saved_yolo||options.yolo_default;
  const changes=Object.fromEntries(stageKeys[name].map(k=>[k,config[k]]));
  const result=await post("/api/config/yolo/save",{...base,...changes});
- notify("Saved "+name+" settings to "+result.saved+". Other stage settings preserved.");
+ if(last)last={...last,saved_yolo:result.yolo,yolo:result.yolo};
+ if(reload)loadYolo(result.yolo);
+ if(!quiet)notify("Saved "+name+" settings to "+result.saved+". Other stage settings preserved.");
+ return result.yolo;
+}
+async function saveAndLoadStages(...names){
+ let saved=null;
+ for(const name of names)
+  saved=await saveStageSettings(name,{reload:false,quiet:true});
+ if(saved)loadYolo(saved);
+ return saved;
 }
 async function post(route,body){
  const response=await scStatusRequest(route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -1851,7 +1867,7 @@ $("saveValidationSettings").onclick=()=>action(()=>saveStageSettings("validate")
 $("saveLiveSettings").onclick=()=>action(()=>saveStageSettings("live"));
 $("startScene").onclick=()=>action(async()=>{
  ensureCameraConfigSaved();
- ensureStageSaved("scene");
+ await saveAndLoadStages("scene");
  const result=await post("/api/scene/start",{});
  notify("Started YOLO inspection scene: "+result.shuttles+" real shuttle meshes, camera "+result.camera.color+
  " @ "+result.camera.color_fps+" FPS. No datasets or labels have been generated.");
@@ -1864,7 +1880,7 @@ $("restartScene").onclick=()=>action(async()=>{
  if(last?.processes?.gazebo?.alive!==true)
   throw Error("Start the YOLO Lab simulation before restarting it.");
  ensureCameraConfigSaved();
- ensureStageSaved("scene");
+ await saveAndLoadStages("scene");
  const result=await post("/api/scene/start",{});
  notify("Restarted YOLO inspection scene with the latest saved CAMERA Lab and YOLO YAML: "+
    result.shuttles+" real shuttle meshes.");
@@ -2088,8 +2104,7 @@ function currentModel(id){
 }
 $("startDataset").onclick=()=>action(async()=>{
  ensureCameraConfigSaved();
- ensureStageSaved("scene");
- ensureStageSaved("dataset");
+ await saveAndLoadStages("scene","dataset");
  const r=await post("/api/dataset/start",{});
  setTab("dataset");
  notify("Started synchronized capture: "+r.images_target+" images, "+r.camera.color+
@@ -2217,14 +2232,11 @@ $("deleteModels").onclick=()=>action(async()=>{
 });
 $("startInspect").onclick=()=>action(async()=>{
  if(!last?.workflow?.selected_dataset)throw Error("Select a dataset first.");
+ await saveAndLoadStages("dataset");
  const n=Number($("inspectSamples").value);
  const result=await post("/api/inspect/start",{samples:n});
  setTab("dataset");notify("Inspecting "+result.dataset+
    " with "+n+" bbox preview samples across the splits.");
-});
-$("stopInspect").onclick=()=>action(async()=>{
- await post("/api/task/stop",{name:"inspect"});
- notify("Label inspector stopped. Dataset remains unchanged.");
 });
 function showLabelSample(items){
  if(!items.length){
@@ -2247,7 +2259,7 @@ $("labelNext").onclick=()=>{
 };
 $("startTraining").onclick=()=>action(async()=>{
  if(!last?.workflow?.selected_dataset)throw Error("Select a dataset in the Dataset tab first.");
- ensureStageSaved("train");
+ await saveAndLoadStages("train");
  const result=await post("/api/train/start",{
     model:currentModel("trainModel"),device:$("trainDevice").value});
  notify("Training started: "+result.run+" on "+result.dataset+
@@ -2263,7 +2275,7 @@ function comparedModels(){
  return models;
 }
 $("compareValidate").onclick=()=>action(async()=>{
- ensureStageSaved("validate");
+ await saveAndLoadStages("validate");
  const result=await post("/api/compare/validate",{
   models:comparedModels(),split:$("validationSplit").value,
   device:$("validateDevice").value
@@ -2272,7 +2284,7 @@ $("compareValidate").onclick=()=>action(async()=>{
   ". Both models will run on the same dataset and settings.");
 });
 $("compareStartLive").onclick=()=>action(async()=>{
- ensureStageSaved("live");
+ await saveAndLoadStages("live");
  const result=await post("/api/compare/live",{models:comparedModels()});
  notify("Two live detectors started on the Gazebo RGB topic (up to 8 FPS each).");
 });
@@ -2425,7 +2437,6 @@ function renderWorkflow(s){
  $("captureLog").textContent=w.task_logs?.capture||"No capture logs yet";
  $("startInspect").disabled=!w.selected_dataset||!!capture.running||
    summary.training_ready!==true||!!w.tasks?.inspect?.running;
- $("stopInspect").disabled=!w.tasks?.inspect?.running;
  const approved=inspection.passed===true,inspected=!!inspection.dataset;
  $("inspectionOutcome").textContent=inspected?(approved?"PASS":"FAIL"):"—";
  $("inspectionOutcomeDetail").textContent=inspected?
@@ -2887,11 +2898,11 @@ init().catch(e=>notify(e.message,true));
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
       group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
-      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
-      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      group('#datasetPane',[['saveDatasetSettings','Save YAML']]);
+      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']]);
+      group('#trainPane',[['saveTrainingSettings','Save YAML']]);
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
-      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
+      group('#comparePane',[['saveValidationSettings','Save YAML'],['saveLiveSettings','Save YAML']]);
       group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
       group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);

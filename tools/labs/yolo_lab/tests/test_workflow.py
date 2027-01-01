@@ -45,13 +45,14 @@ class FakeLab:
 
 
 class WorkflowTests(unittest.TestCase):
-    def test_triggered_camera_dataset_world_reuses_all_calibration(self):
+    def test_dataset_world_reuses_saved_scene_layout_and_calibration(self):
         settings={**CAMERA_DEFAULT,"color":"1920x1080","color_fps":30,
                   "depth_enabled":False}
+        yolo={**YOLO_DEFAULT,"shuttle_count":7,"seed":91}
         lighting=calibration()
         with tempfile.TemporaryDirectory() as td:
             path=pathlib.Path(td)/"world.sdf"
-            built=build_dataset(settings,YOLO_DEFAULT,path,lighting=lighting)
+            built=build_dataset(settings,yolo,path,lighting=lighting)
             self.assertEqual(built,str(path))
             scene=ET.parse(path).getroot().find("world")
             self.assertEqual(scene.get("name"),"yolo_dataset")
@@ -59,11 +60,11 @@ class WorkflowTests(unittest.TestCase):
                              lighting["lights"]["rows"]*lighting["lights"]["cols"])
             self.assertIsNone(scene.find("./model[@name='camera_rig']"))
             models=[x.get("name") for x in scene.findall("model")]
-            self.assertNotIn("yolo_shuttle_000",models)
             self.assertIn("court_floor",models)
             self.assertIn("net_assembly",models)
             rig=scene.find("./model[@name='yolo_camera_rig']")
             self.assertIsNotNone(rig)
+            self.assertIsNotNone(rig.find("./link/visual[@name='robot_proxy']"))
             sensor=rig.find("./link/sensor")
             self.assertEqual(sensor.findtext("update_rate"),"30")
             self.assertEqual(sensor.findtext("camera/triggered"),"true")
@@ -74,9 +75,18 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(sensor.findtext("camera/image/height"),"1080")
             self.assertEqual(sensor.findtext("camera/clip/far"),"20.0")
             self.assertEqual(len(scene.findall(".//sensor")),1)
+            shuttles=[x for x in scene.findall("model")
+                      if x.get("name","").startswith("yolo_shuttle_")]
+            self.assertEqual(len(shuttles),yolo["shuttle_count"])
+            self.assertTrue(all(x.findtext("static")=="true" for x in shuttles))
+            self.assertTrue(all(x.find("link/visual") is not None for x in shuttles))
+            manifest=json.loads((path.parent/"dataset_scene_manifest.json").read_text())
+            self.assertEqual(manifest["camera_entity"],"yolo_camera_rig")
+            self.assertEqual(len(manifest["shuttles"]),yolo["shuttle_count"])
 
-    def test_dataset_start_launches_production_mesh_label_collector_without_ros_gui(self):
+    def test_dataset_start_reuses_scene_and_reopens_an_existing_gui(self):
         fake=FakeLab()
+        fake.processes["gui"]=mock.Mock(poll=lambda:None)
         with tempfile.TemporaryDirectory() as td:
             place=pathlib.Path(td)
             w=workflow.Workflow(fake)
@@ -90,8 +100,9 @@ class WorkflowTests(unittest.TestCase):
                 result=w.start_dataset()
                 self.assertTrue(result["started"])
                 self.assertEqual(result["images_target"],1200)
-                self.assertEqual([n for n,_ in fake.events[:6]],
-                    ["stop","gazebo","image_bridge","info_bridge","capture"])
+                self.assertEqual([n for n,_ in fake.events],
+                    ["stop","gazebo","image_bridge","info_bridge","capture","gui"])
+                self.assertTrue(result["gui_reopened"])
                 image_bridge=fake.events[2][1]
                 self.assertIn("/camera/camera/color/image_raw"," ".join(image_bridge))
                 capture=fake.events[-1][1]
@@ -99,8 +110,38 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn("target_images:=1200"," ".join(capture))
                 self.assertIn("random_seed:=42"," ".join(capture))
                 self.assertIn("status_json:="," ".join(capture))
+                self.assertIn("scene_manifest:="," ".join(capture))
+                self.assertTrue((place/"dataset_scene_manifest.json").exists())
                 self.assertTrue((place/"dataset_world.sdf").exists())
                 self.assertTrue((place/"datasets"/result["dataset"]).is_dir())
+
+    def test_inspection_stops_gazebo_and_ros_before_offline_check(self):
+        fake=FakeLab()
+        name="dataset_Nov14_01"
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            folder=root/"datasets"/name
+            folder.mkdir(parents=True)
+            (folder/"data.yaml").write_text("names: {0: Shuttlecock}\\n")
+            (folder/"dataset_summary.json").write_text(
+                json.dumps({"training_ready":True}))
+            fake.processes.update({
+                "gazebo":mock.Mock(poll=lambda:None),
+                "gui":mock.Mock(poll=lambda:None),
+                "image_bridge":mock.Mock(poll=lambda:None),
+            })
+            w=workflow.Workflow(fake)
+            w.dataset=name
+            with (mock.patch.object(workflow,"DATAROOT",root/"datasets"),
+                  mock.patch.object(workflow.Workflow,"lab_output",
+                       new_callable=mock.PropertyMock,return_value=root)):
+                result=w.start_inspect(24)
+        self.assertTrue(result["started"])
+        self.assertEqual(fake.events[0],("stop",[]))
+        self.assertEqual(fake.events[1][0],"terminate")
+        self.assertEqual(fake.events[2][0],"inspect")
+        self.assertEqual(fake.phase,"inspecting")
+
 
     def test_early_finish_preserves_capture_and_is_idempotent(self):
         fake = FakeLab()
@@ -134,7 +175,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertRegex(source, r"""['"]last_timings_ms['"]\s*:\s*dict\(self\.last_timings\)""")
         page=(LAB/"index.html").read_text()
         self.assertIn('id="capturePreview"',page)
+        self.assertIn('await saveAndLoadStages("scene","dataset")',page)
+        self.assertIn('await saveAndLoadStages("dataset")',page)
+        self.assertIn('await saveAndLoadStages("train")',page)
         self.assertIn('id="startInspect"',page)
+        self.assertIn('<select id="inspectSamples">',page)
+        self.assertNotIn('id="stopInspect"',page)
+        self.assertNotIn('Cancel Inspection',page)
         self.assertNotIn('id="tabLabels"',page)
         self.assertNotIn('id="labelsPane"',page)
         self.assertIn('"/api/capture-preview?seq="',page)

@@ -10,7 +10,6 @@ import struct
 import subprocess
 import time
 import zlib
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -223,10 +222,15 @@ class FastYoloDatasetCapture(Node):
         self.declare_parameter('yaw_group_deg', 30.0)
         self.declare_parameter('session_name', '')
         self.declare_parameter('status_json', '')
+        self.declare_parameter('scene_manifest', '')
 
         self.output_dir = Path(
             str(self.get_parameter('output_dir').value)
         ).expanduser().resolve()
+        manifest_value = str(self.get_parameter('scene_manifest').value).strip()
+        self.scene_manifest_path = (
+            Path(manifest_value).expanduser().resolve() if manifest_value else None
+        )
 
         self.world_name = str(self.get_parameter('world_name').value)
         self.camera_entity = str(self.get_parameter('camera_entity').value)
@@ -236,7 +240,6 @@ class FastYoloDatasetCapture(Node):
         self.max_render_sync_attempts = max(2, int(self.get_parameter('max_render_sync_attempts').value))
         self.target_images = max(1, int(self.get_parameter('target_images').value))
         self.shuttle_count = max(1, int(self.get_parameter('shuttle_count').value))
-        self.spawn_workers = max(1, int(self.get_parameter('spawn_workers').value))
 
         self.rng = random.Random(int(self.get_parameter('random_seed').value))
         self.positive_pose_fraction = min(
@@ -287,7 +290,6 @@ class FastYoloDatasetCapture(Node):
         # rather than relying on installed legacy scrobot_debug resources.
         repo_root = Path(__file__).resolve().parents[4]
         sim_share = repo_root / 'src/scrobot_simulation'
-        debug_share = repo_root / 'tools/labs/yolo_lab'
 
         # Use the exact visual mesh for labels, but deduplicate its triangle
         # vertices and keep all projection math vectorized. We first reject
@@ -301,10 +303,6 @@ class FastYoloDatasetCapture(Node):
             f'Exact visual-label vertices: {len(self.label_mesh_vertices)} '
             '(deduplicated shuttle.STL)'
         )
-        self.static_shuttle_sdf = (
-            debug_share / 'models' / 'yolo_shuttle_visual' / 'model.sdf'
-        )
-
         self.latest_image = None
         self.latest_image_crc = None
         self.image_seq = 0
@@ -446,105 +444,67 @@ class FastYoloDatasetCapture(Node):
             return False
         return abs(x) >= self.net_exclusion_x
 
-    def _sample_shuttle_layout(self):
-        half_l = self.court_length * 0.5 - 0.15
-        half_w = self.court_width * 0.5 - 0.15
-
-        cluster_centers = [
-            (
-                self.rng.uniform(-half_l, half_l),
-                self.rng.uniform(-half_w, half_w),
+    def _load_scene_shuttles(self):
+        """Load label geometry for static shuttles already present in the SDF."""
+        self._set_state('LOADING_STATIC_SHUTTLES')
+        if self.scene_manifest_path is None or not self.scene_manifest_path.is_file():
+            raise RuntimeError(
+                'Dataset scene manifest is missing; rebuild the dataset world before capture.'
             )
-            for _ in range(6)
-        ]
+        try:
+            manifest = json.loads(
+                self.scene_manifest_path.read_text(encoding='utf-8'))
+        except (OSError, ValueError) as exc:
+            raise RuntimeError('Dataset scene manifest is invalid: ' + str(exc)) from exc
+        if (not isinstance(manifest, dict)
+                or manifest.get('world') != self.world_name
+                or manifest.get('camera_entity') != self.camera_entity):
+            raise RuntimeError('Dataset scene manifest does not match the active Gazebo world')
 
-        specs = []
-        for index in range(self.shuttle_count):
-            if self.rng.random() < 0.35:
-                cx, cy = self.rng.choice(cluster_centers)
-                x = max(-half_l, min(half_l, self.rng.gauss(cx, 0.30)))
-                y = max(-half_w, min(half_w, self.rng.gauss(cy, 0.30)))
-            else:
-                x = self.rng.uniform(-half_l, half_l)
-                y = self.rng.uniform(-half_w, half_w)
+        entries = manifest.get('shuttles')
+        if not isinstance(entries, list) or len(entries) != self.shuttle_count:
+            raise RuntimeError(
+                'Dataset scene manifest shuttle count does not match capture settings'
+            )
 
-            yaw = self.rng.uniform(-math.pi, math.pi)
-            pitch = math.pi / 2.0
-            q = quat_from_rpy(0.0, pitch, yaw)
-            shuttle_t = np.array([x, y, self.shuttle_z], dtype=np.float64)
-            shuttle_r = quat_to_rotmat(q)
+        loaded = []
+        for index, entry in enumerate(entries):
+            expected_name = f'yolo_shuttle_{index:03d}'
+            if not isinstance(entry, dict) or entry.get('name') != expected_name:
+                raise RuntimeError('Dataset scene manifest has invalid shuttle names')
+            try:
+                position = np.array([
+                    float(entry['x']), float(entry['y']), float(entry['z'])
+                ], dtype=np.float64)
+                roll = float(entry['roll_rad'])
+                pitch = float(entry['pitch_rad'])
+                yaw = float(entry['yaw_rad'])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise RuntimeError(
+                    f'Invalid pose for {expected_name} in dataset scene manifest'
+                ) from exc
+            if not (np.isfinite(position).all()
+                    and math.isfinite(roll) and math.isfinite(pitch)
+                    and math.isfinite(yaw)):
+                raise RuntimeError(
+                    f'Non-finite pose for {expected_name} in dataset scene manifest'
+                )
+            q = quat_from_rpy(roll, pitch, yaw)
             world_vertices = (
-                (shuttle_r @ self.label_mesh_vertices.T).T + shuttle_t
+                (quat_to_rotmat(q) @ self.label_mesh_vertices.T).T + position
             )
-            specs.append({
-                'name': f'yolo_shuttle_{index:03d}',
-                't': shuttle_t,
-                'q': q,
+            loaded.append({
+                'name': expected_name, 't': position, 'q': q,
                 'world_vertices': world_vertices,
-                'roll': 0.0,
-                'pitch': pitch,
-                'yaw': yaw,
+                'roll': roll, 'pitch': pitch, 'yaw': yaw,
             })
 
-        return specs
-
-    def _spawn_one(self, spec):
-        t = spec['t']
-        cmd = [
-            'ros2', 'run', 'ros_gz_sim', 'create',
-            '-world', self.world_name,
-            '-name', spec['name'],
-            '-file', str(self.static_shuttle_sdf),
-            '-x', f'{t[0]:.9f}',
-            '-y', f'{t[1]:.9f}',
-            '-z', f'{t[2]:.9f}',
-            '-R', f"{spec['roll']:.9f}",
-            '-P', f"{spec['pitch']:.9f}",
-            '-Y', f"{spec['yaw']:.9f}",
-        ]
-
-        result = subprocess.run(
-            cmd,
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"{spec['name']} spawn failed: {result.stdout.strip()}"
-            )
-
-    def _spawn_scene(self):
-        self._set_state('SPAWNING_STATIC_SHUTTLES')
-        specs = self._sample_shuttle_layout()
-
-        failures = []
-        workers = min(self.spawn_workers, len(specs))
-        with ThreadPoolExecutor(max_workers=workers) as executor:
-            futures = {
-                executor.submit(self._spawn_one, spec): spec
-                for spec in specs
-            }
-            for future in as_completed(futures):
-                spec = futures[future]
-                try:
-                    future.result()
-                except Exception as exc:
-                    failures.append(str(exc))
-
-        if failures:
-            for failure in failures[:5]:
-                self.get_logger().error(failure)
-            raise RuntimeError(
-                f'{len(failures)} static shuttle spawns failed.'
-            )
-
-        self.shuttles = specs
+        self.shuttles = loaded
         self.scene_spawned = True
         self._set_state('STATIC_SCENE_READY')
         self.get_logger().info(
-            f'Spawned {len(self.shuttles)} static visual-only shuttles.'
+            f'Loaded {len(self.shuttles)} static visual-only shuttles '
+            'from the dataset world manifest.'
         )
 
     def _sample_random_camera_pose(self):
@@ -1057,7 +1017,7 @@ class FastYoloDatasetCapture(Node):
 
         if not self.scene_spawned:
             try:
-                self._spawn_scene()
+                self._load_scene_shuttles()
             except Exception as exc:
                 self._set_state('STATIC_SCENE_SPAWN_FAILED')
                 self.get_logger().error(str(exc))
