@@ -489,9 +489,30 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("<h3>Live detection settings</h3>",html)
         for control_id in ("validationSplit","validateDevice","validation_imgsz",
                            "validation_batch","confidence","live_imgsz",
-                           "saveValidationSettings","compareValidate",
-                           "saveLiveSettings","compareStartLive","compareStop"):
+                           "saveComparisonSettings","loadComparisonYaml",
+                           "compareValidate","compareStartLive","compareStop"):
             self.assertEqual(html.count('id="'+control_id+'"'),1)
+        for load_id in ("loadYoloYaml","loadDatasetYaml",
+                        "loadTrainingYaml","loadComparisonYaml"):
+            self.assertEqual(html.count('id="'+load_id+'"'),1)
+        self.assertNotIn("saveValidationSettings",html)
+        self.assertNotIn("saveLiveSettings",html)
+        self.assertIn('saveAndLoadStages("validate","live")',html)
+        for pane,load_id,save_id in (
+            ("#yoloPane","loadYoloYaml","saveYolo"),
+            ("#datasetPane","loadDatasetYaml","saveDatasetSettings"),
+            ("#trainPane","loadTrainingYaml","saveTrainingSettings"),
+            ("#comparePane","loadComparisonYaml","saveComparisonSettings"),
+        ):
+            self.assertIn("group('"+pane+"'",html)
+            self.assertIn(load_id,html)
+            self.assertIn(save_id,html)
+        self.assertIn('id="compareModelA" aria-label="Checkpoint A"',html)
+        self.assertIn('id="compareModelB" aria-label="Checkpoint B"',html)
+        self.assertNotIn("<label>Checkpoint A",html)
+        self.assertNotIn("<label>Checkpoint B",html)
+        self.assertIn("align-items:center;margin:0 0 10px",html)
+        self.assertIn('data-sc-group="viewers"]{order:999!important',html)
         for spacing_rule in ("gap:12px","padding:12px","margin:0 0 12px"):
             self.assertIn(spacing_rule,html)
 
