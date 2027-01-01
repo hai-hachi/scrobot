@@ -77,6 +77,45 @@ not readiness dependencies. The active dataset bridges and collector determine
 simulation readiness. Diagnostics include separate Gazebo, RGB bridge,
 CameraInfo bridge, meter, preview, and capture logs.
 
+## Dataset capture reliability and performance audit
+
+The dataset collector uses persistent ROS-Gazebo endpoints instead of
+starting a `gz service` and `gz topic` process for every camera viewpoint.
+It calls the bridged `/world/yolo_dataset/set_pose` service asynchronously,
+checks the returned success flag, and verifies the observed camera-rig pose
+from the Gazebo PosePublisher stream before requesting RGB. A saved frame
+must still pass the changed-render then identical-stable-render CRC gate.
+That gate is intentionally retained to reject stale Ogre images.
+
+Each viewpoint is written to `capture_attempts.csv`, including the requested
+and observed camera pose, position/orientation errors, render/trigger counts,
+and stage timings. `dataset_summary.json` stores the final outcome counts,
+capture yield, average/P50/P95 timing, wall duration, images per wall second,
+the effective simulation RTF cap, camera/scene settings, and a hash of the
+shuttle layout. Image and YOLO label files are atomically committed together;
+a failed label or metadata write removes the corresponding image.
+
+### Compare RTF caps
+
+For a controlled speed comparison, keep the Camera YAML, YOLO settings, seed,
+and shuttle distribution unchanged. Capture one dataset with the YOLO RTF cap
+at `0.25`, then another with it at `1.0`. The benchmark refuses to compare
+the two unless the camera profile, scene settings, and exact shuttle-layout
+hash match:
+
+```bash
+python3 tools/labs/yolo_lab/scripts/benchmark_capture.py \
+  evaluation_results/yolo_lab/datasets/<dataset_at_0_25> \
+  evaluation_results/yolo_lab/datasets/<dataset_at_1_0> \
+  --output evaluation_results/yolo_lab/capture_benchmark.json
+```
+
+Review throughput alongside yield and failure counts. A faster run is not
+an improvement if its capture yield or image/label integrity regresses. The
+historical 712/750 result is approximately 94.9%; use it as a comparison
+target, not as a substitute for verifying that the new runs contain correctly
+paired camera frames and labels.
+
 ## The four tabs
 
 **Shared camera configuration and telemetry.** YOLO reads the saved D435i
