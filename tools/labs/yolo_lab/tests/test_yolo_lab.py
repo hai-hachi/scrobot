@@ -251,7 +251,15 @@ class YoloLabTests(unittest.TestCase):
         self.assertIn('#inspectionWorkspace>.card', page)
         self.assertIn('grid-column:span 6!important', page)
         self.assertIn('#trainingWorkspace>.card', page)
-        self.assertIn('grid-column:span 4!important', page)
+        # Fine-tuning and model management use compact 3/12 columns;
+        # the training progress/log card gets the remaining 6/12 columns.
+        self.assertIn(
+            'body.sc-yolo #trainingWorkspace>.fine-tune-card,\n'
+            'body.sc-yolo #trainingWorkspace>#availableModelsCard '
+            '{grid-column:span 3!important}', page)
+        self.assertIn(
+            'body.sc-yolo #trainingWorkspace>.training-progress-card '
+            '{grid-column:span 6!important}', page)
         self.assertIn('grid-template-columns:repeat(12,minmax(0,1fr))!important', page)
         self.assertIn('grid-column:1/-1!important', page)
         self.assertIn('grid-template-columns:repeat(6,minmax(0,1fr))', page)
