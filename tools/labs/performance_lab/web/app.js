@@ -311,10 +311,6 @@ function renderExperimentStatus(data){
     detail=(report.run_id?report.run_id+' · ':'')+
       (report.error||report.outcome||'Result recorded');
     if(report.summary?.avg_rtf!=null)detail+=' · Average RTF '+fmt(report.summary.avg_rtf,3)+'×';
-  }else{
-    detail=data?.stack_running
-      ?'Simulation is ready; start a benchmark when the workload is initialized.'
-      :'Start the simulation, then run a benchmark.';
   }
   const title=document.createElement('strong');
   title.className='sc-experiment-heading';
