@@ -97,9 +97,11 @@ class Workflow:
         # cannot discard the selection made by start_dataset().
         active_capture_name = None
         capture_process = self.lab.processes.get("capture")
+        capture_is_pending = (
+            capture_process is None or capture_process.poll() is None)
         active_capture = self.capture_directory
-        if (active_capture is not None and capture_process is not None
-                and capture_process.poll() is None):
+        if (self.stage == "dataset" and active_capture is not None
+                and capture_is_pending):
             try:
                 if (not active_capture.is_symlink()
                         and active_capture.is_dir()
