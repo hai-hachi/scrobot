@@ -374,6 +374,14 @@ class Workflow:
         return model_publish.publish(source, choice)
 
     def _ensure_idle(self):
+        comparison_state = (self.comparison or {}).get("state")
+        terminal_comparison_states = {
+            "complete", "failed", "failed_a", "failed_b", "stopped"
+        }
+        if comparison_state and comparison_state not in terminal_comparison_states:
+            raise ValueError(
+                "A/B comparison is still active; cancel it before starting another task"
+            )
         for name in ("capture", "inspect", "train", "validate", "validate_a", "validate_b", "import", "live_a", "live_b", "live"):
             p = self.lab.processes.get(name)
             if p is not None and p.poll() is None:
