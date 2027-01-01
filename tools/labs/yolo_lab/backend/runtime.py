@@ -424,11 +424,16 @@ class Lab:
             bridge_process = self.processes.get("image_bridge")
             meter_process = self.processes.get("meter")
             info_bridge_process = self.processes.get("info_bridge")
+            pose_service_bridge_process = self.processes.get("pose_service_bridge")
             capture_process = self.processes.get("capture")
             bridge_alive = bridge_process is not None and bridge_process.poll() is None
             meter_alive = meter_process is not None and meter_process.poll() is None
             info_bridge_alive = (
                 info_bridge_process is not None and info_bridge_process.poll() is None
+            )
+            pose_service_bridge_alive = (
+                pose_service_bridge_process is not None
+                and pose_service_bridge_process.poll() is None
             )
             capture_exit_code = (
                 capture_process.poll() if capture_process is not None else None
@@ -494,6 +499,11 @@ class Lab:
                     "required": dataset_mode,
                     "message": "Dataset CameraInfo bridge is not running. Inspect info_bridge.log.",
                 },
+                "pose_service_bridge": {
+                    "ready": pose_service_bridge_alive,
+                    "required": dataset_mode,
+                    "message": "Dataset set_pose service bridge is not running. Inspect pose_service_bridge.log.",
+                },
                 "dataset_capture": {
                     "ready": capture_ready,
                     "required": dataset_mode,
@@ -545,7 +555,8 @@ class Lab:
                 "expected_mb_s": expected_mb_s(self.camera),
                 "processes": procs,
                 "logs": {n: clean_tail(OUTPUT / f"{n}.log") for n in
-                         ("gazebo", "image_bridge", "info_bridge", "meter", "preview", "gui")},
+                         ("gazebo", "image_bridge", "info_bridge",
+                          "pose_service_bridge", "meter", "preview", "gui")},
                 "display_available": bool(os.environ.get("DISPLAY")
                                           or os.environ.get("WAYLAND_DISPLAY")),
                 "workflow": self.workflow.progress(),
