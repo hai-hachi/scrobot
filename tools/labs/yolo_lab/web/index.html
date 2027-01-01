@@ -1298,15 +1298,14 @@ body.sc-yolo #comparePane .yolo-model-pair>.yolo-model-column{
 }
 body.sc-yolo #comparePane .yolo-model-picker{
   display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);
-  gap:10px;align-items:end;margin:0 0 10px;padding:0
+  gap:10px;align-items:center;margin:0 0 10px;padding:0
 }
 body.sc-yolo #comparePane .yolo-model-picker h3{
   min-width:0;margin:0;padding:0;border:0
 }
-body.sc-yolo #comparePane .yolo-model-picker label{
-  min-width:0;margin:0
+body.sc-yolo #comparePane .yolo-model-picker select{
+  display:block;width:100%;min-width:0;margin:0;align-self:center
 }
-body.sc-yolo #comparePane .yolo-model-picker select{width:100%;margin-top:4px}
 body.sc-yolo #comparePane .yolo-compare-metrics-scroll{
   width:100%;max-width:100%;overflow-x:auto;margin:0 0 12px
 }
@@ -1381,6 +1380,8 @@ body.sc-yolo #comparePane>.yolo-model-pair+.muted{
   body.sc-yolo #comparePane .yolo-validation-plot-grid{grid-template-columns:minmax(0,1fr)}
   body.sc-yolo #comparePane .yolo-comparison-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Keep Gazebo at the far right after the shared action-bar organizer sorts button groups. */
+body.sc-yolo .sc-actionbar .sc-action-cluster[data-sc-group="viewers"]{order:999!important;margin-left:8px!important}
 </style>
 <style id="yolo-positioner-layout">
 body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
@@ -1501,7 +1502,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
       <label>Target labelled images<input id="dataset_images" type="number" min="50" max="50000" step="50"></label>
       <label>Shuttle-focused camera pose fraction<input id="positive_fraction" type="number" min="0" max="1" step="0.05"></label>
     </div>
-    <div class="buttons"><button id="saveDatasetSettings" class="primary">Save YAML</button></div>
+    <div class="buttons"><button id="loadDatasetYaml" type="button">Load YAML</button><button id="saveDatasetSettings" class="primary">Save YAML</button></div>
     <p class="muted sc-description">The positive fraction targets the percentage of pose attempts that include a shuttle, not the percentage of saved pictures.</p>
     <p class="muted sc-description">Capture builds a fresh calibrated court, spawns production shuttle meshes, repositions a triggered camera, and saves synchronized RGB and mesh-projected YOLO labels.</p>
     <div class="buttons">
@@ -1602,7 +1603,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <label>Training input size (pixels)<input id="imgsz" type="number" min="320" max="1920" step="32"></label>
 </div>
 <p class="muted sc-description">Mosaic is the probability of combining images during training; the current recipe turns mosaic off for the final 10 epochs. If training has 10 epochs or fewer, consider increasing epochs to make mosaic useful. Rect groups training images by aspect ratio and may interact with mosaic. Optimizer <code>auto</code> can override the requested lr0.</p>
-<div class="buttons"><button id="saveTrainingSettings" class="primary">Save YAML</button></div>
+<div class="buttons"><button id="loadTrainingYaml" type="button">Load YAML</button><button id="saveTrainingSettings" class="primary">Save YAML</button></div>
 <div class="buttons">
 <label>Device<select id="trainDevice"><option value="0">CUDA GPU 0</option><option value="cpu">CPU</option></select></label>
 </div>
@@ -1657,9 +1658,9 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <label>Validation batch size<input id="validation_batch" type="number" min="1" max="64" step="1"></label>
     <label>Live confidence<input id="confidence" type="number" min="0.001" max="1" step="0.01"></label>
     <label>Live image size<input id="live_imgsz" type="number" min="320" max="1920" step="32"></label>
-    <button id="saveValidationSettings" type="button">Save validation</button>
+    <button id="saveComparisonSettings" type="button">Save YAML</button>
     <button id="compareValidate" class="primary" type="button">Run A/B validation</button>
-    <button id="saveLiveSettings" type="button">Save live</button>
+    <button id="loadComparisonYaml" type="button">Load YAML</button>
     <button id="compareStartLive" class="primary" type="button">Start live</button>
     <button id="compareStop" class="danger" type="button">Stop</button>
   </div>
@@ -1670,7 +1671,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <section class="card yolo-model-column" id="compareColumnA">
     <div class="yolo-model-picker">
       <h3 id="compareTitleA">Model A</h3>
-      <label>Checkpoint A<select id="compareModelA"></select></label>
+      <select id="compareModelA" aria-label="Checkpoint A"></select>
     </div>
     <div class="yolo-compare-metrics-scroll">
       <div class="metrics sc-telemetry yolo-compare-metrics">
@@ -1705,7 +1706,7 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <section class="card yolo-model-column" id="compareColumnB">
     <div class="yolo-model-picker">
       <h3 id="compareTitleB">Model B</h3>
-      <label>Checkpoint B<select id="compareModelB"></select></label>
+      <select id="compareModelB" aria-label="Checkpoint B"></select>
     </div>
     <div class="yolo-compare-metrics-scroll">
       <div class="metrics sc-telemetry yolo-compare-metrics">
@@ -1961,15 +1962,19 @@ $("applyRobotPose").onclick=()=>action(async()=>{
  await post("/api/scene/pose",{x:c.robot_x,y:c.robot_y,yaw:c.robot_yaw});
  notify("Moved the actual robot camera; scene distribution and saved YAML unchanged.");
 });
-$("loadYoloYaml").onclick=()=>action(async()=>{
- if(!loadSavedYolo(last||options?.status))throw Error("No saved YOLO YAML is available yet. Save the scene settings first.");
- notify("Loaded the latest saved YOLO Lab YAML.");
-});
-$("saveYolo").onclick=()=>action(()=>saveStageSettings("scene"));
+const loadYoloYamlAction=()=>action(async()=>{
+  if(!loadSavedYolo(last||options?.status))throw Error("No saved YOLO YAML is available yet. Save the YOLO Lab settings first.");
+  notify("Loaded the latest saved YOLO Lab YAML.");
+ });
+ for(const id of ["loadYoloYaml","loadDatasetYaml","loadTrainingYaml","loadComparisonYaml"])
+  $(id).onclick=loadYoloYamlAction;
+ $("saveYolo").onclick=()=>action(()=>saveStageSettings("scene"));
 $("saveDatasetSettings").onclick=()=>action(()=>saveStageSettings("dataset"));
 $("saveTrainingSettings").onclick=()=>action(()=>saveStageSettings("train"));
-$("saveValidationSettings").onclick=()=>action(()=>saveStageSettings("validate"));
-$("saveLiveSettings").onclick=()=>action(()=>saveStageSettings("live"));
+$("saveComparisonSettings").onclick=()=>action(async()=>{
+ await saveAndLoadStages("validate","live");
+ notify("Saved validation and live detection settings to YOLO Lab YAML.");
+ });
 $("startScene").onclick=()=>action(async()=>{
  ensureCameraConfigSaved();
  await saveAndLoadStages("scene");
@@ -3038,12 +3043,12 @@ init().catch(e=>notify(e.message,true));
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
+      group('#yoloPane',[['loadYoloYaml','Load YAML'],['saveYolo','Save YAML']]);
+      group('#datasetPane',[['loadDatasetYaml','Load YAML'],['saveDatasetSettings','Save YAML']]);
       group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
-      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      group('#trainPane',[['loadTrainingYaml','Load YAML'],['saveTrainingSettings','Save YAML']]);
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
-      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
+      group('#comparePane',[['loadComparisonYaml','Load YAML'],['saveComparisonSettings','Save YAML']]);
       group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
       group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
@@ -3190,13 +3195,17 @@ init().catch(e=>notify(e.message,true));
     for(const [id,label] of [
       ["saveDatasetSettings","Save YAML"],
       ["saveTrainingSettings","Save YAML"],
-      ["saveValidationSettings","Save YAML"],
-      ["saveLiveSettings","Save YAML"],
+      ["saveComparisonSettings","Save YAML"],
       ["cancelDataset","Cancel"]
     ]){
       const button=document.getElementById(id);
       if(button)button.textContent=label;
     }
+
+    // Remove button rows emptied when the shared action bar reparents their controls.
+    document.querySelectorAll("#yoloPane .buttons,#datasetPane .buttons,#trainPane .buttons,#comparePane .buttons").forEach(row=>{
+      if(!row.children.length&&!row.textContent.trim())row.remove();
+    });
 
     // Return Inspector to the sample selector row after shared action routing.
     const inspect=document.getElementById("startInspect");
