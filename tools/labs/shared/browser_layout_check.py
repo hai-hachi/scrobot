@@ -262,6 +262,12 @@ def run(labs, screenshots=None, chromium=None):
                         }))""")
                     assert colors, (lab, width, "No ordinary visible buttons")
                     assert all(b["color"] not in {"transparent", "rgba(0, 0, 0, 0)"} for b in colors), (lab, width, colors)
+                    if lab == "yolo":
+                        config_colors = page.evaluate("""() => ['loadYoloYaml','saveYolo','publishModelButton'].map(id => {
+                            const style = getComputedStyle(document.getElementById(id));
+                            return [style.backgroundColor, style.borderTopColor];
+                        })""")
+                        assert all(color == config_colors[0] for color in config_colors), (lab, width, config_colors)
                     assert not errors, result
                     assert result["ready"] and not result["ready"]["missingIds"], result
                     assert not result["missing"] and not result["duplicates"], result
