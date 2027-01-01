@@ -361,7 +361,7 @@ class FastYoloDatasetCapture(Node):
             'rgb_timeout', 'stale_render', 'unstable_render',
             'pose_service_unavailable', 'pose_service_timeout',
             'pose_service_rejected', 'pose_mismatch', 'trigger_failed',
-            'image_decode_failed', 'image_write_failed',
+            'capture_interrupted', 'image_decode_failed', 'image_write_failed',
             'label_write_failed', 'metadata_write_failed')}
         self.timing_samples = {name: [] for name in (
             'pose_service_ms', 'pose_verify_ms', 'trigger_ms',
@@ -924,7 +924,9 @@ class FastYoloDatasetCapture(Node):
         self.capture_outcomes.setdefault(outcome, 0)
         self.capture_outcomes[outcome] += 1
         for key, values in self.timing_samples.items():
-            values.append(float(self.last_timings.get(key, 0.0)))
+            value = float(self.last_timings.get(key, 0.0))
+            if key == 'attempt_ms' or value > 0.0:
+                values.append(value)
 
         requested = self.pending_camera_pose
         requested_xyz = requested[0] if requested else self.camera_position
@@ -970,9 +972,10 @@ class FastYoloDatasetCapture(Node):
         self.trigger_retry_count = 0
         self.trigger_phase = 'idle'
         self.render_sync_gate.phase = 'idle'
+        self.publish_status(force=True)
 
     def _save_current_frame(self):
-        label_t0 = time.perf_counter()        label_t0 = time.perf_counter()
+        label_t0 = time.perf_counter()
         camera_t, camera_q = self._camera_optical_pose()
         world_to_camera_r = quat_to_rotmat(camera_q).T
 
@@ -1028,8 +1031,9 @@ class FastYoloDatasetCapture(Node):
             return
 
         label_text = ''.join(
-            f'0 {xc:.8f} {yc:.8f} {w:.8f} {h:.8f}\\n'
+            f'0 {xc:.8f} {yc:.8f} {w:.8f} {h:.8f}\n'
             for xc, yc, w, h, _ in boxes)
+
         try:
             self._atomic_write(img_path, encoded.tobytes())
         except OSError as exc:
@@ -1254,6 +1258,8 @@ class FastYoloDatasetCapture(Node):
         if self.finalized:
             return
 
+        if self.attempt_active:
+            self._finish_attempt('capture_interrupted')
         self.finalized = True
 
         counts = {}
