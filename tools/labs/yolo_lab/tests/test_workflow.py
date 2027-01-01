@@ -514,6 +514,18 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("<label>Checkpoint B",html)
         self.assertIn("align-items:center;margin:0 0 10px",html)
         self.assertIn('data-sc-group="viewers"]{order:999!important',html)
+        self.assertIn('id="publishModelControl"',html)
+        self.assertIn('id="publishModel" aria-label="Model to publish to the main simulation"',html)
+        self.assertIn('id="publishModelButton"',html)
+        self.assertIn('post("/api/model/publish",{model})',html)
+        self.assertIn("experimentGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='experiment'))",html)
+        self.assertIn("configGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='config'))",html)
+        self.assertIn("group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']])",html)
+        self.assertIn("group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']])",html)
+        self.assertIn("group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']])",html)
+        self.assertIn("border-left:1px solid #344457!important;padding-left:10px!important",html)
+        self.assertIn('syncYoloActionButtons(w,summary)',html)
+        self.assertIn('$("compareStartLive").disabled=busy||anyWorkflowTask',html)
         for spacing_rule in ("gap:12px","padding:12px","margin:0 0 12px"):
             self.assertIn(spacing_rule,html)
 
@@ -594,6 +606,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("get_package_share_directory('scrobot_perception')",launch)
         self.assertIn("SCROBOT_YOLO_MODEL",launch)
         self.assertIn("default_value=_production_yolo_model_default()",launch)
+
+    def test_yolo_model_publish_route_validates_one_selected_checkpoint(self):
+        api=(LAB/"http_api.py").read_text()
+        self.assertIn('route == "/api/model/publish"',api)
+        self.assertIn('set(body) != {"model"}',api)
+        workflow_source=(LAB/"workflow.py").read_text()
+        self.assertIn("def publish_model(self, choice):",workflow_source)
+        self.assertIn('return model_publish.publish(source, choice)',workflow_source)
+        self.assertIn('"published_model":model_publish.status()',workflow_source)
 
     def test_compare_models_use_same_split_without_concurrent_gpu_validation(self):
         fake=FakeLab()
