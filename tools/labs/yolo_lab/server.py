@@ -24,7 +24,7 @@ from urllib.parse import urlsplit, parse_qs
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from yolo_lab.backend.runtime import Lab, ROOT, OUTPUT, CAMERA_METER, terminate, tail
-from yolo_lab.http_api import Handler
+from yolo_lab.backend.http_api import Handler
 from shared.processes import install_sigterm_handler
 
 
