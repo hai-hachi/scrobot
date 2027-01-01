@@ -111,7 +111,11 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn("random_seed:=42"," ".join(capture))
                 self.assertIn("status_json:="," ".join(capture))
                 self.assertIn("scene_manifest:="," ".join(capture))
+                self.assertIn("simulation_rtf_cap:=0.25"," ".join(capture))
                 self.assertTrue((place/"dataset_scene_manifest.json").exists())
+                capture_manifest=json.loads(
+                    (place/"dataset_scene_manifest.json").read_text())
+                self.assertEqual(capture_manifest["camera"],CAMERA_DEFAULT)
                 self.assertTrue((place/"dataset_world.sdf").exists())
                 self.assertTrue((place/"datasets"/result["dataset"]).is_dir())
 
