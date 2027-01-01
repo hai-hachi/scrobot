@@ -101,7 +101,8 @@ class WorkflowTests(unittest.TestCase):
                 self.assertTrue(result["started"])
                 self.assertEqual(result["images_target"],1200)
                 self.assertEqual([n for n,_ in fake.events],
-                    ["stop","gazebo","image_bridge","info_bridge","capture","gui"])
+                    ["stop","gazebo","image_bridge","info_bridge",
+                     "pose_service_bridge","capture","gui"])
                 self.assertTrue(result["gui_reopened"])
                 image_bridge=fake.events[2][1]
                 self.assertIn("/camera/camera/color/image_raw"," ".join(image_bridge))
@@ -111,6 +112,10 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn("random_seed:=42"," ".join(capture))
                 self.assertIn("status_json:="," ".join(capture))
                 self.assertIn("scene_manifest:="," ".join(capture))
+                service_bridge=next(args for name,args in fake.events
+                                    if name=="pose_service_bridge")
+                self.assertIn("/world/yolo_dataset/set_pose@ros_gz_interfaces/srv/SetEntityPose",
+                              " ".join(service_bridge))
                 self.assertIn("simulation_rtf_cap:=0.25"," ".join(capture))
                 self.assertTrue((place/"dataset_scene_manifest.json").exists())
                 capture_manifest=json.loads(
