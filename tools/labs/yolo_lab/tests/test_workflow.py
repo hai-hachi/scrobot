@@ -783,6 +783,7 @@ class WorkflowTests(unittest.TestCase):
     def test_migrated_scripts_are_parseable_and_model_hashes_are_pinned(self):
         for p in (LAB/"scripts").glob("*.py"):
             ast.parse(p.read_text(),filename=str(p))
+        ast.parse((LAB/"model_publish.py").read_text(),filename="model_publish.py")
         self.assertIn("best.pt",BLOBS)
         self.assertEqual(len(BLOBS["best.pt"][1]),40)
         self.assertEqual(sha_git_blob(b""),"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
