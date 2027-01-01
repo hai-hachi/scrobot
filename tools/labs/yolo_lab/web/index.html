@@ -1401,12 +1401,14 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <p id="capturePreviewInfo" class="muted">No image and label pair saved yet.</p>
     <h3>Capture timing</h3>
     <div id="captureTimingMetrics" class="capture-timing-grid" aria-label="Capture timing metrics">
-      <div class="metric" data-timing-key="teleport_ms"><small>Teleport</small><strong id="timingTeleport">—</strong><span>Gazebo pose service</span></div>
-      <div class="metric" data-timing-key="trigger_ms"><small>Trigger</small><strong id="timingTrigger">—</strong><span>Sensor trigger delivery</span></div>
+      <div class="metric" data-timing-key="teleport_ms"><small>Set pose</small><strong id="timingTeleport">—</strong><span>ROS-Gazebo service response</span></div>
+      <div class="metric" data-timing-key="pose_verify_ms"><small>Pose verification</small><strong id="timingPoseVerify">—</strong><span>Observed pose confirmation</span></div>
+      <div class="metric" data-timing-key="trigger_ms"><small>Trigger</small><strong id="timingTrigger">—</strong><span>Cumulative trigger publish time</span></div>
       <div class="metric" data-timing-key="wait_rgb_ms"><small>Wait RGB</small><strong id="timingWaitRgb">—</strong><span>Rendering and transport</span></div>
       <div class="metric" data-timing-key="label_ms"><small>Label</small><strong id="timingLabel">—</strong><span>Mesh projection</span></div>
       <div class="metric" data-timing-key="write_ms"><small>Write</small><strong id="timingWrite">—</strong><span>JPEG and metadata</span></div>
       <div class="metric" data-timing-key="preview_ms"><small>Preview</small><strong id="timingPreview">—</strong><span>Dashboard overlay</span></div>
+      <div class="metric" data-timing-key="attempt_ms"><small>Total attempt</small><strong id="timingAttempt">—</strong><span>One camera viewpoint cycle</span></div>
     </div>
     <p id="captureDiagnosis" class="muted sc-description">Timing measurements appear after the first captured image.</p>
     <details><summary>Capture logs</summary><pre id="captureLog">No capture process</pre></details>
@@ -2360,9 +2362,10 @@ function drawComparisonPlot(values){
  el("text",{x:694,y:18,fill:colors[1],"font-size":13},"■ B");
 }
 const captureTimingFields=[
- ["teleport_ms","timingTeleport"],["trigger_ms","timingTrigger"],
- ["wait_rgb_ms","timingWaitRgb"],["label_ms","timingLabel"],
- ["write_ms","timingWrite"],["preview_ms","timingPreview"]
+ ["teleport_ms","timingTeleport"],["pose_verify_ms","timingPoseVerify"],
+ ["trigger_ms","timingTrigger"],["wait_rgb_ms","timingWaitRgb"],
+ ["label_ms","timingLabel"],["write_ms","timingWrite"],
+ ["preview_ms","timingPreview"],["attempt_ms","timingAttempt"]
 ];
 function renderWorkflow(s){
  const w=s.workflow||{},progress=w.dataset_progress||{},
@@ -2420,8 +2423,9 @@ function renderWorkflow(s){
   write_ms:"JPEG/disk writes dominate: consider lower JPEG quality or faster storage.",
   preview_ms:"Dashboard overlay encoding dominates: use a smaller preview or preview less often.",
   label_ms:"Mesh projection dominates: reduce shuttle count or optimize projected candidate culling.",
-  teleport_ms:"Gazebo pose service dominates: investigate Gazebo load and service response.",
-  trigger_ms:"Gazebo trigger delivery dominates: investigate sensor load and transport."
+  teleport_ms:"Set-pose service response dominates: investigate Gazebo service latency.",
+  pose_verify_ms:"Camera pose confirmation dominates: inspect PosePublisher and bridge update rate.",
+  trigger_ms:"ROS-to-Gazebo trigger publication dominates; sensor render wait is measured separately."
  };
  for(const [key,id] of captureTimingFields){
   const raw=ms[key],value=Number(raw),valid=raw!==null&&raw!==undefined&&Number.isFinite(value);
@@ -2429,11 +2433,20 @@ function renderWorkflow(s){
   const card=$(id).closest(".metric");
   if(card)card.dataset.slowest=String(key===slowest[0]);
  }
- $("captureDiagnosis").textContent=slowest[0]?
-  "Largest stage: "+slowest[0].replaceAll("_"," ")+
+ const attemptCount=Number(progress.capture_attempts||0);
+ const yieldRate=Number(progress.capture_yield_rate||0);
+ const outcomeText=Object.entries(progress.capture_outcomes||{})
+  .filter(([name,count])=>name!=="saved"&&Number(count)>0)
+  .map(([name,count])=>name.replaceAll("_"," ")+": "+count).join(" · ");
+ const yieldText=attemptCount?
+  "Attempt yield: "+(100*yieldRate).toFixed(1)+"% ("+
+  Number(progress.capture_outcomes?.saved||done)+" saved / "+attemptCount+" attempts). ":
+  "Attempt outcome counters will appear after the first completed viewpoint. ";
+ $("captureDiagnosis").textContent=yieldText+(slowest[0]?
+  "Largest latest stage: "+slowest[0].replaceAll("_"," ")+
     " · "+Number(slowest[1]).toFixed(1)+" ms. "+
     (hints[slowest[0]]||"Review the capture log for details."):
-  "No capture timing measurements yet.";
+  "No capture timing measurements yet.")+(outcomeText?" Outcomes: "+outcomeText:"");
  $("captureLog").textContent=w.task_logs?.capture||"No capture logs yet";
  $("startInspect").disabled=!w.selected_dataset||!!capture.running||
    summary.training_ready!==true||!!w.tasks?.inspect?.running;
