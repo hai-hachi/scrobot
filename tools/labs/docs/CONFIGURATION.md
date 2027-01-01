@@ -50,11 +50,16 @@ into their own YAML or having to publish to main simulation first.
 7. **YOLO consumes CAMERA Lab configuration read-only.** CAMERA Lab alone
    owns and writes the shared `camera_lab.yaml`; YOLO reads its saved D435i
    RGB/depth modes when creating the inspection and dataset worlds. YOLO's
-   independent `yolo_lab.yaml` records shuttle scene and dataset/training
-   settings. Its four tabs provide a shuttle inspection scene, synchronized
-   Gazebo dataset collection, automatic label QA, Ultralytics training, and
-   A/B validation/live comparison. These stages reuse the saved Lighting
-   YAML. Model checkpoints and datasets are local artifacts; the lab
+   independent `yolo_lab.yaml` records all YOLO-owned settings across
+   Scene, Dataset, Training, Validation and Live inference. One persistent
+   action-bar group provides Load YAML, Save YAML, the model selector and
+   explicit Publish on every tab. Save writes the complete set of YOLO
+   controls to that one validated file; workflow launch actions may merge
+   their stage-specific current values into the same file while preserving
+   other stages. Its four tabs provide a shuttle inspection scene,
+   synchronized Gazebo dataset collection, automatic label QA, Ultralytics
+   training, and A/B validation/live comparison. These stages reuse the saved
+   Lighting YAML. Model checkpoints and datasets are local artifacts; the lab
    **deploys weights only after an explicit Publish action**. Publish copies the selected checkpoint to a stable machine-local production path, updates the production detector YAML, creates rollback backups, and verifies the checkpoint SHA-256 hash. Rebuild the ROS workspace and restart the main simulation before it loads the new model. Explicit model_path launch arguments or the SCROBOT_YOLO_MODEL environment variable override the published YAML path.
 8. **Legacy settings migration.** Mobility and Odometry continue reading
    their older `evaluation_results/<lab>/settings.json` as a fallback when
