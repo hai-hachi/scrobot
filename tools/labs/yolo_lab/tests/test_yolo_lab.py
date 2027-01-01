@@ -447,6 +447,43 @@ class YoloLabTests(unittest.TestCase):
         self.assertNotIn("meter", status["processes"])
         self.assertNotIn("preview", status["processes"])
 
+    def test_dataset_capture_mode_requires_pose_service_bridge(self):
+        camera = {**modes.DEFAULT, "depth_enabled": False}
+        yolo = validate(DEFAULT)
+
+        def source(name):
+            return {"camera": camera, "yolo": yolo}.get(name)
+
+        class Process:
+            pid = 12345
+            def __init__(self, code=None):
+                self.code = code
+            def poll(self):
+                return self.code
+
+        with tempfile.TemporaryDirectory() as td:
+            with (mock.patch.object(server, "OUTPUT", Path(td)),
+                  mock.patch.object(server, "read_lab", side_effect=source),
+                  mock.patch.object(server, "lighting_calibration",
+                                    return_value=calibration())):
+                lab = server.Lab()
+                lab.runtime_mode = "dataset"
+                lab.phase = "generating_dataset"
+                lab.processes = {
+                    "gazebo": Process(),
+                    "image_bridge": Process(),
+                    "info_bridge": Process(),
+                    "capture": Process(),
+                }
+                lab.workflow.progress = mock.Mock(return_value={})
+                status = lab.status()
+
+        check = status["runtime_contract"]["readiness"]["checks"]["pose_service_bridge"]
+        self.assertTrue(check["required"])
+        self.assertFalse(check["ready"])
+        self.assertIn("pose_service_bridge.log", check["message"])
+        self.assertEqual(status["runtime_contract"]["state"], "degraded")
+
     def test_dataset_capture_mode_reports_a_failed_collector(self):
         camera = {**modes.DEFAULT, "depth_enabled": False}
         yolo = validate(DEFAULT)
