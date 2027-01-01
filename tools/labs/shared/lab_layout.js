@@ -267,7 +267,6 @@
       group(null,[['odo-load-yaml','Load YAML'],['apply','Save YAML'],['save','Save Result']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
     }else if(lab==='camera'){
-      const nav=q('main > .tabs');existingTabs(nav,[['#cameraTab','#cameraPane','Camera'],['#tagTab','#tagPane','AprilTags']]);
       const camera=byId('cameraPane');if(camera)camera.classList.add('sc-camera-grid');
       const settings=camera&&q(':scope > .card',camera);
       if(settings){
@@ -280,36 +279,39 @@
       const tags=byId('tagPane');if(tags){
         tags.classList.add('sc-unboxed');
         const tagLayout=q('.tag-layout',tags);if(tagLayout){
-          tagLayout.classList.add('sc-camera-grid');
-          const cols=qa(':scope > div',tagLayout);cols.forEach(n=>n.classList.add('sc-card'));
-          // Geometry and robot placement are separate cards rather than one long column.
-          const left=cols[0],marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
-          const pose=marker&&splitAt(left,marker,'Robot pose');
-          if(pose){const holder=el('div','sc-stack');left.replaceWith(holder);move(holder,left,pose);pose.classList.add('sc-tag-pose');}
-          if(cols[1])cols[1].classList.add('sc-tag-preview');
+          const cols=qa(':scope > div',tagLayout),left=cols[0],preview=cols[1];
+          if(left)left.classList.add('sc-card');
+          if(preview)preview.classList.add('sc-card','sc-tag-preview');
+          const marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
+          const pose=marker&&splitAt(left,marker,'Robot positioner');
+          if(pose){
+            pose.classList.add('sc-tag-pose');
+            if(preview){
+              const row=el('div','sc-camera-tag-view-row');
+              move(row,pose,preview);
+              const diagnostics=el('div','sc-camera-tag-diagnostics-row');
+              move(diagnostics,byId('tagStreamCard'),byId('tagTfCard'));
+              tagLayout.classList.add('sc-camera-tag-workspace');
+              tagLayout.replaceChildren(left,row,diagnostics);
+            }else left.append(pose);
+          }
         }
       }
-      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish']]);
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['loadCameraYaml','Load YAML'],['publish','Publish']]);
       group('#cameraPane',[['save','Export JSON']]);
-      group('#cameraPane',[['start','Start Sim']]);
       group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish']]);
-      group('#tagPane',[['startTag','Start Sim']]);
+      group(null,[['start','Start Sim'],['restart','Restart Sim'],['stop','Stop Sim']]);
       group('#tagPane',[['distanceRun','Distance Sweep'],['headingRun','Heading Sweep'],['cancelSweep','Cancel']]);
-      group(null,[['stop','Stop Sim']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
-      const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
-      const controls=fromHeading('Lab controls',main);if(controls){
-        const cfg=byId('configStatus');if(cfg)hero.append(cfg);
-      }
+      const nav=q('main > .tabs');existingTabs(nav,[['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const throughput=fromHeading('Actual ROS camera throughput',main);
       if(throughput){
         const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
         if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
         if(bridge){bridge.hidden=true;hero.append(bridge);}
         throughput.remove();
-        const cameraGrid=q('#cameraPane > .grid');if(cameraGrid)cameraGrid.classList.remove('grid');
       }
       const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
       if(scene&&spawn&&preview){
@@ -329,18 +331,21 @@
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#cameraPane',[['saveCamera','Save YAML']]);
-      group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
-      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
-      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      const configGroup=group(null,[
+        ['loadYoloYaml','Load YAML'],
+        ['saveYolo','Save YAML']
+      ]);
+      qa('button',configGroup).forEach(button=>button.dataset.scActionGroup='config');
+      // The component action-bar organizer moves this compound control into
+      // the same config cluster as Load/Save, alongside the model publication.
+      const publishControl=byId('publishModelControl');
+      if(publishControl)actions.append(publishControl);
+      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']]);
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
-      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
-      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
-      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim']]);
+      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']]);
+      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
-      if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
       const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');
       const [inspection,frames]=qa(':scope > .grid > .panel',geometry);

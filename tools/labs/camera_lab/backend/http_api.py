@@ -16,7 +16,13 @@ from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
 from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
+# Serve the canonical page directly; do not depend on the legacy root symlink.
+WEB_PAGE = HERE / "web" / "index.html"
 RESULTS = HERE.parents[2] / 'evaluation_results/camera_lab'
+COURT_MAP_JS = Path(__file__).resolve().parents[2] / 'shared/court_map.js'
+PLOTLY_BASIC_JS = Path(__file__).resolve().parents[2] / 'nav2_lab/tracking/web/plotly-basic-3.1.0.min.js'
+PLOTLY_THEME_JS = Path(__file__).resolve().parents[2] / 'shared/plotly_theme.js'
+PLOTLY_LICENSE = Path(__file__).resolve().parents[2] / 'nav2_lab/tracking/web/plotly-LICENSE.txt'
 
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, payload):
@@ -25,17 +31,38 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = urlparse(self.path).path
         if route == "/":
-            payload = read_web_asset(HERE / "index.html")
+            payload = read_web_asset(WEB_PAGE)
             send_body(self, payload, content_type="text/html; charset=utf-8")
+        elif route == "/court-map.js":
+            send_body(self, COURT_MAP_JS.read_bytes(),
+                      content_type="application/javascript; charset=utf-8")
+        elif route == "/plotly-basic.js":
+            send_body(self, PLOTLY_BASIC_JS.read_bytes(),
+                      content_type="application/javascript; charset=utf-8")
+        elif route == "/plotly-theme.js":
+            send_body(self, PLOTLY_THEME_JS.read_bytes(),
+                      content_type="application/javascript; charset=utf-8")
+        elif route == "/plotly-license.txt":
+            send_body(self, PLOTLY_LICENSE.read_bytes(),
+                      content_type="text/plain; charset=utf-8")
         elif route == "/api/sim-speed":
             lab = self.server.lab
             self.respond(200, speed_response("camera", bool(lab.procs.get("gazebo") and lab.procs["gazebo"].poll() is None)))
         elif route == "/api/status":
-            self.respond(200, self.server.lab.status())
+            try:
+                self.respond(200, self.server.lab.status())
+            except Exception as exc:
+                self.respond(500, {
+                    "error": "Camera Lab status collection failed",
+                    "detail": f"{type(exc).__name__}: {exc}",
+                })
         elif route == "/api/modes":
+            lab = self.server.lab
+            snapshot = lab._configuration_snapshot()
             self.respond(200, {"color": COLOR, "depth": DEPTH,
-                               "default": validate(read_lab_yaml("camera") or dict(DEFAULT)),
-                               "tag_default": validate_tag(read_lab_yaml("apriltags") or dict(TAG_DEFAULT)),
+                               "default": dict(snapshot["camera"] or lab.settings),
+                               "tag_default": dict(snapshot["apriltags"] or lab.tag),
+                               "config_errors": dict(snapshot["errors"]),
                                "lighting_yaml": str(lab_yaml_path("lighting")),
                                "venue": VENUE})
         elif route == "/api/tag/image":
@@ -114,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self.respond(404, {"error": "Unknown action"})
             self.respond(200, result)
-        except (OSError, ValueError, TypeError, KeyError, RuntimeError,
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError, ImportError,
                 subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             self.respond(400, {"error": str(exc)})
 

@@ -234,6 +234,98 @@ class SharedComponentContracts(unittest.TestCase):
                 self.assertNotIn('data-sc-message-prototype="performance"', other)
 
 
+    def test_camera_and_yolo_follow_mesh_message_ownership(self):
+        js = (ROOT / 'tools/labs/shared/lab_components.js').read_text(encoding='utf-8')
+        mesh = (ROOT / 'tools/labs/mesh_lab/web/index.html').read_text(encoding='utf-8')
+        camera = (ROOT / 'tools/labs/camera_lab/web/index.html').read_text(encoding='utf-8')
+        yolo = (ROOT / 'tools/labs/yolo_lab/web/index.html').read_text(encoding='utf-8')
+
+        for page in (camera, yolo):
+            with self.subTest(page='Camera' if page is camera else 'YOLO'):
+                self.assertIn('data-sc-message-prototype="shared"', page)
+                self.assertNotIn('data-sc-infrastructure-card="grid"', page)
+                self.assertNotIn('setInfrastructureServices', page)
+                self.assertIn('SCROBOT.notify', page)
+                self.assertIn('sc-contextual-message', page)
+                self.assertIn('sc-experiment-heading', page)
+                self.assertIn('sc-experiment-detail', page)
+
+        for token in (
+            'setInfrastructureMessage', 'clearInfrastructureMessage',
+            'reportConnection', 'SCROBOT.notify',
+        ):
+            with self.subTest(shared_api=token):
+                self.assertIn(token, js)
+
+        # MESH is the concrete adapter reference: stable keyed conditions,
+        # one two-line experiment slot, shared one-shot notifications and logs.
+        self.assertIn("setInfrastructureMessage?.('gazebo-scene'", mesh)
+        self.assertIn('renderMeshExperimentStatus(', mesh)
+        self.assertIn("window.SCROBOT.notify(text,severity)", mesh)
+
+        # Camera and YOLO must use MESH's exact Infrastructure surface, not a
+        # second notification banner or a lab-specific Experiment card style.
+        mesh_css_start = mesh.index('body.sc-mesh .sc-infrastructure-panel{')
+        mesh_css_end = mesh.index('body.sc-mesh .sc-mesh-columns{', mesh_css_start)
+        mesh_message_css = mesh[mesh_css_start:mesh_css_end].rstrip()
+        self.assertIn(mesh_message_css.replace('sc-mesh', 'sc-camera'), camera)
+        self.assertIn(mesh_message_css.replace('sc-mesh', 'sc-yolo'), yolo)
+        for lab, page in (('camera', camera), ('yolo', yolo)):
+            with self.subTest(message_presentation=lab):
+                self.assertIn(f"body.sc-{lab} #connection,body.sc-{lab} .sc-head-status .sc-runtime-badge{{display:none!important}}", page)
+                self.assertNotIn(f"body.sc-{lab} .sc-notice-host:not([hidden])::before", page)
+                self.assertNotIn(f"body.sc-{lab} .sc-experiment-status{{", page)
+                self.assertIn(
+                    'function ensureCameraSimulationBadge()' if lab == 'camera'
+                    else 'function ensureYoloSimulationBadge()', page)
+
+        for token in (
+            'function renderCameraInfrastructure(s)',
+            'setInfrastructureMessage("camera-runtime"',
+            'setInfrastructureMessage("camera-scene"',
+            'setInfrastructureMessage("camera-rgb-stream"',
+            'setInfrastructureMessage("camera-apriltag-pipeline"',
+            'function renderCameraExperimentStatus(sweep)',
+            'renderCameraExperimentStatus(sweep)',
+            'runtime_contract',
+            'checks.rgb_camera_stream',
+            'checks.apriltag_pipeline',
+        ):
+            with self.subTest(camera_adapter=token):
+                self.assertIn(token, camera)
+        for token in (
+            'function renderYoloInfrastructure(s)',
+            'setInfrastructureMessage("yolo-runtime"',
+            'setInfrastructureMessage("yolo-image-bridge"',
+            'setInfrastructureMessage("yolo-camera-stream"',
+            'function renderYoloExperimentStatus(w)',
+            'renderYoloExperimentStatus(w)',
+            'runtime_contract',
+            'checks.camera_stream',
+            'tasks.capture?.running',
+            'tasks.train?.running',
+        ):
+            with self.subTest(yolo_adapter=token):
+                self.assertIn(token, yolo)
+
+        self.assertIn('body.sc-camera .sc-infrastructure-panel', camera)
+        self.assertIn('body.sc-yolo .sc-infrastructure-panel', yolo)
+        self.assertIn('body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status)', camera)
+        self.assertIn('body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status)', yolo)
+        self.assertIn('function ensureCameraSimulationBadge()', camera)
+        self.assertIn('function ensureYoloSimulationBadge()', yolo)
+        self.assertIn("health.classList.remove('sc-infrastructure-message','sc-status-message')", camera)
+        self.assertIn('camera-simulation-badge', camera)
+        self.assertIn('yolo-simulation-badge', yolo)
+        self.assertIn("setInfrastructureMessage(\"camera-scene\"", camera)
+
+        # Both standalone pages retain the canonical shared component/layout bundles.
+        for relative in ('camera_lab/web/index.html', 'yolo_lab/web/index.html'):
+            path = ROOT / 'tools/labs' / relative
+            with self.subTest(page=relative):
+                html = path.read_text(encoding='utf-8')
+                self.assertEqual(expected_for(path, html), html)
+
     def test_mobility_and_odometry_follow_message_ownership_contract(self):
         mobility = (ROOT / 'tools/labs/mobility_lab/web/index.html').read_text(encoding='utf-8')
         odometry = (ROOT / 'tools/labs/odometry_lab/web/dashboard.html').read_text(encoding='utf-8')

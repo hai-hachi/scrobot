@@ -38,6 +38,27 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;borde
 a{color:#65dfd1}.note{border-left:2px solid var(--alert);padding-left:11px;color:var(--sub);font-size:12px}
 [hidden]{display:none!important}
 @media(max-width:850px){main{padding:12px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* MESH reference presentation: identical Infrastructure, masthead and message surfaces. */
+body.sc-yolo .sc-infrastructure-panel{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:1px solid var(--sc-line);border-radius:6px;background:var(--sc-panel)}
+body.sc-yolo .sc-infrastructure-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0;margin:0 0 7px;padding:0 0 7px;border-bottom:1px solid var(--sc-line)}
+body.sc-yolo .sc-infrastructure-heading h2{margin:0;padding:0;border:0;font-size:12px;line-height:1.4;font-weight:700;color:var(--sc-text)}
+body.sc-yolo .sc-infrastructure-caption{min-width:0;color:var(--sc-muted);font-size:10px;line-height:1.4;text-align:right}
+body.sc-yolo .sc-infrastructure-panel .sc-status-messages{display:flex;flex-direction:column;gap:0;min-width:0;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none;min-height:0!important}
+body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-message{display:grid;grid-template-columns:minmax(125px,190px) minmax(0,1fr);gap:10px;align-items:start;min-width:0;margin:0;padding:6px 0;border:0;border-bottom:1px solid #27394a;background:none;box-shadow:none;color:var(--sc-text);font:12px/1.45 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-message:last-child{border-bottom:0}
+body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-label{font-weight:650;color:#c4d4e1;overflow-wrap:anywhere}
+body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-detail{min-width:0;color:var(--sc-muted);overflow-wrap:anywhere;white-space:pre-wrap}
+body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-empty{margin:0;padding:2px 0 0;color:var(--sc-muted);font-size:11px;line-height:1.45}
+body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-empty[hidden]{display:none!important}
+body.sc-yolo .sc-contextual-message{max-width:100%;overflow-wrap:anywhere}
+body.sc-yolo #connection,body.sc-yolo .sc-head-status .sc-runtime-badge{display:none!important}
+@media(max-width:900px){body.sc-yolo .sc-infrastructure-caption{text-align:left}}
+@media(max-width:650px){body.sc-yolo .sc-infrastructure-panel .sc-infrastructure-message{grid-template-columns:minmax(0,1fr);gap:2px}}
+body.sc-yolo .sc-telemetry{gap:12px}
+body.sc-yolo .sc-telemetry>.metric{margin:0;min-width:0}
+@media(max-width:900px){body.sc-yolo :is(#geometry,#lighting,#benchmark)>.grid.sc-two>.panel{grid-column:1/-1}}
+
 /* SCROBOT_LAB_THEME_BEGIN */
 /* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
  * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
@@ -154,7 +175,7 @@ body.sc-camera .tag-columns{gap:8px 12px}
 body.sc-camera #courtMap{height:auto;aspect-ratio:700/410;background:#101d2a}
 body.sc-camera #tagImage{height:auto;aspect-ratio:16/9;object-fit:contain;background:#101d2a}
 body.sc-camera .sc-tag-preview .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
-body.sc-camera .sc-tag-preview>h3:first-child{font-size:16px}
+body.sc-camera .sc-tag-preview>h3:first-child{font-size:14px;line-height:1.3;font-weight:700}
 body.sc-camera #gazeboGuiControls{display:none}
 body.sc-mobility .wheel-plot-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 body.sc-mobility .wheel-plot-stack>*{min-width:0}
@@ -468,7 +489,8 @@ body > footer.sc-actionbar button[aria-pressed="true"] {
 body > .sc-actionbar :is(.sc-experiment-status,.sc-action-status,.action-status) {
   display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 14px;
   align-content:center;align-items:center;gap:0!important;
-  flex:0 1 50%!important;width:50%;min-width:180px;max-width:50%;
+  flex:0 1 clamp(220px,28vw,360px)!important;
+  width:clamp(220px,28vw,360px)!important;min-width:180px;max-width:360px;
   height:36px!important;min-height:36px!important;max-height:36px!important;
   margin:0!important;padding:0 12px 0 0!important;overflow:hidden!important;
   border:0!important;border-right:1px solid var(--sc-line,#344457)!important;
@@ -1021,6 +1043,198 @@ body:is(.sc-mobility,.sc-odometry) .sc-contextual-message {max-width:100%;overfl
   }
 }
 /* SCROBOT_LAB_THEME_END */
+
+/* YOLO-specific composition follows the CAMERA content frame and shared 12px gutters. */
+body.sc-yolo #shuttleSpawnCard .yolo-shuttle-fields {grid-template-columns:minmax(0,1fr)}
+body.sc-yolo #sceneWorkspace,
+body.sc-yolo #datasetWorkspace {
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:var(--sc-space-md,12px);align-items:stretch;width:100%;max-width:100%;min-width:0;
+}
+body.sc-yolo #sceneWorkspace>.sc-card,
+body.sc-yolo #datasetWorkspace>.sc-card {
+  min-width:0;max-width:100%;width:100%;margin:0;
+}
+body.sc-yolo #sceneWorkspace #shuttleSpawnCard,
+body.sc-yolo #sceneWorkspace #clusterControls {grid-column:span 2}
+body.sc-yolo #sceneWorkspace #robotPositionerCard,
+body.sc-yolo #sceneWorkspace #robotRgbCard {grid-column:span 4}
+body.sc-yolo #sceneWorkspace:not(.has-cluster) #shuttleSpawnCard {grid-column:span 4}
+body.sc-yolo #robotPoseMap {
+  display:block;width:100%;max-width:100%;height:auto;aspect-ratio:2/1;
+  touch-action:none;cursor:crosshair;
+}
+body.sc-yolo #robotPositionerCard .sc-positioner-bottom {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--sc-line);
+}
+body.sc-yolo #robotPositionerCard .sc-positioner-bottom>h3 {
+  margin:0;padding:0;border:0;font-size:12px;
+}
+body.sc-yolo #robotPoseFields {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;
+}
+body.sc-yolo #robotPoseFields>label {display:block;min-width:0;margin:0}
+body.sc-yolo #robotPoseFields input {display:block;width:100%;min-width:0;text-align:left}
+body.sc-yolo #robotPositionerCard .sc-positioner-bottom>.buttons {margin:0}
+body.sc-yolo #datasetCaptureCard {grid-column:span 3}
+body.sc-yolo #datasetPreviewCard {grid-column:span 9}
+body.sc-yolo .dataset-summary {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 8px;
+}
+body.sc-yolo .dataset-summary-item {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0;
+}
+body.sc-yolo .dataset-capture-settings {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;
+}
+body.sc-yolo .dataset-capture-settings>label {display:block;min-width:0;margin:0}
+body.sc-yolo .dataset-splits-wrap {
+  width:100%;min-width:0;overflow-x:auto;margin:0 0 8px;
+}
+body.sc-yolo .dataset-splits-wrap table {width:100%;min-width:0}
+body.sc-yolo #datasetCaptureCard #datasetState {margin:0 0 8px;font-weight:600}
+body.sc-yolo #capturePreview {
+  display:block;width:100%;min-width:0;min-height:360px;max-height:680px;
+  aspect-ratio:16/9;object-fit:contain;background:#08131c;border-radius:6px;
+}
+body.sc-yolo .dataset-manager {
+  display:grid;gap:8px;min-width:0;margin:12px 0 0;padding:10px;
+  border:1px solid var(--sc-line);border-radius:var(--sc-radius);background:var(--sc-raised);
+}
+body.sc-yolo .dataset-manager-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+  padding-bottom:8px;border-bottom:1px solid var(--sc-line);
+}
+body.sc-yolo .dataset-manager-heading>strong {font-size:12px;font-weight:650}
+body.sc-yolo .dataset-row-list {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;
+  max-height:280px;overflow:auto;
+}
+body.sc-yolo .dataset-row {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+  min-width:0;padding:7px 8px;border:1px solid var(--sc-line);
+  border-radius:var(--sc-radius);background:var(--sc-panel);
+}
+body.sc-yolo .dataset-row[data-selected="true"] {
+  border-color:var(--sc-selected-border);background:var(--sc-selected);
+}
+body.sc-yolo .dataset-row-select {
+  display:flex;align-items:center;gap:8px;min-width:0;margin:0;cursor:pointer;
+}
+body.sc-yolo .dataset-row-select input {
+  width:16px;height:16px;min-height:0;margin:0;flex:0 0 auto;
+}
+body.sc-yolo .dataset-row-name {
+  min-width:0;overflow-wrap:anywhere;font-size:11px;line-height:1.35;color:var(--sc-text);
+}
+body.sc-yolo .dataset-row-actions {display:flex;align-items:center;gap:6px}
+body.sc-yolo .dataset-row-actions button {min-height:28px;padding:4px 7px;font-size:10px;white-space:nowrap}
+body.sc-yolo #datasetManagerStatus {margin:0}
+body.sc-yolo .sc-experiment-status #sceneStatus {
+  display:inline;margin:0;padding:0;border:0;background:none;box-shadow:none;
+  color:inherit;font:inherit;white-space:nowrap;
+}
+@media(max-width:1100px){
+  body.sc-yolo #sceneWorkspace #shuttleSpawnCard,
+  body.sc-yolo #sceneWorkspace #clusterControls,
+  body.sc-yolo #sceneWorkspace #robotPositionerCard,
+  body.sc-yolo #sceneWorkspace #robotRgbCard {grid-column:span 6}
+}
+@media(max-width:900px){
+  body.sc-yolo #sceneWorkspace>.sc-card,
+  body.sc-yolo #datasetWorkspace>.sc-card {grid-column:1/-1}
+  body.sc-yolo #capturePreview {min-height:260px}
+}
+
+
+/* Dataset capture and inspection telemetry layouts. */
+body.sc-yolo #captureTimingMetrics {
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:var(--sc-space-sm,8px);width:100%;min-width:0;margin:8px 0;
+}
+body.sc-yolo #captureTimingMetrics>.metric {
+  display:grid;grid-template-rows:auto auto minmax(14px,auto);align-content:start;
+  gap:3px;min-width:0;margin:0;padding:9px 10px;
+}
+body.sc-yolo #captureTimingMetrics>.metric>strong {font-size:18px}
+body.sc-yolo #captureTimingMetrics>.metric[data-slowest="true"] {
+  border-color:var(--sc-selected-border,#258679);background:var(--sc-selected,#153b3c);
+}
+body.sc-yolo #captureDiagnosis {margin:4px 0 10px}
+
+body.sc-yolo #inspectionWorkspace {
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr))!important;
+  gap:var(--sc-space-md,12px);align-items:stretch;min-width:0;
+}
+body.sc-yolo #inspectionWorkspace>.card {
+  display:flex;flex-direction:column;box-sizing:border-box;
+  grid-column:span 6!important;min-width:0;min-height:640px;height:100%;margin:0;
+}
+body.sc-yolo #inspectionMetrics {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:var(--sc-space-sm,8px);width:100%;min-width:0;margin:8px 0 12px;
+}
+body.sc-yolo #inspectionMetrics>.metric {
+  display:grid;grid-template-rows:auto auto minmax(14px,auto);
+  gap:3px;align-content:start;min-width:0;margin:0;padding:8px;
+}
+body.sc-yolo #inspectionMetrics>.metric>strong {font-size:19px}
+body.sc-yolo .inspector-findings {
+  display:flex;flex:1 1 0;flex-direction:column;min-height:0;margin-top:12px;
+}
+body.sc-yolo .inspector-findings>h3 {
+  flex:0 0 auto;margin:0 0 8px;
+}
+body.sc-yolo #inspectionWorkspace #labelDetails {
+  display:block;flex:1 1 0;min-height:0;max-height:none;height:auto;
+  margin:0;padding:10px;overflow:auto;overscroll-behavior:contain;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+body.sc-yolo #inspectionWorkspace #labelImage {
+  display:block;flex:1 1 0;width:100%;height:auto;min-height:220px;max-height:none;
+  min-width:0;object-fit:contain;background:#08131c;border-radius:8px;
+}
+body.sc-yolo #inspectionWorkspace .inspection-note {margin-top:auto;padding-top:10px}
+body.sc-yolo #inspectionWorkspace #labelStatus[hidden] {display:none!important}
+
+body.sc-yolo #trainingWorkspace {
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr))!important;
+  gap:var(--sc-space-md,12px);align-items:stretch;min-width:0;
+}
+body.sc-yolo #trainingWorkspace>.card {
+  display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;margin:0;
+}
+body.sc-yolo #trainingWorkspace>.fine-tune-card,
+body.sc-yolo #trainingWorkspace>#availableModelsCard {grid-column:span 3!important}
+body.sc-yolo #trainingWorkspace>.training-progress-card {grid-column:span 6!important}
+body.sc-yolo #trainingWorkspace #modelStatus {margin-top:auto;padding-top:10px}
+body.sc-yolo .trainer-findings {
+  display:flex;flex:1 1 0;flex-direction:column;min-height:0;margin-top:12px;
+}
+body.sc-yolo .trainer-findings>h3 {
+  flex:0 0 auto;margin:0 0 8px;
+}
+body.sc-yolo #trainingWorkspace #trainingLog {
+  display:block;flex:1 1 0;min-height:0;max-height:none;height:auto;
+  margin:0;padding:10px;overflow:auto;overscroll-behavior:contain;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+
+@media(max-width:1100px) {
+  body.sc-yolo #captureTimingMetrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:900px) {
+  body.sc-yolo #inspectionWorkspace {grid-template-columns:repeat(12,minmax(0,1fr))!important}
+  body.sc-yolo #inspectionWorkspace>.card {grid-column:1/-1!important;min-height:560px}
+  body.sc-yolo #inspectionMetrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.sc-yolo #trainingWorkspace {grid-template-columns:repeat(12,minmax(0,1fr))!important}
+  body.sc-yolo #trainingWorkspace>.card {grid-column:1/-1!important}
+}
+
+body.sc-yolo .inspection-run-controls{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+body.sc-yolo .inspection-run-controls label{display:flex;flex:1 1 220px;flex-direction:column;gap:6px;max-width:340px;margin:0}
+body.sc-yolo .inspection-run-controls button{flex:0 0 auto;min-width:110px;align-self:flex-end}
 </style><script>
 // Report the existing status request; no additional network polling.
 async function scStatusRequest(url, options) {
@@ -1045,12 +1259,159 @@ body.sc-yolo :is(#spawnSourceInfo,#yoloFile,#lightingInfo){display:none!importan
 body.sc-yolo #comparePane .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
 body.sc-yolo #comparePane .grid>.card{min-width:0;margin:0}
 @media(max-width:700px){body.sc-yolo #comparePane .grid{grid-template-columns:minmax(0,1fr)}body.sc-yolo .yolo-shuttle-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><style>body.sc-yolo .yolo-cluster-controls{border:0;border-top:1px solid var(--sc-line,#344457);border-radius:0;padding:8px 0 0;margin:8px 0 0}body.sc-yolo .yolo-cluster-controls>summary{font-weight:600;cursor:pointer;display:list-item}</style><style>body.sc-yolo .yolo-model-pair{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}body.sc-yolo .yolo-model-pair>.card{grid-column:span 6;min-width:0;margin:0}body.sc-yolo .sc-telemetry{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:900px){body.sc-yolo .sc-telemetry{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){body.sc-yolo .yolo-model-pair>.card{grid-column:1/-1}body.sc-yolo .sc-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style id="yolo-positioner-layout">
+</style><style>body.sc-yolo .yolo-cluster-controls{border:0;border-top:1px solid var(--sc-line,#344457);border-radius:0;padding:8px 0 0;margin:8px 0 0}body.sc-yolo .yolo-cluster-controls>summary{font-weight:600;cursor:pointer;display:list-item}</style><style>body.sc-yolo .yolo-model-pair{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}body.sc-yolo .yolo-model-pair>.card{grid-column:span 6;min-width:0;margin:0}body.sc-yolo .sc-telemetry{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:900px){body.sc-yolo .sc-telemetry{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){body.sc-yolo .yolo-model-pair>.card{grid-column:1/-1}body.sc-yolo .sc-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style id="yolo-comparison-layout-v3">
+/* Comparison spacing: one compact control row, consistent 12px card rhythm. */
+body.sc-yolo #comparePane>.yolo-comparison-controls{
+  margin:0 0 12px;padding:10px 12px;min-width:0
+}
+body.sc-yolo #comparePane .yolo-comparison-heading{
+  display:flex;align-items:baseline;gap:12px;min-width:0;margin:0 0 9px
+}
+body.sc-yolo #comparePane .yolo-comparison-heading h2{
+  flex:0 0 auto;margin:0;padding:0;border:0;min-height:0;font-size:14px;line-height:1.3
+}
+body.sc-yolo #comparePane .yolo-comparison-heading p{
+  min-width:0;margin:0;font-size:10px;line-height:1.4
+}
+body.sc-yolo #comparePane .yolo-comparison-row{
+  display:grid;grid-template-columns:repeat(6,minmax(110px,1fr)) repeat(5,max-content);
+  align-items:end;gap:8px;min-width:0;margin:0
+}
+body.sc-yolo #comparePane .yolo-comparison-row>label{
+  display:block;min-width:0;margin:0;font-size:10px;line-height:1.35
+}
+body.sc-yolo #comparePane .yolo-comparison-row :is(select,input){
+  display:block;width:100%;min-width:0;margin:4px 0 0
+}
+body.sc-yolo #comparePane .yolo-comparison-row>button{
+  align-self:end;min-width:0;min-height:34px;padding:6px 9px;
+  white-space:nowrap;font-size:10px
+}
+body.sc-yolo #comparePane #comparisonState{
+  min-height:0;margin:7px 0 0;padding:0;font-size:10px;line-height:1.35
+}
+body.sc-yolo #comparePane .yolo-model-pair{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;align-items:start;margin:0 0 12px
+}
+body.sc-yolo #comparePane .yolo-model-pair>.yolo-model-column{
+  grid-column:auto;min-width:0;margin:0;padding:12px
+}
+body.sc-yolo #comparePane .yolo-model-picker{
+  display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);
+  gap:10px;align-items:center;margin:0 0 10px;padding:0
+}
+body.sc-yolo #comparePane .yolo-model-picker h3{
+  min-width:0;margin:0;padding:0;border:0
+}
+body.sc-yolo #comparePane .yolo-model-picker select{
+  display:block;width:100%;min-width:0;margin:0;align-self:center
+}
+body.sc-yolo #comparePane .yolo-compare-metrics-scroll{
+  width:100%;max-width:100%;overflow-x:auto;margin:0 0 12px
+}
+body.sc-yolo #comparePane .yolo-compare-metrics{
+  display:grid;grid-template-columns:repeat(7,minmax(78px,1fr));
+  min-width:630px;gap:6px;margin:0
+}
+body.sc-yolo #comparePane .yolo-compare-metrics>.metric{
+  min-width:0;margin:0;padding:7px
+}
+body.sc-yolo #comparePane .yolo-compare-metrics>.metric>small{
+  display:block;font-size:10px;line-height:1.25;overflow-wrap:anywhere
+}
+body.sc-yolo #comparePane .yolo-compare-metrics>.metric>strong{
+  display:block;font-size:17px;line-height:1.2;margin:4px 0
+}
+body.sc-yolo #comparePane .yolo-compare-metrics>.metric>span{
+  display:block;font-size:9px;line-height:1.3;overflow-wrap:anywhere
+}
+body.sc-yolo #comparePane .yolo-validation-plots{min-width:0;margin:0;padding:0}
+body.sc-yolo #comparePane .yolo-validation-plots>h3{
+  margin:0 0 8px;padding:0;border:0
+}
+body.sc-yolo #comparePane .yolo-validation-plot-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+}
+body.sc-yolo #comparePane .yolo-validation-plot{
+  min-width:0;margin:0;padding:8px;border:1px solid var(--sc-line);
+  border-radius:6px;background:var(--sc-raised)
+}
+body.sc-yolo #comparePane .yolo-validation-plot>strong{
+  display:block;min-height:28px;margin:0 0 6px;font-size:11px;line-height:1.35
+}
+body.sc-yolo #comparePane .yolo-validation-plot .plot-image{
+  display:block;width:100%;height:215px;min-height:0;max-height:none;
+  margin:0;object-fit:contain;background:#091622;
+  border:1px solid #375064;border-radius:6px
+}
+body.sc-yolo #comparePane .yolo-validation-plot .plot-note{
+  min-height:30px;margin:6px 0 0;font-size:10px;line-height:1.35
+}
+body.sc-yolo #comparePane .yolo-live-preview{
+  min-width:0;margin:12px 0 0;padding:0
+}
+body.sc-yolo #comparePane .yolo-live-preview>h3{
+  margin:0 0 8px;padding:0;border:0
+}
+body.sc-yolo #comparePane .yolo-live-preview>img{
+  display:block;width:100%;height:auto;min-height:180px;max-height:420px;
+  margin:0;object-fit:contain;background:#08131c;border-radius:6px
+}
+body.sc-yolo #comparePane .yolo-live-preview>p{
+  min-height:0;margin:6px 0 0
+}
+body.sc-yolo #comparePane .yolo-live-preview details{margin:8px 0 0}
+body.sc-yolo #comparePane>.yolo-model-pair+.muted{
+  margin:0;padding:0 2px
+}
+@media(max-width:1450px){
+  body.sc-yolo #comparePane .yolo-comparison-row{
+    grid-template-columns:repeat(6,minmax(105px,1fr));
+  }
+  body.sc-yolo #comparePane .yolo-comparison-row>button{justify-self:start}
+}
+@media(max-width:900px){
+  body.sc-yolo #comparePane .yolo-model-pair{grid-template-columns:minmax(0,1fr)}
+  body.sc-yolo #comparePane .yolo-comparison-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  body.sc-yolo #comparePane .yolo-comparison-heading{display:block}
+  body.sc-yolo #comparePane .yolo-model-picker{grid-template-columns:minmax(0,1fr)}
+  body.sc-yolo #comparePane .yolo-validation-plot-grid{grid-template-columns:minmax(0,1fr)}
+  body.sc-yolo #comparePane .yolo-comparison-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Keep Gazebo at the far right after the shared action-bar organizer sorts button groups. */
+body.sc-yolo .sc-actionbar .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]){
+  border-left:1px solid #344457!important;padding-left:10px!important
+}
+body.sc-yolo .sc-actionbar .sc-action-divider{
+  display:block!important;flex:0 0 1px!important;width:1px!important;height:18px!important;
+  min-height:18px!important;margin:0 2px!important;padding:0!important;
+  background:#344457!important;align-self:center!important
+}
+body.sc-yolo .sc-actionbar .sc-action-cluster[data-sc-group="viewers"]{
+  order:999!important;margin-left:8px!important
+}
+body.sc-yolo .sc-actionbar .publish-control{
+  border-left:1px solid #344457!important;padding-left:10px!important
+}
+body.sc-yolo .sc-actionbar .publish-control select{
+  width:250px!important;min-width:190px!important;max-width:250px!important
+}
+body.sc-yolo .sc-actionbar .publish-control button{
+  background:var(--sc-panel,#1c2a36)!important;border-color:var(--sc-line,#344457)!important
+}
+body.sc-yolo .sc-actionbar button:disabled{
+  opacity:.38!important;filter:grayscale(.6);cursor:not-allowed!important
+}
+</style>
+<style id="yolo-positioner-layout">
 body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
 }
 </style>
-</head><body>
+</head><body data-sc-message-prototype="shared">
 <header>
 <div><h1>SCROBOT <span style="color:var(--accent)">YOLO Lab</span></h1>
 <div class="muted">Standalone shuttlecock perception lab · Gazebo Harmonic · ROS 2 Jazzy</div></div>
@@ -1059,40 +1420,14 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="sc-shell">
 <main class="sc-content">
 <div class="tabs" role="tablist" aria-label="Lab sections">
-  <button id="tabCamera" class="active" role="tab" aria-selected="true">Camera</button>
-  <button id="tabYolo" role="tab" aria-selected="false">Scene</button>
+  <button id="tabYolo" class="active" role="tab" aria-selected="true">Scene</button>
   <button id="tabDataset" role="tab" aria-selected="false">1 · Dataset &amp; Labels</button>
   <button id="tabTrain" role="tab" aria-selected="false">2 · Training</button>
   <button id="tabCompare" role="tab" aria-selected="false">3 · Compare Models</button>
 </div>
-<section class="card">
-  <h2>Lab controls</h2>
-  <p class="muted sc-description">Calibrated camera + shuttle inspection, synchronized dataset collection, geometric auto-label QA, model fine-tuning, held-out validation and real YOLO bounding-box inspection. Each stage runs independently and uses saved Camera, Lighting and YOLO YAML.</p>
-  <div class="buttons">
-    <button id="startScene" class="primary">Start Simulation</button>
-    <button id="stopScene" class="danger">Stop Simulation</button>
-    <button id="toggleGui">Open Gazebo UI</button>
-  </div>
-    <p class="muted" id="configStatus">Loading configuration status…</p>
 </section>
 
-<div id="cameraPane">
-<div class="grid">
-  <section class="card">
-    <h2>Shared D435i camera modes</h2>
-    <p class="muted sc-description">Same supported RGB/depth modes and validation as Camera Lab. Saving writes the shared <code>camera_lab.yaml</code> (not the main simulator). YOLO Lab reads it on scene start.</p>
-    <div class="fields">
-      <label>RGB resolution<select id="color"></select></label>
-      <label>RGB frame rate<select id="color_fps"></select></label>
-      <label>Depth resolution<select id="depth"></select></label>
-      <label>Depth frame rate<select id="depth_fps"></select></label>
-    </div>
-    <label><input type="checkbox" id="depth_enabled"> Enable simulated depth</label>
-    <div class="buttons"><button id="saveCamera" class="primary">Save YAML</button></div>
-    <p class="muted" id="cameraFile">Loading Camera Lab YAML…</p>
-    <p class="note sc-description">YOLO 2D bounding boxes only need RGB. Depth can be enabled later for 3D detections. Raw image throughput is measured after the ROS bridge, without Gaussian noise processing.</p>
-  </section>
-  <section class="card">
+<section class="card">
     <h2>Actual ROS camera throughput</h2>
     <div class="metrics">
       <div class="metric"><small>RGB wall FPS</small><strong id="rgbWall">—</strong><span>Received after bridge</span></div>
@@ -1104,171 +1439,178 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     </div>
     <p class="muted" id="bridgeStatus">Start the scene for actual FPS.</p>
   </section>
-</div>
-</div>
 
 <div id="yoloPane" hidden>
-<section class="card" id="shuttleSpawnCard">
-  <h2>Shuttle spawning</h2>
-  <p class="muted sc-description">Change the distribution, seed, count, fraction or zone weights. All court dimensions, line coordinates, centers, spread and single-shuttle pose are read from the existing <code>src/scrobot_simulation/config/shuttle_spawn.yaml</code>.</p>
-  <div class="fields yolo-shuttle-fields">
-    <label>Spawn mode<select id="spawn_mode"><option value="single">Single</option><option value="random">Random</option><option value="cluster">Cluster</option><option value="mixed">Mixed</option></select></label>
-    <label>Shuttle count<input id="shuttle_count" type="number" min="1" max="60" step="1"></label>
-    <label>Random seed<input id="seed" type="number" min="0" max="2147483647" step="1"></label>
-    <label id="densityField">Random density<select id="random_density"><option value="uniform">Uniform</option><option value="center">Center</option><option value="net">Near net</option></select></label>
-    <label id="mixedFractionField">Rand fraction<input id="random_fraction" type="number" min="0" max="1" step=".05"></label>
-  </div>
-  <p id="singlePoseInfo" class="muted sc-description" hidden>Single mode places one shuttle at the fixed single pose from shuttle_spawn.yaml.</p>
-  <div class="divider"></div><h3>Physics settling</h3>
-    <label>Dynamic settling before static freeze (seconds)<input id="settle_seconds" type="number" min=".5" max="15" step=".5" style="max-width:100%;min-width:280px"></label>
-    <p class="muted sc-description">Shuttles fall using the real collision model. The scene then checks stability and recreates them as static models at their measured final poses.</p>
-  
-  <details id="clusterControls" class="yolo-cluster-controls" open>
-    <summary>Cluster weights</summary>
-    <p class="muted sc-description">Seven court lines × left (+Y) and right (−Y). Zero excludes a zone; the remaining weights are normalized automatically. Positions are read-only.</p>
-    <div style="overflow-x:auto">
-      <table><thead><tr><th>Cluster row</th><th>Line X (m)</th><th>Left weight</th><th>Right weight</th></tr></thead><tbody id="clusterRows"></tbody></table>
+<button id="startScene" class="primary">Start Simulation</button>
+<button id="stopScene" class="danger">Stop Simulation</button>
+<button id="restartScene">Restart Lab</button>
+<button id="toggleGui">Open Gazebo UI</button>
+<div id="sceneWorkspace" class="sc-grid sc-grid-12 sc-yolo-scene-workspace">
+  <section class="card sc-span-2" id="shuttleSpawnCard">
+    <h2>Shuttle distribution</h2>
+            <p class="muted sc-description">Choose the spawn distribution, seed, count and settling time. Court geometry and cluster positions come from the production shuttle spawn configuration.</p>
+    <div class="fields yolo-shuttle-fields">
+      <label>Spawn mode<select id="spawn_mode"><option value="single">Single</option><option value="random">Random</option><option value="cluster">Cluster</option><option value="mixed">Mixed</option></select></label>
+      <label>Shuttle count<input id="shuttle_count" type="number" min="1" max="60" step="1"></label>
+      <label>Random seed<input id="seed" type="number" min="0" max="2147483647" step="1"></label>
+      <label id="densityField">Random density<select id="random_density"><option value="uniform">Uniform</option><option value="center">Center</option><option value="net">Near net</option></select></label>
+      <label id="mixedFractionField">Random fraction<input id="random_fraction" type="number" min="0" max="1" step=".05"></label>
+      <label>Dynamic settling before static freeze (seconds)<input id="settle_seconds" type="number" min=".5" max="15" step=".5"></label>
     </div>
-  </details>
-  <p id="spawnSourceInfo" class="muted" hidden>Loading source court geometry…</p>
-  <div class="buttons"><button id="saveYolo" class="primary">Save YAML</button></div>
-  <p class="muted" id="yoloFile" hidden>Loading YOLO Lab YAML…</p>
-  <p class="muted" id="lightingInfo" hidden>Loading saved Lighting Lab configuration…</p>
-</section>
-<div class="grid" id="scenePosePreview">
-  <section class="card">
-    <h2>Robot placement</h2>
-    <p class="muted sc-description">Click to place the robot base. Drag toward the direction the robot and camera should face. You can also enter an exact yaw.</p>
-    <div class="fields">
-      <label>X (m)<input id="robot_x" type="number" step="0.1"></label>
-      <label>Y (m)<input id="robot_y" type="number" step="0.1"></label>
-      <label>θ (°)<input id="robot_yaw" type="number" min="-180" max="180" step="1"></label>
+    <p id="singlePoseInfo" class="muted sc-description" hidden>Single mode places one shuttle at the fixed production pose from shuttle_spawn.yaml.</p>
+    <p class="muted sc-description">Shuttles fall using the real collision model. The scene checks stability and recreates them as static models at their measured final poses.</p>
+    <p id="spawnSourceInfo" class="muted" hidden>Loading source geometry…</p>
+    <p class="muted" id="yoloFile" hidden>Loading YOLO Lab YAML…</p>
+    <p class="muted" id="lightingInfo" hidden>Loading saved Lighting Lab configuration…</p>
+    <div class="buttons">
+      <button id="loadYoloYaml" type="button">Load YAML</button>
+      <button id="saveYolo" class="primary" type="button">Save YAML</button>
     </div>
-    <svg id="robotPoseMap" viewBox="40 45 680 340" style="width:100%;height:auto;touch-action:none;cursor:crosshair;background:#152b36;border-radius:6px" aria-label="Overhead court robot position and heading" preserveAspectRatio="xMidYMid meet" class="sc-court-viewport">
-<rect x="40" y="45" width="680" height="340" fill="#152b36"/>
-<g id="yoloCourtSurface" transform="translate(380 215) scale(40 -40)" stroke="#9bb7c7" stroke-width=".04" fill="none">
-<rect x="-7.7" y="-3.6" width="15.4" height="7.2" fill="#203e46" stroke="#456477"/>
-<rect x="-6.7" y="-3.05" width="13.4" height="6.1"/>
-<path d="M-6.7 -2.59H6.7 M-6.7 2.59H6.7 M-5.94 -3.05V3.05 M5.94 -3.05V3.05 M-1.98 -3.05V3.05 M1.98 -3.05V3.05 M-6.7 0H-1.98 M1.98 0H6.7"/>
-<path d="M0 -3.05V3.05" stroke="#d8d0aa" stroke-width=".055"/>
-<circle cx="0" cy="-3.05" r=".025" fill="#f1b77b"/><circle cx="0" cy="3.05" r=".025" fill="#f1b77b"/>
-<path d="M.007071 2.901508L.148492 3.042929 M.148492 -3.042929L.007071 -2.901508 M-.148492 3.042929L-.007071 2.901508 M-.007071 -2.901508L-.148492 -3.042929" stroke="#ffffff" stroke-width=".006"/>
-</g>
-<g id="robotMapMarker" class="sc-pose-marker"><circle cx="0" cy="0" r="4.5" fill="#4ae0b0"/><path d="M0 0H13" stroke="#4ae0b0" stroke-width="1.5"/></g>
-</svg>
-    <p class="muted sc-description">Overhead selector (not a Gazebo render). The arrow shows the robot’s +X heading.</p>
-    <div class="buttons"><button id="applyRobotPose" class="primary">Apply Robot Pose</button></div>
+    <div class="publish-control" id="publishModelControl">
+      <select id="publishModel" aria-label="Model to publish to the main simulation"></select>
+      <button id="publishModelButton" type="button">Publish</button>
+    </div>
   </section>
-  <section class="card">
+  <section class="card sc-span-2" id="clusterControls">
+    <h2>Cluster weight matrix</h2>
+    <p class="muted sc-description">Seven court zones × left (+Y) and right (−Y). Zero excludes a zone; the remaining weights are normalized automatically.</p>
+    <div class="cluster-weights-scroll">
+      <table><thead><tr><th>Cluster row</th><th>Left weight</th><th>Right weight</th></tr></thead><tbody id="clusterRows"></tbody></table>
+    </div>
+  </section>
+  <section class="card sc-span-4 sc-positioner" id="robotPositionerCard">
+    <h2>Robot positioner</h2>
+    <p class="muted sc-description">Click to place the robot base. Drag from the marker toward the direction the robot and camera should face.</p>
+    <svg id="robotPoseMap" class="map sc-court-viewport" viewBox="40 45 680 340"
+         role="img" aria-label="Click to place the robot; drag to set its heading"
+         preserveAspectRatio="xMidYMid meet">
+      <g id="courtSurface"></g>
+      <g id="robotPose"></g>
+    </svg>
+    <p class="muted sc-description">Overhead selector using the shared court map. The arrow shows the robot’s +X heading.</p>
+    <div class="sc-positioner-bottom">
+      <h3>Current pose</h3>
+      <div class="fields sc-pose-fields" id="robotPoseFields">
+        <label>X (m)<input id="robot_x" type="number" step="0.1"></label>
+        <label>Y (m)<input id="robot_y" type="number" step="0.1"></label>
+        <label>Yaw (°)<input id="robot_yaw" type="number" min="-180" max="180" step="1"></label>
+      </div>
+      <div class="buttons"><button id="applyRobotPose" class="primary">Apply Robot Pose</button></div>
+    </div>
+  </section>
+  <section class="card sc-span-4" id="robotRgbCard">
     <h2>Live simulated robot RGB</h2>
-    <p class="muted sc-description">Viewpoint: robot-mounted camera; offset +0.1206 m forward, +0.0325 m lateral, +0.240 m high, pitched 15° downward. This is the robot camera, not the Gazebo free camera.</p>
+    <p class="muted sc-description">Robot-mounted camera viewpoint; offset +0.1206 m forward, +0.0325 m lateral, +0.240 m high, pitched 15° downward.</p>
     <img id="preview" alt="Live RGB from the robot-mounted Gazebo camera">
-    <p class="muted" id="previewStatus">JPEG preview is throttled to around 2 FPS. Raw RGB throughput is measured separately.</p>
-    <p class="muted" id="sceneStatus">Start the scene to inspect the shuttle models and court.</p>
+    <p class="muted sc-contextual-message" id="previewStatus">JPEG preview is throttled to around 2 FPS. Raw RGB throughput is measured separately.</p>
+    <p class="muted sc-infrastructure-message sc-status-message" id="sceneStatus" hidden>Not generated. Start the simulation to create the inspection world.</p>
   </section>
 </div>
-<section class="card">
-  <h2>Integrated workflow from the original <code>yoloshuttle</code> repository</h2>
-  <p class="muted sc-description">The scripts below have been consolidated under <code>tools/labs/yolo_lab/</code>. Dataset collection and label inspection share one tab. The dataset label inspector is required before training. The original training scripts remain available for reproducible direct command-line use.</p>
-  <table><thead><tr><th>Stage</th><th>Original implementation</th><th>Key check</th></tr></thead><tbody>
-    <tr><td>Generate images</td><td><code>tools/labs/yolo_lab/scripts/dataset_capture.py</code></td><td>Camera pose, deterministic shuttles and fresh Ogre render</td></tr>
-    <tr><td>Label automatically</td><td>Same capture script, exact shuttle STL projected using CameraInfo</td><td>One YOLO <code>.txt</code> per image; empty negative frames</td></tr>
-    <tr><td>Validate dataset</td><td><code>tools/labs/yolo_lab/scripts/validate_generated_dataset.py</code></td><td>Train/val/test pairs, duplicates, bbox previews</td></tr>
-    <tr><td>Train</td><td><code>tools/labs/yolo_lab/scripts/train_finetune.py</code></td><td>Fine-tune baseline <code>best.pt</code>; export stable model</td></tr>
-    <tr><td>Validate</td><td><code>tools/labs/yolo_lab/scripts/validate_model.py</code></td><td>Precision, recall and mAP; compare on real D435i</td></tr>
-  </tbody></table>
-  <p class="muted"><a href="https://github.com/hai-hachi/yoloshuttle" target="_blank" rel="noopener noreferrer">Open original yoloshuttle repository</a>
-  · <a href="https://github.com/hai-hachi/scrobot/blob/real-comparison/src/scrobot_debug/scripts/yolo_dataset_fast_capture.py" target="_blank" rel="noopener noreferrer">Open original Gazebo capture code</a></p>
-</section>
 </div>
 <!-- Workflow stages: each button invokes a real backend action. -->
 <div id="datasetPane" hidden>
-<div class="grid">
-<section class="card">
-<h2>1 · Dataset capture &amp; automatic labels</h2>
-<p class="muted sc-description">Dataset capture settings are saved independently to the shared YOLO Lab YAML. Camera resolution and FPS still come from the Camera tab.</p>
-<div class="fields">
-  <label>Target labelled images<input id="dataset_images" type="number" min="50" max="50000" step="50"></label>
-  <label>Shuttle-focused camera pose fraction<input id="positive_fraction" type="number" min="0" max="1" step="0.05"></label>
+<div class="grid" id="datasetWorkspace">
+  <section class="card" id="datasetCaptureCard">
+    <h2>Dataset capture &amp; automatic labels</h2>
+    <div class="dataset-summary" aria-label="Dataset capture summary">
+      <div class="dataset-summary-item metric"><small>Images saved</small><strong id="datasetCount">—</strong><span>Captured dataset images on disk</span></div>
+      <div class="dataset-summary-item metric"><small>Target images</small><strong id="datasetTarget">—</strong><span>Configured collection target</span></div>
+      <div class="dataset-summary-item metric"><small>Progress</small><strong id="datasetPercent">—</strong><span>Saved images divided by target</span></div>
+    </div>
+    <p id="datasetState" class="muted sc-contextual-message">Dataset generator idle.</p>
+    <div class="dataset-splits-wrap">
+      <table><thead><tr><th>Split</th><th>Images</th><th>Labels</th></tr></thead>
+        <tbody id="datasetSplits"><tr><td colspan="3">No dataset yet</td></tr></tbody>
+      </table>
+    </div>
+    <p id="datasetDirectory" class="muted">No dataset selected.</p>
+    <p class="muted sc-description">Target collection settings are saved to YOLO Lab YAML. RGB resolution and FPS are reused from the saved CAMERA Lab YAML.</p>
+    <div class="fields dataset-capture-settings">
+      <label>Target labelled images<input id="dataset_images" type="number" min="50" max="50000" step="50"></label>
+      <label>Shuttle-focused camera pose fraction<input id="positive_fraction" type="number" min="0" max="1" step="0.05"></label>
+    </div>
+        <p class="muted sc-description">The positive fraction targets the percentage of pose attempts that include a shuttle, not the percentage of saved pictures.</p>
+    <p class="muted sc-description">Capture builds a fresh calibrated court, spawns production shuttle meshes, repositions a triggered camera, and saves synchronized RGB and mesh-projected YOLO labels.</p>
+    <div class="buttons">
+      <button class="primary" id="startDataset">Run Dataset Capture</button>
+      <button id="cancelDataset" class="danger">Cancel</button>
+    </div>
+    <div class="dataset-manager sc-card" id="datasetManager">
+      <div class="dataset-manager-heading">
+        <strong>Saved datasets</strong>
+        <button id="deleteAllDatasets" class="danger" type="button">Delete All</button>
+      </div>
+      <div id="datasetChecks" class="dataset-row-list" aria-label="Saved datasets">
+        <p class="muted">No saved datasets yet.</p>
+      </div>
+      <p id="datasetManagerStatus" class="muted sc-description">Choose one dataset for both label inspection and training. Your selection carries over when you switch tabs.</p>
+    </div>
+  </section>
+  <section class="card" id="datasetPreviewCard">
+    <h2>Live capture view</h2>
+    <p class="muted sc-description">The most recently saved image and its ground-truth labels appear here. The image updates only after its image, label, and metadata row have all been saved.</p>
+    <img id="capturePreview" class="sc-image-preview" alt="Most recent saved dataset image with its actual YOLO ground-truth bounding boxes">
+    <p id="capturePreviewInfo" class="muted">No image and label pair saved yet.</p>
+    <h3>Capture timing</h3>
+    <div id="captureTimingMetrics" class="capture-timing-grid" aria-label="Capture timing metrics">
+      <div class="metric" data-timing-key="teleport_ms"><small>Set pose</small><strong id="timingTeleport">—</strong><span>ROS-Gazebo service response</span></div>
+      <div class="metric" data-timing-key="pose_verify_ms"><small>Pose verification</small><strong id="timingPoseVerify">—</strong><span>Observed pose confirmation</span></div>
+      <div class="metric" data-timing-key="trigger_ms"><small>Trigger</small><strong id="timingTrigger">—</strong><span>Cumulative trigger publish time</span></div>
+      <div class="metric" data-timing-key="wait_rgb_ms"><small>Wait RGB</small><strong id="timingWaitRgb">—</strong><span>Rendering and transport</span></div>
+      <div class="metric" data-timing-key="label_ms"><small>Label</small><strong id="timingLabel">—</strong><span>Mesh projection</span></div>
+      <div class="metric" data-timing-key="write_ms"><small>Write</small><strong id="timingWrite">—</strong><span>JPEG and metadata</span></div>
+      <div class="metric" data-timing-key="preview_ms"><small>Preview</small><strong id="timingPreview">—</strong><span>Dashboard overlay</span></div>
+      <div class="metric" data-timing-key="attempt_ms"><small>Total attempt</small><strong id="timingAttempt">—</strong><span>One camera viewpoint cycle</span></div>
+    </div>
+    <p id="captureDiagnosis" class="muted sc-description">Timing measurements appear after the first captured image.</p>
+    <details><summary>Capture logs</summary><pre id="captureLog">No capture process</pre></details>
+  </section>
 </div>
-<div class="buttons"><button class="primary" id="saveDatasetSettings">Save Settings</button></div>
-<p class="muted sc-description">0.85 targets a shuttle in 85% of pose attempts, not necessarily 85% of saved pictures.</p>
-<p class="muted sc-description">Build a fresh Lighting Lab calibrated court, spawn the production shuttle meshes, reposition a triggered camera, and save synchronized RGB + mesh-projected YOLO labels. The old collector's changed/stable render check is retained.</p>
-<div class="buttons">
-<button class="primary" id="startDataset">Run Dataset Capture</button>
-<button id="cancelDataset" class="danger">Cancel Capture &amp; Keep Dataset</button>
-</div>
-<label>Saved dataset
-<select id="datasetList"><option>None yet</option></select>
-</label>
-<details id="datasetManager">
-  <summary>Manage saved datasets (select, rename, delete)</summary>
-  <p class="muted sc-description">Select datasets using checkboxes below. Rename exactly one, or remove multiple datasets at once. Running capture, training or evaluation must be stopped first.</p>
-  <label><input id="datasetSelectAll" type="checkbox"> Select all saved datasets</label>
-  <div id="datasetChecks" style="max-height:180px;overflow-y:auto;padding:8px;border:1px solid #35505b;border-radius:8px"></div>
-  <label>New dataset name (always prefixed with dataset_)<input id="datasetRename" type="text" maxlength="80" placeholder="e.g. Nov14_01_reviewed"></label>
-  <div class="buttons">
-    <button id="renameDataset">Rename Selected Dataset</button>
-    <button id="deleteDataset" class="danger">Delete Selected Datasets</button>
-  </div>
-  <p class="muted sc-description">Only selected datasets are affected. Deleting requires one final browser confirmation.</p>
-</details>
-<p class="muted sc-description">Dataset config comes from the Camera tab's <code>camera_lab.yaml</code> and Scene tab's <code>yolo_lab.yaml</code>. A new timestamped dataset is created for each capture; old datasets are not overwritten.</p>
-</section>
-<section class="card">
-<h2>Collection progress</h2>
-<div class="metrics">
-<div class="metric"><small>Images saved</small><strong id="datasetCount">—</strong><span>Captured dataset images on disk</span></div>
-<div class="metric"><small>Target images</small><strong id="datasetTarget">—</strong><span>Configured collection target</span></div>
-<div class="metric"><small>Progress</small><strong id="datasetPercent">—</strong><span>Saved images divided by target</span></div>
-</div>
-<p id="datasetState" class="muted">Not collecting.</p>
-<table><thead><tr><th>Split</th><th>Images</th><th>Labels</th></tr></thead><tbody id="datasetSplits"><tr><td colspan="3">No dataset yet</td></tr></tbody></table>
-<h3>Latest saved image + YOLO ground-truth labels</h3>
-<p class="muted sc-description">Updates when an image, its corresponding label file, and the metadata row have all been saved. Green rectangles are generated labels, not model predictions. Empty images are marked NEGATIVE.</p>
-<img id="capturePreview" alt="Most recent saved dataset image with its actual YOLO ground-truth bounding boxes" style="display:block;width:100%;min-height:200px;max-height:425px;object-fit:contain;background:#08131c;border-radius:9px">
-<p id="capturePreviewInfo" class="muted">No image and label pair saved yet.</p>
-<details><summary>Capture timing breakdown &amp; speed diagnosis</summary>
-<p id="captureTimings" class="muted">Capture timings appear after the first frame.</p>
-<p class="muted sc-description">Try a lower RGB resolution first, keep Gazebo desktop UI closed during capture, and reduce shuttle count when testing the pipeline. The changed-pixels + stable-frame check deliberately costs extra triggered renders to avoid stale annotations.</p>
-</details>
-<p id="datasetDirectory" class="muted">No dataset selected.</p>
-<details><summary>Capture logs</summary><pre id="captureLog">No capture process</pre></details>
-</section>
-</div>
-
-<div class="grid">
-<section class="card">
-<h2>Final dataset inspection</h2>
-<p class="muted sc-description">Uses the imported old dataset validator: checks image/label pairs, normalized coordinates, negative examples, duplicate image hashes, stale pose metadata and train/val/test splits. Generates bbox overlay previews for human review.</p>
-<label>Preview samples (across train, val and test)
-<input id="inspectSamples" type="number" min="1" max="100" step="1" value="24"></label>
-<div class="buttons">
-<button id="startInspect" class="primary">Run Label Inspection</button>
-<button id="stopInspect">Cancel Inspection</button>
-</div>
-<p id="labelStatus" class="muted">Select a completed dataset in Dataset Generator.</p>
-<details><summary>Inspector findings</summary><pre id="labelDetails">No inspection performed</pre></details>
-</section>
-<section class="card">
-<h2>Ground-truth bounding boxes</h2>
-<img id="labelImage" alt="Generated YOLO ground-truth bounding-box inspection preview" style="width:100%;max-height:460px;object-fit:contain;background:#08131c;border-radius:9px;min-height:220px">
-<div class="buttons">
-<button id="labelPrev">Previous</button>
-<button id="labelNext">Next</button>
-<span id="labelSample" class="muted">No previews</span>
-</div>
-<p class="note sc-description">An automatic geometric projection is not the same as a visibility mask. Inspect partially occluded and truncated shuttlecocks manually. Training is gated on a passing structural inspection, not claimed pixel-perfect annotation.</p>
-</section>
+<div class="grid" id="inspectionWorkspace">
+  <section class="card inspection-results-card">
+    <h2>Final dataset inspection</h2>
+    <p class="muted sc-description">Checks image/label pairs, normalized coordinates, negative examples, duplicate image hashes, stale pose metadata, and train/validation/test splits. Generates bounding-box previews for human review.</p>
+    <div class="inspection-run-controls">
+      <label>Preview samples (across train, val and test)
+        <select id="inspectSamples">
+          <option value="12">12 samples</option>
+          <option value="24" selected>24 samples</option>
+          <option value="36">36 samples</option>
+          <option value="48">48 samples</option>
+          <option value="72">72 samples</option>
+          <option value="100">100 samples</option>
+        </select>
+      </label>
+      <button id="startInspect" class="primary" type="button">Inspect</button>
+    </div>
+    <div id="inspectionMetrics" class="inspection-metrics" aria-label="Structural inspection summary">
+      <div class="metric"><small>Inspection</small><strong id="inspectionOutcome">—</strong><span id="inspectionOutcomeDetail">Awaiting inspection</span></div>
+      <div class="metric"><small>Train</small><strong id="inspectionTrainImages">—</strong><span id="inspectionTrainDetail">Images · boxes</span></div>
+      <div class="metric"><small>Val</small><strong id="inspectionValImages">—</strong><span id="inspectionValDetail">Images · boxes</span></div>
+      <div class="metric"><small>Test</small><strong id="inspectionTestImages">—</strong><span id="inspectionTestDetail">Images · boxes</span></div>
+      <div class="metric"><small>Negative examples</small><strong id="inspectionNegativeImages">—</strong><span id="inspectionNegativeDetail">Images without detections</span></div>
+    </div>
+    <p id="labelStatus" class="muted sc-contextual-message">Select a dataset for inspection and training.</p>
+    <div class="inspector-findings"><h3 id="inspectorFindingsHeading">Inspector findings</h3><pre id="labelDetails">No inspection performed</pre></div>
+  </section>
+  <section class="card inspection-preview-card">
+    <h2>Ground-truth bounding boxes</h2>
+    <img id="labelImage" alt="Generated YOLO ground-truth bounding-box inspection preview">
+    <div class="buttons">
+      <button id="labelPrev">Previous</button>
+      <button id="labelNext">Next</button>
+      <span id="labelSample" class="muted">No previews</span>
+    </div>
+    <p class="note sc-description inspection-note">An automatic geometric projection is not the same as a visibility mask. Inspect partially occluded and truncated shuttlecocks manually. Training is gated on a passing structural inspection, not claimed pixel-perfect annotation.</p>
+  </section>
 </div>
 </div>
-
 <div id="trainPane" hidden>
-<div class="grid">
-<section class="card">
+<div class="grid" id="trainingWorkspace">
+<section class="card fine-tune-card">
 <h2>2 · Fine-tune YOLO</h2>
-<p class="muted sc-description">Runs the imported Ultralytics training script with saved epochs, batch and imgsz. Starts from the selected checkpoint, not random weights. Automatically stops Gazebo to free GPU capacity.</p>
-<label>Starting checkpoint<select id="trainModel"></select></label>
+<p id="trainingDatasetSelection" class="muted sc-contextual-message">Select a dataset in the Dataset tab for inspection and training.</p>
+<p class="muted sc-description">Runs the imported Ultralytics training script with the saved recipe and starts from the checkpoint selected in Available starting models. Automatically stops Gazebo to free GPU capacity.</p>
 <div class="fields">
   <label>Training epochs<input id="epochs" type="number" min="1" max="300" step="1"></label>
   <label>Training batch size<input id="batch" type="number" min="1" max="64" step="1"></label>
@@ -1287,7 +1629,6 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   <label>Training input size (pixels)<input id="imgsz" type="number" min="320" max="1920" step="32"></label>
 </div>
 <p class="muted sc-description">Mosaic is the probability of combining images during training; the current recipe turns mosaic off for the final 10 epochs. If training has 10 epochs or fewer, consider increasing epochs to make mosaic useful. Rect groups training images by aspect ratio and may interact with mosaic. Optimizer <code>auto</code> can override the requested lr0.</p>
-<div class="buttons"><button id="saveTrainingSettings" class="primary">Save Settings</button></div>
 <div class="buttons">
 <label>Device<select id="trainDevice"><option value="0">CUDA GPU 0</option><option value="cpu">CPU</option></select></label>
 </div>
@@ -1295,22 +1636,28 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <button id="startTraining" class="primary">Run Training</button>
 <button id="stopTraining" class="danger">Cancel Training</button>
 </div>
-<h3>Available starting models</h3>
-<p class="muted sc-description">The Starting checkpoint dropdown above automatically discovers your three renamed originals in <code>tools/labs/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Pretrained files are protected and will never be renamed or deleted here.</p>
-<details id="modelManager">
-  <summary>Manage user-trained models and artifacts</summary>
-  <p class="muted sc-description">Checkboxes are only available for files in <code>models/trained/</code> and <code>artifacts/models/</code>. Original pretrains and training-run checkpoints are read-only.</p>
-  <label><input id="modelSelectAll" type="checkbox"> Select all manageable models</label>
-  <div id="modelChecks" style="max-height:210px;overflow-y:auto;padding:8px;border:1px solid #35505b;border-radius:8px"></div>
-  <label>New model name (always prefixed with lab_)<input id="modelRename" type="text" maxlength="76" placeholder="e.g. Nov14_01_nano_720p"></label>
-  <div class="buttons">
-    <button id="renameModel">Rename Selected Model</button>
-    <button id="deleteModels" class="danger">Delete Selected Models</button>
+</section>
+<section class="card" id="availableModelsCard">
+<h2>Available starting models</h2>
+<p class="muted sc-description">Choose a starting checkpoint. The list discovers renamed originals in <code>tools/labs/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Original pretrained files are protected.</p>
+<label>Starting checkpoint<select id="trainModel"></select></label>
+<div class="dataset-manager model-manager" id="modelManager">
+  <div class="dataset-manager-heading">
+    <strong>Manage user-trained models and artifacts</strong>
+    <div class="dataset-row-actions">
+      <button id="deleteSelectedModels" class="danger" type="button">Delete Selected</button>
+      <button id="deleteAllModels" class="danger" type="button">Delete All</button>
+    </div>
   </div>
-</details>
+  <p class="muted sc-description">Only user-trained files in <code>models/trained/</code> and <code>artifacts/models/</code> appear here. Original pretrains and run checkpoints remain available for training and comparison, but are read-only.</p>
+  <div id="modelChecks" class="dataset-row-list" aria-label="User-trained models and artifacts">
+    <p class="muted">No user-trained models or artifacts yet.</p>
+  </div>
+  <p id="modelManagerStatus" class="muted sc-description">Rename or delete a saved model using its row actions.</p>
+</div>
 <p class="muted" id="modelStatus">No model selected.</p>
 </section>
-<section class="card">
+<section class="card training-progress-card">
 <h2>Training progress</h2>
 <div class="metrics">
 <div class="metric"><small>Epochs logged</small><strong id="trainingEpoch">—</strong><span>Training epochs in the run history</span></div>
@@ -1318,130 +1665,103 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <div class="metric"><small>Recall</small><strong id="trainingRecall">—</strong><span>Validation recall across classes</span></div>
 </div>
 <p id="trainingState" class="muted">Training not started.</p>
-<details open><summary>Trainer / model import logs</summary><pre id="trainingLog">Awaiting training.</pre></details>
+<div class="trainer-findings"><h3 id="trainerFindingsHeading">Trainer / model import logs</h3><pre id="trainingLog">Awaiting training.</pre></div>
 </section>
 </div>
 </div>
 
 <div id="comparePane" hidden>
-<section class="card">
-<h2>3 · Validation &amp; Live Detection — A/B model comparison</h2>
-<p class="muted sc-description">Choose two different local checkpoints. Validation evaluates both <strong>sequentially</strong> on the same selected inspected dataset and split. Live mode runs two detectors on the same robot camera topic, displaying their predictions side by side.</p>
-<div class="grid">
-  <section class="card">
-    <h3>Model A</h3>
-    <label>Checkpoint A<select id="compareModelA"></select></label>
-  </section>
-  <section class="card">
-    <h3>Model B</h3>
-    <label>Checkpoint B<select id="compareModelB"></select></label>
-  </section>
-</div>
-<div class="fields">
-  <label>Evaluation split<select id="validationSplit"><option value="test">Held-out test</option><option value="val">Validation</option></select></label>
-  <label>Device<select id="validateDevice"><option value="0">CUDA GPU 0</option><option value="cpu">CPU</option></select></label>
-  <label>Validation image size<input id="validation_imgsz" type="number" min="320" max="1920" step="32"></label>
-  <label>Validation batch size<input id="validation_batch" type="number" min="1" max="64" step="1"></label>
-</div>
-<div class="buttons">
-  <button id="saveValidationSettings">Save Validation Settings</button>
-  <button id="compareValidate" class="primary">Run A/B Validation</button>
-</div>
-<div class="fields">
-  <label>Live detection confidence<input id="confidence" type="number" min="0.001" max="1" step="0.01"></label>
-  <label>Live inference image size<input id="live_imgsz" type="number" min="320" max="1920" step="32"></label>
-</div>
-<div class="buttons">
-  <button id="saveLiveSettings">Save Live Settings</button>
-  <button id="compareStartLive" class="primary">Start Live Comparison</button>
-  <button id="compareStop" class="danger">Stop Comparison</button>
-</div>
-<p id="comparisonState" class="muted">Select two checkpoints to compare.</p>
-</section>
-<section class="card">
-<h2>Validation metrics comparison</h2>
-<p class="muted sc-description">The chart uses measured Ultralytics metrics, not model predictions or estimates. Blank bars indicate no evaluation for the selected model.</p>
-<svg id="comparisonPlot" viewBox="0 0 760 270" style="width:100%;background:#0f202b;border-radius:9px" aria-label="Grouped A and B validation metric bar plot"></svg>
-</section>
-<section class="card">
-<h2>Confusion matrices &amp; detection curves</h2>
-<p class="muted sc-description">Actual plots from the A/B Ultralytics validation runs on the selected dataset. No images are invented; unavailable plots stay blank until evaluation completes.</p>
-<div class="fields">
-  <label>Confusion matrix view
-    <select id="confusionKind">
-      <option value="confusion">Counts</option>
-      <option value="confusion_normalized">Normalized</option>
-    </select>
-  </label>
-  <label>Curve to compare
-    <select id="curveKind">
-      <option value="pr">Precision–Recall (PR)</option>
-      <option value="f1">F1 vs confidence</option>
-      <option value="precision">Precision vs confidence</option>
-      <option value="recall">Recall vs confidence</option>
-    </select>
-  </label>
-</div>
-<div class="sc-grid sc-two yolo-plot-comparisons"><div><h3>Confusion matrix comparison</h3>
-<div class="grid">
-  <section class="card">
-    <h3>Model A</h3>
-    <img id="cmpMatrixA" class="plot-image" alt="Model A validation confusion matrix">
-    <p id="cmpMatrixAStatus" class="muted plot-note">Run A/B validation to generate this plot.</p>
-  </section>
-  <section class="card">
-    <h3>Model B</h3>
-    <img id="cmpMatrixB" class="plot-image" alt="Model B validation confusion matrix">
-    <p id="cmpMatrixBStatus" class="muted plot-note">Run A/B validation to generate this plot.</p>
-  </section>
-</div>
-</div><div><h3>Curve comparison</h3>
-<div class="grid">
-  <section class="card">
-    <h3>Model A</h3>
-    <img id="cmpCurveA" class="plot-image" alt="Model A precision-recall or confidence curve">
-    <p id="cmpCurveAStatus" class="muted plot-note">Run A/B validation to generate this curve.</p>
-  </section>
-  <section class="card">
-    <h3>Model B</h3>
-    <img id="cmpCurveB" class="plot-image" alt="Model B precision-recall or confidence curve">
-    <p id="cmpCurveBStatus" class="muted plot-note">Run A/B validation to generate this curve.</p>
-  </section>
-</div></div></div>
+<section class="card yolo-comparison-controls">
+  <div class="yolo-comparison-heading">
+    <h2>A/B comparison</h2>
+    <p class="muted sc-description">Validation uses the selected dataset; live detection uses the robot RGB stream.</p>
+  </div>
+  <div class="yolo-comparison-row">
+    <label>Evaluation split<select id="validationSplit"><option value="test">Held-out test</option><option value="val">Validation</option></select></label>
+    <label>Device<select id="validateDevice"><option value="0">CUDA GPU 0</option><option value="cpu">CPU</option></select></label>
+    <label>Validation image size<input id="validation_imgsz" type="number" min="320" max="1920" step="32"></label>
+    <label>Validation batch size<input id="validation_batch" type="number" min="1" max="64" step="1"></label>
+    <label>Live confidence<input id="confidence" type="number" min="0.001" max="1" step="0.01"></label>
+    <label>Live image size<input id="live_imgsz" type="number" min="320" max="1920" step="32"></label>
+    <button id="compareValidate" class="primary" type="button">Run A/B validation</button>
+    <button id="compareStartLive" class="primary" type="button">Start live</button>
+    <button id="compareStop" class="danger" type="button">Stop</button>
+  </div>
+  <p id="comparisonState" class="muted">Select two checkpoints to compare.</p>
 </section>
 <div class="sc-grid sc-two yolo-model-pair">
-  <section class="card">
-    <h3 id="compareTitleA">Model A</h3>
-    <div class="metrics">
-      <div class="metric"><small>Precision</small><strong id="cmpAPrecision">—</strong><span>Validation precision across classes</span></div>
-      <div class="metric"><small>Recall</small><strong id="cmpARecall">—</strong><span>Validation recall across classes</span></div>
-      <div class="metric"><small>mAP@50</small><strong id="cmpAMap50">—</strong><span>Validation score · IoU threshold 0.50</span></div>
-      <div class="metric"><small>mAP@50–95</small><strong id="cmpAMap95">—</strong><span>Mean AP across IoU 0.50–0.95</span></div>
-      <div class="metric"><small>Live processed FPS</small><strong id="cmpAFps">—</strong><span>Frames processed per wall second</span></div>
-      <div class="metric"><small>Inference ms</small><strong id="cmpALatency">—</strong><span>Model inference latency per frame</span></div>
-      <div class="metric"><small>Live boxes</small><strong id="cmpABoxes">—</strong><span>Current detections in the preview</span></div>
+
+  <section class="card yolo-model-column" id="compareColumnA">
+    <div class="yolo-model-picker">
+      <h3 id="compareTitleA">Model A</h3>
+      <select id="compareModelA" aria-label="Checkpoint A"></select>
     </div>
-    <img id="cmpAImage" alt="Model A predicted shuttle boxes" style="width:100%;max-height:420px;object-fit:contain;min-height:200px;background:#08131c;border-radius:9px">
-    <p id="cmpAStatus" class="muted">Waiting for model A.</p>
-    <details><summary>Model A diagnostic log</summary><pre id="cmpALog"></pre></details>
+    <div class="yolo-compare-metrics-scroll">
+      <div class="metrics sc-telemetry yolo-compare-metrics">
+        <div class="metric"><small>Precision</small><strong id="cmpAPrecision">—</strong><span>Validation precision across classes</span></div>
+        <div class="metric"><small>Recall</small><strong id="cmpARecall">—</strong><span>Validation recall across classes</span></div>
+        <div class="metric"><small>mAP@50</small><strong id="cmpAMap50">—</strong><span>Validation score · IoU threshold 0.50</span></div>
+        <div class="metric"><small>mAP@50–95</small><strong id="cmpAMap95">—</strong><span>Mean AP across IoU 0.50–0.95</span></div>
+        <div class="metric"><small>Live processed FPS</small><strong id="cmpAFps">—</strong><span>Frames processed per wall second</span></div>
+        <div class="metric"><small>Inference ms</small><strong id="cmpALatency">—</strong><span>Model inference latency per frame</span></div>
+        <div class="metric"><small>Live boxes</small><strong id="cmpABoxes">—</strong><span>Current detections in the preview</span></div>
+      </div>
+    </div>
+    <div class="yolo-validation-plots">
+      <h3>Validation plots</h3>
+      <div class="yolo-validation-plot-grid">
+        <div class="yolo-validation-plot"><strong>Confusion matrix · counts</strong><img id="cmpAPlotConfusion" class="plot-image" alt="Model A confusion matrix, counts"><p id="cmpAPlotConfusionStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>Confusion matrix · normalized</strong><img id="cmpAPlotConfusionNormalized" class="plot-image" alt="Model A normalized confusion matrix"><p id="cmpAPlotConfusionNormalizedStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>Precision–recall curve</strong><img id="cmpAPlotPR" class="plot-image" alt="Model A precision-recall curve"><p id="cmpAPlotPRStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>F1 vs confidence</strong><img id="cmpAPlotF1" class="plot-image" alt="Model A F1 versus confidence curve"><p id="cmpAPlotF1Status" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>Precision vs confidence</strong><img id="cmpAPlotPrecision" class="plot-image" alt="Model A precision versus confidence curve"><p id="cmpAPlotPrecisionStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>Recall vs confidence</strong><img id="cmpAPlotRecall" class="plot-image" alt="Model A recall versus confidence curve"><p id="cmpAPlotRecallStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+      </div>
+    </div>
+    <div class="yolo-live-preview">
+      <h3>Live detection preview</h3>
+      <img id="cmpAImage" alt="Model A predicted shuttle boxes">
+      <p id="cmpAStatus" class="muted">Waiting for model A.</p>
+      <details><summary>Model A diagnostic log</summary><pre id="cmpALog"></pre></details>
+    </div>
   </section>
-  <section class="card">
-    <h3 id="compareTitleB">Model B</h3>
-    <div class="metrics">
-      <div class="metric"><small>Precision</small><strong id="cmpBPrecision">—</strong><span>Validation precision across classes</span></div>
-      <div class="metric"><small>Recall</small><strong id="cmpBRecall">—</strong><span>Validation recall across classes</span></div>
-      <div class="metric"><small>mAP@50</small><strong id="cmpBMap50">—</strong><span>Validation score · IoU threshold 0.50</span></div>
-      <div class="metric"><small>mAP@50–95</small><strong id="cmpBMap95">—</strong><span>Mean AP across IoU 0.50–0.95</span></div>
-      <div class="metric"><small>Live processed FPS</small><strong id="cmpBFps">—</strong><span>Frames processed per wall second</span></div>
-      <div class="metric"><small>Inference ms</small><strong id="cmpBLatency">—</strong><span>Model inference latency per frame</span></div>
-      <div class="metric"><small>Live boxes</small><strong id="cmpBBoxes">—</strong><span>Current detections in the preview</span></div>
+
+  <section class="card yolo-model-column" id="compareColumnB">
+    <div class="yolo-model-picker">
+      <h3 id="compareTitleB">Model B</h3>
+      <select id="compareModelB" aria-label="Checkpoint B"></select>
     </div>
-    <img id="cmpBImage" alt="Model B predicted shuttle boxes" style="width:100%;max-height:420px;object-fit:contain;min-height:200px;background:#08131c;border-radius:9px">
-    <p id="cmpBStatus" class="muted">Waiting for model B.</p>
-    <details><summary>Model B diagnostic log</summary><pre id="cmpBLog"></pre></details>
+    <div class="yolo-compare-metrics-scroll">
+      <div class="metrics sc-telemetry yolo-compare-metrics">
+        <div class="metric"><small>Precision</small><strong id="cmpBPrecision">—</strong><span>Validation precision across classes</span></div>
+        <div class="metric"><small>Recall</small><strong id="cmpBRecall">—</strong><span>Validation recall across classes</span></div>
+        <div class="metric"><small>mAP@50</small><strong id="cmpBMap50">—</strong><span>Validation score · IoU threshold 0.50</span></div>
+        <div class="metric"><small>mAP@50–95</small><strong id="cmpBMap95">—</strong><span>Mean AP across IoU 0.50–0.95</span></div>
+        <div class="metric"><small>Live processed FPS</small><strong id="cmpBFps">—</strong><span>Frames processed per wall second</span></div>
+        <div class="metric"><small>Inference ms</small><strong id="cmpBLatency">—</strong><span>Model inference latency per frame</span></div>
+        <div class="metric"><small>Live boxes</small><strong id="cmpBBoxes">—</strong><span>Current detections in the preview</span></div>
+      </div>
+    </div>
+    <div class="yolo-validation-plots">
+      <h3>Validation plots</h3>
+      <div class="yolo-validation-plot-grid">
+        <div class="yolo-validation-plot"><strong>Confusion matrix · counts</strong><img id="cmpBPlotConfusion" class="plot-image" alt="Model B confusion matrix, counts"><p id="cmpBPlotConfusionStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>Confusion matrix · normalized</strong><img id="cmpBPlotConfusionNormalized" class="plot-image" alt="Model B normalized confusion matrix"><p id="cmpBPlotConfusionNormalizedStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>Precision–recall curve</strong><img id="cmpBPlotPR" class="plot-image" alt="Model B precision-recall curve"><p id="cmpBPlotPRStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>F1 vs confidence</strong><img id="cmpBPlotF1" class="plot-image" alt="Model B F1 versus confidence curve"><p id="cmpBPlotF1Status" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>Precision vs confidence</strong><img id="cmpBPlotPrecision" class="plot-image" alt="Model B precision versus confidence curve"><p id="cmpBPlotPrecisionStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+        <div class="yolo-validation-plot"><strong>Recall vs confidence</strong><img id="cmpBPlotRecall" class="plot-image" alt="Model B recall versus confidence curve"><p id="cmpBPlotRecallStatus" class="muted plot-note">Run A/B validation to generate this plot.</p></div>
+      </div>
+    </div>
+    <div class="yolo-live-preview">
+      <h3>Live detection preview</h3>
+      <img id="cmpBImage" alt="Model B predicted shuttle boxes">
+      <p id="cmpBStatus" class="muted">Waiting for model B.</p>
+      <details><summary>Model B diagnostic log</summary><pre id="cmpBLog"></pre></details>
+    </div>
   </section>
 </div>
-<p class="muted">Both live detectors subscribe to the same robot RGB topic, but their displayed frames may be slightly different in time. Use the held-out validation plot for an apples-to-apples accuracy comparison.</p>
+<p class="muted">Both live detectors subscribe to the same robot RGB topic, but their displayed frames may be slightly different in time. Use the held-out validation plots for an apples-to-apples accuracy comparison.</p>
 </div>
 <section class="card">
 <h2>Gazebo / process diagnostics</h2>
@@ -1452,11 +1772,11 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 </section>
 </main>
 </div>
+<script src="/court-map.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let mode="camera",busy=false,last=null,options=null,lastPreview=0;
-const cameraKeys=["color","color_fps","depth","depth_fps","depth_enabled"];
+let mode="yolo",busy=false,last=null,options=null,lastPreview=0;
 const yoloInt=["shuttle_count","seed","dataset_images","epochs","batch","imgsz","validation_imgsz","validation_batch","live_imgsz","patience"];
 const yoloFloat=["robot_x","robot_y","robot_yaw","positive_fraction","confidence",
  "random_fraction","settle_seconds","learning_rate","mosaic"];
@@ -1465,7 +1785,7 @@ let spawnGeometry=null;
 for(let i=0;i<clusterNames.length;i++){
  const tr=document.createElement("tr");
  const label=document.createElement("td");label.textContent=clusterNames[i];tr.append(label);
- const x=document.createElement("td");x.id="cluster_line_"+i;tr.append(x);
+ 
  for(const side of ["left","right"]){
   const td=document.createElement("td"),field=document.createElement("input");
   field.id="cluster_"+side+"_"+i;field.type="number";field.min="0";field.step=".05";
@@ -1487,36 +1807,54 @@ function renderSpawnGeometry(source){
   " m | Spawn height="+source.spawn.height.toFixed(3)+" m";
  $("singlePoseInfo").textContent="Single mode: fixed pose X="+p.x.toFixed(2)+
   " m, Y="+p.y.toFixed(2)+" m (from shuttle_spawn.yaml).";
- for(let i=0;i<clusterNames.length;i++){
-  $("cluster_line_"+i).textContent=k.line_x[i].toFixed(2);
- }
  paintRobot();
 }
 function updateSpawnControls(){
- const m=$("spawn_mode").value;
+ const m=$("spawn_mode").value,usesCluster=m==="cluster"||m==="mixed";
  $("densityField").hidden=!(m==="random"||m==="mixed");
  $("mixedFractionField").hidden=m!=="mixed";
- $("clusterControls").hidden=!(m==="cluster"||m==="mixed");
+ $("clusterControls").hidden=!usesCluster;
+ $("sceneWorkspace")?.classList.toggle("has-cluster",usesCluster);
  $("singlePoseInfo").hidden=m!=="single";
 }
 $("spawn_mode").addEventListener("change",updateSpawnControls);
-let courtScale=40;
+function yoloCourtTag(name,attrs){
+ const node=document.createElementNS("http://www.w3.org/2000/svg",name);
+ for(const [key,value] of Object.entries(attrs||{}))node.setAttribute(key,String(value));
+ return node;
+}
+let courtVenue={x:21,y:12};
+function plotCourtCircle(group,x,y,radiusMeters,fill){
+ const [px,py]=window.SCCourtMap.toPixel(x,y,courtVenue);
+ group.append(yoloCourtTag("ellipse",{
+  cx:px,cy:py,rx:radiusMeters*680/courtVenue.x,
+  ry:radiusMeters*340/courtVenue.y,fill,stroke:"none","stroke-width":0
+ }));
+ return [px,py];
+}
 function updateCourtVenue(venue){
- const width=15.4+2*Number(venue?.clearance_x??2.8),height=7.2+2*Number(venue?.clearance_y??2.4);
- courtScale=Math.min(680/width,340/height);
- $("yoloCourtSurface").setAttribute("transform","translate(380 215) scale("+courtScale+" "+(-courtScale)+")");
+ const clearanceX=Number(venue?.clearance_x??2.8);
+ const clearanceY=Number(venue?.clearance_y??2.4);
+ courtVenue={x:15.4+2*clearanceX,y:7.2+2*clearanceY};
+ if(!window.SCCourtMap)return;
+ window.SCCourtMap.drawSurface($("courtSurface"),courtVenue,yoloCourtTag,plotCourtCircle);
  paintRobot();
 }
 function paintRobot(){
- if(!spawnGeometry)return;
- const x=Number($("robot_x").value),y=Number($("robot_y").value),yaw=Number($("robot_yaw").value);
- $("robotMapMarker").setAttribute("transform","translate("+(380+x*courtScale)+","+(215-y*courtScale)+") rotate("+(-yaw)+")");
+ if(!spawnGeometry||!window.SCCourtMap)return;
+ const marker=$("robotPose");
+ marker.replaceChildren();
+ window.SCCourtMap.drawPoseMarker(
+  marker,Number($("robot_x").value),Number($("robot_y").value),
+  Number($("robot_yaw").value),courtVenue,yoloCourtTag,{color:"#4ae0b0"}
+ );
 }
 function pointOnCourt(e){
  const svg=$("robotPoseMap"),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
  const local=p.matrixTransform(svg.getScreenCTM().inverse());
+ const [x,y]=window.SCCourtMap.toWorld(local.x,local.y,courtVenue);
  const halfL=spawnGeometry.court.length/2,halfW=spawnGeometry.court.width/2;
- return {x:Math.max(-halfL,Math.min(halfL,(local.x-380)/courtScale)),y:Math.max(-halfW,Math.min(halfW,(215-local.y)/courtScale))};
+ return {x:Math.max(-halfL,Math.min(halfL,x)),y:Math.max(-halfW,Math.min(halfW,y))};
 }
 let mapDrag=false;
 $("robotPoseMap").addEventListener("pointerdown",e=>{
@@ -1539,8 +1877,7 @@ $("robotPoseMap").addEventListener("pointercancel",()=>{mapDrag=false;});
 for(const key of ["robot_x","robot_y","robot_yaw"])
  $(key).addEventListener("input",paintRobot);
 const panes={
- camera:["cameraPane","tabCamera"],yolo:["yoloPane","tabYolo"],
- dataset:["datasetPane","tabDataset"],
+ yolo:["yoloPane","tabYolo"],dataset:["datasetPane","tabDataset"],
  train:["trainPane","tabTrain"],compare:["comparePane","tabCompare"]
 };
 function setTab(value){
@@ -1554,33 +1891,11 @@ function setTab(value){
 for(const [name,[pane,button]] of Object.entries(panes)){
  $(button).onclick=()=>setTab(name);
 }
-function fillSelect(id,opts,value){
- const select=$(id);select.replaceChildren();
- for(const entry of opts){
-  const opt=document.createElement("option");
-  opt.value=String(entry);opt.textContent=String(entry);select.append(opt);
+setTab("yolo");
+function ensureCameraConfigSaved(){
+ if(!last?.saved_camera){
+  throw Error("Save the camera settings in CAMERA Lab before starting the YOLO Lab or collecting a dataset.");
  }
- if(value!=null&&opts.map(String).includes(String(value)))select.value=String(value);
-}
-function loadCamera(camera){
- for(const s of ["color","depth"]){
-  fillSelect(s,Object.keys(options[s]),camera[s]);
-  fillSelect(s+"_fps",options[s][camera[s]],camera[s+"_fps"]);
- }
- $("depth_enabled").checked=camera.depth_enabled;
-}
-function updateFps(stream){
- const selected=$(stream).value;
- const old=Number($(stream+"_fps").value);
- fillSelect(stream+"_fps",options[stream][selected],
-   options[stream][selected].includes(old)?old:options[stream][selected][0]);
-}
-$("color").onchange=()=>updateFps("color");
-$("depth").onchange=()=>updateFps("depth");
-function cameraForm(){
- return {color:$("color").value,color_fps:Number($("color_fps").value),
-         depth:$("depth").value,depth_fps:Number($("depth_fps").value),
-         depth_enabled:$("depth_enabled").checked};
 }
 function loadYolo(raw){
  const cfg={...options.yolo_default,...raw};
@@ -1593,6 +1908,12 @@ function loadYolo(raw){
  }
  updateSpawnControls();
  paintRobot();
+}
+function loadSavedYolo(status){
+ const saved=status?.saved_yolo;
+ if(!saved)return false;
+ loadYolo(saved);
+ return true;
 }
 function yoloForm(){
  const config={};
@@ -1616,15 +1937,21 @@ const stageKeys={
 function sameFields(a,b,keys=Object.keys(b||{})){
  return !!a&&!!b&&keys.every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]));
 }
-function ensureStageSaved(name){
- if(!sameFields(last?.saved_yolo,yoloForm(),stageKeys[name]))
-  throw Error("Unsaved "+name+" settings. Save the settings in this tab first.");
-}
-async function saveStageSettings(name){
+async function saveStageSettings(name,{reload=true,quiet=false}={}){
  const config=yoloForm(),base=last?.saved_yolo||options.yolo_default;
  const changes=Object.fromEntries(stageKeys[name].map(k=>[k,config[k]]));
  const result=await post("/api/config/yolo/save",{...base,...changes});
- notify("Saved "+name+" settings to "+result.saved+". Other stage settings preserved.");
+ if(last)last={...last,saved_yolo:result.yolo,yolo:result.yolo};
+ if(reload)loadYolo(result.yolo);
+ if(!quiet)notify("Saved "+name+" settings to "+result.saved+". Other stage settings preserved.");
+ return result.yolo;
+}
+async function saveAndLoadStages(...names){
+ let saved=null;
+ for(const name of names)
+  saved=await saveStageSettings(name,{reload:false,quiet:true});
+ if(saved)loadYolo(saved);
+ return saved;
 }
 async function post(route,body){
  const response=await scStatusRequest(route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -1637,32 +1964,43 @@ function notify(text,error=false){
  if(window.SCROBOT?.notify){window.SCROBOT.notify(text,severity);return;}
  (window.__scPendingNotifications ||= []).push({message:text,severity});
 }
+function syncSceneActions(){
+ const gazebo=last?.processes?.gazebo?.alive===true;
+ const active=gazebo||["starting","generating","settling","streaming"].includes(last?.phase);
+ $("startScene").disabled=busy||active;
+ $("stopScene").disabled=busy||!active;
+ $("restartScene").disabled=busy||!gazebo;
+ $("toggleGui").disabled=busy||!gazebo;
+ $("toggleGui").textContent=last?.processes?.gui?.alive?"Close Gazebo UI":"Open Gazebo UI";
+}
 async function action(fn){
  if(busy)return;
- busy=true;
+ busy=true;syncSceneActions();syncYoloActionButtons(last?.workflow||{});
  try{await fn();await poll()}
  catch(error){notify(error.message,true)}
- finally{busy=false}
+ finally{busy=false;syncSceneActions();syncYoloActionButtons(last?.workflow||{})}
 }
-$("saveCamera").onclick=()=>action(async()=>{
- const result=await post("/api/config/camera/save",cameraForm());
- notify("Saved "+result.saved+". Main simulation camera calibration is unchanged.");
-});
 $("applyRobotPose").onclick=()=>action(async()=>{
  const c=yoloForm();
  await post("/api/scene/pose",{x:c.robot_x,y:c.robot_y,yaw:c.robot_yaw});
  notify("Moved the actual robot camera; scene distribution and saved YAML unchanged.");
 });
-$("saveYolo").onclick=()=>action(()=>saveStageSettings("scene"));
-$("saveDatasetSettings").onclick=()=>action(()=>saveStageSettings("dataset"));
-$("saveTrainingSettings").onclick=()=>action(()=>saveStageSettings("train"));
-$("saveValidationSettings").onclick=()=>action(()=>saveStageSettings("validate"));
-$("saveLiveSettings").onclick=()=>action(()=>saveStageSettings("live"));
+const loadYoloYamlAction=()=>action(async()=>{
+  if(!loadSavedYolo(last||options?.status))
+   throw Error("No saved YOLO Lab YAML is available yet. Save the lab settings first.");
+  notify("Loaded all saved YOLO Lab settings.");
+});
+$("loadYoloYaml").onclick=loadYoloYamlAction;
+$("saveYolo").onclick=()=>action(async()=>{
+ const config=yoloForm();
+ const result=await post("/api/config/yolo/save",config);
+ if(last)last={...last,saved_yolo:result.yolo,yolo:result.yolo};
+ loadYolo(result.yolo);
+ notify("Saved all Scene, Dataset, Training, Validation and Live settings to "+result.saved+".");
+});
 $("startScene").onclick=()=>action(async()=>{
- if(!sameFields(last?.saved_camera,cameraForm())){
-  throw Error("Camera controls differ from saved YAML. Use Camera tab → Save Camera Lab YAML first.");
- }
- ensureStageSaved("scene");
+ ensureCameraConfigSaved();
+ await saveAndLoadStages("scene");
  const result=await post("/api/scene/start",{});
  notify("Started YOLO inspection scene: "+result.shuttles+" real shuttle meshes, camera "+result.camera.color+
  " @ "+result.camera.color_fps+" FPS. No datasets or labels have been generated.");
@@ -1671,16 +2009,163 @@ $("stopScene").onclick=()=>action(async()=>{
  await post("/api/scene/stop",{});
  notify("Stopped YOLO inspection scene; saved YAMLs remain unchanged.");
 });
+$("restartScene").onclick=()=>action(async()=>{
+ if(last?.processes?.gazebo?.alive!==true)
+  throw Error("Start the YOLO Lab simulation before restarting it.");
+ ensureCameraConfigSaved();
+ await saveAndLoadStages("scene");
+ const result=await post("/api/scene/start",{});
+ notify("Restarted YOLO inspection scene with the latest saved CAMERA Lab and YOLO YAML: "+
+   result.shuttles+" real shuttle meshes.");
+});
 $("toggleGui").onclick=()=>action(async()=>{
  const running=last?.processes?.gui?.alive===true;
  await post(running?"/api/gui/close":"/api/gui/open",{});
  notify(running?"Closed Gazebo GUI; headless Gazebo keeps running.":"Opening GUI-only Gazebo client attached to YOLO Lab world.");
 });
 function fmt(value,digits=1){return value==null?"—":Number(value).toFixed(digits)}
+
+function renderYoloInfrastructure(s){
+  const infra=window.SCROBOT,runtime=s?.runtime_contract||{},checks=runtime.readiness?.checks||{},
+        processes=s?.processes||{},gazebo=processes.gazebo||{},phase=s?.phase||"idle",
+        datasetMode=s?.runtime_mode==="dataset";
+  const failed=runtime.state==="failed"||phase==="failed";
+  const stopped=!failed&&(phase==="idle"||phase==="stopped"||runtime.state==="stopped");
+  const starting=["starting","generating","settling"].includes(phase)||runtime.state==="starting";
+  const degraded=runtime.state==="degraded";
+  const badge=$("yolo-simulation-badge");
+  if(badge){
+   const state=failed?"Failed":degraded?"Degraded":starting?"Starting":
+     (gazebo.alive===true||phase==="streaming")?"Running":stopped?"Stopped":"Waiting";
+   badge.hidden=false;badge.textContent="Simulation: "+state;
+   badge.dataset.state=state==="Failed"?"failed":state==="Degraded"?"warning":
+     state==="Running"?"ready":state==="Stopped"?"stopped":"pending";
+  }
+  if(failed){
+   infra?.setInfrastructureMessage("yolo-runtime",runtime.error||s.error||"YOLO Lab Gazebo runtime failed. Open Diagnostics for process output.","error");
+  }else infra?.clearInfrastructureMessage("yolo-runtime");
+
+  const readinessMessage=runtime.readiness?.message;
+  const stream=checks.camera_stream||{};
+  const specificMessages=[stream.message,checks.image_bridge?.message,
+    ...(datasetMode?[checks.info_bridge?.message,checks.dataset_capture?.message]:
+      [checks.camera_meter?.message])].filter(Boolean);
+  if(["starting","degraded"].includes(runtime.state)&&readinessMessage&&!specificMessages.includes(readinessMessage)){
+   infra?.setInfrastructureMessage("yolo-runtime-readiness",readinessMessage,runtime.state==="degraded"?"error":"warning");
+  }else infra?.clearInfrastructureMessage("yolo-runtime-readiness");
+
+  const bridge=processes.image_bridge||{};
+  const bridgeFailed=gazebo.alive===true&&bridge.alive!==true;
+  if(bridgeFailed){
+   infra?.setInfrastructureMessage("yolo-image-bridge",checks.image_bridge?.message||"ROS image bridge is not running. Inspect image_bridge.log in Diagnostics.","error");
+  }else infra?.clearInfrastructureMessage("yolo-image-bridge");
+
+  const infoBridge=processes.info_bridge||{};
+  const infoBridgeFailed=datasetMode&&gazebo.alive===true&&infoBridge.alive!==true;
+  if(infoBridgeFailed){
+   infra?.setInfrastructureMessage("yolo-dataset-info-bridge",checks.info_bridge?.message||"Dataset CameraInfo bridge is not running. Inspect info_bridge.log in Diagnostics.","error");
+  }else infra?.clearInfrastructureMessage("yolo-dataset-info-bridge");
+
+  const capture=processes.capture||{};
+  const captureFailed=datasetMode&&gazebo.alive===true&&capture.pid!=null&&
+    capture.alive!==true&&capture.exit_code!==0;
+  if(captureFailed){
+   infra?.setInfrastructureMessage("yolo-dataset-capture",checks.dataset_capture?.message||"Dataset capture process exited. Inspect capture.log in Diagnostics.","error");
+  }else infra?.clearInfrastructureMessage("yolo-dataset-capture");
+
+  const meter=processes.meter||{};
+  const meterFailed=!datasetMode&&gazebo.alive===true&&meter.alive!==true;
+  if(meterFailed){
+   infra?.setInfrastructureMessage("yolo-camera-meter","Raw camera stream meter is not running. Inspect meter.log in Diagnostics.","error");
+  }else infra?.clearInfrastructureMessage("yolo-camera-meter");
+
+  const preview=processes.preview||{};
+  const previewFailed=!datasetMode&&gazebo.alive===true&&preview.alive!==true;
+  if(previewFailed){
+   infra?.setInfrastructureMessage("yolo-camera-preview","Robot RGB preview process exited. Raw stream readiness is checked separately; inspect preview.log.","warning");
+  }else infra?.clearInfrastructureMessage("yolo-camera-preview");
+
+  if(!datasetMode&&gazebo.alive===true&&!bridgeFailed&&!meterFailed&&stream.ready!==true){
+   infra?.setInfrastructureMessage("yolo-camera-stream",stream.message||"Waiting for fresh RGB frames on /camera_lab/color.","warning");
+  }else infra?.clearInfrastructureMessage("yolo-camera-stream");
+
+  if(s.settle_error)infra?.setInfrastructureMessage("yolo-scene-settle",s.settle_error,"warning");
+  else infra?.clearInfrastructureMessage("yolo-scene-settle");
+}
+function ensureYoloSimulationBadge(){
+ const slot=document.querySelector('.sc-head-status');
+ if(!slot||$('yolo-simulation-badge'))return;
+ const badge=document.createElement('span');
+ badge.className='sc-status-badge sc-infrastructure-badge';
+ badge.id='yolo-simulation-badge';
+ badge.textContent='Simulation: Waiting';badge.dataset.state='pending';
+ badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+ slot.prepend(badge);
+ if(last)renderYoloInfrastructure(last);
+}
+document.addEventListener('scrobot:components-ready',ensureYoloSimulationBadge,{once:true});
+
+let currentYoloExperiment=null;
+function setYoloExperimentStatus(state,headingText,detailText){
+ const slot=document.querySelector(".sc-experiment-status");
+ if(!slot)return;
+ const heading=document.createElement("strong");
+ heading.className="sc-experiment-heading";heading.textContent=headingText;
+ const detail=document.createElement("span");detail.className="sc-experiment-detail";
+ if(detailText)detail.append(document.createTextNode(detailText+" "));
+ const sceneMessage=$("sceneStatus");
+ if(sceneMessage){
+  sceneMessage.hidden=false;
+  sceneMessage.style.cssText="display:inline;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;white-space:nowrap";
+  detail.append(sceneMessage);
+ }
+ slot.dataset.state=state;
+ slot.replaceChildren(heading,detail);
+}
+function renderYoloExperimentStatus(w){
+ const tasks=w?.tasks||{},training=w?.training||{},progress=w?.dataset_progress||{};
+ const aRunning=!!tasks.validate_a?.running,bRunning=!!tasks.validate_b?.running,
+       liveARunning=!!tasks.live_a?.running,liveBRunning=!!tasks.live_b?.running;
+ let active=null;
+ if(tasks.capture?.running){
+  const done=Number(progress.saved_images||0),target=Number(progress.target_images||0);
+  active={key:"capture",label:"Dataset capture",detail:target?done+"/"+target+" images · "+(100*done/target).toFixed(1)+"%":(w.selected_dataset||"Selected dataset")};
+ }else if(tasks.inspect?.running){
+  active={key:"inspect",label:"Label inspection",detail:"Inspecting image/label pairs · "+(w.selected_dataset||"selected dataset")};
+ }else if(tasks.import?.running){
+  active={key:"import",label:"Model import",detail:"Importing checkpoint into the local model registry"};
+ }else if(tasks.train?.running){
+  active={key:"train",label:"YOLO training",detail:(w.run||"Training run")+(training.last_epoch?" · latest epoch "+training.last_epoch:"")};
+ }else if(tasks.validate?.running){
+  active={key:"validate",label:"Validation",detail:"Evaluating "+(w.selected_model||"selected model")+" on "+(w.selected_dataset||"selected dataset")};
+ }else if(aRunning||bRunning){
+  active={key:aRunning&&bRunning?"validate_a":aRunning?"validate_a":"validate_b",label:"A/B model validation",detail:"Model "+(aRunning?"A":"")+(aRunning&&bRunning?" and ":"")+(bRunning?"B":"")+" · validation in progress"};
+ }else if(liveARunning||liveBRunning||tasks.live?.running){
+  active={key:liveARunning?"live_a":liveBRunning?"live_b":"live",label:"Live model comparison",detail:"Processing camera frames for "+(liveARunning&&liveBRunning?"models A and B":liveARunning?"model A":"model B")};
+ }
+ if(active){
+  currentYoloExperiment=active;
+  setYoloExperimentStatus("running","YOLO · "+active.label+" running",active.detail);
+  return;
+ }
+ if(currentYoloExperiment){
+  const task=tasks[currentYoloExperiment.key]||{},code=task.exit_code;
+  const state=code===0?"completed":code!==null&&code!==undefined?(code<0?"cancelled":"failed"):"cancelled";
+  const detail=state==="completed"?currentYoloExperiment.label+" finished successfully.":
+   state==="failed"?"Process exited with code "+code+". Open Diagnostics for task output.":
+   currentYoloExperiment.label+" was cancelled or stopped.";
+  setYoloExperimentStatus(state==="completed"?"completed":state,"YOLO · "+currentYoloExperiment.label+" "+state,detail);
+  currentYoloExperiment=null;
+  return;
+ }
+ setYoloExperimentStatus("idle","Inspection scene","");
+}
+
 async function poll(){
  const response=await scStatusRequest("/api/status",{cache:"no-store"});
  if(!response.ok)throw Error("YOLO Lab server unavailable");
  const s=await response.json();last=s;
+ renderYoloInfrastructure(s);
  renderSpawnGeometry(s.spawn_geometry);updateCourtVenue(s.lighting?.venue);
  const streams=s.meter?.streams||{},rgb=streams.color||{},depth=streams.depth||{};
  $("rgbWall").textContent=fmt(rgb.wall_fps);
@@ -1689,37 +2174,36 @@ async function poll(){
  $("depthWall").textContent=fmt(depth.wall_fps);
  $("depthMb").textContent=fmt(depth.mb_s,2);
  $("expectedMb").textContent=fmt(s.expected_mb_s?.total,1);
+ $("bridgeStatus").classList.add("sc-contextual-message");
  $("bridgeStatus").textContent=
   "Measured at ROS image subscriber after ros_gz_image; not native Gazebo FPS. "+(
   rgb.resolution?"RGB "+rgb.resolution.join("×")+", "+rgb.frames+" received frames.":"No RGB frames yet.");
- $("configStatus").textContent="State: "+s.phase+
-  (s.error?" · ERROR: "+s.error:"")+
-  " · Camera YAML: "+(s.saved_camera?"saved":"missing")+
-  " · YOLO YAML: "+(s.saved_yolo?"saved":"missing")+
-  (s.scene_matches_saved===false&&s.manifest?
-   " · saved values changed since this scene started":"");
- $("cameraFile").textContent=s.saved_paths.camera+
-  (s.saved_camera?" · saved":" · not saved");
- $("yoloFile").textContent=s.saved_paths.yolo+
+  $("yoloFile").textContent=s.saved_paths.yolo+
   (s.saved_yolo?" · saved":" · not saved");
  $("lightingInfo").textContent=s.saved_paths.lighting+
   " · "+s.lighting.lights+" lights, "+s.lighting.shadow_count+
   " shadow casters requested, venue clearance X="+s.lighting.venue.clearance_x+
   " m, Y="+s.lighting.venue.clearance_y+" m (per side).";
  $("sceneStatus").textContent=s.manifest?
-  "Generated "+s.manifest.shuttles.length+" production shuttles ("+(s.manifest.settled_static?"settled and frozen":"dynamic; settling")+"). This is an inspection scene, not a labelled dataset.":
-  "No YOLO inspection scene generated.";
- $("previewStatus").textContent=s.preview?.input_resolution?
+  "Ready · "+s.manifest.shuttles.length+" production shuttles generated ("+(s.manifest.settled_static?"settled and frozen":"dynamic; settling")+"). This is not a labelled dataset.":
+  s.phase==="starting"||s.phase==="settling"?"Preparing the Gazebo world and shuttle manifest.":
+  "Not generated. Start the simulation to create the inspection world.";
+ $("previewStatus").classList.add("sc-contextual-message");
+ $("lightingInfo").classList.add("sc-contextual-message");
+ $("yoloFile").classList.add("sc-contextual-message");
+ $("spawnSourceInfo").classList.add("sc-contextual-message");
+ $("previewStatus").textContent=s.runtime_mode==="dataset"?
+  "Live robot RGB preview is disabled in triggered dataset-capture mode; saved image/label pairs appear below.":
+  s.preview?.input_resolution?
   "Actual RGB input "+s.preview.input_resolution.join("×")+
   " · previews generated: "+s.preview.generated_previews+
-  ". Preview throttled, raw frame rate shown in Camera tab.":
+  ". Preview throttled, raw frame rate shown in the telemetry above.":
   "Waiting for robot RGB. Preview is throttled independently of raw ROS FPS.";
  $("toggleGui").textContent=s.processes?.gui?.alive?"Close Gazebo UI":"Open Gazebo UI";
- $("toggleGui").disabled=!s.processes?.gazebo?.alive;
- $("processLog").textContent=Object.entries(s.processes||{}).map(
+  $("processLog").textContent=Object.entries(s.processes||{}).map(
   ([k,v])=>k+": "+(v.alive?"running":"exited "+v.exit_code)+" (PID "+v.pid+")").join("\n")||"No simulation processes";
  $("gazeboLog").textContent=s.logs?.gazebo||"No Gazebo log";
- $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[preview]\n"+(s.logs?.preview||"");
+ $("sensorLog").textContent="[bridge]\n"+(s.logs?.image_bridge||"")+"\n[CameraInfo bridge]\n"+(s.logs?.info_bridge||"")+"\n[SetEntityPose service bridge]\n"+(s.logs?.pose_service_bridge||"")+"\n[meter]\n"+(s.logs?.meter||"")+"\n[preview]\n"+(s.logs?.preview||"");
  $("guiLog").textContent=s.logs?.gui||"No GUI log";
  renderWorkflow(s);
  const stamp=s.preview?.updated_wall||0;
@@ -1727,6 +2211,7 @@ async function poll(){
   lastPreview=stamp;
   $("preview").src="/api/preview?t="+encodeURIComponent(stamp);
  }
+ syncSceneActions();
 }
 let labelIndex=0,labelSetKey="",lastLiveStamp=0,lastCaptureKey="";
 function replaceSelectItems(id,items,selected){
@@ -1751,10 +2236,8 @@ function currentModel(id){
  return model;
 }
 $("startDataset").onclick=()=>action(async()=>{
- if(!sameFields(last?.saved_camera,cameraForm()))
-  throw Error("Save Camera Lab settings before capturing.");
- ensureStageSaved("scene");
- ensureStageSaved("dataset");
+ ensureCameraConfigSaved();
+ await saveAndLoadStages("scene","dataset");
  const r=await post("/api/dataset/start",{});
  setTab("dataset");
  notify("Started synchronized capture: "+r.images_target+" images, "+r.camera.color+
@@ -1765,113 +2248,171 @@ $("cancelDataset").onclick=()=>action(async()=>{
  notify("Early finish requested for "+result.dataset+
   ". Waiting for the collector to complete its current image/label transaction and write the partial dataset summary.");
 });
-$("datasetList").onchange=()=>action(async()=>{
- await post("/api/dataset/select",{dataset:$("datasetList").value});
- labelIndex=0;labelSetKey="";
- notify("Selected dataset: "+$("datasetList").value);
-});
-const checkedDatasets=new Set(),checkedModels=new Set();
+const checkedModels=new Set();
 let lastDatasetListSignature="",lastModelListSignature="";
-function selectedItems(group){return Array.from(group);}
 function updateManageButtons(){
- const running=["capture","inspect","train","validate","validate_a",
-  "validate_b","import","live_a","live_b"].some(n=>
-   last?.workflow?.tasks?.[n]?.running);
- $("renameDataset").disabled=running||checkedDatasets.size!==1;
- $("deleteDataset").disabled=running||checkedDatasets.size===0;
- $("renameModel").disabled=running||checkedModels.size!==1;
- $("deleteModels").disabled=running||checkedModels.size===0;
+ const running=["capture","inspect","train","validate","validate_a","validate_b","import","live_a","live_b"].some(n=>last?.workflow?.tasks?.[n]?.running);
+ const managed=(last?.workflow?.models||[]).filter(m=>m.editable);
+ $("deleteSelectedModels").disabled=running||checkedModels.size===0;
+ $("deleteAllModels").disabled=running||managed.length===0;
 }
-function renderCheckboxList(container,master,records,checked,editable){
- const signature=JSON.stringify(records);
- const isData=container==="datasetChecks";
- if(isData&&signature===lastDatasetListSignature)return;
- if(!isData&&signature===lastModelListSignature)return;
- if(isData)lastDatasetListSignature=signature;else lastModelListSignature=signature;
- const ids=new Set(records.map(x=>x.id));
- for(const name of Array.from(checked))if(!ids.has(name))checked.delete(name);
- const area=$(container);area.replaceChildren();
- for(const record of records){
-  const label=document.createElement("label");
-  label.style.display="block";label.style.marginBottom="6px";
-  const input=document.createElement("input");
-  input.type="checkbox";input.value=record.id;input.checked=checked.has(record.id);
-  input.disabled=!editable(record);
-  input.addEventListener("change",()=>{
-   if(input.checked)checked.add(record.id);else checked.delete(record.id);
-   $(master).checked=checked.size===records.filter(editable).length&&checked.size>0;
-   updateManageButtons();
-  });
-  label.append(input,document.createTextNode(" "+record.label));
-  area.append(label);
+function renderDatasetRows(records,selected,busyState){
+ const area=$("datasetChecks"),signature=JSON.stringify(records);
+ if(signature!==lastDatasetListSignature){
+  lastDatasetListSignature=signature;area.replaceChildren();
+  if(!records.length){
+   const empty=document.createElement("p");empty.className="muted";empty.textContent="No saved datasets yet.";area.append(empty);
+  }
+  for(const id of records){
+   const row=document.createElement("div");row.className="dataset-row";row.dataset.datasetId=id;
+   const pick=document.createElement("label");pick.className="dataset-row-select";
+   const input=document.createElement("input");input.type="checkbox";input.value=id;
+   input.setAttribute("aria-label","Select "+id+" for inspection and training");
+   const name=document.createElement("span");name.className="dataset-row-name";name.textContent=id;
+   pick.append(input,name);
+   const actions=document.createElement("div");actions.className="dataset-row-actions";
+   const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";
+   rename.addEventListener("click",()=>action(async()=>{
+    let next=window.prompt("New dataset name (use the dataset_ prefix):",id);
+    if(next===null)return;
+    next=next.trim();if(!next)throw Error("Enter a short dataset name.");
+    if(!next.startsWith("dataset_"))next="dataset_"+next;
+    const result=await post("/api/dataset/rename",{dataset:id,new_name:next});
+    lastDatasetListSignature="";labelIndex=0;labelSetKey="";
+    notify(result.renamed?"Renamed dataset to "+result.dataset:"Dataset name unchanged.");
+   }));
+   const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="Delete";
+   remove.addEventListener("click",()=>action(async()=>{
+    if(!window.confirm("Permanently delete "+id+", including all images and labels?"))return;
+    const result=await post("/api/datasets/delete-selected",{datasets:[id],confirm:true});
+    lastDatasetListSignature="";labelIndex=0;labelSetKey="";lastCaptureKey="";
+    notify("Deleted dataset "+(result.deleted?.[0]||id)+".");
+   }));
+   actions.append(rename,remove);row.append(pick,actions);area.append(row);
+   input.addEventListener("change",()=>{
+    if(!input.checked){input.checked=(id===(last?.workflow?.selected_dataset||""));return;}
+    action(async()=>{
+     await post("/api/dataset/select",{dataset:id});
+     labelIndex=0;labelSetKey="";
+     notify("Selected "+id+" for inspection and training.");
+    });
+   });
+  }
  }
- $(master).checked=checked.size===records.filter(editable).length&&checked.size>0;
+ for(const row of area.querySelectorAll(".dataset-row")){
+  const id=row.dataset.datasetId,isSelected=id===selected;
+  row.dataset.selected=String(isSelected);
+  const input=row.querySelector('input[type="checkbox"]');
+  if(input){input.checked=isSelected;input.disabled=busyState;}
+  for(const button of row.querySelectorAll("button"))button.disabled=busyState;
+ }
+ $("deleteAllDatasets").disabled=busyState||records.length===0;
+ $("datasetManagerStatus").textContent=selected?
+  "Selected for both inspection and training: "+selected+". This selection carries over when you switch tabs.":
+  "Choose one dataset for both inspection and training. Your selection carries over when you switch tabs.";
 }
-$("datasetSelectAll").onchange=()=>{
- const target=$("datasetSelectAll").checked;
- for(const node of $("datasetChecks").querySelectorAll('input[type="checkbox"]')){
-  node.checked=target;
-  if(target)checkedDatasets.add(node.value);else checkedDatasets.delete(node.value);
+function renderModelRows(records,busyState){
+ const managed=records.filter(record=>record.editable);
+ const signature=JSON.stringify(managed.map(({id,name,group,bytes})=>({id,name,group,bytes})));
+ const area=$("modelChecks");
+ if(signature!==lastModelListSignature){
+  lastModelListSignature=signature;area.replaceChildren();
+  if(!managed.length){
+   const empty=document.createElement("p");empty.className="muted";
+   empty.textContent="No user-trained models or artifacts yet.";area.append(empty);
+  }
+  for(const record of managed){
+   const row=document.createElement("div");row.className="dataset-row";row.dataset.modelId=record.id;
+   const pick=document.createElement("label");pick.className="dataset-row-select";
+   const input=document.createElement("input");input.type="checkbox";input.value=record.id;
+   input.setAttribute("aria-label","Select "+record.name+" for deletion");
+   const name=document.createElement("span");name.className="dataset-row-name";
+   name.textContent=record.name+" · "+record.group+" · "+(record.bytes/1e6).toFixed(1)+" MB";
+   pick.append(input,name);
+
+   const actions=document.createElement("div");actions.className="dataset-row-actions";
+   const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";
+   rename.addEventListener("click",()=>action(async()=>{
+    let next=window.prompt("New model name (the lab_ prefix is added automatically):",record.name);
+    if(next===null)return;
+    next=next.trim();if(!next)throw Error("Enter a short name for this trained model.");
+    const result=await post("/api/model/rename",{model:record.id,new_name:next});
+    checkedModels.delete(record.id);lastModelListSignature="";
+    notify(result.renamed?"Renamed model to "+result.model:"Model name unchanged.");
+   }));
+
+   const remove=document.createElement("button");remove.type="button";
+   remove.className="danger";remove.textContent="Delete";
+   remove.addEventListener("click",()=>action(async()=>{
+    if(!window.confirm("Permanently delete "+record.name+"?"))return;
+    const result=await post("/api/models/delete-selected",{
+     models:[record.id],confirm:true
+    });
+    checkedModels.delete(record.id);lastModelListSignature="";
+    notify("Deleted model "+(result.deleted?.[0]||record.name)+".");
+   }));
+
+   actions.append(rename,remove);row.append(pick,actions);area.append(row);
+   input.addEventListener("change",()=>{
+    if(input.checked)checkedModels.add(record.id);else checkedModels.delete(record.id);
+    row.dataset.selected=String(input.checked);
+    updateManageButtons();
+   });
+  }
  }
- updateManageButtons();
-};
-$("modelSelectAll").onchange=()=>{
- const target=$("modelSelectAll").checked;
- for(const node of $("modelChecks").querySelectorAll('input[type="checkbox"]')){
-  if(node.disabled)continue;
-  node.checked=target;
-  if(target)checkedModels.add(node.value);else checkedModels.delete(node.value);
+ const ids=new Set(managed.map(record=>record.id));
+ for(const name of Array.from(checkedModels))if(!ids.has(name))checkedModels.delete(name);
+ for(const row of area.querySelectorAll(".dataset-row")){
+  const id=row.dataset.modelId;
+  const input=row.querySelector('input[type="checkbox"]');
+  if(input){input.checked=checkedModels.has(id);input.disabled=busyState;}
+  row.dataset.selected=String(checkedModels.has(id));
+  for(const button of row.querySelectorAll("button"))button.disabled=busyState;
  }
- updateManageButtons();
-};
-$("renameDataset").onclick=()=>action(async()=>{
- const selected=selectedItems(checkedDatasets);
- if(selected.length!==1)throw Error("Check exactly one dataset to rename.");
- const name=$("datasetRename").value.trim();
- if(!name)throw Error("Enter the new short dataset name.");
- const result=await post("/api/dataset/rename",{dataset:selected[0],new_name:name});
- checkedDatasets.clear();lastDatasetListSignature="";
- $("datasetRename").value="";
- notify(result.renamed?"Renamed dataset to "+result.dataset:"Name unchanged.");
+ $("deleteSelectedModels").disabled=busyState||checkedModels.size===0;
+ $("deleteAllModels").disabled=busyState||managed.length===0;
+ $("modelManagerStatus").textContent=!managed.length?
+  "No user-trained models or artifacts yet.":
+  checkedModels.size?
+   checkedModels.size+" model(s) selected. Use Delete Selected, or manage a single file with its row actions.":
+   managed.length+" user-trained model(s) and artifact(s). Original pretrains and run checkpoints are not listed here.";
+}
+$("deleteAllDatasets").onclick=()=>action(async()=>{
+ const datasets=last?.workflow?.datasets||[];
+ if(!datasets.length)throw Error("There are no saved datasets yet.");
+ if(!window.confirm("Permanently delete all "+datasets.length+" saved datasets, including all images and labels?"))return;
+ const result=await post("/api/datasets/delete-selected",{datasets,confirm:true});
+ lastDatasetListSignature="";labelIndex=0;labelSetKey="";lastCaptureKey="";
+ notify("Deleted "+result.deleted.length+" saved dataset(s).");
 });
-$("deleteDataset").onclick=()=>action(async()=>{
- const selected=selectedItems(checkedDatasets);
- if(!selected.length)throw Error("Check one or more datasets to delete.");
+$("deleteSelectedModels").onclick=()=>action(async()=>{
+ const managed=(last?.workflow?.models||[]).filter(m=>m.editable);
+ const validIds=new Set(managed.map(m=>m.id));
+ const selected=Array.from(checkedModels).filter(id=>validIds.has(id));
+ if(!selected.length)throw Error("Select one or more user-trained models or artifacts.");
  if(!window.confirm("Permanently delete "+selected.length+
-  " checked dataset(s), including all images and labels?"))return;
- const result=await post("/api/datasets/delete-selected",{datasets:selected,confirm:true});
- checkedDatasets.clear();lastDatasetListSignature="";
- labelSetKey="";lastCaptureKey="";
- notify("Deleted "+result.deleted.length+" selected datasets.");
-});
-$("renameModel").onclick=()=>action(async()=>{
- const selected=selectedItems(checkedModels);
- if(selected.length!==1)throw Error("Check exactly one editable model to rename.");
- const name=$("modelRename").value.trim();
- if(!name)throw Error("Enter a short name for this trained model.");
- const result=await post("/api/model/rename",{model:selected[0],new_name:name});
- checkedModels.clear();lastModelListSignature="";
- $("modelRename").value="";
- notify(result.renamed?"Renamed model to "+result.model:"Model name unchanged.");
-});
-$("deleteModels").onclick=()=>action(async()=>{
- const selected=selectedItems(checkedModels);
- if(!selected.length)throw Error("Check manageable models to delete.");
- if(!window.confirm("Permanently delete "+selected.length+
-    " checked trained model(s)? Original pretrains remain protected."))return;
+    " selected model(s)? Original pretrains and run checkpoints are protected."))return;
  const result=await post("/api/models/delete-selected",{models:selected,confirm:true});
  checkedModels.clear();lastModelListSignature="";
  notify("Deleted "+result.deleted.length+" managed model(s).");
 });
+$("deleteAllModels").onclick=()=>action(async()=>{
+ const managed=(last?.workflow?.models||[]).filter(m=>m.editable);
+ const ids=managed.map(m=>m.id);
+ if(!ids.length)throw Error("There are no user-trained models or artifacts to delete.");
+ if(!window.confirm("Permanently delete all "+ids.length+
+    " user-trained models and artifacts? Original pretrains and run checkpoints are protected."))return;
+ const result=await post("/api/models/delete-selected",{models:ids,confirm:true});
+ checkedModels.clear();lastModelListSignature="";
+ notify("Deleted "+result.deleted.length+" managed model(s).");
+});
 $("startInspect").onclick=()=>action(async()=>{
+ if(!last?.workflow?.selected_dataset)throw Error("Select a dataset first.");
+ await saveAndLoadStages("dataset");
  const n=Number($("inspectSamples").value);
  const result=await post("/api/inspect/start",{samples:n});
  setTab("dataset");notify("Inspecting "+result.dataset+
    " with "+n+" bbox preview samples across the splits.");
-});
-$("stopInspect").onclick=()=>action(async()=>{
- await post("/api/task/stop",{name:"inspect"});
- notify("Label inspector stopped. Dataset remains unchanged.");
 });
 function showLabelSample(items){
  if(!items.length){
@@ -1893,7 +2434,8 @@ $("labelNext").onclick=()=>{
  labelIndex++;showLabelSample(last?.workflow?.previews||[]);
 };
 $("startTraining").onclick=()=>action(async()=>{
- ensureStageSaved("train");
+ if(!last?.workflow?.selected_dataset)throw Error("Select a dataset in the Dataset tab first.");
+ await saveAndLoadStages("train");
  const result=await post("/api/train/start",{
     model:currentModel("trainModel"),device:$("trainDevice").value});
  notify("Training started: "+result.run+" on "+result.dataset+
@@ -1909,7 +2451,7 @@ function comparedModels(){
  return models;
 }
 $("compareValidate").onclick=()=>action(async()=>{
- ensureStageSaved("validate");
+ await saveAndLoadStages("validate");
  const result=await post("/api/compare/validate",{
   models:comparedModels(),split:$("validationSplit").value,
   device:$("validateDevice").value
@@ -1918,7 +2460,7 @@ $("compareValidate").onclick=()=>action(async()=>{
   ". Both models will run on the same dataset and settings.");
 });
 $("compareStartLive").onclick=()=>action(async()=>{
- ensureStageSaved("live");
+ await saveAndLoadStages("live");
  const result=await post("/api/compare/live",{models:comparedModels()});
  notify("Two live detectors started on the Gazebo RGB topic (up to 8 FPS each).");
 });
@@ -1926,82 +2468,92 @@ $("compareStop").onclick=()=>action(async()=>{
  await post("/api/compare/stop",{});
  notify("Stopped A/B comparison. Saved validation reports remain available.");
 });
+$("publishModelButton").onclick=()=>action(async()=>{
+ const model=currentModel("publishModel");
+ const record=(last?.workflow?.models||[]).find(item=>item.id===model);
+ const name=record?.name||model;
+ if(!window.confirm(
+   "Publish "+name+" to the main simulation? This replaces the production YOLO model copy and detector YAML. The workspace must be rebuilt and the main simulation restarted before it takes effect."
+ ))return;
+ const result=await post("/api/model/publish",{model});
+ notify("Published "+name+" to the main simulation. Rebuild the ROS workspace, then restart the main simulation.");
+ if(result.backup)notify("Previous production model and YAML backed up to "+result.backup);
+});
 const lastCompareStamps={a:0,b:0};
 const lastPlotKeys={};
-function renderComparisonPlots(w){
- const cmp=w.comparison||{},reports=cmp.validation||{};
- const selected=[$("compareModelA").value,$("compareModelB").value];
- const specs=[["Matrix",$("confusionKind").value],
-              ["Curve",$("curveKind").value]];
- for(const [i,slot,upper] of [[0,"a","A"],[1,"b","B"]]){
-  const report=reports[slot]||{},id=selected[i];
-  const matching=!!(report.model&&report.dataset&&id&&w.selected_dataset&&
-    String(report.model).endsWith("/"+id)&&
-    String(report.dataset).includes("/"+w.selected_dataset+"/")&&
-    report.split===$("validationSplit").value);
-  for(const [imageType,kind] of specs){
-   const imageId="cmp"+imageType+upper,element=$(imageId),
-         label=$(imageId+"Status");
-   const exists=matching&&typeof report.plots?.[kind]==="string";
-   const cacheKey=exists?[slot,id,w.selected_dataset,kind,
-     report.updated_wall||"unknown"].join(":"):"";
-   if(exists){
-    if(lastPlotKeys[imageId]!==cacheKey){
-     element.src="/api/compare-plot?slot="+slot+"&kind="+kind+
-       "&v="+encodeURIComponent(report.updated_wall||0);
-     lastPlotKeys[imageId]=cacheKey;
+ function renderComparisonPlots(w){
+  const reports=(w.comparison||{}).validation||{};
+  const selected=[$("compareModelA").value,$("compareModelB").value];
+  const specs=[
+   ["Confusion","confusion","confusion matrix · counts"],
+   ["ConfusionNormalized","confusion_normalized","confusion matrix · normalized"],
+   ["PR","pr","precision–recall curve"],
+   ["F1","f1","F1 vs confidence"],
+   ["Precision","precision","precision vs confidence"],
+   ["Recall","recall","recall vs confidence"]
+  ];
+  for(const [i,slot,upper] of [[0,"a","A"],[1,"b","B"]]){
+   const report=reports[slot]||{},id=selected[i];
+   const matching=!!(report.model&&report.dataset&&id&&w.selected_dataset&&
+     String(report.model).endsWith("/"+id)&&
+     String(report.dataset).includes("/"+w.selected_dataset+"/")&&
+     report.split===$("validationSplit").value);
+   for(const [plotKey,kind,title] of specs){
+    const imageId="cmp"+upper+"Plot"+plotKey;
+    const element=$(imageId),label=$(imageId+"Status");
+    const exists=matching&&typeof report.plots?.[kind]==="string";
+    const cacheKey=exists?[slot,id,w.selected_dataset,kind,
+      report.updated_wall||"unknown"].join(":"):"";
+    if(exists){
+     if(lastPlotKeys[imageId]!==cacheKey){
+      element.src="/api/compare-plot?slot="+slot+"&kind="+kind+
+        "&v="+encodeURIComponent(report.updated_wall||0);
+      lastPlotKeys[imageId]=cacheKey;
+     }
+     label.textContent="Measured "+title+" · "+report.split+
+       " · "+(report.model.split("/").pop()||id);
+    }else{
+     element.removeAttribute("src");lastPlotKeys[imageId]="";
+     label.textContent=matching?"Ultralytics did not generate this plot.":
+       "Validate the selected model and dataset to display this plot.";
     }
-    label.textContent="Measured "+kind.replaceAll("_"," ")+" · "+report.split+
-      " · "+(report.model.split("/").pop()||id);
-   }else{
-    element.removeAttribute("src");lastPlotKeys[imageId]="";
-    label.textContent=matching?"Ultralytics did not generate this plot.":
-      "Validate the selected model and dataset to display its plot.";
    }
   }
  }
+ $("validationSplit").onchange=()=>renderWorkflow(last||{});
+
+function syncYoloActionButtons(w,summary={}){
+ const tasks=w?.tasks||{};
+ const running=name=>!!tasks[name]?.running;
+ const capture=running("capture"),training=running("train");
+ const comparisonState=w?.comparison?.state||"";
+ const comparison=["validate","validate_a","validate_b","live","live_a","live_b"].some(running)||
+   ["starting","running_a","completed_a","running_b","completed_b",
+    "waiting_for_static_scene","running"].includes(comparisonState);
+ const anyWorkflowTask=["capture","inspect","train","validate","validate_a","validate_b","import","live","live_a","live_b"].some(running)||
+   comparison;
+ $("startDataset").disabled=busy||anyWorkflowTask;
+ $("cancelDataset").disabled=!capture||w?.stage==="finishing_early";
+ $("startTraining").disabled=busy||anyWorkflowTask||!w?.selected_dataset||summary.training_ready!==true;
+ $("stopTraining").disabled=!training;
+ $("compareValidate").disabled=busy||anyWorkflowTask;
+ $("compareStartLive").disabled=busy||anyWorkflowTask;
+ $("compareStop").disabled=!comparison;
+ $("publishModelButton").disabled=busy||anyWorkflowTask||!$("publishModel").value;
 }
-$("confusionKind").onchange=()=>renderComparisonPlots(last?.workflow||{});
-$("curveKind").onchange=()=>renderComparisonPlots(last?.workflow||{});
-$("validationSplit").onchange=()=>renderWorkflow(last||{});
-function drawComparisonPlot(values){
- const svg=$("comparisonPlot"),ns="http://www.w3.org/2000/svg";
- svg.replaceChildren();
- function el(tag,attrs,txt){
-  const node=document.createElementNS(ns,tag);
-  Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));
-  if(txt!=null)node.textContent=String(txt);
-  svg.append(node);
- }
- const colors=["#55ded0","#e6bc6e"],names=["Precision","Recall","mAP@50","mAP@50–95"];
- for(let tick=0;tick<=4;tick++){
-  const y=220-tick*44;
-  el("line",{x1:48,x2:740,y1:y,y2:y,stroke:"#395460","stroke-width":1});
-  el("text",{x:42,y:y+4,fill:"#b5cbd3","font-size":11,"text-anchor":"end"},(tick*.25).toFixed(2));
- }
- for(let i=0;i<4;i++){
-  const x=112+i*170;
-  el("text",{x:x+18,y:248,fill:"#d7e9e9","font-size":13,"text-anchor":"middle"},names[i]);
-  for(let model=0;model<2;model++){
-   const v=values[model]?.[i];
-   if(v==null||!Number.isFinite(v))continue;
-   const h=Math.min(176,Math.max(0,v*176));
-   el("rect",{x:x+model*36,y:220-h,width:29,height:h,rx:3,fill:colors[model]});
-   el("text",{x:x+model*36+15,y:214-h,fill:colors[model],"font-size":11,"text-anchor":"middle"},v.toFixed(3));
-  }
- }
- el("text",{x:635,y:18,fill:colors[0],"font-size":13},"■ A");
- el("text",{x:694,y:18,fill:colors[1],"font-size":13},"■ B");
-}
+const captureTimingFields=[
+ ["teleport_ms","timingTeleport"],["pose_verify_ms","timingPoseVerify"],
+ ["trigger_ms","timingTrigger"],["wait_rgb_ms","timingWaitRgb"],
+ ["label_ms","timingLabel"],["write_ms","timingWrite"],
+ ["preview_ms","timingPreview"],["attempt_ms","timingAttempt"]
+];
 function renderWorkflow(s){
  const w=s.workflow||{},progress=w.dataset_progress||{},
        summary=w.dataset_summary||{},inspection=w.inspection||{};
- const dsOptions=(w.datasets||[]).map(n=>({value:n,label:n}));
- replaceSelectItems("datasetList",dsOptions,w.selected_dataset);
+ renderYoloExperimentStatus(w);
+ for(const id of ["datasetState","datasetDirectory","captureDiagnosis","labelStatus","labelDetails","trainingState","modelStatus","comparisonState"])$(id)?.classList.add("sc-contextual-message");
  const datasetBusy=["capture","inspect","train","validate","validate_a","validate_b","import","live_a","live_b"].some(n=>w.tasks?.[n]?.running);
- renderCheckboxList("datasetChecks","datasetSelectAll",(w.datasets||[]).map(id=>({id,label:id})),checkedDatasets,()=>true);
- $("renameDataset").disabled=datasetBusy||checkedDatasets.size!==1;
- $("deleteDataset").disabled=datasetBusy||checkedDatasets.size===0;
+ renderDatasetRows(w.datasets||[],w.selected_dataset||"",datasetBusy||busy);
  $("datasetCount").textContent=progress.saved_images??summary.saved_this_run??"—";
  $("datasetTarget").textContent=progress.target_images??summary.target_images??"—";
  const target=Number(progress.target_images||summary.target_images||0);
@@ -2043,34 +2595,72 @@ function renderWorkflow(s){
   " · "+liveCapture.boxes+" ground-truth boxes · "+liveCapture.frame:
   "Waiting for a successfully saved image and label pair.";
  const ms=progress.last_timings_ms||{};
- const stages=Object.entries(ms).filter(([,v])=>Number.isFinite(Number(v)));
+ const stages=Object.entries(ms).filter(([,v])=>
+  v!==null&&v!==undefined&&Number.isFinite(Number(v)));
  const slowest=stages.reduce((a,b)=>Number(a[1])>Number(b[1])?a:b,["",0]);
  const hints={
   wait_rgb_ms:"Rendering/transport dominates: lower RGB resolution or reduce Gazebo graphics load; keep the fresh/stable CRC check enabled.",
   write_ms:"JPEG/disk writes dominate: consider lower JPEG quality or faster storage.",
   preview_ms:"Dashboard overlay encoding dominates: use a smaller preview or preview less often.",
   label_ms:"Mesh projection dominates: reduce shuttle count or optimize projected candidate culling.",
-  teleport_ms:"Gazebo pose service dominates: investigate Gazebo load and service response.",
-  trigger_ms:"Gazebo trigger delivery dominates: investigate sensor load and transport."
+  teleport_ms:"Set-pose service response dominates: investigate Gazebo service latency.",
+  pose_verify_ms:"Camera pose confirmation dominates: inspect PosePublisher and bridge update rate.",
+  trigger_ms:"ROS-to-Gazebo trigger publication dominates; sensor render wait is measured separately."
  };
- $("captureTimings").textContent=stages.length?
-  stages.map(([k,v])=>k.replaceAll("_"," ")+": "+
-    Number(v).toFixed(1)+" ms").join("  |  ")+
-   (slowest[0]?"  |  Largest measured stage: "+slowest[0].replaceAll("_"," ")+
-    ". "+(hints[slowest[0]]||""):""):
-  "No capture timing measurements yet.";
+ for(const [key,id] of captureTimingFields){
+  const raw=ms[key],value=Number(raw),valid=raw!==null&&raw!==undefined&&Number.isFinite(value);
+  $(id).textContent=valid?value.toFixed(1)+" ms":"—";
+  const card=$(id).closest(".metric");
+  if(card)card.dataset.slowest=String(key===slowest[0]);
+ }
+ const attemptCount=Number(progress.capture_attempts||0);
+ const yieldRate=Number(progress.capture_yield_rate||0);
+ const outcomeText=Object.entries(progress.capture_outcomes||{})
+  .filter(([name,count])=>name!=="saved"&&Number(count)>0)
+  .map(([name,count])=>name.replaceAll("_"," ")+": "+count).join(" · ");
+ const yieldText=attemptCount?
+  "Attempt yield: "+(100*yieldRate).toFixed(1)+"% ("+
+  Number(progress.capture_outcomes?.saved||done)+" saved / "+attemptCount+" attempts). ":
+  "Attempt outcome counters will appear after the first completed viewpoint. ";
+ const poseError=progress.last_pose_error||{};
+ const positionError=Number(poseError.position_m);
+ const orientationError=Number(poseError.orientation_rad);
+ const poseText=Number.isFinite(positionError)&&Number.isFinite(orientationError)?
+  "Last camera pose error: "+(positionError*1000).toFixed(1)+" mm / "+
+  (orientationError*180/Math.PI).toFixed(2)+"°. ":
+  "Camera pose error pending. ";
+ const p95Attempt=Number(progress.timing_summary_ms?.attempt_ms?.p95);
+ const p95Text=Number.isFinite(p95Attempt)&&p95Attempt>0?
+  "Attempt P95: "+p95Attempt.toFixed(1)+" ms. ":"";
+ $("captureDiagnosis").textContent=yieldText+poseText+p95Text+(slowest[0]?
+  "Largest latest stage: "+slowest[0].replaceAll("_"," ")+
+    " · "+Number(slowest[1]).toFixed(1)+" ms. "+
+    (hints[slowest[0]]||"Review the capture log for details."):
+  "No capture timing measurements yet.")+(outcomeText?" Outcomes: "+outcomeText:"");
  $("captureLog").textContent=w.task_logs?.capture||"No capture logs yet";
- $("startInspect").disabled=!!capture.running||
+ $("startInspect").disabled=!w.selected_dataset||!!capture.running||
    summary.training_ready!==true||!!w.tasks?.inspect?.running;
- $("stopInspect").disabled=!w.tasks?.inspect?.running;
- const approved=inspection.passed===true;
- $("labelStatus").textContent=inspection.dataset?
-  (approved?"Structural PASS · ":"Structural FAIL · ")+
-  Object.entries(inspection.splits||{}).map(([name,x])=>
-    name+" "+x.images+" images / "+x.boxes+" boxes").join(" · ")+
-  " · "+(inspection.negative_images??0)+" negatives":
-  summary.status&&summary.training_ready?
-    "Capture finalized ("+summary.status+"). Ready for structural label inspection.":
+ const approved=inspection.passed===true,inspected=!!inspection.dataset;
+ $("inspectionOutcome").textContent=inspected?(approved?"PASS":"FAIL"):"—";
+ $("inspectionOutcomeDetail").textContent=inspected?
+  (approved?"Structural checks passed":"Structural checks found issues"):
+  "Awaiting inspection";
+ for(const [split,valueId,detailId] of [
+  ["train","inspectionTrainImages","inspectionTrainDetail"],
+  ["val","inspectionValImages","inspectionValDetail"],
+  ["test","inspectionTestImages","inspectionTestDetail"]
+ ]){
+  const counts=inspection.splits?.[split]||{};
+  $(valueId).textContent=inspected&&counts.images!=null?String(counts.images):"—";
+  $(detailId).textContent=inspected?
+    String(counts.boxes??0)+" boxes":"Images · boxes";
+ }
+ $("inspectionNegativeImages").textContent=inspected?
+  String(inspection.negative_images??0):"—";
+ $("inspectionNegativeDetail").textContent="Images without detections";
+ $("labelStatus").hidden=inspected;
+ $("labelStatus").textContent=inspected?"":summary.status&&summary.training_ready?
+  "Capture finalized ("+summary.status+"). Ready for structural label inspection.":
   summary.status?
     "Capture finalized ("+summary.status+
     "), but usable training requires paired images/labels and at least one train and val image.":
@@ -2087,17 +2677,21 @@ function renderWorkflow(s){
  }));
  const previousA=$("compareModelA").value,previousB=$("compareModelB").value;
  replaceSelectItems("trainModel",available,w.selected_model);
+ replaceSelectItems("publishModel",available,w.published_model?.source_model||w.selected_model);
+ $("publishModelButton").title=w.published_model?.available?
+  "Currently published: "+(w.published_model.source_model||w.published_model.model_path):
+  "Publish the selected checkpoint to the main simulation";
  replaceSelectItems("compareModelA",available,previousA||w.selected_model);
  const second=available.find(m=>m.value!==$("compareModelA").value);
  replaceSelectItems("compareModelB",available,previousB||(second?.value||""));
- renderCheckboxList("modelChecks","modelSelectAll",
-   (w.models||[]).map(m=>({id:m.id,label:m.name+" · "+m.group})),
-   checkedModels,rec=>(w.models||[]).some(m=>m.id===rec.id&&m.editable));
- $("renameModel").disabled=datasetBusy||checkedModels.size!==1;
- $("deleteModels").disabled=datasetBusy||checkedModels.size===0;
+ renderModelRows(w.models||[],datasetBusy||busy);
  $("modelStatus").textContent=available.length?
    available.length+" checkpoints found. Original pretrains are protected.":
    "No checkpoint: put your renamed .pt files in tools/labs/yolo_lab/models/pretrains/.";
+ $("trainingDatasetSelection").textContent=w.selected_dataset?
+  "Selected dataset for inspection and training: "+w.selected_dataset:
+  "No dataset selected. Choose one in the Dataset tab before training.";
+ syncYoloActionButtons(w,summary);
  const training=w.training||{},m=training.last_metrics||{};
  function metricRow(name){
    const x=Object.entries(m).find(([k])=>k.trim()===name);
@@ -2120,7 +2714,7 @@ function renderWorkflow(s){
  $("comparisonState").textContent=cmp.state?
    "Comparison: "+cmp.state.replaceAll("_"," ")+(cmp.error?" · "+cmp.error:""):
    "Pick two models, then run A/B validation or live detection.";
- const values=[[],[]],metrics=["precision","recall","map50","map5095"];
+
  for(const [idx,slot,upper] of [[0,"a","A"],[1,"b","B"]]){
   const id=selected[idx],item=(w.models||[]).find(m=>m.id===id);
   const report=reports[slot]||{},raw=livemap[slot]||{};
@@ -2136,7 +2730,7 @@ function renderWorkflow(s){
       ["Map50","map50"],["Map95","map5095"]]){
    $("cmp"+upper+field).textContent=fmt(data[name],3);
   }
-  values[idx]=metrics.map(key=>data[key]==null?null:Number(data[key]));
+
   $("cmp"+upper+"Fps").textContent=fmt(live.processed_fps,1);
   $("cmp"+upper+"Latency").textContent=fmt(live.inference_ms,1);
   $("cmp"+upper+"Boxes").textContent=live.detections??"—";
@@ -2155,18 +2749,23 @@ function renderWorkflow(s){
    $("cmp"+upper+"Image").removeAttribute("src");
   }
  }
- drawComparisonPlot(values);
+
  renderComparisonPlots(w);
 }
 async function init(){
  const r=await scStatusRequest("/api/options",{cache:"no-store"});
- if(!r.ok)throw Error("Could not load camera options");
+ if(!r.ok)throw Error("Could not load YOLO Lab settings");
  options=await r.json();
  const status=options.status;
  renderSpawnGeometry(status.spawn_geometry);
- loadCamera(status.saved_camera||status.camera||options.camera_default);
- loadYolo(status.saved_yolo||status.yolo||options.yolo_default);
- await poll();notify("Ready. Save camera settings and YOLO scene settings separately, then Start YOLO inspection scene.");
+ updateCourtVenue(status.lighting?.venue);
+ const loadedSavedYaml=loadSavedYolo(status);
+ if(!loadedSavedYaml)loadYolo(status.yolo||options.yolo_default);
+ await poll();
+ if(last?.saved_yolo&&JSON.stringify(last.saved_yolo)!==JSON.stringify(status.saved_yolo||null)){
+  loadSavedYolo(last);
+ }
+ notify(loadedSavedYaml?"Loaded the latest saved YOLO Lab YAML.":"Loaded default YOLO settings; no saved YAML exists yet.");
  setInterval(()=>poll().catch(()=>{}),1100); // Shared Infrastructure status owns poll failures.
 }
 init().catch(e=>notify(e.message,true));
@@ -2496,7 +3095,6 @@ init().catch(e=>notify(e.message,true));
       group(null,[['odo-load-yaml','Load YAML'],['apply','Save YAML'],['save','Save Result']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
     }else if(lab==='camera'){
-      const nav=q('main > .tabs');existingTabs(nav,[['#cameraTab','#cameraPane','Camera'],['#tagTab','#tagPane','AprilTags']]);
       const camera=byId('cameraPane');if(camera)camera.classList.add('sc-camera-grid');
       const settings=camera&&q(':scope > .card',camera);
       if(settings){
@@ -2509,36 +3107,39 @@ init().catch(e=>notify(e.message,true));
       const tags=byId('tagPane');if(tags){
         tags.classList.add('sc-unboxed');
         const tagLayout=q('.tag-layout',tags);if(tagLayout){
-          tagLayout.classList.add('sc-camera-grid');
-          const cols=qa(':scope > div',tagLayout);cols.forEach(n=>n.classList.add('sc-card'));
-          // Geometry and robot placement are separate cards rather than one long column.
-          const left=cols[0],marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
-          const pose=marker&&splitAt(left,marker,'Robot pose');
-          if(pose){const holder=el('div','sc-stack');left.replaceWith(holder);move(holder,left,pose);pose.classList.add('sc-tag-pose');}
-          if(cols[1])cols[1].classList.add('sc-tag-preview');
+          const cols=qa(':scope > div',tagLayout),left=cols[0],preview=cols[1];
+          if(left)left.classList.add('sc-card');
+          if(preview)preview.classList.add('sc-card','sc-tag-preview');
+          const marker=left&&qa('h3',left).find(n=>n.textContent.includes('Place the robot'));
+          const pose=marker&&splitAt(left,marker,'Robot positioner');
+          if(pose){
+            pose.classList.add('sc-tag-pose');
+            if(preview){
+              const row=el('div','sc-camera-tag-view-row');
+              move(row,pose,preview);
+              const diagnostics=el('div','sc-camera-tag-diagnostics-row');
+              move(diagnostics,byId('tagStreamCard'),byId('tagTfCard'));
+              tagLayout.classList.add('sc-camera-tag-workspace');
+              tagLayout.replaceChildren(left,row,diagnostics);
+            }else left.append(pose);
+          }
         }
       }
-      group('#cameraPane',[['saveCameraYaml','Save YAML'],['publish','Publish']]);
+      group('#cameraPane',[['saveCameraYaml','Save YAML'],['loadCameraYaml','Load YAML'],['publish','Publish']]);
       group('#cameraPane',[['save','Export JSON']]);
-      group('#cameraPane',[['start','Start Sim']]);
       group('#tagPane',[['saveTagYaml','Save YAML'],['publishTags','Publish']]);
-      group('#tagPane',[['startTag','Start Sim']]);
+      group(null,[['start','Start Sim'],['restart','Restart Sim'],['stop','Stop Sim']]);
       group('#tagPane',[['distanceRun','Distance Sweep'],['headingRun','Heading Sweep'],['cancelSweep','Cancel']]);
-      group(null,[['stop','Stop Sim']]);
       group(null,[['toggleGazeboGui','Gazebo']]);
       diagnostics([byId('labRuntimeLogs'),byId('gazeboGuiLogDetail')]);
     }else if(lab==='yolo'){
-      const nav=q('main > .tabs');existingTabs(nav,[['#tabCamera','#cameraPane','Camera'],['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
-      const controls=fromHeading('Lab controls',main);if(controls){
-        const cfg=byId('configStatus');if(cfg)hero.append(cfg);
-      }
+      const nav=q('main > .tabs');existingTabs(nav,[['#tabYolo','#yoloPane','Scene'],['#tabDataset','#datasetPane','Dataset'],['#tabTrain','#trainPane','Training'],['#tabCompare','#comparePane','Comparison']]);
       const throughput=fromHeading('Actual ROS camera throughput',main);
       if(throughput){
         const metrics=q('.metrics',throughput),bridge=byId('bridgeStatus');
         if(metrics){metrics.classList.add('sc-telemetry');afterHero.push(metrics);}
         if(bridge){bridge.hidden=true;hero.append(bridge);}
         throughput.remove();
-        const cameraGrid=q('#cameraPane > .grid');if(cameraGrid)cameraGrid.classList.remove('grid');
       }
       const scene=byId('yoloPane'),spawn=byId('shuttleSpawnCard'),preview=byId('scenePosePreview');
       if(scene&&spawn&&preview){
@@ -2558,18 +3159,21 @@ init().catch(e=>notify(e.message,true));
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#cameraPane',[['saveCamera','Save YAML']]);
-      group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
-      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
-      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      const configGroup=group(null,[
+        ['loadYoloYaml','Load YAML'],
+        ['saveYolo','Save YAML']
+      ]);
+      qa('button',configGroup).forEach(button=>button.dataset.scActionGroup='config');
+      // The component action-bar organizer moves this compound control into
+      // the same config cluster as Load/Save, alongside the model publication.
+      const publishControl=byId('publishModelControl');
+      if(publishControl)actions.append(publishControl);
+      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']]);
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
-      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
-      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
-      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim']]);
+      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']]);
+      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
-      if(controls && !qa('[id]',controls).length)controls.remove();
     }else if(lab==='mesh'){
       const geometry=byId('geometry'),lighting=byId('lighting'),benchmark=byId('benchmark');
       const [inspection,frames]=qa(':scope > .grid > .panel',geometry);
@@ -2698,6 +3302,40 @@ init().catch(e=>notify(e.message,true));
 })();
 </script>
 <!-- SCROBOT_LAB_LAYOUT_END -->
+<script id="yolo-layout-tweaks">
+(function(){
+  function applyYoloLayoutTweaks(){
+    const restart=document.getElementById("restartScene");
+    if(restart)restart.textContent="Restart Lab";
+
+    // Shared action-bar routing assigns generic labels. Keep YAML actions
+    // consistent without modifying the synchronized shared layout source.
+    for(const [id,label] of [
+      ["cancelDataset","Cancel"]
+    ]){
+      const button=document.getElementById(id);
+      if(button)button.textContent=label;
+    }
+
+    // Remove button rows emptied when the shared action bar reparents their controls.
+    document.querySelectorAll("#yoloPane .buttons,#datasetPane .buttons,#trainPane .buttons,#comparePane .buttons").forEach(row=>{
+      if(!row.children.length&&!row.textContent.trim())row.remove();
+    });
+
+    // Return Inspector to the sample selector row after shared action routing.
+    const inspect=document.getElementById("startInspect");
+    const controls=document.querySelector("#inspectionWorkspace .inspection-run-controls");
+    if(inspect&&controls&&inspect.parentElement!==controls)controls.append(inspect);
+
+    const status=document.querySelector(".sc-experiment-status");
+    const sceneMessage=document.getElementById("sceneStatus");
+    if(status&&sceneMessage&&sceneMessage.parentElement!==status)status.append(sceneMessage);
+  }
+  document.addEventListener("scrobot:layout-ready",applyYoloLayoutTweaks,{once:true});
+  document.addEventListener("scrobot:components-ready",applyYoloLayoutTweaks,{once:true});
+  if(document.body?.dataset?.scLayout==="nav2-v1")applyYoloLayoutTweaks();
+})();
+</script>
 <!-- SCROBOT_LAB_COMPONENTS_BEGIN -->
 <script id="scrobot-components">
 /* SCROBOT Laboratory shared interface controls.

@@ -34,6 +34,26 @@
           <optical_frame_id>camera_color_optical_frame</optical_frame_id>
         </camera>
       </sensor>
+      <visual name="robot_proxy">
+        <pose>-0.10 0 -0.18683059 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.35 0.40 0.18</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.30 0.35 0.41 1</ambient>
+          <diffuse>0.30 0.35 0.41 1</diffuse>
+          <specular>0.08 0.08 0.08 1</specular>
+        </material>
+      </visual>
     </link>
+    <plugin filename="gz-sim-pose-publisher-system"
+            name="gz::sim::systems::PosePublisher">
+      <publish_model_pose>true</publish_model_pose>
+      <use_pose_vector_msg>true</use_pose_vector_msg>
+      <update_frequency>30.0</update_frequency>
+      <topic>/yolo/camera/pose</topic>
+    </plugin>
   </model>
 </sdf>

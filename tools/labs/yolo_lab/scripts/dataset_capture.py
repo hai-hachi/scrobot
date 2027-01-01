@@ -7,10 +7,8 @@ import math
 import os
 import random
 import struct
-import subprocess
 import time
 import zlib
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -19,11 +17,17 @@ from shared.experiment_results import run_metadata, write_result
 import cv2
 import numpy as np
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from ros_gz_interfaces.msg import Entity
+from ros_gz_interfaces.srv import SetEntityPose
 from sensor_msgs.msg import CameraInfo, Image
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
+from tf2_msgs.msg import TFMessage
+
+from capture_support import RenderSyncGate, pose_error, summarize_timings
 
 
 def quat_normalize(q):
@@ -193,10 +197,19 @@ class FastYoloDatasetCapture(Node):
         self.declare_parameter('world_name', 'yolo_dataset')
         self.declare_parameter('camera_entity', 'yolo_camera_rig')
         self.declare_parameter('camera_trigger_topic', '/yolo/camera/color/trigger')
+        self.declare_parameter('camera_pose_topic', '/yolo/camera/pose')
+        self.declare_parameter('pose_service_timeout_s', 3.0)
+        self.declare_parameter('pose_service_wait_timeout_s', 8.0)
+        self.declare_parameter('pose_verification_timeout_s', 1.5)
+        self.declare_parameter('pose_position_tolerance_m', 0.01)
+        self.declare_parameter('pose_orientation_tolerance_deg', 1.0)
         self.declare_parameter('trigger_retry_timeout_s', 2.0)
+        self.declare_parameter('camera_startup_trigger_interval_s', 0.75)
         self.declare_parameter('max_trigger_retries', 3)
         self.declare_parameter('max_render_sync_attempts', 8)
+        self.declare_parameter('simulation_rtf_cap', 0.25)
         self.declare_parameter('target_images', 1200)
+        self.declare_parameter('capture_preview_every_n', 5)
         self.declare_parameter('shuttle_count', 40)
         self.declare_parameter('spawn_workers', 8)
 
@@ -223,20 +236,35 @@ class FastYoloDatasetCapture(Node):
         self.declare_parameter('yaw_group_deg', 30.0)
         self.declare_parameter('session_name', '')
         self.declare_parameter('status_json', '')
+        self.declare_parameter('scene_manifest', '')
 
         self.output_dir = Path(
             str(self.get_parameter('output_dir').value)
         ).expanduser().resolve()
+        manifest_value = str(self.get_parameter('scene_manifest').value).strip()
+        self.scene_manifest_path = (
+            Path(manifest_value).expanduser().resolve() if manifest_value else None
+        )
 
         self.world_name = str(self.get_parameter('world_name').value)
         self.camera_entity = str(self.get_parameter('camera_entity').value)
         self.camera_trigger_topic = str(self.get_parameter('camera_trigger_topic').value)
+        self.camera_pose_topic = str(self.get_parameter('camera_pose_topic').value)
+        self.pose_service_timeout_s = max(0.2, float(self.get_parameter('pose_service_timeout_s').value))
+        self.pose_service_wait_timeout_s = max(self.pose_service_timeout_s, float(self.get_parameter('pose_service_wait_timeout_s').value))
+        self.pose_verification_timeout_s = max(0.2, float(self.get_parameter('pose_verification_timeout_s').value))
+        self.pose_position_tolerance_m = max(0.001, float(self.get_parameter('pose_position_tolerance_m').value))
+        self.pose_orientation_tolerance_rad = math.radians(max(0.1, float(self.get_parameter('pose_orientation_tolerance_deg').value)))
+        self.simulation_rtf_cap = min(1.0, max(0.1, float(self.get_parameter('simulation_rtf_cap').value)))
         self.trigger_retry_timeout_s = max(0.2, float(self.get_parameter('trigger_retry_timeout_s').value))
+        self.camera_startup_trigger_interval_s = max(
+            0.25, float(self.get_parameter('camera_startup_trigger_interval_s').value))
         self.max_trigger_retries = max(0, int(self.get_parameter('max_trigger_retries').value))
         self.max_render_sync_attempts = max(2, int(self.get_parameter('max_render_sync_attempts').value))
         self.target_images = max(1, int(self.get_parameter('target_images').value))
+        self.capture_preview_every_n = max(
+            1, int(self.get_parameter('capture_preview_every_n').value))
         self.shuttle_count = max(1, int(self.get_parameter('shuttle_count').value))
-        self.spawn_workers = max(1, int(self.get_parameter('spawn_workers').value))
 
         self.rng = random.Random(int(self.get_parameter('random_seed').value))
         self.positive_pose_fraction = min(
@@ -287,7 +315,6 @@ class FastYoloDatasetCapture(Node):
         # rather than relying on installed legacy scrobot_debug resources.
         repo_root = Path(__file__).resolve().parents[4]
         sim_share = repo_root / 'src/scrobot_simulation'
-        debug_share = repo_root / 'tools/labs/yolo_lab'
 
         # Use the exact visual mesh for labels, but deduplicate its triangle
         # vertices and keep all projection math vectorized. We first reject
@@ -301,16 +328,16 @@ class FastYoloDatasetCapture(Node):
             f'Exact visual-label vertices: {len(self.label_mesh_vertices)} '
             '(deduplicated shuttle.STL)'
         )
-        self.static_shuttle_sdf = (
-            debug_share / 'models' / 'yolo_shuttle_visual' / 'model.sdf'
-        )
-
         self.latest_image = None
         self.latest_image_crc = None
         self.image_seq = 0
         self.camera_info = None
+        self.latest_camera_pose = None
+        self.camera_pose_seq = 0
         self.shuttles = []
         self.scene_spawned = False
+        self.scene_manifest_data = {}
+        self.shuttle_layout_sha256 = None
 
         self.camera_position = np.array(
             [2.0, 0.0, self.camera_height], dtype=np.float64
@@ -322,6 +349,32 @@ class FastYoloDatasetCapture(Node):
         self.color_to_optical_q = quat_from_rpy(-math.pi / 2.0, 0.0, -math.pi / 2.0)
 
         self.waiting_for_fresh_frame = False
+        self.waiting_for_pose_command = False
+        self.waiting_for_pose_verification = False
+        self.pose_future = None
+        self.pending_camera_pose = None
+        self.pose_command_started_wall = None
+        self.pose_service_wait_started_wall = None
+        self.pose_verify_wall_start = None
+        self.pose_seq_before_command = 0
+        self.last_pose_error = None
+        self.pose_verification = None
+        self.capture_started_wall = time.time()
+        self.attempt_started_wall = None
+        self.attempt_active = False
+        self.trigger_calls = 0
+        self.capture_outcomes = {name: 0 for name in (
+            'saved', 'target_view_rejected', 'negative_view_skipped',
+            'rgb_timeout', 'stale_render', 'unstable_render',
+            'pose_service_unavailable', 'pose_service_timeout',
+            'pose_service_rejected', 'pose_mismatch', 'trigger_failed',
+            'capture_interrupted', 'image_decode_failed', 'image_write_failed',
+            'label_write_failed', 'metadata_write_failed')}
+        self.timing_samples = {name: [] for name in (
+            'pose_service_ms', 'pose_verify_ms', 'trigger_ms',
+            'wait_rgb_ms', 'label_ms', 'write_ms', 'preview_ms', 'attempt_ms')}
+        self.last_outcome = None
+        self.last_observed_pose = None
         self.teleport_stamp_ns = 0
         self.frame_index = 0
         self.saved_images = 0
@@ -329,7 +382,12 @@ class FastYoloDatasetCapture(Node):
         self.pose_kind = 'waiting'
         self.finished = False
         self.state = 'WAITING_FOR_CAMERA'
-        self.initial_trigger_sent = False
+        self.camera_startup_ready = False
+        self.camera_startup_trigger_attempts = 0
+        self.camera_startup_trigger_publishes = 0
+        self.camera_startup_last_status_wall = 0.0
+        self.camera_startup_last_log_wall = 0.0
+        self.camera_startup_timer = None
         self.finalized = False
         self.stop_request = self.output_dir / ".finish_early.request"
 
@@ -340,12 +398,10 @@ class FastYoloDatasetCapture(Node):
         requested_status = str(self.get_parameter('status_json').value).strip()
         self.status_json = Path(requested_status).expanduser() if requested_status else None
         self.last_timings = {
-            'teleport_ms': 0.0,
-            'trigger_ms': 0.0,
-            'wait_rgb_ms': 0.0,
-            'label_ms': 0.0,
-            'write_ms': 0.0,
-            'preview_ms': 0.0,
+            'teleport_ms': 0.0, 'pose_service_ms': 0.0,
+            'pose_verify_ms': 0.0, 'trigger_ms': 0.0,
+            'wait_rgb_ms': 0.0, 'label_ms': 0.0,
+            'write_ms': 0.0, 'preview_ms': 0.0, 'attempt_ms': 0.0,
         }
         self.wait_rgb_wall_start = None
         self.last_trigger_wall_time = None
@@ -355,6 +411,7 @@ class FastYoloDatasetCapture(Node):
         self.pre_teleport_crc = None
         self.candidate_render_crc = None
         self.render_sync_attempts = 0
+        self.render_sync_gate = RenderSyncGate(self.max_render_sync_attempts)
 
         self._prepare_output()
 
@@ -363,6 +420,9 @@ class FastYoloDatasetCapture(Node):
             str(self.get_parameter('status_topic').value),
             10,
         )
+        self.trigger_pub = self.create_publisher(Bool, self.camera_trigger_topic, 10)
+        self.set_pose_client = self.create_client(
+            SetEntityPose, f'/world/{self.world_name}/set_pose')
 
         self.create_subscription(
             Image,
@@ -376,16 +436,87 @@ class FastYoloDatasetCapture(Node):
             self.camera_info_cb,
             qos_profile_sensor_data,
         )
+        self.create_subscription(
+            TFMessage, self.camera_pose_topic, self.camera_pose_cb,
+            qos_profile_sensor_data)
 
-        # The ROS timer follows /clock in simulation. It is intentionally
-        # independent of wall-clock RTF so the dataset collector remains
-        # reproducible when Gazebo is capped at 0.25x or another speed.
+        # Startup camera probing must not depend on /clock. Gazebo can be
+        # running while simulated time or the first rendered sensor frame is
+        # still initializing, so retry the trigger on a steady wall clock.
+        self.camera_startup_timer = self.create_timer(
+            self.camera_startup_trigger_interval_s,
+            self._camera_startup_step,
+            clock=Clock(clock_type=ClockType.STEADY_TIME),
+        )
+
+        # Dataset work remains driven by simulation time for reproducibility.
         self.create_timer(0.01, self.capture_step)
 
         self.get_logger().info(
             f'FAST YOLO dataset capture target={self.target_images}, '
             f'shuttles={self.shuttle_count}, output={self.output_dir}'
         )
+        # Publish WAITING_FOR_CAMERA at process startup instead of waiting for
+        # the first state transition (which may never occur on a failed boot).
+        self.publish_status(force=True)
+
+    def _camera_readiness(self):
+        """Return explicit camera input and trigger-bridge startup diagnostics."""
+        trigger_subscribers = (
+            self.trigger_pub.get_subscription_count()
+            if hasattr(self, 'trigger_pub') else 0
+        )
+        return {
+            'rgb_received': self.latest_image is not None,
+            'camera_info_received': self.camera_info is not None,
+            'trigger_bridge_subscribers': trigger_subscribers,
+            'startup_trigger_attempts': self.camera_startup_trigger_attempts,
+            'startup_trigger_publishes': self.camera_startup_trigger_publishes,
+            'ready': self.camera_startup_ready,
+        }
+
+    def _camera_startup_step(self):
+        """Retry camera triggers on steady time until RGB and CameraInfo arrive."""
+        if self.finished or self.camera_startup_ready:
+            if self.camera_startup_timer is not None:
+                self.camera_startup_timer.cancel()
+            return
+
+        rgb_ready = self.latest_image is not None
+        info_ready = self.camera_info is not None
+        if rgb_ready and info_ready:
+            self.camera_startup_ready = True
+            if self.camera_startup_timer is not None:
+                self.camera_startup_timer.cancel()
+            self._set_state('CAMERA_READY')
+            self.get_logger().info(
+                'Camera startup ready: RGB and CameraInfo received after '
+                f'{self.camera_startup_trigger_publishes} trigger publish(es).'
+            )
+            return
+
+        self.camera_startup_trigger_attempts += 1
+        published = self._trigger_camera()
+        if published:
+            self.camera_startup_trigger_publishes += 1
+            self._set_state('WAITING_FOR_CAMERA')
+
+        now = time.monotonic()
+        if now - self.camera_startup_last_status_wall >= 2.0:
+            self.camera_startup_last_status_wall = now
+            self.publish_status(force=True, log=False)
+
+        if now - self.camera_startup_last_log_wall >= 5.0:
+            self.camera_startup_last_log_wall = now
+            trigger_subscribers = self.trigger_pub.get_subscription_count()
+            self.get_logger().warning(
+                'Camera startup still waiting: '
+                f'RGB={"ready" if rgb_ready else "missing"}, '
+                f'CameraInfo={"ready" if info_ready else "missing"}, '
+                f'trigger_bridge_subscribers={trigger_subscribers}, '
+                f'trigger_attempts={self.camera_startup_trigger_attempts}, '
+                f'trigger_publishes={self.camera_startup_trigger_publishes}.'
+            )
 
     def _prepare_output(self):
         for split in ('train', 'val', 'test'):
@@ -405,17 +536,20 @@ class FastYoloDatasetCapture(Node):
         if not self.metadata_path.exists():
             with self.metadata_path.open('w', newline='') as f:
                 csv.writer(f).writerow([
-                    'frame',
-                    'session',
-                    'split',
-                    'camera_x',
-                    'camera_y',
-                    'camera_yaw_rad',
-                    'boxes',
-                    'focus_boxes',
-                    'group_key',
-                    'image_seq',
-                    'image_crc32',
+                    'frame', 'session', 'split', 'camera_x', 'camera_y',
+                    'camera_yaw_rad', 'boxes', 'focus_boxes', 'group_key',
+                    'image_seq', 'image_crc32',
+                ])
+        self.attempts_path = self.output_dir / 'capture_attempts.csv'
+        if not self.attempts_path.exists():
+            with self.attempts_path.open('w', newline='') as f:
+                csv.writer(f).writerow([
+                    'attempt', 'outcome', 'pose_kind', 'requested_x', 'requested_y',
+                    'requested_z', 'requested_yaw_rad', 'observed_x', 'observed_y',
+                    'observed_z', 'position_error_m', 'orientation_error_rad',
+                    'trigger_calls', 'render_sync_frames', 'image_seq', 'image_crc32',
+                    'pose_service_ms', 'pose_verify_ms', 'trigger_ms', 'wait_rgb_ms',
+                    'label_ms', 'write_ms', 'preview_ms', 'attempt_ms',
                 ])
 
     def image_cb(self, msg):
@@ -426,6 +560,21 @@ class FastYoloDatasetCapture(Node):
     def camera_info_cb(self, msg):
         if msg.width > 0 and msg.height > 0 and len(msg.k) >= 9:
             self.camera_info = msg
+
+    def camera_pose_cb(self, msg):
+        for transform in msg.transforms:
+            child = str(transform.child_frame_id).strip('/').split('/')[-1]
+            if child != self.camera_entity:
+                continue
+            t = transform.transform.translation
+            q = transform.transform.rotation
+            self.latest_camera_pose = {
+                'position': (float(t.x), float(t.y), float(t.z)),
+                'quaternion': (float(q.x), float(q.y), float(q.z), float(q.w)),
+                'received_wall': time.perf_counter(),
+            }
+            self.camera_pose_seq += 1
+            break
 
     @staticmethod
     def _image_stamp_ns(msg):
@@ -446,105 +595,70 @@ class FastYoloDatasetCapture(Node):
             return False
         return abs(x) >= self.net_exclusion_x
 
-    def _sample_shuttle_layout(self):
-        half_l = self.court_length * 0.5 - 0.15
-        half_w = self.court_width * 0.5 - 0.15
-
-        cluster_centers = [
-            (
-                self.rng.uniform(-half_l, half_l),
-                self.rng.uniform(-half_w, half_w),
+    def _load_scene_shuttles(self):
+        """Load label geometry for static shuttles already present in the SDF."""
+        self._set_state('LOADING_STATIC_SHUTTLES')
+        if self.scene_manifest_path is None or not self.scene_manifest_path.is_file():
+            raise RuntimeError(
+                'Dataset scene manifest is missing; rebuild the dataset world before capture.'
             )
-            for _ in range(6)
-        ]
+        try:
+            manifest = json.loads(
+                self.scene_manifest_path.read_text(encoding='utf-8'))
+        except (OSError, ValueError) as exc:
+            raise RuntimeError('Dataset scene manifest is invalid: ' + str(exc)) from exc
+        if (not isinstance(manifest, dict)
+                or manifest.get('world') != self.world_name
+                or manifest.get('camera_entity') != self.camera_entity):
+            raise RuntimeError('Dataset scene manifest does not match the active Gazebo world')
 
-        specs = []
-        for index in range(self.shuttle_count):
-            if self.rng.random() < 0.35:
-                cx, cy = self.rng.choice(cluster_centers)
-                x = max(-half_l, min(half_l, self.rng.gauss(cx, 0.30)))
-                y = max(-half_w, min(half_w, self.rng.gauss(cy, 0.30)))
-            else:
-                x = self.rng.uniform(-half_l, half_l)
-                y = self.rng.uniform(-half_w, half_w)
+        self.scene_manifest_data = manifest
+        entries = manifest.get('shuttles')
+        if not isinstance(entries, list) or len(entries) != self.shuttle_count:
+            raise RuntimeError(
+                'Dataset scene manifest shuttle count does not match capture settings'
+            )
 
-            yaw = self.rng.uniform(-math.pi, math.pi)
-            pitch = math.pi / 2.0
-            q = quat_from_rpy(0.0, pitch, yaw)
-            shuttle_t = np.array([x, y, self.shuttle_z], dtype=np.float64)
-            shuttle_r = quat_to_rotmat(q)
+        layout_bytes = json.dumps(entries, sort_keys=True, separators=(',', ':')).encode('utf-8')
+        self.shuttle_layout_sha256 = hashlib.sha256(layout_bytes).hexdigest()
+        loaded = []
+        for index, entry in enumerate(entries):
+            expected_name = f'yolo_shuttle_{index:03d}'
+            if not isinstance(entry, dict) or entry.get('name') != expected_name:
+                raise RuntimeError('Dataset scene manifest has invalid shuttle names')
+            try:
+                position = np.array([
+                    float(entry['x']), float(entry['y']), float(entry['z'])
+                ], dtype=np.float64)
+                roll = float(entry['roll_rad'])
+                pitch = float(entry['pitch_rad'])
+                yaw = float(entry['yaw_rad'])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise RuntimeError(
+                    f'Invalid pose for {expected_name} in dataset scene manifest'
+                ) from exc
+            if not (np.isfinite(position).all()
+                    and math.isfinite(roll) and math.isfinite(pitch)
+                    and math.isfinite(yaw)):
+                raise RuntimeError(
+                    f'Non-finite pose for {expected_name} in dataset scene manifest'
+                )
+            q = quat_from_rpy(roll, pitch, yaw)
             world_vertices = (
-                (shuttle_r @ self.label_mesh_vertices.T).T + shuttle_t
+                (quat_to_rotmat(q) @ self.label_mesh_vertices.T).T + position
             )
-            specs.append({
-                'name': f'yolo_shuttle_{index:03d}',
-                't': shuttle_t,
-                'q': q,
+            loaded.append({
+                'name': expected_name, 't': position, 'q': q,
                 'world_vertices': world_vertices,
-                'roll': 0.0,
-                'pitch': pitch,
-                'yaw': yaw,
+                'roll': roll, 'pitch': pitch, 'yaw': yaw,
             })
 
-        return specs
-
-    def _spawn_one(self, spec):
-        t = spec['t']
-        cmd = [
-            'ros2', 'run', 'ros_gz_sim', 'create',
-            '-world', self.world_name,
-            '-name', spec['name'],
-            '-file', str(self.static_shuttle_sdf),
-            '-x', f'{t[0]:.9f}',
-            '-y', f'{t[1]:.9f}',
-            '-z', f'{t[2]:.9f}',
-            '-R', f"{spec['roll']:.9f}",
-            '-P', f"{spec['pitch']:.9f}",
-            '-Y', f"{spec['yaw']:.9f}",
-        ]
-
-        result = subprocess.run(
-            cmd,
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"{spec['name']} spawn failed: {result.stdout.strip()}"
-            )
-
-    def _spawn_scene(self):
-        self._set_state('SPAWNING_STATIC_SHUTTLES')
-        specs = self._sample_shuttle_layout()
-
-        failures = []
-        workers = min(self.spawn_workers, len(specs))
-        with ThreadPoolExecutor(max_workers=workers) as executor:
-            futures = {
-                executor.submit(self._spawn_one, spec): spec
-                for spec in specs
-            }
-            for future in as_completed(futures):
-                spec = futures[future]
-                try:
-                    future.result()
-                except Exception as exc:
-                    failures.append(str(exc))
-
-        if failures:
-            for failure in failures[:5]:
-                self.get_logger().error(failure)
-            raise RuntimeError(
-                f'{len(failures)} static shuttle spawns failed.'
-            )
-
-        self.shuttles = specs
+        self.shuttles = loaded
         self.scene_spawned = True
         self._set_state('STATIC_SCENE_READY')
         self.get_logger().info(
-            f'Spawned {len(self.shuttles)} static visual-only shuttles.'
+            f'Loaded {len(self.shuttles)} static visual-only shuttles '
+            'from the dataset world manifest.'
         )
 
     def _sample_random_camera_pose(self):
@@ -605,91 +719,164 @@ class FastYoloDatasetCapture(Node):
         return None
 
     def _trigger_camera(self):
+        """Trigger one RGB render over the persistent ROS-Gazebo bridge."""
         t0 = time.perf_counter()
-        cmd = [
-            'gz', 'topic',
-            '-t', self.camera_trigger_topic,
-            '-m', 'gz.msgs.Boolean',
-            '-p', 'data: true',
-        ]
-        result = subprocess.run(
-            cmd,
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-        self.last_timings['trigger_ms'] = (time.perf_counter() - t0) * 1000.0
-        if result.returncode != 0:
-            self._set_state('CAMERA_TRIGGER_FAILED')
-            self.get_logger().error(
-                'Camera trigger failed: ' + result.stdout.strip()
-            )
+        if self.trigger_pub.get_subscription_count() < 1:
+            self.last_timings['trigger_ms'] += (
+                time.perf_counter() - t0) * 1000.0
+            self._set_state('WAITING_FOR_TRIGGER_BRIDGE')
             return False
+        message = Bool()
+        message.data = True
+        self.trigger_pub.publish(message)
+        self.last_timings['trigger_ms'] += (
+            time.perf_counter() - t0) * 1000.0
+        self.trigger_calls += 1
         self.last_trigger_wall_time = time.perf_counter()
         return True
 
     def _teleport_camera(self, position, yaw):
-        t0 = time.perf_counter()
+        """Queue a persistent ROS SetEntityPose service request."""
         q = quat_from_rpy(0.0, self.camera_pitch, yaw)
+        self.pending_camera_pose = (
+            np.asarray(position, dtype=np.float64), float(yaw), q)
+        self.pose_seq_before_command = self.camera_pose_seq
+        self.pose_service_wait_started_wall = time.perf_counter()
+        self.pose_command_started_wall = None
+        self.pose_future = None
+        self.waiting_for_pose_command = True
+        self.waiting_for_pose_verification = False
+        self.waiting_for_fresh_frame = True
+        self.trigger_retry_count = 0
+        self._set_state('WAITING_FOR_POSE_SERVICE')
+        self._send_pose_request_if_ready()
+        return True
 
-        request = (
-            f'name: "{self.camera_entity}", '
-            f'position: {{x: {position[0]:.9f}, y: {position[1]:.9f}, z: {position[2]:.9f}}}, '
-            f'orientation: {{x: {q[0]:.12f}, y: {q[1]:.12f}, '
-            f'z: {q[2]:.12f}, w: {q[3]:.12f}}}'
-        )
+    def _send_pose_request_if_ready(self):
+        if not self.waiting_for_pose_command or self.pose_future is not None:
+            return
+        if not self.set_pose_client.service_is_ready():
+            return
+        position, _yaw, q = self.pending_camera_pose
+        request = SetEntityPose.Request()
+        request.entity.type = Entity.MODEL
+        request.entity.name = self.camera_entity
+        request.pose.position.x = float(position[0])
+        request.pose.position.y = float(position[1])
+        request.pose.position.z = float(position[2])
+        (request.pose.orientation.x,
+         request.pose.orientation.y,
+         request.pose.orientation.z,
+         request.pose.orientation.w) = q
+        self.pose_command_started_wall = time.perf_counter()
+        self.pose_future = self.set_pose_client.call_async(request)
+        self._set_state('SETTING_CAMERA_POSE')
 
-        cmd = [
-            'gz', 'service',
-            '-s', f'/world/{self.world_name}/set_pose',
-            '--reqtype', 'gz.msgs.Pose',
-            '--reptype', 'gz.msgs.Boolean',
-            '--timeout', '2000',
-            '--req', request,
-        ]
-
-        result = subprocess.run(
-            cmd,
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-
-        self.last_timings['teleport_ms'] = (time.perf_counter() - t0) * 1000.0
-        if result.returncode != 0:
-            self._set_state('CAMERA_TELEPORT_FAILED')
-            self.get_logger().error(
-                'Camera set_pose failed: ' + result.stdout.strip()
-            )
+    def _handle_pose_command(self):
+        if not self.waiting_for_pose_command:
             return False
+        if self.pose_future is None:
+            self._send_pose_request_if_ready()
+            if (time.perf_counter() - self.pose_service_wait_started_wall
+                    >= self.pose_service_wait_timeout_s):
+                self._finish_attempt('pose_service_unavailable')
+                self._set_state('POSE_SERVICE_UNAVAILABLE')
+            return True
+        if not self.pose_future.done():
+            if (time.perf_counter() - self.pose_command_started_wall
+                    >= self.pose_service_timeout_s):
+                self.pose_future.cancel()
+                self._finish_attempt('pose_service_timeout')
+                self._set_state('POSE_SERVICE_TIMEOUT')
+            return True
+        try:
+            response = self.pose_future.result()
+        except Exception as exc:
+            self.get_logger().error(f'Camera set_pose service failed: {exc}')
+            self._finish_attempt('pose_service_rejected')
+            self._set_state('CAMERA_TELEPORT_FAILED')
+            return True
 
+        elapsed = (time.perf_counter() - self.pose_command_started_wall) * 1000.0
+        self.last_timings['pose_service_ms'] = elapsed
+        self.last_timings['teleport_ms'] = elapsed
+        if response is None or not response.success:
+            self.get_logger().error('Gazebo rejected the camera set_pose request')
+            self._finish_attempt('pose_service_rejected')
+            self._set_state('CAMERA_TELEPORT_FAILED')
+            return True
+
+        position, yaw, q = self.pending_camera_pose
         self.camera_position = position
         self.camera_yaw = yaw
         self.camera_color_q = q
         self.teleport_stamp_ns = self.get_clock().now().nanoseconds
-        self.trigger_retry_count = 0
+        self.waiting_for_pose_command = False
+        self.waiting_for_pose_verification = True
+        self.pose_verify_wall_start = time.perf_counter()
+        self._set_state('WAITING_FOR_POSE_CONFIRMATION')
+        return True
 
-        # A fresh camera message is not proof that Ogre rendered the new pose:
-        # Gazebo can publish the previous pixels again after set_pose. Record the
-        # exact pre-teleport image content, then require a changed render followed
-        # by a second identical render before pairing it with labels.
-        self.pre_teleport_crc = self.latest_image_crc
-        self.candidate_render_crc = None
-        self.render_sync_attempts = 0
-        self.trigger_phase = 'wait_change'
-        self.trigger_image_seq = self.image_seq
-        if not self._trigger_camera():
+    def _handle_pose_verification(self):
+        if not self.waiting_for_pose_verification:
             return False
+        elapsed = time.perf_counter() - self.pose_verify_wall_start
+        if self.camera_pose_seq > self.pose_seq_before_command and self.latest_camera_pose:
+            observed = self.latest_camera_pose
+            try:
+                position_error, angle_error = pose_error(
+                    self.camera_position, self.camera_color_q,
+                    observed['position'], observed['quaternion'])
+            except ValueError as exc:
+                self.get_logger().warning(f'Invalid Gazebo camera pose: {exc}')
+                position_error, angle_error = math.inf, math.inf
+            self.last_pose_error = {
+                'position_m': position_error, 'orientation_rad': angle_error}
+            self.last_observed_pose = observed
+            if (position_error <= self.pose_position_tolerance_m
+                    and angle_error <= self.pose_orientation_tolerance_rad):
+                self.last_timings['pose_verify_ms'] = elapsed * 1000.0
+                self.pose_verification = {
+                    'position_error_m': position_error,
+                    'orientation_error_rad': angle_error,
+                    'passed': True,
+                }
+                self.waiting_for_pose_verification = False
+                self.pre_teleport_crc = self.latest_image_crc
+                self.candidate_render_crc = None
+                self.render_sync_gate.begin(self.pre_teleport_crc)
+                self.render_sync_attempts = 0
+                self.trigger_phase = 'wait_change'
+                self.trigger_image_seq = self.image_seq
+                if not self._trigger_camera():
+                    self._finish_attempt('trigger_failed')
+                    self._set_state('CAMERA_TRIGGER_FAILED')
+                    return True
+                self.wait_rgb_wall_start = time.perf_counter()
+                self._set_state('WAITING_FOR_RENDER_CHANGE')
+                return True
 
-        self.waiting_for_fresh_frame = True
-        self.wait_rgb_wall_start = time.perf_counter()
-        self._set_state('WAITING_FOR_RENDER_CHANGE')
+        if elapsed >= self.pose_verification_timeout_s:
+            self.last_timings['pose_verify_ms'] = elapsed * 1000.0
+            self.pose_verification = {
+                **(self.last_pose_error or {}), 'passed': False}
+            self.get_logger().warning(
+                'Gazebo camera pose did not match the requested pose before timeout')
+            self._finish_attempt('pose_mismatch')
+            self._set_state('CAMERA_POSE_MISMATCH')
         return True
 
     def _next_view(self):
         self.pose_attempts += 1
+        self.attempt_active = True
+        self.attempt_started_wall = time.perf_counter()
+        self.trigger_calls = 0
+        for key in self.last_timings:
+            self.last_timings[key] = 0.0
+        self.last_trigger_wall_time = None
+        self.pose_verification = None
+        self.last_pose_error = None
+        self.last_observed_pose = None
 
         if self.rng.random() < self.positive_pose_fraction:
             sampled = self._sample_target_camera_pose()
@@ -798,6 +985,75 @@ class FastYoloDatasetCapture(Node):
 
         return split, key
 
+    def _atomic_write(self, path, payload):
+        path = Path(path)
+        temporary = path.with_name(path.name + '.tmp')
+        try:
+            temporary.write_bytes(payload)
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    def _finish_attempt(self, outcome):
+        if not self.attempt_active:
+            return
+        elapsed = ((time.perf_counter() - self.attempt_started_wall) * 1000.0
+                   if self.attempt_started_wall is not None else 0.0)
+        self.last_timings['attempt_ms'] = elapsed
+        self.last_outcome = outcome
+        self.capture_outcomes.setdefault(outcome, 0)
+        self.capture_outcomes[outcome] += 1
+        for key, values in self.timing_samples.items():
+            value = float(self.last_timings.get(key, 0.0))
+            if key == 'attempt_ms' or value > 0.0:
+                values.append(value)
+
+        requested = self.pending_camera_pose
+        requested_xyz = requested[0] if requested else self.camera_position
+        requested_yaw = requested[1] if requested else self.camera_yaw
+        observed_xyz = (self.last_observed_pose or {}).get('position', ('', '', ''))
+        pose_error_data = self.last_pose_error or {}
+        row = [
+            self.pose_attempts, outcome, self.pose_kind,
+            *[f'{float(v):.8f}' for v in requested_xyz],
+            f'{float(requested_yaw):.8f}',
+            *[f'{float(v):.8f}' if v != '' else '' for v in observed_xyz],
+            pose_error_data.get('position_m', ''),
+            pose_error_data.get('orientation_rad', ''),
+            self.trigger_calls, self.render_sync_attempts, self.image_seq,
+            f'{self.latest_image_crc:08x}' if self.latest_image_crc is not None else '',
+            self.last_timings.get('pose_service_ms', 0.0),
+            self.last_timings.get('pose_verify_ms', 0.0),
+            self.last_timings.get('trigger_ms', 0.0),
+            self.last_timings.get('wait_rgb_ms', 0.0),
+            self.last_timings.get('label_ms', 0.0),
+            self.last_timings.get('write_ms', 0.0),
+            self.last_timings.get('preview_ms', 0.0), elapsed,
+        ]
+        try:
+            with self.attempts_path.open('a', newline='') as stream:
+                csv.writer(stream).writerow(row)
+        except OSError as exc:
+            self.get_logger().error(
+                f'Unable to append capture attempt telemetry: {exc}')
+
+        self.attempt_active = False
+        self.attempt_started_wall = None
+        self.waiting_for_fresh_frame = False
+        self.waiting_for_pose_command = False
+        self.waiting_for_pose_verification = False
+        self.pose_future = None
+        self.pending_camera_pose = None
+        self.pose_command_started_wall = None
+        self.pose_service_wait_started_wall = None
+        self.pose_verify_wall_start = None
+        self.wait_rgb_wall_start = None
+        self.last_trigger_wall_time = None
+        self.trigger_retry_count = 0
+        self.trigger_phase = 'idle'
+        self.render_sync_gate.phase = 'idle'
+        self.publish_status(force=True)
+
     def _save_current_frame(self):
         label_t0 = time.perf_counter()
         camera_t, camera_q = self._camera_optical_pose()
@@ -823,12 +1079,12 @@ class FastYoloDatasetCapture(Node):
         ) * 1000.0
 
         if self.pose_kind == 'target' and focus_boxes <= 0:
-            self.waiting_for_fresh_frame = False
+            self._finish_attempt('target_view_rejected')
             self._set_state('TARGET_VIEW_REJECTED')
             return
 
         if not boxes and self.rng.random() >= self.negative_keep_probability:
-            self.waiting_for_fresh_frame = False
+            self._finish_attempt('negative_view_skipped')
             self._set_state('NEGATIVE_VIEW_SKIPPED')
             return
 
@@ -841,69 +1097,86 @@ class FastYoloDatasetCapture(Node):
 
         try:
             bgr = image_to_bgr(self.latest_image)
-        except RuntimeError as exc:
-            self.get_logger().error(str(exc))
-            self.waiting_for_fresh_frame = False
+        except (RuntimeError, ValueError, cv2.error) as exc:
+            self.get_logger().error(f'Unable to decode camera RGB frame: {exc}')
+            self._finish_attempt('image_decode_failed')
             return
 
-        if not cv2.imwrite(
-            str(img_path),
-            bgr,
-            [int(cv2.IMWRITE_JPEG_QUALITY), self.jpeg_quality],
-        ):
-            self.get_logger().error(f'Failed to write {img_path}')
-            self.waiting_for_fresh_frame = False
+        encoded_ok, encoded = cv2.imencode(
+            '.jpg', bgr,
+            [int(cv2.IMWRITE_JPEG_QUALITY), self.jpeg_quality])
+        if not encoded_ok:
+            self.get_logger().error(f'Failed to encode {img_path}')
+            self._finish_attempt('image_write_failed')
             return
 
-        with label_path.open('w') as f:
-            for xc, yc, w, h, _ in boxes:
-                f.write(f'0 {xc:.8f} {yc:.8f} {w:.8f} {h:.8f}\n')
+        label_text = ''.join(
+            f'0 {xc:.8f} {yc:.8f} {w:.8f} {h:.8f}\n'
+            for xc, yc, w, h, _ in boxes)
 
-        with self.metadata_path.open('a', newline='') as f:
-            csv.writer(f).writerow([
-                stem,
-                self.session_name,
-                split,
-                f'{self.camera_position[0]:.6f}',
-                f'{self.camera_position[1]:.6f}',
-                f'{self.camera_yaw:.6f}',
-                len(boxes),
-                focus_boxes,
-                group_key,
-                self.image_seq,
-                f'{self.latest_image_crc:08x}' if self.latest_image_crc is not None else '',
-            ])
+        try:
+            self._atomic_write(img_path, encoded.tobytes())
+        except OSError as exc:
+            self.get_logger().error(f'Failed to commit image {img_path}: {exc}')
+            self._finish_attempt('image_write_failed')
+            return
+
+        try:
+            self._atomic_write(label_path, label_text.encode('utf-8'))
+        except OSError as exc:
+            img_path.unlink(missing_ok=True)
+            label_path.unlink(missing_ok=True)
+            self.get_logger().error(f'Failed to commit label {label_path}: {exc}')
+            self._finish_attempt('label_write_failed')
+            return
+
+        try:
+            with self.metadata_path.open('a', newline='') as f:
+                csv.writer(f).writerow([
+                    stem, self.session_name, split,
+                    f'{self.camera_position[0]:.6f}',
+                    f'{self.camera_position[1]:.6f}',
+                    f'{self.camera_yaw:.6f}', len(boxes), focus_boxes,
+                    group_key, self.image_seq,
+                    f'{self.latest_image_crc:08x}' if self.latest_image_crc is not None else '',
+                ])
+        except OSError as exc:
+            img_path.unlink(missing_ok=True)
+            label_path.unlink(missing_ok=True)
+            self.get_logger().error(f'Failed to append frame metadata: {exc}')
+            self._finish_attempt('metadata_write_failed')
+            return
 
         self.last_timings['write_ms'] = (
             time.perf_counter() - write_t0
         ) * 1000.0
-        if self.wait_rgb_wall_start is not None:
-            self.last_timings['wait_rgb_ms'] = (
-                time.perf_counter() - self.wait_rgb_wall_start
-            ) * 1000.0
-            self.wait_rgb_wall_start = None
-
         self.frame_index += 1
         self.saved_images += 1
         self.last_saved_split = split
         self.last_saved_boxes = len(boxes)
         self.last_saved_focus_boxes = focus_boxes
-        preview_t0 = time.perf_counter()
-        try:
-            write_labeled_preview(bgr, boxes, self.output_dir, split, stem,
-                                  self.saved_images)
-        except (OSError, ValueError, cv2.error) as exc:
-            # Never lose a successfully committed image/label pair just
-            # because its small dashboard preview could not be produced.
-            self.get_logger().warning(f"Live label preview failed: {exc}")
-        finally:
-            self.last_timings['preview_ms'] = (
-                time.perf_counter() - preview_t0) * 1000.0
-        self.waiting_for_fresh_frame = False
+        should_refresh_preview = (
+            self.saved_images % self.capture_preview_every_n == 0
+            or self.saved_images >= self.target_images)
+        if should_refresh_preview:
+            preview_t0 = time.perf_counter()
+            try:
+                write_labeled_preview(bgr, boxes, self.output_dir, split, stem,
+                                      self.saved_images)
+            except (OSError, ValueError, cv2.error) as exc:
+                # Never lose a committed training image/label pair because its
+                # lower-resolution dashboard preview failed.
+                self.get_logger().warning(f"Live label preview failed: {exc}")
+            finally:
+                self.last_timings['preview_ms'] = (
+                    time.perf_counter() - preview_t0) * 1000.0
+        else:
+            self.last_timings['preview_ms'] = 0.0
         self.pre_teleport_crc = None
         self.candidate_render_crc = None
         self.render_sync_attempts = 0
         self._set_state('FRAME_SAVED')
+        self._finish_attempt('saved')
 
         self.get_logger().info(
             'FRAME '
@@ -935,6 +1208,8 @@ class FastYoloDatasetCapture(Node):
     def _trigger_for_render_sync(self, state):
         self.trigger_image_seq = self.image_seq
         if not self._trigger_camera():
+            self._finish_attempt('trigger_failed')
+            self._set_state('CAMERA_TRIGGER_FAILED')
             return False
         self._set_state(state)
         return True
@@ -970,73 +1245,48 @@ class FastYoloDatasetCapture(Node):
         self.last_trigger_wall_time = None
         self.trigger_retry_count = 0
         self.trigger_phase = 'idle'
+        self._finish_attempt('rgb_timeout')
         self._set_state('RGB_TIMEOUT_SKIP_VIEW')
         return True
 
     def _handle_render_sync_frame(self):
-        current_crc = self.latest_image_crc
-        self.render_sync_attempts += 1
         self.trigger_retry_count = 0
+        decision = self.render_sync_gate.observe(self.latest_image_crc)
+        self.render_sync_attempts = self.render_sync_gate.attempts
+        self.trigger_phase = self.render_sync_gate.phase
 
-        if self.trigger_phase == 'wait_change':
-            if current_crc == self.pre_teleport_crc:
-                if self.render_sync_attempts >= self.max_render_sync_attempts:
-                    self.get_logger().warning(
-                        'Camera pixels never changed after set_pose; '
-                        'skipping this viewpoint.'
-                    )
-                    self.waiting_for_fresh_frame = False
-                    self.wait_rgb_wall_start = None
-                    self.last_trigger_wall_time = None
-                    self.trigger_phase = 'idle'
-                    self._set_state('STALE_RENDER_SKIP_VIEW')
-                    return False
-
-                self.get_logger().warning(
-                    f'Stale pre-teleport RGB repeated; requesting another render '
-                    f'({self.render_sync_attempts}/{self.max_render_sync_attempts}).'
-                )
-                self._trigger_for_render_sync('WAITING_FOR_RENDER_CHANGE')
-                return False
-
-            # Pixels have changed: this is a candidate render of the new pose.
-            # Require one more trigger to return exactly the same pixels before
-            # accepting it as a stable render.
-            self.candidate_render_crc = current_crc
-            self.trigger_phase = 'wait_stable'
+        if decision == 'trigger_change':
+            self._trigger_for_render_sync('WAITING_FOR_RENDER_CHANGE')
+            return False
+        if decision == 'trigger_stable':
+            self.candidate_render_crc = self.render_sync_gate.candidate_crc
             self._trigger_for_render_sync('WAITING_FOR_RENDER_STABLE')
             return False
-
-        if self.trigger_phase == 'wait_stable':
-            if current_crc == self.candidate_render_crc:
-                self.last_trigger_wall_time = None
-                self.trigger_retry_count = 0
-                self.trigger_phase = 'idle'
-                return True
-
-            if self.render_sync_attempts >= self.max_render_sync_attempts:
-                self.get_logger().warning(
-                    'Rendered RGB never stabilized after set_pose; '
-                    'skipping this viewpoint.'
-                )
-                self.waiting_for_fresh_frame = False
+        if decision == 'accepted':
+            self.last_trigger_wall_time = None
+            self.trigger_phase = 'idle'
+            if self.wait_rgb_wall_start is not None:
+                self.last_timings['wait_rgb_ms'] = (
+                    time.perf_counter() - self.wait_rgb_wall_start) * 1000.0
                 self.wait_rgb_wall_start = None
-                self.last_trigger_wall_time = None
-                self.trigger_phase = 'idle'
-                self._set_state('UNSTABLE_RENDER_SKIP_VIEW')
-                return False
-
-            # The renderer changed again between confirmation frames. Treat the
-            # newest frame as the candidate and ask for another confirmation.
-            self.candidate_render_crc = current_crc
-            self._trigger_for_render_sync('WAITING_FOR_RENDER_STABLE')
+            return True
+        if decision == 'stale':
+            self.get_logger().warning(
+                'Camera pixels never changed after the verified set_pose; skipping view.')
+            self._finish_attempt('stale_render')
+            self._set_state('STALE_RENDER_SKIP_VIEW')
+            return False
+        if decision == 'unstable':
+            self.get_logger().warning(
+                'Rendered RGB never stabilized after set_pose; skipping view.')
+            self._finish_attempt('unstable_render')
+            self._set_state('UNSTABLE_RENDER_SKIP_VIEW')
             return False
 
         self.get_logger().warning(
-            f'Unexpected render-sync phase {self.trigger_phase}; skipping view.'
-        )
-        self.waiting_for_fresh_frame = False
-        self.trigger_phase = 'idle'
+            f'Unexpected render-sync phase {self.trigger_phase}; skipping view.')
+        self._finish_attempt('unstable_render')
+        self._set_state('UNEXPECTED_RENDER_SYNC_PHASE')
         return False
 
     def capture_step(self):
@@ -1049,15 +1299,12 @@ class FastYoloDatasetCapture(Node):
             rclpy.try_shutdown()
             return
 
-        if self.latest_image is None or self.camera_info is None:
-            self._set_state('WAITING_FOR_CAMERA')
-            if not self.initial_trigger_sent:
-                self.initial_trigger_sent = self._trigger_camera()
+        if not self.camera_startup_ready:
             return
 
         if not self.scene_spawned:
             try:
-                self._spawn_scene()
+                self._load_scene_shuttles()
             except Exception as exc:
                 self._set_state('STATIC_SCENE_SPAWN_FAILED')
                 self.get_logger().error(str(exc))
@@ -1065,6 +1312,13 @@ class FastYoloDatasetCapture(Node):
 
         if not self.waiting_for_fresh_frame:
             self._next_view()
+            return
+
+        if self.waiting_for_pose_command:
+            self._handle_pose_command()
+            return
+        if self.waiting_for_pose_verification:
+            self._handle_pose_verification()
             return
 
         if self.image_seq <= self.trigger_image_seq:
@@ -1087,6 +1341,8 @@ class FastYoloDatasetCapture(Node):
         if self.finalized:
             return
 
+        if self.attempt_active:
+            self._finish_attempt('capture_interrupted')
         self.finalized = True
 
         counts = {}
@@ -1110,6 +1366,11 @@ class FastYoloDatasetCapture(Node):
             and all(c['images'] == c['labels'] for c in counts.values())
         )
 
+        finished_wall = time.time()
+        wall_duration_s = max(0.0, finished_wall - self.capture_started_wall)
+        capture_attempts = sum(self.capture_outcomes.values())
+        capture_yield_rate = (self.capture_outcomes.get('saved', 0) / capture_attempts if capture_attempts else 0.0)
+        manifest = self.scene_manifest_data if isinstance(self.scene_manifest_data, dict) else {}
         summary = {
             'status': reason,
             'session': self.session_name,
@@ -1119,6 +1380,24 @@ class FastYoloDatasetCapture(Node):
             'counts': counts,
             'training_ready': usable,
             'output_dir': str(self.output_dir),
+            'capture_attempts': capture_attempts,
+            'pose_attempts': self.pose_attempts,
+            'capture_outcomes': dict(self.capture_outcomes),
+            'capture_yield_rate': capture_yield_rate,
+            'timing_summary_ms': summarize_timings(self.timing_samples),
+            'last_timings_ms': dict(self.last_timings),
+            'wall_duration_s': wall_duration_s,
+            'images_per_wall_second': self.saved_images / wall_duration_s if wall_duration_s > 0 else 0.0,
+            'started_wall': self.capture_started_wall,
+            'finished_wall': finished_wall,
+            'run_config': {
+                'simulation_rtf_cap': self.simulation_rtf_cap,
+                'capture_preview_every_n': self.capture_preview_every_n,
+                'camera': manifest.get('camera'),
+                'scene_yolo': manifest.get('scene_yolo'),
+                'shuttle_layout_sha256': self.shuttle_layout_sha256,
+            },
+            'attempt_log': str(self.attempts_path),
         }
 
         summary["run_metadata"] = run_metadata("yolo", "dataset_capture", self.output_dir.name, outcome="completed" if reason == "complete" else "stopped")
@@ -1138,18 +1417,25 @@ class FastYoloDatasetCapture(Node):
             f"training_ready={usable}"
         )
 
-    def publish_status(self, force=False):
+    def publish_status(self, force=False, log=True):
         if not force and self.state == self.last_reported_state:
             return
 
         self.last_reported_state = self.state
         progress = 100.0 * self.saved_images / max(1, self.target_images)
 
+        attempts = sum(self.capture_outcomes.values())
+        successes = self.capture_outcomes.get('saved', 0)
+        yield_pct = 100.0 * successes / max(1, attempts)
+        camera = self._camera_readiness()
         line = (
             f'{self.state} | '
             f'{self.saved_images}/{self.target_images} ({progress:.1f}%) | '
-            f'attempt={self.pose_attempts} view={self.pose_kind} | '
-            f'last={self.last_saved_split or "-"} '
+            f'attempt={self.pose_attempts} yield={yield_pct:.1f}% | '
+            f'camera_rgb={"ready" if camera["rgb_received"] else "waiting"} '
+            f'camera_info={"ready" if camera["camera_info_received"] else "waiting"} '
+            f'trigger_subs={camera["trigger_bridge_subscribers"]} | '
+            f'view={self.pose_kind} last={self.last_saved_split or "-"} '
             f'boxes={self.last_saved_boxes} focus={self.last_saved_focus_boxes}'
         )
 
@@ -1162,10 +1448,19 @@ class FastYoloDatasetCapture(Node):
                 'state': self.state, 'saved_images': self.saved_images,
                 'target_images': self.target_images,
                 'pose_attempts': self.pose_attempts,
+                'capture_attempts': attempts,
+                'capture_yield_rate': successes / max(1, attempts),
+                'capture_outcomes': dict(self.capture_outcomes),
+                'timing_summary_ms': summarize_timings(self.timing_samples),
+                'pose_verification': self.pose_verification,
+                'last_pose_error': self.last_pose_error,
+                'last_observed_pose': self.last_observed_pose,
+                'last_outcome': self.last_outcome,
                 'last_split': self.last_saved_split,
                 'last_boxes': self.last_saved_boxes,
                 'last_focus_boxes': self.last_saved_focus_boxes,
                 'last_timings_ms': dict(self.last_timings),
+                'camera_readiness': camera,
                 'output_dir': str(self.output_dir),
             }
             self.status_json.parent.mkdir(parents=True, exist_ok=True)
@@ -1173,9 +1468,10 @@ class FastYoloDatasetCapture(Node):
             tmp.write_text(json.dumps(payload) + '\n')
             tmp.replace(self.status_json)
 
-        # Console only on state changes / saved frames. No sim-time heartbeat,
-        # so unlimited simulation time cannot flood repeated identical logs.
-        self.get_logger().info(f'DATASET {line}')
+        # Console logging remains transition-based. Steady-clock startup
+        # refreshes may update JSON without flooding the capture log.
+        if log:
+            self.get_logger().info(f'DATASET {line}')
 
 
 def main(args=None):

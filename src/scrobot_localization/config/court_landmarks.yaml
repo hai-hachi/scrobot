@@ -24,8 +24,8 @@ tag_global_localizer:
     # Smoothing retained by the global localizer.
     filter_tau: 0.25
     min_decision_margin: 20.0
-    max_tag_distance: 10.0
-    relocalization_max_distance: 10.0
+    max_tag_distance: 10.000
+    relocalization_max_distance: 10.000
     max_view_angle_deg: 35.0
     max_position_disagreement: 0.15
     max_yaw_disagreement_deg: 6.0
@@ -51,8 +51,8 @@ tag_approach_controller:
     cmd_vel_topic: /cmd_vel_relocalization
 
     min_decision_margin: 10.0
-    max_detection_distance: 10.0
-    default_target_distance: 0.90
+    max_detection_distance: 10.000
+    default_target_distance: 0.900
     default_timeout: 60.0
     tag_lost_timeout: 1.0
 

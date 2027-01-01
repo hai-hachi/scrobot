@@ -7,7 +7,13 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-import yaml
+
+def _yaml_module():
+    try:
+        import yaml
+    except ImportError as exc:
+        raise RuntimeError("AprilTags scene generation requires system PyYAML") from exc
+    return yaml
 from modes import world
 from lighting_source import apply_court_world
 from tag_math import CAMERA_OFFSET, CAMERA_PITCH, mount_radius
@@ -22,6 +28,7 @@ COURT_MODELS = ("court_floor", "court_markings", "net_assembly",
 
 def detector_yaml(settings, destination):
     """Same physical tag family/IDs, with lab-specific size; not production YAML."""
+    yaml = _yaml_module()
     size = float(settings["size"])
     doc = {"apriltag": {"ros__parameters": {
         "use_sim_time": True,
@@ -45,6 +52,7 @@ def detector_yaml(settings, destination):
 
 def generate_tags(tag_config, output):
     """Use project's canonical tag texture/mesh generator, not old lab code."""
+    yaml = _yaml_module()
     values = yaml.safe_load(LANDMARKS.read_text())
     params = values["tag_global_localizer"]["ros__parameters"]
     params["tag_edge_size"] = float(tag_config["size"])
@@ -94,7 +102,32 @@ def tag_world(cam_settings, tag_config, destination, tag_model, lighting=None):
         f'{tag_config["robot_x"]} {tag_config["robot_y"]} 0 0 0 '
         f'{__import__("math").radians(tag_config["robot_yaw"]):.9f}'
     )
+    # The camera is the moving viewpoint for pose tests. A static model can
+    # accept a set_pose command but may not remain a controllable sensor rig
+    # across physics updates. Use a kinematic, gravity-free rigid link instead.
+    static = rig.find("static")
+    if static is None:
+        static = ET.SubElement(rig, "static")
+    static.text = "false"
     link = rig.find("link")
+    gravity = link.find("gravity")
+    if gravity is None:
+        gravity = ET.SubElement(link, "gravity")
+    gravity.text = "false"
+    kinematic = link.find("kinematic")
+    if kinematic is None:
+        kinematic = ET.SubElement(link, "kinematic")
+    kinematic.text = "true"
+    inertial = link.find("inertial")
+    if inertial is None:
+        inertial = ET.SubElement(link, "inertial")
+        ET.SubElement(inertial, "mass").text = "0.5"
+        inertia = ET.SubElement(inertial, "inertia")
+        for name, value in (
+            ("ixx", "0.01"), ("iyy", "0.01"), ("izz", "0.01"),
+            ("ixy", "0"), ("ixz", "0"), ("iyz", "0"),
+        ):
+            ET.SubElement(inertia, name).text = value
     marker = ET.SubElement(link, "visual", name="robot_proxy")
     geom = ET.SubElement(marker, "geometry")
     box = ET.SubElement(geom, "box")
@@ -119,6 +152,7 @@ def tag_world(cam_settings, tag_config, destination, tag_model, lighting=None):
 
 
 def camera_info_bridge_yaml(destination):
+    yaml = _yaml_module()
     doc = [{
         "ros_topic_name": "/camera_lab/color/camera_info",
         "gz_topic_name": "/camera_lab/color/camera_info",

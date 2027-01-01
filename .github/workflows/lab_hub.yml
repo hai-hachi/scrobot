@@ -39,4 +39,5 @@ jobs:
           tools.labs.shared.tests.test_python_env
           tools.labs.shared.tests.test_runtime_status
           tools.labs.shared.tests.test_http_responses
+          tools.labs.shared.tests.test_processes
           -v

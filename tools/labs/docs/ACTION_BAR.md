@@ -36,10 +36,10 @@ starts a multi-pose or multi-trial batch.
 | Odometry | Start Sim; Stop Sim; Restart Sim | Run; Cancel | Save YAML; Publish; Nominal Preset | Gazebo | Save Result |
 | Camera & AprilTags — Camera tab | Start Sim; global Stop Sim | — | Save YAML; Publish | Gazebo | Export JSON |
 | Camera & AprilTags — AprilTags tab | Start Sim; global Stop Sim | Distance Sweep; Heading Sweep; Cancel | Save YAML; Publish | Gazebo | — |
-| YOLO — Camera / Scene | Start Sim; Stop Sim | — | Save YAML | Gazebo | — |
-| YOLO — Dataset | Start Sim; Stop Sim | Capture; Cancel Capture; Inspect; Cancel Inspect | Save Settings | Gazebo | — |
-| YOLO — Training | Start Sim; Stop Sim | Train; Cancel | Save Settings | Gazebo | — |
-| YOLO — Comparison | Start Sim; Stop Sim | Validate; Start Compare; Stop Compare | Save Validation; Save Live | Gazebo | — |
+| YOLO — Scene | Start Sim; Stop Sim; Restart Sim | — | Save YAML | Gazebo | — |
+| YOLO — Dataset | Start Sim; Stop Sim; Restart Sim | Capture; Cancel Capture; Inspect; Cancel Inspect | Save Settings | Gazebo | — |
+| YOLO — Training | Start Sim; Stop Sim; Restart Sim | Train; Cancel | Save Settings | Gazebo | — |
+| YOLO — Comparison | Start Sim; Stop Sim; Restart Sim | Validate; Start Compare; Stop Compare | Save Validation; Save Live | Gazebo | — |
 | Mesh | Start Sim; Stop Sim; Restart Sim | Benchmark | Save YAML | Gazebo; RViz | — |
 | Performance | Start Sim; Stop Sim | Benchmark; Cancel | Save YAML | Gazebo; RViz | — |
 | Nav2 Planner | Start Sim; Stop Sim | Run; Cancel | Planner selector; Publish; Save YAML; Load YAML | Gazebo; RViz | — |

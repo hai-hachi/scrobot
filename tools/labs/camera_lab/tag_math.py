@@ -70,12 +70,21 @@ MIN_DISTANCE, MAX_DISTANCE = 0.4, 12.0
 TAG_DEFAULT = {
     "size": 0.10, "height": 0.15, "noise_sigma": 0.0,
     "tag_id": 0, "robot_x": 1.47, "robot_y": 1.58, "robot_yaw": 135.0,
+    # Production localization and tag-approach parameters. These are saved
+    # with the AprilTags Lab config and published only after explicit confirm.
+    "max_tag_distance": 10.0,
+    "relocalization_max_distance": 10.0,
+    "max_detection_distance": 10.0,
+    "default_target_distance": 0.90,
 }
 
 
 def validate(tag):
-    if not isinstance(tag, dict) or set(tag) != set(TAG_DEFAULT):
+    if not isinstance(tag, dict) or (set(tag) - set(TAG_DEFAULT)):
         raise ValueError("Unexpected AprilTag settings keys")
+    # Older saved AprilTags YAML files predate the production range fields.
+    # Preserve backwards compatibility by filling those fields from defaults.
+    tag = {**TAG_DEFAULT, **tag}
     result = {}
     for key, low, high in (
         ("size", 0.04, 0.25), ("height", 0.12, 1.50),
@@ -83,6 +92,10 @@ def validate(tag):
         ("robot_x", -VENUE["limit_x"], VENUE["limit_x"]),
         ("robot_y", -VENUE["limit_y"], VENUE["limit_y"]),
         ("robot_yaw", -180.0, 180.0),
+        ("max_tag_distance", 0.1, 20.0),
+        ("relocalization_max_distance", 0.1, 20.0),
+        ("max_detection_distance", 0.1, 20.0),
+        ("default_target_distance", 0.1, 20.0),
     ):
         value = tag[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -91,6 +104,14 @@ def validate(tag):
         if not math.isfinite(value) or not low <= value <= high:
             raise ValueError(key + f" must be in [{low}, {high}]")
         result[key] = value
+    if result["relocalization_max_distance"] > result["max_tag_distance"]:
+        raise ValueError(
+            "Relocalization max distance cannot exceed the localizer max tag distance"
+        )
+    if result["default_target_distance"] > result["max_detection_distance"]:
+        raise ValueError(
+            "Default target distance cannot exceed the approach max detection distance"
+        )
     if result["height"] < result["size"] * PLATE_QUIET_BORDER_FACTOR / 2 + 0.008:
         raise ValueError("Tag height must clear the court floor by 8 mm at the selected plate size")
     if type(tag["tag_id"]) is not int or tag["tag_id"] not in POLES:
@@ -245,16 +266,304 @@ def comparison(config, position, quaternion=None):
     return result
 
 
-def sweep_values(start, end, step, limit=45):
-    for v in (start, end, step):
-        if not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-            raise ValueError("Sweep values must be finite")
-    if step <= 0 or end < start or start == end:
+def sweep_values(start, end, step):
+    for value in (start, end, step):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(float(value))):
+            raise ValueError("Sweep values must be finite numbers")
+    start, end, step = float(start), float(end), float(step)
+    if step <= 0 or end <= start:
         raise ValueError("Sweep needs an increasing range and positive step")
-    count = int(math.floor((end-start)/step + 1e-9))+1
-    if count > limit or count < 2:
-        raise ValueError(f"Sweep must have 2..{limit} points")
-    values = [round(start + i*step, 5) for i in range(count)]
-    if end - values[-1] > step*0.01 and len(values) < limit:
-        values.append(round(end, 5))
+    count = int(math.floor((end - start) / step + 1e-9)) + 1
+    values = [round(start + index * step, 8) for index in range(count)]
+    if end - values[-1] > step * 1e-8:
+        values.append(round(end, 8))
+    else:
+        values[-1] = round(end, 8)
     return values
+
+
+# Coordinate transforms for reconstructing the planar robot pose from a detected
+# tag. Frame notation is R_A_B: coordinates in B expressed in A.
+def _matmul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(len(b)))
+             for j in range(len(b[0]))] for i in range(len(a))]
+
+
+def _transpose(a):
+    return [list(row) for row in zip(*a)]
+
+
+def _matvec(a, v):
+    return [sum(a[i][j] * v[j] for j in range(len(v)))
+            for i in range(len(a))]
+
+
+def _optical_from_base():
+    cp, sp = math.cos(CAMERA_PITCH), math.sin(CAMERA_PITCH)
+    # Optical X=right, Y=down, Z=forward; base X=forward, Y=left, Z=up.
+    return [[0.0, -1.0, 0.0],
+            [-sp, 0.0, -cp],
+            [cp, 0.0, -sp]]
+
+
+def _rotation_z(yaw_rad):
+    c, s = math.cos(yaw_rad), math.sin(yaw_rad)
+    return [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]
+
+
+def _world_from_tag(tag_id, config):
+    a = tag_pose(tag_id, config)["yaw"]
+    # AprilTag axes: +X along the printed plate, +Y up, +Z outward.
+    return [[-math.sin(a), 0.0, math.cos(a)],
+            [ math.cos(a), 0.0, math.sin(a)],
+            [0.0, 1.0, 0.0]]
+
+
+def quaternion_matrix(quaternion):
+    """Return a normalized quaternion's 3x3 rotation matrix (x,y,z,w)."""
+    if len(quaternion) != 4:
+        raise ValueError("Quaternion must contain x, y, z and w")
+    x, y, z, w = (float(v) for v in quaternion)
+    norm = math.sqrt(x*x + y*y + z*z + w*w)
+    if not math.isfinite(norm) or norm < 1e-12:
+        raise ValueError("Quaternion must be finite and nonzero")
+    x, y, z, w = x/norm, y/norm, z/norm, w/norm
+    return [
+        [1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)],
+        [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)],
+        [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)],
+    ]
+
+
+def matrix_quaternion(matrix):
+    """Convert a 3x3 rotation matrix to normalized x,y,z,w quaternion."""
+    m = matrix
+    trace = m[0][0] + m[1][1] + m[2][2]
+    if trace > 0:
+        scale = math.sqrt(trace + 1.0) * 2
+        w = .25 * scale
+        x = (m[2][1] - m[1][2]) / scale
+        y = (m[0][2] - m[2][0]) / scale
+        z = (m[1][0] - m[0][1]) / scale
+    elif m[0][0] > m[1][1] and m[0][0] > m[2][2]:
+        scale = math.sqrt(max(0.0, 1.0 + m[0][0] - m[1][1] - m[2][2])) * 2
+        x = .25 * scale
+        y = (m[0][1] + m[1][0]) / scale
+        z = (m[0][2] + m[2][0]) / scale
+        w = (m[2][1] - m[1][2]) / scale
+    elif m[1][1] > m[2][2]:
+        scale = math.sqrt(max(0.0, 1.0 + m[1][1] - m[0][0] - m[2][2])) * 2
+        x = (m[0][1] + m[1][0]) / scale
+        y = .25 * scale
+        z = (m[1][2] + m[2][1]) / scale
+        w = (m[0][2] - m[2][0]) / scale
+    else:
+        scale = math.sqrt(max(0.0, 1.0 + m[2][2] - m[0][0] - m[1][1])) * 2
+        x = (m[0][2] + m[2][0]) / scale
+        y = (m[1][2] + m[2][1]) / scale
+        z = .25 * scale
+        w = (m[1][0] - m[0][1]) / scale
+    norm = math.sqrt(x*x + y*y + z*z + w*w)
+    if not math.isfinite(norm) or norm < 1e-12:
+        raise ValueError("Rotation matrix cannot be converted to a quaternion")
+    return (x/norm, y/norm, z/norm, w/norm)
+
+
+def estimate_robot_pose(config, translation, quaternion):
+    """Reconstruct world-frame planar robot pose from camera-optical -> tag TF."""
+    if len(translation) != 3 or not all(math.isfinite(float(v)) for v in translation):
+        raise ValueError("Tag translation must contain three finite values")
+    r_optical_tag = quaternion_matrix(quaternion)
+    r_world_tag = _world_from_tag(config["tag_id"], config)
+    r_world_optical = _matmul(r_world_tag, _transpose(r_optical_tag))
+    r_world_base = _matmul(r_world_optical, _optical_from_base())
+    yaw = math.atan2(r_world_base[1][0], r_world_base[0][0])
+    tag = tag_pose(config["tag_id"], config)
+    camera_offset_world = _matvec(r_world_optical, translation)
+    camera_world = [tag["x"] - camera_offset_world[0],
+                    tag["y"] - camera_offset_world[1],
+                    tag["z"] - camera_offset_world[2]]
+    base_offset_world = _matvec(r_world_base, CAMERA_OFFSET)
+    return {
+        "x": camera_world[0] - base_offset_world[0],
+        "y": camera_world[1] - base_offset_world[1],
+        "yaw": (math.degrees(yaw) + 180.0) % 360.0 - 180.0,
+    }
+
+
+def combine_robot_pose_estimates(
+    estimates, weights=None, *, position_gate_m=0.35, heading_gate_deg=15.0
+):
+    """Robustly fuse pose candidates from every visible tag in one image.
+
+    Candidate consensus is selected by inlier count, then summed detection
+    quality. Candidates outside the position/heading gates do not pull the
+    estimate away from the agreeing tags. The inlier estimates are combined
+    with a quality-weighted position mean and circular heading mean.
+    """
+    poses = list(estimates)
+    if not poses:
+        raise ValueError("At least one robot-pose estimate is required")
+    if (not math.isfinite(float(position_gate_m)) or position_gate_m <= 0
+            or not math.isfinite(float(heading_gate_deg))
+            or heading_gate_deg <= 0):
+        raise ValueError("Fusion inlier gates must be finite and positive")
+
+    values = []
+    for pose in poses:
+        x, y, yaw = (float(pose[key]) for key in ("x", "y", "yaw"))
+        if not all(math.isfinite(value) for value in (x, y, yaw)):
+            raise ValueError("Robot-pose estimates must contain finite values")
+        values.append((x, y, yaw))
+
+    if weights is None:
+        quality = [1.0] * len(values)
+    else:
+        quality = [float(value) for value in weights]
+        if len(quality) != len(values):
+            raise ValueError("Pose weights must match the number of estimates")
+        if not all(math.isfinite(value) and value > 0 for value in quality):
+            raise ValueError("Pose weights must be finite and positive")
+
+    def yaw_error(a, b):
+        return abs((a - b + 180.0) % 360.0 - 180.0)
+
+    neighborhoods = []
+    for index, reference in enumerate(values):
+        inliers = []
+        residual = 0.0
+        for candidate_index, candidate in enumerate(values):
+            position_error = math.hypot(
+                candidate[0] - reference[0], candidate[1] - reference[1]
+            )
+            heading_error = yaw_error(candidate[2], reference[2])
+            if (position_error <= float(position_gate_m)
+                    and heading_error <= float(heading_gate_deg)):
+                inliers.append(candidate_index)
+                residual += (
+                    position_error / float(position_gate_m)
+                    + heading_error / float(heading_gate_deg)
+                )
+        neighborhoods.append((
+            len(inliers),
+            sum(quality[item] for item in inliers),
+            -residual,
+            inliers,
+        ))
+
+    # The medoid with the largest agreeing group wins. Detection quality breaks
+    # ties, and normalized residual provides a deterministic final tie-break.
+    selected = max(neighborhoods, key=lambda item: item[:3])[3]
+    total_weight = sum(quality[index] for index in selected)
+    mean_x = sum(values[i][0] * quality[i] for i in selected) / total_weight
+    mean_y = sum(values[i][1] * quality[i] for i in selected) / total_weight
+    sin_sum = sum(
+        math.sin(math.radians(values[i][2])) * quality[i] for i in selected
+    )
+    cos_sum = sum(
+        math.cos(math.radians(values[i][2])) * quality[i] for i in selected
+    )
+    if math.hypot(sin_sum, cos_sum) < 1e-12:
+        raise ValueError("Robot-pose headings do not have a defined circular mean")
+    mean_yaw = math.degrees(math.atan2(sin_sum, cos_sum))
+    return {
+        "x": mean_x,
+        "y": mean_y,
+        "yaw": (mean_yaw + 180.0) % 360.0 - 180.0,
+    }
+
+
+def recent_robot_pose_samples(samples, now, window_s=5.0):
+    """Return pose samples whose monotonic timestamps lie in the last window."""
+    current = float(now)
+    window = float(window_s)
+    if not math.isfinite(current) or not math.isfinite(window) or window <= 0:
+        raise ValueError("Sample-window time and duration must be finite and positive")
+    recent = []
+    for sample in samples:
+        try:
+            observed = float(sample["_sample_monotonic"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        age = current - observed
+        if math.isfinite(observed) and 0.0 <= age <= window:
+            recent.append(sample)
+    return recent
+
+
+def expected_detection_pose(config):
+    """Synthetic inverse of estimate_robot_pose, for transform unit tests."""
+    yaw = math.radians(float(config["robot_yaw"]))
+    r_world_base = _rotation_z(yaw)
+    r_optical_base = _optical_from_base()
+    r_world_optical = _matmul(r_world_base, _transpose(r_optical_base))
+    r_world_tag = _world_from_tag(config["tag_id"], config)
+    r_optical_tag = _matmul(_transpose(r_world_optical), r_world_tag)
+    tag = tag_pose(config["tag_id"], config)
+    base_offset_world = _matvec(r_world_base, CAMERA_OFFSET)
+    camera_world = [config["robot_x"] + base_offset_world[0],
+                    config["robot_y"] + base_offset_world[1],
+                    base_offset_world[2]]
+    delta = [tag["x"] - camera_world[0],
+             tag["y"] - camera_world[1],
+             tag["z"] - camera_world[2]]
+    translation = _matvec(_transpose(r_world_optical), delta)
+    return {"translation": tuple(translation),
+            "quaternion": matrix_quaternion(r_optical_tag)}
+
+
+def true_camera_tag_range(config, robot_pose):
+    """True camera-to-tag range at a ground-truth robot pose."""
+    pose_config = {
+        **config,
+        "robot_x": float(robot_pose["x"]),
+        "robot_y": float(robot_pose["y"]),
+        "robot_yaw": float(robot_pose["yaw"]),
+    }
+    translation = expected_translation(pose_config)
+    return math.sqrt(sum(float(value) ** 2 for value in translation))
+
+
+def robot_pose_error(estimate, truth):
+    """Planar position and wrapped heading error between estimated and true pose."""
+    dx = float(estimate["x"]) - float(truth["x"])
+    dy = float(estimate["y"]) - float(truth["y"])
+    yaw = (float(estimate["yaw"]) - float(truth["yaw"]) + 180.0) % 360.0 - 180.0
+    return {
+        "dx": dx, "dy": dy,
+        "position_error_m": math.hypot(dx, dy),
+        "heading_error_deg": yaw,
+    }
+
+
+def interpolate_robot_pose(events, target_time):
+    """Interpolate the recorded ground-truth path at a monotonic wall timestamp."""
+    if not events:
+        return None
+    ordered = sorted(events, key=lambda item: float(item["t"]))
+    target = float(target_time)
+    if target < float(ordered[0]["t"]):
+        return None
+    # Gazebo holds the last successfully applied pose until the next set_pose
+    # command, so samples newer than the final event share the last pose.
+    if target >= float(ordered[-1]["t"]):
+        last = ordered[-1]
+        return {"x": float(last["x"]), "y": float(last["y"]),
+                "yaw": float(last["yaw"])}
+    for left, right in zip(ordered, ordered[1:]):
+        t0, t1 = float(left["t"]), float(right["t"])
+        if t0 <= target <= t1:
+            fraction = 0.0 if t1 <= t0 else (target - t0) / (t1 - t0)
+            yaw0, yaw1 = float(left["yaw"]), float(right["yaw"])
+            yaw_delta = (yaw1 - yaw0 + 180.0) % 360.0 - 180.0
+            return {
+                "x": float(left["x"]) + fraction * (float(right["x"]) - float(left["x"])),
+                "y": float(left["y"]) + fraction * (float(right["y"]) - float(left["y"])),
+                "yaw": (yaw0 + fraction * yaw_delta + 180.0) % 360.0 - 180.0,
+            }
+    last = ordered[-1]
+    if abs(target - float(last["t"])) < 1e-9:
+        return {"x": float(last["x"]), "y": float(last["y"]),
+                "yaw": float(last["yaw"])}
+    return None

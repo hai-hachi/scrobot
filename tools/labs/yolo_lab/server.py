@@ -24,7 +24,8 @@ from urllib.parse import urlsplit, parse_qs
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from yolo_lab.backend.runtime import Lab, ROOT, OUTPUT, CAMERA_METER, terminate, tail
-from yolo_lab.http_api import Handler
+from yolo_lab.backend.http_api import Handler
+from shared.processes import install_sigterm_handler
 
 
 def main():
@@ -32,6 +33,7 @@ def main():
     parser.add_argument("--port", type=int, default=8770)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
+    install_sigterm_handler()
     lab = Lab()
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     httpd.RequestHandlerClass.lab = lab

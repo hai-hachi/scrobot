@@ -9,13 +9,13 @@ import subprocess
 import time
 import threading
 import re
-from modes import COLOR, DEPTH, DEFAULT as CAMERA_DEFAULT
 from yolo_settings import DEFAULT as YOLO_DEFAULT
 from shared.sim_speed import save as save_speed, response as speed_response
 from shared.web_assets import read_web_asset
 from shared.http_responses import send_body, send_json
 HERE = Path(__file__).resolve().parents[1]
 OUTPUT = HERE.parents[2] / 'evaluation_results/yolo_lab'
+COURT_MAP_JS = HERE.parent / "shared" / "court_map.js"
 
 class Handler(BaseHTTPRequestHandler):
     lab: Lab
@@ -42,10 +42,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(
                     200, read_web_asset(HERE / "index.html"),
                     "text/html; charset=utf-8")
+            if route == "/court-map.js":
+                return self.respond(
+                    200, COURT_MAP_JS.read_bytes(),
+                    "application/javascript; charset=utf-8")
             if route == "/api/options":
                 return self.respond(200, {
-                    "color": COLOR, "depth": DEPTH,
-                    "camera_default": CAMERA_DEFAULT,
                     "yolo_default": YOLO_DEFAULT,
                     "status": self.lab.status()})
             if route == "/api/sim-speed":
@@ -123,8 +125,6 @@ class Handler(BaseHTTPRequestHandler):
                 if set(body) != {"max_rtf"}:raise ValueError("Set only max_rtf")
                 result={"max_rtf":save_speed("yolo",body["max_rtf"]),
                         "restart_required":True}
-            elif route == "/api/config/camera/save":
-                result = self.lab.save_camera(body)
             elif route == "/api/config/yolo/save":
                 result = self.lab.save_yolo(body)
             elif route == "/api/scene/start":
@@ -181,6 +181,11 @@ class Handler(BaseHTTPRequestHandler):
                 with self.lab.lock:
                     result = self.lab.workflow.rename_model(
                         body["model"], body["new_name"])
+            elif route == "/api/model/publish":
+                if set(body) != {"model"}:
+                    raise ValueError("Select one model to publish")
+                with self.lab.lock:
+                    result = self.lab.workflow.publish_model(body["model"])
             elif route == "/api/models/delete-selected":
                 if set(body) != {"models", "confirm"}:
                     raise ValueError("Select managed models and confirm")

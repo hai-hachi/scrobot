@@ -31,6 +31,7 @@ from mobility_lab.backend.runtime import (
     time_label, read_settings, write_settings, make_csv, shutil_which,
 )
 from mobility_lab.http_api import Handler
+from shared.processes import install_sigterm_handler
 
 
 def main():
@@ -42,6 +43,7 @@ def main():
     parser.add_argument("--ros-domain-id", type=int, default=77,
                         help="Isolated ROS_DOMAIN_ID (default 77; avoid the real robot's domain)")
     args = parser.parse_args()
+    install_sigterm_handler()
     if not 0 <= args.ros_domain_id <= 232:
         parser.error("--ros-domain-id must be in [0,232]")
     # Both the browser's ROS2 node and its launched Gazebo/bridge processes

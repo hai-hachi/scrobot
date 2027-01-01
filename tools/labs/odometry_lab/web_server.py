@@ -25,6 +25,11 @@ from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from tools.labs.shared.processes import install_sigterm_handler
+
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / 'config' / 'lab.yaml'
 STATIC = HERE / 'web'
@@ -342,6 +347,7 @@ def main(argv=None):
     ap.add_argument('--port', type=int, default=8765)
     ap.add_argument('--no-browser', action='store_true')
     args = ap.parse_args(argv)
+    install_sigterm_handler()
     if not 1024 <= args.port <= 65535:
         ap.error('Port must be 1024..65535')
     service = LabService()

@@ -35,6 +35,7 @@ from lighting_lab.backend.runtime import (
     default_settings, read_lab_config, checked_lights, checked_colors, checked_venue,
 )
 from lighting_lab.http_api import Handler
+from shared.processes import install_sigterm_handler
 
 
 def main():
@@ -51,6 +52,7 @@ def main():
     parser.add_argument("--depth-camera", action="store_true",
                         help="Also render the 848x480 D435i depth sensor (off by default)")
     args = parser.parse_args()
+    install_sigterm_handler()
     configure_warp_safe_network()
     # Keep telemetry and marker requests isolated from an existing production
     # or default Gazebo instance while the workspace backend is idle.

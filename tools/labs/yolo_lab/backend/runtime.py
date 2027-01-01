@@ -26,15 +26,14 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "tools/labs"))
 sys.path.insert(0, str(ROOT / "tools/labs/camera_lab"))
 from shared.lab_configs import read as read_lab, save as save_lab, path_for
-from modes import (COLOR, DEPTH, DEFAULT as CAMERA_DEFAULT,
-                   validate as validate_camera, expected_mb_s)
+from modes import DEFAULT as CAMERA_DEFAULT, validate as validate_camera, expected_mb_s
 from lighting_source import calibration as lighting_calibration
 from shared.sim_speed import get as read_speed, save as save_speed, cap_world, response as speed_response
 from shared.web_assets import read_web_asset
 from yolo_settings import DEFAULT as YOLO_DEFAULT, validate as validate_yolo
 from world import build
 from settle import snapshot
-from distribution import geometry as spawn_geometry
+from distribution import SOURCE as SPAWN_CONFIG, geometry as spawn_geometry
 from workflow import Workflow
 from shared.log_text import tail as clean_tail
 from shared.processes import stop_process
@@ -65,6 +64,7 @@ class Lab:
         self.camera = validate_camera(read_lab("camera") or CAMERA_DEFAULT)
         self.yolo = validate_yolo(read_lab("yolo") or YOLO_DEFAULT)
         self.phase = "idle"
+        self.runtime_mode = None  # "inspection" or "dataset"; selects the required process contract.
         self.error = None
         self.processes = {}
         self.handles = {}
@@ -72,10 +72,41 @@ class Lab:
         self.started_monotonic = None
         self.manifest = None
         self.started_with = None
+        self._spawn_geometry_signature = None
+        self._spawn_geometry_data = None
+        self._refresh_spawn_geometry()
         self.workflow = Workflow(self)
         self.scene_generation = 0
         self.settle_error = None
         self.runtime_robot_pose = None
+
+    @staticmethod
+    def _spawn_geometry_source_signature():
+        """Return cheap file metadata used to detect source YAML changes."""
+        stat = SPAWN_CONFIG.stat()
+        return (
+            stat.st_dev, stat.st_ino, stat.st_size,
+            stat.st_mtime_ns, stat.st_ctime_ns,
+        )
+
+    def _refresh_spawn_geometry(self):
+        """Reuse validated geometry until the authoritative YAML changes."""
+        for _ in range(3):
+            before = self._spawn_geometry_source_signature()
+            if (self._spawn_geometry_data is not None
+                    and before == self._spawn_geometry_signature):
+                return self._spawn_geometry_data
+
+            geometry = spawn_geometry()
+            after = self._spawn_geometry_source_signature()
+            if before == after:
+                self._spawn_geometry_data = geometry
+                self._spawn_geometry_signature = after
+                return geometry
+
+        raise RuntimeError(
+            "shuttle_spawn.yaml changed repeatedly while loading its geometry"
+        )
 
     def environment(self):
         env = lab_python_environment(ROOT, overrides={
@@ -150,15 +181,9 @@ class Lab:
             for name in ("meter.json", "preview.jpg", "preview.json"):
                 (OUTPUT / name).unlink(missing_ok=True)
             self.phase = "stopped"
+            self.runtime_mode = None
             self.error = None
             return {"stopped": True}
-
-    def save_camera(self, body):
-        with self.lock:
-            config = validate_camera(body)
-            path = save_lab("camera", config, validator=validate_camera)
-            self.camera = config
-            return {"saved": str(path), "camera": config}
 
     def save_yolo(self, body):
         with self.lock:
@@ -174,13 +199,14 @@ class Lab:
             selected_yolo = read_lab("yolo")
             if selected_camera is None:
                 raise ValueError(
-                    "First choose settings in the Camera tab and click Save Camera Lab YAML")
+                    "Save Camera Lab YAML in CAMERA Lab before starting the YOLO Lab.")
             if selected_yolo is None:
                 raise ValueError(
                     "First click Save YOLO Lab YAML to select shuttle positions/settings")
             camera = validate_camera(selected_camera)
             yolo = validate_yolo(selected_yolo)
             self.stop()
+            self.runtime_mode = "inspection"
             self.camera = camera
             self.yolo = yolo
             self.runtime_robot_pose = None
@@ -193,7 +219,7 @@ class Lab:
                 self.manifest = manifest
                 self.started_with = {
                     "camera": camera, "yolo": yolo,
-                    "lighting": lighting, "spawn_geometry": spawn_geometry(),
+                    "lighting": lighting, "spawn_geometry": self._refresh_spawn_geometry(),
                 }
                 self._launch_camera_scene(path, camera)
                 self.phase = "settling"
@@ -359,45 +385,149 @@ class Lab:
             camera_saved = read_lab("camera")
             yolo_saved = read_lab("yolo")
             lighting = lighting_calibration()
+            spawn_dimensions = self._refresh_spawn_geometry()
+            # Refresh the read-only source configurations so the dashboard always
+            # reflects the most recently saved CAMERA and YOLO YAML files. An active
+            # scene remains a snapshot and is compared against these saved values.
+            if camera_saved:
+                self.camera = validate_camera(camera_saved)
+            if yolo_saved:
+                self.yolo = validate_yolo(yolo_saved)
+
             raw = self.recent_json(OUTPUT / "meter.json")
             preview = self.recent_json(OUTPUT / "preview.json")
             gazebo = self.processes.get("gazebo")
+            color = (raw.get("streams") or {}).get("color") or {}
+            color_frames = color.get("frames", 0)
+            color_age = color.get("last_age_s")
+            color_fresh = (
+                isinstance(color_age, (int, float))
+                and not isinstance(color_age, bool)
+                and 0.0 <= color_age < 2.0
+            )
+
             if gazebo is not None and gazebo.poll() is not None:
                 self.phase = "failed"
                 self.error = self.error or "Gazebo server exited; see gazebo.log"
-            elif (self.phase in ("starting", "streaming")
-                  and (raw.get("streams") or {}).get("color", {}).get("frames", 0) > 0):
+            elif self.phase in ("starting", "streaming") and color_fresh:
+                # Sensor readiness is independent of scene settling. The lab can
+                # be receiving valid RGB frames while shuttles are still settling.
                 self.phase = "streaming"
-            elif self.phase == "streaming" and not raw:
+            elif self.phase == "streaming" and not color_fresh:
                 self.phase = "starting"
+
             procs = {name: {
                 "pid": proc.pid, "alive": proc.poll() is None,
                 "exit_code": proc.poll(),
             } for name, proc in self.processes.items()}
             gazebo_process = self.processes.get("gazebo")
-            color_frames = ((raw.get("streams") or {}).get("color") or {}).get("frames", 0)
+            bridge_process = self.processes.get("image_bridge")
+            meter_process = self.processes.get("meter")
+            info_bridge_process = self.processes.get("info_bridge")
+            pose_service_bridge_process = self.processes.get("pose_service_bridge")
+            capture_process = self.processes.get("capture")
+            bridge_alive = bridge_process is not None and bridge_process.poll() is None
+            meter_alive = meter_process is not None and meter_process.poll() is None
+            info_bridge_alive = (
+                info_bridge_process is not None and info_bridge_process.poll() is None
+            )
+            pose_service_bridge_alive = (
+                pose_service_bridge_process is not None
+                and pose_service_bridge_process.poll() is None
+            )
+            capture_exit_code = (
+                capture_process.poll() if capture_process is not None else None
+            )
+            capture_ready = (
+                capture_process is not None and capture_exit_code in (None, 0)
+            )
+            dataset_mode = self.runtime_mode == "dataset"
+
+            if dataset_mode:
+                camera_message = (
+                    "Continuous /camera_lab/color metering is not used by "
+                    "triggered dataset capture."
+                )
+                capture_message = (
+                    "Dataset capture process was not launched. Inspect capture.log."
+                    if capture_process is None else
+                    f"Dataset capture exited with code {capture_exit_code}. "
+                    "Inspect capture.log."
+                    if capture_exit_code not in (None, 0) else
+                    "Dataset capture process is running or completed successfully."
+                )
+            elif color_frames <= 0:
+                camera_message = (
+                    "No RGB frames have reached /camera_lab/color. Check the "
+                    "Gazebo camera sensor and the image bridge log."
+                )
+                capture_message = "Dataset capture is not active."
+            elif not color_fresh:
+                camera_message = (
+                    "The RGB stream is stale; last frame was "
+                    + (f"{float(color_age):.1f} s ago."
+                       if isinstance(color_age, (int, float)) and not isinstance(color_age, bool)
+                       else "age unknown.")
+                    + " Check Gazebo sensor publishing and the image bridge."
+                )
+                capture_message = "Dataset capture is not active."
+            else:
+                camera_message = "Waiting for fresh RGB frames on /camera_lab/color."
+                capture_message = "Dataset capture is not active."
+
+            checks = {
+                "image_bridge": {
+                    "ready": bridge_alive,
+                    "message": (
+                        "Dataset RGB image bridge is not running. Inspect image_bridge.log."
+                        if dataset_mode else
+                        "ROS image bridge is not running. Inspect image_bridge.log."
+                    ),
+                },
+                "camera_meter": {
+                    "ready": meter_alive,
+                    "required": not dataset_mode,
+                    "message": "Raw camera stream meter is not running. Inspect meter.log.",
+                },
+                "camera_stream": {
+                    "ready": color_fresh,
+                    "required": not dataset_mode,
+                    "message": camera_message,
+                },
+                "info_bridge": {
+                    "ready": info_bridge_alive,
+                    "required": dataset_mode,
+                    "message": "Dataset CameraInfo bridge is not running. Inspect info_bridge.log.",
+                },
+                "pose_service_bridge": {
+                    "ready": pose_service_bridge_alive,
+                    "required": dataset_mode,
+                    "message": "Dataset set_pose service bridge is not running. Inspect pose_service_bridge.log.",
+                },
+                "dataset_capture": {
+                    "ready": capture_ready,
+                    "required": dataset_mode,
+                    "message": capture_message,
+                },
+                "scene_settle": {
+                    "ready": self.phase != "settling",
+                    "required": False,
+                    "message": "Waiting for the shuttle scene to settle.",
+                },
+            }
             runtime_contract = runtime_status(
                 gazebo_process,
                 started_at=self.started_at,
                 started_monotonic=self.started_monotonic,
-                checks={
-                    "camera_stream": {
-                        "ready": color_frames > 0 and self.phase == "streaming",
-                        "message": "Waiting for the YOLO Lab camera stream.",
-                    },
-                    "scene_settle": {
-                        "ready": self.phase != "settling",
-                        "required": False,
-                        "message": "Waiting for the shuttle scene to settle.",
-                    },
-                },
+                checks=checks,
                 error=self.error or self.settle_error,
                 log_ref=OUTPUT / "gazebo.log",
                 startup_timeout_s=60.0,
             )
             return {
                 "runtime_contract": runtime_contract,
-                "phase": self.phase, "error": self.error,
+                "phase": self.phase, "runtime_mode": self.runtime_mode,
+                "error": self.error,
                 "settle_error": self.settle_error,
                 "camera": self.camera, "yolo": self.yolo,
                 "saved_camera": camera_saved or None,
@@ -417,15 +547,16 @@ class Lab:
                         "camera": validate_camera(camera_saved) if camera_saved else None,
                         "yolo": validate_yolo(yolo_saved) if yolo_saved else None,
                         "lighting": lighting,
-                        "spawn_geometry": spawn_geometry(),
+                        "spawn_geometry": spawn_dimensions,
                     },
-                "spawn_geometry": spawn_geometry(),
+                "spawn_geometry": spawn_dimensions,
                 "manifest": self.manifest,
                 "meter": raw, "preview": preview,
                 "expected_mb_s": expected_mb_s(self.camera),
                 "processes": procs,
                 "logs": {n: clean_tail(OUTPUT / f"{n}.log") for n in
-                         ("gazebo", "image_bridge", "meter", "preview", "gui")},
+                         ("gazebo", "image_bridge", "info_bridge",
+                          "pose_service_bridge", "meter", "preview", "gui")},
                 "display_available": bool(os.environ.get("DISPLAY")
                                           or os.environ.get("WAYLAND_DISPLAY")),
                 "workflow": self.workflow.progress(),

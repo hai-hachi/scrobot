@@ -2,9 +2,9 @@ yolo_shuttle_detector:
   ros__parameters:
     use_sim_time: true
 
-    # Leave empty in source. Supply with launch argument model_path:=... or
-    # environment variable SCROBOT_YOLO_MODEL.
-    model_path: ""
+    # YOLO Lab Publish writes the stable production checkpoint path here.
+    # Explicit launch arguments and SCROBOT_YOLO_MODEL take precedence.
+    model_path: "/home/sea/scrobot_ws/evaluation_results/yolo_lab/production/shuttle_yolo.pt"
 
     # Current pinned model was trained at 960 px.
     device: "0"

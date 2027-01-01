@@ -63,9 +63,9 @@ class LabVisualStyleTests(unittest.TestCase):
             'height:64px!important',
             'min-height:64px!important',
             'grid-template-rows:16px 14px',
-            'flex:0 1 50%!important',
-            'width:50%',
-            'max-width:50%',
+            'flex:0 1 clamp(220px,28vw,360px)!important',
+            'width:clamp(220px,28vw,360px)!important',
+            'max-width:360px',
             'sc-experiment-status,.sc-action-status,.action-status',
             'height:36px!important',
             'padding:24px 24px calc(var(--sc-footer-height,64px) + 24px)!important',
@@ -263,7 +263,7 @@ class LabVisualStyleTests(unittest.TestCase):
 
         positioners = (
             ("tools/labs/lighting_lab/web/index.html", "courtmap"),
-            ("tools/labs/camera_lab/web/index.html", "courtMap"),
+            ("tools/labs/camera_lab/web/index.html", "courtmap"),
             ("tools/labs/yolo_lab/web/index.html", "robotPoseMap"),
             ("tools/labs/nav2_lab/planning/web/index.html", "courtMap"),
             ("tools/labs/nav2_lab/integration/web/index.html", "courtMap"),
@@ -302,6 +302,32 @@ class LabVisualStyleTests(unittest.TestCase):
         self.assertIn('<g id="courtSurface"></g>', lighting)
         self.assertIn('SCCourtMap.drawSurface($("courtSurface")', lighting)
         self.assertIn("SCCourtMap.drawPoseMarker(", lighting)
+        camera = (ROOT / "tools/labs/camera_lab/web/index.html").read_text(encoding="utf-8")
+        camera_api = (ROOT / "tools/labs/camera_lab/backend/http_api.py").read_text(encoding="utf-8")
+        self.assertIn('<script src="/court-map.js"></script>', camera)
+        self.assertIn('<g id="courtSurface"></g>', camera)
+        self.assertIn('<g id="robotPose"></g>', camera)
+        self.assertIn('window.SCCourtMap.drawSurface($("courtSurface")', camera)
+        self.assertIn('window.SCCourtMap.drawPoseMarker(', camera)
+        yolo = (ROOT / "tools/labs/yolo_lab/web/index.html").read_text(encoding="utf-8")
+        yolo_api = (ROOT / "tools/labs/yolo_lab/backend/http_api.py").read_text(encoding="utf-8")
+        self.assertIn('<script src="/court-map.js"></script>', yolo)
+        self.assertIn('<g id="courtSurface"></g>', yolo)
+        self.assertIn('<g id="robotPose"></g>', yolo)
+        self.assertIn('window.SCCourtMap.drawSurface($("courtSurface")', yolo)
+        self.assertIn('window.SCCourtMap.drawPoseMarker(', yolo)
+        self.assertIn('if route == "/court-map.js":', yolo_api)
+        self.assertIn("body.sc-camera > .sc-actionbar .sc-experiment-status", camera)
+        self.assertIn("flex:0 1 24%!important", camera)
+        self.assertIn("body.sc-camera main.sc-content .tag-layout.sc-camera-tag-workspace", camera)
+        self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))", camera)
+        layout = (ROOT / "tools/labs/shared/lab_layout.js").read_text(encoding="utf-8")
+        self.assertIn("sc-camera-tag-view-row", layout)
+        self.assertIn("splitAt(left,marker,'Robot positioner')", layout)
+        self.assertIn('elif route == "/court-map.js":', camera_api)
+        self.assertIn("COURT_MAP_JS.read_bytes()", camera_api)
+        self.assertIn("body.sc-camera main.sc-content .sc-camera-grid", camera)
+        self.assertIn("grid-template-columns:repeat(3,minmax(0,1fr))", camera)
         for color in ("#152b36", "#456477", "#203e46", "#9bb7c7",
                       "#91a6b5", "#f2ca36", "#318fe8"):
             self.assertIn(color, shared_court)

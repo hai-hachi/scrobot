@@ -1,7 +1,7 @@
 # SCROBOT YOLO Lab — all stages in one repository
 
-Standalone, localhost-only shuttlecock detection laboratory with **five
-tabs**: Camera, Scene, Dataset & Labels, Training, and Compare Models.
+Standalone, localhost-only shuttlecock detection laboratory with **four
+tabs**: Scene, Dataset & Labels, Training, and Compare Models.
 
 Old research code is consolidated here from
 [hai-hachi/yoloshuttle](https://github.com/hai-hachi/yoloshuttle)
@@ -47,21 +47,95 @@ The server and Gazebo use ROS domain **83** and isolated Gazebo partition
 
 | Owner | Saved source | Consumer |
 |---|---|---|
-| Camera tab | `tools/labs/configs/labs/camera_lab.yaml` | All YOLO RGB/depth modes, camera scene and capture sensor |
+| CAMERA Lab (read-only consumer) | `tools/labs/configs/labs/camera_lab.yaml` | YOLO RGB/depth modes, inspection scene and capture sensor |
 | Lighting Lab | `tools/labs/configs/labs/lighting_lab.yaml` | YOLO court lights, shadows, HSV materials and venue |
-| YOLO tabs | `tools/labs/configs/labs/yolo_lab.yaml` | Scene spawning, dataset capture, training, validation, and live inference settings, saved independently by stage |
+| YOLO Lab | `tools/labs/configs/labs/yolo_lab.yaml` | One shared configuration for Scene, Dataset, Training, Validation and Live inference across all four tabs |
 
-**Save Camera Lab YAML** and the YOLO per-tab **Save settings** actions are distinct.
-A scene/capture is generated from the saved YAMLs, **not unsaved sliders**.
-This does not change production perception YAML or deployed model weights.
-If another lab saves lighting or camera settings, restart the YOLO scene or
-start a fresh dataset to take the new snapshot.
+CAMERA Lab is the sole owner of `camera_lab.yaml`; YOLO reads that saved
+configuration without exposing duplicate camera controls. YOLO has one
+`yolo_lab.yaml` for every setting across Scene, Dataset, Training, Validation
+and Live inference. A fixed action-bar group exposes one **Load YAML** and one
+**Save YAML** action on every tab. Save writes the complete set of currently
+displayed YOLO controls as one validated configuration; Load restores those
+settings across all four tabs. Workflow launch actions may merge their own
+stage's current controls into that same file before running, preserving the
+other stages' saved values. A scene/capture is generated from the saved YAMLs,
+**not unsaved sliders**. This does not change production perception YAML or
+deployed model weights. If another lab saves lighting or camera settings,
+restart the YOLO scene or start a fresh dataset to take the new snapshot.
 
-## The five tabs
+When the YOLO page opens, it loads the most recently saved `yolo_lab.yaml`
+into its controls automatically. The camera configuration is read from the
+latest saved `camera_lab.yaml` whenever a scene or capture starts. The
+configuration paths are backend-owned and are not shown as dashboard status
+text.
 
-**Camera.** Reuses the same D435i RGB/depth mode table and validator as
-`tools/labs/camera_lab/modes.py`. Measures raw ROS wall FPS, timestamp/sim FPS,
-and image throughput *after* the `ros_gz_image` bridge.
+### Runtime readiness
+
+The backend tracks two distinct Gazebo runtime modes. The inspection scene
+requires the continuous RGB image bridge, raw camera meter, and a fresh RGB
+frame received on `/camera_lab/color` within two seconds. Its throttled preview
+is diagnostic-only. Dataset capture replaces that stack with a triggered RGB
+image bridge, a CameraInfo bridge, and the dataset collector. In dataset mode
+the continuous meter and inspection preview are intentionally stopped and are
+not readiness dependencies. The active dataset bridges and collector determine
+simulation readiness. Diagnostics include separate Gazebo, RGB bridge,
+CameraInfo bridge, meter, preview, and capture logs.
+
+## Dataset capture reliability and performance audit
+
+The dataset collector uses persistent ROS-Gazebo endpoints instead of
+starting a `gz service` and `gz topic` process for every camera viewpoint.
+It calls the bridged `/world/yolo_dataset/set_pose` service asynchronously,
+checks the returned success flag, and verifies the observed camera-rig pose
+from the Gazebo PosePublisher stream before requesting RGB. The Bool trigger
+and Pose_V pose stream are configured in `yolo_dataset_bridge.yaml`; the
+`SetEntityPose` service is bridged by a dedicated
+`pose_service_bridge` process with explicit `gz.msgs.Pose` request and
+`gz.msgs.Boolean` response types, because ros_gz_bridge's YAML file format is
+for topic bridges. A saved frame
+must still pass the changed-render then identical-stable-render CRC gate.
+That gate is intentionally retained to reject stale Ogre images.
+
+Each viewpoint is written to `capture_attempts.csv`, including the requested
+and observed camera pose, position/orientation errors, render/trigger counts,
+and stage timings. `dataset_summary.json` stores the final outcome counts,
+capture yield, average/P50/P95 timing, wall duration, images per wall second,
+the effective simulation RTF cap, camera/scene settings, and a hash of the
+shuttle layout. The runtime readiness contract also requires the image,
+CameraInfo, and set-pose service bridges. Image and YOLO label files are
+atomically committed together; a failed label or metadata write removes the
+corresponding image. The lower-resolution dashboard overlay is refreshed
+every five saved frames (and on the final frame), while every successful
+training image and YOLO label is still saved.
+
+### Compare RTF caps
+
+For a controlled speed comparison, keep the Camera YAML, YOLO settings, seed,
+and shuttle distribution unchanged. Capture one dataset with the YOLO RTF cap
+at `0.25`, then another with it at `1.0`. The benchmark refuses to compare
+the two unless the camera profile, scene settings, and exact shuttle-layout
+hash match:
+
+```bash
+python3 tools/labs/yolo_lab/scripts/benchmark_capture.py \
+  evaluation_results/yolo_lab/datasets/<dataset_at_0_25> \
+  evaluation_results/yolo_lab/datasets/<dataset_at_1_0> \
+  --output evaluation_results/yolo_lab/capture_benchmark.json
+```
+
+Review throughput alongside yield and failure counts. A faster run is not
+an improvement if its capture yield or image/label integrity regresses. The
+historical 712/750 result is approximately 94.9%; use it as a comparison
+target, not as a substitute for verifying that the new runs contain correctly
+paired camera frames and labels.
+
+## The four tabs
+
+**Shared camera configuration and telemetry.** YOLO reads the saved D435i
+RGB/depth configuration owned by CAMERA Lab. It does not expose a duplicate
+camera editor or a Camera tab. Raw ROS wall FPS, timestamp/sim FPS, and image
+throughput are displayed as telemetry, measured after the `ros_gz_image` bridge.
 
 **Scene.** Generates a full Lighting Lab-calibrated court and deterministic
 production shuttle models using their real collision meshes. The scene
@@ -80,7 +154,7 @@ and the migrated `scripts/dataset_capture.py`, which previously lived
 under `scrobot_debug`. It generates `dataset_Nov14_01`-style folders (Vietnam local day + index) under
 `evaluation_results/yolo_lab/datasets/`; datasets are never silently
 overwritten. The captured world has camera resolution and rate from the
-saved Camera YAML, calibrated Lighting Lab court visuals, and static
+saved CAMERA Lab YAML, calibrated Lighting Lab court visuals, and static
 shuttles spawned from the exact production shuttle mesh. The collector
 uses actual Gazebo camera intrinsics, projection of the exact shuttle
 STL vertices, and a **changed-render then stable-render** check after
@@ -125,17 +199,20 @@ updating `artifacts/latest_model.txt`. Training stops Gazebo to avoid
 competing GPU load. Use **Stop training** to interrupt an active run.
 Monitor epochs, recall and mAP from the actual `results.csv`.
 
-Each workflow stage now has its own controls and **Save settings** action,
-all persisted in the same YOLO Lab YAML without overriding the other
-stages' saved parameters:
+All four tabs use the same persistent action-bar **Load YAML** and
+**Save YAML** controls. Save writes the complete set of displayed YOLO
+settings to the single `yolo_lab.yaml`; Load restores the complete set across
+tabs. Workflow start actions may also merge the relevant stage's latest
+control values into that same file before running, preserving saved settings
+for the other stages:
 
 - **Scene:** spawn distribution, robot pose and shuttle settling
 - **Dataset & Labels:** target images and positive camera-pose fraction
 - **Training:** epochs, batch, image size, lr0, optimizer, patience, mosaic, rect
-- **Compare Models:** separate validation batch/input size and live confidence/input size
+- **Compare Models:** validation batch/input size and live confidence/input size
 
 Previously saved YOLO YAMLs are accepted. Missing validation/live
-parameters receive their current defaults when saved.
+parameters receive their current defaults when loaded and saved.
 
 The Dataset & Labels tab supports checkbox selection, readable suffixes and
 confirmed batch deletion. Historical training logs are not rewritten.
@@ -221,10 +298,16 @@ production launch.
 
 ## Acceptance and limits
 
-- The current lab covers 2D detection, datasets and model evaluation.
-  It **does not automatically publish model checkpoints to production**.
-  Compare new checkpoints to the old `best.pt` on held-out synthetic
-  and ultimately real D435i green-court images before deployment.
+- The lab covers 2D detection, datasets, model training and evaluation.
+  Model checkpoints remain local until the user selects one in the action-bar
+  model picker and confirms **Publish**. Publication copies the checkpoint to
+  `evaluation_results/yolo_lab/production/shuttle_yolo.pt`, updates the
+  production `yolo_shuttle_detector.yaml` model path, writes rollback backups,
+  and verifies the SHA-256 hash. Rebuild the ROS workspace and restart the main
+  simulation before the new checkpoint is loaded. Explicit launch
+  `model_path:=...` and `SCROBOT_YOLO_MODEL` overrides take precedence.
+  Compare candidates to the previous model on held-out synthetic and
+  ultimately real D435i green-court images before deployment.
 - Auto-labels are geometric projections of STL vertices; without
   rendered instance/visibility masks, a shuttle blocked by another
   object may receive a loose box. Inspect label previews before

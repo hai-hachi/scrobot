@@ -71,6 +71,48 @@ class TagLabTests(TestCase):
         with self.assertRaisesRegex(ValueError,"robot_y"):
             geom.validate({**cfg,"robot_y":5.9})
 
+    def test_production_localization_and_approach_settings_validate_and_migrate(self):
+        production_keys = {
+            "max_tag_distance", "relocalization_max_distance",
+            "max_detection_distance", "default_target_distance",
+        }
+        old_saved = {
+            key: value for key, value in geom.TAG_DEFAULT.items()
+            if key not in production_keys
+        }
+        migrated = geom.validate(old_saved)
+        self.assertEqual(migrated["max_tag_distance"], 10.0)
+        self.assertEqual(migrated["relocalization_max_distance"], 10.0)
+        self.assertEqual(migrated["max_detection_distance"], 10.0)
+        self.assertEqual(migrated["default_target_distance"], 0.90)
+
+        configured = geom.validate({
+            **geom.TAG_DEFAULT,
+            "max_tag_distance": 16.0,
+            "relocalization_max_distance": 9.0,
+            "max_detection_distance": 8.0,
+            "default_target_distance": 1.25,
+        })
+        self.assertEqual(configured["max_tag_distance"], 16.0)
+        self.assertEqual(configured["relocalization_max_distance"], 9.0)
+        self.assertEqual(configured["max_detection_distance"], 8.0)
+        self.assertEqual(configured["default_target_distance"], 1.25)
+
+        with self.assertRaisesRegex(ValueError, "cannot exceed"):
+            geom.validate({
+                **geom.TAG_DEFAULT,
+                "max_tag_distance": 8.0,
+                "relocalization_max_distance": 9.0,
+            })
+        with self.assertRaisesRegex(ValueError, "cannot exceed"):
+            geom.validate({
+                **geom.TAG_DEFAULT,
+                "max_detection_distance": 0.8,
+                "default_target_distance": 0.9,
+            })
+        with self.assertRaisesRegex(ValueError, "max_tag_distance"):
+            geom.validate({**geom.TAG_DEFAULT, "max_tag_distance": 20.1})
+
     def test_use_real_image_frame_for_tag_tf_and_preserve_frame_safety(self):
         self.assertTrue(geom.optical_frame_matches(
             "color_optical_frame","color_optical_frame"))
@@ -102,10 +144,185 @@ class TagLabTests(TestCase):
         self.assertAlmostEqual(geom.comparison(cfg,wrong)["position_error_m"],.1)
         self.assertIsNone(geom.comparison(cfg,(math.nan,1,2)))
 
-    def test_sweep_limits_and_count(self):
+    def test_detected_tag_transform_recovers_world_planar_robot_pose(self):
+        for tag_id in range(4):
+            for yaw in (-165.0, -47.0, 0.0, 89.0, 173.0):
+                cfg = geom.validate({**geom.TAG_DEFAULT, "tag_id": tag_id,
+                                     "robot_x": .7, "robot_y": -1.1,
+                                     "robot_yaw": yaw})
+                detection = geom.expected_detection_pose(cfg)
+                expected = geom.expected_translation(cfg)
+                for actual, reference in zip(detection["translation"], expected):
+                    self.assertAlmostEqual(actual, reference, places=7)
+                estimate = geom.estimate_robot_pose(
+                    cfg, detection["translation"], detection["quaternion"])
+                self.assertAlmostEqual(estimate["x"], cfg["robot_x"], places=7)
+                self.assertAlmostEqual(estimate["y"], cfg["robot_y"], places=7)
+                self.assertAlmostEqual(
+                    (estimate["yaw"] - yaw + 180) % 360 - 180, 0, places=7)
+
+    def test_all_visible_tags_fuse_into_one_same_frame_robot_pose(self):
+        expected = {"x": 0.7, "y": -1.1, "yaw": 179.0}
+        estimates = []
+        for tag_id in range(4):
+            cfg = geom.validate({
+                **geom.TAG_DEFAULT, "tag_id": tag_id,
+                "robot_x": expected["x"], "robot_y": expected["y"],
+                "robot_yaw": expected["yaw"],
+            })
+            detection = geom.expected_detection_pose(cfg)
+            estimates.append(geom.estimate_robot_pose(
+                cfg, detection["translation"], detection["quaternion"]))
+        fused = geom.combine_robot_pose_estimates(estimates)
+        self.assertAlmostEqual(fused["x"], expected["x"], places=7)
+        self.assertAlmostEqual(fused["y"], expected["y"], places=7)
+        self.assertAlmostEqual(
+            (fused["yaw"] - expected["yaw"] + 180) % 360 - 180, 0, places=7)
+
+    def test_multi_tag_heading_fusion_uses_circular_mean(self):
+        fused = geom.combine_robot_pose_estimates([
+            {"x": 0.0, "y": 2.0, "yaw": 179.0},
+            {"x": 0.1, "y": 2.1, "yaw": -179.0},
+        ])
+        self.assertAlmostEqual(fused["x"], 0.05)
+        self.assertAlmostEqual(fused["y"], 2.05)
+        self.assertAlmostEqual(abs(fused["yaw"]), 180.0, places=7)
+
+    def test_multi_tag_fusion_rejects_a_single_pose_outlier(self):
+        fused = geom.combine_robot_pose_estimates([
+            {"x": 0.00, "y": 1.00, "yaw": 20.0},
+            {"x": 0.02, "y": 1.01, "yaw": 20.5},
+            {"x": -0.01, "y": 0.99, "yaw": 19.5},
+            {"x": 1.50, "y": -0.5, "yaw": -100.0},
+        ])
+        self.assertAlmostEqual(fused["x"], 0.0033333333, places=6)
+        self.assertAlmostEqual(fused["y"], 1.0, places=6)
+        self.assertAlmostEqual(fused["yaw"], 20.0, places=6)
+
+    def test_multi_tag_fusion_uses_detection_quality_weights(self):
+        fused = geom.combine_robot_pose_estimates(
+            [
+                {"x": 0.0, "y": 0.0, "yaw": 0.0},
+                {"x": 0.1, "y": 0.0, "yaw": 0.0},
+            ],
+            weights=[9.0, 1.0],
+        )
+        self.assertAlmostEqual(fused["x"], 0.01, places=7)
+
+    def test_pose_sample_window_keeps_only_last_five_seconds(self):
+        samples = [
+            {"seq": 1, "_sample_monotonic": 6.99},
+            {"seq": 2, "_sample_monotonic": 7.00},
+            {"seq": 3, "_sample_monotonic": 9.50},
+            {"seq": 4, "_sample_monotonic": 12.00},
+            {"seq": 5, "_sample_monotonic": 12.01},
+        ]
+        recent = geom.recent_robot_pose_samples(samples, 12.0, window_s=5.0)
+        self.assertEqual([sample["seq"] for sample in recent], [2, 3, 4])
+
+    def test_pose_sample_window_rejects_invalid_and_future_timestamps(self):
+        samples = [
+            {"seq": 1, "_sample_monotonic": "bad"},
+            {"seq": 2},
+            {"seq": 3, "_sample_monotonic": math.nan},
+            {"seq": 4, "_sample_monotonic": 10.1},
+        ]
+        self.assertEqual(
+            geom.recent_robot_pose_samples(samples, 10.0, window_s=5.0), []
+        )
+
+    def test_manual_pose_service_does_not_block_status_lock(self):
+        lab = server.Lab()
+        lab.mode = "apriltags"
+        entered = server.threading.Event()
+        release = server.threading.Event()
+        failures = []
+
+        def slow_pose(_tag):
+            entered.set()
+            if not release.wait(3.0):
+                raise TimeoutError("test pose request was not released")
+            return {"verified": True}
+
+        def move():
+            try:
+                lab.place_robot({
+                    "robot_x": 1.0, "robot_y": 1.5,
+                    "robot_yaw": 90.0, "tag_id": 0,
+                })
+            except Exception as exc:
+                failures.append(exc)
+
+        with (
+            mock.patch.object(lab, "gz_set_robot_pose", side_effect=slow_pose),
+            mock.patch.object(lab, "write_tag_control"),
+        ):
+            worker = server.threading.Thread(target=move, daemon=True)
+            worker.start()
+            self.assertTrue(entered.wait(1.0))
+            # This would block if place_robot held Lab.lock while waiting on Gazebo.
+            snapshot = lab.status()
+            self.assertIn("runtime_contract", snapshot)
+            release.set()
+            worker.join(1.0)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(failures, [])
+
+    def test_stale_or_cancelled_sweep_cannot_move_current_gazebo_world(self):
+        lab = server.Lab()
+        lab.mode = "apriltags"
+        lab.phase = "streaming"
+        lab.sweep_id = 7
+        gazebo = mock.Mock()
+        gazebo.poll.return_value = None
+        lab.procs["gazebo"] = gazebo
+        pose = {"robot_x": 1.0, "robot_y": 2.0,
+                "robot_yaw": 30.0, "tag_id": 0}
+        cancelled = server.threading.Event()
+
+        with mock.patch.object(lab, "gz_set_robot_pose") as set_pose:
+            self.assertFalse(lab._set_sweep_pose_if_current(6, cancelled, pose))
+            cancelled.set()
+            self.assertFalse(lab._set_sweep_pose_if_current(7, cancelled, pose))
+            cancelled.clear()
+            lab.phase = "failed"
+            self.assertFalse(lab._set_sweep_pose_if_current(7, cancelled, pose))
+            lab.phase = "streaming"
+            self.assertTrue(lab._set_sweep_pose_if_current(7, cancelled, pose))
+            set_pose.assert_called_once_with(pose)
+
+    def test_true_camera_tag_range_uses_interpolated_ground_truth_pose(self):
+        cfg=geom.validate(dict(geom.TAG_DEFAULT))
+        truth={"x":cfg["robot_x"]+.35,
+               "y":cfg["robot_y"]-.20,
+               "yaw":cfg["robot_yaw"]+25.0}
+        pose_cfg={**cfg,"robot_x":truth["x"],
+                  "robot_y":truth["y"],"robot_yaw":truth["yaw"]}
+        expected=math.sqrt(sum(v*v for v in geom.expected_translation(pose_cfg)))
+        self.assertAlmostEqual(
+            geom.true_camera_tag_range(cfg,truth),expected,places=8
+        )
+
+    def test_robot_pose_interpolation_wraps_heading_and_rejects_extrapolation(self):
+        events = [{"t": 1.0, "x": 0.0, "y": 0.0, "yaw": 170.0},
+                  {"t": 3.0, "x": 2.0, "y": 4.0, "yaw": -170.0}]
+        mid = geom.interpolate_robot_pose(events, 2.0)
+        self.assertAlmostEqual(mid["x"], 1.0)
+        self.assertAlmostEqual(mid["y"], 2.0)
+        self.assertAlmostEqual(abs(mid["yaw"]), 180.0)
+        self.assertIsNone(geom.interpolate_robot_pose(events, .9))
+        after = geom.interpolate_robot_pose(events, 4.0)
+        self.assertEqual(after, {"x": 2.0, "y": 4.0, "yaw": -170.0})
+
+    def test_sweep_values_have_no_fixed_45_point_cap(self):
         self.assertEqual(geom.sweep_values(.5,1.5,.5),[.5,1,1.5])
         self.assertEqual(geom.sweep_values(-60,60,30),[-60,-30,0,30,60])
-        for args in ((0,8,.01),(2,1,.1),(1,1,.2)):
+        dense=geom.sweep_values(0,8,.01)
+        self.assertEqual(len(dense),801)
+        self.assertEqual(dense[0],0.0)
+        self.assertEqual(dense[-1],8.0)
+        self.assertEqual(geom.sweep_values(.1,.25,1.0),[.1,.25])
+        for args in ((2,1,.1),(1,1,.2),(0,1,0), (0,1,True)):
             with self.assertRaises(ValueError):
                 geom.sweep_values(*args)
         for tag_id in range(4):
@@ -138,6 +355,10 @@ class TagLabTests(TestCase):
                 "./model[@name='target']"))
             rig=world.find("./model[@name='camera_rig']")
             self.assertIsNotNone(rig.find("link/visual[@name='robot_proxy']"))
+            self.assertEqual(rig.findtext("static"),"false")
+            self.assertEqual(rig.findtext("link/gravity"),"false")
+            self.assertEqual(rig.findtext("link/kinematic"),"true")
+            self.assertIsNotNone(rig.find("link/inertial"))
             self.assertIn("0.12060 0.03250 0.24000",
                           rig.find("link/sensor/pose").text)
             self.assertEqual(len(world.findall(".//sensor")),2)
@@ -210,7 +431,7 @@ class TagLabTests(TestCase):
                 "apriltag"]["ros__parameters"]["tag"]["sizes"]
             self.assertEqual(sizes,[.15,.15,.15,.15])
 
-    def test_apriltags_start_uses_saved_camera_lab_yaml_not_browser_override(self):
+    def test_apriltags_start_uses_selected_camera_settings_with_live_tags(self):
         lab=server.Lab()
         saved={**modes.DEFAULT,"color":"1920x1080","color_fps":30,
                "depth_enabled":False}
@@ -232,11 +453,10 @@ class TagLabTests(TestCase):
                 result=lab.start_tags({
                     "camera":requested,"tag":dict(geom.TAG_DEFAULT)
                 })
-            self.assertEqual(result["camera"],saved)
-            self.assertEqual(lab.settings,saved)
-            self.assertEqual(result["camera_source"],
-                             str(server.lab_yaml_path("camera")))
-            self.assertEqual(builder.call_args.args[0],saved)
+            self.assertEqual(result["camera"],requested)
+            self.assertEqual(lab.settings,requested)
+            self.assertEqual(result["camera_source"],"selected camera controls")
+            self.assertEqual(builder.call_args.args[0],requested)
             self.assertEqual(result["lighting_source"],
                              str(server.lab_yaml_path("lighting")))
         finally:
@@ -269,7 +489,7 @@ class TagLabTests(TestCase):
         finally:
             lab.stop()
 
-    def test_camera_and_apriltags_tabs_are_siblings_at_full_width(self):
+    def test_camera_and_apriltags_share_one_visible_workspace(self):
         html=(LAB/"index.html").read_text()
 
         class ElementParents(HTMLParser):
@@ -277,12 +497,14 @@ class TagLabTests(TestCase):
                 super().__init__()
                 self.stack=[]
                 self.parents={}
+                self.attributes={}
 
             def handle_starttag(self,tag,attrs):
                 attrs=dict(attrs)
                 element_id=attrs.get("id")
                 if element_id in ("cameraPane","tagPane"):
                     self.parents[element_id]=tuple(self.stack)
+                    self.attributes[element_id]=attrs
                 if tag not in {"meta","link","input","img","hr","br"}:
                     self.stack.append(tag)
 
@@ -299,12 +521,87 @@ class TagLabTests(TestCase):
         p.feed(html)
         self.assertEqual(p.parents["cameraPane"],("html","body","div","main"))
         self.assertEqual(p.parents["tagPane"],("html","body","div","main"))
-        self.assertIn("[hidden]{display:none!important}",html)
-        self.assertIn('$("cameraPane").hidden=name!=="camera"',html)
-        self.assertIn('$("tagPane").hidden=name!=="apriltags"',html)
+        self.assertLess(html.index('<h3>Live robot camera POV</h3>'),
+                        html.index('id="tagImage"'))
+        self.assertLess(html.index('id="tagEpochStatus"'),
+                        html.index('id="maxTagDistance"'))
+        self.assertLess(html.index('id="defaultTargetDistance"'),
+                        html.index('id="tagStreamCard"'))
+        self.assertNotIn("productionSection",html)
+        self.assertNotIn("productionCard=byId('tagGeometryCard')",html)
+        self.assertNotIn("hidden",p.attributes["cameraPane"])
+        self.assertNotIn("hidden",p.attributes["tagPane"])
+        self.assertNotIn('id="cameraTab"',html)
+        self.assertNotIn('id="tagTab"',html)
+        self.assertNotIn("function setTab(name)",html)
+        self.assertIn('<script src="/court-map.js"></script>',html)
+        self.assertIn('id="courtmap"',html)
+        self.assertIn('id="courtSurface"',html)
+        self.assertIn('id="courtTags"',html)
+        self.assertIn('id="robotPose"',html)
+        self.assertIn('const tagGroup=$("courtTags");tagGroup.replaceChildren();',html)
+        self.assertIn('window.SCCourtMap.toPixel(tag.x-dx,tag.y-dy,courtVenue)',html)
         self.assertIn(
             ".tag-layout{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr)",
             html)
+        self.assertIn("function syncSimulationActions()",html)
+        self.assertIn("function applyCameraSettings(settings)",html)
+        self.assertNotIn('id="startTag"',html)
+        self.assertIn('const result=await request("/api/tag/start",{camera:form(),tag:tagForm()});',html)
+        self.assertIn("AprilTags camera input: current Camera Settings controls",html)
+        self.assertIn("use Load YAML to restore it",html)
+        self.assertIn("const row=el('div','sc-camera-tag-view-row');",html)
+        self.assertIn("const diagnostics=el('div','sc-camera-tag-diagnostics-row');",html)
+        self.assertIn("move(diagnostics,byId('tagStreamCard'),byId('tagTfCard'));",html)
+        self.assertIn("tagLayout.replaceChildren(left,row,diagnostics);",html)
+        self.assertIn('id="tagStreamCard"',html)
+        self.assertIn('id="tagTfCard"',html)
+        self.assertIn("tag-layout.sc-camera-tag-workspace",html)
+        self.assertIn("latest_detected_tag_ids",(LAB/"tag_monitor.py").read_text())
+        self.assertIn("tagTargetId:(obs.latest_detected_tag_ids||[]).join",html)
+        self.assertIn('id="maxTagDistance"',html)
+        self.assertIn('id="relocalizationMaxDistance"',html)
+        self.assertIn('id="maxDetectionDistance"',html)
+        self.assertIn('id="defaultTargetDistance"',html)
+        for name in ("max_tag_distance","relocalization_max_distance",
+                     "max_detection_distance","default_target_distance"):
+            self.assertIn(f">{name}</label>",html)
+        self.assertNotIn("Maximum tag observation distance",html)
+        self.assertNotIn("Maximum relocalization distance",html)
+        self.assertNotIn("Maximum approach detection distance",html)
+        self.assertNotIn("Default approach stand-off",html)
+        self.assertNotIn("Production localization &amp; approach",html)
+        self.assertNotIn("tagProductionStatus",html)
+        self.assertNotIn("Published production YAML matches the saved AprilTags settings.",html)
+        self.assertIn('id="alignmentDistance"',html)
+        self.assertIn('aria-label="Distance to tag (m)"',html)
+        self.assertNotIn('<label for="alignmentDistance">',html)
+        self.assertIn('value="2.0"',html)
+        self.assertIn("const distance=Number(distanceInput.value),p=tagPosition(tagId);",html)
+        self.assertNotIn("tagProductionControls",html)
+        self.assertIn("grid-template-columns:repeat(4,minmax(0,1fr))",html)
+        self.assertNotIn("quickAlignment.before(productionSection);",html)
+        self.assertNotIn("productionSection",html)
+        self.assertIn(".sc-tag-alignment-controls",html)
+        self.assertIn(".sc-tag-production-fields{",html)
+        self.assertNotIn(".sc-tag-production-controls",html)
+        self.assertNotIn("publication.matches_lab?",html)
+        self.assertIn('max_tag_distance:Number($("maxTagDistance").value)',html)
+        self.assertIn("settings.relocalization_max_distance??10.0",html)
+        self.assertIn('request("/api/tag/publish",{confirm:true})',html)
+        self.assertIn("default_target_distance",html)
+        self.assertIn("robot_pose_window_s",(LAB/"tag_monitor.py").read_text())
+        self.assertIn("grid-template-columns:repeat(8,minmax(0,1fr))",html)
+        self.assertIn("function drawSweepPlot(id,rows,xKey,errorKey,xLabel,yLabel)",html)
+        self.assertIn('drawSweepPlot("distanceChart",sweepCache.distance,"true_range_m","position_error_m"',html)
+        self.assertIn('drawSweepPlot("headingChart",sweepCache.heading,"true_heading_deg","heading_error_deg"',html)
+        self.assertIn("y:Math.sqrt(group.errors.reduce((sum,value)=>sum+value*value,0)/group.errors.length)",html)
+        self.assertIn('type:"scatter",mode:"lines+markers",name:yLabel',html)
+        self.assertNotIn("const medianRadiusS=0.30,meanRadiusS=0.18",html)
+        self.assertNotIn('name:"XY position error · smoothed"',html)
+        self.assertNotIn('name:"Raw XY samples"',html)
+        self.assertIn("Saved sweep samples and RMSE are unchanged",html)
+        self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))",html)
 
     def test_server_opens_browser_tab_by_default_with_opt_out(self):
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
@@ -342,41 +639,96 @@ class TagLabTests(TestCase):
         self.assertIn('id="tagPipeline"',ui)
         self.assertIn('"tag_pipeline_hint": pipeline_hint',server_text)
 
-    def test_pose_service_request_and_explicit_gazebo_rejection(self):
-        # A sweep must move the real Gazebo camera model, not just change
-        # UI coordinates. Mock only the Gazebo service executable.
-        from types import SimpleNamespace
-        lab=server.Lab()
+    def test_pose_client_supervises_isolated_transport_worker(self):
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as td:
+            log_path = Path(td) / "gazebo_pose_worker.log"
+            client = server.GazeboPoseClient(
+                lambda: {"GZ_PARTITION": "scrobot_camera_lab_test_82"},
+                log_path,
+            )
+            reply = {
+                "ok": True,
+                "result": {
+                    "verified": True,
+                    "attempts": 1,
+                    "service_acknowledged": True,
+                },
+            }
+            with mock.patch.object(client, "_request", return_value=reply) as request:
+                result = client.set_pose(2.0, -1.0, math.radians(30))
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["attempts"], 1)
+            self.assertGreaterEqual(result["elapsed_s"], 0.0)
+            payload = request.call_args.args[0]
+            self.assertEqual(payload["action"], "set_pose")
+            self.assertEqual(payload["x"], 2.0)
+            self.assertEqual(payload["y"], -1.0)
+            self.assertAlmostEqual(payload["yaw"], math.radians(30))
+            self.assertEqual(client._log_path, log_path)
+
+        runtime = (LAB / "backend" / "runtime.py").read_text()
+        worker = (LAB / "gazebo_pose_worker.py").read_text()
+        self.assertIn('str(HERE / "gazebo_pose_worker.py")', runtime)
+        self.assertNotIn("from gz.transport13 import Node", runtime)
+        self.assertIn("from gz.transport13 import Node", worker)
+        self.assertIn('SERVICE = "/world/camera_lab/set_pose/blocking"', worker)
+        self.assertIn('POSE_TOPIC = "/world/camera_lab/pose/info"', worker)
+        compile(worker, "gazebo_pose_worker.py", "exec")
+
+    def test_parse_gazebo_model_pose_readback(self):
+        output=(
+            "Requesting state for world [camera_lab].\n"
+            "Model: [8]\n"
+            "- Name: camera_rig\n"
+            "- Pose [ XYZ (m) ] [ RPY (rad) ]:\n"
+            "[1.250000 | -2.500000 | 0.000000]\n"
+            "[0.000000 | 0.000000 | -0.523599]\n"
+        )
+        pose=server.Lab.parse_gazebo_model_pose(output)
+        self.assertAlmostEqual(pose["robot_x"],1.25)
+        self.assertAlmostEqual(pose["robot_y"],-2.5)
+        self.assertAlmostEqual(pose["robot_z"],0.0)
+        self.assertAlmostEqual(pose["robot_yaw"],-30.0,places=4)
+        with self.assertRaisesRegex(RuntimeError,"did not include a pose"):
+            server.Lab.parse_gazebo_model_pose("Model: [8]\\nName: camera_rig\\n")
+
+    def test_place_robot_persists_only_after_transport_pose_verification(self):
         class Alive:
-            pid=12345
+            pid=23456
             def poll(self):
                 return None
-        lab.mode="apriltags"
-        lab.procs["gazebo"]=Alive()
-        pose={**geom.TAG_DEFAULT, **geom.head_on_pose(
-            0, 2, geom.TAG_DEFAULT)}
-        try:
-            with mock.patch.object(server.subprocess,"run",
-                    return_value=SimpleNamespace(
-                        returncode=0,stdout="data: true\\n",stderr="")
-                    ) as command:
-                lab.gz_set_robot_pose(pose)
-                args=command.call_args.args[0]
-                self.assertIn("/world/camera_lab/set_pose",args)
-                self.assertIn("gz.msgs.Pose",args)
-                req=args[args.index("--req")+1]
-                self.assertIn('name: "camera_rig"',req)
-                self.assertIn("position:",req)
-                self.assertIn("orientation:",req)
-            with mock.patch.object(server.subprocess,"run",
-                    return_value=SimpleNamespace(
-                        returncode=0,stdout="data: false\\n",stderr="")):
-                with self.assertRaisesRegex(RuntimeError,
-                                            "did not accept camera rig pose"):
-                    lab.gz_set_robot_pose(pose)
-        finally:
-            lab.procs.clear()
-            lab.stop()
+
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td)
+            with mock.patch.object(server,"RESULTS",folder):
+                lab=server.Lab()
+                lab.mode="apriltags"
+                lab.procs["gazebo"]=Alive()
+                data={"robot_x":1.0,"robot_y":2.0,
+                      "robot_yaw":-30.0,"tag_id":1}
+                with mock.patch.object(lab,"gz_set_robot_pose",
+                                       side_effect=RuntimeError("not verified")):
+                    with self.assertRaisesRegex(RuntimeError,"not verified"):
+                        lab.place_robot(data)
+                    self.assertFalse((folder/"tag_control.json").exists())
+                verified={"verified":True,"attempts":1,
+                          "robot_x":1.0,"robot_y":2.0,
+                          "robot_z":0.0,"robot_yaw":-30.0}
+                with mock.patch.object(lab,"gz_set_robot_pose",
+                                       return_value=verified) as set_pose:
+                    result=lab.place_robot(data)
+                set_pose.assert_called_once_with(mock.ANY)
+                self.assertTrue(result["accuracy_reset"])
+                self.assertTrue(result["gazebo_pose"]["verified"])
+                saved=__import__("json").loads(
+                    (folder/"tag_control.json").read_text())
+                self.assertEqual(saved["tag"]["robot_x"],1.0)
+                self.assertEqual(saved["tag"]["robot_y"],2.0)
+                self.assertEqual(saved["epoch"],result["epoch"])
+                lab.procs.clear()
+                lab.stop()
 
     def test_sweep_rejects_missing_camera_info_and_detector_frames(self):
         lab=server.Lab()
@@ -387,7 +739,7 @@ class TagLabTests(TestCase):
             "distance_min":.6,"distance_max":1.0,"distance_step":.2,
             "fixed_distance":2.0,
             "angle_min":-30,"angle_max":30,"angle_step":15,
-            "dwell_s":1.0,
+            "settling_time_s":1.0,
         }
         with mock.patch.object(lab,"tag_status",return_value={}):
             with self.assertRaisesRegex(ValueError,"CameraInfo is not ready"):
@@ -397,47 +749,123 @@ class TagLabTests(TestCase):
             with self.assertRaisesRegex(ValueError,"detector has not processed"):
                 lab.begin_sweep(payload)
 
-    def test_distance_sweep_moves_robot_and_records_real_sample_fields(self):
+    def test_sweep_estimate_uses_number_of_waypoints_and_settling_time(self):
+        lab = server.Lab()
+        lab.mode = "apriltags"
+        lab.phase = "streaming"
+        payload = {
+            "kind": "distance", "tag_id": 0,
+            "distance_min": .6, "distance_max": 1.0, "distance_step": .2,
+            "fixed_distance": 2.0,
+            "angle_min": -30, "angle_max": 30, "angle_step": 15,
+            "settling_time_s": 1.2,
+        }
+        try:
+            with (
+                mock.patch.object(lab, "tag_status", return_value={
+                    "camera_info_valid": True, "detector_frames": 10,
+                }),
+                mock.patch.object(lab, "gz_set_robot_pose"),
+                mock.patch.object(lab, "write_tag_control"),
+                mock.patch.object(lab, "_write_sweep_trajectory"),
+                mock.patch.object(server.threading, "Thread") as worker,
+            ):
+                result = lab.begin_sweep(payload)
+            self.assertTrue(result["started"])
+            self.assertEqual(result["points"], 3)
+            self.assertEqual(result["settling_time_s"], 1.2)
+            self.assertEqual(result["estimated_pose_command_s_per_move"], 1.0)
+            self.assertEqual(result["estimated_total_s"], 6.2)
+            self.assertFalse(result["continuous"])
+            worker.return_value.start.assert_called_once()
+            with self.assertRaisesRegex(ValueError, "Settling time per step"):
+                lab.begin_sweep({**payload, "settling_time_s": .1})
+        finally:
+            lab.sweep_cancel.set()
+
+    def test_sweep_eta_uses_only_remaining_settling_time(self):
+        estimate = server.Lab._estimate_sweep_total_s
+        self.assertEqual(estimate(.1, .1, 1.2, 3, 0, 1.0), 6.2)
+        self.assertEqual(estimate(2.2, 0.0, 1.2, 3, 1, 1.0), 6.2)
+        self.assertEqual(estimate(4.4, 1.2, 1.2, 3, 2, 1.0), 5.0)
+        self.assertEqual(estimate(5.6, 1.2, 1.2, 3, 2, 1.0), 6.2)
+
+    def test_stepwise_sweep_holds_each_waypoint_and_records_pose_samples(self):
+        clock = [100.0]
         class ClockOnlyWait:
             def is_set(self):
                 return False
             def wait(self, duration):
+                clock[0] += max(0.1, float(duration))
                 return False
 
-        lab=server.Lab()
-        lab.mode="apriltags"
-        lab.phase="streaming"
-        lab.sweep_id=1
-        lab.sweep={"state":"running","kind":"distance",
-                   "rows":[],"current":0,"total":3,"file":None}
-        poses=[]
+        lab = server.Lab()
+        lab.mode = "apriltags"
+        lab.phase = "streaming"
+        lab.sweep_id = 1
+        gazebo = mock.Mock()
+        gazebo.poll.return_value = None
+        lab.procs["gazebo"] = gazebo
+        lab.sweep = {"state": "running", "kind": "distance", "samples": [],
+                     "settling_time_s": .3, "estimated_total_s": 1.5,
+                     "total_steps": 3, "current_step": 0,
+                     "elapsed_s": 0.0, "step_elapsed_s": 0.0,
+                     "current": 0.0, "total": 1.5, "file": None}
+        poses = [dict(geom.head_on_pose(0, .6, lab.tag), tag_id=0)]
         def move(data):
             poses.append(dict(data))
-            lab.tag_epoch += 1
+        seq = [0]
         def measured():
-            return {
-                "epoch":lab.tag_epoch,"detector_frames":12,
-                "detected_frames":9,"pose_frames":9,
-                "detection_pct":75.0,"position_rmse_m":.012,
-                "range_rmse_m":.006,"bearing_rmse_deg":.5,
-                "normal_axis_rmse_deg":1.0,"detector_fps":15.0,
-                "image_to_detection_p95_ms":20.0,
-            }
+            seq[0] += 1
+            return {"robot_pose_samples": [{
+                "seq": seq[0], "elapsed_s": seq[0] * .1,
+                "robot_x": .5, "robot_y": .2, "robot_yaw": 90.0,
+                "truth_x": .5, "truth_y": .2, "truth_yaw": 90.0,
+                "dx": .001, "dy": .002,
+                "position_error_m": .0022, "heading_error_deg": .1,
+            }]}
         with tempfile.TemporaryDirectory() as td:
-            with (mock.patch.object(server,"RESULTS",Path(td)),
-                  mock.patch.object(lab,"place_robot",side_effect=move),
-                  mock.patch.object(lab,"tag_status",side_effect=measured)):
-                lab._run_sweep(1,ClockOnlyWait(),"distance",0,
-                               [.6,1.0,1.4],2.0,1.0)
-            self.assertEqual(lab.sweep["state"],"complete")
-            self.assertEqual(len(poses),3)
-            self.assertEqual([r["value"] for r in lab.sweep["rows"]],
-                             [.6,1.0,1.4])
-            for row in lab.sweep["rows"]:
-                self.assertEqual(row["quality"],"ok")
-                self.assertEqual(row["detection_pct"],75)
-                self.assertEqual(row["position_rmse_m"],.012)
+            with (mock.patch.object(server, "RESULTS", Path(td)),
+                  mock.patch.object(server.time, "monotonic",
+                                    side_effect=lambda: clock[0]),
+                  mock.patch.object(lab, "gz_set_robot_pose", side_effect=move),
+                  mock.patch.object(lab, "tag_status", side_effect=measured)):
+                lab._run_sweep(1, ClockOnlyWait(), "distance", 0,
+                               [.6, 1.0, 1.4], 2.0, .3, 100.0)
+            self.assertEqual(lab.sweep["state"], "complete")
+            self.assertEqual(len(poses), 3)
+            expected_start = geom.head_on_pose(0, .6, lab.tag)["robot_x"]
+            self.assertAlmostEqual(poses[0]["robot_x"], expected_start)
+            self.assertGreater(poses[-1]["robot_x"], poses[0]["robot_x"])
+            self.assertTrue(any(abs(p["robot_x"]-poses[0]["robot_x"]) > 1e-4 and
+                                abs(p["robot_x"]-poses[-1]["robot_x"]) > 1e-4
+                                for p in poses[1:-1]))
+            self.assertGreater(len(lab.sweep["samples"]), 0)
             self.assertTrue(Path(lab.sweep["file"]).is_file())
+            report = __import__("json").loads(Path(lab.sweep["file"]).read_text())
+            self.assertEqual(report["settling_time_s"], .3)
+            self.assertEqual(report["estimated_total_s"], 1.8)
+            self.assertGreater(report["estimated_pose_command_s_per_move"], 0.0)
+            self.assertEqual(report["total_steps"], 3)
+            self.assertGreater(len(report["trajectory"]), 3)
+            self.assertTrue(report["samples"])
+            closed_path = __import__("json").loads(
+                (Path(td) / "tag_trajectory.json").read_text())
+            self.assertFalse(closed_path["active"])
+            self.assertTrue((Path(td) / "tag_control.json").is_file())
+            self.assertIn("time-interpolated", report["accuracy_definition"])
+            self.assertEqual(report["localization_tag_ids"], [0, 1, 2, 3])
+            self.assertIn("same image", report["accuracy_definition"])
+
+    def test_sweep_charts_plot_ground_truth_range_and_heading_separately(self):
+        html=(LAB/"index.html").read_text()
+        self.assertIn("Distance sweep · 2D ground-plane error vs true range",html)
+        self.assertIn("Heading sweep · heading error vs true robot heading",html)
+        self.assertIn('"true_range_m","position_error_m"',html)
+        self.assertIn('"true_heading_deg","heading_error_deg"',html)
+        plot=html[html.index("function drawSweepPlot"):html.index("function renderCameraInfrastructure")]
+        self.assertNotIn("yaxis2",plot)
+        self.assertNotIn("Elapsed time (s)",plot)
 
     def test_apriltag_dashboard_reports_tf_rejections_and_sweep_errors(self):
         source=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
@@ -449,10 +877,12 @@ class TagLabTests(TestCase):
             self.assertIn(key,html if key != "tf_last_parent" else source+html)
         self.assertIn("no observed_tag_* TF",source)
         self.assertIn("Cannot set robot pose at",source)
-        self.assertIn('id="tagActionStatus"',html)
+        self.assertNotIn('id="tagActionStatus"',html)
+        self.assertNotIn('id="sweepStatus"',html)
+        self.assertIn('sc-experiment-status',html)
         self.assertIn('id="sweepReadiness"',html)
         self.assertIn("notify(err.message,true)",html)
-        self.assertIn("detectorFrames>=3",html)
+        self.assertIn("frames>=3",html)
 
     def test_apriltag_gui_venue_map_and_twelve_meter_sliders(self):
         html=(LAB/"index.html").read_text()
@@ -460,11 +890,16 @@ class TagLabTests(TestCase):
         for name in ("distanceMin","distanceMax","fixedDistance"):
             self.assertRegex(html,
                 rf'id="{name}" type="number"[^>]+max="12"')
+        self.assertIn('id="courtmap"',html)
         self.assertIn('id="courtSurface"',html)
+        self.assertIn('id="robotPose"',html)
         self.assertIn('id="venueCaption"',html)
         self.assertIn("venue=modes.venue",html)
-        self.assertIn("(venue.floor_x/2)/315",html)
-        self.assertIn("(venue.floor_y/2)/160",html)
+        self.assertIn("courtVenue={x:venue.floor_x,y:venue.floor_y}",html)
+        self.assertIn("SCCourtMap.toWorld(point.x,point.y,courtVenue)",html)
+        self.assertIn("SCCourtMap.toPixel(",html)
+        self.assertIn("SCCourtMap.drawSurface(",html)
+        self.assertIn("SCCourtMap.drawPoseMarker(",html)
         self.assertIn('"venue": VENUE',server_code)
         self.assertIn('<= 12',server_code)
         self.assertNotIn('Distance sweep must stay within 0.4..8.0 m',
@@ -484,7 +919,11 @@ class TagLabTests(TestCase):
             landmark.write_bytes(originals[0])
             detector.write_bytes(originals[1])
             tag={**geom.TAG_DEFAULT, "size":0.165, "height":0.35,
-                 "noise_sigma":42}
+                 "noise_sigma":42,
+                 "max_tag_distance":16.0,
+                 "relocalization_max_distance":9.0,
+                 "max_detection_distance":8.0,
+                 "default_target_distance":1.25}
             self.assertFalse(
                 tag_publish.status(tag,landmark,detector)["matches_lab"])
             result=tag_publish.publish(tag,landmark,detector,folder/"backups")
@@ -494,6 +933,10 @@ class TagLabTests(TestCase):
             self.assertEqual(result["tag_edge_size_m"],.165)
             self.assertAlmostEqual(result["tag_mount_radius_m"],
                                    geom.mount_radius(.165))
+            self.assertEqual(result["max_tag_distance_m"],16.0)
+            self.assertEqual(result["relocalization_max_distance_m"],9.0)
+            self.assertEqual(result["max_detection_distance_m"],8.0)
+            self.assertEqual(result["default_target_distance_m"],1.25)
             new_landmark=yaml.safe_load(landmark.read_text())
             new_detector=yaml.safe_load(detector.read_text())
             p=new_landmark["tag_global_localizer"]["ros__parameters"]
@@ -506,7 +949,11 @@ class TagLabTests(TestCase):
             self.assertEqual(a["tag"]["sizes"],[.165]*4)
             self.assertEqual(a["family"],"16h5")
             self.assertEqual(a["tag"]["ids"],[0,1,2,3])
-            self.assertEqual(p["max_tag_distance"],10.0)
+            self.assertEqual(p["max_tag_distance"],16.0)
+            self.assertEqual(p["relocalization_max_distance"],9.0)
+            approach=new_landmark["tag_approach_controller"]["ros__parameters"]
+            self.assertEqual(approach["max_detection_distance"],8.0)
+            self.assertEqual(approach["default_target_distance"],1.25)
             self.assertEqual(
                 (Path(result["backup"])/"court_landmarks.yaml").read_bytes(),
                 originals[0])
@@ -562,8 +1009,8 @@ class TagLabTests(TestCase):
         self.assertIn('id="tagViewMeta"',html)
         self.assertIn("obs.rgb_received_fps",html)
         self.assertIn("obs.preview_fps",html)
-        self.assertIn('id="publishTags"',html)
-        self.assertIn('/api/tag/publish',html)
+        self.assertNotIn('id="publishTags"',html)
+        self.assertIn('"/api/tag/publish"',html)
         self.assertIn('"/api/tag/publish"',((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text()))
 
     def test_relocation_resets_accuracy_epoch_and_discards_stale_summary(self):
@@ -638,10 +1085,10 @@ class TagLabTests(TestCase):
         self.assertIn("self.fresh_image_stamps = deque(maxlen=250)",monitor)
         self.assertIn("self.fresh_image_stamps.append(stamp_key(out.header))",
                       monitor)
-        self.assertIn("if stamp_key(msg.header) not in self.fresh_image_stamps:",
-                      monitor)
-        self.assertIn("if stamp_key(tf.header) not in self.fresh_image_stamps:",
-                      monitor)
+        self.assertIn("image_key = stamp_key(msg.header)",monitor)
+        self.assertIn("if image_key not in self.fresh_image_stamps:",monitor)
+        self.assertIn("image_key = stamp_key(transform.header)",monitor)
+        self.assertIn("if image_key not in self.fresh_image_stamps:",monitor)
         server_code=((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())
         self.assertIn('"tag_epoch": self.tag_epoch',server_code)
         self.assertIn('"accuracy_reset": True',server_code)
@@ -678,7 +1125,7 @@ class TagLabTests(TestCase):
             again=lab.open_gazebo_gui()
             self.assertTrue(again["already_open"])
             spawned.assert_called_once()
-        with mock.patch.object(server,"stop_process") as terminate:
+        with mock.patch.object(server,"stop_process",return_value=True) as terminate:
             closed=lab.close_gazebo_gui()
             self.assertFalse(closed["open"])
             terminate.assert_called_once_with(gui)
@@ -706,7 +1153,7 @@ class TagLabTests(TestCase):
         gui=mock.Mock(pid=46002)
         lab.procs={"gazebo":gazebo,"gazebo_gui":gui}
         lab.logs={"gazebo":mock.Mock(),"gazebo_gui":mock.Mock()}
-        with mock.patch.object(server,"stop_process") as terminate:
+        with mock.patch.object(server,"stop_process",return_value=True) as terminate:
             lab.stop()
             self.assertEqual(terminate.call_args_list,
                              [mock.call(gui),mock.call(gazebo)])
@@ -727,11 +1174,69 @@ class TagLabTests(TestCase):
 
     def test_ui_tag_controls_and_browser_js(self):
         html=(LAB/"index.html").read_text()
-        for key in ("tagPane","courtMap","tagSize","tagHeight","noiseSigma",
-                    "tagImage","startTag","moveRobot","applyNoise",
+        for key in ("tagPane","courtmap","courtSurface","robotPose","tagSize","tagHeight","noiseSigma",
+                    "tagImage","start","moveRobot","applyNoise",
                     "distanceRun","headingRun","distanceChart","headingChart",
-                    "sweepStatus","tagCpu"):
+                    "settlingTime","distanceTimeEstimate","headingTimeEstimate",
+                    "tagId","tagCpu"):
             self.assertIn(f'id="{key}"',html)
+        self.assertNotIn('id="duration"',html)
+        self.assertIn("settling_time_s",(LAB/"backend/runtime.py").read_text())
+        self.assertIn("estimated_total_s",(LAB/"backend/runtime.py").read_text())
+        self.assertIn("function sweepPointCount(start,end,step)",html)
+        self.assertIn("steps × ",html)
+        self.assertIn('current_step||0',html)
+        monitor=(LAB/"tag_monitor.py").read_text()
+        self.assertIn("estimate_robot_pose",monitor)
+        self.assertIn("combine_robot_pose_estimates",monitor)
+        self.assertIn("recent_robot_pose_samples",monitor)
+        self.assertIn("interpolate_robot_pose",(LAB/"tag_math.py").read_text())
+        self.assertIn("Plotly.react",html)
+        self.assertIn('id="distanceChart" class="sc-plotly-chart"',html)
+        self.assertIn('id="headingChart" class="sc-plotly-chart"',html)
+        self.assertNotIn('<canvas id="distanceChart"',html)
+        self.assertNotIn('<canvas id="headingChart"',html)
+        self.assertIn('body.sc-camera #tagCharts{',html)
+        self.assertIn('grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr)',html)
+        self.assertIn('grid-template-columns:minmax(0,4fr) minmax(0,3fr)',html)
+        self.assertIn('grid-column:2;grid-row:2',html)
+        self.assertIn('grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,3fr) minmax(0,3fr)',html)
+        self.assertIn('#tagGeometryCard{order:1}',html)
+        self.assertIn('#cameraSettingsCard{order:2}',html)
+        self.assertIn('#imageCard{order:3}',html)
+        self.assertIn('#cpuCard{order:4}',html)
+        self.assertIn('align-items:stretch',html)
+        self.assertIn('sc-camera-settings .sc-fields-two',html)
+        self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))',html)
+        self.assertIn('class="sc-cpu-tables"',html)
+        self.assertIn('<caption>Processes</caption>',html)
+        self.assertIn('<caption>AprilTag pipeline</caption>',html)
+        self.assertIn('id="applyAllTags" class="primary">Apply</button>',html)
+        self.assertNotIn('>Apply AprilTags geometry</button>',html)
+        self.assertIn('id="moveRobot" class="primary">Apply</button>',html)
+        for key in ("alignTag1","alignTag2","alignTag3","tagRgbResolution",
+                    "tagRgbFps","tagPreviewResolution","tagPreviewFps",
+                    "tagTargetId","tagRgbFrames","tagPairedFrames","tagUnpairedFrames",
+                    "tagDetectorMessages","tagDetectedFrames","tagPoseSamples",
+                    "tagCameraInfoState","tagMeasuredRange","tagTfMessages",
+                    "tagTfRejected","tagTfLastChild","tagTfImageFrame","tagTfParentFrame"):
+            self.assertIn(f'id="{key}"',html)
+        self.assertIn('grid-template-columns:repeat(3,minmax(0,1fr))',html)
+        self.assertIn('grid-template-columns:repeat(4,minmax(0,1fr))',html)
+        self.assertIn('grid-template-columns:minmax(0,4fr) minmax(0,3fr)',html)
+        self.assertIn('function alignRobotToTag(id)',html)
+        self.assertNotIn('$("tagMeasurements").textContent',html)
+        self.assertIn('["gz", "model", "-m", "camera_rig", "--pose"]',
+                      (LAB/"backend/runtime.py").read_text())
+        runtime=(LAB/"backend/runtime.py").read_text()
+        self.assertIn("class GazeboPoseClient:",runtime)
+        self.assertIn("self._get_gazebo_pose_client().set_pose(",runtime)
+        worker=(LAB/"gazebo_pose_worker.py").read_text()
+        self.assertIn('SERVICE = "/world/camera_lab/set_pose/blocking"',worker)
+        self.assertIn('POSE_TOPIC = "/world/camera_lab/pose/info"',worker)
+        self.assertIn('"verified": True',worker)
+        self.assertNotIn("from gz.transport13 import Node",runtime)
+        self.assertIn('if(!node.children.length&&!node.textContent.trim())node.remove()',html)
         for endpoint in ("/api/tag/start","/api/tag/pose","/api/tag/noise",
                          "/api/tag/sweep","/api/tag/cancel","/api/tag/image"):
             self.assertIn(endpoint,((LAB/"server.py").read_text() + (LAB/"backend/runtime.py").read_text() + (LAB/"http_api.py").read_text())+html)

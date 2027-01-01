@@ -22,9 +22,9 @@ import shutil
 ROOT = Path(__file__).resolve().parents[3]
 LAB_ROOT = ROOT / "tools" / "labs"
 LABS = ("lighting", "camera", "mobility", "odometry", "yolo", "mesh", "performance")
-# Mesh intentionally renders Geometry, Lighting and Benchmark as one combined
-# responsive workspace, rather than exposing the original three native tabs.
-SINGLE_WORKSPACE_LABS = frozenset({"mesh"})
+# Mesh and Camera intentionally combine their former section tabs into
+# one responsive workspace. Other standalone labs retain shared section tabs.
+SINGLE_WORKSPACE_LABS = frozenset({"camera", "mesh"})
 WIDTHS = (2560, 1920, 1440, 1024, 768, 390)
 STUB = """<script>
 window.__layoutRequests=[];window.__layoutReady=null;window.__layoutOriginal=[];
@@ -86,8 +86,24 @@ MEASURE = """() => {
  const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
  const missing=window.__layoutOriginal.filter(([id,n,handler])=>
    document.getElementById(id)!==n || n.onclick!==handler).map(([id])=>id);
+ const horizontalScrollers=[...document.querySelectorAll('.yolo-compare-metrics-scroll')]
+   .filter(visible).map(e=>{
+     const b=e.getBoundingClientRect();
+     return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height,
+       clientWidth:e.clientWidth,scrollWidth:e.scrollWidth,overflowX:getComputedStyle(e).overflowX};
+   });
+ const containedByHorizontalScroller=e=>{
+   let parent=e.parentElement;
+   while(parent&&parent!==document.body){
+     const style=getComputedStyle(parent);
+     if(['auto','scroll'].includes(style.overflowX)&&parent.scrollWidth>parent.clientWidth+1)return true;
+     parent=parent.parentElement;
+   }
+   return false;
+ };
  const out=[...document.querySelectorAll('.sc-card,.sc-grid,.sc-masthead,.sc-section-tabs,.sc-telemetry')]
-   .filter(visible).filter(e=>{const b=e.getBoundingClientRect();return b.left<-.5||b.right>innerWidth+.5;})
+   .filter(visible).filter(e=>!containedByHorizontalScroller(e))
+   .filter(e=>{const b=e.getBoundingClientRect();return b.left<-.5||b.right>innerWidth+.5;})
    .map(e=>e.id||e.className);
  const overlaps=[];
  for(const g of document.querySelectorAll('.sc-grid,.sc-light-feeds,.sc-section-tabs,.sc-telemetry')){
@@ -103,8 +119,34 @@ MEASURE = """() => {
  const selected=paneTabs.filter(b=>b.getAttribute('aria-selected')==='true');
  const card=[...document.querySelectorAll('.sc-card:not(.sc-unboxed):not(.sc-log-content)')].find(visible);
  const c=card&&getComputedStyle(card);
+ const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+ const viewRow=document.querySelector('.sc-camera-tag-view-row');
+ const viewPose=viewRow?.querySelector('.sc-tag-pose'),viewPreview=viewRow?.querySelector('.sc-tag-preview');
+ const cameraCardIds=['tagGeometryCard','cameraSettingsCard','imageCard','cpuCard'];
+ const cameraCards=cameraCardIds.map(id=>{const e=document.getElementById(id);return e?rect(e):null;});
+ const cameraCardOrder=cameraCardIds.map(id=>{const e=document.getElementById(id);return e?Number(getComputedStyle(e).order):0;});
+ const cameraFields=document.querySelector('#cameraSettingsCard .sc-fields-two');
+ const cameraSettingsColumns=cameraFields?getComputedStyle(cameraFields).gridTemplateColumns.split(' ').length:0;
+ const cpuTables=[...document.querySelectorAll('#cpuCard .sc-cpu-table')].map(rect);
+ const poseFields=document.querySelector('.sc-tag-pose .sc-pose-fields');
+ const alignments=document.querySelector('.sc-tag-pose .sc-tag-alignments');
+ const poseFieldColumns=poseFields?getComputedStyle(poseFields).gridTemplateColumns.split(' ').length:0;
+ const alignmentColumns=alignments?getComputedStyle(alignments).gridTemplateColumns.split(' ').length:0;
+ const alignmentButtons=alignments?[...alignments.querySelectorAll('button[data-tag-id]')].length:0;
+ const sweepResults=document.querySelector('.sc-sweep-results');
+ const sweepCharts=sweepResults?.querySelector('#tagCharts');
+ const sweepTable=sweepResults?.querySelector(':scope > .scroll');
+ const sweepResultLayout=sweepResults?getComputedStyle(sweepResults).gridTemplateColumns.split(' ').length:0;
+ const experimentStatus=document.querySelector('.sc-actionbar .sc-experiment-status');
+ const actionGroups=document.querySelector('.sc-actionbar .sc-action-groups');
  return {ready:window.__layoutReady,missing,duplicates:ids.length-new Set(ids).size,
-   overflow:out,overlaps,scrollWidth:document.documentElement.scrollWidth,
+   overflow:out,overlaps,horizontalScrollers,scrollWidth:document.documentElement.scrollWidth,
+   cameraTagRow:viewPose&&viewPreview?{pose:rect(viewPose),preview:rect(viewPreview)}:null,
+   cameraCards,cameraCardOrder,cameraSettingsColumns,cpuTables,
+   poseFieldColumns,alignmentColumns,alignmentButtons,
+   sweepResultLayout,sweepCharts:sweepCharts?rect(sweepCharts):null,
+   sweepTable:sweepTable?rect(sweepTable):null,
+   actionBarParts:experimentStatus&&actionGroups?{status:rect(experimentStatus),actions:rect(actionGroups)}:null,
    footerHeight:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
    mainWidth:document.querySelector('main.sc-content').getBoundingClientRect().width,
    contentBottomPadding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),
@@ -166,10 +208,54 @@ def run(labs, screenshots=None, chromium=None):
                     result["input_values_preserved"] = initial_values == result.pop("inputs")
                     result["errors"] = errors.copy()
                     records.append(result)
+                    if lab == "camera":
+                        row = result["cameraTagRow"]
+                        assert row is not None, result
+                        if width > 820:
+                            assert abs(row["pose"]["top"] - row["preview"]["top"]) <= 1, result
+                            assert abs(row["pose"]["width"] - row["preview"]["width"]) <= 2, result
+                        else:
+                            assert row["preview"]["top"] >= row["pose"]["bottom"] - 1, result
+                        if width > 820:
+                            assert result["poseFieldColumns"] == 3, result
+                            assert result["alignmentColumns"] == 4, result
+                            assert result["alignmentButtons"] == 4, result
+                        if width > 1400:
+                            cards = result["cameraCards"]
+                            assert all(cards), result
+                            assert result["cameraCardOrder"] == [1, 2, 3, 4], result
+                            widths = [card["width"] for card in cards]
+                            heights = [card["height"] for card in cards]
+                            assert abs(widths[0] - widths[1]) <= 2, result
+                            assert abs(widths[2] - widths[3]) <= 2, result
+                            assert abs(widths[2] - 3 * widths[0]) <= 5, result
+                            assert max(heights) - min(heights) <= 1, result
+                            assert result["cameraSettingsColumns"] == 2, result
+                            assert len(result["cpuTables"]) == 2, result
+                            assert abs(result["cpuTables"][0]["top"] -
+                                       result["cpuTables"][1]["top"]) <= 1, result
+                            assert result["sweepResultLayout"] == 2, result
+                            charts = result["sweepCharts"]
+                            table = result["sweepTable"]
+                            assert charts and table, result
+                            assert abs(charts["top"] - table["top"]) <= 1, result
+                            assert charts["right"] <= table["left"] + 1, result
+                            assert abs(charts["width"] - (4/3)*table["width"]) <= 4, result
+                        elif width > 1400:
+                            assert result["sweepResultLayout"] == 1, result
+                        bar = result["actionBarParts"]
+                        assert bar is not None, result
+                        if width > 900:
+                            assert bar["status"]["right"] <= bar["actions"]["left"] + 1, result
+                        else:
+                            assert bar["status"]["bottom"] <= bar["actions"]["top"] + 1, result
                     assert not errors, result
                     assert result["ready"] and not result["ready"]["missingIds"], result
                     assert not result["missing"] and not result["duplicates"], result
                     assert not result["overflow"] and not result["overlaps"], result
+                    for scroller in result["horizontalScrollers"]:
+                        assert scroller["left"] >= -0.5 and scroller["right"] <= width + 0.5, result
+                        assert scroller["overflowX"] in {"auto", "scroll"}, result
                     assert result["scrollWidth"] <= width + 1, result
                     if width >= 1900:
                         assert result["mainWidth"] >= width - 2, result

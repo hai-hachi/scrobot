@@ -2,14 +2,31 @@
 
 This version is **rebuilt from scratch**. It uses none of the former
 `tools/perception_labs` code, training logic, Nav2, lighting GUI
-or YOLO files. It now includes a separate AprilTags test tab with only
-one authentic AprilTag detector and a stationary camera rig.
+or YOLO files. The Camera performance controls and AprilTags experiment
+now run as one combined test: camera settings, received image data and CPU/memory
+occupy the top row, shared AprilTag geometry sits below, and the Robot Positioner
+and Live Robot Camera POV share a 50/50 row above the sweeps.
 
-The Camera-only Gazebo world keeps a floor, target and camera rig but now
+The Camera Lab Gazebo world keeps a floor, target and camera rig but now
 uses the **saved Lighting Lab YAML** for its full light array, shadows,
 floor color and venue dimensions. AprilTags mode loads the same saved
 Lighting YAML for the complete court, materials and walls. The scene
 uses a frozen Lighting calibration snapshot until restarted.
+
+### Camera configuration controls
+
+The **Camera Settings**, **Received Image Data**, and **CPU and Memory**
+cards share one row on desktop. **Save YAML** writes the current Camera Lab
+settings; **Load YAML** restores the saved Camera Lab values into the
+controls without restarting or changing a running simulation. The single
+**Start Sim** action launches the RGB/depth camera pipeline and AprilTag
+detector together using the currently selected camera settings. **Restart Sim**
+restarts that combined scene; **Stop Sim** stops it. Start is disabled while
+the simulation is running.
+
+The AprilTags position selector uses the same shared court SVG renderer and
+click/drag pose interaction as Lighting and NAV2. Click the venue floor to
+set robot X/Y and drag from the selected point to set heading.
 
 ## Start
 
@@ -20,22 +37,46 @@ git pull --ff-only origin main
 bash tools/labs/camera_lab/start.sh
 ```
 
-Open **http://127.0.0.1:8769**. Click **Start / Restart test**.
+Open **http://127.0.0.1:8769** and use **Start Sim** to test the selected
+camera configuration and AprilTag detector together. **Restart Sim** restarts
+the combined scene; **Stop Sim** stops it.
 
 ROS 2 Jazzy, Gazebo Harmonic, `ros_gz_image`, `rclpy` and
 `sensor_msgs` must already be installed. The runner sources
 `/opt/ros/jazzy/setup.bash` and, if present, the workspace
 `install/setup.bash`. A ROS package build is not required for this lab.
 
+AprilTags pose placement and waypoint sweeps also require the Gazebo
+Transport and Messages Python bindings:
+
+```bash
+sudo apt install python3-gz-transport13 python3-gz-msgs10
+```
+
 The lab uses ROS domain 82 and the isolated Gazebo partition
 `scrobot_camera_lab_<uid>_82`. It starts headless by default. Do not run
 concurrent Gazebo benchmarks while measuring CPU.
 
+AprilTag pose placement runs through a small supervised
+`gazebo_pose_worker.py` helper process. The helper is the only CAMERA
+component that imports Gazebo's native Python Transport bindings; the HTTP
+server communicates with it over a JSON-lines pipe. This isolates native
+Transport crashes from the dashboard process. Helper diagnostics are written
+to `evaluation_results/camera_lab/gazebo_pose_worker.log`. The HTTP server
+also keeps YAML parsing and production-publication checks out of routine
+status polling: it caches those checks until a source file's modification
+time or size changes, while reporting any configuration errors separately.
+
+The distance sweep chart groups samples by stationary waypoint and plots
+2D ground-plane robot-position RMSE against the **true camera-to-tag range**.
+The heading sweep chart plots heading RMSE against the **true robot heading**.
+Each chart contains only its corresponding error metric; both use the
+interpolated Gazebo waypoint trajectory as ground truth.
+
 ### Optional Gazebo desktop UI
 
-Both **Camera Lab** and **AprilTags Lab** have an **Open Gazebo UI /
-Close Gazebo UI** toggle above the tabs. First start the selected lab,
-then click **Open Gazebo UI**. It launches a separate, GUI-only process:
+The combined workspace has one **Open Gazebo UI / Close Gazebo UI** toggle
+above the Camera and AprilTags controls. Start the combined simulation, then click **Open Gazebo UI**. It launches a separate, GUI-only process:
 
 ```bash
 gz sim -g -v 3
@@ -66,10 +107,11 @@ Gazebo server and camera sensors keep running.
 
 ## AprilTags Lab — appended to this same standalone dashboard
 
-Select **AprilTags Lab** at http://127.0.0.1:8769. This new implementation
-does **not** import or launch any code from the old
-`tools/perception_labs/` directory. The original Camera Lab benchmarking
-mode is retained as a separate tab.
+The **AprilTags Lab** controls are arranged below the Camera performance
+cards in the same dashboard. This implementation does **not** import or
+launch any code from the old `tools/perception_labs/` directory; the
+camera throughput measurement and AprilTag detection are exercised together
+in one combined runtime mode.
 
 ### Camera range, live view rate and publishing
 
@@ -89,15 +131,20 @@ Beside the live AprilTag camera image, the dashboard reports:
 - **Detector throughput:** independently measured from detection-array
   output, not the preview rate
 
-**Save AprilTags Lab YAML** stores the selected shared tag geometry and
-test pose/noise at `tools/labs/configs/labs/apriltags_lab.yaml`,
-without touching production. **Publish saved AprilTags YAML** reads this
-saved YAML only, never unsaved sliders. On confirmation, it updates:
+**Save AprilTags Lab YAML** stores the shared tag geometry, test pose/noise,
+and four production localization/approach parameters at
+`tools/labs/configs/labs/apriltags_lab.yaml`, without touching production.
+**Publish saved AprilTags YAML** reads this saved YAML only, never unsaved
+sliders. On confirmation, it updates:
 
 1. `src/scrobot_localization/config/court_landmarks.yaml`:
-   `tag_edge_size`, `tag_height` and computed `tag_mount_radius`.
-   The main Gazebo `court_apriltags` model is generated from these values
-   at build time. The localization module uses the same tag geometry.
+   `tag_edge_size`, `tag_height`, computed `tag_mount_radius`,
+   `tag_global_localizer.max_tag_distance`,
+   `tag_global_localizer.relocalization_max_distance`,
+   `tag_approach_controller.max_detection_distance`, and
+   `tag_approach_controller.default_target_distance`.
+   This updates both the generated main Gazebo tag model and the
+   production localization/approach behavior.
 2. `src/scrobot_perception/config/perception.yaml`:
    the `apriltag` detector's `size` and all four `tag.sizes`, so
    PnP pose estimation agrees with the rendered geometry.
@@ -124,10 +171,24 @@ source install/setup.bash
 ros2 launch scrobot_bringup sim.launch.py
 ```
 
-The normal localizer's `max_tag_distance` is still 10 m, which is a
-**separate localization acceptance threshold**, not the camera's new
-20 m rendering far clip. The isolated AprilTags Lab can continue
-measuring detections and pose error beyond 10 m.
+The four range/approach controls are independent of the 20 m Gazebo
+rendering far clip. Their defaults preserve the existing production values:
+
+| Parameter | Default | Effect |
+|---|---:|---|
+| `tag_global_localizer.max_tag_distance` | 10.0 m | Outer maximum range for global-localizer tag observations |
+| `tag_global_localizer.relocalization_max_distance` | 10.0 m | Additional range gate while relocalization acquisition is active; cannot exceed `max_tag_distance` |
+| `tag_approach_controller.max_detection_distance` | 10.0 m | Maximum tag range accepted by the tag-approach controller |
+| `tag_approach_controller.default_target_distance` | 0.90 m | Default `base_link` stand-off target; cannot exceed the approach detection range |
+
+The controls are saved with the AprilTags Lab YAML and only affect
+production after the explicit Publish action. The lab validates the two
+related limits before saving/publishing. Existing saved YAML without the
+new keys remains compatible and receives the current defaults. The
+20 m far clip remains a Gazebo rendering limit, not a guaranteed
+AprilTag detection or localization range. Camera calibration publishing
+continues to update `camera_calibration.yaml`; RGB noise and the lab test
+robot pose are never published.
 
 ### Reset pose errors and update all AprilTags together
 
@@ -150,14 +211,17 @@ X/Y/yaw, target selection and RGB noise. The scene's calculated pole
 radius continues to prevent tag-plate intersection. Errors are reset
 because the detector and court geometry have changed.
 
-**Publish all 4 tags to main simulation** is a *separate* explicitly
-confirmed action. It saves the shared tag edge, height and mount radius
-to production `court_landmarks.yaml` plus all four detector tag sizes
-in `perception.yaml`, preserving YAML backups. It does not publish
-the lab's simulated image noise. Rebuild and restart the main
-simulation to regenerate the production tag model; the production
-detector YAML is shared with the real robot, so printed tags must have
-the same edge size.
+**Publish saved AprilTags YAML to main simulation** is a separate,
+explicitly confirmed action. It publishes the shared tag edge, height,
+mount radius, both global-localizer distance limits, the approach
+controller's maximum detection distance and its default stand-off to
+`court_landmarks.yaml`, plus all four detector tag sizes to
+`perception.yaml`. Both production files are backed up and verified.
+It does not publish the lab's simulated image noise or test robot pose.
+Rebuild and restart the main simulation to regenerate the production tag
+model and load the updated ROS parameters; the production detector YAML
+is shared with the real robot, so printed tags must have the same edge
+size.
 
 ### Robot placement and live camera overlay
 
@@ -247,54 +311,85 @@ increasing synchronized pair and detector message counters. Only after
 that should tag visibility, geometry, noise or detection range be assessed.
 To rule out image quality, first use sigma=0 and the 2 m head-on preset.
 
-### Detector metrics and ground truth
+### All-tag localization, detector metrics and ground truth
 
 The lab starts the real `apriltag_ros/apriltag_node` configured for
-tag family **16h5, IDs 0–3**, and the current active edge size.
-`/camera_lab/detections` provides real IDs/corners and detection margins,
-while **`/tf`** carries detector-estimated 3D poses for
-`observed_tag_0` through `observed_tag_3`. CameraInfo is bridged
-separately with sensor-data QoS.
+tag family **16h5, IDs 0–3**, and the current active edge size. The detector
+processes every synchronized RGB/CameraInfo frame and reports every configured
+tag it recognizes. Detection success counts a frame as a hit when **at least
+one** of IDs 0, 1, 2 or 3 is detected; the pose/sweep reference ID is not a
+filter on localization.
 
-Known simulated robot and tag poses determine the expected relative
-camera-optical translation, including the robot camera's measured offset
-and pitch. This is independent of the AprilTag detector. The browser
-displays:
+For each detector frame, the monitor matches the detection-array timestamp
+against TF transforms for `observed_tag_0` through `observed_tag_3`. It
+accepts only transforms whose parent matches that exact RGB image's optical
+frame. Each valid tag transform is converted into an independent world-frame
+robot-pose candidate using that tag's known court pose and the calibrated
+camera-to-robot extrinsics. The monitor waits briefly for the other TFs from
+the same image, then performs robust same-frame fusion. It selects the
+largest agreeing group using position and wrapped-heading gates; detector
+decision margin and hamming count weight candidates within that group.
+The weighted X/Y mean and circular weighted yaw mean reject a single
+inconsistent tag estimate without averaging it into the robot pose.
+**One image timestamp produces at most one fused robot pose sample.**
+If only one tag is visible, that tag supplies the estimate.
+This is same-frame multi-tag fusion; it does not average detections across
+different images, run an EKF, or apply a temporal pose filter.
 
-- Detection success percentage per processed AprilTag detector frame.
-- Detector wall FPS; separate detector CPU% and resident memory.
-- Tag 3D translation RMSE and range RMSE, in meters versus true geometry.
-- Bearing RMSE in degrees from the camera optical frame.
-- Unsigned plane-normal axis error, which does **not** claim a full
-  3-DOF tag orientation error or account for texture orientation.
-- The count of raw camera frames, detector frames, tag hits and TF poses.
+The live robot-pose RMSE uses only accepted fused samples from the **most
+recent five seconds**. It is a rolling time window, not a count of the last
+N samples and not an all-session average. After relocation, the accuracy
+epoch resets and the monitor first observes its short settling interval.
+Missing detections or invalid/mismatched TFs produce no pose sample and are
+never treated as zero error.
 
-The Gazebo ROS image bridge currently sets the actual RGB/AprilTag
-parent frame to `color_optical_frame`. The evaluator now checks TF
-against the **incoming RGB image's own optical frame ID** instead of
-hard-coding `camera_color_optical_frame`. It still rejects transforms
-from genuinely different frames. This resolves blank RMSE measurements
-caused by a frame-ID mismatch when valid tag TF poses are available.
+The browser displays:
 
-A missed tag is **not** a zero-error measurement. Detector error is
-reported only for actual TF poses. Check both success rate and pose
-accuracy when judging reliability. Color/depth resolution and frame
-rate are still configurable in the shared Camera Lab controls.
+- Detection success percentage: processed detector frames containing any
+  configured tag.
+- Detector wall FPS and image-to-detection P50/P95 latency.
+- Robot X, Y, XY-position and heading RMSE over the latest five seconds.
+- Raw image, detector-message, tag-hit, accepted per-tag TF and fused
+  robot-pose sample counters.
+- The latest detected tag IDs and the tag TF/image-frame diagnostics.
+
+The older tag-geometry diagnostics (3D translation, range, bearing and
+plane-normal errors) remain comparisons of actual detector TFs against the
+known geometry. A missed tag is **not** a zero-error measurement. Check both
+detection success and pose accuracy when judging reliability. Color/depth
+resolution and frame rate remain configurable in the shared Camera Lab
+controls.
 
 ### Automated experiments
 
 **Distance sweep:** choose target tag, minimum/maximum robot-base
-distance, and step (0.4–12.0 m). The robot moves along the selected
-tag's outward normal and faces directly toward the tag.
+distance, and path interpolation step (0.4–12.0 m). The robot visits
+each generated distance along the selected tag's outward normal and
+faces directly toward the tag, holding at every waypoint.
 
 **Heading sweep:** choose a fixed robot-base distance (0.4–12.0 m),
-minimum/maximum angle offsets, and step (within ±90°). The robot stays
-at the fixed location while rotating. 0° means it faces the tag.
+minimum/maximum angle offsets, and angular interpolation step (within
+±90°). The robot stays at the fixed location and visits each heading
+offset in sequence. 0° means it faces the tag.
 
-Both modes stop the robot at every pose, wait for image/TF queues to
-settle, then collect measurements for the selected dwell time. The
-dashboard plots **translation RMSE and detection success** against
-distance or heading offset, shows progress and offers Cancel.
+The interpolation step controls the number of stationary waypoints;
+there is no fixed 45-point cap. Choose a **settling time per step**
+(0.2–10 seconds). At each generated waypoint the robot is commanded to
+the target pose, held stationary for that interval, and timestamp-matched
+fused pose samples are collected before advancing to the next waypoint.
+The dashboard estimates total time as:
+
+`number of waypoints × settling time + inter-waypoint pose-command time
++ 0.6 s final frame-drain allowance`.
+
+Pose-command time starts with a conservative one-second estimate and adapts
+to the median of recent verified Gazebo pose-command durations. The estimate
+and progress update as the sweep runs; actual time can still vary with
+Gazebo scheduling and detector load. Both sweeps offer Cancel. The
+plots display a robust-smoothed trend; brief detector dropouts do not
+fragment the line, while longer periods without accepted pose samples
+remain visible as gaps. Raw samples remain available from the Plotly
+legend. Plot smoothing does not modify saved measurements or RMSE.
 
 Completed sweeps are automatically saved to
 `evaluation_results/camera_lab/tag_sweeps/apriltag_*.json`, preserving

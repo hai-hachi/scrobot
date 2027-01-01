@@ -8,7 +8,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import EnvironmentVariable, LaunchConfiguration
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
@@ -24,6 +24,28 @@ def include(package, launch_file, arguments=None, condition=None):
         launch_arguments=(arguments or {}).items(),
         condition=condition,
     )
+
+
+def _production_yolo_model_default():
+    """Use an explicit environment override, otherwise the published detector YAML."""
+    config_path = (
+        Path(get_package_share_directory('scrobot_perception'))
+        / 'config/yolo_shuttle_detector.yaml'
+    )
+    with config_path.open('r', encoding='utf-8') as stream:
+        detector = yaml.safe_load(stream)
+    try:
+        configured = str(
+            detector['yolo_shuttle_detector']['ros__parameters'].get(
+                'model_path', ''
+            )
+        ).strip()
+    except (TypeError, KeyError, AttributeError) as exc:
+        raise RuntimeError(
+            f'Invalid production YOLO detector configuration: {config_path}'
+        ) from exc
+    # Keep the legacy environment variable as an explicit override.
+    return os.environ.get('SCROBOT_YOLO_MODEL', '').strip() or configured
 
 
 def generate_launch_description():
@@ -241,11 +263,11 @@ def generate_launch_description():
                               choices=['true', 'false']),
         DeclareLaunchArgument(
             'model_path',
-            default_value=EnvironmentVariable(
-                'SCROBOT_YOLO_MODEL',
-                default_value='',
+            default_value=_production_yolo_model_default(),
+            description=(
+                'Production shuttle YOLO model. Explicit launch arguments and '
+                'SCROBOT_YOLO_MODEL override the published detector YAML.'
             ),
-            description='Production shuttle YOLO model.',
         ),
         DeclareLaunchArgument(
             'device',

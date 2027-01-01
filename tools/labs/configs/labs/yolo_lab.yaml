@@ -1,5 +1,5 @@
 # Saved Yolo Lab settings, not main simulation params.
-# Use the separate Publish button to transfer to production.
+# Experiment-only settings; no automatic production publication.
 schema_version: 1
 lab: yolo
 settings:

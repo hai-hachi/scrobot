@@ -19,6 +19,7 @@ from dataset_world import build_dataset
 from shared.lab_configs import read as read_lab
 from modes import validate as validate_camera
 from yolo_settings import validate as validate_yolo
+import model_publish
 from lighting_source import calibration as lighting_calibration
 from shared.log_text import tail as clean_tail
 
@@ -91,10 +92,31 @@ class Workflow:
     def datasets(self):
         if not DATAROOT.exists():
             return []
+
+        # A newly allocated capture directory exists before the collector
+        # writes data.yaml. Keep that active run indexed so progress polling
+        # cannot discard the selection made by start_dataset().
+        active_capture_name = None
+        capture_process = self.lab.processes.get("capture")
+        capture_is_pending = (
+            capture_process is None or capture_process.poll() is None)
+        active_capture = self.capture_directory
+        if (self.stage == "dataset" and active_capture is not None
+                and capture_is_pending):
+            try:
+                if (not active_capture.is_symlink()
+                        and active_capture.is_dir()
+                        and active_capture.resolve().parent == DATAROOT.resolve()
+                        and DATASET_ID.fullmatch(active_capture.name)):
+                    active_capture_name = active_capture.name
+            except OSError:
+                active_capture_name = None
+
         return [p.name for p in sorted(
             (p for p in DATAROOT.iterdir()
              if p.is_dir() and not p.is_symlink() and DATASET_ID.fullmatch(p.name)
-             and (p / "data.yaml").is_file()),
+             and ((p / "data.yaml").is_file()
+                  or p.name == active_capture_name)),
             key=lambda p: p.stat().st_mtime, reverse=True)][:100]
 
     def _next_dataset_name(self):
@@ -330,7 +352,8 @@ class Workflow:
                            else "Training-run weights (read-only)"),
                  "editable": p.parent in (TRAINED, ARTIFACTS),
                  "bytes": p.stat().st_size}
-                for p in files if p.is_file() and not p.is_symlink()
+                for p in files if p.name.casefold() != "best.pt"
+                and p.is_file() and not p.is_symlink()
                 and HERE.resolve() in p.resolve().parents]
 
     def model_path(self, choice):
@@ -344,7 +367,21 @@ class Workflow:
             raise ValueError("Invalid YOLO model selection")
         return file
 
+    def publish_model(self, choice):
+        """Publish a selected checkpoint to the main simulation's detector config."""
+        self._ensure_idle()
+        source = self.model_path(choice)
+        return model_publish.publish(source, choice)
+
     def _ensure_idle(self):
+        comparison_state = (self.comparison or {}).get("state")
+        terminal_comparison_states = {
+            "complete", "failed", "failed_a", "failed_b", "stopped"
+        }
+        if comparison_state and comparison_state not in terminal_comparison_states:
+            raise ValueError(
+                "A/B comparison is still active; cancel it before starting another task"
+            )
         for name in ("capture", "inspect", "train", "validate", "validate_a", "validate_b", "import", "live_a", "live_b", "live"):
             p = self.lab.processes.get(name)
             if p is not None and p.poll() is None:
@@ -358,6 +395,9 @@ class Workflow:
             raise ValueError("Save Camera Lab YAML and YOLO Lab YAML first")
         camera = validate_camera(selected_camera)
         yolo = validate_yolo(selected_yolo)
+        scene_snapshot = getattr(self.lab, "manifest", None)
+        gui_process = self.lab.processes.get("gui")
+        gui_was_open = gui_process is not None and gui_process.poll() is None
         self.lab.stop()
         run_id = self._next_dataset_name()
         directory = DATAROOT / run_id
@@ -365,13 +405,27 @@ class Workflow:
         self.capture_directory = directory
         self.dataset = run_id
         self.stage = "dataset"
+        self.lab.runtime_mode = "dataset"
         (self.lab_output / "capture_progress.json").unlink(missing_ok=True)
         try:
             generated = build_dataset(
                 camera, yolo, self.lab_output / "dataset_world.sdf",
-                lighting=lighting_calibration())
+                lighting=lighting_calibration(), scene_manifest=scene_snapshot)
+            scene_manifest_path = self.lab_output / "dataset_scene_manifest.json"
+            scene_manifest = json.loads(
+                scene_manifest_path.read_text(encoding="utf-8"))
+            if (scene_manifest.get("world") != "yolo_dataset"
+                    or len(scene_manifest.get("shuttles", [])) != yolo["shuttle_count"]):
+                raise RuntimeError("Dataset scene manifest does not match the saved Scene YAML")
+            self.lab.manifest = {
+                "world": "yolo_dataset",
+                "settled_static": True,
+                "shuttles": scene_manifest["shuttles"],
+                "dataset_capture": True,
+            }
             from shared.sim_speed import cap_world, get as read_speed
-            generated=cap_world(generated, generated, read_speed("yolo"))
+            capture_rtf_cap = read_speed("yolo")
+            generated=cap_world(generated, generated, capture_rtf_cap)
             self.lab.camera = camera
             self.lab.yolo = yolo
             self.lab.phase = "generating_dataset"
@@ -386,6 +440,9 @@ class Workflow:
                 "ros2", "run", "ros_gz_bridge", "parameter_bridge",
                 "--ros-args", "-p",
                 f"config_file:={HERE/'assets/yolo_dataset_bridge.yaml'}"])
+            self.lab.launch("pose_service_bridge", [
+                "ros2", "run", "ros_gz_bridge", "parameter_bridge",
+                f"/world/yolo_dataset/set_pose@ros_gz_interfaces/srv/SetEntityPose@gz.msgs.Pose@gz.msgs.Boolean"])
             capture = [
                 sys.executable, str(SCRIPTS / "dataset_capture.py"),
                 "--ros-args", "-p", "use_sim_time:=true",
@@ -397,17 +454,22 @@ class Workflow:
                 "positive_pose_fraction":float(yolo["positive_fraction"]),
                 "random_seed":int(yolo["seed"]),
                 "status_json":str(self.lab_output / "capture_progress.json"),
+                "scene_manifest":str(scene_manifest_path),
+                "simulation_rtf_cap":float(capture_rtf_cap),
             }
             for key, value in args.items():
                 capture.extend(["-p", f"{key}:={value}"])
             self.lab.launch("capture", capture)
+            if gui_was_open:
+                self.lab.launch("gui", ["gz", "sim", "-g", "-v", "3"])
         except Exception:
             self.lab.stop()
             self.stage = "failed"
             raise
         return {"started": True, "dataset": run_id,
                 "output_dir": str(directory), "images_target": yolo["dataset_images"],
-                "camera": camera, "lighting_source": "saved lighting_lab.yaml"}
+                "camera": camera, "lighting_source": "saved lighting_lab.yaml",
+                "gui_reopened": gui_was_open}
 
     @property
     def lab_output(self):
@@ -459,12 +521,15 @@ class Workflow:
         summary = _read_json(directory / "dataset_summary.json")
         if not summary or not summary.get("training_ready"):
             raise ValueError("Dataset generation must finish with nonempty train and val splits")
-        # Regenerating previews invalidates previous inspector approval.
+        # Inspection only reads and validates saved files. Release Gazebo, its
+        # GUI, ROS bridges and the collector before running this offline stage.
+        self.lab.stop()
         (directory / "inspection.json").unlink(missing_ok=True)
         self.lab._terminate("inspect")
         self.lab.launch("inspect", [
             sys.executable, str(SCRIPTS / "inspect_dataset.py"),
             "--dataset", str(directory), "--samples", str(sample_count)])
+        self.lab.phase = "inspecting"
         self.stage = "inspect"
         return {"started": True, "dataset": self.dataset, "samples": sample_count}
 
@@ -793,6 +858,7 @@ class Workflow:
             "previews":inspection.get("previews",[]),
             "models":self.models(),
             "selected_model":self.selected_model,
+            "published_model":model_publish.status(),
             "tasks":tasks,
             "training":training,"validation":metrics,
             "live":live,

@@ -76,11 +76,20 @@ The shared API is:
 - `SCROBOT.notify(message, severity, options)`
 - `SCROBOT.reportConnection(kind, message)`
 
-Infrastructure messages are keyed persistent conditions. Notifications are
-one-shot user feedback. Connection state is separate from simulation
-readiness. The shared component does not poll ROS, Gazebo or lab APIs and does
-not own experiment state. Each lab maps its existing status snapshot into
-these presentation APIs.
+Infrastructure messages are keyed persistent conditions. Repeated polling updates
+the same key; recovery clears it. Notifications are one-shot user feedback.
+Connection state is separate from simulation and subsystem readiness. The shared
+component does not poll ROS, Gazebo or lab APIs and does not own experiment state.
+Each lab maps its existing status snapshot into these presentation APIs.
+
+MESH is the concrete reference for the standalone runtime adapter pattern:
+`renderMeshInfrastructure()` publishes a keyed Infrastructure condition,
+`renderMeshExperimentStatus()` writes the two-line action-bar status, and
+`meshNotify()` delegates action feedback to `SCROBOT.notify()`. Camera and YOLO
+follow this ownership model. Lighting remains the visual baseline for the shared
+Infrastructure panel and notice presentation; see
+[`MESSAGE_SYSTEM.md`](../docs/MESSAGE_SYSTEM.md) for the routing matrix and
+migration requirements.
 
 Lighting Lab is the approved reference adapter and visual baseline; see
 [`MESSAGE_SYSTEM.md`](../docs/MESSAGE_SYSTEM.md) for its ownership map and
