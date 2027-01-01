@@ -256,6 +256,12 @@ def run(labs, screenshots=None, chromium=None):
                         }))""")
                     assert ownership, (lab, width, "No explicit visible action controls")
                     assert all(b["declared"] == b["rendered"] for b in ownership), (lab, width, ownership)
+                    colors = page.locator("button[data-sc-action-group], button.btn, button.outline").evaluate_all(
+                        """buttons => buttons.filter(b => b.getClientRects().length > 0).map(b => ({
+                            id:b.id, label:b.textContent.trim(), color:getComputedStyle(b).backgroundColor
+                        }))""")
+                    assert colors, (lab, width, "No ordinary visible buttons")
+                    assert all(b["color"] not in {"transparent", "rgba(0, 0, 0, 0)"} for b in colors), (lab, width, colors)
                     assert not errors, result
                     assert result["ready"] and not result["ready"]["missingIds"], result
                     assert not result["missing"] and not result["duplicates"], result

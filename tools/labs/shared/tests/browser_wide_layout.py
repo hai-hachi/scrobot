@@ -147,13 +147,14 @@ def audit_spacing(browser,width,height):
             page.close()
 
 
-def audit_nav2_controls(page,name,width):
-    # Check normal, unselected outline controls, including the footer.
-    colors=page.locator('button.btn.outline:not(.primary,.danger,.is-selected,[aria-pressed="true"])').evaluate_all(
-        """buttons=>buttons.map(button=>[button.id,getComputedStyle(button).backgroundColor])""")
-    assert colors,(name,width,"No outline controls found")
-    for control,color in colors:
-        assert color!="rgba(0, 0, 0, 0)" and color!="transparent",(name,width,control,color)
+def audit_native_controls(page,name,width):
+    # Check authored ordinary controls, including buttons in inactive panes
+    # and disabled controls. Icon-only plot controls are not action variants.
+    colors=page.locator('button.btn, button[data-sc-action-group], button.outline').evaluate_all(
+        """buttons=>buttons.map(button=>[button.id,button.textContent.trim(),getComputedStyle(button).backgroundColor])""")
+    assert colors,(name,width,"No ordinary controls found")
+    for control,label,color in colors:
+        assert color!="rgba(0, 0, 0, 0)" and color!="transparent",(name,width,control,label,color)
 
     if name not in ("planner","integration"):
         return
@@ -232,8 +233,7 @@ def run(screenshots=None):
                         assert bar["height"]>=90,(name,width,"narrow action bar",bar)
                     assert bar["statusHeight"]==36,(name,width,"fixed status slot",bar)
                     assert bar["left"]==0 and bar["right"]>=width-1,(name,width,"full-width action bar",bar)
-                    if name!="mission":
-                        audit_nav2_controls(page,name,width)
+                    audit_native_controls(page,name,width)
                     if name=="integration" and width==1920:
                         audit_integration_court(page)
                     if screenshots is not None and width==2560:

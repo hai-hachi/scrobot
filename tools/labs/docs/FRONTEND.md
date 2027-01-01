@@ -32,7 +32,7 @@ These components must share the same visual dimensions, typography, states and s
 | Card headers | 14px bold, 30px minimum row height, 8px bottom padding and divider |
 | Subsection headers | 12px semibold, 8px top padding and divider |
 | Form controls | 34px fields, 11px labels, shared border, radius, focus, disabled and error states |
-| Buttons | 30px minimum height; primary, secondary, outline and danger variants; consistent hover and disabled states |
+| Buttons | 30px minimum height; primary, secondary, outline and danger variants; ordinary outline buttons have a solid blue-grey `#1f2d3c` fill (never transparent); retain hover, disabled and selected states |
 | Notifications | Shared padding, border, radius and semantic success/warning/failure colors |
 | Action bar | Fixed full-width surface; 64px desktop height; two-line status slot takes about 50% of the available bar width on desktop, with action groups using the remaining space; 36px status height, 12px outer padding and 8px gaps. Keep the slot reserved when empty; truncate long lines rather than changing bar height |
 | Tables | 11px text, 7px × 9px cell padding, 1px row dividers; wide data scrolls inside its own wrapper |

@@ -80,14 +80,6 @@ body:has(#scene-panel){--planner-footer-height:96px}body:has(#scene-panel) main.
 @media(min-width:1900px){.planner-lab .sidebar{padding-inline:clamp(16px,1.25vw,40px)}.planner-lab .sc-shell main.sc-content{padding-inline:clamp(16px,1.25vw,40px)}.planner-lab #scene-panel .scene-layout,.planner-lab .planner-monitor-grid{min-width:0}
 }
 
-/* Nav2's ordinary secondary controls are filled, not transparent.
-   Keep primary/danger variants and the selected viewer treatment intact. */
-body:is(.planner-lab,.tracker-lab,.integration-lab):not(.mission-lab) :is(button,.btn).outline:not(.primary,.danger,.is-selected,[aria-pressed="true"]) {
-  background:#1f2d3c;
-}
-body:is(.planner-lab,.tracker-lab,.integration-lab):not(.mission-lab) :is(button,.btn).outline:not(.primary,.danger,.is-selected,[aria-pressed="true"]):hover:not(:disabled) {
-  background:#34495e;
-}
 /* The last card in each view has no bottom margin. Diagnostics is a separate
    sibling, so supply the standard inter-card gutter at that boundary. */
 body.planner-lab:not(.mission-lab) main.sc-content > .run-diagnostics {
