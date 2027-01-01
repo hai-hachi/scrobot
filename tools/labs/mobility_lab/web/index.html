@@ -686,7 +686,9 @@ body :is(button,.btn):active:not(:disabled) {filter:brightness(.94)}
 body :is(button,.btn).primary {border-color:#12b2a5;background:#0c7c75;color:#fff}
 body :is(button,.btn).primary:hover:not(:disabled) {border-color:#26d1be;background:#119187}
 body :is(button,.btn).secondary {background:#27394b;color:var(--sc-control-text,#edf5fa)}
-body :is(button,.btn).outline {background:transparent;color:var(--sc-control-text,#edf5fa)}
+/* Ordinary outline actions retain a neutral fill; selected and semantic states own their colors. */
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])) {background:#1f2d3c;color:var(--sc-control-text,#edf5fa)}
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])):hover:not(:disabled) {background:#34495e;border-color:#54718a}
 body :is(button,.btn).danger {border-color:#7f4454;background:#432932;color:#ffd4dc}
 body :is(button,.btn):disabled {opacity:.5;cursor:not-allowed}
 body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
