@@ -100,7 +100,7 @@ def test_all_previously_existing_lab_dashboards_have_speed_cap_and_backend():
     }
     for lab, (folder, backend, html) in paths.items():
         api = (root / "tools" / "labs" / folder / backend).read_text()
-        transport = "backend/http_api.py" if lab == "mesh" else "http_api.py"
+        transport = "backend/http_api.py" if lab in {"mesh", "yolo"} else "http_api.py"
         api += (root / "tools" / "labs" / folder / transport).read_text()
         if lab in {"mesh", "lighting", "mobility", "odometry", "camera", "yolo", "nav2"}:
             api += (root / "tools" / "labs" / folder / "backend/runtime.py").read_text()
