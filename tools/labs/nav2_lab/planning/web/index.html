@@ -114,6 +114,7 @@
 
  <section class="panel" id="planning-panel">
    <div class="between"><h2>Planning</h2><span>Virtual start / goal</span></div>
+   <p class="fineprint" id="publish-state">Reading production planner…</p>
    <div class="planner-request-fields">
      <div class="field"><label for="planner">Planner</label>
        <select id="planner">
@@ -225,7 +226,7 @@
 </div>
 
 </main></div>
-<footer class="actionbar sc-actionbar"><div class="action-status"><div id="action-state">Simulation stopped</div><small id="publish-state">Reading production planner…</small></div>
+<footer class="actionbar sc-actionbar"><div class="action-status"><div id="action-state" class="sc-experiment-heading">No active experiment</div><small id="experiment-detail" class="sc-experiment-detail">—</small></div>
   <div class="actions">
     <div class="publish-control"><select id="publish-default" aria-label="Planner to publish"><option value="NavFnAStar">NavFn A*</option><option value="SmacLattice">SMAC Lattice</option><option value="ThetaStar">Theta*</option></select><button data-sc-action-group="config" data-sc-action-order="10" class="btn secondary" id="publish-main" type="button" title="Publish selected planner to main navigation">Publish</button></div>
     <button data-sc-action-group="config" data-sc-action-order="20" class="btn outline" id="save" title="Save planner settings to lab YAML">Save YAML</button>

@@ -548,9 +548,13 @@ async function refresh(){
     $('connection').textContent='Local service connected';
     $('stack-dot').classList.toggle('on',status.stack_running);
     $('stack-state').textContent=status.stack_running?'Simulation running':'Simulation stopped';
+    const experimentOutcome=status.summary?.status;
+    const terminal=experimentOutcome&&!['running','starting','pending'].includes(experimentOutcome);
     $('action-state').textContent=status.trial_running?
       (status.trial_mode==='live'?'Live replanning':'Planning…'):
-      status.stack_running?'Planner ready':'Planner stopped';
+      terminal?'Planning · '+experimentOutcome:'No active experiment';
+    $('experiment-detail').textContent=status.trial_running||terminal?
+      (status.run_name||'—'):'—';
     $('scene-warning').textContent='';
     $('move-error').textContent=status.moving_obstacle_error||'';
     $('log').textContent=status.stack_log||'No stack output.';
