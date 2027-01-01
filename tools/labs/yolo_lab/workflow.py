@@ -19,6 +19,7 @@ from dataset_world import build_dataset
 from shared.lab_configs import read as read_lab
 from modes import validate as validate_camera
 from yolo_settings import validate as validate_yolo
+import model_publish
 from lighting_source import calibration as lighting_calibration
 from shared.log_text import tail as clean_tail
 
@@ -365,6 +366,12 @@ class Workflow:
         if file.suffix != ".pt" or HERE.resolve() not in file.parents:
             raise ValueError("Invalid YOLO model selection")
         return file
+
+    def publish_model(self, choice):
+        """Publish a selected checkpoint to the main simulation's detector config."""
+        self._ensure_idle()
+        source = self.model_path(choice)
+        return model_publish.publish(source, choice)
 
     def _ensure_idle(self):
         for name in ("capture", "inspect", "train", "validate", "validate_a", "validate_b", "import", "live_a", "live_b", "live"):
@@ -843,6 +850,7 @@ class Workflow:
             "previews":inspection.get("previews",[]),
             "models":self.models(),
             "selected_model":self.selected_model,
+            "published_model":model_publish.status(),
             "tasks":tasks,
             "training":training,"validation":metrics,
             "live":live,
