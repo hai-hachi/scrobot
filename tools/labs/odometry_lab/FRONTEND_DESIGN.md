@@ -20,25 +20,30 @@ The frontend should reuse the shared SCROBOT lab design language rather than pre
 
 ## 2. Global page shell
 
-Use the NAV2/shared lab structure:
+Use the shared SCROBOT shell in the same order as the other labs:
 
-- SCROBOT masthead with the lab name and infrastructure/connection status.
-- A compact four-card telemetry row: **RTF**, **CPU**, **RAM**, and **Sim time**.
+- Masthead and identity, with applicable status badges aligned in the top-right cluster.
+- Lab title and description toggle.
+- The shared speed-cap card when applicable.
+- The standardized Infrastructure card.
+- The shared telemetry row: **RTF**, **CPU**, **RAM**, and **Sim time**, using the same tile structure and spacing as other labs.
 - Two primary workspace tabs: **Configure** and **Experiment**. Results and comparison live below the motion/run controls inside Experiment.
-- A persistent bottom action bar for simulation lifecycle, profile operations, and experiment execution.
-- A shared status/notification region and collapsible runtime diagnostics.
+- A persistent bottom action bar using the shared group order and 25% desktop status partition.
+- The shared colored notification treatment and collapsible runtime diagnostics.
 
 The current values in the telemetry row describe the running simulator/lab processes. Sensor rates and estimator rates belong in the Sources and Pipeline views, not in these four system telemetry cards.
 
 ### Persistent action bar
 
-Group actions by purpose and keep the groups in a stable order:
+Use the shared action-bar group order:
 
-1. **Simulation:** Start Sim, Stop Sim, Restart Sim, Gazebo GUI (and RViz only if the ODOMETRY lab provides a meaningful RViz view).
-2. **Configuration:** Load Profile, Save Profile.
-3. **Experiment:** Run, Cancel.
+1. **Session:** Start Sim, Stop Sim, Restart Sim.
+2. **Lab Action:** Run, Cancel.
+3. **Configuration:** Save YAML, Load YAML. Publish is not available in this design because ODOMETRY has no approved general-purpose production-publication boundary.
+4. **Viewers:** Gazebo; RViz only if the ODOMETRY lab provides a meaningful RViz view.
+5. **Utilities:** optional secondary/data-management actions, only when needed.
 
-The action/status message must be above the action buttons, not overlaid on them. It should explain why an action is blocked, what is currently happening, or what completed. Keep configuration dirty state and restart-required state visible independently from simulation state.
+On desktop, the two-line Experiment Status occupies the leftmost 25% of the full action-bar width. Its divider stays fixed at the 25% boundary; the action groups use the remaining 75%. At widths `≤900px`, stack the status slot above the horizontally scrollable action row. Keep configuration dirty state and restart-required state visible independently from simulation state.
 
 Do not expose a general-purpose “Publish to Simulation” action in this redesign. Experiments must continue to use isolated generated configurations; any future publication mechanism must be separately designed, guarded, and explicitly confirmed.
 
@@ -260,8 +265,10 @@ Use the standard SCROBOT message treatments and keep full messages readable abov
 
 ## 7. Visual and layout rules
 
-- Follow the NAV2/shared SCROBOT shell, spacing, cards, telemetry, message states, and action-bar conventions.
+- Follow the global shell, shared spacing scale, common card anatomy, telemetry tiles, masthead badge cluster, messaging treatments and action-bar geometry defined in `tools/labs/docs/FRONTEND.md`.
 - Use a dark navy surface system with the established teal accent and consistent muted secondary text.
+- Do not force cards to full width: keep related cards side by side where useful and use narrow cards for compact parameter groups.
+- Stack parameter fields, sliders and dropdowns vertically inside narrow cards rather than compressing controls into one row.
 - Keep the pipeline visually central and editors grouped by purpose.
 - Prefer compact data tables for source inventories and repeatable cards for estimator slots.
 - Use accordions for advanced covariance/control settings and runtime diagnostics.
