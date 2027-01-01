@@ -623,15 +623,22 @@ class YoloLabTests(unittest.TestCase):
             self.assertNotIn(f'id="{setting}"',scene)
         for setting in ("validation_imgsz","validation_batch","confidence","live_imgsz"):
             self.assertIn(f'id="{setting}"',comparison)
-        for button in ("saveDatasetSettings","saveTrainingSettings",
-                       "saveValidationSettings","saveLiveSettings",
-                       "datasetChecks","deleteAllDatasets","datasetManagerStatus",
-                       "trainingDatasetSelection","modelChecks","modelSelectAll",
-                       "renameModel","deleteModels","compareModelA","compareModelB",
-                       "compareValidate","compareStartLive","comparisonPlot",
-                       "cmpMatrixA","cmpMatrixB","cmpCurveA","cmpCurveB",
-                       "confusionKind","curveKind"):
-            self.assertIn(f'id="{button}"',page)
+        for control in ("saveDatasetSettings","saveTrainingSettings",
+                        "saveComparisonSettings","datasetChecks","deleteAllDatasets",
+                        "datasetManagerStatus","trainingDatasetSelection","modelChecks",
+                        "deleteSelectedModels","deleteAllModels","modelManagerStatus",
+                        "compareModelA","compareModelB","compareValidate",
+                        "compareStartLive","compareStop",
+                        "cmpAPlotConfusion","cmpAPlotConfusionNormalized",
+                        "cmpAPlotPR","cmpAPlotF1","cmpAPlotPrecision","cmpAPlotRecall",
+                        "cmpBPlotConfusion","cmpBPlotConfusionNormalized",
+                        "cmpBPlotPR","cmpBPlotF1","cmpBPlotPrecision","cmpBPlotRecall"):
+            self.assertIn(f'id="{control}"',page)
+        self.assertNotIn('id="saveValidationSettings"',page)
+        self.assertNotIn('id="saveLiveSettings"',page)
+        self.assertNotIn('id="comparisonPlot"',page)
+        self.assertNotIn('id="confusionKind"',page)
+        self.assertNotIn('id="curveKind"',page)
         self.assertNotIn("Dataset, training and inference defaults",page)
         self.assertNotIn('id="baselineChoice"',page)
         self.assertNotIn('id="tabLive"',page)
