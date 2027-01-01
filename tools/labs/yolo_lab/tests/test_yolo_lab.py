@@ -469,6 +469,8 @@ class YoloLabTests(unittest.TestCase):
                 lab = server.Lab()
                 lab.runtime_mode = "dataset"
                 lab.phase = "generating_dataset"
+                lab.started_at = server.time.time() - 75
+                lab.started_monotonic = server.time.monotonic() - 75
                 lab.processes = {
                     "gazebo": Process(),
                     "image_bridge": Process(),
