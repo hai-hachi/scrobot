@@ -101,8 +101,12 @@ A lab workspace and its simulation are separate resources:
    merely because it uses a known port.
 5. **Run** and **Run Batch** operate inside an already configured session.
    Canceling an experiment is not the same as stopping the simulation.
-   Session, Experiment, Configuration, Viewers and Other controls remain
-   separate action groups.
+   The action bar uses four primary groups — Session, Lab Action,
+   Configuration and Viewers — followed by optional Utilities. Lab Action
+   retains the existing `experiment` semantic category. Group separators
+   belong in the whitespace between groups and must not overlap a button.
+   On desktop, Experiment Status occupies the fixed leftmost 25% of the full
+   action-bar width; its divider remains at that boundary.
 
 The Hub manages at most one Hub-launched lab workspace at a time, but a lab
 may also be started directly through its standalone entrypoint. Hub workspace
