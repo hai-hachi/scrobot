@@ -86,7 +86,8 @@ checks the returned success flag, and verifies the observed camera-rig pose
 from the Gazebo PosePublisher stream before requesting RGB. The Bool trigger
 and Pose_V pose stream are configured in `yolo_dataset_bridge.yaml`; the
 `SetEntityPose` service is bridged by a dedicated
-`pose_service_bridge` process because ros_gz_bridge's YAML file format is
+`pose_service_bridge` process with explicit `gz.msgs.Pose` request and
+`gz.msgs.Boolean` response types, because ros_gz_bridge's YAML file format is
 for topic bridges. A saved frame
 must still pass the changed-render then identical-stable-render CRC gate.
 That gate is intentionally retained to reject stale Ogre images.
