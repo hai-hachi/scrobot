@@ -85,11 +85,11 @@
           </div>
         </div>
         <div class="button-row">
-          <button class="btn primary" id="start">Start Simulation</button>
-          <button class="btn danger" id="stop">Stop Simulation</button>
-          <button class="btn secondary" id="save">Save YAML</button>
-          <button class="btn secondary" id="bench-start">Run Benchmark</button>
-          <button class="btn outline" id="bench-cancel">Cancel Benchmark</button>
+          <button data-sc-action-group="session" data-sc-action-order="10" class="btn primary" id="start">Start Simulation</button>
+          <button data-sc-action-group="session" data-sc-action-order="20" class="btn danger" id="stop">Stop Simulation</button>
+          <button data-sc-action-group="config" data-sc-action-order="10" class="btn secondary" id="save">Save YAML</button>
+          <button data-sc-action-group="experiment" data-sc-action-order="10" class="btn secondary" id="bench-start">Run Benchmark</button>
+          <button data-sc-action-group="experiment" data-sc-action-order="20" class="btn outline" id="bench-cancel">Cancel Benchmark</button>
         </div>
         <p class="fineprint sc-contextual-message" id="run-info">Start the full simulator, then measure a repeatable warm-up and test window.</p>
         <p class="fineprint sc-description">The lab copies the production court into
@@ -327,8 +327,8 @@
       <details><summary>Gazebo GUI client</summary><pre id="gazebo-log">Not opened.</pre></details>
       <details><summary>RViz</summary><pre id="rviz-log">Not opened.</pre></details>
       <div class="button-row">
-        <button id="gazebo-toggle" class="btn outline" aria-pressed="false" title="Open Gazebo GUI">Gazebo</button>
-        <button id="rviz-toggle" class="btn outline" aria-pressed="false" title="Open RViz">RViz</button>
+        <button data-sc-action-group="viewers" data-sc-action-order="10" id="gazebo-toggle" class="btn outline" aria-pressed="false" title="Open Gazebo GUI">Gazebo</button>
+        <button data-sc-action-group="viewers" data-sc-action-order="20" id="rviz-toggle" class="btn outline" aria-pressed="false" title="Open RViz">RViz</button>
       </div>
     </section>
   </main>
@@ -1105,7 +1105,6 @@
     const roles = [
       ['brand', '.sc-brand, .sidebar > header'],
       ['actionbar', '.sc-actionbar'],
-      ['toolbar', '.sc-hub-toolbar'],
       ['card', 'main .sc-card, main .panel, main .card'],
     ];
     for (const [role, selector] of roles) {

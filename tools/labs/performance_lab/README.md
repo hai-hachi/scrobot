@@ -240,7 +240,7 @@ testing even if slowed simulation is logically correct.
 
 ```bash
 python3 -m pytest -q tools/labs/performance_lab/tests
-python3 -m unittest tools.test_lab_ui_consistency -v
+python3 -m unittest tools.labs.tests.test_lab_structure tools.labs.tests.test_action_bar tools.labs.tests.test_runtime_lifecycle tools.labs.tests.test_odometry_results_contract -v
 node --check tools/labs/performance_lab/web/app.js
 ```
 

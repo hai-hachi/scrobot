@@ -4,7 +4,7 @@
 
 This audit covers the current dashboards for Lighting, Camera / AprilTags,
 Mobility, Odometry, YOLO, Mesh, Nav2 Planner, Nav2 Tracker, Nav2 Integration,
-Mission Lab, Performance Lab and Lab Hub. It includes authored HTML, the
+Mission Lab and Performance Lab. It includes authored HTML, the
 shared layout adapter, shared semantic-component hooks, component CSS, and
 the tests that protect these contracts.
 
@@ -36,10 +36,7 @@ The sidebar is optional where the page does not need lab navigation. The
 experiment action bar is optional for pages that do not own persistent
 experiment actions.
 
-The Lab Hub uses the same outer shell and single main-content landmark, but
-its session-management footer is `footer.sc-hub-toolbar`, not
-`.sc-actionbar`. The Hub must not inherit the experiment status slot or
-experiment action grouping.
+
 
 The canonical invariants are:
 
@@ -52,7 +49,7 @@ The canonical invariants are:
    pad the same workspace.
 
 The six standalone dashboards now author the shell frame and
-`main.sc-content`. Nav2 Planner, Tracker and Integration, Mission, and Hub
+`main.sc-content`. Nav2 Planner, Tracker and Integration, and Mission
 also author the shared shell/main contract. Performance keeps its existing
 header/nav source controls outside the shell; the compatibility adapter moves
 the live controls into the shared masthead and navigation without cloning
@@ -96,7 +93,6 @@ and backend callbacks.
 - Keep contextual errors beside their controls, infrastructure status in its
   persistent region, experiment progress in the action bar, and historical
   logs inside Diagnostics.
-- Do not collapse Hub session controls into experiment action-bar semantics.
 - Keep compatibility entry points and symlinks until their callers are
   verified. A file that looks duplicated may be a supported server or test
   path.
@@ -124,7 +120,7 @@ canonical structure directly.
 For every migration, run:
 
 - `python3 tools/labs/shared/sync_lab_theme.py --check`
-- `python3 -m unittest tools.labs.tests.test_lab_ui_consistency tools.labs.tests.test_lab_wide_layout`
+- `python3 -m unittest tools.labs.tests.test_lab_structure tools.labs.tests.test_action_bar tools.labs.tests.test_runtime_lifecycle tools.labs.tests.test_odometry_results_contract tools.labs.tests.test_lab_wide_layout`
 - `python3 -m unittest tools.labs.shared.tests.test_shell_contract`
 - `python3 tools/labs/shared/tests/browser_shell_contract.py`
 - `python3 tools/labs/shared/tests/browser_wide_layout.py`

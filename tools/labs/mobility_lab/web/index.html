@@ -686,7 +686,9 @@ body :is(button,.btn):active:not(:disabled) {filter:brightness(.94)}
 body :is(button,.btn).primary {border-color:#12b2a5;background:#0c7c75;color:#fff}
 body :is(button,.btn).primary:hover:not(:disabled) {border-color:#26d1be;background:#119187}
 body :is(button,.btn).secondary {background:#27394b;color:var(--sc-control-text,#edf5fa)}
-body :is(button,.btn).outline {background:transparent;color:var(--sc-control-text,#edf5fa)}
+/* Ordinary outline actions retain a neutral fill; selected and semantic states own their colors. */
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])) {background:#1f2d3c;color:var(--sc-control-text,#edf5fa)}
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])):hover:not(:disabled) {background:#34495e;border-color:#54718a}
 body :is(button,.btn).danger {border-color:#7f4454;background:#432932;color:#ffd4dc}
 body :is(button,.btn):disabled {opacity:.5;cursor:not-allowed}
 body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
@@ -1027,7 +1029,7 @@ async function scStatusRequest(url, options) {
 <span id="top-status" hidden>Simulation stopped</span>
 <header>
   <div><div class="eyebrow">SCROBOT · CALIBRATION TOOLS</div><h1>Mobility Lab</h1><p>Floor-loaded wheel dynamics and tire contact calibration</p></div>
-  <div class="statusline"><span id="stage" class="tag">Connecting</span><span id="readyDot" class="dot"></span><span id="readiness" class="hint">Waiting for /joint_states</span><button id="toggleGazeboGui">Open Gazebo UI</button></div>
+  <div class="statusline"><span id="stage" class="tag">Connecting</span><span id="readyDot" class="dot"></span><span id="readiness" class="hint">Waiting for /joint_states</span><button data-sc-action-group="viewers" data-sc-action-order="10" id="toggleGazeboGui">Open Gazebo UI</button></div>
 </header>
 <div class="sc-shell">
 <main class="layout sc-content">
@@ -1036,7 +1038,7 @@ async function scStatusRequest(url, options) {
   <h2>01 · Experiment</h2>
   <div class="control"><label>90 RPM floor-loaded test profile</label><select id="profile"><option value="left">Left wheel only</option><option value="right">Right wheel only</option><option value="forward">Both wheels forward</option><option value="reverse">Both wheels reverse</option><option value="spin">Spin in place (L− / R+)</option></select></div>
   <div id="controls-experiment"></div>
-  <div class="buttons"><button id="run" class="primary">▶ Run 90 RPM test</button><button id="abort" class="danger">■ Stop</button><button id="save" title="Save the completed run as a timestamped recording containing samples.csv and the full result.json.">Save Result</button></div>
+  <div class="buttons"><button data-sc-action-group="experiment" data-sc-action-order="10" id="run" class="primary">▶ Run 90 RPM test</button><button data-sc-action-group="experiment" data-sc-action-order="20" id="abort" class="danger">■ Stop</button><button data-sc-action-group="other" data-sc-action-order="10" id="save" title="Save the completed run as a timestamped recording containing samples.csv and the full result.json.">Save Result</button></div>
   <p class="hint sc-description">Direct command to <code>/diff_drive_controller/cmd_vel</code>, with NO Nav2, no mission and no velocity smoother. The robot stays on Gazebo's floor with wheel and caster collisions enabled.</p>
  </div>
  <div class="panel">
@@ -1050,11 +1052,11 @@ async function scStatusRequest(url, options) {
   <div id="controls-physics"></div>
   <p class="hint sc-description"><b>Contact friction</b> acts at tire/caster-floor contacts. <b>Joint damping</b> is bearing-like viscous resistance—not ground friction. <b>Contact slip</b> adjusts force-dependent rolling/lateral slip (not a viscous damping coefficient). Wheel width affects contact geometry. Gazebo's default velocity interface can largely mask damping in wheel RPM; measure the separate ground-truth robot motion to assess contact changes.</p>
   <div class="buttons">
-    <button id="start-simulation" class="primary" type="button">Start Simulation</button>
-    <button id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
-    <button id="restart" type="button" disabled>Restart Simulation</button>
+    <button data-sc-action-group="session" data-sc-action-order="10" id="start-simulation" class="primary" type="button">Start Simulation</button>
+    <button data-sc-action-group="session" data-sc-action-order="20" id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
+    <button data-sc-action-group="session" data-sc-action-order="30" id="restart" type="button" disabled>Restart Simulation</button>
     <button id="load-lab-config" type="button" title="Restore the last saved Mobility Lab YAML settings.">Load YAML</button>
-    <button id="apply">Save Mobility Lab YAML</button><button id="publish" class="primary">Publish to Simulation</button>
+    <button data-sc-action-group="config" data-sc-action-order="10" id="apply">Save Mobility Lab YAML</button><button data-sc-action-group="config" data-sc-action-order="20" id="publish" class="primary">Publish to Simulation</button>
   </div>
   <p class="hint sc-contextual-message" style="margin-top:9px" id="physicsStatus">Physics changes require respawning the floor-loaded robot.</p>
  </div>
@@ -1100,7 +1102,7 @@ async function scStatusRequest(url, options) {
   <h2>Real floor-loaded 90 RPM validation · included</h2>
   <p style="margin-bottom:10px">September 22, 2026 STM32 PID validation, 903 samples per motor at ~100 Hz. Left settled within 2% in <b>0.210 s</b>; right in <b>0.220 s</b>.</p>
   <p id="referenceInfo" class="hint sc-contextual-message" style="margin-bottom:14px">Loading bundled WL/WR references...</p>
-  <div class="upload"><input id="matlabFile" type="file" accept=".csv,text/csv"><button id="import" title="Use a MATLAB CSV file as the real wheel-response reference for comparison.">Override with CSV</button><button id="builtin" title="Remove the imported override and reload the bundled September 22 left/right wheel recordings.">Restore bundled data</button></div>
+  <div class="upload"><input id="matlabFile" type="file" accept=".csv,text/csv"><button data-sc-action-group="other" data-sc-action-order="20" id="import" title="Use a MATLAB CSV file as the real wheel-response reference for comparison.">Override with CSV</button><button data-sc-action-group="other" data-sc-action-order="30" id="builtin" title="Remove the imported override and reload the bundled September 22 left/right wheel recordings.">Restore bundled data</button></div>
   <p class="hint sc-description" id="result-actions-help" style="margin-top:9px"><b>Result actions:</b> <b>Save Result</b> stores the completed run in a timestamped recording folder. Each recording includes <code>samples.csv</code> with the recorded sample channels and <code>result.json</code> with settings, metrics, reference provenance and run metadata. Separate CSV and JSON export buttons are unnecessary because both files are included in the saved recording. <b>Import CSV</b> replaces the real-response reference with your MATLAB-exported wheel data. <b>Restore Data</b> removes that imported override and reloads the bundled September 22 reference recordings.</p>
   <p class="hint sc-description" style="margin-top:9px">CSV: <code>time_s,left_actual_rpm,right_actual_rpm</code> (either wheel column optional). Time zero is the rising RPM command edge. The bundled data includes separately aligned stopping responses. Each physical run tested only one wheel: combined forward/spin tests intentionally have no direct real-world RPM comparison.</p>
   <div class="metrics" style="grid-template-columns:1fr 1fr">
@@ -2146,7 +2148,6 @@ setInterval(poll,300);window.addEventListener("resize",()=>{if(last)display(last
     const roles = [
       ['brand', '.sc-brand, .sidebar > header'],
       ['actionbar', '.sc-actionbar'],
-      ['toolbar', '.sc-hub-toolbar'],
       ['card', 'main .sc-card, main .panel, main .card'],
     ];
     for (const [role, selector] of roles) {

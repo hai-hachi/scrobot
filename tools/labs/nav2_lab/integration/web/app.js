@@ -41,8 +41,16 @@ function plotLabel(group,x,y,text,color='#c9dce8'){
  const [pxx,pyy]=px(x,y);
  group.append(tag('text',{x:pxx+9,y:pyy-9,fill:color,'font-size':10,'font-weight':600},text));
 }
+// Shared court surface radii are in metres, unlike addCircle's pixel markers.
+function plotCourtCircle(group,x,y,radiusMeters,fill){
+ const [cx,cy]=px(x,y);
+ group.append(tag('ellipse',{cx,cy,
+  rx:radiusMeters*680/courtVenue.x,ry:radiusMeters*340/courtVenue.y,
+  fill,stroke:'none','stroke-width':0}));
+ return [cx,cy];
+}
 function drawCourt(){
-  window.SCCourtMap.drawSurface($('courtSurface'),courtVenue,tag,addCircle);
+  window.SCCourtMap.drawSurface($('courtSurface'),courtVenue,tag,plotCourtCircle);
 }
 function readPose(prefix){return{x:n(prefix+'-x'),y:n(prefix+'-y'),yaw_deg:n(prefix+'-yaw')};}
 function drawPose(group,pose,color,title){
@@ -71,7 +79,7 @@ function draw(){
  }
  const robot=readPose('robot'),goal=readPose('goal');
  if(Object.values(robot).every(Number.isFinite))drawPose(draft,robot,'#4ae0b0','Robot');
- if(Object.values(goal).every(Number.isFinite))drawPose(draft,goal,'#5bd7b6','Goal');
+ if(Object.values(goal).every(Number.isFinite))drawPose(draft,goal,'#f07896','Goal');
  if(selected!=='empty'){
   const [cx,cy]=px(n('obstacle-x'),n('obstacle-y')),size=n('box-size');
   if(Number.isFinite(cx+cy+size))draft.append(tag('rect',{
@@ -594,14 +602,17 @@ function displayStatus(data){
  runtimeStatus=data;
  const active=Boolean(data.stack_running),batch=Boolean(data.batch_running),
        busy=remoteBusy||batch,trial=Boolean(data.trial_running);
- $('action-state').textContent=batch
-  ?'Batch '+data.batch_done+'/'+data.batch_total+' · '+(data.batch_case||'Preparing')+
-    ' · '+(PLANNERS[data.batch_planner]||data.batch_planner||'')+
-    ' · '+(data.batch_controller||'')
-  :trial?'Integration trial running':active?'Integration simulator running':'Integration stopped';
- $('publish-state').textContent=data.batch_id
-   ?'Batch '+data.batch_id+(data.last_error?' · '+data.last_error:'')
-   :'RPP vs '+$('controller-b').selectedOptions[0].text+' · 18 runs';
+ const completed=data.batch_id&&data.batch_total>0&&data.batch_done>=data.batch_total;
+ $('action-state').textContent=batch?'Batch running':
+   trial?'Integration trial running':
+   completed?'Batch finished':data.batch_id?'Batch stopped':'No active experiment';
+ $('publish-state').textContent=batch
+   ?[data.batch_done+'/'+data.batch_total, data.batch_case||'Preparing',
+     PLANNERS[data.batch_planner]||data.batch_planner, data.batch_controller].filter(Boolean).join(' · ')
+   :trial?(data.run_name||'—'):data.batch_id
+    ?data.batch_done+'/'+data.batch_total+' recorded'+(data.last_error?' · Last run issue':'')
+    :'—';
+ $('comparison-context').textContent='RPP vs '+$('controller-b').selectedOptions[0].text+' · 18 runs';
  const modes={
   start:!active&&!batch,
   reset:!batch,run:!batch,cancel:batch||trial,

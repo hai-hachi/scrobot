@@ -1,0 +1,61 @@
+name: Platform · Nav2 ROS Clock Overlay
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scrobot-local-ros-workspace
+  cancel-in-progress: false
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/labs/performance_lab/prepare_nav2_sim_clock.py'
+      - 'tools/labs/performance_lab/tests/test_nav2_clock_overlay.py'
+      - '.github/workflows/nav2_clock_overlay.yml'
+  workflow_dispatch:
+
+jobs:
+  overlay-build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, ros2-jazzy, gazebo-harmonic]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify persistent ROS 2 Jazzy and Nav2 packages
+        shell: bash
+        run: |
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          command -v colcon
+          dpkg-query -W ros-jazzy-nav2-controller ros-jazzy-nav2-velocity-smoother
+
+      - name: Prepare and build version-matched ROS clock overlay
+        shell: bash
+        run: |
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
+          mkdir -p "$SCROBOT_COLCON_CACHE"/{build,install,log}
+          python3 tools/labs/performance_lab/prepare_nav2_sim_clock.py --build \
+            --build-base "$SCROBOT_COLCON_CACHE/build" \
+            --install-base "$SCROBOT_COLCON_CACHE/install" \
+            --log-base "$SCROBOT_COLCON_CACHE/log"
+
+      - name: Verify overlay precedes apt and has provenance markers
+        shell: bash
+        run: |
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          SCROBOT_COLCON_CACHE="$HOME/.cache/scrobot/colcon"
+          source "$SCROBOT_COLCON_CACHE/install/setup.bash"
+          for pkg in nav2_controller nav2_velocity_smoother; do
+            prefix="$(ros2 pkg prefix "$pkg")"
+            echo "$pkg -> $prefix"
+            test "$prefix" != "/opt/ros/jazzy"
+            grep -q SCROBOT_NAV2_ROS_CLOCK_V1 "$prefix/share/$pkg/scrobot_sim_clock_patch.txt"
+          done

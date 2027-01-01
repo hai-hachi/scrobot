@@ -4,7 +4,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: scrobot-live-lab-runtime-smoke
+  group: scrobot-local-ros-workspace
   cancel-in-progress: false
 
 on:
@@ -12,6 +12,7 @@ on:
 
 jobs:
   live-startup:
+    if: github.ref == 'refs/heads/main'
     name: Start, health-check and stop every lab
     runs-on: [self-hosted, linux, x64]
     timeout-minutes: 60
@@ -43,7 +44,7 @@ jobs:
           ros2 pkg prefix scrobot_simulation
           gz sim --versions
 
-      - name: Start all labs through the real Hub and verify live processes
+      - name: Start standalone labs sequentially and verify live processes
         shell: bash
         run: |
           set -eo pipefail

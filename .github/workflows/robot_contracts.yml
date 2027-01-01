@@ -1,0 +1,70 @@
+name: Robot · Production Safety and Sensor Contracts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tools/labs/tests/test_merge_safety.py'
+      - 'tools/labs/tests/check_magnetometer_wiring.py'
+      - '.github/workflows/robot_contracts.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tools/labs/tests/test_merge_safety.py'
+      - 'tools/labs/tests/check_magnetometer_wiring.py'
+      - '.github/workflows/robot_contracts.yml'
+  workflow_dispatch:
+
+jobs:
+  drive-kinematics-and-yaml:
+    name: Robot · Drive kinematics and YAML
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install YAML validation support
+        run: sudo apt-get update && sudo apt-get install -y python3-yaml
+      - name: Verify body limits, Nav2 cruise, SMC and wheel conversion
+        run: python3 -m unittest discover -s src/scrobot_control/test -p "test_*.py" -v
+
+  safety:
+    name: Robot · Command pipeline and wheel safety
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install pytest pyyaml
+      - name: Check merged command pipeline
+        run: python -m unittest -v tools.labs.tests.test_merge_safety
+      - name: Check physical wheel envelope
+        run: python -m pytest -q src/scrobot_control/tests/test_wheel_speed_limiter.py
+
+  python3-check:
+    name: Robot · Magnetometer wiring
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Python 3 syntax and simulated magnetic fusion wiring
+        run: |
+          python3 -m py_compile \
+            src/scrobot_simulation/launch/simulation.launch.py \
+            src/scrobot_simulation/launch/spawn_robot.launch.py \
+            src/scrobot_debug/launch/full_mission_check.launch.py \
+            src/scrobot_debug/launch/localization_check.launch.py \
+            src/scrobot_localization/launch/localization.launch.py
+          python3 tools/labs/tests/check_magnetometer_wiring.py

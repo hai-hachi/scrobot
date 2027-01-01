@@ -1438,9 +1438,19 @@ function showStatus(s){
   const running=s.stack_running,trial=s.trial_running;
   $('stack-dot').classList.toggle('on',running);
   $('stack-state').textContent=running?'Simulation running':'Simulation stopped';
-  $('action-state').textContent=trial?
-    phaseProgress(s)+' · '+compactRunLabel(s.run_name,s.summary||s.live||{})+' · ROS '+(s.ros_domain_id??'—'):
-    running?'Tracker ready · start a FollowPath trial':'No active FollowPath experiment';
+  const experimentSlot=$('batch-progress');
+  const terminal=['success','error','cancelled'].includes(s.summary?.status);
+  if(batchRunning){
+    $('action-state').textContent=trial?phaseProgress(s):'Batch running';
+  }else if(trial){
+    $('action-state').textContent=phaseProgress(s);
+    experimentSlot.textContent=compactRunLabel(s.run_name,s.summary||s.live||{});
+  }else if(lastBatchOutcome){
+    $('action-state').textContent=lastBatchOutcome;
+  }else{
+    $('action-state').textContent=terminal?'Tracking · '+s.summary.status:'No active experiment';
+    experimentSlot.textContent=terminal?compactRunLabel(s.run_name,s.summary):'—';
+  }
   if(running&&s.ros_domain_id!==78){
     const busy=Object.keys(s.occupied_ros_domains||{}).join(', ');
     window.SCROBOT?.setInfrastructureMessage('nav2-tracker-domain',
@@ -1832,9 +1842,8 @@ async function inspectBatchGroup(key){
   await history();
   if(generation!==inspectionSeq)return;
   renderChart();
-  if(!batchRunning&&(!$('batch-progress').textContent.startsWith('Batch finished')&&
-      !$('batch-progress').textContent.startsWith('Batch cancelled')))
-    $('batch-progress').textContent=savedGroupLabel(group)+' · '+group.runs.length+' runs';
+  $('inspected-group-context').textContent=savedGroupLabel(group)+' · '+group.runs.length+' runs';
+  $('inspected-group-context').hidden=false;
   if(group.runs.length>8)notify('Only the first eight runs can be overlaid.',true);
   $('timeline-map').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
@@ -2093,7 +2102,7 @@ const BATCH_PATHS=[
   ['right_angles','Rect'],['curve','Sine']
 ];
 let batchSelected=new Set(['Current|straight']);
-let batchRunning=false,batchCancel=false,batchItems=[];
+let batchRunning=false,batchCancel=false,batchItems=[],lastBatchOutcome=null;
 function batchControllers(){
   return [...document.querySelectorAll('.controller-run-check:checked')].map(x=>x.value);
 }
@@ -2171,6 +2180,9 @@ async function runBatch(){
     notify('Limit a batch to 200 trials.',true);return;
   }
   batchRunning=true;batchCancel=false;batchItems=[];
+  lastBatchOutcome=null;
+  $('action-state').textContent='Batch running';
+  $('batch-progress').textContent='Preparing trials…';
   $('run').disabled=true;setButtons();
   $('batch-results').replaceChildren();renderBatchMatrix();
   try{
@@ -2232,12 +2244,19 @@ async function runBatch(){
       }
       await history();
     }
+    lastBatchOutcome=batchCancel?'Batch cancelled':'Batch finished';
     $('batch-progress').textContent=batchCancel?
       'Batch cancelled · '+batchItems.length+'/'+planned.length+' completed':
       'Batch finished · '+batchItems.filter(x=>x.status==='success').length+
       '/'+planned.length+' successful';
   }finally{
-    batchRunning=false;setButtons();
+    batchRunning=false;
+    if(!lastBatchOutcome){
+      lastBatchOutcome='Batch interrupted';
+      $('batch-progress').textContent='Final summary unavailable · see batch results';
+    }
+    $('action-state').textContent=lastBatchOutcome;
+    setButtons();
     performanceBatchId=batchId;
     renderBatchMatrix();await history();
     // Automatically inspect the first recorded group of this batch so a

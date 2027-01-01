@@ -876,8 +876,8 @@
       $("action-state").textContent="Case A · Batch "+state;
       $("publish-state").textContent=batch.message || (completed+" / "+total+" poses recorded");
     } else {
-      $("action-state").textContent="Case "+activeCase+" · Ready";
-      $("publish-state").textContent="No active experiment";
+      $("action-state").textContent="No active experiment";
+      $("publish-state").textContent="—";
     }
     const rows=summary?.trials||batch.trial_results||
       (batch.last_result?[batch.last_result]:[]);
@@ -919,7 +919,6 @@
     try {
       const candidate=collect();
       await persist(candidate,"Saved "+"/tools/labs/configs/labs/mission_lab.yaml");
-      $("publish-state").textContent="Configuration saved · experiment has not run";
       inform("Case A configuration saved");
     } catch(error) {
       $("config-message").textContent=error.message;
@@ -958,12 +957,8 @@
         document.querySelectorAll("[data-case-a-action]").forEach(button=>{
           button.hidden=activeCase!=="A";
         });
-        $("action-state").textContent=activeCase==="A"
-          ?"Case A · Mission validation"
-          :"Case "+activeCase+" · workspace not configured";
-        $("publish-state").textContent=activeCase==="A"
-          ?"Production global-localization case · configure and run an experiment."
-          :"This case workspace is reserved; its acceptance workflow and runner are not configured yet.";
+        // Selecting a workspace must not overwrite an active or completed experiment.
+        // Reserved case descriptions already belong to their local panels.
       });
     });
   }

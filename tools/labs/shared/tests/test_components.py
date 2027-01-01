@@ -91,7 +91,6 @@ class SharedComponentContracts(unittest.TestCase):
             'mesh_lab/web/index.html',
             'performance_lab/web/app.js',
             'mission_lab/web/app.js',
-            'lab_hub/web/app.js',
         )
         for relative in notification_adapters:
             source = (ROOT / 'tools/labs' / relative).read_text(encoding='utf-8')
@@ -115,7 +114,6 @@ class SharedComponentContracts(unittest.TestCase):
             ROOT / 'tools/labs/nav2_lab/tracking/web/index.html',
             ROOT / 'tools/labs/nav2_lab/integration/web/index.html',
             ROOT / 'tools/labs/mission_lab/web/index.html',
-            ROOT / 'tools/labs/lab_hub/web/index.html',
         )
         for path in pages:
             with self.subTest(path=path):
@@ -167,8 +165,6 @@ class SharedComponentContracts(unittest.TestCase):
             with self.subTest(path=path):
                 html = path.read_text(encoding='utf-8')
                 self.assertNotRegex(html, r'<main\b[^>]*class="[^"]*\b(?:shell|wrap)\b')
-        hub = (root / 'lab_hub/web/index.html').read_text(encoding='utf-8')
-        self.assertIn('<div class="sc-shell">', hub)
 
     def test_single_native_viewer_buttons(self):
         html = (ROOT / 'tools/labs/mesh_lab/index.html').read_text()

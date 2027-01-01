@@ -102,7 +102,7 @@
       <p class="fineprint" id="pick-next" hidden>Click to place · drag to set heading</p>
       <div class="legend">
         <span><i style="background:#4ae0b0"></i> Robot</span>
-        <span><i style="background:#5bd7b6"></i> Goal</span>
+        <span><i style="background:#f07896"></i> Goal</span>
         <span><i style="background:#cd9d71"></i> Cube</span>
         <span><i style="background:#7aabfa"></i> Cylinder route</span>
       </div>
@@ -114,6 +114,7 @@
 
  <section class="panel" id="planning-panel">
    <div class="between"><h2>Planning</h2><span>Virtual start / goal</span></div>
+   <p class="fineprint" id="publish-state">Reading production planner…</p>
    <div class="planner-request-fields">
      <div class="field"><label for="planner">Planner</label>
        <select id="planner">
@@ -225,17 +226,17 @@
 </div>
 
 </main></div>
-<footer class="actionbar sc-actionbar"><div class="action-status"><div id="action-state">Simulation stopped</div><small id="publish-state">Reading production planner…</small></div>
+<footer class="actionbar sc-actionbar"><div class="action-status"><div id="action-state" class="sc-experiment-heading">No active experiment</div><small id="experiment-detail" class="sc-experiment-detail">—</small></div>
   <div class="actions">
-    <div class="publish-control"><select id="publish-default" aria-label="Planner to publish"><option value="NavFnAStar">NavFn A*</option><option value="SmacLattice">SMAC Lattice</option><option value="ThetaStar">Theta*</option></select><button class="btn secondary" id="publish-main" type="button" title="Publish selected planner to main navigation">Publish</button></div>
-    <button class="btn outline" id="save" title="Save planner settings to lab YAML">Save YAML</button>
-    <button class="btn secondary" id="load-settings" title="Load saved planner settings and goal (scene obstacles are separate)">Load YAML</button>
-    <button class="btn secondary" id="start">Start Sim</button>
-    <button class="btn primary" id="plan">Run</button>
-    <button class="btn danger" id="cancel">Cancel</button>
-    <button class="btn danger" id="stop">Stop Sim</button>
-    <button class="btn outline" id="gz-toggle" aria-pressed="false" title="Open Gazebo">Gazebo</button>
-    <button class="btn outline" id="rviz-toggle" aria-pressed="false" title="Open RViz">RViz</button>
+    <div class="publish-control"><select id="publish-default" aria-label="Planner to publish"><option value="NavFnAStar">NavFn A*</option><option value="SmacLattice">SMAC Lattice</option><option value="ThetaStar">Theta*</option></select><button data-sc-action-group="config" data-sc-action-order="10" class="btn secondary" id="publish-main" type="button" title="Publish selected planner to main navigation">Publish</button></div>
+    <button data-sc-action-group="config" data-sc-action-order="20" class="btn outline" id="save" title="Save planner settings to lab YAML">Save YAML</button>
+    <button data-sc-action-group="config" data-sc-action-order="30" class="btn secondary" id="load-settings" title="Load saved planner settings and goal (scene obstacles are separate)">Load YAML</button>
+    <button data-sc-action-group="session" data-sc-action-order="10" class="btn secondary" id="start">Start Sim</button>
+    <button data-sc-action-group="experiment" data-sc-action-order="10" class="btn primary" id="plan">Run</button>
+    <button data-sc-action-group="experiment" data-sc-action-order="20" class="btn danger" id="cancel">Cancel</button>
+    <button data-sc-action-group="session" data-sc-action-order="20" class="btn danger" id="stop">Stop Sim</button>
+    <button data-sc-action-group="viewers" data-sc-action-order="10" class="btn outline" id="gz-toggle" aria-pressed="false" title="Open Gazebo">Gazebo</button>
+    <button data-sc-action-group="viewers" data-sc-action-order="20" class="btn outline" id="rviz-toggle" aria-pressed="false" title="Open RViz">RViz</button>
   </div>
 </footer>
 

@@ -1,5 +1,7 @@
 # SCROBOT Labs Architecture Audit
 
+> Historical audit: Lab Hub was retired in PR #54. The current inventory is nine standalone backends and eleven dashboard pages in `tools/labs/catalog.py`; Hub-specific observations below describe the former implementation, not active dependencies. See `CONTRACT_STATUS.md` and `ARCHITECTURE.md` for current requirements.
+
 **Snapshot:** `feature/mission-lab-case-a-foundation`, 22 December 2026  
 **Scope:** `tools/labs/`, its documentation and test workflows.  
 **Excluded:** production ROS packages under `src/`, Full Run, robot hardware behavior.
@@ -224,14 +226,7 @@ The target page shell is one `.sc-shell`, optional sibling `aside.sc-sidebar`,
 and exactly one `main.sc-content`. The Hub now follows this structure and
 uses a named `#hub-view-root` inside its main content.
 
-The migration is not fully complete:
-
-- `shared/lab_layout.js` still adapts older source markup and maintains a
-  legacy `.content` alias for compatibility.
-- Nav2 and Mission source pages still carry a legacy `.content` class on
-  their main element.
-- The old selectors/aliases should be removed only after all lab-owned and
-  shared CSS/JS callers have migrated to `.sc-content` or semantic roles.
+Current source review supersedes the earlier wrapper findings: all twelve active dashboards author a single `.sc-shell` and `main.sc-content` without the generic `content` class. Standalone pages still use the layout adapter for masthead/action-bar construction; native component migration and legacy alternate pages remain separate work. See [CONTRACT_STATUS.md](CONTRACT_STATUS.md).
 
 The branch has shell/component tests and browser layout regression coverage.
 Those tests should remain the enforcement mechanism; the Markdown standard

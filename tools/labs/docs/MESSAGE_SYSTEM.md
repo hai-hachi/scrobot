@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This document defines where dynamic user-facing messages belong across the standalone labs, Nav2 Planner/Tracker/Integration, Mission Lab and Lab Hub.
+This document defines where dynamic user-facing messages belong across the standalone labs, Nav2 Planner/Tracker/Integration, Mission Lab.
 
 It covers operational messages and status indicators created by frontend code: connection state, runtime/readiness state, active-job progress, action confirmations/errors, configuration warnings and diagnostics. It does not attempt to catalogue every static instruction, empty-state sentence, metric value or table cell.
 
@@ -93,7 +93,7 @@ A failed experiment should report its outcome here (for example, “Batch failed
 ### 3. Notifications — shared Nav2-style notice
 
 The shared notification region is now implemented for all labs, Nav2 pages,
-Mission Lab and Lab Hub. The shared shell creates one `#sc-notice-host` with a
+Mission Lab. The shared shell creates one `#sc-notice-host` with a
 `#notice.sc-notice` child. It is placed directly below the title/hero (or below
 the Hub's top line) and above telemetry/workspace content, matching the Nav2
 notice position.
@@ -251,7 +251,6 @@ The following is the source-level routing audit of the current frontend. It iden
 
 | Lab / page | Infrastructure Badge / Status | Experiment Status | Notification | Contextual / Diagnostics |
 |---|---|---|---|---|
-| Lab Hub | ROS environment and workspace backend state; selected workspace offline/starting/exited panel | None. Hub owns web-workspace sessions, not experiments | Existing notice() calls for Open/Close/Restart Workspace, profile capture/restore, errors and refresh results | Profile/YAML validity, installed-vs-source parity, saved-run index, managed process logs |
 | Lighting | Gazebo process/clock/stats, required robot RGB frames, required GUI marker service or camera-pose dependency | Lighting benchmark or other explicitly running measurement job; only while active | toast() confirmations/errors for YAML, apply, rebuild, export and frame save | Render-budget status, exposure diagnosis, update timings, frame overlay state, camera measurements; runtime logs |
 | Mobility | Backend/Gazebo lifecycle and wheel feedback/controller readiness | Step-response state/phase, elapsed time and completion/abort outcome | notify() action results/errors for save, start/stop/restart, publish, run, import/export/restore | Unsaved physics changes/restart-required, YAML provenance, publication parity, reference-data status, result metrics and logs |
 | Odometry | Backend connection, simulation/controller state, required wheel/ground-truth streams | Active recording or odometry experiment phase and completion state | message() confirmations/errors | Run badge and selected scenario when idle, stream rates/timing, accuracy report, reference availability and logs |
@@ -269,9 +268,9 @@ The following is the source-level routing audit of the current frontend. It iden
 The shared notification box and action-feedback adapters are now in place:
 
 - One full-width `#notice.sc-notice` is created for every page, positioned below
-  the title/hero (or the Hub top line), before telemetry and the workspace.
+  the title/hero, before telemetry and the workspace.
 - Nav2 Planner, Tracker and Integration, Lighting, Camera & AprilTags, Mobility,
-  Odometry, YOLO, Mesh, Performance and Lab Hub action-notice helpers call the
+  Odometry, YOLO, Mesh and Performance action-notice helpers call the
   same `window.SCROBOT.notify` API. Mission Lab promotes action errors through
   the same region while retaining its live batch detail in the action bar.
 - The shared component no longer moves generic `message`, `configStatus`,
@@ -286,24 +285,19 @@ The shared notification box and action-feedback adapters are now in place:
 - Mesh benchmark progress remains in Experiment Status. One-shot audit/action
   confirmations and errors use Notifications.
 
-Remaining status-model work is separate from the notice presentation:
+S6 first review pass — status-model changes:
 
-- Nav2 Tracker still combines controller health, simulation lifecycle and
-  FollowPath progress in its action-state text. These facts should eventually
-  be split between Infrastructure Status and Experiment Status.
-- Nav2 Integration still combines simulation, trial and batch state in its
-  action-state/publish-state fields. Batch progress is the foreground task;
-  simulation health and static comparison context should remain separate.
-- Mission Lab still uses part of its action-state line for simulation
-  lifecycle. Its future Case A/B/C experiment model should own that line;
-  infrastructure readiness should remain in the infrastructure region.
+- Nav2 Tracker retains keyed controller/domain Infrastructure messages. Its experiment slot presents FollowPath or batch progress, and saved-group inspection context stays beside the group browser.
+- Nav2 Integration displays batch/trial progress and recorded-run counts. The Controllers card owns the comparison context, while Infrastructure owns simulation health.
+- Mission Case A retains active and terminal batch state across case-tab selection and configuration actions. Save/load feedback stays in its configuration card and Notification channel. Cases B/C remain reserved.
+- Planner displays planning/live-replan progress and run ID; the production planner is shown in the Planning card. Performance displays benchmark-only progress or idle state.
 - Some configuration provenance and prerequisites remain in hero or panel
   paragraphs. Keep them local to their owning controls rather than promoting
   every hint into a global alert.
 ## Implementation contract
 
 - Use `window.SCROBOT.notify(message, severity, options)` for one-shot user feedback. The shared component owns `#sc-notice-host` and `#notice`; lab adapters must not create duplicate global notice boxes.
-- The notice host is inserted after the title/hero (or the Hub top line) and before telemetry/workspace content. Its full-width box grows naturally, preserves newlines and wraps long paths/commands without a height clamp or ellipsis.
+- The notice host is inserted after the title/hero and before telemetry/workspace content. Its full-width box grows naturally, preserves newlines and wraps long paths/commands without a height clamp or ellipsis.
 - Use severity values `info`, `success`, `warning` and `error`. Errors remain visible until replaced; repeated identical messages are deduplicated. Do not emit notices on every poll.
 - Keep one native state source per fact. Shared presentation may subscribe to existing state; it must not add duplicate HTTP/ROS polling or create a second source of truth.
 - Infrastructure badges and the detailed infrastructure list must derive from the same polled runtime snapshot.
@@ -315,10 +309,8 @@ Remaining status-model work is separate from the notice presentation:
 ## Remaining migration order
 
 1. Validate the shared notice box in the browser regression at FHD, QHD and narrow viewports, including a multiline ROS startup error.
-2. Split Nav2 Tracker controller/runtime health from active FollowPath progress.
-3. Separate Nav2 Integration simulation lifecycle, batch progress and static comparison context.
-4. Move Mission simulation lifecycle out of the experiment slot as its Case A/B/C status model matures.
-5. Continue moving configuration provenance and prerequisites beside their owning controls.
+2. Review the S6 native experiment slots with actual idle, running, cancelled and completed states on the workstation.
+3. Review the remaining configuration provenance and prerequisites beside their owning controls without changing backend behavior.
 
 Keep this as a semantic routing migration, not a global CSS rename. Update this audit as each lab reaches the contract.
 

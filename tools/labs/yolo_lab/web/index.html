@@ -725,7 +725,9 @@ body :is(button,.btn):active:not(:disabled) {filter:brightness(.94)}
 body :is(button,.btn).primary {border-color:#12b2a5;background:#0c7c75;color:#fff}
 body :is(button,.btn).primary:hover:not(:disabled) {border-color:#26d1be;background:#119187}
 body :is(button,.btn).secondary {background:#27394b;color:var(--sc-control-text,#edf5fa)}
-body :is(button,.btn).outline {background:transparent;color:var(--sc-control-text,#edf5fa)}
+/* Ordinary outline actions retain a neutral fill; selected and semantic states own their colors. */
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])) {background:#1f2d3c;color:var(--sc-control-text,#edf5fa)}
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])):hover:not(:disabled) {background:#34495e;border-color:#54718a}
 body :is(button,.btn).danger {border-color:#7f4454;background:#432932;color:#ffd4dc}
 body :is(button,.btn):disabled {opacity:.5;cursor:not-allowed}
 body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
@@ -1399,9 +1401,6 @@ body.sc-yolo .sc-actionbar .publish-control{
 body.sc-yolo .sc-actionbar .publish-control select{
   width:250px!important;min-width:190px!important;max-width:250px!important
 }
-body.sc-yolo .sc-actionbar .publish-control button{
-  background:var(--sc-panel,#1c2a36)!important;border-color:var(--sc-line,#344457)!important
-}
 body.sc-yolo .sc-actionbar button:disabled{
   opacity:.38!important;filter:grayscale(.6);cursor:not-allowed!important
 }
@@ -1441,10 +1440,10 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
   </section>
 
 <div id="yoloPane" hidden>
-<button id="startScene" class="primary">Start Simulation</button>
-<button id="stopScene" class="danger">Stop Simulation</button>
-<button id="restartScene">Restart Lab</button>
-<button id="toggleGui">Open Gazebo UI</button>
+<button data-sc-action-group="session" data-sc-action-order="10" id="startScene" class="primary">Start Simulation</button>
+<button data-sc-action-group="session" data-sc-action-order="20" id="stopScene" class="danger">Stop Simulation</button>
+<button data-sc-action-group="session" data-sc-action-order="30" id="restartScene">Restart Lab</button>
+<button data-sc-action-group="viewers" data-sc-action-order="10" id="toggleGui">Open Gazebo UI</button>
 <div id="sceneWorkspace" class="sc-grid sc-grid-12 sc-yolo-scene-workspace">
   <section class="card sc-span-2" id="shuttleSpawnCard">
     <h2>Shuttle distribution</h2>
@@ -1463,12 +1462,12 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <p class="muted" id="yoloFile" hidden>Loading YOLO Lab YAML…</p>
     <p class="muted" id="lightingInfo" hidden>Loading saved Lighting Lab configuration…</p>
     <div class="buttons">
-      <button id="loadYoloYaml" type="button">Load YAML</button>
-      <button id="saveYolo" class="primary" type="button">Save YAML</button>
+      <button data-sc-action-group="config" data-sc-action-order="10" id="loadYoloYaml" type="button">Load YAML</button>
+      <button data-sc-action-group="config" data-sc-action-order="20" id="saveYolo" class="primary" type="button">Save YAML</button>
     </div>
     <div class="publish-control" id="publishModelControl">
       <select id="publishModel" aria-label="Model to publish to the main simulation"></select>
-      <button id="publishModelButton" type="button">Publish</button>
+      <button data-sc-action-group="config" data-sc-action-order="30" id="publishModelButton" type="button">Publish</button>
     </div>
   </section>
   <section class="card sc-span-2" id="clusterControls">
@@ -1532,8 +1531,8 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
         <p class="muted sc-description">The positive fraction targets the percentage of pose attempts that include a shuttle, not the percentage of saved pictures.</p>
     <p class="muted sc-description">Capture builds a fresh calibrated court, spawns production shuttle meshes, repositions a triggered camera, and saves synchronized RGB and mesh-projected YOLO labels.</p>
     <div class="buttons">
-      <button class="primary" id="startDataset">Run Dataset Capture</button>
-      <button id="cancelDataset" class="danger">Cancel</button>
+      <button data-sc-action-group="experiment" data-sc-action-order="10" class="primary" id="startDataset">Run Dataset Capture</button>
+      <button data-sc-action-group="experiment" data-sc-action-order="20" id="cancelDataset" class="danger">Cancel</button>
     </div>
     <div class="dataset-manager sc-card" id="datasetManager">
       <div class="dataset-manager-heading">
@@ -1633,8 +1632,8 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <label>Device<select id="trainDevice"><option value="0">CUDA GPU 0</option><option value="cpu">CPU</option></select></label>
 </div>
 <div class="buttons">
-<button id="startTraining" class="primary">Run Training</button>
-<button id="stopTraining" class="danger">Cancel Training</button>
+<button data-sc-action-group="experiment" data-sc-action-order="10" id="startTraining" class="primary">Run Training</button>
+<button data-sc-action-group="experiment" data-sc-action-order="20" id="stopTraining" class="danger">Cancel Training</button>
 </div>
 </section>
 <section class="card" id="availableModelsCard">
@@ -1683,9 +1682,9 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
     <label>Validation batch size<input id="validation_batch" type="number" min="1" max="64" step="1"></label>
     <label>Live confidence<input id="confidence" type="number" min="0.001" max="1" step="0.01"></label>
     <label>Live image size<input id="live_imgsz" type="number" min="320" max="1920" step="32"></label>
-    <button id="compareValidate" class="primary" type="button">Run A/B validation</button>
-    <button id="compareStartLive" class="primary" type="button">Start live</button>
-    <button id="compareStop" class="danger" type="button">Stop</button>
+    <button data-sc-action-group="experiment" data-sc-action-order="10" id="compareValidate" class="primary" type="button">Run A/B validation</button>
+    <button data-sc-action-group="experiment" data-sc-action-order="20" id="compareStartLive" class="primary" type="button">Start live</button>
+    <button data-sc-action-group="experiment" data-sc-action-order="30" id="compareStop" class="danger" type="button">Stop</button>
   </div>
   <p id="comparisonState" class="muted">Select two checkpoints to compare.</p>
 </section>
@@ -3629,7 +3628,6 @@ init().catch(e=>notify(e.message,true));
     const roles = [
       ['brand', '.sc-brand, .sidebar > header'],
       ['actionbar', '.sc-actionbar'],
-      ['toolbar', '.sc-hub-toolbar'],
       ['card', 'main .sc-card, main .panel, main .card'],
     ];
     for (const [role, selector] of roles) {

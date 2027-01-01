@@ -106,7 +106,7 @@
       <p class="fineprint" id="pick-next" hidden>Click to place · drag to set heading</p>
       <div class="legend">
         <span><i style="background:#4ae0b0"></i> Robot</span>
-        <span><i style="background:#5bd7b6"></i> Goal</span>
+        <span><i style="background:#f07896"></i> Goal</span>
         <span><i style="background:#cd9d71"></i> Cube</span>
         <span><i style="background:#7aabfa"></i> Cylinder route</span>
       </div>
@@ -131,6 +131,7 @@
 </div>
 <p class="fineprint sc-description">Both controllers target zero error. Inside both tolerances: success. If the robot remains nearly motionless outside tolerance for the specified simulated-time window: failed.</p>
 </div>
+<p class="fineprint" id="comparison-context">RPP vs SMC · 18 runs</p>
 <p class="fineprint" id="tracker-parameters">Checking saved Tracker Lab YAML…</p>
 <details class="tracker-sync-panel"><summary>Resolved Tracker parameters</summary><pre id="tracker-config-preview" tabindex="0" style="max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">Waiting for Tracker parameters…</pre><small>Read-only API snapshot (JSON); not the original YAML file.</small></details>
 <div class="tracker-sync-panel"><small>Heading controller source · Tracker Lab</small><div id="tracker-heading-modes">Waiting for Tracker parameters…</div><small id="tracker-sync-note">Save YAML in Tracker Lab after changing gains or heading settings. A batch snapshots those values when it starts.</small></div>
@@ -230,14 +231,14 @@
 </div>
 
 </main></div>
-<footer class="actionbar sc-actionbar"><div class="action-status"><div id="action-state">Integration setup · not running</div><small id="publish-state">RPP vs SMC · 18 runs</small></div>
-<div class="actions"><button id="save-settings" class="btn outline" type="button">Save YAML</button>
-<button id="load-settings" class="btn secondary" type="button">Load YAML</button>
-<button id="reset" class="btn outline" type="button">Respawn</button>
-<button id="start" class="btn secondary" type="button">Start Sim</button>
-<button id="run" class="btn primary" type="button">Run Batch</button>
-<button id="cancel" class="btn danger" type="button">Cancel</button>
-<button id="stop" class="btn danger" type="button">Stop Sim</button>
-<button id="gz-toggle" class="btn outline" type="button" aria-pressed="false">Gazebo</button>
-<button id="rviz-toggle" class="btn outline" type="button" aria-pressed="false">RViz</button></div></footer>
+<footer class="actionbar sc-actionbar"><div class="action-status"><div id="action-state" class="sc-experiment-heading">No active experiment</div><small id="publish-state" class="sc-experiment-detail">—</small></div>
+<div class="actions"><button data-sc-action-group="config" data-sc-action-order="20" id="save-settings" class="btn outline" type="button">Save YAML</button>
+<button data-sc-action-group="config" data-sc-action-order="10" id="load-settings" class="btn secondary" type="button">Load YAML</button>
+<button data-sc-action-group="session" data-sc-action-order="30" id="reset" class="btn outline" type="button">Respawn</button>
+<button data-sc-action-group="session" data-sc-action-order="10" id="start" class="btn secondary" type="button">Start Sim</button>
+<button data-sc-action-group="experiment" data-sc-action-order="10" id="run" class="btn primary" type="button">Run Batch</button>
+<button data-sc-action-group="experiment" data-sc-action-order="20" id="cancel" class="btn danger" type="button">Cancel</button>
+<button data-sc-action-group="session" data-sc-action-order="20" id="stop" class="btn danger" type="button">Stop Sim</button>
+<button data-sc-action-group="viewers" data-sc-action-order="10" id="gz-toggle" class="btn outline" type="button" aria-pressed="false">Gazebo</button>
+<button data-sc-action-group="viewers" data-sc-action-order="20" id="rviz-toggle" class="btn outline" type="button" aria-pressed="false">RViz</button></div></footer>
 </body></html>

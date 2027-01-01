@@ -7,11 +7,6 @@ import re
 
 ROOT=Path(__file__).resolve().parents[4]
 TARGETS={
-    "hub":("tools/labs/lab_hub/web/index.html",{
-        "/style.css":"tools/labs/lab_hub/web/style.css",
-        "/lab-components.css":"tools/labs/shared/lab_components.css",
-        "/lab-theme.css":"tools/labs/shared/lab_theme.css",
-    }),
     "planner":("tools/labs/nav2_lab/planning/web/index.html",{
         "/style.css":"tools/labs/nav2_lab/planning/web/style.css",
         "/lab-components.css":"tools/labs/shared/lab_components.css",
@@ -59,7 +54,7 @@ def page_html(name):
 GEOMETRY="""() => {
  const main=document.querySelector('main');
  const content=main;
- const footer=document.querySelector('body > footer.sc-actionbar,body > footer.sc-hub-toolbar');
+ const footer=document.querySelector('body > footer.sc-actionbar');
  const bounds=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width}};
  return {main:bounds(main),content:bounds(content),footer:bounds(footer),
          scrollWidth:document.documentElement.scrollWidth};
@@ -115,10 +110,10 @@ def audit_spacing(browser,width,height):
             assert shell.count()==1,(name,width,"expected one canonical shell")
             assert workspace.count()==1,(name,width,"expected one canonical main workspace")
             assert page.locator("main.sc-content > .content").count()==0,(name,width,"nested content wrapper remains")
-            footer_selector="body > footer.sc-hub-toolbar" if name=="hub" else "body > footer.sc-actionbar"
+            footer_selector="body > footer.sc-actionbar"
             assert page.locator(footer_selector).count()==1,(name,width,"footer must be a direct body child")
-            assert page.locator("main.sc-content > footer.sc-actionbar,main.sc-content > footer.sc-hub-toolbar").count()==0,(name,width,"footer nested in main")
-            top_target=page.locator("#hub-view-root") if name=="hub" else page.locator("main.sc-content")
+            assert page.locator("main.sc-content > footer.sc-actionbar").count()==0,(name,width,"footer nested in main")
+            top_target=page.locator("main.sc-content")
             top=top_target.evaluate("e=>getComputedStyle(e).paddingTop")
             assert top==expected_top,(name,width,"workspace top inset",top,expected_top)
         payload={"selectors":list(SPACING_SELECTORS),
@@ -152,6 +147,60 @@ def audit_spacing(browser,width,height):
             page.close()
 
 
+def audit_native_controls(page,name,width):
+    # Check authored ordinary controls, including buttons in inactive panes
+    # and disabled controls. Icon-only plot controls are not action variants.
+    colors=page.locator('button.btn, button[data-sc-action-group], button.outline').evaluate_all(
+        """buttons=>buttons.map(button=>[button.id,button.textContent.trim(),getComputedStyle(button).backgroundColor])""")
+    assert colors,(name,width,"No ordinary controls found")
+    for control,label,color in colors:
+        assert color!="rgba(0, 0, 0, 0)" and color!="transparent",(name,width,control,label,color)
+
+    if name not in ("planner","integration"):
+        return
+    # Diagnostics must be separated from the preceding visible workspace
+    # card on both setup and experiments, even when the last card has no margin.
+    views=".planner-view" if name=="planner" else ".view"
+    result=page.evaluate("""selector=>{
+      const diagnostics=document.querySelector('main.sc-content > .run-diagnostics');
+      const views=[...diagnostics.parentElement.querySelectorAll(':scope > '+selector)];
+      const initial=views.map(view=>view.hidden);
+      const gaps=views.map(active=>{
+        views.forEach(view=>view.hidden=view!==active);
+        const cards=[...active.querySelectorAll('.panel')].filter(
+          card=>card.getClientRects().length && !card.closest('[hidden]'));
+        const bottom=Math.max(...cards.map(card=>card.getBoundingClientRect().bottom));
+        return {view:active.id,gap:diagnostics.getBoundingClientRect().top-bottom};
+      });
+      views.forEach((view,i)=>view.hidden=initial[i]);
+      return gaps;
+    }""",views)
+    assert len(result)==2,(name,width,result)
+    for item in result:
+        assert item["gap"]>=11.5,(name,width,"Diagnostics card gutter",item)
+
+
+def audit_integration_court(page):
+    # Execute the actual Integration frontend with reads held pending.
+    # No server, ROS process, simulation, or write request is involved.
+    # Evaluate a function that returns undefined, not the assigned fetch
+    # function: Playwright would invoke that function and await its pending promise.
+    page.evaluate("() => { window.fetch = () => new Promise(() => {}); }")
+    page.add_script_tag(content=(ROOT/"tools/labs/shared/court_map.js").read_text(encoding="utf-8"))
+    page.add_script_tag(content=(ROOT/"tools/labs/nav2_lab/integration/web/app.js").read_text(encoding="utf-8"))
+    markers=page.evaluate("""()=>{
+      drawCourt();
+      return [...document.querySelectorAll('#courtSurface ellipse[fill="#f2ca36"]')].map(node=>
+        Object.fromEntries(['cx','cy','rx','ry','stroke','stroke-width'].map(key=>[key,node.getAttribute(key)])));
+    }""")
+    assert len(markers)==2,markers
+    for marker,world_y in zip(markers,(-3.05,3.05)):
+        expected={"cx":380,"cy":215-340*world_y/12,"rx":0.025*680/21,"ry":0.025*340/12}
+        for key,value in expected.items():
+            assert abs(float(marker[key])-value)<1e-8,(key,marker,expected)
+        assert marker["stroke"]=="none" and marker["stroke-width"]=="0",marker
+
+
 
 def run(screenshots=None):
     from playwright.sync_api import sync_playwright
@@ -173,20 +222,22 @@ def run(screenshots=None):
                     assert content>=main*.98,(name,width,result)
                     assert footer>=main*.93,(name,width,result)
                     assert result["scrollWidth"]<=width+2,(name,width,result)
-                    if name!="hub":
-                        bar=page.locator("body > footer.sc-actionbar").evaluate("""e=>{
-                          const status=e.querySelector('.sc-experiment-status,.sc-action-status,.action-status');
-                          return {height:e.getBoundingClientRect().height,
-                            statusHeight:status?.getBoundingClientRect().height ?? 0,
-                            left:e.getBoundingClientRect().left,
-                            right:e.getBoundingClientRect().right};
-                        }""")
-                        if width>900:
-                            assert bar["height"]==64,(name,width,"desktop action bar",bar)
-                        else:
-                            assert bar["height"]>=90,(name,width,"narrow action bar",bar)
-                        assert bar["statusHeight"]==36,(name,width,"fixed status slot",bar)
-                        assert bar["left"]==0 and bar["right"]>=width-1,(name,width,"full-width action bar",bar)
+                    bar=page.locator("body > footer.sc-actionbar").evaluate("""e=>{
+                      const status=e.querySelector('.sc-experiment-status,.sc-action-status,.action-status');
+                      return {height:e.getBoundingClientRect().height,
+                        statusHeight:status?.getBoundingClientRect().height ?? 0,
+                        left:e.getBoundingClientRect().left,
+                        right:e.getBoundingClientRect().right};
+                    }""")
+                    if width>900:
+                        assert bar["height"]==64,(name,width,"desktop action bar",bar)
+                    else:
+                        assert bar["height"]>=90,(name,width,"narrow action bar",bar)
+                    assert bar["statusHeight"]==36,(name,width,"fixed status slot",bar)
+                    assert bar["left"]==0 and bar["right"]>=width-1,(name,width,"full-width action bar",bar)
+                    audit_native_controls(page,name,width)
+                    if name=="integration" and width==1920:
+                        audit_integration_court(page)
                     if screenshots is not None and width==2560:
                         page.screenshot(path=str(screenshots/f"{name}-2560.png"),full_page=False)
                     page.close()

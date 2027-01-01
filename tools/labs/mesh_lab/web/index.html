@@ -848,7 +848,9 @@ body :is(button,.btn):active:not(:disabled) {filter:brightness(.94)}
 body :is(button,.btn).primary {border-color:#12b2a5;background:#0c7c75;color:#fff}
 body :is(button,.btn).primary:hover:not(:disabled) {border-color:#26d1be;background:#119187}
 body :is(button,.btn).secondary {background:#27394b;color:var(--sc-control-text,#edf5fa)}
-body :is(button,.btn).outline {background:transparent;color:var(--sc-control-text,#edf5fa)}
+/* Ordinary outline actions retain a neutral fill; selected and semantic states own their colors. */
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])) {background:#1f2d3c;color:var(--sc-control-text,#edf5fa)}
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])):hover:not(:disabled) {background:#34495e;border-color:#54718a}
 body :is(button,.btn).danger {border-color:#7f4454;background:#432932;color:#ffd4dc}
 body :is(button,.btn):disabled {opacity:.5;cursor:not-allowed}
 body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
@@ -1223,7 +1225,7 @@ body.sc-mesh .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minma
   </div>
   <div class="header-status">
     <span class="scope">LOCAL · 127.0.0.1</span>
-    <button id="toggleGazeboGui" type="button" onclick="toggleGazeboGui()">Open Gazebo UI</button><span id="connection" class="tag">Connecting…</span>
+    <button data-sc-action-group="viewers" data-sc-action-order="10" id="toggleGazeboGui" type="button" onclick="toggleGazeboGui()">Open Gazebo UI</button><span id="connection" class="tag">Connecting…</span>
   </div>
 </header>
 <nav><button class="active" data-tab="geometry">Geometry</button><button data-tab="lighting">Lighting</button><button data-tab="benchmark">Benchmark</button></nav>
@@ -1236,16 +1238,16 @@ body.sc-mesh .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minma
 <div class="field"><label for="shuttle_count">Shuttle count</label><input id="shuttle_count" type="number" min="1" max="50"></div>
 <div class="field"><label for="shuttle_seed">Reproducible seed</label><input id="shuttle_seed" type="number" min="0" max="2147483647"></div>
 <div class="actions">
-<button class="primary" id="start-simulation" type="button">Start Simulation</button>
-<button class="danger" id="stop-simulation" type="button" disabled>Stop Simulation</button>
-<button class="secondary" id="restart-simulation" type="button" disabled>Restart Simulation</button>
-<button id="save" type="button">Save YAML</button>
+<button data-sc-action-group="session" data-sc-action-order="10" class="primary" id="start-simulation" type="button">Start Simulation</button>
+<button data-sc-action-group="session" data-sc-action-order="20" class="danger" id="stop-simulation" type="button" disabled>Stop Simulation</button>
+<button data-sc-action-group="session" data-sc-action-order="30" class="secondary" id="restart-simulation" type="button" disabled>Restart Simulation</button>
+<button data-sc-action-group="config" data-sc-action-order="10" id="save" type="button">Save YAML</button>
 </div>
 <small>Gazebo desktop is the 3D viewer. Use its View and Component Inspector controls for collisions, joints, wireframe, inertia, center of mass and poses. Applying restarts only this derived inspection scene.</small>
 </div>
 <div class="panel"><h2>02 · Coordinate frames / RViz2</h2>
 <p>Use RViz only for robot URDF link tree, TF and frame inspection. Close RViz before benchmarking.</p>
-<div class="actions"><button id="rviz-toggle" type="button" aria-pressed="false" title="Open RViz" onclick="toggleRviz()">RViz</button></div>
+<div class="actions"><button data-sc-action-group="viewers" data-sc-action-order="20" id="rviz-toggle" type="button" aria-pressed="false" title="Open RViz" onclick="toggleRviz()">RViz</button></div>
 <small>Gazebo may reduce fixed joints internally. RViz shows the original URDF/TF frames; Gazebo shows simulated entities.</small>
 <h3>Coordinate conventions</h3><p class="muted sc-description">Robot joint origins are parent-link-relative. Shuttle SDF geometry poses are link-relative. The audit does not claim they are Gazebo world poses.</p>
 </div></div>
@@ -1267,7 +1269,7 @@ body.sc-mesh .sc-mesh-columns{display:grid;grid-template-columns:repeat(12,minma
 </section>
 <section id="benchmark"><div class="grid">
 <div class="panel"><h2>01 · Benchmark setup</h2><div class="field"><label for="benchmark_seconds">Duration (seconds)</label><input type="number" id="benchmark_seconds" min="5" max="60"></div>
-<div class="actions"><button class="primary" onclick="apply()">Apply experiment settings</button><button onclick="action('/api/benchmark')">Start benchmark</button></div>
+<div class="actions"><button class="primary" onclick="apply()">Apply experiment settings</button><button data-sc-action-group="experiment" data-sc-action-order="10" onclick="action('/api/benchmark')">Start benchmark</button></div>
 <small>Settings are snapshotted when sampling begins. Recording runs independently of browser polling. RViz and Gazebo GUI must be closed.</small></div>
 <div class="panel"><h2>02 · Live simulation telemetry</h2><div class="metrics" id="metrics">
   <div class="metric"><small>Real-time factor</small><strong id="metricRtf">—</strong><span>Measured Gazebo RTF · compare with selected cap</span></div>
@@ -2270,7 +2272,6 @@ poll();refreshAudit();setInterval(poll,1000);
     const roles = [
       ['brand', '.sc-brand, .sidebar > header'],
       ['actionbar', '.sc-actionbar'],
-      ['toolbar', '.sc-hub-toolbar'],
       ['card', 'main .sc-card, main .panel, main .card'],
     ];
     for (const [role, selector] of roles) {

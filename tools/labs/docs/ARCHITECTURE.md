@@ -4,15 +4,14 @@ Current layout and compatibility requirements:
 
 # Lab directory layout (R6)
 
-Canonical HTTP transport is in backend/http_api.py; existing root HTTP paths are relative symlinks for source inspection and compatibility. Standalone dashboards live in web/index.html, except Odometry's current dashboard is web/dashboard.html to preserve its alternate legacy web/index.html. Root index.html paths are relative symlinks, not duplicate snapshots. The shared theme generator and Hub previews use canonical paths. Existing server entrypoints, API routes, result directories and production ROS packages remain unchanged.
+Canonical HTTP transport is in backend/http_api.py; existing root HTTP paths are relative symlinks for source inspection and compatibility. Standalone dashboards live in web/index.html, except Odometry's current dashboard is web/dashboard.html to preserve its alternate legacy web/index.html. Root index.html paths are relative symlinks, not duplicate snapshots. The shared theme generator and browser tests use canonical paths. Existing server entrypoints, API routes, result directories and production ROS packages remain unchanged.
 
 Keep domain-specific modules in their current locations until their import and direct CLI contracts are audited. Legacy removal belongs to R7. Inline dashboard CSS and JS remain self-contained; splitting them is a separate frontend change, not required for directory relocation.
 
 ## Frontend shell normalization (R8)
 
 The canonical frontend contract is maintained in
-[docs/FRONTEND.md](FRONTEND.md). All lab dashboards, including the Lab Hub,
-use one shared outer structure:
+[docs/FRONTEND.md](FRONTEND.md). All active lab dashboards use one shared outer structure:
 
 ```html
 <body class="sc-lab">
@@ -35,45 +34,30 @@ The rules are structural, not visual aliases:
 - `main.sc-content` is the only page-content container. Generic nested
   `div.content`, `div.sc-content`, a second `main`, or `main.shell`
   are not allowed in canonical markup.
-- The Lab Hub follows the same rule. Its dynamic navigation/view host must be
-  a named child inside `main.sc-content` (target: `#hub-view-root`), not a
-  special `.content` wrapper.
+
 - The masthead and any experiment-owned action bar are direct children of
-  `body`. The Hub has no experiment action bar; its direct-child
-  `footer.sc-hub-toolbar` owns session controls and is not an experiment
-  status/clearance surface.
+  `body`.
 
-### Compatibility state observed on the Mission Lab PR branch
+### Current compatibility state
 
-The Hub shell migration is now implemented: its source has a direct masthead,
-one `.sc-shell`, sibling `aside.sc-sidebar` and `main.sc-content`, a named
-`#hub-view-root`, and a separate `footer.sc-hub-toolbar`. Mobility and
-Odometry runtime-log panels also now start inside their owning main workspace.
-
-The broader R8 migration remains in progress. Older standalone labs are still
-normalized by `shared/lab_layout.js`; that adapter currently adds a legacy
-`.content` alias to `main` while unwrapping an immediate nested `.content`
-wrapper. Nav2 and Mission source pages also retain the alias on the main
-element. Those transitional inputs are not design choices and are not reasons
-to add new variants.
+All eleven active dashboard pages author one canonical shell and main workspace.
+Standalone layout adapters and native asset routes remain supported.
 
 ### R8 migration requirements
 
-1. **Complete on this branch:** migrate the Hub view host into the single
-   `main.sc-content` as `#hub-view-root`, with session controls kept in the
-   separate `footer.sc-hub-toolbar`. Keep the Hub DOM-contract test in place.
+1. Preserve the canonical shell on all active dashboards.
 2. Remove the legacy `.content` class from `main` only after all shared and
    lab-owned CSS/JS selectors have moved to `.sc-content` or semantic roles.
 3. Remove generic `.content`, `.shell` and `.wrap` layout selectors after
    callers are migrated; keep domain classes only where they describe a real
    component rather than a page wrapper.
 4. Preserve all existing element IDs, form values, event listeners, tab
-   ownership, iframe behavior, API routes, experiment actions and backend
+   ownership, API routes, experiment actions and backend
    semantics. Move original nodes; never clone controls to satisfy the shell.
 5. Update generated snapshots and native asset routes together with their
    canonical sources. Add DOM-contract tests for one `.sc-shell`, one
    `main.sc-content`, optional sibling sidebar, no nested generic content
-   wrapper, and the same contract for the Hub.
+   wrapper.
 6. Run the full browser-layout regression at FHD and QHD, plus the complete
    existing offline and integration suites. Do not claim the migration complete
    from source-level checks alone.
@@ -85,8 +69,7 @@ lab API contracts, experiment logic, production YAML or saved result formats.
 
 A lab workspace and its simulation are separate resources:
 
-1. The Lab Hub starts or stops the lab's **web backend** when a workspace is
-   opened or closed. Opening a workspace must not launch ROS 2, Gazebo, RViz,
+1. Each standalone entrypoint starts its **web backend**. Opening a workspace must not launch ROS 2, Gazebo, RViz,
    controllers, sensors or an experiment.
 2. The lab's **Start Sim** action explicitly starts its owned ROS 2/Gazebo
    process group. The action bar exposes Stop Sim and, where supported,
@@ -104,9 +87,10 @@ A lab workspace and its simulation are separate resources:
    Session, Experiment, Configuration, Viewers and Other controls remain
    separate action groups.
 
-The Hub manages at most one Hub-launched lab workspace at a time, but a lab
-may also be started directly through its standalone entrypoint. Hub workspace
-management does not replace the lab's own simulation lifecycle controls.
+Lab Hub is retired. Each lab is opened directly, or through the optional
+`open_all_standalone.py` UI-review launcher using `tools/labs/catalog.py`.
+The launcher does not provide Hub session exclusivity or a results index.
+
 
 The action-bar control inventory and compact visible labels are maintained in
 [ACTION_BAR.md](ACTION_BAR.md). The frontend geometry and shared component
@@ -120,7 +104,7 @@ Scope: tools only; Full Run and production ROS packages excluded.
 | Path | Disposition |
 | --- | --- |
 | tools/labs/nav2_lab/web_server.py | Retain compatibility launcher; delegates to planning.web_server |
-| tools/labs/nav2_lab/server.py | Retain Hub entrypoint |
+| tools/labs/nav2_lab/server.py | Retain standalone entrypoint |
 | tools/labs/nav2_lab/core.py and runner.py | Legacy experiment implementation; retain until imports, tests and direct CLI usage are verified |
 | tools/labs/nav2_lab/web and launch | Retain until asset and launch references are audited |
 | tools/labs/odometry_lab/web_server.py and web | Alternate implementation; retain until feature parity and callers are verified |
@@ -133,14 +117,16 @@ R4–R6 regression suites passed according to workstation validation. R5 auxilia
 
 - Nav2 root core.py remains directly exercised by tests/test_core.py and imported by the legacy runner. Retain both and their supporting assets until retirement is explicitly verified.
 - Odometry alternate web_server.py remains exercised by tests/test_web.py, including HTTP and motion preflight. Retain its web assets and entrypoint.
-- R6 compatibility links remain intentional; canonical web paths are used by the theme generator and Hub previews.
+- R6 compatibility links remain intentional; canonical web paths are used by the theme generator and browser tests.
 - Mesh recorder tests now opt out of native Gazebo statistics subscription because their sample function is mocked. Production and attach mode retain subscriptions. This avoids unrelated native dependency warnings without filtering them. Actual upstream compatibility remains dependent on the installed Gazebo/Protobuf versions.
 - Mesh RViz config lookup corrected after runtime relocation.
 
-No legacy feature or historical result has been deleted. Before merge, run full regressions and live smoke tests for each lab, including attach, restart, publication and experiment completion.
+No historical result or calibration has been deleted. Lab Hub is retired. Before merge, run full regressions and live smoke tests for each lab, including attach, restart, publication and experiment completion.
 
 
 ## Historical audit (reference)
+
+This archived baseline predates the retirement of Lab Hub; Hub-specific findings below are historical, not active requirements.
 
 # Laboratory architecture audit
 

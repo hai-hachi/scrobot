@@ -10,7 +10,7 @@ From the repository root in a sourced ROS 2 Jazzy workspace:
     source install/setup.bash
     python3 tools/labs/mission_lab/server.py
 
-Open http://127.0.0.1:8775. Use --no-browser to suppress browser launch. The Lab Hub also lists Mission Lab under Navigation.
+Open http://127.0.0.1:8775. Use --no-browser to suppress browser launch.
 
 ## Frontend reuse
 

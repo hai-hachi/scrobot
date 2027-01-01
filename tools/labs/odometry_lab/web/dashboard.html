@@ -673,7 +673,9 @@ body :is(button,.btn):active:not(:disabled) {filter:brightness(.94)}
 body :is(button,.btn).primary {border-color:#12b2a5;background:#0c7c75;color:#fff}
 body :is(button,.btn).primary:hover:not(:disabled) {border-color:#26d1be;background:#119187}
 body :is(button,.btn).secondary {background:#27394b;color:var(--sc-control-text,#edf5fa)}
-body :is(button,.btn).outline {background:transparent;color:var(--sc-control-text,#edf5fa)}
+/* Ordinary outline actions retain a neutral fill; selected and semantic states own their colors. */
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])) {background:#1f2d3c;color:var(--sc-control-text,#edf5fa)}
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])):hover:not(:disabled) {background:#34495e;border-color:#54718a}
 body :is(button,.btn).danger {border-color:#7f4454;background:#432932;color:#ffd4dc}
 body :is(button,.btn):disabled {opacity:.5;cursor:not-allowed}
 body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
@@ -1407,7 +1409,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
  }
 </script></head><body class="sc-lab sc-odometry" data-sc-message-prototype="shared">
 <span id="top-status" hidden>Simulation stopped</span>
-<header><div><div class="eyebrow">SCROBOT · SENSOR FUSION EXPERIMENTS</div><h1>Odometry Lab</h1><p class="sc-description">Configure the measurement pipeline, tune estimators, and evaluate localization against independent Gazebo ground truth.</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button id="toggleGazeboGui">Open Gazebo UI</button></div></header>
+<header><div><div class="eyebrow">SCROBOT · SENSOR FUSION EXPERIMENTS</div><h1>Odometry Lab</h1><p class="sc-description">Configure the measurement pipeline, tune estimators, and evaluate localization against independent Gazebo ground truth.</p></div><div class="row"><span id="stage" class="status">Connecting</span><span id="readiness" class="hint">Waiting for sensors</span><button data-sc-action-group="viewers" data-sc-action-order="10" id="toggleGazeboGui">Open Gazebo UI</button></div></header>
 <div class="sc-shell">
 <main class="layout sc-content odometry-content">
   <div id="odometry-legacy-layout" hidden aria-hidden="true">
@@ -1421,7 +1423,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
     <option value="square">Square · four 0.5 m legs</option><option value="figure8">Figure-eight</option>
    </select></div>
    <p id="wheelSpeedStatus" hidden></p>
-   <div class="buttons"><button id="run" class="primary">▶ Run test</button><button id="stop" class="danger">■ Stop</button><button id="save">Save CSV + report</button></div>
+   <div class="buttons"><button data-sc-action-group="experiment" data-sc-action-order="10" id="run" class="primary">▶ Run test</button><button data-sc-action-group="experiment" data-sc-action-order="20" id="stop" class="danger">■ Stop</button><button data-sc-action-group="other" data-sc-action-order="10" id="save">Save CSV + report</button></div>
    <p id="runStatus" class="hint sc-contextual-message" aria-live="polite">Checking whether the test can start.</p>
    <p id="motorInfo" class="sc-description sc-contextual-message">Motor response and command routing are inherited from the published Mobility Lab calibration.</p>
    <p class="sc-description">Wheel-speed limit: <b>0.50 m/s per wheel</b> (about 95.5 RPM with a 0.05 m wheel radius).</p>
@@ -1430,14 +1432,14 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
    <div id="rate-controls"></div>
    <div class="switch"><label for="use_magnetometer">Fuse magnetometer in Madgwick</label><input id="use_magnetometer" type="checkbox" checked></div>
    <div class="buttons">
-    <button id="start-simulation" class="primary" type="button">Start Simulation</button>
-    <button id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
-    <button id="restart" type="button" disabled>Restart Simulation</button>
+    <button data-sc-action-group="session" data-sc-action-order="10" id="start-simulation" class="primary" type="button">Start Simulation</button>
+    <button data-sc-action-group="session" data-sc-action-order="20" id="stop-simulation" class="danger" type="button" disabled>Stop Simulation</button>
+    <button data-sc-action-group="session" data-sc-action-order="30" id="restart" type="button" disabled>Restart Simulation</button>
    </div>
   </div>
   <div class="panel"><h2>03 · Publish after validation</h2>
    <p class="sc-description">Publish saved frequencies to <code>src/scrobot_simulation/config/odometry_calibration.yaml</code>. The normal simulator then uses them; real hardware settings remain unchanged.</p>
-   <div class="buttons"><button id="apply">Save Odometry Lab YAML</button><button id="publish" class="primary">Publish to Simulation</button></div>
+   <div class="buttons"><button data-sc-action-group="config" data-sc-action-order="20" id="apply">Save Odometry Lab YAML</button><button data-sc-action-group="config" data-sc-action-order="30" id="publish" class="primary">Publish to Simulation</button></div>
    <p id="publishStatus" class="hint sc-contextual-message">Checking configuration...</p>
 <p id="labYamlStatus" class="hint sc-contextual-message">Odometry Lab YAML: not saved yet.</p>
 <p id="mobilityYamlStatus" class="hint sc-contextual-message">Mobility Lab YAML handoff: checking.</p>
@@ -1472,7 +1474,7 @@ body.sc-odometry .odo-pipeline-board .odo-node-state{font-size:11px!important}
       <article class="metric sim-time-metric"><small>Sim time</small><strong id="sim-time-slot">—</strong><span>Elapsed Gazebo simulation time</span></article>
     </section>
     <section id="configure-workspace" class="odo-workspace">
-      <div class="odo-workspace-heading"><div><h2>Configure</h2><p class="sc-description">Choose which estimator nodes run, select measurements in their EKF input slots, and inspect the data paths.</p></div><button type="button" class="odo-secondary-button" id="odo-load-yaml">Load YAML Lab Config</button></div>
+      <div class="odo-workspace-heading"><div><h2>Configure</h2><p class="sc-description">Choose which estimator nodes run, select measurements in their EKF input slots, and inspect the data paths.</p></div><button data-sc-action-group="config" data-sc-action-order="10" type="button" class="odo-secondary-button" id="odo-load-yaml">Load YAML Lab Config</button></div>
       <div class="odo-config-source-grid">
         <div id="odo-source-rate-host"></div>
         <section class="panel sc-card odo-card">
@@ -3078,7 +3080,6 @@ window.addEventListener("resize",()=>last&&display(last));poll();
     const roles = [
       ['brand', '.sc-brand, .sidebar > header'],
       ['actionbar', '.sc-actionbar'],
-      ['toolbar', '.sc-hub-toolbar'],
       ['card', 'main .sc-card, main .panel, main .card'],
     ];
     for (const [role, selector] of roles) {

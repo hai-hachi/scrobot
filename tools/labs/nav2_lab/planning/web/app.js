@@ -177,7 +177,7 @@ function showScene(){
       draft,robot.x,robot.y,robot.yaw_deg,venue,tag,{color:'#4ae0b0'});
   }
   window.SCCourtMap.drawPoseMarker(
-    draft,n('goal-x'),n('goal-y'),n('goal-yaw'),venue,tag,{color:'#5bd7b6'});
+    draft,n('goal-x'),n('goal-y'),n('goal-yaw'),venue,tag,{color:'#f07896'});
 
   const [cx,cy]=worldToPixel(n('obstacle-x'),n('obstacle-y'));
   const size=n('box-size');
@@ -548,9 +548,13 @@ async function refresh(){
     $('connection').textContent='Local service connected';
     $('stack-dot').classList.toggle('on',status.stack_running);
     $('stack-state').textContent=status.stack_running?'Simulation running':'Simulation stopped';
+    const experimentOutcome=status.summary?.status;
+    const terminal=experimentOutcome&&!['running','starting','pending'].includes(experimentOutcome);
     $('action-state').textContent=status.trial_running?
       (status.trial_mode==='live'?'Live replanning':'Planning…'):
-      status.stack_running?'Planner ready':'Planner stopped';
+      terminal?'Planning · '+experimentOutcome:'No active experiment';
+    $('experiment-detail').textContent=status.trial_running||terminal?
+      (status.run_name||'—'):'—';
     $('scene-warning').textContent='';
     $('move-error').textContent=status.moving_obstacle_error||'';
     $('log').textContent=status.stack_log||'No stack output.';

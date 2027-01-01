@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.labs.lab_hub.catalog import LABS
+from tools.labs.catalog import LABS
 from tools.labs.shared.python_env import lab_python_environment
 
 # These entrypoints launch a Gazebo world during server initialization unless
@@ -103,7 +103,7 @@ def wait_until_ready(process: subprocess.Popen, url: str, timeout: float) -> boo
 
 
 def page_urls(lab, port: int | None = None) -> list[tuple[str, str]]:
-    """Return the unique standalone routes listed by the canonical lab catalog."""
+    """Return the unique standalone routes listed by the standalone lab catalog."""
     base = f"http://127.0.0.1:{lab.port if port is None else port}"
     paths = []
     seen = set()

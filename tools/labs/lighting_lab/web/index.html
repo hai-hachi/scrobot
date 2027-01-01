@@ -748,7 +748,9 @@ body :is(button,.btn):active:not(:disabled) {filter:brightness(.94)}
 body :is(button,.btn).primary {border-color:#12b2a5;background:#0c7c75;color:#fff}
 body :is(button,.btn).primary:hover:not(:disabled) {border-color:#26d1be;background:#119187}
 body :is(button,.btn).secondary {background:#27394b;color:var(--sc-control-text,#edf5fa)}
-body :is(button,.btn).outline {background:transparent;color:var(--sc-control-text,#edf5fa)}
+/* Ordinary outline actions retain a neutral fill; selected and semantic states own their colors. */
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])) {background:#1f2d3c;color:var(--sc-control-text,#edf5fa)}
+body :is(button,.btn).outline:not(:where(.primary,.danger,.is-selected,[aria-pressed="true"])):hover:not(:disabled) {background:#34495e;border-color:#54718a}
 body :is(button,.btn).danger {border-color:#7f4454;background:#432932;color:#ffd4dc}
 body :is(button,.btn):disabled {opacity:.5;cursor:not-allowed}
 body :is(input[type=number],input[type=text],input[type=search],input:not([type]),select,textarea) {
@@ -1135,7 +1137,7 @@ body.sc-lighting #lightfields{gap:8px}
   </div>
   <div style="display:flex;align-items:center;gap:10px">
     <span class="scope">LOCAL · 127.0.0.1</span>
-    <button id="toggleGazeboGui" onclick="toggleGazeboGui()" type="button">Open Gazebo UI</button>
+    <button data-sc-action-group="viewers" data-sc-action-order="10" id="toggleGazeboGui" onclick="toggleGazeboGui()" type="button">Open Gazebo UI</button>
     <span id="conn">Starting Gazebo…</span>
   </div>
 </header>
@@ -1287,11 +1289,11 @@ body.sc-lighting #lightfields{gap:8px}
       </div>
       <div class="divider"></div>
       <div class="buttonrow">
-        <button type="button" id="load-lab-config" onclick="loadLabConfig()">Load YAML</button>
-        <button type="button" class="primary" id="update-lab-config" onclick="updateLabConfig()">Save YAML</button>
-        <button type="button" id="start-simulation" onclick="startSimulation()" disabled>Start Simulation</button>
-        <button type="button" class="danger" id="stop-simulation" onclick="stopSimulation()" disabled>Stop Simulation</button>
-        <button type="button" id="publish-simulation" onclick="publishSimulation()">Publish to Main Simulation</button>
+        <button data-sc-action-group="config" data-sc-action-order="10" type="button" id="load-lab-config" onclick="loadLabConfig()">Load YAML</button>
+        <button data-sc-action-group="config" data-sc-action-order="20" type="button" class="primary" id="update-lab-config" onclick="updateLabConfig()">Save YAML</button>
+        <button data-sc-action-group="session" data-sc-action-order="10" type="button" id="start-simulation" onclick="startSimulation()" disabled>Start Simulation</button>
+        <button data-sc-action-group="session" data-sc-action-order="20" type="button" class="danger" id="stop-simulation" onclick="stopSimulation()" disabled>Stop Simulation</button>
+        <button data-sc-action-group="config" data-sc-action-order="30" type="button" id="publish-simulation" onclick="publishSimulation()">Publish to Main Simulation</button>
       </div>
       <p class="helper sc-description">First save the current light, material and venue sliders to <code>src/scrobot_simulation/config/lighting_lab.yaml</code>. Camera Lab and AprilTags Lab automatically read this saved YAML at their next scene start, even before production publication. Then apply the saved YAML to the normal <code>badminton_court.sdf</code>. The second action modifies the Git-tracked production SDF on disk; restart the normal Gazebo simulation to use it. Pending sliders not saved to YAML are not published.</p>
       <p class="note sc-description">Brightness and clipping are image-based proxies, NOT calibrated lux. Compare the same robot pose, camera settings and shuttle layout before choosing an illumination profile. RTF and FPS indicate computational cost, not illumination quality.</p>
@@ -2757,7 +2759,6 @@ getStatus();
     const roles = [
       ['brand', '.sc-brand, .sidebar > header'],
       ['actionbar', '.sc-actionbar'],
-      ['toolbar', '.sc-hub-toolbar'],
       ['card', 'main .sc-card, main .panel, main .card'],
     ];
     for (const [role, selector] of roles) {

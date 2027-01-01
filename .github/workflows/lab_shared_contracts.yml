@@ -1,0 +1,67 @@
+name: Lab · Shared Contracts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    paths:
+      - 'tools/labs/**'
+      - 'src/**'
+      - '.github/workflows/lab_shared_contracts.yml'
+      - '.github/workflows/lab_domain_contracts.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/labs/**'
+      - 'src/**'
+      - '.github/workflows/lab_shared_contracts.yml'
+      - '.github/workflows/lab_domain_contracts.yml'
+  workflow_dispatch:
+
+jobs:
+  contracts:
+    name: Lab · Shared infrastructure and frontend contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install offline test dependencies
+        id: dependencies
+        run: python -m pip install pyyaml pytest numpy
+      - name: All shared Python contracts
+        run: python -m pytest -q tools/labs/shared/tests
+      - name: Lab inventory, shell, actions, configuration, runtime and result contracts
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          python -m pytest -q \
+            tools/labs/tests/test_contract_registry.py \
+            tools/labs/tests/test_lab_structure.py \
+            tools/labs/tests/test_action_bar.py \
+            tools/labs/tests/test_message_routing.py \
+            tools/labs/tests/test_configuration_ownership.py \
+            tools/labs/tests/test_runtime_lifecycle.py \
+            tools/labs/tests/test_log_integrity.py \
+            tools/labs/tests/test_result_contract.py \
+            tools/labs/tests/test_lab_visual_style.py \
+            tools/labs/tests/test_lab_wide_layout.py \
+            tools/labs/tests/test_odometry_results_contract.py \
+            tools/labs/tests/test_no_legacy_links.py
+      - name: Verify generated assets without writing application files
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: python tools/labs/shared/sync_lab_theme.py --check
+      - name: Check shared JavaScript syntax and all shared JavaScript unit tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          node --check tools/labs/shared/lab_layout.js
+          node --check tools/labs/shared/lab_components.js
+          for test in tools/labs/shared/tests/test_*.js; do node "$test"; done
