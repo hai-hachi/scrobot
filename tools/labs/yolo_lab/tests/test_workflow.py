@@ -498,13 +498,13 @@ class WorkflowTests(unittest.TestCase):
                             "saveDatasetSettings","saveTrainingSettings",
                             "saveComparisonSettings"):
             self.assertNotIn('id="'+obsolete_id+'"',html)
-        self.assertIn("const sharedConfigGroup=group(null,[",html)
+        self.assertIn("const configGroup=group(null,[",html)
         self.assertIn("['loadYoloYaml','Load YAML']",html)
         self.assertIn("['saveYolo','Save YAML']",html)
-        self.assertIn("el('span','sc-action-divider')",html)
+        self.assertIn("qa('button',configGroup).forEach(button=>button.dataset.scActionGroup='config')",html)
         self.assertIn("const publishControl=byId('publishModelControl')",html)
-        self.assertIn("el('span','sc-action-divider'),\n        publishControl",html)
-        self.assertIn("qa('button',sharedConfigGroup).forEach(b=>b.dataset.scActionGroup='config')",html)
+        self.assertIn("if(publishControl)actions.append(publishControl)",html)
+        self.assertIn("body.sc-yolo .sc-actionbar .publish-control{",html)
         self.assertIn('post("/api/config/yolo/save",config)',html)
         self.assertIn("const config=yoloForm()",html)
         self.assertIn("group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']])",html)
