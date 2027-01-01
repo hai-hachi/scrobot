@@ -1,0 +1,276 @@
+{
+  "schema_version": 1,
+  "baseline": "96cb6cc3b090ce23c7ddf1bb13718ea56964ad16",
+  "backends": [
+    {
+      "key": "lighting",
+      "entrypoint": "lighting_lab/server.py",
+      "owned_yaml": [
+        "lighting"
+      ]
+    },
+    {
+      "key": "mesh",
+      "entrypoint": "mesh_lab/server.py",
+      "owned_yaml": [
+        "mesh"
+      ]
+    },
+    {
+      "key": "performance",
+      "entrypoint": "performance_lab/server.py",
+      "owned_yaml": [
+        "performance"
+      ]
+    },
+    {
+      "key": "mobility",
+      "entrypoint": "mobility_lab/server.py",
+      "owned_yaml": [
+        "mobility"
+      ]
+    },
+    {
+      "key": "odometry",
+      "entrypoint": "odometry_lab/server.py",
+      "owned_yaml": [
+        "odometry"
+      ]
+    },
+    {
+      "key": "camera",
+      "entrypoint": "camera_lab/server.py",
+      "owned_yaml": [
+        "camera",
+        "apriltags"
+      ]
+    },
+    {
+      "key": "yolo",
+      "entrypoint": "yolo_lab/server.py",
+      "owned_yaml": [
+        "yolo"
+      ]
+    },
+    {
+      "key": "nav2",
+      "entrypoint": "nav2_lab/server.py",
+      "owned_yaml": [
+        "nav2",
+        "tracking",
+        "nav2_integration"
+      ]
+    },
+    {
+      "key": "mission",
+      "entrypoint": "mission_lab/server.py",
+      "owned_yaml": [
+        "mission"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "key": "lighting",
+      "backend": "lighting",
+      "html": "lighting_lab/web/index.html",
+      "actions": "adapter",
+      "messages": "shared",
+      "results": "shared_metadata",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "mesh",
+      "backend": "mesh",
+      "html": "mesh_lab/web/index.html",
+      "actions": "adapter",
+      "messages": "shared",
+      "results": "shared_metadata",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "mobility",
+      "backend": "mobility",
+      "html": "mobility_lab/web/index.html",
+      "actions": "adapter",
+      "messages": "shared",
+      "results": "shared_metadata",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "odometry",
+      "backend": "odometry",
+      "html": "odometry_lab/web/dashboard.html",
+      "actions": "adapter",
+      "messages": "shared",
+      "results": "shared_metadata",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "camera",
+      "backend": "camera",
+      "html": "camera_lab/web/index.html",
+      "actions": "adapter",
+      "messages": "shared",
+      "results": "shared_metadata",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "yolo",
+      "backend": "yolo",
+      "html": "yolo_lab/web/index.html",
+      "actions": "adapter",
+      "messages": "shared",
+      "results": "workflow_artifacts",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "performance",
+      "backend": "performance",
+      "html": "performance_lab/web/index.html",
+      "actions": "adapter",
+      "messages": "performance",
+      "results": "shared_metadata",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "planner",
+      "backend": "nav2",
+      "html": "nav2_lab/planning/web/index.html",
+      "actions": "native",
+      "messages": "native_partial",
+      "results": "native_history",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "tracker",
+      "backend": "nav2",
+      "html": "nav2_lab/tracking/web/index.html",
+      "actions": "native",
+      "messages": "native_partial",
+      "results": "native_history",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "integration",
+      "backend": "nav2",
+      "html": "nav2_lab/integration/web/index.html",
+      "actions": "native",
+      "messages": "native_partial",
+      "results": "native_history",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "mission",
+      "backend": "mission",
+      "html": "mission_lab/web/index.html",
+      "actions": "native",
+      "messages": "native_partial",
+      "results": "trial_manifests",
+      "viewport_widths": [
+        1920,
+        2560
+      ]
+    },
+    {
+      "key": "hub",
+      "backend": null,
+      "html": "lab_hub/web/index.html",
+      "actions": "hub_toolbar",
+      "messages": "workspace",
+      "results": "read_only_index",
+      "viewport_widths": [
+        390,
+        768,
+        1024,
+        1440,
+        1920,
+        2560
+      ]
+    }
+  ],
+  "domain_jobs": [
+    "lighting",
+    "mesh",
+    "mobility",
+    "odometry",
+    "camera",
+    "yolo",
+    "performance",
+    "planner",
+    "tracker",
+    "integration",
+    "mission",
+    "hub"
+  ]
+}
