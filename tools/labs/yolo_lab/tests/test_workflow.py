@@ -480,6 +480,17 @@ class WorkflowTests(unittest.TestCase):
             for key in plot_keys:
                 self.assertIn('id="cmp'+upper+'Plot'+key+'"',html)
         self.assertIn("repeat(7,minmax(78px,1fr))",html)
+        self.assertIn('class="yolo-comparison-row"',html)
+        self.assertIn("repeat(6,minmax(110px,1fr)) repeat(5,max-content)",html)
+        self.assertNotIn("<h3>Validation settings</h3>",html)
+        self.assertNotIn("<h3>Live detection settings</h3>",html)
+        for control_id in ("validationSplit","validateDevice","validation_imgsz",
+                           "validation_batch","confidence","live_imgsz",
+                           "saveValidationSettings","compareValidate",
+                           "saveLiveSettings","compareStartLive","compareStop"):
+            self.assertEqual(html.count('id="'+control_id+'"'),1)
+        for spacing_rule in ("gap:12px","padding:12px","margin:0 0 12px"):
+            self.assertIn(spacing_rule,html)
 
     def test_compare_models_use_same_split_without_concurrent_gpu_validation(self):
         fake=FakeLab()
