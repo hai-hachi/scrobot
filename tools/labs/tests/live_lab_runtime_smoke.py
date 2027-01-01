@@ -78,11 +78,13 @@ LAB_CHECKS = {
 }
 
 
-def request_json(url: str, payload=None, timeout=8.0):
+def request_json(url: str, payload=None, timeout=8.0, *, lab_key=None):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {"Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
+        if lab_key == "mission":
+            headers["X-SCROBOT-LAB"] = "mission"
     request = Request(url, data=data, headers=headers)
     try:
         with urlopen(request, timeout=timeout) as response:
@@ -151,7 +153,7 @@ def wait_server(base, process, timeout):
 
 
 def stop_simulation(base, key, timeout):
-    code, data = request_json(base + STOP_ROUTES[key], {}, timeout=45)
+    code, data = request_json(base + STOP_ROUTES[key], {}, timeout=45, lab_key=key)
     if code != 200 or (isinstance(data, dict) and data.get("error")):
         fail(f"{key} stop failed: HTTP {code}, {data!r}")
     route, fields, running = LAB_CHECKS[key]["health"]
@@ -194,7 +196,7 @@ def check_app(lab_base, key, timeout):
             payload = responses["/api/status"].get("settings")
             if not isinstance(payload, dict):
                 fail("Mesh status does not expose saved settings")
-        code, started = request_json(lab_base + start_route, payload, timeout=45)
+        code, started = request_json(lab_base + start_route, payload, timeout=45, lab_key=key)
         if code != 200:
             fail(f"{key} start action {start_route} returned HTTP {code}: {started!r}")
         if isinstance(started, dict) and started.get("error"):
@@ -221,11 +223,15 @@ def check_app(lab_base, key, timeout):
     )
 
 
-def run(timeout: int, log_dir: Path):
+def run(timeout: int, log_dir: Path, lab_keys=None):
     # Refuse to interfere with already running dashboards. Start only one
     # owned server at a time; the lab itself owns its simulation children.
     if set(LAB_CHECKS) != set(BY_KEY) or set(STOP_ROUTES) != set(BY_KEY):
         fail("Live smoke inventory does not match the standalone catalog")
+    selected = set(BY_KEY if lab_keys is None else lab_keys)
+    if not selected or not selected <= set(BY_KEY):
+        fail("Unknown or empty lab selection")
+    # Keep the full port guard even when rerunning only one lab.
     occupied = [f"{key}=:{lab.port}" for key, lab in BY_KEY.items()
                 if port_is_open(lab.port)]
     if occupied:
@@ -237,6 +243,8 @@ def run(timeout: int, log_dir: Path):
                QT_QPA_PLATFORM="offscreen")
     results = {}
     for key, lab in BY_KEY.items():
+        if key not in selected:
+            continue
         if port_is_open(lab.port):
             fail(f"Port became occupied before starting {key}; left untouched")
         base = f"http://127.0.0.1:{lab.port}"
@@ -252,15 +260,22 @@ def run(timeout: int, log_dir: Path):
                 try:
                     results[key] = check_app(base, key, timeout)
                 finally:
+                    primary_error = sys.exception()
                     if process.poll() is None:
-                        stop_simulation(base, key, timeout)
+                        try:
+                            stop_simulation(base, key, timeout)
+                        except Exception as cleanup_error:
+                            if primary_error is None:
+                                raise
+                            primary_error.add_note(f"Also failed to stop {key}: {cleanup_error}")
             finally:
                 if not stop_process(process, timeouts=(30, 10, 5)):
                     fail(f"Owned {key} server group did not exit")
             if port_is_open(lab.port):
                 fail(f"{key} port remains occupied after shutdown")
         print(f"PASS {key}: {json.dumps(results[key], sort_keys=True)}", flush=True)
-    print("ALL LAB STARTUP CHECKS PASSED", flush=True)
+    print("ALL LAB STARTUP CHECKS PASSED" if selected == set(BY_KEY)
+          else "SELECTED LAB STARTUP CHECKS PASSED", flush=True)
     print(json.dumps(results, indent=2, sort_keys=True), flush=True)
 
 
@@ -268,5 +283,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--log-dir", type=Path, required=True)
+    parser.add_argument("--lab", action="append", choices=tuple(BY_KEY),
+                        help="Run only this lab; repeat for multiple labs (default: all).")
     args = parser.parse_args()
-    run(args.timeout, args.log_dir)
+    run(args.timeout, args.log_dir, args.lab)

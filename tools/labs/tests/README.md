@@ -61,8 +61,7 @@ replacement for checking the rendered DOM and computed layout.
 
 ## Server and dashboard startup
 
-Every standalone lab server is started by its own `server.py` entrypoint and
-the Lab Hub launches those same entrypoints. Check both import/CLI startup and
+Every standalone lab server is started by its own `server.py` entrypoint. Check both import/CLI startup and
 the HTTP dashboard routes across all labs with:
 
 ```bash
@@ -92,3 +91,16 @@ each standalone lab sequentially, checks the expected simulation process
 before the next lab. It does not start experiments or publish production
 calibration. Run this workflow after changing launch files, runtime
 dependencies, or lab startup code.
+
+To rerun only a failed lab after a full live smoke run, use the same sourced
+workstation environment with, for example:
+
+```bash
+python3 tools/labs/tests/live_lab_runtime_smoke.py --lab mission \\
+  --timeout 180 --log-dir /tmp/scrobot-live-smoke-mission
+```
+
+The full port preflight is retained. A selected run reports
+`SELECTED LAB STARTUP CHECKS PASSED`, not full-suite acceptance.
+The Mission test client uses its existing local JSON request header;
+no backend security restriction is relaxed.

@@ -1,8 +1,10 @@
 from copy import deepcopy
+from http.server import ThreadingHTTPServer
+from threading import Thread
 from pathlib import Path
 import re
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from tools.labs.mission_lab.backend.config import DEFAULTS, next_pose_name, validate
 from tools.labs.mission_lab.backend import production_config
@@ -11,6 +13,40 @@ from tools.labs.mission_lab.backend.clock_telemetry import realtime_factor, topi
 
 
 class MissionLabBackendTests(unittest.TestCase):
+    def test_live_smoke_client_obeys_mission_json_request_contract(self):
+        from tools.labs.mission_lab.http_api import Handler
+        from tools.labs.tests.live_lab_runtime_smoke import (
+            check_app, request_json, stop_simulation,
+        )
+
+        # Exercise the real HTTP request guard against a fake runtime. No ROS,
+        # Gazebo, configuration writes, or experiment start is involved.
+        state = {"state": "stopped", "runtime_contract": {}}
+        runtime = Mock()
+        runtime.status.side_effect = lambda: dict(state)
+        runtime.log.return_value = ""
+        runtime.start.side_effect = lambda settings: state.update(state="running") or dict(state)
+        runtime.stop.side_effect = lambda: state.update(state="stopped") or dict(state)
+        handler = type("SmokeMissionHandler", (Handler,), {"runtime": runtime})
+        with patch("tools.labs.mission_lab.http_api.load", return_value={}):
+            with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+                thread = Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f"http://127.0.0.1:{server.server_port}"
+                    code, _ = request_json(base + "/api/runtime/start", {})
+                    self.assertEqual(code, 403)
+                    runtime.start.assert_not_called()
+                    result = check_app(base, "mission", timeout=10)
+                    self.assertEqual(result["health_value"], "running")
+                    runtime.start.assert_called_once_with({})
+                    stop_simulation(base, "mission", timeout=10)
+                    runtime.stop.assert_called_once_with()
+                    self.assertEqual(state["state"], "stopped")
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+
     def test_missing_trial_log_is_safe_to_read(self):
         self.assertEqual(_tail_text(None), "")
 

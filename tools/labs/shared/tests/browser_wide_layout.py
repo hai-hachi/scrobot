@@ -183,7 +183,9 @@ def audit_native_controls(page,name,width):
 def audit_integration_court(page):
     # Execute the actual Integration frontend with reads held pending.
     # No server, ROS process, simulation, or write request is involved.
-    page.evaluate("window.fetch=()=>new Promise(()=>{})")
+    # Evaluate a function that returns undefined, not the assigned fetch
+    # function: Playwright would invoke that function and await its pending promise.
+    page.evaluate("() => { window.fetch = () => new Promise(() => {}); }")
     page.add_script_tag(content=(ROOT/"tools/labs/shared/court_map.js").read_text(encoding="utf-8"))
     page.add_script_tag(content=(ROOT/"tools/labs/nav2_lab/integration/web/app.js").read_text(encoding="utf-8"))
     markers=page.evaluate("""()=>{
