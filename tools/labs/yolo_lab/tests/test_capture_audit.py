@@ -152,6 +152,17 @@ class IntegrationContractTests(unittest.TestCase):
         self.assertIn("Last camera pose error:", dashboard)
         self.assertIn("Attempt P95:", dashboard)
 
+    def test_camera_startup_retries_on_steady_clock_and_reports_readiness(self):
+        source = (LAB / "scripts/dataset_capture.py").read_text()
+        self.assertIn("camera_startup_trigger_interval_s", source)
+        self.assertIn("Clock(clock_type=ClockType.STEADY_TIME)", source)
+        self.assertIn("self._camera_startup_step", source)
+        self.assertIn("self.camera_startup_trigger_publishes += 1", source)
+        self.assertIn("if rgb_ready and info_ready:", source)
+        self.assertIn("self.publish_status(force=True)", source)
+        self.assertIn("'camera_readiness': camera", source)
+        self.assertNotIn("self.initial_trigger_sent", source)
+
     def test_bridge_and_world_publish_camera_pose_and_service(self):
         bridge = (LAB / "assets/yolo_dataset_bridge.yaml").read_text()
         rig = (LAB / "models/yolo_camera_rig/model.sdf").read_text()
