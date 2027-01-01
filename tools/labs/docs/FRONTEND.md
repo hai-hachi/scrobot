@@ -1,7 +1,7 @@
 # SCROBOT frontend standard
 
 ## 1. Scope and philosophy
-Seven single-dashboard standalone labs, the standalone Mission Lab, Nav2 Planner/Tracker/Integration (one backend), and Lab Hub: nine experiment backends and twelve dashboard pages including Hub. Historical Full Run is excluded; Mission Lab is the standardized replacement for new mission-validation work. Engineering instrument, compact dark navy, no decorative gradients or shadows. Preserve backend semantics and accessibility.
+Seven single-dashboard standalone labs, the standalone Mission Lab, Nav2 Planner/Tracker/Integration (one backend): nine experiment backends and eleven dashboard pages. Historical Full Run is excluded; Mission Lab is the standardized replacement for new mission-validation work. Engineering instrument, compact dark navy, no decorative gradients or shadows. Preserve backend semantics and accessibility.
 
 ## 2. Vocabulary and naming
 Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Infrastructure Badge, Infrastructure Status, Experiment Status, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.
@@ -39,9 +39,9 @@ These components must share the same visual dimensions, typography, states and s
 
 The component source of truth is split by responsibility: `lab_theme.css` owns tokens, `lab_components.css` owns common component styling, and `lab_components.js` assigns semantic component roles and presentation behavior. A lab stylesheet may define its domain-specific layout or visualization sizing; it may not redefine the shared component contract.
 
-The `.sc-actionbar` class is reserved for an experiment-owned footer and is the only target for the fixed two-line experiment status slot and measured content clearance. The Lab Hub's session controls use a separate direct-child `footer.sc-hub-toolbar`; it must not be classified, styled or measured as an experiment action bar.
+The `.sc-actionbar` class is reserved for an experiment-owned footer and is the only target for the fixed two-line experiment status slot and measured content clearance.
 
-Opening a lab workspace must start only its local web backend. It must not start ROS 2 nodes, `ros2 launch`, `gz sim`, Gazebo GUI, RViz, controllers, sensors or the full production stack. The Lab Hub's **Open Workspace** action starts the backend process only; it must never implicitly start a simulation. Every simulation session starts only after an explicit action inside that lab.
+Opening a lab workspace must start only its local web backend. It must not start ROS 2 nodes, `ros2 launch`, `gz sim`, Gazebo GUI, RViz, controllers, sensors or the full production stack. Every simulation session starts only after an explicit action inside that lab.
 
 For process-owning labs, use five action groups in this order: **Session**, **Experiment**, **Configuration**, **Viewers**, **Other**.
 
@@ -57,7 +57,7 @@ Keep semantics distinct: changing a configuration is not the same as starting a 
 
 FHD and QHD use the same CSS-pixel component dimensions. The workspace expands fluidly at wider CSS viewport widths; plots, previews and data tables may use the added space, while control heights, card padding, typography and button dimensions remain unchanged. Breakpoints respond to the browser's CSS viewport, not the monitor's advertised physical resolution.
 
-Every common component must have a semantic role (`data-sc-component`) so the same CSS contract works across legacy standalone, native Nav2, Mission and Hub layouts.
+Every common component must have a semantic role (`data-sc-component`) so the same CSS contract works across legacy standalone, native Nav2 and Mission layouts.
 
 ## 4. Layout and alignment
 
@@ -72,7 +72,7 @@ Every common component must have a semantic role (`data-sc-component`) so the sa
 
 ## 5. Canonical application shell
 
-Every standalone lab, every Nav2 page, Mission Lab and the Lab Hub use the
+Every standalone lab, including Mission Lab, and every Nav2 page use the
 same outer DOM structure. The contents and optional sidebar/actions may differ;
 the content-container structure does not.
 
@@ -103,14 +103,10 @@ the content-container structure does not.
   not put `shell`, `wrap` or generic `content` classes on `main`.
 - Do not create a nested `<div class="content">`, `<div class="sc-content">`,
   second `main`, or another wrapper whose only job is to constrain or pad the
-  same workspace. There is no generic inner-content exception for the Hub.
+  same workspace.
 - The masthead and an experiment-owned action bar are direct children of
-  `body`, outside `.sc-shell`. The action bar is optional for applications
-  such as the Hub that do not own a persistent experiment-action footer.
-- The Hub follows the same contract. Its navigation belongs in the optional
-  `aside.sc-sidebar`; its persistent top line and dynamic view host belong
-  inside `main.sc-content`. Use a named host such as `#hub-view-root`, not a
-  generic `.content` wrapper.
+  `body`, outside `.sc-shell`. The action bar is optional only for pages without persistent experiment actions.
+
 - The first content row starts 24px below the masthead on desktop and 12px at
   widths ≤900px. The shared shell owns that spacing; page-specific styles do not
   add compensating top margins.
@@ -127,16 +123,10 @@ unwrap an immediate legacy `.content` child, but new source HTML must not
 author that wrapper. Shared shell, RTF and layout selectors target
 `main.sc-content`.
 
-The Lab Hub now follows the canonical source structure: a direct-child
-masthead, one `.sc-shell` with sibling sidebar and `main.sc-content`, a named
-`#hub-view-root`, and a separate direct-child `footer.sc-hub-toolbar` for
-session management. The Hub has no experiment action bar, so its toolbar must
-not use the `.sc-actionbar` class or inherit the experiment status slot.
 
 Nav2 Planner/Tracker/Integration and Mission author a direct-child
-masthead, a single `.sc-shell`, and `main.sc-content`. The Hub does likewise
-and keeps its separate `.sc-hub-toolbar`. Preserve existing IDs, event
-handlers, active-tab behavior, iframe ownership, API routes and backend
+masthead, a single `.sc-shell`, and `main.sc-content`. Preserve existing IDs, event
+handlers, active-tab behavior, API routes and backend
 semantics. The adapter remains a legacy layout compatibility layer only;
 new labs must not add wrapper-specific output.
 
@@ -154,9 +144,6 @@ adapter with another special-case wrapper to accommodate a new lab.
 - Collapsible diagnostics.
 - Direct-child action bar when the page owns persistent experiment actions.
 
-The Lab Hub is a launcher and session manager, not a second experiment
-dashboard. Its views may have Hub-specific composition, but its outer shell
-and single content-container rule are identical to every lab.
 
 - Shared masthead pages use the Nav2 Planner spacing contract for content
   gutters, card padding, metric/grid gaps, section tabs, card headers, panel
@@ -206,7 +193,7 @@ of one category, not two separate message families.
   but the progress panel and action-bar summary must share the same operation
   state. Do not leave “Simulation stopped” here as a permanent state.
 - **Notification** (#sc-notice-host, #notice.sc-notice): one shared Nav2-style,
-  full-width notice immediately below the title/hero (or Hub top line). It
+  full-width notice immediately below the title/hero. It
   grows with its content, preserves line breaks and wraps long commands; it
   has no fixed height, max-height or ellipsis. Use
   `window.SCROBOT.notify(message, severity, options)` for user-triggered
@@ -326,13 +313,13 @@ Target component names: `.sc-positioner`, `.sc-positioner-grid`, `.sc-court-view
 ## 10. Implementation and validation
 Canonical CSS: `tools/labs/shared/lab_theme.css` and
 `lab_components.css`. Standalone snapshots are synchronized with
-`sync_lab_theme.py`; Nav2 and Hub serve shared assets directly. The Level A
+`sync_lab_theme.py`; Nav2 and Mission serve shared assets directly. The Level A
 contract in this document is the current source of truth for common tokens,
 cards, headers, form controls, tabs, telemetry, notifications, tables and
 action-bar geometry. Keep this component contract distinct from the remaining
-structural and deeper renderer migrations: the single-shell source structure is now present in all twelve active dashboards; native masthead/action-bar migration and shared Positioner interaction and plot-renderer migrations remain separate work. Court geometry and surface rendering already use the shared
+structural and deeper renderer migrations: the single-shell source structure is now present in all eleven active dashboards; native masthead/action-bar migration and shared Positioner interaction and plot-renderer migrations remain separate work. Court geometry and surface rendering already use the shared
 `court_map.js` contract. Run shared unit
-tests, snapshot checks, browser component/layout checks and manual Hub
+tests, snapshot checks, browser component/layout checks and manual standalone
 inspection when changing those areas. No production configuration or
 simulation changes are part of frontend-only work.
 Migration progress is tracked separately from this permanent design contract.
@@ -343,12 +330,11 @@ Migration progress is tracked separately from this permanent design contract.
 The following is the target architecture, not a claim that every existing lab has completed migration. Prefer native HTML, CSS and JavaScript; do not introduce a framework or build pipeline solely to reproduce existing components.
 
 ### HTML: semantic structure and component contracts
-- New labs author the canonical shell directly: direct-child masthead, one `.sc-shell`, optional `aside.sc-sidebar`, exactly one `main.sc-content`, hero, infrastructure status, telemetry, section navigation, section panels and diagnostics. Use a direct-child `.sc-actionbar` only when the page owns persistent actions. Do not add generic `.content` or `.shell` classes, nested content wrappers or a second main. The Hub uses the same `main.sc-content`; its dynamic view host is a named element such as `#hub-view-root`. Legacy DOM rearrangement in `lab_layout.js` is a temporary compatibility adapter, not the authoring pattern for new labs.
+- New labs author the canonical shell directly: direct-child masthead, one `.sc-shell`, optional `aside.sc-sidebar`, exactly one `main.sc-content`, hero, infrastructure status, telemetry, section navigation, section panels and diagnostics. Use a direct-child `.sc-actionbar` only when the page owns persistent actions. Do not add generic `.content` or `.shell` classes, nested content wrappers or a second main. Legacy DOM rearrangement in `lab_layout.js` is a temporary compatibility adapter, not the authoring pattern for new labs.
 - Use semantic header/main/nav/section/footer, real buttons, labels associated with unique input IDs, native details/summary for disclosure, and accessible tab selection. Keep hidden panes and conditional fields hidden from layout and keyboard navigation. Use type="button" for non-submit actions.
 - Use data-sc-component for component identity, data-sc-card-header and data-sc-subheader for header roles, and explicit action group/order attributes. Prefer stable IDs or role selectors over matching visible headings, child indices or button text. Keep existing backend-bound IDs intact.
 - Reuse card, stack, grid, metric, field, viewport, toolbar, status, configuration inspector, diagnostics and experiment table structures. Do not duplicate an element simply to move it between sections.
 - Telemetry cards retain the shared responsive auto-fit grid with equal-width tracks (`repeat(auto-fit, minmax(150px, 1fr))`). Do not apply the section-tab 12-track rule to telemetry. Each tile keeps the three-row label/value/detail structure; values use tabular numerals.
-- The Hub is a launcher, not a second experiment dashboard, but it follows the same outer shell and single `main.sc-content` contract. Its optional sidebar owns navigation; its named dynamic view host (target: `#hub-view-root`) lives inside the one main element. Do not retain a generic inner `.content` wrapper as a Hub exception. Its stopped state panel fills the available workspace. When a selected lab is running, maximize the native iframe; hide duplicate telemetry, RTF controls, configuration provenance, descriptions and banners. Retain lab selection, stop/restart, standalone opening and access to process diagnostics. Native labs own their experiment controls.
 
 ### CSS: one owner per styling rule
 - Shared tokens and primitive styling belong in lab_theme.css; shared shell, component and semantic-role styling belongs in lab_components.css. Lab CSS contains only domain-specific layouts, visualization sizes and genuine exceptions.
@@ -383,7 +369,7 @@ The following is the target architecture, not a claim that every existing lab ha
 
 - Prefer external shared assets and separate lab HTML/CSS/JS for new served labs. Self-contained offline previews may use generated snapshots. Register new assets explicitly in the allowlist and extend snapshot registration only when needed.
 - Never hand-edit generated SCROBOT_LAB_THEME, SCROBOT_LAB_LAYOUT or SCROBOT_LAB_COMPONENTS blocks. Edit canonical sources, run the generator, and commit the resulting snapshots together. Runtime refresh can overwrite manual edits to these blocks.
-- Load shared dependencies in a documented order, initialize only after the DOM and required dependencies are ready, and keep offline preview behavior working without a live ROS backend.
+- Load shared dependencies in a documented order, initialize only after the DOM and required dependencies are ready, and keep offline browser regression fixtures working without a live ROS backend.
 
 ### Acceptance checklist for new labs and refactors
 - Shared components reused; no duplicate generic implementation or unexplained local overrides.
@@ -469,7 +455,7 @@ python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/scrobot-lay
 ```
 
 The check uses original application scripts with offline, intercepted reads.
-The standalone browser matrix uses 2560, 1920, 1440, 1024, 768 and 390 px widths; native-wide checks also cover Nav2 and Hub, and Mission is desktop-only. It checks original control
+The standalone browser matrix uses 2560, 1920, 1440, 1024, 768 and 390 px widths; native-wide checks also cover Nav2, and Mission is desktop-only. It checks original control
 identity, handlers, values, tab state/keyboard navigation, card containment,
 overlap, page overflow, footer clearance and absence of write requests.
 Screenshots are stopped/empty UI fixtures, not evidence of a successful
@@ -480,7 +466,7 @@ belongs on the workstation.
 
 The SCROBOT interface contract is implemented by `lab_components.js` and
 `lab_components.css`. These are the canonical sources for all lab dashboards;
-standalone HTML embeds them using `sync_lab_theme.py`, while Nav2 and the Hub
+standalone HTML embeds them using `sync_lab_theme.py`, while Nav2 and Mission
 serve the shared assets from read-only static routes.
 
 - **Description:** the one checkbox at the right of the lab heading controls
@@ -509,8 +495,7 @@ serve the shared assets from read-only static routes.
   replacing the lab-owned renderer. Plotly retains its original toolbar.
 
 The component layer never calls ROS or HTTP endpoints. Individual lab handlers
-and their validated config/save/publish paths remain authoritative. The Lab Hub
-still owns only the managed process session: native Run/Cancel operate on a run.
+and their validated config/save/publish paths remain authoritative. Native Run/Cancel operate on an experiment, not its simulation session.
 
 Run the regression checks after any shared component change:
 

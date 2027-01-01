@@ -77,7 +77,7 @@ deterministic lockstep from topic-rate checks alone.
 ### 4. Verify behavior at the right boundary
 
 Add or update focused tests for any changed contracts. Validate the standalone
-page and Lab Hub entry point, status/notification routing, benchmark lifecycle,
+page and standalone entry point, status/notification routing, benchmark lifecycle,
 result persistence, and failure paths. Check desktop layouts at FHD and QHD.
 Use offline tests for deterministic contracts and reserve live ROS 2 / Gazebo
 runs for claims that require a real simulation.

@@ -20,7 +20,7 @@ Runtime-owning services expose the common object as `runtime_contract`.
 The envelope uses `state` values `stopped`, `starting`, `ready`,
 `degraded`, or `failed`; `process` describes ownership and exit state;
 `readiness.checks` names required and optional probes; and `error` /
-`log_ref` provide diagnostic context. The Hub's HTTP bind; Lighting and Camera's image/world streams; Mobility
+`log_ref` provide diagnostic context. Lighting and Camera's image/world streams; Mobility
 and Odometry's managed or attached Gazebo server; YOLO's camera stream; Mesh's
 world statistics; Performance's monitor observer; and Navigation's map,
 health and monitor reports remain lab-owned probes. Mission's existing
@@ -34,7 +34,7 @@ ready. Optional telemetry (such as Mission's clock telemetry, optional camera
 previews, and Mesh's optional Gazebo transport binding) is visible but does
 not block readiness.
 
-All current process-owning lab runtimes—Hub, Mission, Lighting, Camera,
+All current process-owning lab runtimes—Mission, Lighting, Camera,
 Mobility, Odometry, YOLO, Mesh, Performance, Nav2 Planner, Tracker and
 Integration—expose `runtime_contract`. Each keeps its experiment state,
 sampling, and domain-specific status fields. Child-process Python/ROS setup
@@ -58,8 +58,7 @@ behavior lives in `lab_components.js`; `lab_layout.js` is only a legacy
 markup adapter pending full shell normalization.
 
 Do not introduce a new generic `.content` or `.shell` wrapper, duplicate
-shared component CSS in a lab stylesheet, or make the Hub an exception to the
-single-main contract. Lab-owned CSS should describe domain-specific layout
+shared component CSS in a lab stylesheet. Lab-owned CSS should describe domain-specific layout
 and visualization geometry only.
 
 ## Shared message presentation

@@ -17,17 +17,15 @@ The target DOM contract is:
   around it.
 - No nested generic `.content` or `.sc-content` wrapper and no
   `main.shell` or `main.content` authoring pattern.
-- The Lab Hub uses the same contract; its dynamic workspace is a named host
-  inside `main.sc-content`.
+
 
 When migrating a legacy lab, preserve IDs, event handlers, values, tab state,
-API routes and experiment behavior. Test both the standalone entrypoint and
-the Hub/embedded entrypoint where applicable.
+API routes and experiment behavior. Test the standalone entrypoint and all its native dashboard routes.
 
 ## Contract inventory and test ownership
 
 `contract_registry.json` is a test-only inventory checked against the existing
-Hub catalog, YAML registry and CI matrix. It does not configure the running
+standalone catalog, YAML registry and CI matrix. It does not configure the running
 labs. See [CONTRACT_STATUS.md](../docs/CONTRACT_STATUS.md) for adoption and
 intentional exceptions.
 
@@ -73,7 +71,7 @@ python3 tools/labs/tests/test_lab_server_smoke.py -v
 
 This boots each real HTTP handler in an isolated child process, requests its
 dashboard and separately served JavaScript/CSS assets, and checks each
-entrypoint's `--help` import path. The standalone launcher and Lab Hub both
+entrypoint's `--help` import path. The standalone launcher and smoke tests
 use `shared/python_env.py` so package-style imports such as
 `lighting_lab.backend` resolve when server scripts are started from the repo
 root. It deliberately does not construct a ROS or Gazebo runtime.
@@ -89,7 +87,7 @@ sessions; it must not collide with or take over a developer's open dashboards.
 
 The live runtime pass is automated on the dedicated ROS 2 Jazzy / Gazebo
 self-hosted runner by `.github/workflows/lab_runtime_live.yml`. It launches
-each Hub-managed lab sequentially, checks the expected simulation process
+each standalone lab sequentially, checks the expected simulation process
 (or intentional idle state), verifies its HTTP routes, and stops the session
 before the next lab. It does not start experiments or publish production
 calibration. Run this workflow after changing launch files, runtime

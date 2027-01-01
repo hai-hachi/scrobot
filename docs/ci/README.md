@@ -5,23 +5,27 @@
 Workflows orchestrate tests; Python/JavaScript assertions and the lab
 specifications define what the checks mean. The test-only
 [contract registry](../../tools/labs/tests/contract_registry.json) identifies
-nine backends and twelve dashboard pages (including Hub); the live Hub
+nine backends and eleven dashboard pages; the standalone
 catalog remains the runtime inventory authority. See the
 [lab standards and adoption record](../../tools/labs/docs/CONTRACT_STATUS.md).
 
 The S1–S5 CI refactor changes documentation, tests and workflow orchestration
 only. It does not change lab UI, backend or production behavior.
 
+Lab Hub has been retired. The standalone catalog is `tools/labs/catalog.py`.
+The optional open-all launcher is retained. The live runtime workflow starts
+and stops each standalone server directly on the dedicated workstation.
+
 ## Workflow inventory
 
 | Workflow | Job/check responsibility | Trigger / runner |
 | --- | --- | --- |
 | `pr_gate.yml` | **PR Required Gate**: actionlint checksum and lint, Python syntax, architecture, Mission backend and geometry, both full-mission dry runs and acceptance contract tests | Every PR to main, main push, manual / hosted |
-| `lab_domain_contracts.yml` | Twelve named matrix jobs: Lighting, Mesh, Mobility, Odometry, Camera/AprilTags, YOLO, Performance, Nav2 Planner/Tracker/Integration, Mission, Hub | All lab or src changes, Lighting comparison doc, workflow changes; PR/main push/manual / hosted |
+| `lab_domain_contracts.yml` | Eleven named matrix jobs: Lighting, Mesh, Mobility, Odometry, Camera/AprilTags, YOLO, Performance, Nav2 Planner/Tracker/Integration, Mission | All lab or src changes, Lighting comparison doc, workflow changes; PR/main push/manual / hosted |
 | `lab_shared_contracts.yml` | Full shared Python and JavaScript tests, lab inventory, structure, actions, message routing, YAML ownership, lifecycle, log integrity, results, visual tokens, layout and legacy alias guards | Lab/src changes and shared/domain workflow changes; PR/main push/manual / hosted |
 | `lab_browser_layout.yml` | Real browser shell, component geometry and interaction, responsive layouts and screenshots | Listed lab/shared/test paths; PR/main push/manual / hosted |
 | `lab_server_boot.yml` | Every backend import, CLI help, actual HTTP dashboard and asset serving | Lab and relevant ROS launch paths; PR/main push/manual / hosted |
-| `lab_runtime_live.yml` | Real Hub-managed session startup, health and owned-process shutdown | Manual / self-hosted |
+| `lab_runtime_live.yml` | Direct standalone session startup, health and owned-process shutdown | Manual / self-hosted |
 | `robot_contracts.yml` | Separate drive-kinematics, coupled-wheel command safety, and simulated magnetometer wiring jobs | src changes, relevant test/workflow changes; PR/main push/manual / hosted |
 | `ros_package_build.yml` | ROS Jazzy dependencies, complete colcon build, installed packages/entrypoints, architecture/mission acceptance and live Gazebo messages | main push for src/tools and workflow changes, manual on main / self-hosted |
 | `nav2_clock_overlay.yml` | Version-matched Nav2 clock overlay build and provenance | main push on overlay script/test/workflow paths, manual on main / self-hosted |
@@ -54,7 +58,6 @@ as a group, so a failure in one lab does not cancel evidence from others.
 | Nav2 Tracker | `tools/labs/nav2_lab/tracking/tests/` Python and five CJS test suites, tracking JS syntax |
 | Nav2 Integration | `tools/labs/nav2_lab/integration/tests/` and browser syntax |
 | Mission | `tools/labs/tests/test_mission_lab.py` |
-| Hub | `tools/labs/lab_hub/tests/`, shared Python compilation and app.js syntax |
 
 Pytest collects both unittest classes and pytest-style tests. Extracted
 `check_*.py` scripts preserve the former inline workflow assertions and
@@ -73,7 +76,7 @@ depend on a particular lab workflow selecting them. See
 | Engineering acceptance | Completed experiment/mission evidence with frozen configuration and acceptance criteria | Generalization beyond that tested environment |
 
 Browser review keeps the six-width standalone matrix, native-wide
-Nav2/Hub checks and Mission FHD/QHD exception. Screenshots and the exact
+Nav2 checks and Mission FHD/QHD exception. Screenshots and the exact
 reviewed source are retained as artifacts; they are offline fixtures.
 Server boot and live runtime remain separate.
 
@@ -96,7 +99,7 @@ their historical workflow filenames predate this refactor.
 ## Migration map (21 to 11)
 
 - Lighting, Mobility, Odometry, perception, YOLO, Performance, Nav2,
-  Nav2 Integration and Hub workflows -> `lab_domain_contracts.yml`.
+  Nav2 Integration workflows -> `lab_domain_contracts.yml`.
   Mesh and Mission receive named jobs.
 - `package_architecture.yml` -> existing PR gate for architecture/mission,
   shared contracts for UI/asset checks, and Mesh domain for recorder tests.

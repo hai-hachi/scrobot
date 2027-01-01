@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This document defines where dynamic user-facing messages belong across the standalone labs, Nav2 Planner/Tracker/Integration, Mission Lab and Lab Hub.
+This document defines where dynamic user-facing messages belong across the standalone labs, Nav2 Planner/Tracker/Integration, Mission Lab.
 
 It covers operational messages and status indicators created by frontend code: connection state, runtime/readiness state, active-job progress, action confirmations/errors, configuration warnings and diagnostics. It does not attempt to catalogue every static instruction, empty-state sentence, metric value or table cell.
 
@@ -93,7 +93,7 @@ A failed experiment should report its outcome here (for example, “Batch failed
 ### 3. Notifications — shared Nav2-style notice
 
 The shared notification region is now implemented for all labs, Nav2 pages,
-Mission Lab and Lab Hub. The shared shell creates one `#sc-notice-host` with a
+Mission Lab. The shared shell creates one `#sc-notice-host` with a
 `#notice.sc-notice` child. It is placed directly below the title/hero (or below
 the Hub's top line) and above telemetry/workspace content, matching the Nav2
 notice position.
@@ -251,7 +251,6 @@ The following is the source-level routing audit of the current frontend. It iden
 
 | Lab / page | Infrastructure Badge / Status | Experiment Status | Notification | Contextual / Diagnostics |
 |---|---|---|---|---|
-| Lab Hub | ROS environment and workspace backend state; selected workspace offline/starting/exited panel | None. Hub owns web-workspace sessions, not experiments | Existing notice() calls for Open/Close/Restart Workspace, profile capture/restore, errors and refresh results | Profile/YAML validity, installed-vs-source parity, saved-run index, managed process logs |
 | Lighting | Gazebo process/clock/stats, required robot RGB frames, required GUI marker service or camera-pose dependency | Lighting benchmark or other explicitly running measurement job; only while active | toast() confirmations/errors for YAML, apply, rebuild, export and frame save | Render-budget status, exposure diagnosis, update timings, frame overlay state, camera measurements; runtime logs |
 | Mobility | Backend/Gazebo lifecycle and wheel feedback/controller readiness | Step-response state/phase, elapsed time and completion/abort outcome | notify() action results/errors for save, start/stop/restart, publish, run, import/export/restore | Unsaved physics changes/restart-required, YAML provenance, publication parity, reference-data status, result metrics and logs |
 | Odometry | Backend connection, simulation/controller state, required wheel/ground-truth streams | Active recording or odometry experiment phase and completion state | message() confirmations/errors | Run badge and selected scenario when idle, stream rates/timing, accuracy report, reference availability and logs |
@@ -269,9 +268,9 @@ The following is the source-level routing audit of the current frontend. It iden
 The shared notification box and action-feedback adapters are now in place:
 
 - One full-width `#notice.sc-notice` is created for every page, positioned below
-  the title/hero (or the Hub top line), before telemetry and the workspace.
+  the title/hero, before telemetry and the workspace.
 - Nav2 Planner, Tracker and Integration, Lighting, Camera & AprilTags, Mobility,
-  Odometry, YOLO, Mesh, Performance and Lab Hub action-notice helpers call the
+  Odometry, YOLO, Mesh and Performance action-notice helpers call the
   same `window.SCROBOT.notify` API. Mission Lab promotes action errors through
   the same region while retaining its live batch detail in the action bar.
 - The shared component no longer moves generic `message`, `configStatus`,
@@ -299,7 +298,7 @@ Remaining status-model work is separate from the notice presentation:
 ## Implementation contract
 
 - Use `window.SCROBOT.notify(message, severity, options)` for one-shot user feedback. The shared component owns `#sc-notice-host` and `#notice`; lab adapters must not create duplicate global notice boxes.
-- The notice host is inserted after the title/hero (or the Hub top line) and before telemetry/workspace content. Its full-width box grows naturally, preserves newlines and wraps long paths/commands without a height clamp or ellipsis.
+- The notice host is inserted after the title/hero and before telemetry/workspace content. Its full-width box grows naturally, preserves newlines and wraps long paths/commands without a height clamp or ellipsis.
 - Use severity values `info`, `success`, `warning` and `error`. Errors remain visible until replaced; repeated identical messages are deduplicated. Do not emit notices on every poll.
 - Keep one native state source per fact. Shared presentation may subscribe to existing state; it must not add duplicate HTTP/ROS polling or create a second source of truth.
 - Infrastructure badges and the detailed infrastructure list must derive from the same polled runtime snapshot.

@@ -1,5 +1,7 @@
 # SCROBOT Labs Architecture Audit
 
+> Historical audit: Lab Hub was retired in PR #54. The current inventory is nine standalone backends and eleven dashboard pages in `tools/labs/catalog.py`; Hub-specific observations below describe the former implementation, not active dependencies. See `CONTRACT_STATUS.md` and `ARCHITECTURE.md` for current requirements.
+
 **Snapshot:** `feature/mission-lab-case-a-foundation`, 22 December 2026  
 **Scope:** `tools/labs/`, its documentation and test workflows.  
 **Excluded:** production ROS packages under `src/`, Full Run, robot hardware behavior.

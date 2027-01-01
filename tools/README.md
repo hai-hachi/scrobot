@@ -98,13 +98,16 @@ Run lab-specific commands only after sourcing ROS 2 Jazzy and your workspace.
 Machine-local datasets, model weights, output logs and caches are excluded
 from Git by the root and per-lab `.gitignore` files.
 
+Lab Hub is retired. Open each lab directly, or use
+`python3 tools/labs/open_all_standalone.py` to open all dashboards.
+
 ## Shared component consistency
 
-All labs (including Planner, Tracker, Integration and Lab Hub) use
+All labs (including Planner, Tracker, Integration and Mission) use
 `tools/labs/shared/lab_components.js` and `.css` for optional descriptions,
 viewers, diagnostic log inspection, topic tables and common action ordering.
 Standalone HTML files receive generated snapshots through
-`tools/labs/shared/sync_lab_theme.py --write`, while the Nav2 server and Hub serve
+`tools/labs/shared/sync_lab_theme.py --write`, while the Nav2 and Mission servers serve
 read-only copies of the canonical assets. Do not edit generated copies of the
 shared assets directly. See `tools/labs/shared/LAB_VISUAL_STYLE.md` for the full
 component behavior and offline tests.
