@@ -102,13 +102,22 @@ def test_components():
             assert page.locator('#topics tbody td').nth(4).is_visible()
             order=page.locator('.sc-actionbar button').all_text_contents()
             assert order==['Start','Stop','Run','Cancel','Save YAML','Gazebo'],order
-            desktop_bar=page.evaluate("""() => ({
-              height:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
-              statusHeight:document.querySelector('.action-status').getBoundingClientRect().height,
-              footerToken:getComputedStyle(document.documentElement).getPropertyValue('--sc-footer-height').trim()
-            })""")
+            desktop_bar=page.evaluate("""() => {
+              const status=document.querySelector('.action-status').getBoundingClientRect();
+              const firstButton=document.querySelector('.sc-actionbar .sc-action-cluster button').getBoundingClientRect();
+              return {
+                height:document.querySelector('.sc-actionbar').getBoundingClientRect().height,
+                statusHeight:status.height,
+                statusWidth:status.width,
+                statusRight:status.right,
+                firstButtonLeft:firstButton.left,
+                footerToken:getComputedStyle(document.documentElement).getPropertyValue('--sc-footer-height').trim()
+              };
+            }""")
             assert desktop_bar['height']==64,desktop_bar
             assert desktop_bar['statusHeight']==36,desktop_bar
+            assert desktop_bar['statusWidth']<=360,desktop_bar
+            assert desktop_bar['statusRight']<desktop_bar['firstButtonLeft'],desktop_bar
             assert desktop_bar['footerToken']=='64px',desktop_bar
             page.set_viewport_size({'width':768,'height':768})
             page.wait_for_timeout(120)
