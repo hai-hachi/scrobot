@@ -3,6 +3,16 @@
 ## 1. Scope and philosophy
 Eight standalone labs, Nav2 Planner/Tracker/Integration, Mission Lab and Lab Hub. Historical Full Run is excluded; Mission Lab is the standardized replacement for new mission-validation work. Engineering instrument, compact dark navy, no decorative gradients or shadows. Preserve backend semantics and accessibility.
 
+### Rule hierarchy
+
+Apply the frontend standard at three levels, in descending priority:
+
+1. **Global invariants:** the shared masthead, title row, speed-cap component, Infrastructure card, telemetry structure, message treatments and action-bar geometry. These do not vary by lab.
+2. **Shared visual standards:** typography, colors, spacing, borders, radii, control geometry, badges, notification treatments and interaction states. These use the same tokens and components everywhere.
+3. **Lab-specific layout principles:** workspace card spans, columns, field arrangement, plots, viewers and experiment composition. These may vary to suit each experiment, provided they respect the two levels above.
+
+A lab-specific preference must never override a global invariant or shared visual standard. These rules describe the target contract; they do not imply that every existing lab has already been migrated.
+
 ## 2. Vocabulary and naming
 Masthead, Brand, Lab Navigation, Section Tabs, Workspace, Action Bar, Card, Card Header, Card Body, Card Footer, Sidebar, Toolbar, Parameter Group, Parameter Field, Slider, Toggle, Checkbox, Radio, Dropdown, Segmented Control, Infrastructure Badge, Infrastructure Status, Experiment Status, Metric Tile, Court Viewport, Pose Selector, Plot Card, Plot Toolbar, Plot Legend, Image Viewport, Model Viewport, Diagnostics Console, Configuration Inspector, Topic Monitor, Experiment Matrix, Batch Browser, Run Inspector, Comparison Table, Scorecard, Timeline, Data Table.
 Shared CSS sc- kebab-case; lab-specific classes lab prefix; HTML IDs kebab-case; data-sc-component roles; JS camelCase functions and SC PascalCase modules; filenames and Python functions snake_case; Python classes PascalCase. Do not rename live IDs just for style.
@@ -21,11 +31,11 @@ These components must share the same visual dimensions, typography, states and s
 
 | Component | Canonical contract |
 | --- | --- |
-| Masthead and brand | 71px desktop minimum height, 24px horizontal inset, 39px monogram, 17px brand, 10px subtitle |
+| Masthead and brand | 71px desktop minimum height, 24px horizontal inset, 39px monogram, 17px brand, 10px subtitle; shared status-badge cluster aligned at the top-right |
 | Lab title row | 25px title, optional description switch aligned to the right, 8px title-row gap |
 | Infrastructure badge | One compact badge geometry; stopped (neutral), starting (cyan), ready/running (green), degraded/warning (amber), failed (red) |
-| Infrastructure status | Full-width message surface below the speed cap; 12px padding, 6px radius, 1px border |
-| Speed-cap control | One 12px-padded card, 8px internal control gap, shared slider/value/save-button geometry |
+| Infrastructure status | One shared full-width card directly below the speed-cap area and before telemetry; identical header, summary, keyed-condition and empty-state structure in every lab; 12px padding, 6px radius, 1px border |
+| Speed-cap control | The same 12px-padded card structure wherever a lab exposes an RTF/speed cap; shared slider/value/save-button geometry and 8px internal control gap |
 | Telemetry | Equal-track responsive grid; 9px vertical / 12px horizontal tile padding; 11px labels and 20px tabular values |
 | Section tabs | Each desktop tab occupies one of twelve equal full-width tracks; labels are left-aligned within their track; 34px minimum height, 8px gap, shared selected/hover/focus states. At ≤900px, use two responsive columns |
 | Cards | 12px padding, 6px radius, 1px border, shared panel surface; no default external margin |
@@ -33,8 +43,8 @@ These components must share the same visual dimensions, typography, states and s
 | Subsection headers | 12px semibold, 8px top padding and divider |
 | Form controls | 34px fields, 11px labels, shared border, radius, focus, disabled and error states |
 | Buttons | 30px minimum height; primary, secondary, outline and danger variants; consistent hover and disabled states |
-| Notifications | Shared padding, border, radius and semantic success/warning/failure colors |
-| Action bar | Fixed full-width surface; 64px desktop height; two-line status slot takes about 50% of the available bar width on desktop, with action groups using the remaining space; 36px status height, 12px outer padding and 8px gaps. Keep the slot reserved when empty; truncate long lines rather than changing bar height |
+| Notifications | One shared colored notification popup/notice treatment with common padding, border, radius, accessible severity and semantic success/info/warning/error colors |
+| Action bar | Fixed full-width surface; 64px desktop height; 36px two-line status slot, 12px outer padding and 8px gaps. On desktop the status slot and its vertical divider occupy exactly the leftmost 25% of the full action-bar width; grouped actions use the remaining 75%. Keep the slot reserved when empty; truncate long lines rather than changing bar height |
 | Tables | 11px text, 7px × 9px cell padding, 1px row dividers; wide data scrolls inside its own wrapper |
 
 The component source of truth is split by responsibility: `lab_theme.css` owns tokens, `lab_components.css` owns common component styling, and `lab_components.js` assigns semantic component roles and presentation behavior. A lab stylesheet may define its domain-specific layout or visualization sizing; it may not redefine the shared component contract.
@@ -43,15 +53,15 @@ The `.sc-actionbar` class is reserved for an experiment-owned footer and is the 
 
 Opening a lab workspace must start only its local web backend. It must not start ROS 2 nodes, `ros2 launch`, `gz sim`, Gazebo GUI, RViz, controllers, sensors or the full production stack. The Lab Hub's **Open Workspace** action starts the backend process only; it must never implicitly start a simulation. Every simulation session starts only after an explicit action inside that lab.
 
-For process-owning labs, use five action groups in this order: **Session**, **Experiment**, **Configuration**, **Viewers**, **Other**.
+For process-owning labs, use four primary action groups in this order: **Session → Lab Action → Configuration → Viewers**. Add an optional **Utilities** group after Viewers only when the lab needs data-management or secondary actions. Keep the group separators visible and place them in the gaps between groups, never through a button.
 
 | Group | Canonical labels | Meaning |
 |---|---|---|
 | Session | **Start Sim**, **Stop Sim**, **Restart Sim** | Owns the lab's ROS 2/Gazebo simulation process group. Opening or closing a workspace is not a simulation action. |
-| Experiment | **Run**, **Run Batch**, **Cancel**, **Cancel Batch** | Starts or cancels a test, benchmark, training job, inspection or batch within an already configured lab session. Use a more descriptive noun where multiple experiment types coexist. |
-| Configuration | **Load YAML**, **Save YAML**, **Publish** | Load reads lab-owned settings into controls; Save persists the lab YAML; Publish explicitly updates a production artifact. Save RTF caps and other persisted lab settings also belong here. |
-| Viewers | **Gazebo**, **RViz** | Toggles optional visualization clients only. Opening a viewer must not start or restart the simulation implicitly. |
-| Other | **Refresh**, **Export**, **Delete**, **Rename**, **Import**, **Reset Parameters** | Utility/data-management actions and domain-specific editing operations that do not fit the other groups. |
+| Lab Action (the existing experiment action category) | **Run**, **Run Batch**, **Cancel**, **Cancel Batch**, **Capture**, **Inspect**, **Train**, **Validate**, **Benchmark**, **Respawn** | Holds the lab-specific operation or experiment controls. Use a specific noun where multiple actions can be visible together. A robot respawn is a lab action, not a simulation-process restart. |
+| Configuration | **Save YAML**, **Load YAML**, **Publish** | Save persists lab-owned YAML; Load reads saved lab settings into controls; Publish explicitly updates a production artifact. Publish is shown only where an approved publication boundary exists. Save RTF caps and other persisted lab settings also belong here. |
+| Viewers | **Gazebo**, **RViz** (optional) | Toggles optional visualization clients only. Opening a viewer must not start or restart the simulation implicitly. Gazebo precedes RViz. |
+| Utilities (optional) | **Refresh**, **Export**, **Delete**, **Rename**, **Import**, **Reset Parameters**, **Save Result** | Data-management and secondary actions that do not fit the four primary groups. Place this group after Viewers. |
 
 Keep semantics distinct: changing a configuration is not the same as starting a simulation; publishing is not saving; cancelling an experiment is not stopping the simulation; closing a viewer is not stopping the simulation. When applying a change requires a restart, label that operation explicitly (for example, **Apply Render Budget & Restart Simulation**) and restart only a session that is already running. Reflect ownership and runtime state in each button's enabled/disabled state.
 
@@ -66,7 +76,10 @@ Every common component must have a semantic role (`data-sc-component`) so the sa
 - Parent layouts own external spacing. Cards have zero external margin, 12px internal padding and `min-width: 0`. Avoid accumulated margins, independent percentage widths and compensating offsets.
 - Snap card edges to shared column boundaries across rows. Stretch cards within the same row to align top and bottom edges; row heights may vary with content. Preserve aligned outer workspace edges.
 - For available content width W and gutter g = 12px, each track is (W - 11g)/12; an n-column card spans n tracks plus n-1 internal gutters. CSS Grid should calculate this automatically.
-- Preserve existing proportions: halves = 6+6, thirds = 4+4+4, quarters = 3+3+3+3, sixths = 2 each, Positioner = 9+3, narrow sidebar = 2+10. Sibling layouts share tracks; internal padded card grids may be independent.
+- Preserve useful proportions: halves = 6+6, thirds = 4+4+4, quarters = 3+3+3+3, sixths = 2 each, Positioner = 9+3, narrow sidebar = 2+10. These are available patterns, not mandatory widths for every card. Sibling layouts share tracks; internal padded card grids may be independent.
+- Choose card spans from the information and controls they contain; do not make every card full-width by default. Narrow cards are encouraged when they improve scanability or leave room for related cards beside them.
+- Place semantically related cards side by side when that uses the workspace efficiently. Stack cards when the viewport or content requires it; keep sibling edges aligned to the grid.
+- Inside compact cards, stack inputs, sliders and dropdowns vertically rather than squeezing them into an unreadable row. Use side-by-side fields only when labels, values and touch targets remain clear.
 - At responsive breakpoints adjust spans or stack cards without changing the gutter. Keep internal content top-aligned.
 - Left-align labels, right-align numeric values, center mixed controls. Reserve clearance for the actual fixed action bar height.
 
@@ -145,10 +158,11 @@ adapter with another special-case wrapper to accommodate a new lab.
 
 ### Shared page order
 
-- Masthead and identity.
-- Lab title/description, infrastructure badge and speed cap when applicable.
-- Infrastructure status.
-- Telemetry.
+- Masthead and identity, with applicable status badges aligned in the top-right cluster.
+- Lab title and description toggle.
+- Shared speed-cap card(s), when applicable.
+- The same shared Infrastructure card structure in every lab.
+- Shared telemetry card grid, using the same tile anatomy and ordering conventions.
 - Section tabs.
 - Lab workspace and domain-specific cards.
 - Collapsible diagnostics.
@@ -166,10 +180,13 @@ and single content-container rule are identical to every lab.
   scrollbars without reserved gutter; retain accessible scrolling.
 - Use one fixed two-line status slot in every lab action bar: the primary
   state is on line one and the detail/progress message is on line two. On
-  desktop, the slot occupies about half of the available action-bar width;
-  action groups use the remaining width and stay right-aligned. At ≤900px,
-  the status slot becomes full-width above the horizontally scrollable
-  action row. Do not move status text into the masthead, above the bar or below it.
+  desktop, the slot and its vertical divider occupy exactly 25% of the full
+  action-bar width, measured from the bar's left outer edge; action groups
+  use the remaining 75% and stay right-aligned. Do not calculate the divider
+  from the remaining content width, message length or button count. At ≤900px,
+  stack the same status slot full-width above the horizontally scrollable
+  action row; the desktop 25% partition is replaced by this stacked layout.
+  Do not move status text into the masthead, above the bar or below the bar.
 - On desktop, keep the bar exactly 64px high and reserve a 36px status slot
   even when no message is present. Empty, one-line and two-line status states
   must not change the bar height or move the action buttons. Truncate long
@@ -177,9 +194,10 @@ and single content-container rule are identical to every lab.
 - At widths ≤900px, stack the same 36px status slot above one horizontally
   scrollable 30px action row. The content bottom inset follows the measured
   action-bar height, not a per-lab constant.
-- Group action order: Session, Experiment, Configuration, Viewers, Other;
-  Start before Stop, Run before Cancel/Reset, Load before Save/Publish, and
-  Gazebo before RViz.
+- Group action order: Session, Lab Action, Configuration, Viewers, then
+  optional Utilities. Within groups: Start Sim, Stop Sim, Restart Sim; Run
+  before Cancel; Save YAML, Load YAML, Publish; Gazebo before optional RViz.
+  Keep each vertical group divider in the whitespace between groups.
 
 ## 6. Status and message convention
 
@@ -199,8 +217,9 @@ of one category, not two separate message families.
   runtime snapshot. HTTP/API connectivity must not be used as a synonym for
   simulation readiness. Multiple keyed conditions may coexist in the card and
   must be cleared when they resolve.
-- **Experiment** (.sc-experiment-status): the two-line slot at the bottom-left
-  of the action bar, about 50% of available width on desktop. It describes
+- **Experiment** (.sc-experiment-status): the two-line slot in the left
+  quarter of the action bar on desktop, with its vertical divider fixed at
+  25% of the full bar width. It describes
   only the foreground experiment/job: operation and primary state on line one,
   progress/context on line two. A lab may show richer progress in its workspace,
   but the progress panel and action-bar summary must share the same operation
@@ -251,7 +270,7 @@ of one category, not two separate message families.
   .sc-action-status → .sc-experiment-status.
 
 ## 7. Component standards
-Slider: precise numeric editing where needed. Toggle: boolean feature enablement; checkbox: item selection; radio: exclusive selection; segmented control: mode selection. Parameter fields may be stacked or inline. Shared focus, hover, disabled and loading states. Preserve native accessibility and event handlers.
+Slider: precise numeric editing where needed. Toggle: boolean feature enablement; checkbox: item selection; radio: exclusive selection; segmented control: mode selection. Parameter fields may be stacked or inline according to available card width. In a narrow card, prefer a vertical field/slider/dropdown stack over compressed horizontal controls. Share focus, hover, disabled and loading states. Preserve native accessibility and event handlers.
 
 - Every card with a header must have a horizontal divider immediately below its main title row, separating the header from the Card Body.
 - Every subsection header within a card must have a horizontal divider immediately above it (e.g. Sync with Gazebo GUI orbit camera, Venue floor clearance · per side).
@@ -272,7 +291,7 @@ Use the Positioner for robot pose selection across Lighting, AprilTags, YOLO and
 - Card header: Robot positioner. Full workspace width by default. Header selectors sit flush with the inner right edge (12px card inset), without oversized wrappers. In Nav2 Integration, Case precedes the court-pick selector.
 - Court Viewport: 9/12 grid span; Positioner Controls: 3/12. Top-align internal content.
 - Use shared card padding and section gap tokens. Avoid unnecessary nested cards and borders.
-- Use side-by-side fields wherever practical; stack responsively when space is insufficient.
+- Use side-by-side fields only when the card has enough width for readable labels, values and controls; otherwise stack fields, sliders and dropdowns vertically. Do not widen a card just to force a single-row control layout.
 
 #### Court Viewport
 - Orthographic top-down view, origin at court center, +X right and +Y up.
@@ -356,7 +375,7 @@ The following is the target architecture, not a claim that every existing lab ha
 - Shared tokens and primitive styling belong in lab_theme.css; shared shell, component and semantic-role styling belongs in lab_components.css. Lab CSS contains only domain-specific layouts, visualization sizes and genuine exceptions.
 - Prefer CSS custom properties and reusable component classes over inline style attributes, copied palettes, fixed pixel offsets, per-lab copies and increasingly specific override chains. Consolidate conflicting rules rather than appending a new override for every correction. Reserve !important for documented legacy compatibility.
 - Use grid/flex gap for spacing; never combine sibling margins with parent gutters. Set min-width:0 on shrinkable grid/flex children; use minmax(0,1fr), box-sizing:border-box and width constraints. Right-aligned header controls must align the actual control edge, not merely the wrapper edge.
-- Keep breakpoints and responsive behavior consistent: cards stack when required, controls wrap without clipping, tables scroll within their own containers, and fixed action bars reserve their actual height. Do not impose a desktop maximum width on the engineering workspace. All pages use the same `main.sc-content`; viewport changes alter grid allocation, not the outer DOM hierarchy.
+- Keep breakpoints and responsive behavior consistent: cards stack when required, controls wrap without clipping, tables scroll within their own containers, and fixed action bars reserve their actual height. Use narrow card spans and side-by-side cards when they improve space utilization; stack form controls inside a narrow card when that preserves readability. Do not impose a desktop maximum width on the engineering workspace. All pages use the same `main.sc-content`; viewport changes alter grid allocation, not the outer DOM hierarchy.
 - Use shared primary, secondary, outline and danger button treatments. Use semantic state classes for success, warning, failure, active, disabled and loading rather than writing colors from JavaScript. Avoid styling by live IDs unless a domain-specific exception requires it.
 
 ### JavaScript: shared behavior, lab-owned logic
