@@ -143,6 +143,8 @@ class IntegrationContractTests(unittest.TestCase):
         self.assertNotIn("'gz', 'topic'", source)
         self.assertNotIn("'gz', 'service'", source)
         self.assertIn("capture_attempts.csv", source)
+        self.assertIn("capture_preview_every_n", source)
+        self.assertIn("self.saved_images % self.capture_preview_every_n == 0", source)
         self.assertIn("capture_yield_rate", source)
         self.assertIn("timing_summary_ms", source)
 
