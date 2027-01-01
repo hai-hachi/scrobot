@@ -146,7 +146,11 @@ class IntegrationContractTests(unittest.TestCase):
         self.assertIn("capture_preview_every_n", source)
         self.assertIn("self.saved_images % self.capture_preview_every_n == 0", source)
         self.assertIn("capture_yield_rate", source)
+        self.assertIn("'last_pose_error': self.last_pose_error", source)
         self.assertIn("timing_summary_ms", source)
+        dashboard = (LAB / "web/index.html").read_text()
+        self.assertIn("Last camera pose error:", dashboard)
+        self.assertIn("Attempt P95:", dashboard)
 
     def test_bridge_and_world_publish_camera_pose_and_service(self):
         bridge = (LAB / "assets/yolo_dataset_bridge.yaml").read_text()
