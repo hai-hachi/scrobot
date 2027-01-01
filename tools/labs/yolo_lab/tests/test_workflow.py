@@ -429,10 +429,15 @@ class WorkflowTests(unittest.TestCase):
                 folder.mkdir(parents=True,exist_ok=True)
             original=protected/"my_renamed_original.pt"
             original.write_bytes(b"protected checkpoint")
+            (protected/"best.pt").write_bytes(b"legacy baseline")
             trained=custom/"candidate.pt"
             trained.write_bytes(b"custom model")
+            (custom/"best.pt").write_bytes(b"run checkpoint")
             artifact=artifacts/"lab_1.pt"
             artifact.write_bytes(b"artifact checkpoint")
+            run_weights=root/"runs/detect/lab_run/weights"
+            run_weights.mkdir(parents=True)
+            (run_weights/"best.pt").write_bytes(b"duplicated run checkpoint")
             pointer=root/"artifacts/latest_model.txt"
             pointer.write_text(str(artifact.resolve())+"\n")
             with (mock.patch.object(workflow,"HERE",root),
@@ -443,6 +448,8 @@ class WorkflowTests(unittest.TestCase):
                   mock.patch.object(workflow,"RUNS",root/"runs/detect")):
                 w=workflow.Workflow(FakeLab())
                 found={m["id"]:m for m in w.models()}
+                self.assertFalse(any(pathlib.Path(model_id).name=="best.pt"
+                                     for model_id in found))
                 self.assertFalse(found["models/pretrains/my_renamed_original.pt"]["editable"])
                 self.assertTrue(found["models/trained/candidate.pt"]["editable"])
                 with self.assertRaisesRegex(ValueError,"Only managed"):
@@ -457,6 +464,22 @@ class WorkflowTests(unittest.TestCase):
                                  "models/trained/candidate.pt"],True)
                 self.assertFalse(pointer.exists())
                 self.assertTrue(original.is_file())
+
+    def test_comparison_layout_shows_all_plots_in_two_model_columns(self):
+        html=(LAB/"web/index.html").read_text()
+        self.assertNotIn('id="comparisonPlot"',html)
+        self.assertNotIn('id="confusionKind"',html)
+        self.assertNotIn('id="curveKind"',html)
+        self.assertNotIn("Validation metrics comparison",html)
+        plot_keys=("Confusion","ConfusionNormalized","PR","F1","Precision","Recall")
+        for upper,selector in (("A","compareModelA"),("B","compareModelB")):
+            column=html.index('id="compareColumn'+upper+'"')
+            picker=html.index('id="'+selector+'"')
+            self.assertGreater(picker,column)
+            self.assertEqual(html.count('<img id="cmp'+upper+'Plot'),6)
+            for key in plot_keys:
+                self.assertIn('id="cmp'+upper+'Plot'+key+'"',html)
+        self.assertIn("repeat(7,minmax(78px,1fr))",html)
 
     def test_compare_models_use_same_split_without_concurrent_gpu_validation(self):
         fake=FakeLab()
