@@ -105,7 +105,7 @@ class WorkflowTests(unittest.TestCase):
                 self.assertTrue(result["gui_reopened"])
                 image_bridge=fake.events[2][1]
                 self.assertIn("/camera/camera/color/image_raw"," ".join(image_bridge))
-                capture=fake.events[-1][1]
+                capture=next(args for name,args in fake.events if name=="capture")
                 self.assertIn("dataset_capture.py", " ".join(capture))
                 self.assertIn("target_images:=1200"," ".join(capture))
                 self.assertIn("random_seed:=42"," ".join(capture))
