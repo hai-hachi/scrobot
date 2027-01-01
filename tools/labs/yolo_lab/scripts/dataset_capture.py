@@ -207,6 +207,7 @@ class FastYoloDatasetCapture(Node):
         self.declare_parameter('max_render_sync_attempts', 8)
         self.declare_parameter('simulation_rtf_cap', 0.25)
         self.declare_parameter('target_images', 1200)
+        self.declare_parameter('capture_preview_every_n', 5)
         self.declare_parameter('shuttle_count', 40)
         self.declare_parameter('spawn_workers', 8)
 
@@ -257,6 +258,8 @@ class FastYoloDatasetCapture(Node):
         self.max_trigger_retries = max(0, int(self.get_parameter('max_trigger_retries').value))
         self.max_render_sync_attempts = max(2, int(self.get_parameter('max_render_sync_attempts').value))
         self.target_images = max(1, int(self.get_parameter('target_images').value))
+        self.capture_preview_every_n = max(
+            1, int(self.get_parameter('capture_preview_every_n').value))
         self.shuttle_count = max(1, int(self.get_parameter('shuttle_count').value))
 
         self.rng = random.Random(int(self.get_parameter('random_seed').value))
@@ -1075,17 +1078,23 @@ class FastYoloDatasetCapture(Node):
         self.last_saved_split = split
         self.last_saved_boxes = len(boxes)
         self.last_saved_focus_boxes = focus_boxes
-        preview_t0 = time.perf_counter()
-        try:
-            write_labeled_preview(bgr, boxes, self.output_dir, split, stem,
-                                  self.saved_images)
-        except (OSError, ValueError, cv2.error) as exc:
-            # Never lose a successfully committed image/label pair just
-            # because its small dashboard preview could not be produced.
-            self.get_logger().warning(f"Live label preview failed: {exc}")
-        finally:
-            self.last_timings['preview_ms'] = (
-                time.perf_counter() - preview_t0) * 1000.0
+        should_refresh_preview = (
+            self.saved_images % self.capture_preview_every_n == 0
+            or self.saved_images >= self.target_images)
+        if should_refresh_preview:
+            preview_t0 = time.perf_counter()
+            try:
+                write_labeled_preview(bgr, boxes, self.output_dir, split, stem,
+                                      self.saved_images)
+            except (OSError, ValueError, cv2.error) as exc:
+                # Never lose a committed training image/label pair because its
+                # lower-resolution dashboard preview failed.
+                self.get_logger().warning(f"Live label preview failed: {exc}")
+            finally:
+                self.last_timings['preview_ms'] = (
+                    time.perf_counter() - preview_t0) * 1000.0
+        else:
+            self.last_timings['preview_ms'] = 0.0
         self.pre_teleport_crc = None
         self.candidate_render_crc = None
         self.render_sync_attempts = 0
@@ -1309,6 +1318,7 @@ class FastYoloDatasetCapture(Node):
             'finished_wall': finished_wall,
             'run_config': {
                 'simulation_rtf_cap': self.simulation_rtf_cap,
+                'capture_preview_every_n': self.capture_preview_every_n,
                 'camera': manifest.get('camera'),
                 'scene_yolo': manifest.get('scene_yolo'),
                 'shuttle_layout_sha256': self.shuttle_layout_sha256,
