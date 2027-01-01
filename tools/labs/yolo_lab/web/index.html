@@ -3109,7 +3109,8 @@ init().catch(e=>notify(e.message,true));
         group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]),
         group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']])
       ];
-      experimentGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='experiment'));      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
+      experimentGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='experiment'));
+      group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
     }else if(lab==='mesh'){
