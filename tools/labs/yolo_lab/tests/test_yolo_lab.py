@@ -631,17 +631,27 @@ class YoloLabTests(unittest.TestCase):
             self.assertNotIn(f'id="{setting}"',scene)
         for setting in ("validation_imgsz","validation_batch","confidence","live_imgsz"):
             self.assertIn(f'id="{setting}"',comparison)
-        for control in ("saveDatasetSettings","saveTrainingSettings",
-                        "saveComparisonSettings","datasetChecks","deleteAllDatasets",
-                        "datasetManagerStatus","trainingDatasetSelection","modelChecks",
-                        "deleteSelectedModels","deleteAllModels","modelManagerStatus",
-                        "compareModelA","compareModelB","compareValidate",
-                        "compareStartLive","compareStop",
+        for control in ("loadYoloYaml","saveYolo","publishModelControl",
+                        "publishModel","publishModelButton","datasetChecks",
+                        "deleteAllDatasets","datasetManagerStatus",
+                        "trainingDatasetSelection","modelChecks","deleteSelectedModels",
+                        "deleteAllModels","modelManagerStatus","compareModelA","compareModelB",
+                        "compareValidate","compareStartLive","compareStop",
                         "cmpAPlotConfusion","cmpAPlotConfusionNormalized",
                         "cmpAPlotPR","cmpAPlotF1","cmpAPlotPrecision","cmpAPlotRecall",
                         "cmpBPlotConfusion","cmpBPlotConfusionNormalized",
                         "cmpBPlotPR","cmpBPlotF1","cmpBPlotPrecision","cmpBPlotRecall"):
             self.assertIn(f'id="{control}"',page)
+        for control in ("loadYoloYaml","saveYolo"):
+            self.assertEqual(page.count(f'id="{control}"'),1)
+        for obsolete in ("loadDatasetYaml","loadTrainingYaml","loadComparisonYaml",
+                         "saveDatasetSettings","saveTrainingSettings",
+                         "saveComparisonSettings"):
+            self.assertNotIn(f'id="{obsolete}"',page)
+        self.assertIn("const config=yoloForm()",page)
+        self.assertIn('post("/api/config/yolo/save",config)',page)
+        self.assertIn("const sharedConfigGroup=group(null,[",page)
+        self.assertIn("publishControl",page)
         self.assertNotIn('id="saveValidationSettings"',page)
         self.assertNotIn('id="saveLiveSettings"',page)
         self.assertNotIn('id="comparisonPlot"',page)
