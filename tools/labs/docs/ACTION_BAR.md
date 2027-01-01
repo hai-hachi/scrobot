@@ -48,7 +48,7 @@ starts a multi-pose or multi-trial batch.
 
 | Lab / page | Session | Lab Action | Configuration | Viewers | Utilities |
 |---|---|---|---|---|---|
-| Lighting | Start Sim; Stop Sim | — | Save YAML; Load YAML; Publish | Gazebo | — |
+| Lighting | Start Sim; Stop Sim | — | Save YAML; Publish | Gazebo | — |
 | Mobility | Start Sim; Stop Sim; Restart Sim | Run; Cancel | Save YAML; Publish | Gazebo | Save Result; Export CSV; Export JSON; Import CSV; Restore Data |
 | Odometry | Start Sim; Stop Sim; Restart Sim | Run; Cancel | Save YAML; Publish; Nominal Preset | Gazebo | Save Result |
 | Camera & AprilTags — Camera tab | Start Sim; global Stop Sim | — | Save YAML; Publish | Gazebo | Export JSON |
