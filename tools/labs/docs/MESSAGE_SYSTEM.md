@@ -285,13 +285,12 @@ The shared notification box and action-feedback adapters are now in place:
 - Mesh benchmark progress remains in Experiment Status. One-shot audit/action
   confirmations and errors use Notifications.
 
-Remaining status-model work is separate from the notice presentation:
+S6 first review pass — status-model changes:
 
-- Nav2 Tracker now sends controller errors and ROS-domain conflicts to keyed Infrastructure messages. Its experiment slot still includes ROS-domain context during a trial and readiness while idle; keep remaining infrastructure context separate.
-- Nav2 Integration still combines simulation, trial and batch state in its
-  action-state/publish-state fields. Batch progress is the foreground task;
-  simulation health and static comparison context should remain separate.
-- Mission Case A now reports active and terminal batch state. Configuration-save and case-selection handlers still write contextual information into the action slot; keep those facts local. Cases B/C are reserved, not implemented acceptance workflows.
+- Nav2 Tracker retains keyed controller/domain Infrastructure messages. Its experiment slot presents FollowPath or batch progress, and saved-group inspection context stays beside the group browser.
+- Nav2 Integration displays batch/trial progress and recorded-run counts. The Controllers card owns the comparison context, while Infrastructure owns simulation health.
+- Mission Case A retains active and terminal batch state across case-tab selection and configuration actions. Save/load feedback stays in its configuration card and Notification channel. Cases B/C remain reserved.
+- Planner displays planning/live-replan progress and run ID; the production planner is shown in the Planning card. Performance displays benchmark-only progress or idle state.
 - Some configuration provenance and prerequisites remain in hero or panel
   paragraphs. Keep them local to their owning controls rather than promoting
   every hint into a global alert.
@@ -310,10 +309,8 @@ Remaining status-model work is separate from the notice presentation:
 ## Remaining migration order
 
 1. Validate the shared notice box in the browser regression at FHD, QHD and narrow viewports, including a multiline ROS startup error.
-2. Finish separating Tracker idle/readiness and ROS-domain context from FollowPath progress; preserve the existing keyed controller/domain messages.
-3. Separate Nav2 Integration simulation lifecycle, batch progress and static comparison context.
-4. Keep Mission Case A batch progress in the experiment slot; move configuration and case-selection context to its own controls.
-5. Continue moving configuration provenance and prerequisites beside their owning controls.
+2. Review the S6 native experiment slots with actual idle, running, cancelled and completed states on the workstation.
+3. Review the remaining configuration provenance and prerequisites beside their owning controls without changing backend behavior.
 
 Keep this as a semantic routing migration, not a global CSS rename. Update this audit as each lab reaches the contract.
 

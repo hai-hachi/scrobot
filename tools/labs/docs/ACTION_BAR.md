@@ -8,7 +8,7 @@ meaning; it is not a replacement for the frontend component contract in
 ## Shared contract
 
 Action bars use five groups in this order: **Session → Experiment →
-Configuration → Viewers → Other**. The shared action classifier uses explicit
+Configuration → Viewers → Other**. All eleven active dashboards now declare explicit action metadata for the reviewed controls. The shared action classifier uses explicit
 `data-sc-action-group` / `data-sc-action-order` metadata when present, then
 falls back to the compact label vocabulary. Preserve existing button IDs,
 handlers, API routes and tab ownership when changing labels or grouping.
@@ -51,7 +51,7 @@ Camera & AprilTags and YOLO controls are view-dependent. Their global Session
 and Viewer actions remain available as defined by the page. Nav2's Planner,
 Tracker and Integration are separate pages served by one Nav2 backend session.
 
-YOLO also has a persistent configuration group (Load YAML, Save YAML, selected model and explicit Publish) across its tabs; stage-local actions remain in their owning tab. The inventory above records the compact target labels, not necessarily the raw pre-adapter HTML. See [CONTRACT_STATUS.md](CONTRACT_STATUS.md) for the reviewed baseline.
+YOLO also has a persistent configuration group (Load YAML, Save YAML, selected model and explicit Publish) across its tabs; stage-local actions remain in their owning tab. The inventory above records the compact target labels, not necessarily the raw pre-adapter HTML. Current authored control ownership is recorded in `../tests/action_bar_contract.json`; pane-specific grouping and existing compound publication controls are retained. See [CONTRACT_STATUS.md](CONTRACT_STATUS.md) for the reviewed baseline.
 
 ## Status slot
 

@@ -1439,16 +1439,14 @@ function showStatus(s){
   $('stack-dot').classList.toggle('on',running);
   $('stack-state').textContent=running?'Simulation running':'Simulation stopped';
   const experimentSlot=$('batch-progress');
-  const lastBatchFinished=experimentSlot.textContent.startsWith('Batch finished');
-  const lastBatchCancelled=experimentSlot.textContent.startsWith('Batch cancelled');
   const terminal=['success','error','cancelled'].includes(s.summary?.status);
   if(batchRunning){
     $('action-state').textContent=trial?phaseProgress(s):'Batch running';
   }else if(trial){
     $('action-state').textContent=phaseProgress(s);
     experimentSlot.textContent=compactRunLabel(s.run_name,s.summary||s.live||{});
-  }else if(lastBatchFinished||lastBatchCancelled){
-    $('action-state').textContent=lastBatchCancelled?'Batch cancelled':'Batch finished';
+  }else if(lastBatchOutcome){
+    $('action-state').textContent=lastBatchOutcome;
   }else{
     $('action-state').textContent=terminal?'Tracking · '+s.summary.status:'No active experiment';
     experimentSlot.textContent=terminal?compactRunLabel(s.run_name,s.summary):'—';
@@ -2104,7 +2102,7 @@ const BATCH_PATHS=[
   ['right_angles','Rect'],['curve','Sine']
 ];
 let batchSelected=new Set(['Current|straight']);
-let batchRunning=false,batchCancel=false,batchItems=[];
+let batchRunning=false,batchCancel=false,batchItems=[],lastBatchOutcome=null;
 function batchControllers(){
   return [...document.querySelectorAll('.controller-run-check:checked')].map(x=>x.value);
 }
@@ -2182,6 +2180,7 @@ async function runBatch(){
     notify('Limit a batch to 200 trials.',true);return;
   }
   batchRunning=true;batchCancel=false;batchItems=[];
+  lastBatchOutcome=null;
   $('action-state').textContent='Batch running';
   $('batch-progress').textContent='Preparing trials…';
   $('run').disabled=true;setButtons();
@@ -2245,13 +2244,18 @@ async function runBatch(){
       }
       await history();
     }
+    lastBatchOutcome=batchCancel?'Batch cancelled':'Batch finished';
     $('batch-progress').textContent=batchCancel?
       'Batch cancelled · '+batchItems.length+'/'+planned.length+' completed':
       'Batch finished · '+batchItems.filter(x=>x.status==='success').length+
       '/'+planned.length+' successful';
   }finally{
     batchRunning=false;
-    $('action-state').textContent=batchCancel?'Batch cancelled':'Batch finished';
+    if(!lastBatchOutcome){
+      lastBatchOutcome='Batch interrupted';
+      $('batch-progress').textContent='Final summary unavailable · see batch results';
+    }
+    $('action-state').textContent=lastBatchOutcome;
     setButtons();
     performanceBatchId=batchId;
     renderBatchMatrix();await history();
