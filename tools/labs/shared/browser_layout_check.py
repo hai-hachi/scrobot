@@ -249,6 +249,13 @@ def run(labs, screenshots=None, chromium=None):
                             assert bar["status"]["right"] <= bar["actions"]["left"] + 1, result
                         else:
                             assert bar["status"]["bottom"] <= bar["actions"]["top"] + 1, result
+                    ownership = page.locator(".sc-actionbar button[data-sc-action-group]").evaluate_all(
+                        """buttons => buttons.filter(b => b.getClientRects().length > 0).map(b => ({
+                            id:b.id, declared:b.dataset.scActionGroup,
+                            rendered:b.closest('.sc-action-cluster')?.dataset.scGroup
+                        }))""")
+                    assert ownership, (lab, width, "No explicit visible action controls")
+                    assert all(b["declared"] == b["rendered"] for b in ownership), (lab, width, ownership)
                     assert not errors, result
                     assert result["ready"] and not result["ready"]["missingIds"], result
                     assert not result["missing"] and not result["duplicates"], result

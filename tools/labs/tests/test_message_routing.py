@@ -39,3 +39,21 @@ class MessageRoutingTests(unittest.TestCase):
                 surface = PageSurface()
                 surface.feed((LABS / page["html"]).read_text(encoding="utf-8"))
                 self.assertFalse(any("sc-hub-toolbar" in classes for classes in surface.footers))
+
+    def test_native_experiment_slots_keep_context_outside_footer(self):
+        for page in ("nav2_lab/planning", "nav2_lab/tracking", "nav2_lab/integration", "mission_lab"):
+            with self.subTest(page=page):
+                html = (LABS / page / "web/index.html").read_text(encoding="utf-8")
+                footer = html.split('<footer class="actionbar sc-actionbar">', 1)[1].split("</footer>", 1)[0]
+                self.assertIn('class="sc-experiment-heading"', footer)
+                self.assertIn('class="sc-experiment-detail"', footer)
+                self.assertIn('No active experiment', footer)
+                if page.endswith("/planning"):
+                    self.assertNotIn('id="publish-state"', footer)
+                    self.assertIn('id="publish-state"', html)
+                if page.endswith("/tracking"):
+                    self.assertNotIn('id="inspected-group-context"', footer)
+                    self.assertIn('id="inspected-group-context"', html)
+                if page.endswith("/integration"):
+                    self.assertNotIn('id="comparison-context"', footer)
+                    self.assertIn('id="comparison-context"', html)

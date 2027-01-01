@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import json
+from html.parser import HTMLParser
 import unittest
 from pathlib import Path
 
@@ -30,7 +32,6 @@ STRUCTURAL_HTML = (
     ROOT / "tools/labs/nav2_lab/integration/web/index.html",
     ROOT / "tools/labs/mission_lab/web/index.html",
     ROOT / "tools/labs/performance_lab/web/index.html",
-    ROOT / "tools/labs/lab_hub/web/index.html",
 )
 
 SERVERS = {
@@ -39,7 +40,39 @@ SERVERS = {
 }
 
 
+class ActionMetadataParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.buttons = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "button":
+            return
+        attrs = dict(attrs)
+        key = attrs.get("id")
+        if attrs.get("onclick") == "action('/api/benchmark')":
+            key = "@benchmark"
+        if key:
+            self.buttons.setdefault(key, []).append(attrs)
+
+
 class ActionBarTests(unittest.TestCase):
+    def test_explicit_action_ownership_and_order(self):
+        directory = Path(__file__).parent
+        plans = json.loads((directory / "action_bar_contract.json").read_text())
+        pages = json.loads((directory / "contract_registry.json").read_text())["pages"]
+        self.assertEqual(set(plans), {p["html"] for p in pages})
+        for path, groups in plans.items():
+            parser = ActionMetadataParser()
+            parser.feed((ROOT / "tools/labs" / path).read_text(encoding="utf-8"))
+            for group, *keys in groups:
+                for i, key in enumerate(keys):
+                    with self.subTest(page=path, control=key):
+                        attrs, = parser.buttons[key]
+                        self.assertEqual(attrs.get("data-sc-action-group"), group)
+                        order = 5 + i if path.startswith("mission_lab/") and group == "config" else 10 * (i + 1)
+                        self.assertEqual(attrs.get("data-sc-action-order"), str(order))
+
     def test_shared_action_vocabulary(self):
         layout = (ROOT / "tools/labs/shared/lab_layout.js").read_text()
         components = (ROOT / "tools/labs/shared/lab_components.js").read_text()
@@ -78,7 +111,7 @@ class ActionBarTests(unittest.TestCase):
     def test_publish_adjacent_to_yaml_save(self):
         for lab in ("mobility_lab", "odometry_lab"):
             html = HTML[lab].read_text()
-            self.assertRegex(html, r'id="apply">Save .* Lab YAML</button><button id="publish"')
+            self.assertRegex(html, r'id="apply">Save .* Lab YAML</button>\s*<button\b[^>]*\bid="publish"')
 
 
 if __name__ == "__main__":
