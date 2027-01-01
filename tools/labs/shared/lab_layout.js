@@ -272,13 +272,18 @@
         preview.classList.remove('grid');preview.classList.add('sc-stack');scene.prepend(preview);
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
-      group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
-      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
-      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
+      const configGroup=group(null,[
+        ['loadYoloYaml','Load YAML'],
+        ['saveYolo','Save YAML']
+      ]);
+      qa('button',configGroup).forEach(button=>button.dataset.scActionGroup='config');
+      // The component action-bar organizer moves this compound control into
+      // the same config cluster as Load/Save, alongside the model publication.
+      const publishControl=byId('publishModelControl');
+      if(publishControl)actions.append(publishControl);
+      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']]);
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
-      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
-      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
+      group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']]);
       group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
       const logs=fromHeading('process diagnostics',main);if(logs)diagnostics([logs]);
