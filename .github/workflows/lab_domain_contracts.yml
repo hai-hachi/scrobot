@@ -1,0 +1,217 @@
+name: Lab · Domain Contracts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    paths:
+      - 'tools/labs/**'
+      - 'src/**'
+      - 'docs/real_comparison/lighting_lab.md'
+      - '.github/workflows/lab_domain_contracts.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/labs/**'
+      - 'src/**'
+      - 'docs/real_comparison/lighting_lab.md'
+      - '.github/workflows/lab_domain_contracts.yml'
+  workflow_dispatch:
+
+jobs:
+  domain:
+    name: Lab · ${{ matrix.label }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lab: lighting
+            dir: lighting_lab
+            label: 'Lighting — scene and rendering'
+          - lab: mesh
+            dir: mesh_lab
+            label: 'Mesh — geometry and benchmark'
+          - lab: mobility
+            dir: mobility_lab
+            label: 'Mobility — drivetrain identification'
+          - lab: odometry
+            dir: odometry_lab
+            label: 'Odometry — rates and estimation'
+          - lab: camera
+            dir: camera_lab
+            label: 'Camera — RGB and AprilTags'
+          - lab: yolo
+            dir: yolo_lab
+            label: 'YOLO — dataset and training'
+          - lab: performance
+            dir: performance_lab
+            label: 'Performance — timing and profiling'
+          - lab: planner
+            dir: nav2_lab
+            label: 'Nav2 Planner — geometry and configuration'
+          - lab: tracker
+            dir: nav2_lab
+            label: 'Nav2 Tracker — control and plots'
+          - lab: integration
+            dir: nav2_lab
+            label: 'Nav2 Integration — batch and metrics'
+          - lab: mission
+            dir: mission_lab
+            label: 'Mission — Case A'
+          - lab: hub
+            dir: lab_hub
+            label: 'Hub — workspace management'
+    env:
+      PYTHONPATH: ${{ github.workspace }}/tools/labs/${{ matrix.dir }}:${{ github.workspace }}/tools/labs:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install offline test dependencies
+        run: python -m pip install pyyaml pytest numpy
+      - name: Install Camera detector dependencies
+        if: matrix.lab == 'camera'
+        run: python -m pip install opencv-contrib-python-headless
+      - name: Compile Python 3 lighting lab
+        if: matrix.lab == 'lighting'
+        run: |
+          python3 -m compileall -q tools/labs/lighting_lab
+      - name: Lighting scene, YAML, geometry and rendering contracts
+        if: matrix.lab == 'lighting'
+        run: |
+          python -m pytest -q tools/labs/lighting_lab/tests
+      - name: Lighting inline JavaScript
+        if: matrix.lab == 'lighting'
+        run: |
+          python tools/labs/tests/check_inline_js.py tools/labs/lighting_lab/index.html
+      - name: Smoke-test dashboard control initialization and actions
+        if: matrix.lab == 'lighting'
+        run: |
+          node tools/labs/lighting_lab/tests/test_dashboard_boot.js
+      - name: Generate example lighting world
+        if: matrix.lab == 'lighting'
+        run: |
+          python tools/labs/lighting_lab/tests/check_generated_scene.py
+      - name: Geometry, scene and benchmark recorder tests
+        if: matrix.lab == 'mesh'
+        run: |
+          python -m pytest -q tools/labs/mesh_lab/tests
+      - name: Syntax-check Python modules and ROS launch descriptions
+        if: matrix.lab == 'mobility'
+        run: |
+          python3 -m compileall -q tools/labs/mobility_lab src/scrobot_simulation/scripts/sim_motor_response.py src/scrobot_bringup/launch/sim.launch.py src/scrobot_control/launch/control_stack.launch.py src/scrobot_simulation/launch/mobility_lab.launch.py src/scrobot_simulation/launch/spawn_robot.launch.py src/scrobot_simulation/launch/simulation.launch.py
+      - name: Wheel Xacro XML and lab controls
+        if: matrix.lab == 'mobility'
+        run: |
+          python tools/labs/mobility_lab/tests/check_ui_and_xacro.py
+      - name: Mobility inline JavaScript
+        if: matrix.lab == 'mobility'
+        run: |
+          python tools/labs/tests/check_inline_js.py tools/labs/mobility_lab/index.html
+      - name: Headless system-identification contracts
+        if: matrix.lab == 'mobility'
+        run: |
+          python -m pytest -q tools/labs/mobility_lab/tests
+      - name: Check Python and launch syntax
+        if: matrix.lab == 'odometry'
+        run: |
+          python3 -m compileall -q tools/labs/odometry_lab src/scrobot_simulation/launch/odometry_rate_config.py src/scrobot_simulation/launch/odometry_lab.launch.py src/scrobot_simulation/launch/spawn_robot.launch.py src/scrobot_simulation/launch/simulation.launch.py src/scrobot_bringup/launch/sim.launch.py src/scrobot_localization/launch/localization.launch.py
+      - name: Xacro XML and inline browser JavaScript
+        if: matrix.lab == 'odometry'
+        run: |
+          python tools/labs/odometry_lab/tests/check_xacro.py
+          python tools/labs/tests/check_inline_js.py tools/labs/odometry_lab/index.html
+      - name: Rate and estimator contracts
+        if: matrix.lab == 'odometry'
+        run: |
+          python -m pytest -q tools/labs/odometry_lab/tests
+      - name: Camera inline JavaScript
+        if: matrix.lab == 'camera'
+        run: |
+          python tools/labs/tests/check_inline_js.py tools/labs/camera_lab/index.html
+      - name: Validate Python and startup shell
+        if: matrix.lab == 'camera'
+        run: |
+          python -m compileall -q tools/labs/camera_lab src/scrobot_simulation/launch/simulation.launch.py src/scrobot_simulation/launch/spawn_robot.launch.py src/scrobot_debug/launch/yolo_dataset_capture.launch.py
+          bash -n tools/labs/camera_lab/start.sh
+      - name: Generated scene, camera and tag contracts
+        if: matrix.lab == 'camera'
+        run: |
+          python -m pytest -q tools/labs/camera_lab/tests
+      - name: Standalone scene, YAML and workflow contracts
+        if: matrix.lab == 'yolo'
+        run: |
+          python -m pytest -q tools/labs/yolo_lab/tests
+      - name: Compile Performance Lab Python sources
+        if: matrix.lab == 'performance'
+        run: |
+          python -m compileall -q tools/labs/performance_lab src/scrobot_bringup/launch/sim.launch.py
+      - name: Check browser JavaScript syntax
+        if: matrix.lab == 'performance'
+        run: |
+          node --check tools/labs/performance_lab/web/app.js
+      - name: Test clock timebases, full-stack wiring and safe settings
+        if: matrix.lab == 'performance'
+        run: |
+          python -m pytest -q tools/labs/performance_lab/tests
+      - name: Compile Nav2 Lab Python sources
+        if: matrix.lab == 'planner'
+        run: |
+          python -m compileall -q tools/labs/nav2_lab
+      - name: Planner and common Nav2 configuration and geometry
+        if: matrix.lab == 'planner'
+        run: |
+          node --check tools/labs/nav2_lab/planning/web/app.js
+          node --check tools/labs/nav2_lab/shared/rtf_control.js
+          python -m pytest -q tools/labs/nav2_lab/tests tools/labs/nav2_lab/planning/tests
+      - name: Tracker browser JavaScript syntax
+        if: matrix.lab == 'tracker'
+        run: |
+          node --check tools/labs/nav2_lab/tracking/web/app.js
+          node --check tools/labs/nav2_lab/tracking/web/chart_scales.js
+          node --check tools/labs/nav2_lab/tracking/web/timeline_geometry.js
+          node --check tools/labs/nav2_lab/tracking/web/math_formulas.js
+      - name: Test Tracker multi-run plot and timeline geometry
+        if: matrix.lab == 'tracker'
+        run: |
+          node --test tools/labs/nav2_lab/tracking/tests/test_chart_scales.cjs
+          node --test tools/labs/nav2_lab/tracking/tests/test_timeline_geometry.cjs
+          node --test tools/labs/nav2_lab/tracking/tests/test_math_formulas.cjs
+          node --test tools/labs/nav2_lab/tracking/tests/test_pose_presets.cjs
+          node --test tools/labs/nav2_lab/tracking/tests/test_group_scoring.cjs
+      - name: Tracking and shared Nav2 RTF contracts
+        if: matrix.lab == 'tracker'
+        run: |
+          python -m pytest -q tools/labs/nav2_lab/tracking/tests
+      - name: Compile integration Python
+        if: matrix.lab == 'integration'
+        run: |
+          python -m compileall -q tools/labs/nav2_lab/integration tools/labs/nav2_lab/planning/web_server.py
+      - name: Check integration browser JavaScript
+        if: matrix.lab == 'integration'
+        run: |
+          node --check tools/labs/nav2_lab/integration/web/app.js
+      - name: Integration configuration, metrics, scorecard and layout
+        if: matrix.lab == 'integration'
+        run: |
+          python -m pytest -q tools/labs/nav2_lab/integration/tests
+      - name: Case A backend, diagnostics, batch and configuration contracts
+        if: matrix.lab == 'mission'
+        run: |
+          python -m pytest -q tools/labs/tests/test_mission_lab.py
+      - name: Workspace management and HTTP contracts
+        if: matrix.lab == 'hub'
+        run: |
+          python -m compileall -q tools/labs/lab_hub tools/labs/shared
+          node --check tools/labs/lab_hub/web/app.js
+          python -m pytest -q tools/labs/lab_hub/tests
