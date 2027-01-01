@@ -2898,11 +2898,11 @@ init().catch(e=>notify(e.message,true));
       }
       ['datasetPane','trainPane'].forEach(id=>{const pane=byId(id);if(pane)qa(':scope > .grid',pane).forEach(n=>n.classList.add('sc-two'));});
       group('#yoloPane',[['saveYolo','Save YAML']]);
-      group('#datasetPane',[['saveDatasetSettings','Save YAML']]);
-      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']]);
-      group('#trainPane',[['saveTrainingSettings','Save YAML']]);
+      group('#datasetPane',[['saveDatasetSettings','Save Settings']]);
+      group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel Capture'],['startInspect','Inspect'],['stopInspect','Cancel Inspect']]);
+      group('#trainPane',[['saveTrainingSettings','Save Settings']]);
       group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]);
-      group('#comparePane',[['saveValidationSettings','Save YAML'],['saveLiveSettings','Save YAML']]);
+      group('#comparePane',[['saveValidationSettings','Save Validation'],['saveLiveSettings','Save Live']]);
       group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Start Compare'],['compareStop','Stop Compare']]);
       group(null,[['startScene','Start Sim'],['stopScene','Stop Sim'],['restartScene','Restart Sim']]);
       group(null,[['toggleGui','Gazebo']]);
@@ -3043,6 +3043,25 @@ init().catch(e=>notify(e.message,true));
     if(group&&load&&!group.contains(load))group.prepend(load);
     const restart=document.getElementById("restartScene");
     if(restart)restart.textContent="Restart Lab";
+
+    // Shared action-bar routing assigns generic labels. Keep YAML actions
+    // consistent without modifying the synchronized shared layout source.
+    for(const [id,label] of [
+      ["saveDatasetSettings","Save YAML"],
+      ["saveTrainingSettings","Save YAML"],
+      ["saveValidationSettings","Save YAML"],
+      ["saveLiveSettings","Save YAML"],
+      ["cancelDataset","Cancel"]
+    ]){
+      const button=document.getElementById(id);
+      if(button)button.textContent=label;
+    }
+
+    // Return Inspector to the sample selector row after shared action routing.
+    const inspect=document.getElementById("startInspect");
+    const controls=document.querySelector("#inspectionWorkspace .inspection-run-controls");
+    if(inspect&&controls&&inspect.parentElement!==controls)controls.append(inspect);
+
     const status=document.querySelector(".sc-experiment-status");
     const sceneMessage=document.getElementById("sceneStatus");
     if(status&&sceneMessage&&sceneMessage.parentElement!==status)status.append(sceneMessage);
