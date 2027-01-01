@@ -124,6 +124,30 @@ class WorkflowTests(unittest.TestCase):
                 self.assertTrue((place/"dataset_world.sdf").exists())
                 self.assertTrue((place/"datasets"/result["dataset"]).is_dir())
 
+    def test_active_capture_stays_listed_before_data_yaml_is_written(self):
+        fake = FakeLab()
+        w = workflow.Workflow(fake)
+        with tempfile.TemporaryDirectory() as td:
+            datasets = pathlib.Path(td)/"datasets"
+            name = "dataset_Jan01_01"
+            folder = datasets/name
+            folder.mkdir(parents=True)
+            w.dataset = name
+            w.capture_directory = folder
+            fake.processes["capture"] = mock.Mock(poll=lambda: None)
+            with mock.patch.object(workflow,"DATAROOT",datasets):
+                # The collector has not initialized the dataset's data.yaml yet.
+                self.assertFalse((folder/"data.yaml").exists())
+                self.assertIn(name,w.datasets())
+                self.assertEqual(w.current_dataset(),folder)
+                self.assertEqual(w.dataset,name)
+
+                # Once capture stops, an incomplete directory is not treated
+                # as a completed/managed dataset.
+                fake.processes["capture"].poll = lambda: 0
+                self.assertEqual(w.datasets(),[])
+                self.assertIsNone(w.current_dataset())
+
     def test_inspection_stops_gazebo_and_ros_before_offline_check(self):
         fake=FakeLab()
         name="dataset_Nov14_01"
