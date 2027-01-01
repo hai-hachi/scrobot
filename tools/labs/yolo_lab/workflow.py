@@ -403,6 +403,9 @@ class Workflow:
                 "ros2", "run", "ros_gz_bridge", "parameter_bridge",
                 "--ros-args", "-p",
                 f"config_file:={HERE/'assets/yolo_dataset_bridge.yaml'}"])
+            self.lab.launch("pose_service_bridge", [
+                "ros2", "run", "ros_gz_bridge", "parameter_bridge",
+                f"/world/yolo_dataset/set_pose@ros_gz_interfaces/srv/SetEntityPose"])
             capture = [
                 sys.executable, str(SCRIPTS / "dataset_capture.py"),
                 "--ros-args", "-p", "use_sim_time:=true",
