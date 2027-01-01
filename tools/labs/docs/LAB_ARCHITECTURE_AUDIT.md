@@ -329,8 +329,37 @@ The shared frontend work has since made the following decisions explicit:
   Case B / Case C orchestration and richer cross-case comparison remain
   future scope; they must not be presented as implemented.
 
+## Current frontend standard — 1 January 2027
+
+The decisions recorded under 23 December 2026 are historical. The following
+current rules supersede the older five-group action taxonomy and the
+approximately-half-width desktop status slot:
+
+- The action bar reserves exactly 25% of its full desktop width for the
+  two-line Experiment Status area. Its divider is fixed at the 25% boundary;
+  the remaining 75% is for action groups. At narrow widths the status area
+  stacks above the horizontally scrollable action row.
+- The visual action-group order is **Session → Lab Action → Configuration →
+  Viewers**, followed by optional **Utilities**. Configuration order is
+  **Save YAML → Load YAML → Publish**; Gazebo precedes optional RViz.
+- The shared page shell keeps the same masthead, title/description toggle,
+  speed-cap card when applicable, Infrastructure card and telemetry structure
+  across labs. Applicable status badges stay aligned in the masthead's
+  top-right cluster.
+- Infrastructure uses one shared card anatomy; all labs use the same
+  two-tier action-bar message, status-badge geometry and colored notification
+  treatment.
+- Visual standards (color, typography, spacing, borders and control geometry)
+  remain shared. Workspace composition stays flexible: use narrow cards,
+  side-by-side related cards and stacked fields/sliders/dropdowns where they
+  make better use of the available width without harming readability.
+- This is a documentation/design contract, not evidence that every existing
+  lab implementation has already been migrated. The lab pages remain
+  untouched by this documentation update.
+
 The action-bar inventory is maintained in `ACTION_BAR.md`; detailed component
-and layout requirements remain in `FRONTEND.md`. The CI workflow guide at
+and layout requirements remain in `FRONTEND.md`; message ownership and visual
+routing remain in `MESSAGE_SYSTEM.md`. The CI workflow guide at
 `docs/ci/README.md` remains the authority for workflow triggers, checks and
 validation evidence.
 
