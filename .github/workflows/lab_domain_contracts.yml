@@ -65,9 +65,6 @@ jobs:
           - lab: mission
             dir: mission_lab
             label: 'Mission — Case A'
-          - lab: hub
-            dir: lab_hub
-            label: 'Hub — workspace management'
     env:
       PYTHONPATH: ${{ github.workspace }}/tools/labs/${{ matrix.dir }}:${{ github.workspace }}/tools/labs:${{ github.workspace }}
     steps:
@@ -209,9 +206,3 @@ jobs:
         if: matrix.lab == 'mission'
         run: |
           python -m pytest -q tools/labs/tests/test_mission_lab.py
-      - name: Workspace management and HTTP contracts
-        if: matrix.lab == 'hub'
-        run: |
-          python -m compileall -q tools/labs/lab_hub tools/labs/shared
-          node --check tools/labs/lab_hub/web/app.js
-          python -m pytest -q tools/labs/lab_hub/tests

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline server-entrypoint and HTTP dashboard boot smoke tests.
 
-These tests exercise the same Python entrypoints used by the Lab Hub, but
+These tests exercise standalone Python entrypoints and
 serve the real HTTP handlers without constructing a ROS/Gazebo runtime. Live
 simulation startup is intentionally left to a sourced Jazzy workstation.
 """
@@ -62,10 +62,6 @@ LABS = {
     "mission": {
         "entry": "tools/labs/mission_lab/server.py",
         "paths": ("/", "/style.css", "/mission-style.css", "/app.js"),
-    },
-    "hub": {
-        "entry": "tools/labs/lab_hub/server.py",
-        "paths": ("/", "/app.js", "/style.css"),
     },
 }
 
@@ -156,7 +152,7 @@ class LabServerBootSmokeTests(unittest.TestCase):
 
     def test_package_style_server_entrypoints_boot_without_launcher_pythonpath(self):
         # Every entrypoint must work with only the repository root on
-        # PYTHONPATH. The Hub's helper must not be required for imports.
+        # PYTHONPATH. No launcher helper must be required for imports.
         for key in LABS:
             with self.subTest(lab=key):
                 entry = ROOT / LABS[key]["entry"]

@@ -110,7 +110,6 @@ class ProcessTests(unittest.TestCase):
             "tools/labs/mesh_lab/server.py",
             "tools/labs/mission_lab/server.py",
             "tools/labs/nav2_lab/planning/web_server.py",
-            "tools/labs/lab_hub/server.py",
         )
         for relative in entrypoints:
             with self.subTest(entrypoint=relative):

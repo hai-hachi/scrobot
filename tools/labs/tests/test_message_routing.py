@@ -33,9 +33,9 @@ class MessageRoutingTests(unittest.TestCase):
                 self.assertEqual(surface.body.get("data-sc-message-prototype"),
                                  page["messages"])
 
-    def test_hub_toolbar_does_not_own_experiment_status(self):
-        hub = next(page for page in PAGES if page["key"] == "hub")
-        surface = PageSurface()
-        surface.feed((LABS / hub["html"]).read_text(encoding="utf-8"))
-        self.assertTrue(any("sc-hub-toolbar" in classes for classes in surface.footers))
-        self.assertFalse(any("sc-actionbar" in classes for classes in surface.footers))
+    def test_retired_hub_toolbar_is_not_authored(self):
+        for page in PAGES:
+            with self.subTest(page=page["key"]):
+                surface = PageSurface()
+                surface.feed((LABS / page["html"]).read_text(encoding="utf-8"))
+                self.assertFalse(any("sc-hub-toolbar" in classes for classes in surface.footers))

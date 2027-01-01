@@ -4,7 +4,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 LABS = ROOT / "tools" / "labs"
-NAMES = ("camera_lab", "configs", "lab_hub", "lighting_lab",
+NAMES = ("camera_lab", "configs", "lighting_lab",
          "mesh_lab", "mobility_lab", "mission_lab", "nav2_lab", "odometry_lab",
          "performance_lab", "shared", "tests", "yolo_lab")
 
@@ -16,7 +16,7 @@ class CanonicalLabPaths(unittest.TestCase):
                 self.assertTrue((LABS / name).is_dir())
 
     def test_legacy_aliases_are_absent(self):
-        for name in (*NAMES, "LAB_CONFIGS.md", "lab_configs.py", "log_text.py",
+        for name in (*NAMES, "lab_hub", "LAB_CONFIGS.md", "lab_configs.py", "log_text.py",
                      "stm32_drive_test.py"):
             with self.subTest(name=name):
                 path = ROOT / "tools" / name

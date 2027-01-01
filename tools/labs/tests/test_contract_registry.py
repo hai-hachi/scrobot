@@ -8,7 +8,7 @@ import unittest
 import yaml
 from pathlib import Path
 
-from tools.labs.lab_hub.catalog import LABS
+from tools.labs.catalog import LABS
 from tools.labs.shared.lab_configs import FILES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ REGISTRY = json.loads(Path(__file__).with_name("contract_registry.json").read_te
 
 
 class ContractRegistryTests(unittest.TestCase):
-    def test_backend_inventory_matches_hub_catalog(self):
+    def test_backend_inventory_matches_standalone_catalog(self):
         backends = {b["key"]: b for b in REGISTRY["backends"]}
         self.assertEqual(len(backends), len(REGISTRY["backends"]))
         self.assertEqual(set(backends), {lab.key for lab in LABS})
@@ -29,6 +29,11 @@ class ContractRegistryTests(unittest.TestCase):
         keys = [key for b in REGISTRY["backends"] for key in b["owned_yaml"]]
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(set(keys), set(FILES))
+
+    def test_hub_is_retired(self):
+        path = ROOT / 'lab_hub'
+        self.assertFalse(path.exists() or path.is_symlink())
+        self.assertTrue(all(p['backend'] for p in REGISTRY['pages']))
 
     def test_domain_jobs_cover_all_active_pages(self):
         jobs = REGISTRY["domain_jobs"]
@@ -55,9 +60,6 @@ class ContractRegistryTests(unittest.TestCase):
                 self.assertIn(2560, page["viewport_widths"])
                 if page["key"] == "mission":
                     self.assertEqual(set(page["viewport_widths"]), {1920, 2560})
-                if page["key"] == "hub":
-                    self.assertIsNone(page["backend"])
-                    self.assertEqual(page["actions"], "hub_toolbar")
         self.assertEqual({p["key"] for p in pages if p["backend"] == "nav2"},
                          {"planner", "tracker", "integration"})
 

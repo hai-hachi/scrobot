@@ -247,22 +247,6 @@
         1920,
         2560
       ]
-    },
-    {
-      "key": "hub",
-      "backend": null,
-      "html": "lab_hub/web/index.html",
-      "actions": "hub_toolbar",
-      "messages": "workspace",
-      "results": "read_only_index",
-      "viewport_widths": [
-        390,
-        768,
-        1024,
-        1440,
-        1920,
-        2560
-      ]
     }
   ],
   "domain_jobs": [
@@ -276,7 +260,6 @@
     "planner",
     "tracker",
     "integration",
-    "mission",
-    "hub"
+    "mission"
   ]
 }

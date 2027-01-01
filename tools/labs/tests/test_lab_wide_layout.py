@@ -15,14 +15,6 @@ class LabWideLayoutTests(unittest.TestCase):
         self.assertIn("@media(min-width:1900px)",css)
         self.assertIn("grid-template-columns:minmax(350px,min(27vw,560px))",css)
 
-    def test_hub_is_fluid_and_four_groups_use_grid(self):
-        css=self._css("tools/labs/lab_hub/web/style.css")
-        self.assertIn("#hub-view-root{width:100%;max-width:none",css)
-        self.assertNotIn(".content{",css)
-        self.assertNotIn(".actionbar{",css)
-        self.assertIn(".group-cards{grid-template-columns:repeat(4,minmax(0,1fr))}",css)
-        self.assertIn(".recipes{grid-template-columns:repeat(5,minmax(0,1fr))}",css)
-
     def test_nav2_content_and_actionbars_fill_width(self):
         for path,marker in (
             ("tools/labs/nav2_lab/planning/web/style.css",".planner-lab .sc-shell main.sc-content{width:100%;max-width:none"),

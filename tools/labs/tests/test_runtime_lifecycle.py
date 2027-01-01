@@ -30,7 +30,6 @@ STRUCTURAL_HTML = (
     ROOT / "tools/labs/nav2_lab/integration/web/index.html",
     ROOT / "tools/labs/mission_lab/web/index.html",
     ROOT / "tools/labs/performance_lab/web/index.html",
-    ROOT / "tools/labs/lab_hub/web/index.html",
 )
 
 SERVERS = {
@@ -58,7 +57,7 @@ class RuntimeLifecycleTests(unittest.TestCase):
         self.assertIn('"use_sim_time:=true","headless:=true"', performance)
 
     def test_opening_workspace_does_not_start_simulation(self):
-        """A Hub-launched backend is idle until its lab receives Start Simulation."""
+        """A standalone backend is idle until it receives Start Simulation."""
         lighting_server = (ROOT / "tools/labs/lighting_lab/server.py").read_text()
         lighting_runtime = (ROOT / "tools/labs/lighting_lab/backend/runtime.py").read_text()
         self.assertIn("auto_start=False", lighting_server)
@@ -85,10 +84,6 @@ class RuntimeLifecycleTests(unittest.TestCase):
         self.assertIn("def start_simulation(self):", odometry_runtime)
         self.assertIn('"/api/simulation/start"', (ROOT / "tools/labs/odometry_lab/backend/http_api.py").read_text())
 
-        hub_runtime = (ROOT / "tools/labs/lab_hub/runtime.py").read_text()
-        self.assertIn("lab.entrypoint), '--no-browser'", hub_runtime)
-        self.assertIn("Opening a workspace starts only its web backend", hub_runtime)
-
     def test_mesh_both_launch_profiles_are_headless(self):
         script = (ROOT / "tools/labs/mesh_lab/backend/runtime.py").read_text()
         self.assertEqual(script.count('"headless:=true"'), 2)
@@ -106,7 +101,6 @@ class RuntimeLifecycleTests(unittest.TestCase):
             "Mission": "tools/labs/mission_lab/backend/runtime.py",
             "Nav2 Planner": "tools/labs/nav2_lab/planning/backend/runtime.py",
             "Nav2 Tracker": "tools/labs/nav2_lab/tracking/service.py",
-            "Lab Hub": "tools/labs/lab_hub/runtime.py",
         }
         for label, path in modules.items():
             with self.subTest(runtime=label):

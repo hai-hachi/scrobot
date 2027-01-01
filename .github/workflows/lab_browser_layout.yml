@@ -9,7 +9,6 @@ on:
   pull_request:
     paths:
       - 'tools/labs/shared/**'
-      - 'tools/labs/lab_hub/**'
       - 'tools/labs/nav2_lab/**'
       - 'tools/labs/mission_lab/**'
       - 'tools/labs/tests/**'
@@ -25,7 +24,6 @@ on:
     branches: [main]
     paths:
       - 'tools/labs/shared/**'
-      - 'tools/labs/lab_hub/**'
       - 'tools/labs/nav2_lab/**'
       - 'tools/labs/mission_lab/**'
       - 'tools/labs/tests/**'
@@ -66,7 +64,7 @@ jobs:
         run: python tools/labs/shared/tests/browser_shell_contract.py
       - name: Check shared Action Bar and publish control spacing
         run: python tools/labs/shared/tests/browser_components.py
-      - name: Check full-width Hub, Nav2 and Mission spacing from mobile to 2K without ROS
+      - name: Check full-width Nav2 and Mission spacing from mobile to 2K without ROS
         run: python tools/labs/shared/tests/browser_wide_layout.py --screenshots /tmp/lab-layout-review
       - name: Record exact reviewed source
         if: always()

@@ -1,13 +1,6 @@
-"""Stable ownership map for the SCROBOT Laboratory Hub.
-
-An entry is a standalone backend, not an experiment or a ROS node.  Nav2's
-three pages intentionally share one server and resource lease.
-"""
+"""Standalone lab inventory; Nav2 pages share one backend."""
 from __future__ import annotations
 from dataclasses import dataclass
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[3]
 
 @dataclass(frozen=True)
 class Lab:
@@ -53,29 +46,3 @@ LABS = (
 )
 BY_KEY = {lab.key: lab for lab in LABS}
 GROUPS = ('World', 'Robot', 'Perception', 'Navigation')
-
-RECIPES = (
-    ('World', 'Lighting calibration', 'lighting', '/', 'Scene, materials and camera exposure'),
-    ('World', 'Mesh validation', 'mesh', '/', 'Visual/collision shapes and frames'),
-    ('World', 'Full-stack timing', 'performance', '/', 'ROS clock and resource benchmark'),
-    ('Robot', 'Wheel step response', 'mobility', '/', 'Wheel RPM and motor response'),
-    ('Robot', 'Odometry suite', 'odometry', '/', 'Ground truth, EKF and sensors'),
-    ('Perception', 'AprilTag sweep', 'camera', '/', 'Range/heading localization sweep'),
-    ('Perception', 'YOLO capture & train', 'yolo', '/', 'Dataset, labeling and evaluation'),
-    ('Navigation', 'Planner comparison', 'nav2', '/', 'Path/costmap experiments'),
-    ('Navigation', 'Controller comparison', 'nav2', '/tracker', 'RPP versus SMC trials'),
-    ('Navigation', 'Integration batch', 'nav2', '/integration', 'Planner/controller end-to-end runs'),
-    ('Navigation', 'Global localization', 'mission', '/', 'Case A · unknown-pose AprilTag localization'),
-)
-
-def catalog():
-    return {
-        'groups': list(GROUPS),
-        'labs': [{
-            'key': x.key, 'label': x.label, 'group': x.group, 'port': x.port,
-            'summary': x.summary, 'configs': list(x.configs),
-            'pages': [{'title': title, 'path': path} for title, path in x.pages],
-        } for x in LABS],
-        'recipes': [{'group': g, 'name': n, 'lab': lab, 'path': path, 'description': desc}
-                    for g, n, lab, path, desc in RECIPES],
-    }
