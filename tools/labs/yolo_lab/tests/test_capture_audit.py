@@ -152,8 +152,7 @@ class IntegrationContractTests(unittest.TestCase):
         world_builder = (LAB / "dataset_world.py").read_text()
         self.assertIn('std_msgs/msg/Bool', bridge)
         self.assertIn('gz.msgs.Boolean', bridge)
-        self.assertIn('std_msgs/msg/Bool', bridge)
-        self.assertIn('gz.msgs.Boolean', bridge)
+        self.assertNotIn('service_name', bridge)
         self.assertIn('tf2_msgs/msg/TFMessage', bridge)
         self.assertIn('gz.msgs.Pose_V', bridge)
         workflow = (LAB / "workflow.py").read_text()
@@ -164,6 +163,22 @@ class IntegrationContractTests(unittest.TestCase):
         self.assertIn('<publish_model_pose>true</publish_model_pose>', rig)
         self.assertIn('<topic>/yolo/camera/pose</topic>', rig)
         self.assertIn('"camera": camera', world_builder)
+
+    def test_runtime_requires_and_logs_the_pose_service_bridge(self):
+        runtime = (LAB / "backend/runtime.py").read_text()
+        web = (LAB / "web/index.html").read_text()
+        self.assertIn('pose_service_bridge_process = self.processes.get("pose_service_bridge")', runtime)
+        self.assertIn('"pose_service_bridge": {', runtime)
+        self.assertIn('"required": dataset_mode', runtime)
+        self.assertIn('"pose_service_bridge", "meter"', runtime)
+        self.assertIn('s.logs?.pose_service_bridge', web)
+
+    def test_capture_dashboard_shows_pose_and_total_attempt_timing(self):
+        web = (LAB / "web/index.html").read_text()
+        self.assertIn('id="timingPoseVerify"', web)
+        self.assertIn('id="timingAttempt"', web)
+        self.assertIn('["pose_verify_ms","timingPoseVerify"]', web)
+        self.assertIn('["attempt_ms","timingAttempt"]', web)
 
     def test_workflow_passes_the_effective_simulation_rtf_cap(self):
         source = (LAB / "workflow.py").read_text()
