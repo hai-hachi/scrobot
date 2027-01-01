@@ -91,10 +91,29 @@ class Workflow:
     def datasets(self):
         if not DATAROOT.exists():
             return []
+
+        # A newly allocated capture directory exists before the collector
+        # writes data.yaml. Keep that active run indexed so progress polling
+        # cannot discard the selection made by start_dataset().
+        active_capture_name = None
+        capture_process = self.lab.processes.get("capture")
+        active_capture = self.capture_directory
+        if (active_capture is not None and capture_process is not None
+                and capture_process.poll() is None):
+            try:
+                if (not active_capture.is_symlink()
+                        and active_capture.is_dir()
+                        and active_capture.resolve().parent == DATAROOT.resolve()
+                        and DATASET_ID.fullmatch(active_capture.name)):
+                    active_capture_name = active_capture.name
+            except OSError:
+                active_capture_name = None
+
         return [p.name for p in sorted(
             (p for p in DATAROOT.iterdir()
              if p.is_dir() and not p.is_symlink() and DATASET_ID.fullmatch(p.name)
-             and (p / "data.yaml").is_file()),
+             and ((p / "data.yaml").is_file()
+                  or p.name == active_capture_name)),
             key=lambda p: p.stat().st_mtime, reverse=True)][:100]
 
     def _next_dataset_name(self):
