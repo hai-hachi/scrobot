@@ -30,7 +30,7 @@ def _replace_model_path(content: str, model_path: str) -> str:
     """Replace exactly one production model_path scalar and preserve comments."""
     replacement = json.dumps(str(model_path), ensure_ascii=False)
     pattern = re.compile(
-        r'(?m)^([ \\t]*model_path:[ \\t]*)(?:"[^"\\r\\n]*"|\'[^\'\\r\\n]*\'|[^#\\r\\n]*)([ \\t]*(?:#.*)?)$'
+        r"""(?m)^([ \t]*model_path:[ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^#\r\n]*)([ \t]*(?:#.*)?)$"""
     )
     updated, count = pattern.subn(
         lambda match: match.group(1) + replacement + match.group(2),
@@ -125,6 +125,10 @@ def publish(
         raise ValueError("The selected model is already the production copy")
     if target.is_symlink() or metadata.is_symlink() or config_path.is_symlink():
         raise ValueError("Refusing to publish through a symbolic link")
+    if target.exists() and not target.is_file():
+        raise ValueError("Production model destination is not a regular file")
+    if metadata.exists() and not metadata.is_file():
+        raise ValueError("Production model metadata path is not a regular file")
     if not config_path.is_file():
         raise FileNotFoundError(
             f"Production detector YAML was not found: {config_path}"
@@ -152,7 +156,7 @@ def publish(
         "published_at_utc": datetime.now(timezone.utc).isoformat(),
     }
     updated_metadata = (
-        json.dumps(metadata_payload, indent=2, sort_keys=True) + "\\n"
+        json.dumps(metadata_payload, indent=2, sort_keys=True) + "\n"
     ).encode("utf-8")
     metadata_matches = original_metadata == updated_metadata
 
