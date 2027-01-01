@@ -610,9 +610,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("default_value=_production_yolo_model_default()",launch)
 
     def test_yolo_model_publish_route_validates_one_selected_checkpoint(self):
-        api=(LAB/"http_api.py").read_text()
+        api=(LAB/"backend/http_api.py").read_text()
+        server=(LAB/"server.py").read_text()
         self.assertIn('route == "/api/model/publish"',api)
         self.assertIn('set(body) != {"model"}',api)
+        self.assertIn("from yolo_lab.backend.http_api import Handler",server)
         workflow_source=(LAB/"workflow.py").read_text()
         self.assertIn("def publish_model(self, choice):",workflow_source)
         self.assertIn('return model_publish.publish(source, choice)',workflow_source)
