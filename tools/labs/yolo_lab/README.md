@@ -49,15 +49,20 @@ The server and Gazebo use ROS domain **83** and isolated Gazebo partition
 |---|---|---|
 | CAMERA Lab (read-only consumer) | `tools/labs/configs/labs/camera_lab.yaml` | YOLO RGB/depth modes, inspection scene and capture sensor |
 | Lighting Lab | `tools/labs/configs/labs/lighting_lab.yaml` | YOLO court lights, shadows, HSV materials and venue |
-| YOLO tabs | `tools/labs/configs/labs/yolo_lab.yaml` | Scene spawning, dataset capture, training, validation, and live inference settings, saved independently by stage |
+| YOLO Lab | `tools/labs/configs/labs/yolo_lab.yaml` | One shared configuration for Scene, Dataset, Training, Validation and Live inference across all four tabs |
 
 CAMERA Lab is the sole owner of `camera_lab.yaml`; YOLO reads that saved
-configuration without exposing duplicate camera controls. YOLO's per-tab
-**Save settings** actions update only `yolo_lab.yaml`. A scene/capture is
-generated from the saved YAMLs, **not unsaved sliders**.
-This does not change production perception YAML or deployed model weights.
-If another lab saves lighting or camera settings, restart the YOLO scene or
-start a fresh dataset to take the new snapshot.
+configuration without exposing duplicate camera controls. YOLO has one
+`yolo_lab.yaml` for every setting across Scene, Dataset, Training, Validation
+and Live inference. A fixed action-bar group exposes one **Load YAML** and one
+**Save YAML** action on every tab. Save writes the complete set of currently
+displayed YOLO controls as one validated configuration; Load restores those
+settings across all four tabs. Workflow launch actions may merge their own
+stage's current controls into that same file before running, preserving the
+other stages' saved values. A scene/capture is generated from the saved YAMLs,
+**not unsaved sliders**. This does not change production perception YAML or
+deployed model weights. If another lab saves lighting or camera settings,
+restart the YOLO scene or start a fresh dataset to take the new snapshot.
 
 When the YOLO page opens, it loads the most recently saved `yolo_lab.yaml`
 into its controls automatically. The camera configuration is read from the
