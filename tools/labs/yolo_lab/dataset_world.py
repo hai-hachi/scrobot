@@ -136,6 +136,7 @@ def build_dataset(camera, yolo, path, lighting=None, scene_manifest=None):
         "camera_entity": "yolo_camera_rig",
         "shuttle_count": len(shuttles),
         "shuttles": shuttles,
+        "camera": camera,
         "source_scene_manifest": str(source_manifest_path),
         "scene_snapshot_reused": selected_manifest is scene_manifest,
         "scene_yolo": selected_manifest.get("yolo", yolo),
