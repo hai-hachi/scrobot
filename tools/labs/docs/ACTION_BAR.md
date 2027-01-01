@@ -7,19 +7,36 @@ meaning; it is not a replacement for the frontend component contract in
 
 ## Shared contract
 
-Action bars use five groups in this order: **Session → Experiment →
-Configuration → Viewers → Other**. The shared action classifier uses explicit
-`data-sc-action-group` / `data-sc-action-order` metadata when present, then
-falls back to the compact label vocabulary. Preserve existing button IDs,
-handlers, API routes and tab ownership when changing labels or grouping.
+Use four primary groups in this visual order: **Session → Lab Action →
+Configuration → Viewers**. Add **Utilities** after Viewers only when the page
+needs secondary or data-management controls. The shared action classifier uses
+explicit `data-sc-action-group` / `data-sc-action-order` metadata when present,
+then falls back to the compact label vocabulary. The human-facing **Lab Action**
+group retains the existing `experiment` semantic classification. Preserve
+existing button IDs, handlers, API routes and tab ownership when changing
+labels or grouping.
+
+The canonical desktop action bar reserves the leftmost **25% of the full
+action-bar width** for the two-line Experiment Status slot. Its vertical divider
+is fixed at the 25% boundary; the action groups occupy the remaining 75%.
+This is 25% of the whole bar, not 25% of the width left after padding or other
+content. Keep group dividers in the whitespace between button groups so they
+never cut through or overlap a button. At widths `≤900px`, stack the status
+slot above the horizontally scrollable action row instead of using the
+desktop 25% split.
+
+The visual order is fixed: **Start Sim → Stop Sim → Restart Sim | Lab Action |
+Save YAML → Load YAML → Publish | Gazebo → RViz (optional) | Utilities
+(optional)**. Omit unsupported controls without moving the remaining groups
+out of order.
 
 | Group | Compact labels | Contract |
 |---|---|---|
-| Session | Start Sim, Stop Sim, Restart Sim, Respawn | Owns the lab simulation lifecycle. Respawn is a domain-specific robot reset, not a process restart. |
-| Experiment | Run, Run Batch, Cancel, Cancel Batch, Benchmark, Distance Sweep, Heading Sweep, Capture, Cancel Capture, Inspect, Cancel Inspect, Train, Validate, Start Compare, Stop Compare | Starts or cancels a specific experiment within the current lab session. Use a contextual noun when multiple jobs are visible together. |
-| Configuration | Load YAML, Save YAML, Save Settings, Save Validation, Save Live, Publish, Nominal Preset; planner/controller selectors | Loads or persists lab-owned settings, applies a named preset, or explicitly publishes selected settings to production. Publish is not Save. |
-| Viewers | Gazebo, RViz | Toggles optional desktop viewers. Opening a viewer must not start or restart the simulation. |
-| Other | Save Result, Export CSV, Export JSON, Import CSV, Restore Data, Refresh | Data management and utility actions outside the simulation and experiment lifecycle. |
+| Session | Start Sim, Stop Sim, Restart Sim | Owns the lab simulation process lifecycle only. Workspace open/close and robot respawn are not simulation-process actions. |
+| Lab Action (`experiment`) | Run, Run Batch, Cancel, Cancel Batch, Respawn, Benchmark, Distance Sweep, Heading Sweep, Capture, Cancel Capture, Inspect, Cancel Inspect, Train, Validate, Start Compare, Stop Compare | Starts, cancels or resets a domain-specific operation within the current lab session. Use a contextual noun when multiple jobs are visible together. |
+| Configuration | Save YAML, Load YAML, Save Settings, Save Validation, Save Live, Publish, Nominal Preset; planner/controller selectors | Persists or loads lab-owned settings, applies a named preset, or explicitly publishes selected settings to production. Keep the visual order Save, Load, Publish. Publish is not Save. |
+| Viewers | Gazebo, RViz (optional) | Toggles optional desktop viewers. Gazebo comes before RViz. Opening a viewer must not start or restart the simulation. |
+| Utilities (optional) | Save Result, Export CSV, Export JSON, Import CSV, Restore Data, Refresh | Secondary data-management and utility actions. Keep these after the four primary groups. |
 
 Use short verbs when the surrounding tab makes the operation unambiguous.
 Keep a short noun where two or more jobs coexist: YOLO uses **Cancel Capture**
@@ -29,9 +46,9 @@ starts a multi-pose or multi-trial batch.
 
 ## Per-lab inventory
 
-| Lab / page | Session | Experiment | Configuration | Viewers | Other |
+| Lab / page | Session | Lab Action | Configuration | Viewers | Utilities |
 |---|---|---|---|---|---|
-| Lighting | Start Sim; Stop Sim | — | Load YAML; Save YAML; Publish | Gazebo | — |
+| Lighting | Start Sim; Stop Sim | — | Save YAML; Load YAML; Publish | Gazebo | — |
 | Mobility | Start Sim; Stop Sim; Restart Sim | Run; Cancel | Save YAML; Publish | Gazebo | Save Result; Export CSV; Export JSON; Import CSV; Restore Data |
 | Odometry | Start Sim; Stop Sim; Restart Sim | Run; Cancel | Save YAML; Publish; Nominal Preset | Gazebo | Save Result |
 | Camera & AprilTags — Camera tab | Start Sim; global Stop Sim | — | Save YAML; Publish | Gazebo | Export JSON |
@@ -42,9 +59,9 @@ starts a multi-pose or multi-trial batch.
 | YOLO — Comparison | Start Sim; Stop Sim; Restart Sim | Validate; Start Compare; Stop Compare | Save Validation; Save Live | Gazebo | — |
 | Mesh | Start Sim; Stop Sim; Restart Sim | Benchmark | Save YAML | Gazebo; RViz | — |
 | Performance | Start Sim; Stop Sim | Benchmark; Cancel | Save YAML | Gazebo; RViz | — |
-| Nav2 Planner | Start Sim; Stop Sim | Run; Cancel | Planner selector; Publish; Save YAML; Load YAML | Gazebo; RViz | — |
-| Nav2 Tracker | Start Sim; Stop Sim; Respawn | Run Batch; Cancel | Controller selector; Publish; Save YAML; Load YAML | Gazebo; RViz | — |
-| Nav2 Integration | Start Sim; Stop Sim; Respawn | Run Batch; Cancel | Save YAML; Load YAML | Gazebo; RViz | — |
+| Nav2 Planner | Start Sim; Stop Sim | Run; Cancel | Save YAML; Load YAML; Publish; Planner selector | Gazebo; RViz | — |
+| Nav2 Tracker | Start Sim; Stop Sim | Run Batch; Cancel; Respawn | Save YAML; Load YAML; Publish; Controller selector | Gazebo; RViz | — |
+| Nav2 Integration | Start Sim; Stop Sim | Run Batch; Cancel; Respawn | Save YAML; Load YAML | Gazebo; RViz | — |
 | Mission — Case A | Start Sim; Stop Sim | — | Save YAML; Load YAML | Gazebo; RViz | Refresh |
 
 Camera & AprilTags and YOLO controls are view-dependent. Their global Session
@@ -71,8 +88,10 @@ Badge/Status, Notifications or local Contextual Status respectively.
 Simulation start/stop may generate a brief notification while the persistent
 runtime state is updated in Infrastructure.
 
-On desktop the slot occupies about half of the available action-bar width,
-leaving the rest for right-aligned action groups. On narrow viewports it
+On desktop the slot occupies exactly the leftmost 25% of the full action-bar
+width, with its divider fixed at that boundary; the right-aligned action groups
+use the remaining 75%. The slot width and divider do not change with message
+length, button count or the number of visible groups. At widths `≤900px`, it
 becomes full-width above the horizontally scrollable action row. Long lines
 are truncated rather than increasing the fixed desktop bar height.
 
@@ -83,7 +102,9 @@ per-lab message inventory and migration findings.
 
 - Keep original element IDs and event listeners; change visible text only.
 - Keep the action's group and order explicit when automatic classification
-  would be ambiguous.
+  would be ambiguous. Follow the shared order: Session, Lab Action,
+  Configuration, Viewers, optional Utilities; within Configuration use Save
+  YAML, Load YAML, Publish.
 - Keep tab-scoped actions hidden with their owning tab; do not expose actions
   for inactive panes.
 - Keep Save, Load and Publish distinct and preserve the existing validation
