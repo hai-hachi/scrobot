@@ -1017,8 +1017,8 @@ class FastYoloDatasetCapture(Node):
 
         try:
             bgr = image_to_bgr(self.latest_image)
-        except RuntimeError as exc:
-            self.get_logger().error(str(exc))
+        except (RuntimeError, ValueError, cv2.error) as exc:
+            self.get_logger().error(f'Unable to decode camera RGB frame: {exc}')
             self._finish_attempt('image_decode_failed')
             return
 
