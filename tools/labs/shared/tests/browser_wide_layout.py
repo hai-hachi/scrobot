@@ -147,6 +147,57 @@ def audit_spacing(browser,width,height):
             page.close()
 
 
+def audit_nav2_controls(page,name,width):
+    # Check normal, unselected outline controls, including the footer.
+    colors=page.locator('button.btn.outline:not(.primary,.danger,.is-selected,[aria-pressed="true"])').evaluate_all(
+        """buttons=>buttons.map(button=>[button.id,getComputedStyle(button).backgroundColor])""")
+    assert colors,(name,width,"No outline controls found")
+    for control,color in colors:
+        assert color!="rgba(0, 0, 0, 0)" and color!="transparent",(name,width,control,color)
+
+    if name not in ("planner","integration"):
+        return
+    # Diagnostics must be separated from the preceding visible workspace
+    # card on both setup and experiments, even when the last card has no margin.
+    views=".planner-view" if name=="planner" else ".view"
+    result=page.evaluate("""selector=>{
+      const diagnostics=document.querySelector('main.sc-content > .run-diagnostics');
+      const views=[...diagnostics.parentElement.querySelectorAll(':scope > '+selector)];
+      const initial=views.map(view=>view.hidden);
+      const gaps=views.map(active=>{
+        views.forEach(view=>view.hidden=view!==active);
+        const cards=[...active.querySelectorAll('.panel')].filter(
+          card=>card.getClientRects().length && !card.closest('[hidden]'));
+        const bottom=Math.max(...cards.map(card=>card.getBoundingClientRect().bottom));
+        return {view:active.id,gap:diagnostics.getBoundingClientRect().top-bottom};
+      });
+      views.forEach((view,i)=>view.hidden=initial[i]);
+      return gaps;
+    }""",views)
+    assert len(result)==2,(name,width,result)
+    for item in result:
+        assert item["gap"]>=11.5,(name,width,"Diagnostics card gutter",item)
+
+
+def audit_integration_court(page):
+    # Execute the actual Integration frontend with reads held pending.
+    # No server, ROS process, simulation, or write request is involved.
+    page.evaluate("window.fetch=()=>new Promise(()=>{})")
+    page.add_script_tag(content=(ROOT/"tools/labs/shared/court_map.js").read_text(encoding="utf-8"))
+    page.add_script_tag(content=(ROOT/"tools/labs/nav2_lab/integration/web/app.js").read_text(encoding="utf-8"))
+    markers=page.evaluate("""()=>{
+      drawCourt();
+      return [...document.querySelectorAll('#courtSurface ellipse[fill="#f2ca36"]')].map(node=>
+        Object.fromEntries(['cx','cy','rx','ry','stroke','stroke-width'].map(key=>[key,node.getAttribute(key)])));
+    }""")
+    assert len(markers)==2,markers
+    for marker,world_y in zip(markers,(-3.05,3.05)):
+        expected={"cx":380,"cy":215-340*world_y/12,"rx":0.025*680/21,"ry":0.025*340/12}
+        for key,value in expected.items():
+            assert abs(float(marker[key])-value)<1e-8,(key,marker,expected)
+        assert marker["stroke"]=="none" and marker["stroke-width"]=="0",marker
+
+
 
 def run(screenshots=None):
     from playwright.sync_api import sync_playwright
@@ -181,6 +232,10 @@ def run(screenshots=None):
                         assert bar["height"]>=90,(name,width,"narrow action bar",bar)
                     assert bar["statusHeight"]==36,(name,width,"fixed status slot",bar)
                     assert bar["left"]==0 and bar["right"]>=width-1,(name,width,"full-width action bar",bar)
+                    if name!="mission":
+                        audit_nav2_controls(page,name,width)
+                    if name=="integration" and width==1920:
+                        audit_integration_court(page)
                     if screenshots is not None and width==2560:
                         page.screenshot(path=str(screenshots/f"{name}-2560.png"),full_page=False)
                     page.close()

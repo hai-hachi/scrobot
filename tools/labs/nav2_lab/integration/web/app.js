@@ -41,8 +41,16 @@ function plotLabel(group,x,y,text,color='#c9dce8'){
  const [pxx,pyy]=px(x,y);
  group.append(tag('text',{x:pxx+9,y:pyy-9,fill:color,'font-size':10,'font-weight':600},text));
 }
+// Shared court surface radii are in metres, unlike addCircle's pixel markers.
+function plotCourtCircle(group,x,y,radiusMeters,fill){
+ const [cx,cy]=px(x,y);
+ group.append(tag('ellipse',{cx,cy,
+  rx:radiusMeters*680/courtVenue.x,ry:radiusMeters*340/courtVenue.y,
+  fill,stroke:'none','stroke-width':0}));
+ return [cx,cy];
+}
 function drawCourt(){
-  window.SCCourtMap.drawSurface($('courtSurface'),courtVenue,tag,addCircle);
+  window.SCCourtMap.drawSurface($('courtSurface'),courtVenue,tag,plotCourtCircle);
 }
 function readPose(prefix){return{x:n(prefix+'-x'),y:n(prefix+'-y'),yaw_deg:n(prefix+'-yaw')};}
 function drawPose(group,pose,color,title){
