@@ -194,7 +194,7 @@ class IntegrationContractTests(unittest.TestCase):
         ):
             self.assertIn(f"'{reason}'", source)
         self.assertIn("capture_attempts.csv", source)
-        self.assertIn("'p95'", (LAB / "scripts/capture_support.py").read_text())
+        self.assertIn('"p95"', (LAB / "scripts/capture_support.py").read_text())
 
 
 if __name__ == "__main__":
