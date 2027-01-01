@@ -1202,10 +1202,11 @@ body.sc-yolo #trainingWorkspace {
   gap:var(--sc-space-md,12px);align-items:stretch;min-width:0;
 }
 body.sc-yolo #trainingWorkspace>.card {
-  display:flex;flex-direction:column;grid-column:span 4!important;
-  min-width:0;min-height:0;height:100%;margin:0;
+  display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;margin:0;
 }
-body.sc-yolo #trainingWorkspace #availableModelsCard details {margin-top:12px}
+body.sc-yolo #trainingWorkspace>.fine-tune-card,
+body.sc-yolo #trainingWorkspace>#availableModelsCard {grid-column:span 3!important}
+body.sc-yolo #trainingWorkspace>.training-progress-card {grid-column:span 6!important}
 body.sc-yolo #trainingWorkspace #modelStatus {margin-top:auto;padding-top:10px}
 body.sc-yolo .trainer-findings {
   display:flex;flex:1 1 0;flex-direction:column;min-height:0;margin-top:12px;
@@ -1490,17 +1491,20 @@ body.sc-yolo .sc-positioner-controls > #shuttleSpawnCard.sc-shuttle-controls{
 <h2>Available starting models</h2>
 <p class="muted sc-description">Choose a starting checkpoint. The list discovers renamed originals in <code>tools/labs/yolo_lab/models/pretrains/</code> (or the older <code>models/pretrained/</code> location), plus trained checkpoints and artifacts. Original pretrained files are protected.</p>
 <label>Starting checkpoint<select id="trainModel"></select></label>
-<details id="modelManager">
-  <summary>Manage user-trained models and artifacts</summary>
-  <p class="muted sc-description">Checkboxes are only available for files in <code>models/trained/</code> and <code>artifacts/models/</code>. Original pretrains and training-run checkpoints are read-only.</p>
-  <label><input id="modelSelectAll" type="checkbox"> Select all manageable models</label>
-  <div id="modelChecks" style="max-height:210px;overflow-y:auto;padding:8px;border:1px solid #35505b;border-radius:8px"></div>
-  <label>New model name (always prefixed with lab_)<input id="modelRename" type="text" maxlength="76" placeholder="e.g. Nov14_01_nano_720p"></label>
-  <div class="buttons">
-    <button id="renameModel">Rename Selected Model</button>
-    <button id="deleteModels" class="danger">Delete Selected Models</button>
+<div class="dataset-manager model-manager" id="modelManager">
+  <div class="dataset-manager-heading">
+    <strong>Manage user-trained models and artifacts</strong>
+    <div class="dataset-row-actions">
+      <button id="deleteSelectedModels" class="danger" type="button">Delete Selected</button>
+      <button id="deleteAllModels" class="danger" type="button">Delete All</button>
+    </div>
   </div>
-</details>
+  <p class="muted sc-description">Only user-trained files in <code>models/trained/</code> and <code>artifacts/models/</code> appear here. Original pretrains and run checkpoints remain available for training and comparison, but are read-only.</p>
+  <div id="modelChecks" class="dataset-row-list" aria-label="User-trained models and artifacts">
+    <p class="muted">No user-trained models or artifacts yet.</p>
+  </div>
+  <p id="modelManagerStatus" class="muted sc-description">Rename or delete a saved model using its row actions.</p>
+</div>
 <p class="muted" id="modelStatus">No model selected.</p>
 </section>
 <section class="card training-progress-card">
@@ -2119,11 +2123,11 @@ $("cancelDataset").onclick=()=>action(async()=>{
 });
 const checkedModels=new Set();
 let lastDatasetListSignature="",lastModelListSignature="";
-function selectedItems(group){return Array.from(group);}
 function updateManageButtons(){
  const running=["capture","inspect","train","validate","validate_a","validate_b","import","live_a","live_b"].some(n=>last?.workflow?.tasks?.[n]?.running);
- $("renameModel").disabled=running||checkedModels.size!==1;
- $("deleteModels").disabled=running||checkedModels.size===0;
+ const managed=(last?.workflow?.models||[]).filter(m=>m.editable);
+ $("deleteSelectedModels").disabled=running||checkedModels.size===0;
+ $("deleteAllModels").disabled=running||managed.length===0;
 }
 function renderDatasetRows(records,selected,busyState){
  const area=$("datasetChecks"),signature=JSON.stringify(records);
@@ -2180,22 +2184,71 @@ function renderDatasetRows(records,selected,busyState){
   "Selected for both inspection and training: "+selected+". This selection carries over when you switch tabs.":
   "Choose one dataset for both inspection and training. Your selection carries over when you switch tabs.";
 }
-function renderCheckboxList(container,master,records,checked,editable){
- const signature=JSON.stringify(records);if(signature===lastModelListSignature)return;
- lastModelListSignature=signature;
- const ids=new Set(records.map(x=>x.id));
- for(const name of Array.from(checked))if(!ids.has(name))checked.delete(name);
- const area=$(container);area.replaceChildren();
- for(const record of records){
-  const label=document.createElement("label");label.style.display="block";label.style.marginBottom="6px";
-  const input=document.createElement("input");input.type="checkbox";input.value=record.id;
-  input.checked=checked.has(record.id);input.disabled=!editable(record);
-  input.addEventListener("change",()=>{
-   if(input.checked)checked.add(record.id);else checked.delete(record.id);
-   updateManageButtons();
-  });
-  label.append(input,document.createTextNode(" "+record.label));area.append(label);
+function renderModelRows(records,busyState){
+ const managed=records.filter(record=>record.editable);
+ const signature=JSON.stringify(managed.map(({id,name,group,bytes})=>({id,name,group,bytes})));
+ const area=$("modelChecks");
+ if(signature!==lastModelListSignature){
+  lastModelListSignature=signature;area.replaceChildren();
+  if(!managed.length){
+   const empty=document.createElement("p");empty.className="muted";
+   empty.textContent="No user-trained models or artifacts yet.";area.append(empty);
+  }
+  for(const record of managed){
+   const row=document.createElement("div");row.className="dataset-row";row.dataset.modelId=record.id;
+   const pick=document.createElement("label");pick.className="dataset-row-select";
+   const input=document.createElement("input");input.type="checkbox";input.value=record.id;
+   input.setAttribute("aria-label","Select "+record.name+" for deletion");
+   const name=document.createElement("span");name.className="dataset-row-name";
+   name.textContent=record.name+" · "+record.group+" · "+(record.bytes/1e6).toFixed(1)+" MB";
+   pick.append(input,name);
+
+   const actions=document.createElement("div");actions.className="dataset-row-actions";
+   const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";
+   rename.addEventListener("click",()=>action(async()=>{
+    let next=window.prompt("New model name (the lab_ prefix is added automatically):",record.name);
+    if(next===null)return;
+    next=next.trim();if(!next)throw Error("Enter a short name for this trained model.");
+    const result=await post("/api/model/rename",{model:record.id,new_name:next});
+    checkedModels.delete(record.id);lastModelListSignature="";
+    notify(result.renamed?"Renamed model to "+result.model:"Model name unchanged.");
+   }));
+
+   const remove=document.createElement("button");remove.type="button";
+   remove.className="danger";remove.textContent="Delete";
+   remove.addEventListener("click",()=>action(async()=>{
+    if(!window.confirm("Permanently delete "+record.name+"?"))return;
+    const result=await post("/api/models/delete-selected",{
+     models:[record.id],confirm:true
+    });
+    checkedModels.delete(record.id);lastModelListSignature="";
+    notify("Deleted model "+(result.deleted?.[0]||record.name)+".");
+   }));
+
+   actions.append(rename,remove);row.append(pick,actions);area.append(row);
+   input.addEventListener("change",()=>{
+    if(input.checked)checkedModels.add(record.id);else checkedModels.delete(record.id);
+    row.dataset.selected=String(input.checked);
+    updateManageButtons();
+   });
+  }
  }
+ const ids=new Set(managed.map(record=>record.id));
+ for(const name of Array.from(checkedModels))if(!ids.has(name))checkedModels.delete(name);
+ for(const row of area.querySelectorAll(".dataset-row")){
+  const id=row.dataset.modelId;
+  const input=row.querySelector('input[type="checkbox"]');
+  if(input){input.checked=checkedModels.has(id);input.disabled=busyState;}
+  row.dataset.selected=String(checkedModels.has(id));
+  for(const button of row.querySelectorAll("button"))button.disabled=busyState;
+ }
+ $("deleteSelectedModels").disabled=busyState||checkedModels.size===0;
+ $("deleteAllModels").disabled=busyState||managed.length===0;
+ $("modelManagerStatus").textContent=!managed.length?
+  "No user-trained models or artifacts yet.":
+  checkedModels.size?
+   checkedModels.size+" model(s) selected. Use Delete Selected, or manage a single file with its row actions.":
+   managed.length+" user-trained model(s) and artifact(s). Original pretrains and run checkpoints are not listed here.";
 }
 $("deleteAllDatasets").onclick=()=>action(async()=>{
  const datasets=last?.workflow?.datasets||[];
@@ -2205,30 +2258,24 @@ $("deleteAllDatasets").onclick=()=>action(async()=>{
  lastDatasetListSignature="";labelIndex=0;labelSetKey="";lastCaptureKey="";
  notify("Deleted "+result.deleted.length+" saved dataset(s).");
 });
-$("modelSelectAll").onchange=()=>{
- const target=$("modelSelectAll").checked;
- for(const node of $("modelChecks").querySelectorAll('input[type="checkbox"]')){
-  if(node.disabled)continue;
-  node.checked=target;if(target)checkedModels.add(node.value);else checkedModels.delete(node.value);
- }
- updateManageButtons();
-};
-$("renameModel").onclick=()=>action(async()=>{
- const selected=selectedItems(checkedModels);
- if(selected.length!==1)throw Error("Check exactly one editable model to rename.");
- const name=$("modelRename").value.trim();
- if(!name)throw Error("Enter a short name for this trained model.");
- const result=await post("/api/model/rename",{model:selected[0],new_name:name});
- checkedModels.clear();lastModelListSignature="";
- $("modelRename").value="";
- notify(result.renamed?"Renamed model to "+result.model:"Model name unchanged.");
-});
-$("deleteModels").onclick=()=>action(async()=>{
- const selected=selectedItems(checkedModels);
- if(!selected.length)throw Error("Check manageable models to delete.");
+$("deleteSelectedModels").onclick=()=>action(async()=>{
+ const managed=(last?.workflow?.models||[]).filter(m=>m.editable);
+ const validIds=new Set(managed.map(m=>m.id));
+ const selected=Array.from(checkedModels).filter(id=>validIds.has(id));
+ if(!selected.length)throw Error("Select one or more user-trained models or artifacts.");
  if(!window.confirm("Permanently delete "+selected.length+
-    " checked trained model(s)? Original pretrains remain protected."))return;
+    " selected model(s)? Original pretrains and run checkpoints are protected."))return;
  const result=await post("/api/models/delete-selected",{models:selected,confirm:true});
+ checkedModels.clear();lastModelListSignature="";
+ notify("Deleted "+result.deleted.length+" managed model(s).");
+});
+$("deleteAllModels").onclick=()=>action(async()=>{
+ const managed=(last?.workflow?.models||[]).filter(m=>m.editable);
+ const ids=managed.map(m=>m.id);
+ if(!ids.length)throw Error("There are no user-trained models or artifacts to delete.");
+ if(!window.confirm("Permanently delete all "+ids.length+
+    " user-trained models and artifacts? Original pretrains and run checkpoints are protected."))return;
+ const result=await post("/api/models/delete-selected",{models:ids,confirm:true});
  checkedModels.clear();lastModelListSignature="";
  notify("Deleted "+result.deleted.length+" managed model(s).");
 });
@@ -2500,11 +2547,7 @@ function renderWorkflow(s){
  replaceSelectItems("compareModelA",available,previousA||w.selected_model);
  const second=available.find(m=>m.value!==$("compareModelA").value);
  replaceSelectItems("compareModelB",available,previousB||(second?.value||""));
- renderCheckboxList("modelChecks","modelSelectAll",
-   (w.models||[]).map(m=>({id:m.id,label:m.name+" · "+m.group})),
-   checkedModels,rec=>(w.models||[]).some(m=>m.id===rec.id&&m.editable));
- $("renameModel").disabled=datasetBusy||checkedModels.size!==1;
- $("deleteModels").disabled=datasetBusy||checkedModels.size===0;
+ renderModelRows(w.models||[],datasetBusy||busy);
  $("modelStatus").textContent=available.length?
    available.length+" checkpoints found. Original pretrains are protected.":
    "No checkpoint: put your renamed .pt files in tools/labs/yolo_lab/models/pretrains/.";
