@@ -526,6 +526,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("border-left:1px solid #344457!important;padding-left:10px!important",html)
         self.assertIn('syncYoloActionButtons(w,summary)',html)
         self.assertIn('$("compareStartLive").disabled=busy||anyWorkflowTask',html)
+        self.assertIn('"waiting_for_static_scene","running"',html)
+        self.assertIn('$("compareStop").disabled=!comparison',html)
         for spacing_rule in ("gap:12px","padding:12px","margin:0 0 12px"):
             self.assertIn(spacing_rule,html)
 
@@ -615,6 +617,16 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("def publish_model(self, choice):",workflow_source)
         self.assertIn('return model_publish.publish(source, choice)',workflow_source)
         self.assertIn('"published_model":model_publish.status()',workflow_source)
+
+    def test_workflow_rejects_new_tasks_while_live_comparison_waits_for_scene(self):
+        w=workflow.Workflow(FakeLab())
+        w.comparison={"mode":"live","state":"waiting_for_static_scene"}
+        with self.assertRaisesRegex(ValueError,"A/B comparison is still active"):
+            w._ensure_idle()
+        w.comparison={"mode":"validation","state":"complete"}
+        w._ensure_idle()
+        w.comparison={"mode":"validation","state":"failed_b"}
+        w._ensure_idle()
 
     def test_compare_models_use_same_split_without_concurrent_gpu_validation(self):
         fake=FakeLab()
