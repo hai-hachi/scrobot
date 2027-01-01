@@ -1384,6 +1384,11 @@ body.sc-yolo #comparePane>.yolo-model-pair+.muted{
 body.sc-yolo .sc-actionbar .sc-action-cluster:not([hidden]) ~ .sc-action-cluster:not([hidden]){
   border-left:1px solid #344457!important;padding-left:10px!important
 }
+body.sc-yolo .sc-actionbar .sc-action-divider{
+  display:block!important;flex:0 0 1px!important;width:1px!important;height:18px!important;
+  min-height:18px!important;margin:0 2px!important;padding:0!important;
+  background:#344457!important;align-self:center!important
+}
 body.sc-yolo .sc-actionbar .sc-action-cluster[data-sc-group="viewers"]{
   order:999!important;margin-left:8px!important
 }
@@ -3098,13 +3103,13 @@ init().catch(e=>notify(e.message,true));
       const configGroups=[
         group('#yoloPane',[['loadYoloYaml','Load YAML'],['saveYolo','Save YAML']]),
         group('#datasetPane',[['loadDatasetYaml','Load YAML'],['saveDatasetSettings','Save YAML']]),
-        group('#trainPane',[['loadTrainingYaml','Load YAML'],['saveTrainingSettings','Save YAML']]),
+        group('#trainPane',[['loadTrainingYaml','Load YAML']]),
         group('#comparePane',[['loadComparisonYaml','Load YAML'],['saveComparisonSettings','Save YAML']])
       ];
       configGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='config'));
       const experimentGroups=[
         group('#datasetPane',[['startDataset','Capture'],['cancelDataset','Cancel']]),
-        group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']]),
+        group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel'],el('span','sc-action-divider'),['saveTrainingSettings','Save YAML']]),
         group('#comparePane',[['compareValidate','Validate'],['compareStartLive','Compare'],['compareStop','Cancel']])
       ];
       experimentGroups.forEach(g=>qa('button',g).forEach(b=>b.dataset.scActionGroup='experiment'));
