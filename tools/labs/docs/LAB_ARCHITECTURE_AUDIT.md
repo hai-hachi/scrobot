@@ -314,10 +314,10 @@ The shared frontend work has since made the following decisions explicit:
   Restart Sim, Run, Cancel, Publish) and retain contextual nouns where
   multiple operations coexist (Capture, Inspect, Train, Validate, Benchmark,
   Run Batch).
-- The action-bar status element remains two lines and 36px high. It now takes
-  about half of the available desktop action-bar width so the primary state
-  and progress/detail line can display more text. At narrow widths it becomes
-  full-width above the horizontally scrollable action row.
+- Historical desktop status-width decision (superseded on 1 January
+  2027): the two-line, 36px action-bar status element was allocated about half
+  of the available desktop width. The current fixed 25% allocation is specified
+  in the dated standard below.
 - Section tabs—not telemetry cards—use twelve equal desktop tracks with
   left-aligned labels. Telemetry keeps the responsive equal-width auto-fit
   grid and the shared three-row label/value/detail structure.
