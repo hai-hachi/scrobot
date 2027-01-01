@@ -86,8 +86,21 @@ MEASURE = """() => {
  const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
  const missing=window.__layoutOriginal.filter(([id,n,handler])=>
    document.getElementById(id)!==n || n.onclick!==handler).map(([id])=>id);
+ const horizontalScrollers=[...document.querySelectorAll('.yolo-compare-metrics-scroll')]
+   .filter(visible).map(e=>({...rect(e),clientWidth:e.clientWidth,scrollWidth:e.scrollWidth,
+     overflowX:getComputedStyle(e).overflowX}));
+ const containedByHorizontalScroller=e=>{
+   let parent=e.parentElement;
+   while(parent&&parent!==document.body){
+     const style=getComputedStyle(parent);
+     if(['auto','scroll'].includes(style.overflowX)&&parent.scrollWidth>parent.clientWidth+1)return true;
+     parent=parent.parentElement;
+   }
+   return false;
+ };
  const out=[...document.querySelectorAll('.sc-card,.sc-grid,.sc-masthead,.sc-section-tabs,.sc-telemetry')]
-   .filter(visible).filter(e=>{const b=e.getBoundingClientRect();return b.left<-.5||b.right>innerWidth+.5;})
+   .filter(visible).filter(e=>!containedByHorizontalScroller(e))
+   .filter(e=>{const b=e.getBoundingClientRect();return b.left<-.5||b.right>innerWidth+.5;})
    .map(e=>e.id||e.className);
  const overlaps=[];
  for(const g of document.querySelectorAll('.sc-grid,.sc-light-feeds,.sc-section-tabs,.sc-telemetry')){
@@ -124,7 +137,7 @@ MEASURE = """() => {
  const experimentStatus=document.querySelector('.sc-actionbar .sc-experiment-status');
  const actionGroups=document.querySelector('.sc-actionbar .sc-action-groups');
  return {ready:window.__layoutReady,missing,duplicates:ids.length-new Set(ids).size,
-   overflow:out,overlaps,scrollWidth:document.documentElement.scrollWidth,
+   overflow:out,overlaps,horizontalScrollers,scrollWidth:document.documentElement.scrollWidth,
    cameraTagRow:viewPose&&viewPreview?{pose:rect(viewPose),preview:rect(viewPreview)}:null,
    cameraCards,cameraCardOrder,cameraSettingsColumns,cpuTables,
    poseFieldColumns,alignmentColumns,alignmentButtons,
@@ -237,6 +250,9 @@ def run(labs, screenshots=None, chromium=None):
                     assert result["ready"] and not result["ready"]["missingIds"], result
                     assert not result["missing"] and not result["duplicates"], result
                     assert not result["overflow"] and not result["overlaps"], result
+                    for scroller in result["horizontalScrollers"]:
+                        assert scroller["left"] >= -0.5 and scroller["right"] <= width + 0.5, result
+                        assert scroller["overflowX"] in {"auto", "scroll"}, result
                     assert result["scrollWidth"] <= width + 1, result
                     if width >= 1900:
                         assert result["mainWidth"] >= width - 2, result
