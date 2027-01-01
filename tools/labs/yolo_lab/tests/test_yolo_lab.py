@@ -428,7 +428,7 @@ class YoloLabTests(unittest.TestCase):
                 lab.phase = "generating_dataset"
                 lab.processes = {
                     name: Process() for name in
-                    ("gazebo", "image_bridge", "info_bridge", "capture")
+                    ("gazebo", "image_bridge", "info_bridge", "pose_service_bridge", "capture")
                 }
                 lab.workflow.progress = mock.Mock(return_value={})
                 status = lab.status()
@@ -440,6 +440,8 @@ class YoloLabTests(unittest.TestCase):
         self.assertFalse(checks["camera_stream"]["required"])
         self.assertTrue(checks["info_bridge"]["required"])
         self.assertTrue(checks["info_bridge"]["ready"])
+        self.assertTrue(checks["pose_service_bridge"]["required"])
+        self.assertTrue(checks["pose_service_bridge"]["ready"])
         self.assertTrue(checks["dataset_capture"]["required"])
         self.assertTrue(checks["dataset_capture"]["ready"])
         self.assertNotIn("meter", status["processes"])
