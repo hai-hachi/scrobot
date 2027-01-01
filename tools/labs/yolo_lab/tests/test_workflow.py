@@ -503,6 +503,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("['saveYolo','Save YAML']",html)
         self.assertIn("el('span','sc-action-divider')",html)
         self.assertIn("const publishControl=byId('publishModelControl')",html)
+        self.assertIn("el('span','sc-action-divider'),\n        publishControl",html)
         self.assertIn("qa('button',sharedConfigGroup).forEach(b=>b.dataset.scActionGroup='config')",html)
         self.assertIn('post("/api/config/yolo/save",config)',html)
         self.assertIn("const config=yoloForm()",html)
