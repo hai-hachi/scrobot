@@ -64,3 +64,8 @@ configurations/results are retained. The standalone launcher and manual runtime
 smoke now use the standalone catalog. Shared Hub-specific compatibility styling
 in generated snapshots is left unchanged until the approved frontend-only S6
 review, to avoid touching retained frontend implementation during S1–S5.
+
+The expanded canonical-path guard also exposed the historical, tracked
+`tools/configs/labs/full_run_case_a.yaml` outside the modern lab scope. The guard
+allows that specific real directory/file only, continues rejecting symlinks and
+other entries, and preserves the historical YAML without modification.

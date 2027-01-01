@@ -21,4 +21,13 @@ class CanonicalLabPaths(unittest.TestCase):
             with self.subTest(name=name):
                 path = ROOT / "tools" / name
                 self.assertFalse(path.is_symlink())
-                self.assertFalse(path.exists())
+                if name == "configs" and path.exists():
+                    # Historical Full Run is outside the modern lab migration.
+                    self.assertTrue(path.is_dir())
+                    allowed = {"labs", "labs/full_run_case_a.yaml"}
+                    for entry in path.rglob("*"):
+                        with self.subTest(historical_path=str(entry.relative_to(path))):
+                            self.assertFalse(entry.is_symlink())
+                            self.assertIn(entry.relative_to(path).as_posix(), allowed)
+                else:
+                    self.assertFalse(path.exists())
