@@ -490,28 +490,23 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("<h3>Live detection settings</h3>",html)
         for control_id in ("validationSplit","validateDevice","validation_imgsz",
                            "validation_batch","confidence","live_imgsz",
-                           "saveComparisonSettings","loadComparisonYaml",
                            "compareValidate","compareStartLive","compareStop"):
             self.assertEqual(html.count('id="'+control_id+'"'),1)
-        for load_id in ("loadYoloYaml","loadDatasetYaml",
-                        "loadTrainingYaml","loadComparisonYaml"):
-            self.assertEqual(html.count('id="'+load_id+'"'),1)
-        self.assertNotIn("saveValidationSettings",html)
-        self.assertNotIn("saveLiveSettings",html)
-        self.assertIn('saveAndLoadStages("validate","live")',html)
-        for pane,load_id,save_id in (
-            ("#yoloPane","loadYoloYaml","saveYolo"),
-            ("#datasetPane","loadDatasetYaml","saveDatasetSettings"),
-            ("#comparePane","loadComparisonYaml","saveComparisonSettings"),
-        ):
-            self.assertIn("group('"+pane+"'",html)
-            self.assertIn(load_id,html)
-            self.assertIn(save_id,html)
-        self.assertIn("group('#trainPane',[['loadTrainingYaml','Load YAML']])",html)
-        self.assertIn(
-            "group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel'],"
-            "el('span','sc-action-divider'),['saveTrainingSettings','Save YAML']])",
-            html)
+        self.assertEqual(html.count('id="loadYoloYaml"'),1)
+        self.assertEqual(html.count('id="saveYolo"'),1)
+        for obsolete_id in ("loadDatasetYaml","loadTrainingYaml","loadComparisonYaml",
+                            "saveDatasetSettings","saveTrainingSettings",
+                            "saveComparisonSettings"):
+            self.assertNotIn('id="'+obsolete_id+'"',html)
+        self.assertIn("const sharedConfigGroup=group(null,[",html)
+        self.assertIn("['loadYoloYaml','Load YAML']",html)
+        self.assertIn("['saveYolo','Save YAML']",html)
+        self.assertIn("el('span','sc-action-divider')",html)
+        self.assertIn("const publishControl=byId('publishModelControl')",html)
+        self.assertIn("qa('button',sharedConfigGroup).forEach(b=>b.dataset.scActionGroup='config')",html)
+        self.assertIn('post("/api/config/yolo/save",config)',html)
+        self.assertIn("const config=yoloForm()",html)
+        self.assertIn("group('#trainPane',[['startTraining','Train'],['stopTraining','Cancel']])",html)
         self.assertIn(".sc-actionbar .sc-action-divider",html)
         self.assertIn('id="compareModelA" aria-label="Checkpoint A"',html)
         self.assertIn('id="compareModelB" aria-label="Checkpoint B"',html)
