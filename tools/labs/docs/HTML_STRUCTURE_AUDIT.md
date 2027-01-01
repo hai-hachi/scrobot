@@ -124,7 +124,7 @@ canonical structure directly.
 For every migration, run:
 
 - `python3 tools/labs/shared/sync_lab_theme.py --check`
-- `python3 -m unittest tools.labs.tests.test_lab_ui_consistency tools.labs.tests.test_lab_wide_layout`
+- `python3 -m unittest tools.labs.tests.test_lab_structure tools.labs.tests.test_action_bar tools.labs.tests.test_runtime_lifecycle tools.labs.tests.test_odometry_results_contract tools.labs.tests.test_lab_wide_layout`
 - `python3 -m unittest tools.labs.shared.tests.test_shell_contract`
 - `python3 tools/labs/shared/tests/browser_shell_contract.py`
 - `python3 tools/labs/shared/tests/browser_wide_layout.py`

@@ -457,7 +457,7 @@ Edit the canonical files, not their generated copies, then run:
 python3 tools/labs/shared/sync_lab_theme.py --write
 python3 tools/labs/shared/sync_lab_theme.py --check
 node --check tools/labs/shared/lab_layout.js
-python3 -m unittest tools.labs.tests.test_lab_visual_style tools.labs.tests.test_lab_ui_consistency -v
+python3 -m unittest tools.labs.tests.test_lab_visual_style tools.labs.tests.test_lab_structure tools.labs.tests.test_action_bar tools.labs.tests.test_runtime_lifecycle tools.labs.tests.test_odometry_results_contract -v
 ```
 
 Optional development-only browser regression:

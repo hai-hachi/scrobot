@@ -24,10 +24,34 @@ When migrating a legacy lab, preserve IDs, event handlers, values, tab state,
 API routes and experiment behavior. Test both the standalone entrypoint and
 the Hub/embedded entrypoint where applicable.
 
+## Contract inventory and test ownership
+
+`contract_registry.json` is a test-only inventory checked against the existing
+Hub catalog, YAML registry and CI matrix. It does not configure the running
+labs. See [CONTRACT_STATUS.md](../docs/CONTRACT_STATUS.md) for adoption and
+intentional exceptions.
+
+- Structure: `test_lab_structure.py`, `test_no_legacy_links.py`
+- Actions: `test_action_bar.py`
+- Message routing: `test_message_routing.py`
+- Configuration: `test_configuration_ownership.py`
+- Runtime lifecycle: `test_runtime_lifecycle.py`
+- Diagnostics: `test_log_integrity.py`
+- Results: `test_result_contract.py`, `test_odometry_results_contract.py`
+- Geometry and styles: `test_lab_visual_style.py`, `test_lab_wide_layout.py`
+- Shared helper implementations: `../shared/tests/`
+
+The former `test_lab_cleanup.py` and `test_lab_ui_consistency.py` methods
+were redistributed without dropping assertions. The full shared Python
+suite and shared JavaScript suites run in Lab · Shared Contracts. Keep
+per-lab domain tests in their own directories (Mission currently uses
+`test_mission_lab.py`); run labs in separate Python processes to avoid
+colliding legacy module names. The server boot test has its own CI job.
+
 ## Recommended checks
 
 ```bash
-python3 -m unittest tools.labs.tests.test_lab_visual_style tools.labs.tests.test_lab_ui_consistency -v
+python3 -m unittest tools.labs.tests.test_lab_visual_style tools.labs.tests.test_lab_structure tools.labs.tests.test_action_bar tools.labs.tests.test_runtime_lifecycle tools.labs.tests.test_odometry_results_contract -v
 python3 -m unittest tools.labs.shared.tests.test_components -v
 python3 tools/labs/shared/browser_layout_check.py --screenshots /tmp/scrobot-layout
 python3 tools/labs/shared/tests/browser_components.py

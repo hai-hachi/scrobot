@@ -20,7 +20,6 @@ into their own YAML or having to publish to main simulation first.
 | Nav2 | `tools/labs/configs/labs/nav2_lab.yaml` (planner), `tools/labs/configs/labs/nav2_scene.yaml` (scene) | Confirmed Planner Publish updates only `planner_server` in production Nav2 YAML; scene and Integration do not publish; see ownership clarification below |
 | Mesh | `tools/labs/configs/labs/mesh_lab.yaml` | No production publication; inspects existing robot/shuttle geometry and consumes saved Lighting YAML |
 | Performance | `tools/labs/configs/labs/performance_lab.yaml` | No production publication; benchmarks the actual full-stack launch with copied RTF-capped court and snapshots published + saved calibration |
-
 | Mission | `tools/labs/configs/labs/mission_lab.yaml` | No production publication; evaluates published production configuration |
 
 ## Rules

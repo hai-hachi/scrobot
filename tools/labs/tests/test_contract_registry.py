@@ -5,6 +5,7 @@ No runtime imports depend on this registry.
 """
 import json
 import unittest
+import yaml
 from pathlib import Path
 
 from tools.labs.lab_hub.catalog import LABS
@@ -33,6 +34,13 @@ class ContractRegistryTests(unittest.TestCase):
         jobs = REGISTRY["domain_jobs"]
         self.assertEqual(len(jobs), len(set(jobs)))
         self.assertEqual(set(jobs), {p["key"] for p in REGISTRY["pages"]})
+
+    def test_ci_domain_matrix_matches_inventory(self):
+        workflow = ROOT.parents[1] / ".github/workflows/lab_domain_contracts.yml"
+        include = yaml.safe_load(workflow.read_text())["jobs"]["domain"]["strategy"]["matrix"]["include"]
+        names = [job["lab"] for job in include]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(set(names), set(REGISTRY["domain_jobs"]))
 
     def test_active_page_inventory_and_exceptions(self):
         pages = REGISTRY["pages"]
