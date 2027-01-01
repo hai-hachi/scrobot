@@ -528,10 +528,10 @@ class WorkflowTests(unittest.TestCase):
             config=root/"src/scrobot_perception/config/yolo_shuttle_detector.yaml"
             config.parent.mkdir(parents=True)
             original_config=(
-                "yolo_shuttle_detector:\\n"
-                "  ros__parameters:\\n"
-                "    model_path: \\"\\" # publish target\\n"
-                "    imgsz: 960\\n"
+                "yolo_shuttle_detector:\n"
+                "  ros__parameters:\n"
+                '    model_path: "" # publish target\n'
+                "    imgsz: 960\n"
             )
             config.write_text(original_config)
             destination=root/"evaluation_results/yolo_lab/production/shuttle_yolo.pt"
@@ -545,6 +545,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertTrue(first["rebuild_required"])
             self.assertTrue(first["restart_required"])
             self.assertEqual(destination.read_bytes(),source_a.read_bytes())
+            first_published_config=config.read_bytes()
             production=workflow.yaml.safe_load(config.read_text())
             self.assertEqual(
                 production["yolo_shuttle_detector"]["ros__parameters"]["model_path"],
@@ -567,12 +568,7 @@ class WorkflowTests(unittest.TestCase):
                 source_a.read_bytes())
             self.assertEqual(
                 (pathlib.Path(second["backup"])/config.name).read_bytes(),
-                config.read_bytes() if False else (
-                    b"yolo_shuttle_detector:\\n"
-                    b"  ros__parameters:\\n"
-                    b"    model_path: " + repr(str(destination.resolve())).encode() +
-                    b" # publish target\\n    imgsz: 960\\n"
-                ) if False else (pathlib.Path(second["backup"])/config.name).read_bytes())
+                first_published_config)
             state=model_publish.status(config,metadata)
             self.assertEqual(state["source_model"],"models/trained/lab_b.pt")
 
