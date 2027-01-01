@@ -2521,10 +2521,14 @@ function syncYoloActionButtons(w,summary={}){
  const tasks=w?.tasks||{};
  const running=name=>!!tasks[name]?.running;
  const capture=running("capture"),training=running("train");
- const comparison=["validate","validate_a","validate_b","live","live_a","live_b"].some(running);
- const anyWorkflowTask=["capture","inspect","train","validate","validate_a","validate_b","import","live","live_a","live_b"].some(running);
+ const comparisonState=w?.comparison?.state||"";
+ const comparison=["validate","validate_a","validate_b","live","live_a","live_b"].some(running)||
+   ["starting","running_a","completed_a","running_b","completed_b",
+    "waiting_for_static_scene","running"].includes(comparisonState);
+ const anyWorkflowTask=["capture","inspect","train","validate","validate_a","validate_b","import","live","live_a","live_b"].some(running)||
+   comparison;
  $("startDataset").disabled=busy||anyWorkflowTask;
- $("cancelDataset").disabled=!capture;
+ $("cancelDataset").disabled=!capture||w?.stage==="finishing_early";
  $("startTraining").disabled=busy||anyWorkflowTask||!w?.selected_dataset||summary.training_ready!==true;
  $("stopTraining").disabled=!training;
  $("compareValidate").disabled=busy||anyWorkflowTask;
