@@ -54,3 +54,17 @@ currently approved appearance. Review action-group metadata, message ownership,
 shared component usage and rendered FHD/QHD geometry one page at a time.
 Do not change any backend or production ROS code. Do not proceed until the
 owner approves the S1–S5 baseline and can review frontend screenshots.
+
+## CI finding — draft PR #54
+
+The newly enabled full shared Python suite exposed an existing Camera offline
+preview failure: `test_visual_preview.py` cannot inline `/plotly-basic.js`.
+The Camera HTTP handler resolves this route to the vendored Nav2 Tracker
+Plotly asset; the Hub offline preview instead falls back to the nonexistent
+`camera_lab/web/plotly-basic.js`. The affected application files and test are
+unchanged from the S1 baseline. Keep the assertion enabled. Correcting the
+preview resolver requires separate approval because S1–S5 forbid application
+changes. Normal Camera HTTP serving passed its separate server smoke check.
+Independent shared-contract CI steps continue after an earlier test failure so
+that the draft records the remaining validation results without masking the
+original failure.

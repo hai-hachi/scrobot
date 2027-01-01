@@ -36,10 +36,12 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install offline test dependencies
+        id: dependencies
         run: python -m pip install pyyaml pytest numpy
       - name: All shared Python contracts
         run: python -m pytest -q tools/labs/shared/tests
       - name: Lab inventory, shell, actions, configuration, runtime and result contracts
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           python -m pytest -q \
             tools/labs/tests/test_contract_registry.py \
@@ -55,8 +57,10 @@ jobs:
             tools/labs/tests/test_odometry_results_contract.py \
             tools/labs/tests/test_no_legacy_links.py
       - name: Verify generated assets without writing application files
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: python tools/labs/shared/sync_lab_theme.py --check
       - name: Check shared JavaScript syntax and all shared JavaScript unit tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           node --check tools/labs/shared/lab_layout.js
           node --check tools/labs/shared/lab_components.js
