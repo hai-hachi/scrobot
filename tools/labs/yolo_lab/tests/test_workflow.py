@@ -114,7 +114,7 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn("scene_manifest:="," ".join(capture))
                 service_bridge=next(args for name,args in fake.events
                                     if name=="pose_service_bridge")
-                self.assertIn("/world/yolo_dataset/set_pose@ros_gz_interfaces/srv/SetEntityPose",
+                self.assertIn("/world/yolo_dataset/set_pose@ros_gz_interfaces/srv/SetEntityPose@gz.msgs.Pose@gz.msgs.Boolean",
                               " ".join(service_bridge))
                 self.assertIn("simulation_rtf_cap:=0.25"," ".join(capture))
                 self.assertTrue((place/"dataset_scene_manifest.json").exists())
