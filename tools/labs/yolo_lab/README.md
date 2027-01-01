@@ -199,17 +199,20 @@ updating `artifacts/latest_model.txt`. Training stops Gazebo to avoid
 competing GPU load. Use **Stop training** to interrupt an active run.
 Monitor epochs, recall and mAP from the actual `results.csv`.
 
-Each workflow stage now has its own controls and **Save settings** action,
-all persisted in the same YOLO Lab YAML without overriding the other
-stages' saved parameters:
+All four tabs use the same persistent action-bar **Load YAML** and
+**Save YAML** controls. Save writes the complete set of displayed YOLO
+settings to the single `yolo_lab.yaml`; Load restores the complete set across
+tabs. Workflow start actions may also merge the relevant stage's latest
+control values into that same file before running, preserving saved settings
+for the other stages:
 
 - **Scene:** spawn distribution, robot pose and shuttle settling
 - **Dataset & Labels:** target images and positive camera-pose fraction
 - **Training:** epochs, batch, image size, lr0, optimizer, patience, mosaic, rect
-- **Compare Models:** separate validation batch/input size and live confidence/input size
+- **Compare Models:** validation batch/input size and live confidence/input size
 
 Previously saved YOLO YAMLs are accepted. Missing validation/live
-parameters receive their current defaults when saved.
+parameters receive their current defaults when loaded and saved.
 
 The Dataset & Labels tab supports checkbox selection, readable suffixes and
 confirmed batch deletion. Historical training logs are not rewritten.
