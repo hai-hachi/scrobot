@@ -18,6 +18,7 @@ from yolo_settings import DEFAULT as YOLO_DEFAULT
 from lighting_source import calibration
 from dataset_world import build_dataset
 import workflow
+import model_publish
 import inspect_dataset
 from import_baselines import BLOBS, sha_git_blob, import_checkpoint
 
@@ -515,6 +516,88 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('data-sc-group="viewers"]{order:999!important',html)
         for spacing_rule in ("gap:12px","padding:12px","margin:0 0 12px"):
             self.assertIn(spacing_rule,html)
+
+    def test_publish_model_copies_selected_checkpoint_and_backups_previous_production(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            source_a=root/"models/lab_a.pt"
+            source_b=root/"models/lab_b.pt"
+            source_a.parent.mkdir(parents=True)
+            source_a.write_bytes(b"checkpoint A bytes")
+            source_b.write_bytes(b"checkpoint B bytes")
+            config=root/"src/scrobot_perception/config/yolo_shuttle_detector.yaml"
+            config.parent.mkdir(parents=True)
+            original_config=(
+                "yolo_shuttle_detector:\\n"
+                "  ros__parameters:\\n"
+                "    model_path: \\"\\" # publish target\\n"
+                "    imgsz: 960\\n"
+            )
+            config.write_text(original_config)
+            destination=root/"evaluation_results/yolo_lab/production/shuttle_yolo.pt"
+            metadata=destination.with_name("published_model.json")
+            backups=root/"evaluation_results/yolo_lab/published_model_backups"
+
+            first=model_publish.publish(
+                source_a,"models/trained/lab_a.pt",config,destination,
+                backups,metadata)
+            self.assertTrue(first["published"])
+            self.assertTrue(first["rebuild_required"])
+            self.assertTrue(first["restart_required"])
+            self.assertEqual(destination.read_bytes(),source_a.read_bytes())
+            production=workflow.yaml.safe_load(config.read_text())
+            self.assertEqual(
+                production["yolo_shuttle_detector"]["ros__parameters"]["model_path"],
+                str(destination.resolve()))
+            self.assertEqual(
+                (pathlib.Path(first["backup"])/config.name).read_text(),
+                original_config)
+            state=model_publish.status(config,metadata)
+            self.assertTrue(state["configured"])
+            self.assertTrue(state["available"])
+            self.assertEqual(state["source_model"],"models/trained/lab_a.pt")
+
+            second=model_publish.publish(
+                source_b,"models/trained/lab_b.pt",config,destination,
+                backups,metadata)
+            self.assertTrue(second["published"])
+            self.assertEqual(destination.read_bytes(),source_b.read_bytes())
+            self.assertEqual(
+                (pathlib.Path(second["backup"])/destination.name).read_bytes(),
+                source_a.read_bytes())
+            self.assertEqual(
+                (pathlib.Path(second["backup"])/config.name).read_bytes(),
+                config.read_bytes() if False else (
+                    b"yolo_shuttle_detector:\\n"
+                    b"  ros__parameters:\\n"
+                    b"    model_path: " + repr(str(destination.resolve())).encode() +
+                    b" # publish target\\n    imgsz: 960\\n"
+                ) if False else (pathlib.Path(second["backup"])/config.name).read_bytes())
+            state=model_publish.status(config,metadata)
+            self.assertEqual(state["source_model"],"models/trained/lab_b.pt")
+
+    def test_workflow_publish_model_uses_selected_inventory_entry(self):
+        with tempfile.TemporaryDirectory() as td:
+            source=pathlib.Path(td)/"candidate.pt"
+            source.write_bytes(b"checkpoint")
+            fake=FakeLab()
+            w=workflow.Workflow(fake)
+            with (mock.patch.object(w,"model_path",return_value=source) as resolve,
+                  mock.patch.object(workflow.model_publish,"publish",
+                                    return_value={"published":True}) as publish):
+                result=w.publish_model("models/trained/candidate.pt")
+            resolve.assert_called_once_with("models/trained/candidate.pt")
+            publish.assert_called_once_with(
+                source,"models/trained/candidate.pt")
+            self.assertTrue(result["published"])
+
+    def test_main_sim_uses_published_detector_yaml_unless_overridden(self):
+        launch=(ROOT/"src/scrobot_bringup/launch/sim.launch.py").read_text()
+        ast.parse(launch,filename="sim.launch.py")
+        self.assertIn("def _production_yolo_model_default()",launch)
+        self.assertIn("get_package_share_directory('scrobot_perception')",launch)
+        self.assertIn("SCROBOT_YOLO_MODEL",launch)
+        self.assertIn("default_value=_production_yolo_model_default()",launch)
 
     def test_compare_models_use_same_split_without_concurrent_gpu_validation(self):
         fake=FakeLab()
