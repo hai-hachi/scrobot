@@ -14,13 +14,13 @@ Use **four message treatments and one diagnostics container**. The categories de
 
 | Category | Dedicated location | What belongs there | Lifetime / owner |
 |---|---|---|---|
-| **Infrastructure** | Full-width service-status card below the lab title (and RTF control when present); compact masthead badge for backend connectivity. | Backend connection, ROS 2, Gazebo, controllers, sensors, TF, required services and dependencies. | Persistent while the condition exists; derived from the lab's authoritative runtime snapshot. |
+| **Infrastructure** | One shared Infrastructure card directly below the speed-cap area and before telemetry; compact status badges in the top-right masthead cluster. | Backend connection, ROS 2, Gazebo, controllers, sensors, TF, required services and dependencies. | Persistent while the condition exists; derived from the lab's authoritative runtime snapshot. |
 | **Experiment** | Two-line action-bar status, with an optional detailed progress area inside the experiment workspace. | Running, progress, completed, cancelled and failed experiments or benchmarks. | The active foreground operation owns the slot; retain its terminal outcome until the next operation or explicit clear. |
 | **Notification** | One shared `#sc-notice-host` containing `#notice.sc-notice`. | One-time action confirmations, rejected actions, user-triggered errors and attention warnings. | Success/info expire; warnings last longer; errors remain until replaced. |
 | **Contextual** | Beside the relevant control, configuration, prerequisite or result. | Unsaved settings, restart required, invalid fields, optional-model availability and configuration provenance. | Remains only while the local condition applies. |
 | **Diagnostics** | Expandable Diagnostics panels and log inspectors, using native `details` / `summary`. | ROS output, stack traces, process logs, detailed failure evidence and historical records. | Retained as technical evidence; opened when the user needs detail. |
 
-**One message, one owner, one location.** A single failure must not be repeated in Infrastructure, Notifications and Experiment Status. The masthead's terse backend-connection indicator and the Infrastructure panel's keyed condition rows are two levels of the same runtime picture; they are not separate status sources. An experiment's action-bar summary and its optional progress panel likewise describe one operation and must share one state source.
+**One message, one owner, one location.** A single failure must not be repeated in Infrastructure, Notifications and Experiment Status. All applicable runtime badges live in the same top-right masthead cluster and use the same badge geometry and semantic state colors. The masthead badges and the Infrastructure card's keyed condition rows are two presentations of the same authoritative runtime snapshot, not separate status sources. An experiment's action-bar summary and its optional progress panel likewise describe one operation and must share one state source.
 
 Telemetry, plots, scorecards and result tables remain output views. They may contain measured values and historical outcomes, but they must not become competing message channels.
 
@@ -30,7 +30,12 @@ Infrastructure reports continuing facts about the lab environment and required d
 
 #### Masthead badge
 
-The masthead badge reports only the backend/API connection:
+All runtime/status badges occupy one consistent cluster at the **top-right of
+the masthead**. Keep their geometry, spacing, typography and semantic colors
+consistent across labs; show only applicable badges and keep their order
+stable where the same badge types coexist.
+
+The Backend badge reports only the backend/API connection:
 
 - **Backend: Connected** — the status API responded successfully.
 - **Backend: Connecting…** — no successful status response has arrived yet.
@@ -41,7 +46,7 @@ It is not a simulation or subsystem-readiness indicator. Do not display experime
 
 #### Infrastructure panel and badges
 
-The shared component creates one Infrastructure panel below the title. The panel is a compact, neutral status surface containing the lab's live status sources and keyed explanations. It is not a second alert list and does not need a row for every healthy process.
+The shared component creates one standardized Infrastructure card below the speed-cap area and before telemetry. Every lab uses the same card anatomy, title/summary placement, status-row treatment, padding, border and neutral empty state. Lab adapters provide only the relevant runtime facts and keyed explanations; they do not create a per-lab card variant. It is not a second alert list and does not need a row for every healthy process.
 
 - The masthead Backend badge reports only HTTP/API connectivity.
 - Existing lab-owned status nodes can drive concise Simulation, Controller, Scene, ROS or Session badges in the masthead.
@@ -71,7 +76,7 @@ Do not promote ordinary YAML provenance, unsaved settings, routine telemetry, op
 
 ### 2. Experiment status / action-bar slot
 
-The action bar describes the currently active user operation, not the overall machine. It has two lines:
+The action bar describes the currently active user operation, not the overall machine. It has two lines. On desktop, the status slot occupies the leftmost 25% of the full action-bar width and the vertical divider is fixed at that 25% boundary; action groups use the remaining 75%. Do not size the divider from the remaining width, message length or button count. At widths `≤900px`, the status slot stacks above the horizontally scrollable action row instead of using the desktop split:
 
 1. Operation and primary state.
 2. Progress, active case/variant, elapsed time or concise detail.
@@ -92,11 +97,13 @@ A failed experiment should report its outcome here (for example, “Batch failed
 
 ### 3. Notifications — shared Nav2-style notice
 
-The shared notification region is now implemented for all labs, Nav2 pages,
-Mission Lab and Lab Hub. The shared shell creates one `#sc-notice-host` with a
-`#notice.sc-notice` child. It is placed directly below the title/hero (or below
-the Hub's top line) and above telemetry/workspace content, matching the Nav2
-notice position.
+The shared colored notification popup/notice is implemented for all labs,
+Nav2 pages, Mission Lab and Lab Hub. The shared shell creates one
+`#sc-notice-host` with a `#notice.sc-notice` child. It is placed directly
+below the title/hero (or below the Hub's top line) and above telemetry/workspace
+content, matching the shared Nav2 notice position. Every lab uses the same
+severity colors and visual treatment; the message and severity vary, not the
+component.
 
 Use `window.SCROBOT.notify(message, severity, options)` from lab-owned handlers.
 The shared component owns the placement, severity styling, accessibility,
@@ -223,9 +230,9 @@ The class names are semantic hooks, not permission to create per-lab styles. The
 
 Use the NAV2 theme tokens and shared component CSS. The visual weight should communicate severity without turning every message into a coloured alert:
 
-- **Infrastructure:** compact neutral panel with concise masthead/runtime badges and one keyed row per active condition that needs explanation. Healthy state stays quiet; resolved conditions are cleared. Include readable labels and state text; colour is supplementary.
-- **Notification:** full-width notice with semantic severity styling. It grows to fit long commands and errors, preserves line breaks, wraps long paths and has no fixed height, max-height or ellipsis.
-- **Experiment:** restrained two-line action-bar status: operation/state on line one and concise progress/detail on line two. Detailed progress may live in the workspace, but must be driven by the same operation state.
+- **Infrastructure:** one standardized neutral card, preceded by the consistent top-right masthead badge cluster. Keep the same card anatomy across labs; use concise summaries and one keyed row per active condition that needs explanation. Healthy state stays quiet; resolved conditions are cleared. Include readable labels and state text; colour is supplementary.
+- **Notification:** one shared colored popup/notice with semantic severity styling. It grows to fit long commands and errors, preserves line breaks, wraps long paths and has no fixed height, max-height or ellipsis.
+- **Experiment:** restrained two-tier action-bar status: operation/state on line one and concise progress/detail on line two. The desktop status partition and divider remain fixed at 25% of the full bar width; detailed progress may live in the workspace, but must be driven by the same operation state.
 - **Contextual:** small, neutral inline message adjacent to the control/result. Use warning/error emphasis only when the local condition warrants it.
 - **Diagnostics:** expandable panel with compact monospace output, contained scrolling and controls for inspecting the existing log source.
 
@@ -421,7 +428,7 @@ Both labs opt into the shared message presentation. The adapters use their exist
 - The published-calibration mismatch stays beside its Publish controls as Contextual information; it is not Infrastructure health.
 - User-triggered action outcomes go to Notifications. A continuing runtime/readiness condition stays in Infrastructure.
 - The same shared message CSS contract is synchronized into all standalone page snapshots. Lighting remains visually unchanged by the new Mobility/Odometry selectors.
-- The Experiment slot uses two direct children, `.sc-experiment-heading` and `.sc-experiment-detail`, matching Performance Lab. Keep the same 245–440px desktop width cap; the secondary detail line must use normal weight rather than inheriting the bold heading weight.
+- The Experiment slot uses two direct children, `.sc-experiment-heading` and `.sc-experiment-detail`, matching Performance Lab. The desktop slot is governed by the fixed 25%-of-full-bar partition, not a per-lab 245–440px width cap; the secondary detail line must use normal weight rather than inheriting the bold heading weight.
 
 ### Validation checklist
 
