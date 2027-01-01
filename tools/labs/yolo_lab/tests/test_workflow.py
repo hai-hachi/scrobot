@@ -134,13 +134,18 @@ class WorkflowTests(unittest.TestCase):
             folder.mkdir(parents=True)
             w.dataset = name
             w.capture_directory = folder
-            fake.processes["capture"] = mock.Mock(poll=lambda: None)
+            w.stage = "dataset"
             with mock.patch.object(workflow,"DATAROOT",datasets):
-                # The collector has not initialized the dataset's data.yaml yet.
+                # The start request may be creating bridges before the capture
+                # process is registered. Status polling must not reset selection.
                 self.assertFalse((folder/"data.yaml").exists())
                 self.assertIn(name,w.datasets())
                 self.assertEqual(w.current_dataset(),folder)
                 self.assertEqual(w.dataset,name)
+
+                # The launched collector remains visible during initialization.
+                fake.processes["capture"] = mock.Mock(poll=lambda: None)
+                self.assertIn(name,w.datasets())
 
                 # Once capture stops, an incomplete directory is not treated
                 # as a completed/managed dataset.
