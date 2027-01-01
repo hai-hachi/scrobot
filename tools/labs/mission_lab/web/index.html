@@ -103,8 +103,8 @@
       <div class="batch-progress-track"><div id="batch-progress-fill"></div></div>
       <p class="fineprint sc-description" id="batch-message">Each trial locks a visible AprilTag, initializes map→odom, then sends Nav2 to the production stand-off goal in front of the tag. Navigation and single-frame tag-pose accuracy are scored independently against Gazebo ground truth.</p>
       <div class="scene-actions">
-        <button id="run-batch" class="btn primary" type="button">Run Batch</button>
-        <button id="abort-batch" class="btn danger" type="button" disabled>Cancel Batch</button>
+        <button data-sc-action-group="experiment" data-sc-action-order="10" id="run-batch" class="btn primary" type="button">Run Batch</button>
+        <button data-sc-action-group="experiment" data-sc-action-order="20" id="abort-batch" class="btn danger" type="button" disabled>Cancel Batch</button>
       </div>
     </section>
     <section class="panel"><div class="between"><h2>Latest experiment</h2><span>Saved results</span></div>
@@ -223,13 +223,13 @@
 <footer class="actionbar sc-actionbar">
   <div class="action-status"><div id="action-state">Case A · Ready</div><small id="publish-state" aria-live="polite">No active experiment</small></div>
   <div class="actions">
-    <button id="save-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="5" data-case-a-action>Save YAML</button>
-    <button id="load-config" class="btn outline" type="button" data-sc-action-group="config" data-sc-action-order="6" data-case-a-action>Load YAML</button>
-    <button id="start-runtime" class="btn primary" type="button" data-sc-action-group="session" data-sc-action-order="10" data-case-a-action>Start Sim</button>
-    <button id="stop-runtime" class="btn danger" type="button" data-sc-action-group="session" data-sc-action-order="20" data-case-a-action disabled>Stop Sim</button>
-    <button id="gz-toggle" class="btn outline" type="button" data-sc-action-group="viewers" data-case-a-action aria-pressed="false" title="Open Gazebo" disabled>Gazebo</button>
-    <button id="rviz-toggle" class="btn outline" type="button" data-sc-action-group="viewers" data-case-a-action aria-pressed="false" title="Open RViz" disabled>RViz</button>
-    <button id="refresh-runtime" class="btn outline" type="button" data-sc-action-group="other" data-case-a-action>Refresh</button>
+    <button data-sc-action-group="config" data-sc-action-order="5" id="save-config" class="btn outline" type="button" data-case-a-action>Save YAML</button>
+    <button data-sc-action-group="config" data-sc-action-order="6" id="load-config" class="btn outline" type="button" data-case-a-action>Load YAML</button>
+    <button data-sc-action-group="session" data-sc-action-order="10" id="start-runtime" class="btn primary" type="button" data-case-a-action>Start Sim</button>
+    <button data-sc-action-group="session" data-sc-action-order="20" id="stop-runtime" class="btn danger" type="button" data-case-a-action disabled>Stop Sim</button>
+    <button data-sc-action-group="viewers" data-sc-action-order="10" id="gz-toggle" class="btn outline" type="button" data-case-a-action aria-pressed="false" title="Open Gazebo" disabled>Gazebo</button>
+    <button data-sc-action-group="viewers" data-sc-action-order="20" id="rviz-toggle" class="btn outline" type="button" data-case-a-action aria-pressed="false" title="Open RViz" disabled>RViz</button>
+    <button data-sc-action-group="other" data-sc-action-order="10" id="refresh-runtime" class="btn outline" type="button" data-case-a-action>Refresh</button>
   </div>
 </footer>
 
