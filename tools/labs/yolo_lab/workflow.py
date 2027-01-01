@@ -351,7 +351,8 @@ class Workflow:
                            else "Training-run weights (read-only)"),
                  "editable": p.parent in (TRAINED, ARTIFACTS),
                  "bytes": p.stat().st_size}
-                for p in files if p.is_file() and not p.is_symlink()
+                for p in files if p.name.casefold() != "best.pt"
+                and p.is_file() and not p.is_symlink()
                 and HERE.resolve() in p.resolve().parents]
 
     def model_path(self, choice):
