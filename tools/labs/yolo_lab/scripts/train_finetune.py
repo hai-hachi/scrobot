@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import shlex
 import shutil
 from pathlib import Path
 
@@ -18,6 +19,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 def repo_path(value: str) -> Path:
     path = Path(value).expanduser()
     return path if path.is_absolute() else REPO_ROOT / path
+
+
+def display_path(value: Path) -> str:
+    """Prefer a short lab-relative path, but preserve paths outside the lab."""
+    resolved = Path(value).expanduser().resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return str(resolved)
 
 
 def parse_args() -> argparse.Namespace:
@@ -176,13 +186,14 @@ def main() -> None:
     metrics = best_model.val(**val_args)
     print_validation(metrics)
 
-    rel_stable = stable_best.relative_to(REPO_ROOT)
+    stable_arg = shlex.quote(display_path(stable_best))
+    data_arg = shlex.quote(display_path(data_path))
     print("\nNext commands:")
-    print(f"  python scripts/test_shuttle.py {rel_stable}")
+    print(f"  python scripts/test_shuttle.py {stable_arg}")
     print(
         "  python scripts/validate_model.py latest "
-        f"--data {data_path.relative_to(REPO_ROOT)} --split test "
-        f"--device {args.device or '0'}"
+        f"--data {data_arg} --split test "
+        f"--device {shlex.quote(args.device or '0')}"
     )
 
 
