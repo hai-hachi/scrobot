@@ -594,14 +594,17 @@ function displayStatus(data){
  runtimeStatus=data;
  const active=Boolean(data.stack_running),batch=Boolean(data.batch_running),
        busy=remoteBusy||batch,trial=Boolean(data.trial_running);
- $('action-state').textContent=batch
-  ?'Batch '+data.batch_done+'/'+data.batch_total+' · '+(data.batch_case||'Preparing')+
-    ' · '+(PLANNERS[data.batch_planner]||data.batch_planner||'')+
-    ' · '+(data.batch_controller||'')
-  :trial?'Integration trial running':active?'Integration simulator running':'Integration stopped';
- $('publish-state').textContent=data.batch_id
-   ?'Batch '+data.batch_id+(data.last_error?' · '+data.last_error:'')
-   :'RPP vs '+$('controller-b').selectedOptions[0].text+' · 18 runs';
+ const completed=data.batch_id&&data.batch_total>0&&data.batch_done>=data.batch_total;
+ $('action-state').textContent=batch?'Batch running':
+   trial?'Integration trial running':
+   completed?'Batch finished':data.batch_id?'Batch stopped':'No active experiment';
+ $('publish-state').textContent=batch
+   ?[data.batch_done+'/'+data.batch_total, data.batch_case||'Preparing',
+     PLANNERS[data.batch_planner]||data.batch_planner, data.batch_controller].filter(Boolean).join(' · ')
+   :trial?(data.run_name||'—'):data.batch_id
+    ?data.batch_done+'/'+data.batch_total+' recorded'+(data.last_error?' · Last run issue':'')
+    :'—';
+ $('comparison-context').textContent='RPP vs '+$('controller-b').selectedOptions[0].text+' · 18 runs';
  const modes={
   start:!active&&!batch,
   reset:!batch,run:!batch,cancel:batch||trial,
