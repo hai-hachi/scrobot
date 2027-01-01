@@ -2061,7 +2061,6 @@ body:is(.sc-mobility,.sc-odometry) .sc-contextual-message {max-width:100%;overfl
   }
 }
 
-/* SCROBOT_LAB_THEME_BEGIN */
 /* Nav2 component parity: tools/labs/nav2_lab/planning/web/style.css + tracking/web/style.css.
  * Chrome and layout only. Plot series, semantic status colors and ROS state stay owned by each lab. */
 :root{
@@ -3044,4 +3043,3 @@ body:is(.sc-mobility,.sc-odometry) .sc-contextual-message {max-width:100%;overfl
     grid-template-columns:minmax(0,1fr);gap:2px
   }
 }
-/* SCROBOT_LAB_THEME_END */
