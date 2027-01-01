@@ -4,7 +4,7 @@ yolo_shuttle_detector:
 
     # YOLO Lab Publish writes the stable production checkpoint path here.
     # Explicit launch arguments and SCROBOT_YOLO_MODEL take precedence.
-    model_path: ""
+    model_path: "/home/sea/scrobot_ws/evaluation_results/yolo_lab/production/shuttle_yolo.pt"
 
     # Current pinned model was trained at 960 px.
     device: "0"
